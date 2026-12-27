@@ -10,16 +10,15 @@ import app.editor.InspectorPanel;
 import app.editor.blueprint.FamilyPublishPanel;
 import app.editor.cad.CadInspectorSections;
 import app.editor.cad.CadObjectKinds;
-import app.editor.cad.MechanicalDrawingPanel;
 import app.editor.cad.PartContextPopover;
 import app.editor.cad.PartInspector;
 import app.editor.cad.PartTimeline;
 import app.editor.cad.SheetBendOverlayLayer;
-import app.editor.cad.SheetWorkflowPanel;
 import app.editor.commands.CadCommands;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
+import cadkit.ui.MechanicalDrawingPanel;
 import cadkit.ui.PartSolidDraft;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.BuildContext;
@@ -31,6 +30,7 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.SheetWorkflowPanel;
 
 /** Built-in CAD workbench: parametric part modeling, sheet metal, drawings, timeline, overlays, and STEP import/export. */
 class CadWorkbench {
@@ -57,9 +57,11 @@ class CadWorkbench {
         DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid),
         DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid)
       ], (_workspace, contents, host) -> {
+        contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
         if (host is ReferenceEditorApp) {
-          contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
-          contents.push(DockPanelContent.observing("drawing", context -> MechanicalDrawingPanel.build(host, context)));
+          contents.push(DockPanelContent.observing("drawing",
+            context -> MechanicalDrawingPanel.build(host, host.drawingSession, host.scene,
+            host.session.blueprintAssembly, context)));
         }
       }, context -> {
       final scene = context.scene;
@@ -88,7 +90,6 @@ class CadWorkbench {
       final part = host.scene.part;
       return part == null ? null : buildPartSection(host, part, context);
     }, host -> {
-      if (!(host is ReferenceEditorApp)) return [];
       final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);
       return sheetWorkflow == null ? [] : [{key: "sheet-workflow", view: sheetWorkflow}];
     }, (host, selected) -> host is ReferenceEditorApp && selected is EditorSceneObject
@@ -99,7 +100,8 @@ class CadWorkbench {
       final part = scene.part;
       return part != null ? PartHandles(part, scene) : null;
     }, null, host -> {
-      if (host is ReferenceEditorApp) MechanicalDrawingPanel.update(host);
+      if (host is ReferenceEditorApp)
+        MechanicalDrawingPanel.update(host, host.drawingSession, host.scene, host.session.blueprintAssembly);
     });
   }
 

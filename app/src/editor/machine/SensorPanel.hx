@@ -30,6 +30,7 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import machinekit.process.perception.LaserProfileSessionProvider;
+import machinekit.ui.FidelityPanel;
 import machinekit.ui.SensorConfiguration;
 import processkit.session.AssemblyRobot;
 import robotkit.core.SensorFrame;

@@ -18,6 +18,7 @@ interface DocumentSessionSurface {
   }
   public private(set) var document:EditorDocument;
   public private(set) var path:Null<String>;
+  public private(set) var projectReference:Null<String>;
   public private(set) var generation:Int;
   public private(set) var variant:Null<DocumentVariant>;
   public private(set) var externalChangeNotice:Null<String>;

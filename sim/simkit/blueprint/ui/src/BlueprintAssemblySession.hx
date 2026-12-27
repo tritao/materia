@@ -1,9 +1,5 @@
 package simkit.blueprint.ui;
 
-import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
-import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
-import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
-import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
@@ -35,6 +31,10 @@ import projectkit.authoring.ComponentLockfile.LockVerification;
 import projectkit.authoring.ComponentProjectDiscovery;
 import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintSceneSource;
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
+import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
+import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import std.Observable;
 import std.expression.Value;
 import std.fs.Files;
@@ -260,6 +260,52 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       });
     }
     return out;
+  }
+
+  static function drawingExportKind(ext:String):Null<simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind>
+    return switch ext {
+      case "pdf": simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind.DrawingPdf;
+      case "svg": simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind.DrawingSvg;
+      case "dxf": simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind.DrawingDxf;
+      default: null;
+    };
+
+  public function currentExplodeFactor():Float return explodeFactor;
+
+  public function suggestedDrawingFileName(ext:String):Null<String> {
+    final kind = drawingExportKind(ext);
+    return kind == null ? null
+      : BlueprintAssemblyExporter.suggestedFileName(this, BlueprintAssemblyExporter.defaultSuffix(kind));
+  }
+
+  public function exportComposedDrawing(sheet:drawingkit.Sheet, path:String, ext:String, fallbackName:String,
+      bomLineCount:Int):Null<Result<Void, String>> {
+    final kind = drawingExportKind(ext);
+    if (kind == null) return null;
+    final committed = committedAssembly();
+    final assemblyName = committed?.name ?? fallbackName;
+    final occurrenceCount = committed?.resolved?.length ?? 0;
+    return switch BlueprintAssemblyExporter.writeComposedDrawing(sheet, path, kind, assemblyName, occurrenceCount,
+      bomLineCount) {
+        case Ok(_): Ok();
+        case Err(reason): Err(reason);
+      };
+  }
+
+  public function recordDrawingExportOutcome(outcome:Result<Void, String>, path:String, ext:String,
+      fallbackName:String, bomLineCount:Int):Void {
+    final kind = drawingExportKind(ext);
+    if (kind == null) return;
+    final committed = committedAssembly();
+    final assemblyName = committed?.name ?? fallbackName;
+    final occurrenceCount = committed?.resolved?.length ?? 0;
+    switch outcome {
+      case Ok():
+        recordExportOutcome(Ok(BlueprintAssemblyExporter.summarizeWrittenDrawing(path, kind, assemblyName,
+          occurrenceCount, bomLineCount)));
+      case Err(reason):
+        recordExportOutcome(Err(reason));
+    }
   }
 
   /** Build a fresh scoped `ComponentRegistry` combining explicit descriptors with auto-discovered `.part.hxon` files. */

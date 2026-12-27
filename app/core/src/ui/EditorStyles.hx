@@ -2,6 +2,10 @@ package app.core.ui;
 
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.Length;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.style.StyleClass;
 import haxeon.ui.style.StyleProperty;
 import haxeon.ui.style.StyleSheet;
@@ -11,6 +15,7 @@ import haxeon.ui.style.StyleValue;
 import haxeon.ui.theme.ThemeRules;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.text.Text;
 
 /** The editor's rules, layered over the theme's; they refer to its tokens, so one sheet serves both color schemes. */
 class EditorStyles {
@@ -33,6 +38,27 @@ class EditorStyles {
 
   /** Compact close button inside a document tab container. */
   public static final DocTabClose = StyleClass("doc-tab-close");
+
+  /** Standard growing fill container layout used by editor dock panels. */
+  public static function fillStyle():LayoutStyle {
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return style;
+  }
+
+  /** Standard wrapping action button row layout shared by panels and inspectors. */
+  public static function actionRowStyle():LayoutStyle {
+    final style = LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 4.0,
+      wrapMode = LayoutWrapMode.Wrap,
+      rowGap = 4.0
+    };
+    return style;
+  }
+
+  /** Standard uppercase/secondary panel section heading. */
+  public static function sectionHeading(label:String, tokens:ThemeTokens, ?style:LayoutStyle):Text
+    return Text(label, style, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
 
   @:processWide("the one application sheet, made on the editor's thread and never changed after")
   static var built:Null<StyleSheet> = null;

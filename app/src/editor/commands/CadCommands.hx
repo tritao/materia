@@ -3,11 +3,11 @@ package app.editor.commands;
 import app.Main.ReferenceEditorApp;
 import app.core.project.BackgroundExport;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.cad.SheetWorkflowPanel;
 import app.model.SceneCadFeatures;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
+import machinekit.ui.SheetWorkflowPanel;
 
 /** The CAD workbench's commands: parts, features on the selected one, sheet metal and STEP files. */
 class CadCommands {
@@ -139,7 +139,7 @@ class CadCommands {
           && SceneCadFeatures.selectedSheetFeature(host.scene) != null));
     }
     commands.register(Command("sheet.create-plan", "Create cutting plan", () -> {
-      if (host is ReferenceEditorApp) SheetWorkflowPanel.createPlan(host);
+      SheetWorkflowPanel.createPlan(host);
     }, null, () -> !host.documents.blocked()));
     commands.register(Command("scene.roll-back-to-feature", "Roll back to selected feature", () -> {
       final step = selectedStep(host);

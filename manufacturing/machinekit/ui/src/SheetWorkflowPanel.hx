@@ -1,8 +1,9 @@
-package app.editor.cad;
+package machinekit.ui;
 
-import app.Main.ReferenceEditorApp;
 import app.core.drawing.DrawingSurface;
+import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
+import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -36,6 +37,8 @@ import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
@@ -198,27 +201,27 @@ class SheetWorkflowPanel {
   static final files = SheetPlanFiles();
 
   /** The dock panel: the document's cutting plan, or how to make one. */
-  public static function panel(app:ReferenceEditorApp):View {
-    final style = ReferenceEditorApp.fillStyle();
+  public static function panel(app:WorkbenchHost):View {
+    final style = EditorStyles.fillStyle();
     style.padding = Insets(12, 12, 12, 12);
-    style.background = app.appearance.theme.tokens.surface;
+    style.background = app.themeTokens().surface;
     return Column([Keyed("plan", build(app) ?? emptyState(app))], style);
   }
 
   /** The Inspector's copy of an existing plan, which gives way to the dock panel while that is open. */
-  public static function inspectorSection(app:ReferenceEditorApp):Null<View>
+  public static function inspectorSection(app:WorkbenchHost):Null<View>
     return app.workspace.isOpen("cutting-plan") ? null : build(app);
 
   /** Says that the document has no cutting plan, and offers to create one or, before that, to save the document. */
-  public static function emptyState(app:ReferenceEditorApp):View {
-    final tokens = app.appearance.theme.tokens;
+  public static function emptyState(app:WorkbenchHost):View {
+    final tokens = app.themeTokens();
     final path = planPath(app);
-    final locked = app.documents.blocked();
+    final locked = app.isDocumentBlocked();
     final action = path == null
       ? Button("Save project…", null, () -> _ = app.commands.execute("editor.save"), !locked)
       : Button("Create cutting plan", null, () -> createPlan(app), !locked, ButtonVariant.Primary);
     return Column([
-      Keyed("heading", app.sectionHeading("Sheet cutting plan")),
+      Keyed("heading", EditorStyles.sectionHeading("Sheet cutting plan", app.themeTokens())),
       Keyed("empty", paragraph("This project has no cutting plan.", tokens.textPrimary)),
       Keyed("how", paragraph(path == null
         ? "A cutting plan is a file beside its project. Save the project first, then create the plan here."
@@ -228,13 +231,13 @@ class SheetWorkflowPanel {
   }
 
   /** The plan's file, beside the source project or the saved document; null for a document that has no file yet. */
-  static function planPath(app:ReferenceEditorApp):Null<String> {
-    final owner = app.session.projectReference ?? app.session.path;
+  static function planPath(app:WorkbenchHost):Null<String> {
+    final owner = app.documentSession.projectReference ?? app.documentSession.path;
     return owner == null ? null : owner + ".sheet.json";
   }
 
   /** Shows the cutting plan, first creating one when the document has none. A file without plans keeps its records. */
-  public static function createPlan(app:ReferenceEditorApp):Void {
+  public static function createPlan(app:WorkbenchHost):Void {
     EditorWorkspaceLayout.showPanel(app.workspace, "cutting-plan");
     app.invalidateView();
     final path = planPath(app);
@@ -291,7 +294,7 @@ class SheetWorkflowPanel {
     files.revision++;
   }
 
-  static function appendPlanSelectors(_app:ReferenceEditorApp, state:SheetWorkflowState, inventory:SheetInventory,
+  static function appendPlanSelectors(_app:WorkbenchHost, state:SheetWorkflowState, inventory:SheetInventory,
       selectedPlanId:String, selectedPlan:SheetCutPlan, selectedPieceId:String,
       selectedPiece:Null<materia.sheet.StockPiece>, stockSpec:materia.sheet.SheetStockSpec, path:String,
       tokens:ThemeTokens, planningChildren:Array<Keyed>):Void {
@@ -329,7 +332,7 @@ class SheetWorkflowPanel {
     }
   }
 
-  static function appendLayoutAndActions(app:ReferenceEditorApp, state:SheetWorkflowState, inventory:SheetInventory,
+  static function appendLayoutAndActions(app:WorkbenchHost, state:SheetWorkflowState, inventory:SheetInventory,
       selectedPlanId:String, selectedPlan:SheetCutPlan, selectedPieceId:String,
       selectedPiece:Null<materia.sheet.StockPiece>, stockSpec:materia.sheet.SheetStockSpec,
       validation:Null<SheetPlanValidation>, problem:String, tokens:ThemeTokens, planningChildren:Array<Keyed>):Void {
@@ -380,11 +383,11 @@ class SheetWorkflowPanel {
       Button("Export CSV…", null, () -> exportPlan(app, state, selectedPlanId, selectedPieceId, "csv"))),
       Keyed("export-svg",
       Button("Export SVG…", null, () -> exportPlan(app, state, selectedPlanId, selectedPieceId, "svg")))],
-      ReferenceEditorApp.actionRowStyle())));
+      EditorStyles.actionRowStyle())));
     pushResult(planningChildren, state, Planning, tokens);
   }
 
-  static function buildOperationsChildren(app:ReferenceEditorApp, state:SheetWorkflowState, inventory:SheetInventory,
+  static function buildOperationsChildren(app:WorkbenchHost, state:SheetWorkflowState, inventory:SheetInventory,
       selectedPlanId:String, selectedPlan:SheetCutPlan, selectedPieceId:String,
       selectedPiece:Null<materia.sheet.StockPiece>, stockSpec:materia.sheet.SheetStockSpec,
       validation:Null<SheetPlanValidation>, problem:String, tokens:ThemeTokens):Array<Keyed> {
@@ -413,7 +416,7 @@ class SheetWorkflowPanel {
       Keyed("release", button(app, state, Operations, "Release", () -> {
       inventory.cancelAllocation(selectedPieceId, selectedPlanId);
       return "Released " + selectedPieceId;
-    }, allocatedReason))], ReferenceEditorApp.actionRowStyle())));
+    }, allocatedReason))], EditorStyles.actionRowStyle())));
     if (state.registering) {
       operationsChildren.push(Keyed("register-sheet",
         registration(app, state, selectedPlan.stockSpecId, stockSpec.lengthUnit)));
@@ -433,7 +436,7 @@ class SheetWorkflowPanel {
       final executions = inventory.record.executions;
       final lastCut = executions.length == 0 ? null : executions[executions.length - 1];
       operationsChildren.push(Keyed("confirm-actions",
-        Row([Keyed("confirm", HierarchyPanel.explained(Button("Confirm cut…", null, () -> {
+        Row([Keyed("confirm", explained(Button("Confirm cut…", null, () -> {
           state.clear();
           state.confirming = {planId: selectedPlanId, pieceId: selectedPieceId};
         }, enabled: allocatedReason == null, accessibilityLabel: "Confirm completed cutting…"), allocatedReason)),
@@ -448,9 +451,9 @@ class SheetWorkflowPanel {
           final item = inventory.requirement(requirementReference.id);
           lines.push(item.partId + "\t" + item.quantity + "\t" + item.materialId);
         }
-        app.ui.clipboard.writeText(lines.join("\n") + "\n");
+        app.copyToClipboard(lines.join("\n") + "\n");
         return "Copied " + (lines.length - 1) + " finished parts to the clipboard";
-      }))], ReferenceEditorApp.actionRowStyle())));
+      }))], EditorStyles.actionRowStyle())));
     }
     pushResult(operationsChildren, state, Operations, tokens);
     for (execution in inventory.record.executions) {
@@ -473,7 +476,7 @@ class SheetWorkflowPanel {
     return operationsChildren;
   }
 
-  static function buildPlanProperties(app:ReferenceEditorApp, state:SheetWorkflowState, inventory:SheetInventory,
+  static function buildPlanProperties(app:WorkbenchHost, state:SheetWorkflowState, inventory:SheetInventory,
       selectedPlanId:String, selectedPlan:SheetCutPlan, planningChildren:Array<Keyed>):Array<PropertyDescriptor> {
     final properties:Array<PropertyDescriptor> = [];
     for (placement in selectedPlan.placements) {
@@ -536,7 +539,7 @@ class SheetWorkflowPanel {
         moveCut(inventory, selectedPlanId, cutIndex, 1);
         return "Moved " + cutId + " down";
       }, cutIndex < selectedPlan.cuts.length - 1 ? null : "This is the last cut.", "Move " + cutId + " down"))],
-        ReferenceEditorApp.actionRowStyle())));
+        EditorStyles.actionRowStyle())));
     }
     for (requirementReference in selectedPlan.requirements) {
       final requirementId = requirementReference.id;
@@ -576,7 +579,7 @@ class SheetWorkflowPanel {
     return properties;
   }
 
-  public static function build(app:ReferenceEditorApp):Null<View> {
+  public static function build(app:WorkbenchHost):Null<View> {
     // The file itself cannot be observed.
     final _ = files.revision;
     final path = planPath(app);
@@ -587,14 +590,14 @@ class SheetWorkflowPanel {
       opened = open(path);
     } catch (error:Exception) {
       return Column([
-        Keyed("heading", app.sectionHeading("Sheet cutting plan")),
+        Keyed("heading", EditorStyles.sectionHeading("Sheet cutting plan", app.themeTokens())),
         Keyed("error", paragraph("Could not open sheet records: " + error.message,
-          app.appearance.theme.tokens.danger))
+          app.themeTokens().danger))
       ]);
     }
     final state = opened;
     final inventory = state.inventory;
-    final tokens = app.appearance.theme.tokens;
+    final tokens = app.themeTokens();
     if (inventory.record.plans.length == 0) return emptyState(app);
     var selectedPlanId = state.planId;
     var hasPlan = false;
@@ -614,7 +617,7 @@ class SheetWorkflowPanel {
     final stockSpec = inventory.stockSpec(selectedPlan.stockSpecId);
 
     final planningChildren:Array<Keyed> = [
-      Keyed("heading", app.sectionHeading("Cut planning")),
+      Keyed("heading", EditorStyles.sectionHeading("Cut planning", app.themeTokens())),
       Keyed("saving", paragraph("Changes are saved immediately.", tokens.textSecondary)),
       Keyed("history", historyActions(app, state))
     ];
@@ -637,7 +640,7 @@ class SheetWorkflowPanel {
       PropertyInspector(properties, null, null, null, null, "Placements, cuts, and part requirements")));
 
     final operationsSection:Array<Keyed> = [
-      Keyed("operations-heading", app.sectionHeading("Operations")),
+      Keyed("operations-heading", EditorStyles.sectionHeading("Operations", app.themeTokens())),
       Keyed("operations-toggle", Button(state.operationsExpanded ? "Hide operations" : "Show operations", null,
         () -> state.operationsExpanded = !state.operationsExpanded))
     ];
@@ -649,7 +652,7 @@ class SheetWorkflowPanel {
       Keyed("cut-planning-section", Column(planningChildren, sectionStyle())),
       Keyed("operations-section", Column(operationsSection, sectionStyle()))
     ];
-    final scrollStyle = ReferenceEditorApp.fillStyle();
+    final scrollStyle = EditorStyles.fillStyle();
     scrollStyle.clipHorizontal = true;
     return historyKeys(app, state).modify(ScrollView(Column(children, sectionStyle()), scrollStyle));
   }
@@ -670,18 +673,18 @@ class SheetWorkflowPanel {
    * A button that shows the text `action` returns, or the reason it failed, in `section`. `reason`, when there is one,
    * keeps it off and explains why on hover.
    */
-  static function button(app:ReferenceEditorApp,
+  static function button(app:WorkbenchHost,
       state:SheetWorkflowState,
       section:SheetSection,
       label:String,
       action:() -> String,
       ?reason:String,
       ?accessibilityLabel:String):View
-    return HierarchyPanel.explained(Button(label, null, () -> attempt(app, state, section, action),
+    return explained(Button(label, null, () -> attempt(app, state, section, action),
       enabled: reason == null, accessibilityLabel:), reason);
 
   /** Asks where to save the plan as `kind` ("csv" or "svg"), and shows the path it was saved to. */
-  static function exportPlan(app:ReferenceEditorApp,
+  static function exportPlan(app:WorkbenchHost,
       state:SheetWorkflowState, planId:String, pieceId:String, kind:String):Void {
     state.clear();
     try _ = exported(state.inventory, planId, pieceId, kind) catch (error:Exception) {
@@ -718,9 +721,9 @@ class SheetWorkflowPanel {
   }
 
   /** Asks for the measured size of a real sheet, starting from the nominal one. */
-  static function registration(app:ReferenceEditorApp,
+  static function registration(app:WorkbenchHost,
       state:SheetWorkflowState, stockSpecId:String, unit:String):Column {
-    final tokens = app.appearance.theme.tokens;
+    final tokens = app.themeTokens();
     function register():Void attempt(app, state, Operations, () -> {
       final inventory = state.inventory;
       final width = measured(state.sheetWidth, "width"), height = measured(state.sheetHeight, "height");
@@ -749,7 +752,7 @@ class SheetWorkflowPanel {
       Keyed("cancel", Button("Cancel", null, () -> {
         state.clear();
         state.registering = false;
-      }))], ReferenceEditorApp.actionRowStyle())));
+      }))], EditorStyles.actionRowStyle())));
     return Column(rows, sectionStyle());
   }
 
@@ -764,7 +767,7 @@ class SheetWorkflowPanel {
     return style;
   }
 
-  static function attempt(app:ReferenceEditorApp,
+  static function attempt(app:WorkbenchHost,
       state:SheetWorkflowState, section:SheetSection, action:() -> String):Void {
     try {
       final result = action();
@@ -773,16 +776,16 @@ class SheetWorkflowPanel {
     } catch (error:Exception) fail(app, state, section, error.message);
   }
 
-  static function succeed(app:ReferenceEditorApp,
+  static function succeed(app:WorkbenchHost,
       state:SheetWorkflowState, section:SheetSection, result:String):Void {
     // The status bar would otherwise keep showing a failure that no longer holds.
-    if (state.failed && app.lastFailure == "Cutting plan: " + state.message) app.lastFailure = null;
+    if (state.failed && app.lastFailureMessage() == "Cutting plan: " + state.message) app.clearFailure();
     state.clear();
     state.section = section;
     state.message = result;
   }
 
-  static function fail(app:ReferenceEditorApp,
+  static function fail(app:WorkbenchHost,
       state:SheetWorkflowState, section:SheetSection, reason:String):Void {
     state.clear();
     state.section = section;
@@ -802,17 +805,20 @@ class SheetWorkflowPanel {
   static function paragraph(text:String, color:Color):Text
     return Text(text, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
 
-  static function historyActions(app:ReferenceEditorApp, state:SheetWorkflowState):Row {
+  static function explained(button:Button, reason:Null<String>):View
+    return reason == null ? button : Tooltip(button, Text(reason), placement: TooltipPlacement.Below);
+
+  static function historyActions(app:WorkbenchHost, state:SheetWorkflowState):Row {
     final undoLabel = state.inventory.undoLabel();
     final redoLabel = state.inventory.redoLabel();
     return Row([
       Keyed("undo", historyButton(app, state, "Undo", undoLabel, () -> undo(state.inventory))),
       Keyed("redo", historyButton(app, state, "Redo", redoLabel, () -> redo(state.inventory)))
-    ], ReferenceEditorApp.actionRowStyle());
+    ], EditorStyles.actionRowStyle());
   }
 
   /** Undo or Redo with a step name short enough for a narrow dock. The full label, IDs included, shows on hover. */
-  static function historyButton(app:ReferenceEditorApp,
+  static function historyButton(app:WorkbenchHost,
       state:SheetWorkflowState, verb:String, step:Null<String>, action:() -> String):View {
     if (step == null) {
       return button(app, state, Planning, verb, action,
@@ -820,7 +826,7 @@ class SheetWorkflowPanel {
     }
     final name = stepName(step);
     final short = isCutStep(step) ? name : step.split(" ")[0];
-    return HierarchyPanel.explained(Button(verb + ": " + short, null,
+    return explained(Button(verb + ": " + short, null,
       () -> attempt(app, state, Planning, action), accessibilityLabel: verb + ": " + name), verb + ": " + step);
   }
 
@@ -848,7 +854,7 @@ class SheetWorkflowPanel {
    * Inside the panel the undo keys belong to the cutting plan. They would otherwise change the open document. Escape
    * leaves the open form or confirmation as its Cancel does.
    */
-  static function historyKeys(app:ReferenceEditorApp, state:SheetWorkflowState):RootModifier {
+  static function historyKeys(app:WorkbenchHost, state:SheetWorkflowState):RootModifier {
     function route(event:UiEvent):Void {
       if (event.key == UiKey.Escape && event.modifiers.isEmpty() && !event.defaultPrevented
         && (state.registering || state.confirming != null)) {
@@ -869,13 +875,13 @@ class SheetWorkflowPanel {
   }
 
   /** Recording a cut consumes real stock, so it names what changes and takes a second press. */
-  static function cutConfirmation(app:ReferenceEditorApp,
+  static function cutConfirmation(app:WorkbenchHost,
       state:SheetWorkflowState,
       plan:SheetCutPlan,
       pieceId:String,
       validation:Null<SheetPlanValidation>,
       problem:String):Column {
-    final tokens = app.appearance.theme.tokens;
+    final tokens = app.themeTokens();
     final blanks = [for (placement in plan.placements) placement.id];
     final remnants:Array<String> = [];
     if (validation != null) {
@@ -900,7 +906,7 @@ class SheetWorkflowPanel {
         final execution = state.inventory.execute(plan.id, pieceId, id, true);
         return "Recorded " + execution.id + ": " + execution.blanks.length + " blanks, "
           + execution.remnantPieceIds.length + " remnants";
-      }, problem == "" ? null : "Fix the plan first."))], ReferenceEditorApp.actionRowStyle())));
+      }, problem == "" ? null : "Fix the plan first."))], EditorStyles.actionRowStyle())));
     return Column(rows, sectionStyle());
   }
 
@@ -908,7 +914,7 @@ class SheetWorkflowPanel {
    * Routes a property's edits to `apply` and reports refused ones in the panel. The second argument is the key that
    * the steps of one slider drag share.
    */
-  static function writes(app:ReferenceEditorApp,
+  static function writes(app:WorkbenchHost,
       state:SheetWorkflowState,
       options:PropertyDescriptorOptions,
       apply:(PropertyValue, Null<String>) -> Void):haxeon.ui.properties.PropertyDescriptor.PropertyWriter {
@@ -935,13 +941,13 @@ class SheetWorkflowPanel {
   }
 
   static function sectionStyle():LayoutStyle {
-    final result = ReferenceEditorApp.fillStyle();
+    final result = EditorStyles.fillStyle();
     result.height = LayoutAxis.fit();
     result.childGap = 6.0;
     return result;
   }
 
-  static function planNumber(app:ReferenceEditorApp,
+  static function planNumber(app:WorkbenchHost,
       state:SheetWorkflowState,
       inventory:SheetInventory,
       planId:String,
@@ -1019,7 +1025,7 @@ class SheetWorkflowPanel {
       secondRegionId: item.secondRegionId
     } : item]);
 
-  static function requirementNumber(app:ReferenceEditorApp,
+  static function requirementNumber(app:WorkbenchHost,
       state:SheetWorkflowState,
       inventory:SheetInventory,
       id:String,

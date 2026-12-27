@@ -1,6 +1,6 @@
-package app.editor.machine;
+package machinekit.ui;
 
-import app.Main.ReferenceEditorApp;
+import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -22,6 +22,21 @@ import nativekit.sim.SimulationCheck;
 import nativekit.sim.SimulationFidelity;
 import std.Observable;
 
+/** Minimal preview-fidelity host capability implemented directly by `ReferenceEditorApp`. */
+interface FidelityPreviewHost extends WorkbenchHost {
+  public var previewFidelity:SimulationFidelity {
+    get;
+    set;
+  }
+  public private(set) var previewTransport:Null<GeometryPreviewTransport>;
+
+  public function isSimulationTransitioning():Bool;
+  public function previewBlockFor(level:SimulationFidelity):Null<String>;
+  public function activeFidelityLabel():String;
+  public function kinematicPreviewCursor():Null<KinematicPreview>;
+  public function kinematicPreviewStockTime():Float;
+}
+
 /** Preview level, and the scrubbing of an open geometry preview. */
 class FidelityPanel {
   /** Every preview level, in the order they are offered. */
@@ -34,16 +49,16 @@ class FidelityPanel {
   /** How the message of a preview that could not be opened starts. */
   static inline final REFUSED = "Preview rejected: ";
 
-  public static function build(app:ReferenceEditorApp):View {
+  public static function build(app:FidelityPreviewHost):View {
     final style = LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
-    final levelEditable = app.simulationBuild == null && app.simulationStop == null && !app.simulation.isActive();
+    final levelEditable = !app.isSimulationTransitioning() && !app.isSimulationActive();
     final buttons:Array<Keyed> = [];
     final reasons:Array<Keyed> = [];
     if (!levelEditable) reasons.push(Keyed("locked", paragraph("Stop the simulation to choose another level.")));
     for (level in LEVELS) {
       final chosen = level;
       final label = SimulationCheck.label(chosen);
-      final blocked = app.simulation.previewBlock(chosen, app.session);
+      final blocked = app.previewBlockFor(chosen);
       final button = Button(label, null, () -> {
         app.previewFidelity = chosen;
         app.invalidateView();
@@ -54,10 +69,10 @@ class FidelityPanel {
           paragraph(label + " is unavailable: " + blocked)));
       }
     }
-    final preview = app.kinematicPreview;
-    final danger = app.appearance.theme.tokens.danger;
-    final actual = preview != null ? "Kinematic · geometry only" : app.simulation.isActive()
-      ? app.simulation.fidelityLabel() : "No active session";
+    final cursor = app.kinematicPreviewCursor();
+    final danger = app.themeTokens().danger;
+    final actual = cursor != null ? "Kinematic · geometry only" : app.isSimulationActive()
+      ? app.activeFidelityLabel() : "No active session";
     final levelsStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       wrapMode = LayoutWrapMode.Wrap,
@@ -65,7 +80,7 @@ class FidelityPanel {
       rowGap = 4.0
     };
     // Why the level was refused, beside the button that asked for it: the status bar is far from it.
-    final failure = app.lastFailure;
+    final failure = app.lastFailureMessage();
     final refusals:Array<Keyed> = [];
     if (failure != null && failure.startsWith(REFUSED)) refusals.push(Keyed("reason", paragraph(failure, danger)));
     final rows:Array<Keyed> = [
@@ -79,14 +94,13 @@ class FidelityPanel {
     ];
     final transport = app.previewTransport;
     // An open geometry preview is played on and paused below; opening it again would do nothing new.
-    if (preview == null || app.previewFidelity != SimulationFidelity.Kinematic) {
+    if (cursor == null || app.previewFidelity != SimulationFidelity.Kinematic) {
       final previewLabel = "Preview " + SimulationCheck.label(app.previewFidelity);
-      rows.insert(3, Keyed("preview", app.simulation.previewBlock(app.previewFidelity, app.session) == null
+      rows.insert(3, Keyed("preview", app.previewBlockFor(app.previewFidelity) == null
         ? CommandButton("sim.preview", app.commands, displayLabel: previewLabel)
         : Button(previewLabel, null, () -> {}, enabled: false)));
     }
-    if (preview != null && transport != null) {
-      final cursor = preview.cursor;
+    if (cursor != null && transport != null) {
       final waiting = transport.waitingForInput();
       final play = Button(cursor.playing ? "Pause preview" : cursor.completed
         ? "Replay preview" : "Continue preview",
@@ -106,7 +120,7 @@ class FidelityPanel {
         paragraph('Geometry time ${cursor.time.roundTo(3)} s · '
         + 'computed through ${cursor.furthest.roundTo(3)} s')));
       rows.push(Keyed("material-time",
-        paragraph('Material sampled through ${preview.stockTime.roundTo(4)} s')));
+        paragraph('Material sampled through ${app.kinematicPreviewStockTime().roundTo(4)} s')));
       final scrubStyle = LayoutStyle {width = LayoutAxis.grow(100.0, 220.0)};
       rows.push(Keyed("scrub",
         Slider("Geometry time (seconds)", transport.shownTime(), 0.0, Math.max(1.0, cursor.furthest), 0.001,

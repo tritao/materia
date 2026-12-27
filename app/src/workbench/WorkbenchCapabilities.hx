@@ -6,13 +6,13 @@ import app.core.workbench.WorkbenchRegistry;
 
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.extrusion.ExtrusionBrowser;
-import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.simulation.ApplicationSimulation;
 import app.simulation.ProjectKinematicPreview;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
+import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import nativekit.sim.SimulationFidelity;
 import processkit.moonraker.PrinterLink;
 import processkit.session.SessionProvider;

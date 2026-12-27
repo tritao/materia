@@ -5,7 +5,7 @@ import app.core.ui.PerspectiveCamera;
 import app.core.ui.ViewportAnnotations;
 import app.editor.InspectorPanel;
 import simkit.blueprint.ui.BlueprintViewportHandles;
-import app.editor.cad.MechanicalDrawingPanel;
+import cadkit.ui.MechanicalDrawingPanel;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
@@ -3776,7 +3776,8 @@ assembly "Locked Drive Cell" {
     final collected:Array<String> = [];
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(1100, 800);
-    final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor, ctx)), frame);
+    final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor, editor.drawingSession, editor.scene,
+      editor.session.blueprintAssembly, ctx)), frame);
     root.walk(node -> {
       final txt = node.text;
       if (txt != null && txt != "") collected.push(txt);

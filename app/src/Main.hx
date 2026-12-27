@@ -54,8 +54,9 @@ import app.editor.chrome.EditorMenus;
 import app.editor.chrome.EditorToolbar;
 import app.editor.chrome.ExampleCatalog;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
-import app.editor.machine.FidelityPanel;
-import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
+import machinekit.ui.FidelityPanel;
+import machinekit.ui.FidelityPanel.FidelityPreviewHost;
+import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import app.editor.InspectorPanel;
 import app.editor.InspectorPanel.RecentInspector;
 import app.editor.ProjectUiExtension;
@@ -228,7 +229,6 @@ class EditorSession {
 @:allow(app.editor.commands.SceneObjectCommands)
 @:allow(app.editor.commands.SceneViewCommands)
 @:allow(app.editor.machine.SensorPanel)
-@:allow(app.editor.cad.SheetWorkflowPanel)
 @:allow(app.editor.sketch.SketchPanel)
 @:allow(app.editor.chrome.StartPanel)
 @:allow(app.workbench.CadWorkbench)
@@ -260,7 +260,17 @@ class EditorSession {
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements Observable implements std.Disposable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements FidelityPreviewHost implements Observable implements std.Disposable {
+  public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
+  public function isDocumentBlocked():Bool return documents.blocked();
+  public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
+  public function lastFailureMessage():Null<String> return lastFailure;
+  public function isSimulationTransitioning():Bool return simulationBuild != null || simulationStop != null;
+  public function previewBlockFor(level:nativekit.sim.SimulationFidelity):Null<String>
+    return simulation.previewBlock(level, session);
+  public function activeFidelityLabel():String return simulation.fidelityLabel();
+  public function kinematicPreviewCursor():Null<machinekit.process.KinematicPreview> return kinematicPreview?.cursor;
+  public function kinematicPreviewStockTime():Float return kinematicPreview?.stockTime ?? 0.0;
   public static inline final WORKSPACE_KEY:String = "reference-editor";
   /** When the status selection text was last clicked to copy it, `std.time.Clock.unixTime()`. */
   var statusCopiedAt:Float = -100.0;
@@ -1440,11 +1450,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.machine.SensorPanel) @:allow(app.editor.InspectorPanel)
-  @:allow(app.editor.ProjectUiExtension) @:allow(app.editor
-    .cad.SheetWorkflowPanel) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) static function fillStyle():LayoutStyle {
-    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return style;
-  }
+  @:allow(app.editor.ProjectUiExtension) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) static function fillStyle():LayoutStyle
+    return EditorStyles.fillStyle();
 
   static function defaultWorkspacePath():String return EditorSessionManager.defaultWorkspacePath();
 }

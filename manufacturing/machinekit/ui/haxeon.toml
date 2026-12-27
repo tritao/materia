@@ -17,6 +17,8 @@ machinekit-component = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-process = { workspace = true }
+"manufacturingkit.sheet" = { workspace = true }
+materialkit = { workspace = true }
 "processkit.foam" = { workspace = true }
 "processkit.moonraker" = { workspace = true }
 processkit-session = { workspace = true }

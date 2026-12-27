@@ -1,11 +1,11 @@
-package app.editor.cad;
+package cadkit.ui;
 
-import cadkit.ui.MechanicalDrawingSession;
-
-import app.Main.ReferenceEditorApp;
 import app.core.drawing.PaperSheetCanvas;
 import app.core.project.BackgroundExport;
 import app.core.ui.ViewportAnnotations;
+import app.core.workbench.Workbench.WorkbenchHost;
+import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
+import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.MechanicalDrawingSession.DrawingTool;
 import drawingkit.SheetPdf;
 import haxeon.ui.Insets;
@@ -21,8 +21,6 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import simkit.blueprint.ui.BlueprintAssemblyExporter;
-import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 
 /**
  * Interactive 2D Mechanical Engineering Drawing dock panel (`"drawing"`).
@@ -40,23 +38,22 @@ class MechanicalDrawingPanel {
    * 60fps Manifold parameter preview drag is in progress; refreshes automatically on committed edits
    * or as soon as the dock becomes visible.
    */
-  public static function update(app:ReferenceEditorApp):Void {
-    final visible = ViewportAnnotations.panelVisible(app.workspace.root, "drawing");
-    final bp = app.session.blueprintAssembly;
+  public static function update(host:WorkbenchHost, drawing:MechanicalDrawingSession, scene:DrawingSceneSource,
+      bp:Null<DrawingAssemblySource>):Void {
+    final visible = ViewportAnnotations.panelVisible(host.workspace.root, "drawing");
     if (!visible) {
-      app.drawingSession.clearIfBlueprintInactive(bp);
+      drawing.clearIfBlueprintInactive(bp);
       return;
     }
-    if (bp != null && !bp.closed && !bp.fastPreviewActive && !app.drawingSession.projecting
-      && !app.drawingSession.isBlueprintUpToDate(bp)) {
-      _ = app.drawingSession.syncForDock(true, app.scene, bp, app.files?.host?.scheduler, () -> app.invalidateView());
+    if (bp != null && !bp.closed && !bp.fastPreviewActive && !drawing.projecting
+      && !drawing.isBlueprintUpToDate(bp)) {
+      _ = drawing.syncForDock(true, scene, bp, host.files?.host?.scheduler, () -> host.invalidateView());
     }
   }
 
-  public static function build(app:ReferenceEditorApp, context:BuildContext):View {
-    final drawing = app.drawingSession;
+  public static function build(host:WorkbenchHost, drawing:MechanicalDrawingSession, scene:DrawingSceneSource,
+      bp:Null<DrawingAssemblySource>, context:BuildContext):View {
     final _rev = drawing.revision;
-    final bp = app.session.blueprintAssembly;
     final activeBp = (bp != null && !bp.closed) ? bp : null;
     // Observe only committed drawingRevision (never 60fps parameterPreviewRevision / jointPreviewRevision).
     final _bpDrawingRev = activeBp != null ? activeBp.drawingRevision : 0;
@@ -72,7 +69,7 @@ class MechanicalDrawingPanel {
     function pill(key:String, label:String, active:Bool, onClick:() -> Void, enabled:Bool = true):Keyed {
       return Keyed(key, Button(label, null, () -> {
         onClick();
-        app.invalidateView();
+        host.invalidateView();
       }, enabled, active ? ButtonVariant.Primary : ButtonVariant.Secondary));
     }
 
@@ -91,7 +88,7 @@ class MechanicalDrawingPanel {
       pill("act-undo", "Undo", false, () -> drawing.undo(), drawing.canUndo),
       pill("act-redo", "Redo", false, () -> drawing.redo(), drawing.canRedo),
       pill("act-refresh", "Refresh", false, () -> {
-        _ = drawing.refresh(app.scene, activeBp);
+        _ = drawing.refresh(scene, activeBp);
       })], toolbarStyle);
 
     final formatRow = Row([pill("fmt-a4", "A4", drawing.format == "A4", () -> drawing.setFormat("A4")),
@@ -130,33 +127,33 @@ class MechanicalDrawingPanel {
       pill("gdt-tol", drawing.gdtTolerance, false, () -> drawing.cycleGdtTolerance()),
       pill("gdt-dat", 'Datum ${drawing.gdtDatumA}', false, () -> drawing.cycleGdtDatum()),
       pill("t-clr", "Clear notes", false, () -> drawing.clearAnnotations()),
-      pill("hxon-save", "Save .hxon", false, () -> saveDrawingHxon(app)),
-      pill("hxon-load", "Load .hxon", false, () -> loadDrawingHxon(app)),
-      pill("exp-pdf", "Export PDF", false, () -> exportDrawing(app, "pdf")),
-      pill("exp-pack", "Export Pack PDF", false, () -> exportDrawingPack(app)),
-      pill("exp-svg", "Export SVG", false, () -> exportDrawing(app, "svg")),
-      pill("exp-dxf", "Export DXF", false, () -> exportDrawing(app, "dxf"))], toolbarStyle);
+      pill("hxon-save", "Save .hxon", false, () -> saveDrawingHxon(host, drawing)),
+      pill("hxon-load", "Load .hxon", false, () -> loadDrawingHxon(host, drawing)),
+      pill("exp-pdf", "Export PDF", false, () -> exportDrawing(host, drawing, scene, activeBp, "pdf")),
+      pill("exp-pack", "Export Pack PDF", false, () -> exportDrawingPack(host, drawing, scene, activeBp)),
+      pill("exp-svg", "Export SVG", false, () -> exportDrawing(host, drawing, scene, activeBp, "svg")),
+      pill("exp-dxf", "Export DXF", false, () -> exportDrawing(host, drawing, scene, activeBp, "dxf"))], toolbarStyle);
 
     final fieldStyle = LayoutStyle {width = LayoutAxis.fixed(92.0)};
     final titleRowItems:Array<Keyed> = [Keyed("tb-lbl", Text("Title block:", null, tokens.textSecondary)),
       Keyed("tb-num", TextField(drawing.sheetNumber, v -> {
         drawing.setTitleBlock(v, null, null, null);
-        app.invalidateView();
+        host.invalidateView();
       }, fieldStyle, "Sheet number", placeholder: "Sheet #")),
         Keyed("tb-drawn", TextField(drawing.drawnBy, v -> {
       drawing.setTitleBlock(null, v, null, null);
-      app.invalidateView();
+      host.invalidateView();
     }, fieldStyle, "Drawn by", placeholder: "Drawn by")),
       Keyed("tb-chk", TextField(drawing.checkedBy, v -> {
       drawing.setTitleBlock(null, null, v, null);
-      app.invalidateView();
+      host.invalidateView();
     }, fieldStyle, "Checked by", placeholder: "Checked by")),
       Keyed("tb-rev", TextField(drawing.revisionCode, v -> {
       drawing.setTitleBlock(null, null, null, v);
-      app.invalidateView();
+      host.invalidateView();
     }, LayoutStyle {width = LayoutAxis.fixed(52.0)}, "Revision", placeholder: "Rev"))];
     if (activeBp != null) {
-      final exploded = activeBp.explodeFactor > 0.01;
+      final exploded = activeBp.currentExplodeFactor() > 0.01;
       titleRowItems.push(pill("tb-exp", exploded ? "Unexplode" : "Explode Iso", exploded, () -> {
         activeBp.setExplodeFactor(exploded ? 0.0 : 0.75);
       }));
@@ -164,8 +161,8 @@ class MechanicalDrawingPanel {
     final titleRow = Row(titleRowItems, toolbarStyle);
 
     final rootStyle = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
-    final scheduler = app.files?.host?.scheduler;
-    final sheetResult = drawing.syncForDock(true, app.scene, activeBp, scheduler, () -> app.invalidateView())
+    final scheduler = host.files?.host?.scheduler;
+    final sheetResult = drawing.syncForDock(true, scene, activeBp, scheduler, () -> host.invalidateView())
       ?? Err("Open a .part.hxon part or .assembly.hxon assembly to generate a 2D engineering drawing.");
     final statusMsg = exports.label != "" ? exports.label : (drawing.projecting ? "Updating 2D projection…" : "");
     final hint = switch drawing.activeTool {
@@ -193,11 +190,11 @@ class MechanicalDrawingPanel {
           defaultHint: hint,
           onSelectViewport: v -> {
             drawing.selectedViewportId = v?.id ?? "";
-            app.invalidateView();
+            host.invalidateView();
           },
             onMoveViewport: (v, dx, dy) -> {
           drawing.moveViewport(v.id, dx, dy);
-          app.invalidateView();
+          host.invalidateView();
         },
           resolveHoverSnap: (paperX, paperY) -> drawing.resolveSnapReticle(paperX, paperY),
           onToolPointerDown: (paperX, paperY) -> {
@@ -205,10 +202,10 @@ class MechanicalDrawingPanel {
             case Balloon:
               final item = '${drawing.balloons.length + 1}';
               _ = drawing.addBalloon(item, paperX + 12.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
-              app.invalidateView();
+              host.invalidateView();
             case Gdt:
               _ = drawing.addGdtFrame(paperX + 10.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
-              app.invalidateView();
+              host.invalidateView();
             case LinearDimension:
               final first = drawing.pendingDimStart;
               if (first == null) {
@@ -217,20 +214,20 @@ class MechanicalDrawingPanel {
                 drawing.pendingDimStart = null;
                 _ = drawing.addSnappedLinearDimension(first.x, first.y, paperX, paperY);
               }
-              app.invalidateView();
+              host.invalidateView();
             case Diameter:
               _ = drawing.addDiameterCalloutAt(paperX, paperY, true);
-              app.invalidateView();
+              host.invalidateView();
             case DetailView:
               _ = drawing.addDetailViewAt(paperX, paperY);
-              app.invalidateView();
+              host.invalidateView();
             case Select:
           }
         },
           onEscape: _ -> {
           drawing.pendingDimStart = null;
           drawing.setTool(DrawingTool.Select);
-          app.invalidateView();
+          host.invalidateView();
         }
         }));
       case Err(reason):
@@ -245,20 +242,20 @@ class MechanicalDrawingPanel {
     ], rootStyle);
   }
 
-  static function exportDrawingPack(app:ReferenceEditorApp):Void {
-    final chooser = app.files;
+  static function exportDrawingPack(host:WorkbenchHost, drawing:MechanicalDrawingSession, scene:DrawingSceneSource,
+      activeBp:Null<DrawingAssemblySource>):Void {
+    final chooser = host.files;
     if (chooser == null || exports.running) return;
-    final drawing = app.drawingSession;
     chooser.chooseExport("Export Multi-Sheet Drawing Pack (PDF)", drawing.sheetNumber + "-pack.pdf", (path, error) -> {
       if (error != null) {
-        app.reportFailure(error);
+        host.reportFailure(error);
         return;
       }
       if (path == null) return;
-      final pages = switch drawing.composePack(app.scene, app.session.blueprintAssembly) {
+      final pages = switch drawing.composePack(scene, activeBp) {
         case Ok(p): p;
         case Err(reason):
-          app.reportFailure("Drawing pack export failed: " + reason);
+          host.reportFailure("Drawing pack export failed: " + reason);
           return;
       };
       final startRevision = drawing.revision;
@@ -267,108 +264,90 @@ class MechanicalDrawingPanel {
         result -> {
           switch result {
             case Ok():
-              app.clearFailure();
-              app.log(BackgroundExport.saved(path, drawing.revision != startRevision));
+              host.clearFailure();
+              host.log(BackgroundExport.saved(path, drawing.revision != startRevision));
             case Err(reason):
-              app.reportFailure("Drawing pack export failed: " + reason);
+              host.reportFailure("Drawing pack export failed: " + reason);
           }
-          app.invalidateView();
+          host.invalidateView();
         });
     });
   }
 
-  static function saveDrawingHxon(app:ReferenceEditorApp):Void {
-    final chooser = app.files;
+  static function saveDrawingHxon(host:WorkbenchHost, drawing:MechanicalDrawingSession):Void {
+    final chooser = host.files;
     if (chooser == null) return;
-    final drawing = app.drawingSession;
     chooser.chooseExport("Save 2D Drawing (.drawing.hxon)", drawing.sheetNumber + ".drawing.hxon", (path, error) -> {
       if (error != null) {
-        app.reportFailure(error);
+        host.reportFailure(error);
         return;
       }
       if (path == null) return;
       switch drawing.saveHxonFile(path) {
         case Ok():
-          app.clearFailure();
-          app.log("Saved 2D drawing document: " + path);
+          host.clearFailure();
+          host.log("Saved 2D drawing document: " + path);
         case Err(reason):
-          app.reportFailure(reason);
+          host.reportFailure(reason);
       }
     });
   }
 
-  static function loadDrawingHxon(app:ReferenceEditorApp):Void {
-    final chooser = app.files;
+  static function loadDrawingHxon(host:WorkbenchHost, drawing:MechanicalDrawingSession):Void {
+    final chooser = host.files;
     if (chooser == null) return;
     chooser.chooseImport("Open 2D Drawing (.drawing.hxon)", (path, error) -> {
       if (error != null) {
-        app.reportFailure(error);
+        host.reportFailure(error);
         return;
       }
       if (path == null) return;
-      switch app.drawingSession.loadHxonFile(path) {
+      switch drawing.loadHxonFile(path) {
         case Ok():
-          app.clearFailure();
-          app.log("Loaded 2D drawing document: " + path);
-          app.invalidateView();
+          host.clearFailure();
+          host.log("Loaded 2D drawing document: " + path);
+          host.invalidateView();
         case Err(reason):
-          app.reportFailure(reason);
+          host.reportFailure(reason);
       }
     });
   }
 
-  static function exportDrawing(app:ReferenceEditorApp, ext:String):Void {
-    final chooser = app.files;
+  static function exportDrawing(host:WorkbenchHost, drawing:MechanicalDrawingSession, scene:DrawingSceneSource,
+      activeBp:Null<DrawingAssemblySource>, ext:String):Void {
+    final chooser = host.files;
     if (chooser == null || exports.running) return;
-    final drawing = app.drawingSession;
-    final bp = app.session.blueprintAssembly;
-    final activeBp = (bp != null && !bp.closed) ? bp : null;
-    final bpKind:Null<BlueprintExportKind> = switch ext {
-      case "pdf": BlueprintExportKind.DrawingPdf;
-      case "svg": BlueprintExportKind.DrawingSvg;
-      case "dxf": BlueprintExportKind.DrawingDxf;
-      default: null;
-    };
-    final baseName = (activeBp != null && bpKind != null)
-      ? BlueprintAssemblyExporter.suggestedFileName(activeBp, BlueprintAssemblyExporter.defaultSuffix(bpKind))
-      : drawing.sheetNumber + "." + ext;
+    final baseName = activeBp?.suggestedDrawingFileName(ext) ?? (drawing.sheetNumber + "." + ext);
     chooser.chooseExport("Export 2D Engineering Drawing (" + ext.toUpperCase() + ")", baseName, (path, error) -> {
       if (error != null) {
-        app.reportFailure(error);
+        host.reportFailure(error);
         return;
       }
       if (path == null) return;
-      final sheet = switch drawing.compose(app.scene, activeBp) {
+      final sheet = switch drawing.compose(scene, activeBp) {
         case Ok(s): s;
         case Err(reason):
-          app.reportFailure("2D drawing export failed: " + reason);
+          host.reportFailure("2D drawing export failed: " + reason);
           return;
       };
       final startRevision = drawing.revision;
-      if (activeBp != null && bpKind != null) {
-        final committed = activeBp.committedAssembly();
-        final assemblyName = committed?.name ?? drawing.sheetNumber;
-        final occurrenceCount = committed?.resolved?.length ?? 0;
+      if (activeBp != null && activeBp.suggestedDrawingFileName(ext) != null) {
+        final fallbackName = drawing.sheetNumber;
         final bomLineCount = drawing.currentBomRows().length;
         exports.runOn(chooser.host.scheduler, "Exporting " + ext.toUpperCase() + "…",
-          () -> switch BlueprintAssemblyExporter.writeComposedDrawing(sheet, path, bpKind, assemblyName,
-          occurrenceCount, bomLineCount) {
-            case Ok(_): Ok();
-            case Err(reason): Err(reason);
-          },
-            result -> {
-          switch result {
-            case Ok():
-              activeBp.recordExportOutcome(Ok(BlueprintAssemblyExporter.summarizeWrittenDrawing(path, bpKind,
-                assemblyName, occurrenceCount, bomLineCount)));
-              app.clearFailure();
-              app.log(BackgroundExport.saved(path, drawing.revision != startRevision));
-            case Err(reason):
-              activeBp.recordExportOutcome(Err(reason));
-              app.reportFailure("2D drawing export failed: " + reason);
-          }
-          app.invalidateView();
-        });
+          () -> activeBp.exportComposedDrawing(sheet, path, ext, fallbackName, bomLineCount)
+          ?? MechanicalDrawingSession.writeSheetToFile(sheet, path),
+          result -> {
+            activeBp.recordDrawingExportOutcome(result, path, ext, fallbackName, bomLineCount);
+            switch result {
+              case Ok():
+                host.clearFailure();
+                host.log(BackgroundExport.saved(path, drawing.revision != startRevision));
+              case Err(reason):
+                host.reportFailure("2D drawing export failed: " + reason);
+            }
+            host.invalidateView();
+          });
         return;
       }
       exports.runOn(chooser.host.scheduler, "Exporting " + ext.toUpperCase() + "…",
@@ -376,12 +355,12 @@ class MechanicalDrawingPanel {
         result -> {
           switch result {
             case Ok():
-              app.clearFailure();
-              app.log(BackgroundExport.saved(path, drawing.revision != startRevision));
+              host.clearFailure();
+              host.log(BackgroundExport.saved(path, drawing.revision != startRevision));
             case Err(reason):
-              app.reportFailure("2D drawing export failed: " + reason);
+              host.reportFailure("2D drawing export failed: " + reason);
           }
-          app.invalidateView();
+          host.invalidateView();
         });
     });
   }

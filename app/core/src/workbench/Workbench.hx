@@ -18,6 +18,7 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
+import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 
@@ -48,11 +49,24 @@ interface WorkbenchHost {
     get;
   }
   public final workspace:DockWorkspaceModel;
+  public final commands:CommandRegistry;
   public private(set) var preferences:AppPreferences;
   /** Null without a window. */
   @:borrowed public final files:Null<SceneFileDialogs>;
   /** The open Editor Settings dialog. */
   public private(set) var settingsPanel:Null<SettingsPanelController>;
+
+  /** Current UI theme tokens. */
+  public function themeTokens():ThemeTokens;
+
+  /** Whether a modal document dialog or I/O operation currently blocks edits. */
+  public function isDocumentBlocked():Bool;
+
+  /** Writes plain text to the host clipboard. */
+  public function copyToClipboard(text:String):Void;
+
+  /** Most recent reported failure message currently shown in the status bar, or null. */
+  public function lastFailureMessage():Null<String>;
 
   /** The key of the row selected in the scene tree, or null when there is none. */
   public function selectedTreeKey():Null<String>;

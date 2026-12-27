@@ -94,6 +94,13 @@ interface DrawingAssemblySource {
   public function drawingAssemblyKey():Null<String>;
   public function extractMainDrawingSource():Result<Null<DrawingSourceSnapshot>, String>;
   public function extractDetailPartSources():Array<DrawingDetailPartInput>;
+  public function currentExplodeFactor():Float return 0.0;
+  public function setExplodeFactor(_factor:Float):Void {}
+  public function suggestedDrawingFileName(_ext:String):Null<String> return null;
+  public function exportComposedDrawing(_sheet:Sheet, _path:String, _ext:String, _fallbackName:String,
+      _bomLineCount:Int):Null<Result<Void, String>> return null;
+  public function recordDrawingExportOutcome(_outcome:Result<Void, String>, _path:String, _ext:String,
+      _fallbackName:String, _bomLineCount:Int):Void {}
 }
 
 private typedef AsyncProjectionOutcome = {
