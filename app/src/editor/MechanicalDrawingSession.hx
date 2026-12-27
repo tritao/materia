@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.blueprint.BlueprintAssemblyExporter;
 import app.blueprint.BlueprintAssemblySession;
 import app.drawing.DrawingCamera;
 import app.drawing.PaperSheetCanvas.PaperSnapReticle;
@@ -7,7 +8,6 @@ import app.drawing.SheetToolController;
 import app.drawing.SheetToolController.SheetAnnotationTool;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.ui.EditorScene;
-import cadkit.Mesh;
 import cadkit.commands.CadExportHelpers;
 import cadkit.sheetmetal.SheetHxon;
 import drawingkit.Sheet;
@@ -56,6 +56,7 @@ private typedef DrawingSourceSnapshot = {
   final boundsCenter:Array<Float>;
   final title:String;
   final bomRows:Array<DrawingBomRow>;
+  final blueprintDrawingRevision:Int;
 }
 
 private typedef AsyncProjectionOutcome = {
@@ -124,36 +125,40 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public final detailViews:Array<DetailCalloutSpec> = [];
 
   /** Parent viewport id where the `A—A` cutting-plane line was drawn on the last compose, if any. */
-  public var sectionCutParentViewId:Null<String> = null;
+  @:unobservable public var sectionCutParentViewId:Null<String> = null;
 
   /** Incremented whenever view options, layout offsets, annotations, or async projections change. */
   public var revision:Int = 0;
-  public var lastError:String = "";
-  public var projecting:Bool = false;
+  @:unobservable public var lastError:String = "";
+  @:unobservable public var projecting:Bool = false;
 
   // Cache diagnostics (useful for tests and profiling)
-  public var sourceExtractCount:Int = 0;
-  public var sourceCacheHits:Int = 0;
-  public var projectionRunCount:Int = 0;
-  public var projectionCacheHits:Int = 0;
+  @:unobservable public var sourceExtractCount:Int = 0;
+  @:unobservable public var sourceCacheHits:Int = 0;
+  @:unobservable public var projectionRunCount:Int = 0;
+  @:unobservable public var projectionCacheHits:Int = 0;
+  /** Last committed `BlueprintAssemblySession.drawingRevision` composed onto this sheet (`-1` when none/cleared). */
+  @:unobservable public private(set) var lastDrawingRevision:Int = -1;
 
   // Undo / redo stacks storing canonical `.drawing.hxon` snapshots
-  final undoStack:Array<String> = [];
-  final redoStack:Array<String> = [];
+  @:unobservable final undoStack:Array<String> = [];
+  @:unobservable final redoStack:Array<String> = [];
 
   // Two-level caches + composed sheet cache
-  var cachedSourceKey:String = "";
-  var cachedSource:Null<DrawingSourceSnapshot> = null;
-  final projectedViewCache:Map<String, ProjectedDrawingView> = [];
-  var cachedKey:String = "";
-  var cachedSheet:Null<Sheet> = null;
-  var lastComposedSheet:Null<Sheet> = null;
-  var cachedScaleFactor:Float = 1.0;
-  var lastSnapTargets:Array<SheetSnapTarget> = [];
-  var nextAnnotationId:Int = 1;
+  @:unobservable var cachedSourceKey:String = "";
+  @:unobservable var cachedSource:Null<DrawingSourceSnapshot> = null;
+  @:unobservable var lastBlueprintSession:Null<BlueprintAssemblySession> = null;
+  @:unobservable final projectedViewCache:Map<String, ProjectedDrawingView> = [];
+  @:unobservable var cachedKey:String = "";
+  @:unobservable var cachedSheet:Null<Sheet> = null;
+  @:unobservable var lastComposedSheet:Null<Sheet> = null;
+  @:unobservable var lastBomRows:Array<DrawingBomRow> = [];
+  @:unobservable var cachedScaleFactor:Float = 1.0;
+  @:unobservable var lastSnapTargets:Array<SheetSnapTarget> = [];
+  @:unobservable var nextAnnotationId:Int = 1;
 
   // Off-thread latest-wins worker for heavy projections
-  final projectionWorker = new LatestWinsAsyncWorker<Array<AsyncProjectionOutcome>>();
+  @:unobservable final projectionWorker = new LatestWinsAsyncWorker<Array<AsyncProjectionOutcome>>();
 
   public function new() {}
 
@@ -339,13 +344,13 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     final pages:Array<Sheet> = [mainSheet];
 
     if (blueprint != null && !blueprint.closed) {
-      final eval = blueprint.evaluated();
+      final eval = blueprint.committedAssembly();
       if (eval != null && eval.resolved.length > 0) {
         final seenComponents = new Map<String, Bool>();
         var pageIndex = 1;
         for (occ in eval.resolved) {
           if (seenComponents.exists(occ.componentId)) continue;
-          final compiled = blueprint.compiled(occ.id);
+          final compiled = blueprint.committedCompiled(occ.id);
           if (compiled == null) continue;
           seenComponents.set(occ.componentId, true);
           pageIndex++;
@@ -530,6 +535,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     cachedSourceKey = "";
     cachedSource = null;
     lastComposedSheet = null;
+    lastBlueprintSession = null;
+    lastDrawingRevision = -1;
+    lastBomRows = [];
     projectedViewCache.clear();
     invalidateSheet();
   }
@@ -542,12 +550,62 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   /** Effective model-to-paper scale factor used on the last composed sheet. */
   public function effectiveScaleFactor():Float return cachedScaleFactor;
 
+  /** BOM parts-list rows included on the most recently composed sheet. */
+  public function currentBomRows():Array<DrawingBomRow> return lastBomRows.copy();
+
+  /** Whether this session already holds a composed sheet for `blueprint`'s current committed `drawingRevision`. */
+  public function isBlueprintUpToDate(blueprint:Null<BlueprintAssemblySession>):Bool {
+    if (blueprint == null || blueprint.closed) return lastBlueprintSession == null;
+    return lastBlueprintSession == blueprint && lastDrawingRevision == blueprint.drawingRevision && cachedSheet != null;
+  }
+
+  /** Clear stale blueprint drawing state when switching away from or closing an ADR-006 assembly. */
+  public function clearIfBlueprintInactive(blueprint:Null<BlueprintAssemblySession>):Void {
+    if (lastBlueprintSession == null) return;
+    if (blueprint == null || blueprint.closed || blueprint != lastBlueprintSession) invalidate();
+  }
+
+  /**
+   * Visibility-gated live dock sync:
+   * - When `visible` is false, performs 0 extraction and 0 HLR projection work (while still clearing
+   *   stale state if the previous ADR-006 assembly was closed or switched away).
+   * - When `visible` is true and an ADR-006 assembly is mid-drag (`fastPreviewActive`), returns the
+   *   cached committed sheet immediately with 0 HLR work until the edit commits.
+   * - Otherwise delegates to `composeOrSchedule` for the current committed revision.
+   */
+  public function syncForDock(visible:Bool, scene:EditorScene, ?blueprint:BlueprintAssemblySession,
+      ?scheduler:Scheduler, escaping ?onReady:() -> Void):Null<Result<Sheet, String>> {
+    if (!visible) {
+      clearIfBlueprintInactive(blueprint);
+      return null;
+    }
+    final activeBp = reconcileBlueprintSession(blueprint);
+    if (activeBp != null && activeBp.fastPreviewActive && lastBlueprintSession == activeBp
+      && lastDrawingRevision == activeBp.drawingRevision) {
+      final existing = cachedSheet ?? lastComposedSheet;
+      if (existing != null) return Ok(existing);
+    }
+    return composeOrSchedule(scene, activeBp, scheduler, onReady);
+  }
+
+  /** Explicitly refresh and synchronously compose the sheet for the active source revision. */
+  public function refresh(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Sheet, String> {
+    final activeBp = reconcileBlueprintSession(blueprint);
+    cachedSourceKey = "";
+    cachedSource = null;
+    projectedViewCache.clear();
+    cachedKey = "";
+    cachedSheet = null;
+    return compose(scene, activeBp);
+  }
+
   /**
    * Synchronous compose: uses cached source + cached view projections, computing any missing
    * projections immediately. Ideal for headless export and unit tests.
    */
   public function compose(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Sheet, String> {
-    final source = switch resolveSource(scene, blueprint) {
+    final activeBp = reconcileBlueprintSession(blueprint);
+    final source = switch resolveSource(scene, activeBp) {
       case Ok(s): s;
       case Err(msg):
         lastError = msg;
@@ -577,7 +635,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         return Err(failure.message);
       }
     }
-    return finalizeSheet(source, views, key);
+    return finalizeSheet(source, views, key, activeBp);
   }
 
   /**
@@ -587,8 +645,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    */
   public function composeOrSchedule(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
       scheduler:Null<Scheduler>, escaping ?onReady:() -> Void):Result<Sheet, String> {
-    if (scheduler == null) return compose(scene, blueprint);
-    final source = switch resolveSource(scene, blueprint) {
+    final activeBp = reconcileBlueprintSession(blueprint);
+    if (scheduler == null) return compose(scene, activeBp);
+    final source = switch resolveSource(scene, activeBp) {
       case Ok(s): s;
       case Err(msg):
         lastError = msg;
@@ -613,7 +672,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     }
     if (missing.length == 0) {
       projecting = false;
-      return finalizeSheet(source, readyViews, key);
+      return finalizeSheet(source, readyViews, key, activeBp);
     }
 
     // Dispatch only the uncached views off-thread using latest-wins coalescing.
@@ -689,22 +748,85 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return DrawingSvgExporter.writeFile(sheet, path);
   }
 
+  function reconcileBlueprintSession(blueprint:Null<BlueprintAssemblySession>):Null<BlueprintAssemblySession> {
+    final active = (blueprint != null && !blueprint.closed) ? blueprint : null;
+    if (lastBlueprintSession != null && lastBlueprintSession != active) {
+      projectionWorker.cancel();
+      projecting = false;
+      cachedSourceKey = "";
+      cachedSource = null;
+      lastComposedSheet = null;
+      cachedKey = "";
+      cachedSheet = null;
+      lastBomRows = [];
+      projectedViewCache.clear();
+      lastBlueprintSession = null;
+      lastDrawingRevision = -1;
+    }
+    return active;
+  }
+
   function finalizeSheet(source:DrawingSourceSnapshot, views:Array<ProjectedDrawingView>,
-      key:String):Result<Sheet, String> {
-    final composed = switch MechanicalDrawingDocument.composeSheet(snapshotState(), views, source.boundsCenter,
+      key:String, blueprint:Null<BlueprintAssemblySession>):Result<Sheet, String> {
+    final state = snapshotState();
+    final composed = switch MechanicalDrawingDocument.composeSheet(state, views, source.boundsCenter,
       source.title, source.bomRows) {
         case Ok(res): res;
         case Err(reason):
-          lastError = reason;
-          return Err(reason);
+          // Match BlueprintAssemblyExporter fallback: auto-fit A3 overflow falls back cleanly to A2.
+          if (state.scaleFactor <= 0.0 && state.format == "A3") {
+            final fallbackState:MechanicalDrawingState = {
+              sheetNumber: state.sheetNumber,
+              source: state.source,
+              explodeFactor: state.explodeFactor,
+              format: "A2",
+              portrait: state.portrait,
+              scaleFactor: state.scaleFactor,
+              sectionAxis: state.sectionAxis,
+              includeFront: state.includeFront,
+              includeTop: state.includeTop,
+              includeRight: state.includeRight,
+              includeIso: state.includeIso,
+              includeSection: state.includeSection,
+              showHiddenLines: state.showHiddenLines,
+              showDimensions: state.showDimensions,
+              showBom: state.showBom,
+              showBalloons: state.showBalloons,
+              drawnBy: state.drawnBy,
+              checkedBy: state.checkedBy,
+              revisionCode: state.revisionCode,
+              viewportOffsets: state.viewportOffsets,
+              balloons: state.balloons,
+              gdtFrames: state.gdtFrames,
+              dimensions: state.dimensions,
+              assocDimensions: state.assocDimensions,
+              diameterDims: state.diameterDims,
+              detailViews: state.detailViews
+            };
+            switch MechanicalDrawingDocument.composeSheet(fallbackState, views, source.boundsCenter,
+              source.title, source.bomRows) {
+              case Ok(res): res;
+              case Err(_):
+                lastError = reason;
+                return Err(reason);
+            }
+          } else {
+            lastError = reason;
+            return Err(reason);
+          }
       };
     cachedScaleFactor = composed.scale;
     sectionCutParentViewId = composed.sectionCutParentViewId;
     lastSnapTargets = composed.snapTargets;
+    lastBomRows = source.bomRows.copy();
     lastError = "";
     cachedKey = key;
     cachedSheet = composed.sheet;
     lastComposedSheet = composed.sheet;
+    if (blueprint != null && !blueprint.closed && source.blueprintDrawingRevision >= 0) {
+      lastBlueprintSession = blueprint;
+      lastDrawingRevision = source.blueprintDrawingRevision;
+    }
     return Ok(composed.sheet);
   }
 
@@ -824,9 +946,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       return "hxon:" + part.revision + ":" + id;
     }
     if (blueprint != null && !blueprint.closed) {
-      final eval = blueprint.evaluated();
+      final eval = blueprint.committedAssembly();
       if (eval != null && eval.resolved.length > 0)
-        return "bp:" + blueprint.revision + ":exp" + blueprint.explodeRevision + ":" + eval.name;
+        return "bp:" + blueprint.drawingRevision + ":" + eval.name;
     }
     final selected = scene.object(scene.selectedId);
     if (selected != null && scene.isCadPart(selected.id)) {
@@ -871,72 +993,25 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         metresPerUnit: doc.document.metresPerUnit,
         boundsCenter: extracted.boundsCenter,
         title: label,
-        bomRows: [new DrawingBomRow("1", id, label, "1", sheetMat)]
+        bomRows: [new DrawingBomRow("1", id, label, "1", sheetMat)],
+        blueprintDrawingRevision: -1
       });
     }
 
-    // 2. `.assembly.hxon` parametric blueprint assembly
+    // 2. `.assembly.hxon` parametric blueprint assembly (shared single-source pipeline with BlueprintAssemblyExporter)
     if (blueprint != null && !blueprint.closed) {
-      final eval = blueprint.evaluated();
+      final eval = blueprint.committedAssembly();
       if (eval != null && eval.resolved.length > 0) {
-        final items:Array<{
-          mesh:Mesh, ox:Float, oy:Float, oz:Float,
-          xx:Float, xy:Float, xz:Float,
-          yx:Float, yy:Float, yz:Float,
-          zx:Float, zy:Float, zz:Float
-        }> = [];
-        final meshesByHash = new Map<String, Mesh>();
-        final counts = new Map<String, {partId:String, desc:String, qty:Int}>();
-        final order:Array<String> = [];
-        for (occ in eval.resolved) {
-          final compiled = blueprint.compiled(occ.id);
-          if (compiled == null) continue;
-          var mesh = meshesByHash.get(compiled.blueprintHash);
-          if (mesh == null) {
-            mesh = compiled.part.shape.tessellate(0.12, 0.45);
-            meshesByHash.set(compiled.blueprintHash, mesh);
-          }
-          final p = blueprint.displayPose(occ);
-          items.push({
-            mesh: mesh,
-            ox: p.ox, oy: p.oy, oz: p.oz,
-            xx: p.xx, xy: p.xy, xz: p.xz,
-            yx: p.yx, yy: p.yy, yz: p.yz,
-            zx: p.zx, zy: p.zy, zz: p.zz
-          });
-          final key = occ.componentId;
-          final existing = counts.get(key);
-          if (existing == null) {
-            counts.set(key, {partId: key, desc: occ.label, qty: 1});
-            order.push(key);
-          } else {
-            counts.set(key, {partId: existing.partId, desc: existing.desc, qty: existing.qty + 1});
-          }
-        }
-        if (items.length > 0) {
-          final merged = Mesh.mergeTransformed(items);
-          final lo = merged.bounds.get_min(), hi = merged.bounds.get_max();
-          final center = [
-            (lo.get_x() + hi.get_x()) * 0.5,
-            (lo.get_y() + hi.get_y()) * 0.5,
-            (lo.get_z() + hi.get_z()) * 0.5
-          ];
-          final title = eval.name;
-          final artifact = CadExportHelpers.meshToSceneArtifactPart(title, title, merged.mesh);
-          final bom:Array<DrawingBomRow> = [];
-          for (i in 0...order.length) {
-            final row = counts.get(order[i]);
-            if (row != null) bom.push(new DrawingBomRow('${i + 1}', row.partId, row.desc, '${row.qty}', ""));
-          }
-          return Ok({
-            key: "bp:" + blueprint.revision + ":exp" + blueprint.explodeRevision + ":" + title,
-            part: artifact,
-            metresPerUnit: 0.001,
-            boundsCenter: center,
-            title: title,
-            bomRows: bom
-          });
-        }
+        final extracted = try BlueprintAssemblyExporter.extractDrawingSource(blueprint, eval, true);
+        return Ok({
+          key: "bp:" + blueprint.drawingRevision + ":" + extracted.title,
+          part: extracted.part,
+          metresPerUnit: extracted.metresPerUnit,
+          boundsCenter: extracted.boundsCenter,
+          title: extracted.title,
+          bomRows: extracted.bomRows,
+          blueprintDrawingRevision: blueprint.drawingRevision
+        });
       }
     }
 
@@ -953,7 +1028,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           metresPerUnit: cad.document.metresPerUnit,
           boundsCenter: extracted.boundsCenter,
           title: selected.label,
-          bomRows: [new DrawingBomRow("1", selected.id, selected.label, "1", "")]
+          bomRows: [new DrawingBomRow("1", selected.id, selected.label, "1", "")],
+          blueprintDrawingRevision: -1
         });
       }
     }

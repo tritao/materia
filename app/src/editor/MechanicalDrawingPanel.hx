@@ -2,8 +2,11 @@ package app.editor;
 
 import app.Main.ReferenceEditorApp;
 import app.bim.SheetSettings.BackgroundExport;
+import app.blueprint.BlueprintAssemblyExporter;
+import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.drawing.PaperSheetCanvas;
 import app.editor.MechanicalDrawingSession.DrawingTool;
+import app.ui.ViewportAnnotations;
 import drawingkit.SheetPdf;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -29,9 +32,32 @@ import haxeon.ui.widgets.text.TextField;
 class MechanicalDrawingPanel {
   static final exports = new BackgroundExport();
 
+  /**
+   * Per-frame presentation hook for the `"drawing"` dock.
+   * Skips all extraction and HLR projection work while the dock is closed/hidden or while a live
+   * 60fps Manifold parameter preview drag is in progress; refreshes automatically on committed edits
+   * or as soon as the dock becomes visible.
+   */
+  public static function update(app:ReferenceEditorApp):Void {
+    final visible = ViewportAnnotations.panelVisible(app.workspace.root, "drawing");
+    final bp = app.session.blueprintAssembly;
+    if (!visible) {
+      app.drawingSession.clearIfBlueprintInactive(bp);
+      return;
+    }
+    if (bp != null && !bp.closed && !bp.fastPreviewActive && !app.drawingSession.projecting
+      && !app.drawingSession.isBlueprintUpToDate(bp)) {
+      _ = app.drawingSession.syncForDock(true, app.scene, bp, app.files?.host?.scheduler, () -> app.invalidateView());
+    }
+  }
+
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     final drawing = app.drawingSession;
     final _rev = drawing.revision;
+    final bp = app.session.blueprintAssembly;
+    final activeBp = (bp != null && !bp.closed) ? bp : null;
+    // Observe only committed drawingRevision (never 60fps parameterPreviewRevision / jointPreviewRevision).
+    final _bpDrawingRev = activeBp != null ? activeBp.drawingRevision : 0;
     final tokens = context.theme.tokens;
     final toolbarStyle = new LayoutStyle {
       width = LayoutAxis.grow(),
@@ -48,8 +74,7 @@ class MechanicalDrawingPanel {
       }, enabled, active ? ButtonVariant.Primary : ButtonVariant.Secondary));
     }
 
-    final viewRow = new Row([
-      pill("v-front", "Front", drawing.includeFront, () -> drawing.toggleView("front")),
+    final viewRow = new Row([pill("v-front", "Front", drawing.includeFront, () -> drawing.toggleView("front")),
       pill("v-top", "Top", drawing.includeTop, () -> drawing.toggleView("top")),
       pill("v-right", "Right", drawing.includeRight, () -> drawing.toggleView("right")),
       pill("v-iso", "Iso", drawing.includeIso, () -> drawing.toggleView("iso")),
@@ -62,8 +87,10 @@ class MechanicalDrawingPanel {
       pill("opt-bom", "BOM", drawing.showBom, () -> drawing.toggleOption("bom")),
       pill("opt-bal", "Auto balloons", drawing.showBalloons, () -> drawing.toggleOption("balloons")),
       pill("act-undo", "Undo", false, () -> drawing.undo(), drawing.canUndo),
-      pill("act-redo", "Redo", false, () -> drawing.redo(), drawing.canRedo)
-    ], toolbarStyle);
+      pill("act-redo", "Redo", false, () -> drawing.redo(), drawing.canRedo),
+      pill("act-refresh", "Refresh", false, () -> {
+        _ = drawing.refresh(app.scene, activeBp);
+      })], toolbarStyle);
 
     final formatRow = new Row([pill("fmt-a4", "A4", drawing.format == "A4", () -> drawing.setFormat("A4")),
       pill("fmt-a3", "A3", drawing.format == "A3", () -> drawing.setFormat("A3")),
@@ -126,19 +153,18 @@ class MechanicalDrawingPanel {
       drawing.setTitleBlock(null, null, null, v);
       app.invalidateView();
     }, new LayoutStyle {width = LayoutAxis.fixed(52.0)}, "Revision", placeholder: "Rev"))];
-    final bp = app.session.blueprintAssembly;
-    if (bp != null && !bp.closed) {
-      final exploded = bp.explodeFactor > 0.01;
+    if (activeBp != null) {
+      final exploded = activeBp.explodeFactor > 0.01;
       titleRowItems.push(pill("tb-exp", exploded ? "Unexplode" : "Explode Iso", exploded, () -> {
-        bp.setExplodeFactor(exploded ? 0.0 : 0.75);
+        activeBp.setExplodeFactor(exploded ? 0.0 : 0.75);
       }));
     }
     final titleRow = new Row(titleRowItems, toolbarStyle);
 
     final rootStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
     final scheduler = app.files?.host?.scheduler;
-    final sheetResult = drawing.composeOrSchedule(app.scene, app.session.blueprintAssembly, scheduler,
-      () -> app.invalidateView());
+    final sheetResult = drawing.syncForDock(true, app.scene, activeBp, scheduler, () -> app.invalidateView())
+      ?? Err("Open a .part.hxon part or .assembly.hxon assembly to generate a 2D engineering drawing.");
     final statusMsg = exports.label != "" ? exports.label : (drawing.projecting ? "Updating 2D projection…" : "");
     final hint = switch drawing.activeTool {
       case Select: "Drag views to arrange · Scroll to zoom · Middle-drag to pan";
@@ -293,20 +319,56 @@ class MechanicalDrawingPanel {
     final chooser = app.files;
     if (chooser == null || exports.running) return;
     final drawing = app.drawingSession;
-    final baseName = drawing.sheetNumber + "." + ext;
+    final bp = app.session.blueprintAssembly;
+    final activeBp = (bp != null && !bp.closed) ? bp : null;
+    final bpKind:Null<BlueprintExportKind> = switch ext {
+      case "pdf": BlueprintExportKind.DrawingPdf;
+      case "svg": BlueprintExportKind.DrawingSvg;
+      case "dxf": BlueprintExportKind.DrawingDxf;
+      default: null;
+    };
+    final baseName = (activeBp != null && bpKind != null)
+      ? BlueprintAssemblyExporter.suggestedFileName(activeBp, BlueprintAssemblyExporter.defaultSuffix(bpKind))
+      : drawing.sheetNumber + "." + ext;
     chooser.chooseExport("Export 2D Engineering Drawing (" + ext.toUpperCase() + ")", baseName, (path, error) -> {
       if (error != null) {
         app.reportFailure(error);
         return;
       }
       if (path == null) return;
-      final sheet = switch drawing.compose(app.scene, app.session.blueprintAssembly) {
+      final sheet = switch drawing.compose(app.scene, activeBp) {
         case Ok(s): s;
         case Err(reason):
           app.reportFailure("2D drawing export failed: " + reason);
           return;
       };
       final startRevision = drawing.revision;
+      if (activeBp != null && bpKind != null) {
+        final committed = activeBp.committedAssembly();
+        final assemblyName = committed?.name ?? drawing.sheetNumber;
+        final occurrenceCount = committed?.resolved?.length ?? 0;
+        final bomLineCount = drawing.currentBomRows().length;
+        exports.runOn(chooser.host.scheduler, "Exporting " + ext.toUpperCase() + "…",
+          () -> switch BlueprintAssemblyExporter.writeComposedDrawing(sheet, path, bpKind, assemblyName,
+          occurrenceCount, bomLineCount) {
+            case Ok(_): Ok();
+            case Err(reason): Err(reason);
+          },
+            result -> {
+          switch result {
+            case Ok():
+              activeBp.recordExportOutcome(Ok(BlueprintAssemblyExporter.summarizeWrittenDrawing(path, bpKind,
+                assemblyName, occurrenceCount, bomLineCount)));
+              app.clearFailure();
+              app.log(BackgroundExport.saved(path, drawing.revision != startRevision));
+            case Err(reason):
+              activeBp.recordExportOutcome(Err(reason));
+              app.reportFailure("2D drawing export failed: " + reason);
+          }
+          app.invalidateView();
+        });
+        return;
+      }
       exports.runOn(chooser.host.scheduler, "Exporting " + ext.toUpperCase() + "…",
         () -> MechanicalDrawingSession.writeSheetToFile(sheet, path),
         result -> {

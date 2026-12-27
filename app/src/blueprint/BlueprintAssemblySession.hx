@@ -95,6 +95,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public private(set) var assembly:Null<EvaluatedAssembly>;
   public private(set) var registry:ComponentRegistry;
   public private(set) var revision:Int = 0;
+  public private(set) var drawingRevision:Int = 0;
   public private(set) var integrityRevision:Int = 0;
   public private(set) var jointPreviewRevision:Int = 0;
   public private(set) var liveJointClashCheck:Bool = true;
@@ -375,6 +376,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.lastError = null;
     this.closed = false;
     this.revision++;
+    this.drawingRevision++;
     this.integrityRevision++;
     this.jointPreviewRevision++;
     this.parameterPreviewRevision++;
@@ -547,6 +549,15 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     _ = jointPreviewRevision;
     _ = parameterPreviewRevision;
     return assembly;
+  }
+
+  /**
+   * Current committed ADR-006 assembly (ignoring transient Manifold parameter previews and live
+   * kinematic joint drags), or null when closed. Subscribes only to `drawingRevision`.
+   */
+  public function committedAssembly():Null<EvaluatedAssembly> {
+    _ = drawingRevision;
+    return closed ? null : authoredAssembly;
   }
 
   /**
@@ -851,6 +862,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     explodeRevision++;
     authoringToolRevision++;
     revision++;
+    drawingRevision++;
     final cb = onChanged;
     if (cb != null) cb();
   }
@@ -860,9 +872,20 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * radially from the assembly centroid proportional to `explodeFactor` while preserving orientation.
    */
   public function displayPose(occ:ResolvedOccurrence):BlueprintPose {
+    return displayPoseFor(evaluated(), occ);
+  }
+
+  /**
+   * Committed display pose for `occ` (subscribing only to `drawingRevision` / `explodeFactor`,
+   * never transient Manifold or kinematic drag previews).
+   */
+  public function committedDisplayPose(occ:ResolvedOccurrence):BlueprintPose {
+    return displayPoseFor(committedAssembly(), occ);
+  }
+
+  function displayPoseFor(eval:Null<EvaluatedAssembly>, occ:ResolvedOccurrence):BlueprintPose {
     final factor = explodeFactor;
     if (factor <= 1e-6) return occ.pose;
-    final eval = evaluated();
     if (eval == null || eval.resolved.length <= 1) return occ.pose;
     var cx = 0.0, cy = 0.0, cz = 0.0;
     var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
@@ -1391,6 +1414,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     integrityOverlay.clear();
     lastError = null;
     revision++;
+    drawingRevision++;
     parameterPreviewRevision++;
     disposeUnretained(oldPreviewOwned, built.promotedFromPreview);
     notifyIntegrityOverlayChanged();
@@ -1571,6 +1595,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     refreshLockfileCache();
     lastError = null;
     revision++;
+    drawingRevision++;
     parameterPreviewRevision++;
     disposeUnique(oldPreviewOwned);
     notifyChanged();
@@ -1770,6 +1795,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     integrityOverlay.clear();
     lastError = null;
     revision++;
+    drawingRevision++;
     parameterPreviewRevision++;
     disposeUnique(oldPreviewOwned);
     notifyIntegrityOverlayChanged();
@@ -1814,6 +1840,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     refreshLockfileCache();
     lastError = null;
     revision++;
+    drawingRevision++;
     integrityState = null;
     clearLiveJointClashState();
     integrityOverlay.clear();
@@ -1852,6 +1879,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     refreshLockfileCache();
     lastError = null;
     revision++;
+    drawingRevision++;
     parameterPreviewRevision++;
     disposeUnique(oldPreviewOwned);
     notifyChanged();
@@ -1874,6 +1902,15 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       if (resolved != null) return resolved;
     }
     return compiledById.get(occurrenceId);
+  }
+
+  /**
+   * Committed exact OCCT solid and resolved 3D `ResolvedPort` frames for `occurrenceId`, or null.
+   * Ignores transient Manifold preview state and subscribes only to `drawingRevision`.
+   */
+  @:borrowed public function committedCompiled(occurrenceId:String):Null<CompiledBlueprint> {
+    _ = drawingRevision;
+    return closed ? null : compiledById.get(occurrenceId);
   }
 
   /** Sorted occurrence IDs currently materialized in this session. */
@@ -1986,6 +2023,21 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     };
   }
 
+  /** Record the outcome of an externally driven production drawing export on the UI thread. */
+  public function recordExportOutcome(result:Result<BlueprintExportSummary, String>):Void {
+    switch result {
+      case Ok(summary):
+        lastError = null;
+        lastExportStatus =
+          'Exported ${summary.format.toUpperCase()} (${summary.bomLineCount} BOM lines, ${summary.byteSize} B) -> ${summary.outputPath}';
+        exportRevision++;
+      case Err(reason):
+        lastError = reason;
+        lastExportStatus = 'Export failed: $reason';
+        exportRevision++;
+    }
+  }
+
   function runExport(action:() -> Result<BlueprintExportSummary, String>,
       describe:(BlueprintExportSummary) -> String):Result<BlueprintExportSummary, String> {
     if (closed || assembly == null) return failExport("No open blueprint assembly");
@@ -2048,6 +2100,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     lastError = null;
     closed = true;
     revision++;
+    drawingRevision++;
     integrityRevision++;
     jointPreviewRevision++;
     parameterPreviewRevision++;
@@ -2193,6 +2246,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     integrityOverlay.clear();
     lastError = null;
     revision++;
+    drawingRevision++;
     parameterPreviewRevision++;
     disposeUnique(oldPreviewOwned);
     notifyIntegrityOverlayChanged();
@@ -2238,6 +2292,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     integrityOverlay.clear();
     lastError = null;
     revision++;
+    drawingRevision++;
     parameterPreviewRevision++;
     disposeUnique(oldPreviewOwned);
     notifyIntegrityOverlayChanged();

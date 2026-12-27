@@ -887,6 +887,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     machineControlPanel.updateLive(this, workspace.isOpen("machine-control"));
     if (workspace.isOpen("mission")) missionPanel.update(missionController);
     if (workspace.isOpen("cnc")) cncPanel.update(simulation, session);
+    app.editor.MechanicalDrawingPanel.update(this);
     var preview = kinematicPreview;
     if (preview != null) {
       activeFramePresentation = new ApplicationPresentationSnapshot(null,

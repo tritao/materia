@@ -2,6 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.blueprint.BlueprintAssemblyExporter;
+import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.BlueprintIntegrityOverlay.ClashSeverity;
 import app.blueprint.BlueprintIntegrityOverlay.IntegrityIssueKind;
@@ -14,10 +15,14 @@ import app.blueprint.BlueprintViewportHandles;
 import app.cad.HxonFileWatcher;
 import app.editor.BlueprintInspectorPanel;
 import app.editor.InspectorPanel;
+import app.editor.MechanicalDrawingPanel;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.MachineControlModel;
 import app.ui.PerspectiveCamera;
+import app.ui.ViewportAnnotations;
+import drawingkit.SheetSvg;
+import machinekit.assembly.BlueprintBom;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
 import cadkit.parametric.BlueprintCompiler;
@@ -3734,6 +3739,210 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function renderDrawingDockLabels(editor:ReferenceEditorApp):Array<String> {
+    final collected:Array<String> = [];
+    final ui = new UiContext(null, TestPaths.hostFonts());
+    final frame = new LayoutFrame(1100, 800);
+    final root = ui.submit(new ContextView(ctx -> MechanicalDrawingPanel.build(editor, ctx)), frame);
+    root.walk(node -> {
+      final txt = node.text;
+      if (txt != null && txt != "") collected.push(txt);
+      final label = node.semantics?.label;
+      if (label != null && label != "" && !collected.contains(label)) collected.push(label);
+    });
+    return collected;
+  }
+
+  static function liveDesktop2dMechanicalDrawingsDock():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+    final xyzStagePath = TestPaths.of("machines/xyz-stage/xyz-stage.assembly.hxon");
+
+    {
+      scoped var temp = TempDir.create().unwrap();
+      final dir = Files.canonical(temp.path).unwrap().toString();
+      final editor = new ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+        projectPath: xyzStagePath);
+      defer editor.dispose();
+
+      final bp = editor.session.blueprintAssembly
+        ?? throw new Exception("ReferenceEditorApp did not open xyz-stage as blueprintAssembly");
+      final drawing = editor.drawingSession;
+
+      // 1. Lazy skip when the 2D Drawing dock is closed (zero HLR work during hidden frames or live drags!)
+      check(!editor.workspace.isOpen("drawing") && !ViewportAnnotations.panelVisible(editor.workspace.root, "drawing"),
+        "2D Drawing dock starts closed by default");
+      editor.updatePresentation(0.016);
+      check(bp.previewParameter("frame", "width", Units.lengthMm(720.0)).unwrap(),
+        "live parameter preview succeeds while drawing dock is closed");
+      _ = bp.setJointPreview("j_x_axis", 40.0).unwrap();
+      editor.updatePresentation(0.016);
+      check(drawing.sourceExtractCount == 0 && drawing.projectionRunCount == 0 && drawing.lastDrawingRevision == -1,
+        'Hidden drawing dock performed 0 HLR work (extracts=${drawing.sourceExtractCount}, '
+        + 'projections=${drawing.projectionRunCount}, rev=${drawing.lastDrawingRevision})');
+      bp.cancelParameterPreview();
+      _ = bp.resetJointsToHome().unwrap();
+
+      // 2. Opening the 2D Drawings dock immediately composes & renders current revision's orthographic sheet + BOM!
+      check(editor.commands.execute("workspace.show.drawing"), "workspace.show.drawing command opens 2D Drawing dock");
+      check(editor.workspace.isOpen("drawing") && ViewportAnnotations.panelVisible(editor.workspace.root, "drawing"),
+        "2D Drawing dock is open and visible");
+      editor.updatePresentation(0.016);
+      final revInitial = bp.drawingRevision;
+      check(drawing.sourceExtractCount == 1 && drawing.projectionRunCount == 4
+        && drawing.lastDrawingRevision == revInitial && drawing.isBlueprintUpToDate(bp),
+        'Opening drawing dock composed 4 views for rev $revInitial (extracts=${drawing.sourceExtractCount}, '
+        + 'projections=${drawing.projectionRunCount}, lastRev=${drawing.lastDrawingRevision})');
+
+      // Render MechanicalDrawingPanel UI headlessly -> reuses cached sheet with 0 extra HLR runs!
+      final dockLabels = renderDrawingDockLabels(editor);
+      check(hasText(dockLabels, "Front") && hasText(dockLabels, "Top") && hasText(dockLabels, "Right")
+        && hasText(dockLabels, "Iso") && hasText(dockLabels, "BOM") && hasText(dockLabels, "Refresh")
+        && hasText(dockLabels, "Export PDF") && hasText(dockLabels, "Export SVG")
+        && hasText(dockLabels, "Export DXF") && hasText(dockLabels, "Explode Iso")
+        && hasText(dockLabels, "Mechanical 2D engineering drawing sheet"),
+        "MechanicalDrawingPanel renders toolbar, Refresh, PDF/SVG/DXF export buttons, Explode Iso, and canvas");
+      check(drawing.sourceExtractCount == 1 && drawing.projectionRunCount == 4,
+        "Rendering dock panel reused cached source and projected views");
+
+      // Inspect live composed sheet: 4 views + BOM table, non-empty projected linework, title block, and BlueprintBom match!
+      final sheet1 = drawing.compose(editor.scene, bp).unwrap();
+      final hasTitleLabel = sheet1.marks.exists(m -> if (m is Label(_, _, text, _, _)) text.contains("XYZ Stage")
+        else false);
+      check(hasTitleLabel, "Sheet title block marks include assembly title XYZ Stage");
+      for (viewId in ["Front", "Top", "Right", "Isometric"]) {
+        final vp = sheet1.viewportById(viewId) ?? throw new Exception('Missing orthographic view "$viewId"');
+        check(vp.marks.length > 10, 'View "$viewId" has non-empty projected HLR linework (${vp.marks.length} marks)');
+      }
+      final bomVp = sheet1.viewportById("bom") ?? throw new Exception("Missing PARTS LIST BOM viewport");
+      check(bomVp.marks.length > 5, 'BOM viewport populated (${bomVp.marks.length} marks)');
+
+      final eval1 = bp.committedAssembly() ?? throw new Exception("Missing committed assembly");
+      final expectedBom = BlueprintAssemblyExporter.buildDrawingBomRows(eval1);
+      final bomDoc = BlueprintBom.fromEvaluated(BlueprintAssemblyExporter.slugFor(bp), eval1, "workspace",
+        "1970-01-01T00:00:00Z");
+      final liveBom = drawing.currentBomRows();
+      check(liveBom.length == expectedBom.length && liveBom.length == bomDoc.procurement.length && liveBom.length >= 3,
+        'Live dock BOM rows (${liveBom.length}) match BlueprintBom procurement (${bomDoc.procurement.length})');
+      for (i in 0...expectedBom.length) {
+        check(liveBom[i].partId == expectedBom[i].partId && liveBom[i].quantity == expectedBom[i].quantity,
+          'BOM row $i matches single-source BlueprintAssemblyExporter (${liveBom[i].partId} vs ${expectedBom[i].partId})');
+      }
+
+      function frontWidthMm(sheet:drawingkit.Sheet):{value:Float, label:String} {
+        final front = sheet.viewportById("Front") ?? throw new Exception("Missing Front viewport");
+        for (idx in 0...front.marks.length) {
+          if (front.markStyles.get(idx)?.styleName != "dimension") continue;
+          if (front.marks[idx] is Label(_, _, text, _, _)) {
+            final numStr = text.split(" ")[0];
+            if (Float.parse(numStr) is Ok(parsed)) {
+              if (Math.isFinite(parsed) && parsed > 0.0) return {value: parsed, label: text};
+            }
+          }
+        }
+        throw new Exception("Missing horizontal overall dimension label on Front view");
+      }
+
+      final frontDim1 = frontWidthMm(sheet1);
+      final svg1 = SheetSvg.render(sheet1).unwrap();
+      check(svg1.contains('id="view-Front"') && svg1.contains('id="view-Top"') && svg1.contains('id="view-Right"')
+        && svg1.contains('id="view-Isometric"') && svg1.contains('id="view-bom"')
+        && svg1.contains("PARTS LIST") && svg1.contains("MK-LIM-IND-NPN") && svg1.contains("MK-CC-10X20")
+        && svg1.contains("MK-DRV-24V-3AX") && svg1.contains(frontDim1.label),
+        'Live dock sheet SVG contains all 4 views, PARTS LIST, BlueprintBom SKUs, and Front overall dim (${frontDim1.label})');
+
+      // 3. While dock is OPEN, 60fps Manifold slider preview & kinematic joint scrub perform ZERO HLR work!
+      check(bp.previewParameter("frame", "width", Units.lengthMm(850.0)).unwrap(),
+        "start Manifold fast preview while drawing dock is open");
+      check(bp.fastPreviewActive && bp.drawingRevision == revInitial,
+        "previewParameter does not advance committed drawingRevision");
+      _ = bp.setJointPreview("j_x_axis", 50.0).unwrap();
+      for (_ in 0...5) {
+        editor.updatePresentation(0.016);
+        _ = drawing.syncForDock(true, editor.scene, bp);
+      }
+      _ = renderDrawingDockLabels(editor);
+      check(drawing.sourceExtractCount == 1 && drawing.projectionRunCount == 4
+        && drawing.lastDrawingRevision == revInitial,
+        '60fps parameter preview & joint scrub triggered 0 HLR runs while dock was open '
+        + '(extracts=${drawing.sourceExtractCount}, projections=${drawing.projectionRunCount})');
+      _ = bp.resetJointsToHome().unwrap();
+
+      // 4. Committing the parameter preview automatically updates the live 2D sheet, dimensions, and revision!
+      check(bp.commitParameterPreview().unwrap(), "commitParameterPreview promotes 850mm frame width");
+      final revAfterCommit = bp.drawingRevision;
+      check(revAfterCommit > revInitial && !drawing.isBlueprintUpToDate(bp),
+        "committed parameter edit invalidated live drawing revision");
+      editor.updatePresentation(0.016);
+      check(drawing.lastDrawingRevision == revAfterCommit && drawing.isBlueprintUpToDate(bp)
+        && drawing.sourceExtractCount == 2 && drawing.projectionRunCount == 8,
+        'Committed parameter edit refreshed live drawing (rev=$revAfterCommit, extracts=${drawing.sourceExtractCount}, '
+        + 'projections=${drawing.projectionRunCount})');
+      final sheet2 = drawing.compose(editor.scene, bp).unwrap();
+      final frontDim2 = frontWidthMm(sheet2);
+      near(frontDim2.value - frontDim1.value, 250.0,
+        'Front overall width grew by +250mm (${frontDim1.label} -> ${frontDim2.label})', 2.0);
+      final svg2 = SheetSvg.render(sheet2).unwrap();
+      check(svg2.contains(frontDim2.label) && svg2.contains("MK-LIM-IND-NPN"),
+        'Live drawing sheet SVG reflects updated overall dim ${frontDim2.label} with BOM intact');
+
+      // 5. Direct setInput edit also refreshes live sheet cleanly, and dock export writes valid PDF/SVG/DXF!
+      check(bp.setInput("frame", "width", Units.lengthMm(920.0)).unwrap(), "direct setInput frame width -> 920mm");
+      editor.updatePresentation(0.016);
+      check(drawing.lastDrawingRevision == bp.drawingRevision && drawing.sourceExtractCount == 3
+        && drawing.projectionRunCount == 12,
+        "Direct setInput refreshed live drawing automatically");
+      final sheet3 = drawing.compose(editor.scene, bp).unwrap();
+      final frontDim3 = frontWidthMm(sheet3);
+      near(frontDim3.value - frontDim2.value, 70.0,
+        'Direct setInput grew Front overall width by +70mm (${frontDim2.label} -> ${frontDim3.label})', 2.0);
+      final svg3 = SheetSvg.render(sheet3).unwrap();
+      check(svg3.contains(frontDim3.label), 'Direct setInput SVG contains updated dim ${frontDim3.label}');
+
+      final exportDir = Path.of(dir).join("dock-exports").toString();
+      final committed = bp.committedAssembly() ?? throw new Exception("Missing committed assembly for export");
+      final pdfPath = Path.of(exportDir).join("xyz-stage.drawing.pdf").toString();
+      final svgPath = Path.of(exportDir).join("xyz-stage.drawing.svg").toString();
+      final dxfPath = Path.of(exportDir).join("xyz-stage.drawing.dxf").toString();
+      final pdfSummary = BlueprintAssemblyExporter.writeComposedDrawing(sheet3, pdfPath, BlueprintExportKind.DrawingPdf,
+        committed.name, committed.resolved.length, drawing.currentBomRows().length).unwrap();
+      bp.recordExportOutcome(Ok(pdfSummary));
+      final svgSummary = BlueprintAssemblyExporter.writeComposedDrawing(sheet3, svgPath, BlueprintExportKind.DrawingSvg,
+        committed.name, committed.resolved.length, drawing.currentBomRows().length).unwrap();
+      final dxfSummary = BlueprintAssemblyExporter.writeComposedDrawing(sheet3, dxfPath, BlueprintExportKind.DrawingDxf,
+        committed.name, committed.resolved.length, drawing.currentBomRows().length).unwrap();
+      check(pdfSummary.byteSize > 256 && svgSummary.byteSize > 256 && dxfSummary.byteSize > 256,
+        'Dock export wrote PDF (${pdfSummary.byteSize} B), SVG (${svgSummary.byteSize} B), DXF (${dxfSummary.byteSize} B)');
+      check((bp.lastExportStatus ?? "").contains("DRAWING-PDF"),
+        'recordExportOutcome updated session.lastExportStatus (got "${bp.lastExportStatus}")');
+      check(Files.read(pdfPath).unwrap().sub(0, 5).toString() == "%PDF-", "Dock exported valid PDF header");
+      check(Files.readText(svgPath).unwrap().contains(frontDim3.label),
+        'Dock exported SVG reflects live updated dim ${frontDim3.label}');
+      check(Files.readText(dxfPath).unwrap().contains("AC1009"), "Dock exported valid R12 DXF");
+
+      // 6. Closing the dock skips HLR on subsequent edits, and switching away clears stale blueprint drawing state!
+      editor.workspace.close("drawing");
+      check(!ViewportAnnotations.panelVisible(editor.workspace.root, "drawing"), "2D Drawing dock closed");
+      check(bp.setInput("frame", "width", Units.lengthMm(650.0)).unwrap(), "edit frame width while dock closed");
+      editor.updatePresentation(0.016);
+      check(drawing.sourceExtractCount == 3 && drawing.projectionRunCount == 12,
+        "Closed dock skipped HLR work on subsequent parameter edit");
+
+      editor.session.newDocument();
+      editor.updatePresentation(0.016);
+      check(drawing.lastDrawingRevision == -1 && drawing.currentBomRows().length == 0,
+        "Switching away from ADR-006 assembly cleared live drawing revision and BOM state");
+    }
+
+    // 7. Confirm 0 OCCT shape, mesh, and operation handle leaks across open -> dock -> drag -> edit -> export -> close!
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Live 2D drawings dock native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -3760,5 +3969,6 @@ assembly "Locked Drive Cell" {
     subAssemblyManifoldFastPreviewDrag();
     subAssemblyOcctChildDedupAndDocumentSwitchCache();
     liveJointDragClashDetectionAndClearanceFeedback();
+    liveDesktop2dMechanicalDrawingsDock();
   }
 }

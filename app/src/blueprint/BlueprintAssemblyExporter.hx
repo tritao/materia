@@ -13,6 +13,7 @@ import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import machinekit.assembly.BlueprintBom;
+import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
@@ -69,7 +70,18 @@ typedef BlueprintBundleExportSummary = {
   final drawingDxf:BlueprintExportSummary;
 }
 
-private typedef ComposedDrawingSheet = {
+/** Shared evaluated 2D drawing geometry + `BlueprintBom` parts-list snapshot for an ADR-006 assembly. */
+typedef BlueprintDrawingSource = {
+  final slug:String;
+  final part:SceneArtifactPart;
+  final metresPerUnit:Float;
+  final boundsCenter:Array<Float>;
+  final title:String;
+  final bomRows:Array<DrawingBomRow>;
+}
+
+/** Result of composing a 2D mechanical engineering drawing sheet for an ADR-006 assembly. */
+typedef ComposedDrawingSheet = {
   final sheet:Sheet;
   final bomLineCount:Int;
   final viewCount:Int;
@@ -577,17 +589,94 @@ class BlueprintAssemblyExporter {
     return built == null ? Err("Failed to assemble world-space OCCT compound") : action(built);
   }
 
-  static function composeDrawingSheet(session:BlueprintAssemblySession,
-      assembly:EvaluatedAssembly):Result<ComposedDrawingSheet, String> {
+  /**
+   * Extract a single-source 2D mechanical drawing snapshot (deduplicated OCCT tessellation,
+   * world-space bounding center, and `BlueprintBom` parts-list rows) for `assembly`.
+   *
+   * Shared by both `composeDrawingSheet` (headless PDF/SVG/DXF exports) and `MechanicalDrawingSession`
+   * (live 2D Drawings dock) so view geometry and BOM tables never diverge and 0 native OCCT handles leak.
+   */
+  public static function extractDrawingSource(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
+      useDisplayPose:Bool = false):Result<BlueprintDrawingSource, String> {
+    if (assembly.resolved.length == 0) {
+      return Err('Assembly "${assembly.name}" has no resolved occurrences to project');
+    }
     final slug = slugFor(session);
-    final extracted = try withWorldCompound(session, assembly, compound -> {
-      try {
-        return Ok(CadExportHelpers.shapeToSceneArtifactPart(slug, assembly.name, compound,
-          DEFAULT_DRAWING_LINEAR_DEFLECTION_MM, DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD));
-      } catch (error:Exception) {
-        return Err('Drawing tessellation failed: ${error.message}');
+    final meshesByHash = new Map<String, Mesh>();
+    final items:Array<{
+      mesh:Mesh,
+      ox:Float,
+      oy:Float,
+      oz:Float,
+      xx:Float,
+      xy:Float,
+      xz:Float,
+      yx:Float,
+      yy:Float,
+      yz:Float,
+      zx:Float,
+      zy:Float,
+      zz:Float
+    }> = [];
+    try {
+      for (occ in assembly.resolved) {
+        final compiled = session.committedCompiled(occ.id);
+        if (compiled == null) {
+          return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
+        }
+        var mesh = meshesByHash.get(compiled.blueprintHash);
+        if (mesh == null) {
+          mesh = compiled.part.shape.tessellate(DEFAULT_DRAWING_LINEAR_DEFLECTION_MM,
+            DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD);
+          meshesByHash.set(compiled.blueprintHash, mesh);
+        }
+        final p = useDisplayPose ? session.committedDisplayPose(occ) : occ.pose;
+        items.push({
+          mesh: mesh,
+          ox: p.ox,
+          oy: p.oy,
+          oz: p.oz,
+          xx: p.xx,
+          xy: p.xy,
+          xz: p.xz,
+          yx: p.yx,
+          yy: p.yy,
+          yz: p.yz,
+          zx: p.zx,
+          zy: p.zy,
+          zz: p.zz
+        });
       }
-    });
+      if (items.length == 0) {
+        return Err('Assembly "${assembly.name}" has no compiled occurrences to project');
+      }
+      final merged = Mesh.mergeTransformed(items);
+      final lo = merged.bounds.get_min(), hi = merged.bounds.get_max();
+      final center = [
+        (lo.get_x() + hi.get_x()) * 0.5,
+        (lo.get_y() + hi.get_y()) * 0.5,
+        (lo.get_z() + hi.get_z()) * 0.5
+      ];
+      return Ok({
+        slug: slug,
+        part: CadExportHelpers.meshToSceneArtifactPart(slug, assembly.name, merged.mesh),
+        metresPerUnit: 0.001,
+        boundsCenter: center,
+        title: assembly.name,
+        bomRows: buildDrawingBomRows(assembly)
+      });
+    } catch (error:Exception) {
+      return Err('Drawing tessellation failed: ${error.message}');
+    }
+  }
+
+  /**
+   * Compose the canonical multi-view 2D engineering drawing sheet (`Front`, `Top`, `Right`, `Isometric`)
+   * with overall dimensions, title block, and `BlueprintBom` parts-list table for `assembly`.
+   */
+  public static function composeDrawingSheet(session:BlueprintAssemblySession,
+      assembly:EvaluatedAssembly):Result<ComposedDrawingSheet, String> {
+    final extracted = try extractDrawingSource(session, assembly, false);
 
     final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, true, true, true, true, false, 1, true);
     final orthoViews:Array<ProjectedDrawingView> = [];
@@ -595,7 +684,7 @@ class BlueprintAssemblyExporter {
     var firstError:Null<String> = null;
     for (spec in specs) {
       try {
-        final projected = DrawingProjection.project(extracted.part, 0.001, spec);
+        final projected = DrawingProjection.project(extracted.part, extracted.metresPerUnit, spec);
         allViews.push(projected);
         if (spec.id != "Isometric") orthoViews.push(projected);
       } catch (error:Exception) {
@@ -606,7 +695,7 @@ class BlueprintAssemblyExporter {
       return Err('Drawing HLR projection failed: ${firstError ?? "no projected views"}');
     }
 
-    final bomRows = buildDrawingBomRows(assembly);
+    final bomRows = extracted.bomRows;
     final attempts:Array<{views:Array<ProjectedDrawingView>, format:String}> = [
       {views: allViews, format: "A3"}
     ];
@@ -634,6 +723,67 @@ class BlueprintAssemblyExporter {
       }
     }
     return Err('Drawing sheet composition failed: $lastErr');
+  }
+
+  /**
+   * Write an already-composed `drawingkit.Sheet` (for example from the live `MechanicalDrawingPanel`
+   * dock) to PDF, SVG, or DXF through the canonical `BlueprintAssemblyExporter` writers (safe off-thread).
+   */
+  public static function writeComposedDrawing(sheet:Sheet, outputPath:String, kind:BlueprintExportKind,
+      assemblyName:String, occurrenceCount:Int, bomLineCount:Int):Result<BlueprintExportSummary, String> {
+    if (outputPath.trim() == "") return Err("Export output path must not be empty");
+    _ = try ensureParentDirectory(outputPath);
+    final writer:{
+      format:String,
+      label:String,
+      write:(Sheet, String) -> Result<Void, String>
+    } = switch kind {
+      case DrawingPdf: {
+        format: "drawing-pdf",
+        label: "Drawing PDF",
+        write: (s, p) -> SheetPdf.write([s], p)
+      };
+      case DrawingSvg: {
+        format: "drawing-svg",
+        label: "Drawing SVG",
+        write: SheetSvg.write
+      };
+      case DrawingDxf: {
+        format: "drawing-dxf",
+        label: "Drawing DXF",
+        write: SheetDxf.write
+      };
+      default:
+        return Err('Unsupported drawing export kind: $kind');
+    };
+    if (writer.write(sheet, outputPath) is Err(reason)) {
+      return Err('${writer.label} export failed for "$outputPath": $reason');
+    }
+    final byteSize = fileSizeBytes(outputPath);
+    if (byteSize <= 0) return Err('${writer.label} export wrote an empty file at "$outputPath"');
+    return Ok(summarizeWrittenDrawing(outputPath, kind, assemblyName, occurrenceCount, bomLineCount));
+  }
+
+  /** Build a `BlueprintExportSummary` for an already-written PDF, SVG, or DXF drawing file. */
+  public static function summarizeWrittenDrawing(outputPath:String, kind:BlueprintExportKind,
+      assemblyName:String, occurrenceCount:Int, bomLineCount:Int):BlueprintExportSummary {
+    final format = switch kind {
+      case DrawingPdf: "drawing-pdf";
+      case DrawingSvg: "drawing-svg";
+      case DrawingDxf: "drawing-dxf";
+      default: "drawing";
+    };
+    return {
+      format: format,
+      outputPath: outputPath,
+      assemblyName: assemblyName,
+      occurrenceCount: occurrenceCount,
+      byteSize: fileSizeBytes(outputPath),
+      triangleCount: 0,
+      bomLineCount: bomLineCount,
+      bodyCount: 0,
+      jointCount: 0
+    };
   }
 
   static function exportDrawing(session:BlueprintAssemblySession, outputPath:String, format:String, label:String,
@@ -665,7 +815,8 @@ class BlueprintAssemblyExporter {
     });
   }
 
-  static function buildDrawingBomRows(assembly:EvaluatedAssembly):Array<DrawingBomRow> {
+  /** Build canonical `DrawingBomRow` rows from `assembly.billOfMaterials()` (falling back to occurrences). */
+  public static function buildDrawingBomRows(assembly:EvaluatedAssembly):Array<DrawingBomRow> {
     final rows:Array<DrawingBomRow> = [];
     final bomLines = assembly.billOfMaterials();
     if (bomLines.length > 0) {

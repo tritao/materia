@@ -10,6 +10,7 @@ import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
+import app.ui.EditorWorkspaceLayout;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
@@ -59,7 +60,11 @@ class BlueprintDomain implements EditorDomain {
       viewport.parameters = new BlueprintViewportHandles(session, bp);
     }
   }
-  public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
+  public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool {
+    if (!isActive(session) || id != "drawing") return false;
+    EditorWorkspaceLayout.showPanel(workspace, "drawing");
+    return true;
+  }
   public function projectSections(session:ProjectDocumentSession,
       openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> return null;
 }
