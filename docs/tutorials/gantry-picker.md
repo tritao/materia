@@ -101,7 +101,7 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
 
 <!-- snippet: manufacturing/machinekit/examples/gantry-picker/GantryPicker.hx#L24-L60 -->
 ```haxe
-  public function new(?headKind:GantryHead = GantryHead.None) {
+  public function new(headKind:GantryHead = GantryHead.None) {
     var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
     var driveBus = headKind
       == GantryHead.None ? new machinekit.power.DcVoltage(24) : machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS;
@@ -129,7 +129,7 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
       100,
       50,
       headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
-    var flange:RobotFlange = head == null ? new RobotFlange(50) : head.flange;
+    var flange:RobotFlange = head?.flange ?? new RobotFlange(50);
     tool = new SuctionTool(flange);
     if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";
     group("Vacuum grip");

@@ -5012,143 +5012,6 @@
    ]
   },
   {
-   "name": "cadkit.drawing",
-   "types": [
-    {
-     "name": "DxfContour",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
-     "fields": [
-      {
-       "name": "area",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "layer",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "operation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "segments",
-       "kind": "var",
-       "signature": ":Array<Segment>"
-      }
-     ]
-    },
-    {
-     "name": "DxfContourResult",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
-     "fields": [
-      {
-       "name": "contours",
-       "kind": "var",
-       "signature": ":Array<DxfContour>"
-      },
-      {
-       "name": "gaps",
-       "kind": "var",
-       "signature": ":Array<DxfGap>"
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<DxfPart>"
-      }
-     ]
-    },
-    {
-     "name": "DxfContours",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
-     "doc": "Exact line/arc assembly; accepted endpoint gaps become explicit short bridges rather than altered arcs.",
-     "fields": [
-      {
-       "name": "assemble",
-       "kind": "method",
-       "signature": "(curves:Array<DxfCurve>, gapTolerance:Float = 0.05, ?operations:Map<String, String>):DxfContourResult",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "DxfGap",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
-     "fields": [
-      {
-       "name": "layer",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Vec2",
-       "final": true
-      },
-      {
-       "name": "nearest",
-       "kind": "var",
-       "signature": ":Vec2",
-       "final": true
-      },
-      {
-       "name": "distance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "reason",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(layer:String, position:Vec2, nearest:Vec2, distance:Float, reason:String)"
-      }
-     ]
-    },
-    {
-     "name": "DxfPart",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
-     "fields": [
-      {
-       "name": "holes",
-       "kind": "var",
-       "signature": ":Array<DxfContour>"
-      },
-      {
-       "name": "outer",
-       "kind": "var",
-       "signature": ":DxfContour"
-      },
-      {
-       "name": "outline",
-       "kind": "var",
-       "signature": ":WallOutline"
-      }
-     ]
-    }
-   ]
-  },
-  {
    "name": "cadkit.modeling",
    "types": [
     {
@@ -11157,6 +11020,12 @@
        "final": true
       },
       {
+       "name": "sheetMetal",
+       "kind": "var",
+       "signature": ":Null<SheetMetalHxonExtension>",
+       "final": true
+      },
+      {
        "name": "binding",
        "kind": "var",
        "signature": "(get, never):Binding<HxonPart>"
@@ -11188,30 +11057,6 @@
        "kind": "method",
        "signature": "(id:String):Null<DatumAxisData>",
        "doc": "Resolved datum axis by block ID or path, or null if absent/inactive."
-      },
-      {
-       "name": "sheetFeature",
-       "kind": "method",
-       "signature": "():Null<SheetFeature>",
-       "doc": "Active sheet-metal output feature, or null when this part is not a sheet metal part."
-      },
-      {
-       "name": "sheetFlatPattern",
-       "kind": "method",
-       "signature": "():Null<FlatPattern>",
-       "doc": "Developed flat pattern for the current sheet-metal output, or null for non-sheet parts."
-      },
-      {
-       "name": "sheetFlatShape",
-       "kind": "method",
-       "signature": "():Null<Shape>",
-       "doc": "Owned 3D flat-pattern solid for sheet-metal parts; caller must close the returned shape."
-      },
-      {
-       "name": "exportSheetFlat",
-       "kind": "method",
-       "signature": "(svg:Bool = false):String",
-       "doc": "Export the developed flat pattern as DXF or SVG text."
       },
       {
        "name": "timeline",
@@ -11268,21 +11113,21 @@
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context, ?onFailure:(String) -> Void):Result<DocumentHxon, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context, ?onFailure:(String) -> Void, ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String>",
        "static": true,
        "doc": "Parse a `.part.hxon` source string and compile it to a live `cadkit.parametric.Document`."
       },
       {
        "name": "fromHxonDocument",
        "kind": "method",
-       "signature": "(hxon:HxonDocument<HxonPart>):Result<DocumentHxon, String>",
+       "signature": "(hxon:HxonDocument<HxonPart>, ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String>",
        "static": true,
        "doc": "Compile an already-bound `HxonDocument<HxonPart>` into a fresh live `cadkit.parametric.Document`."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DocumentHxon, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context, ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String>",
        "static": true,
        "doc": "Load a `.part.hxon` file from disk and compile it to a live `cadkit.parametric.Document`."
       },
@@ -11406,7 +11251,21 @@
      "name": "DocumentHxonProjection",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonProjection.hx",
-     "doc": "Classifies dirty keys from `Evaluator.evaluatedKeys()` and applies editable parameter updates\nin-place to live CadKit features so clean OCCT features stay cached.\n\nTyped `HxonPart` struct decoding is delegated directly to `Binding.editProjected`'s schema decoder\nso adding fields or blocks to `parametric.schema.hxon` requires zero manual struct-copy boilerplate."
+     "doc": "Classifies dirty keys from `Evaluator.evaluatedKeys()` and applies editable parameter updates\nin-place to live CadKit features so clean OCCT features stay cached.\n\nTyped `HxonPart` struct decoding is delegated directly to `Binding.editProjected`'s schema decoder\nso adding fields or blocks to `parametric.schema.hxon` requires zero manual struct-copy boilerplate.",
+     "fields": [
+      {
+       "name": "requireLength",
+       "kind": "method",
+       "signature": "(evaluator:Evaluator, key:String, mmPerUnit:Float):Float",
+       "static": true
+      },
+      {
+       "name": "requireAngle",
+       "kind": "method",
+       "signature": "(evaluator:Evaluator, key:String):Float",
+       "static": true
+      }
+     ]
     },
     {
      "name": "DocumentId",
@@ -13915,21 +13774,21 @@
       {
        "name": "broken",
        "kind": "method",
-       "signature": "(source:String):Array<HxonPickTarget>",
+       "signature": "(source:String, ?sheetMetal:SheetMetalHxonExtension):Array<HxonPickTarget>",
        "static": true,
        "doc": "Probe each available producer once. Blocked consumers are retried after upstream repairs."
       },
       {
        "name": "preview",
        "kind": "method",
-       "signature": "(source:String, feature:String):Result<DocumentHxon, String>",
+       "signature": "(source:String, feature:String, ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String>",
        "static": true,
        "doc": "A temporary evaluation for display only. The caller owns the returned document."
       },
       {
        "name": "open",
        "kind": "method",
-       "signature": "(source:String, ownerId:String, id:String):Result<HxonReferenceRepair, String>",
+       "signature": "(source:String, ownerId:String, id:String, ?sheetMetal:SheetMetalHxonExtension):Result<HxonReferenceRepair, String>",
        "static": true
       },
       {
@@ -13943,6 +13802,39 @@
        "signature": "(index:Int):Result<String, String>"
       }
      ]
+    },
+    {
+     "name": "HxonSheetBuildResult",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/SheetMetalHxonExtension.hx",
+     "fields": [
+      {
+       "name": "editableFeature",
+       "kind": "var",
+       "signature": ":Feature"
+      },
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader"
+      },
+      {
+       "name": "isActive",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "isSolid",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "outputFeature",
+       "kind": "var",
+       "signature": ":Feature"
+      }
+     ],
+     "doc": "Output of compiling one sheet-metal HXON block into a live `cadkit.parametric.Document`."
     },
     {
      "name": "HxonSketch",
@@ -16205,6 +16097,54 @@
        "kind": "method",
        "signature": "(shape:Shape):Array<Shape>",
        "doc": "Distinct saved aliases can converge to one edge during regeneration. Reject the entire operation."
+      }
+     ]
+    },
+    {
+     "name": "SheetMetalHxonExtension",
+     "kind": "interface",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/SheetMetalHxonExtension.hx",
+     "doc": "Explicit extension boundary for compiling and projecting sheet-metal `.part.hxon` blocks\nwithout coupling `cadkit` (`L3`) to `cadkit.sheetmetal` (`L4`).",
+     "fields": [
+      {
+       "name": "compileSheetBase",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetBase, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "compileSheetFlange",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetFlange, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "compileSheetHem",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetHem, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "compileSheetRip",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetRip, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "compileSheetCorner",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetCorner, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "baseSolid",
+       "kind": "method",
+       "signature": "(feature:Feature):Null<Feature>"
+      },
+      {
+       "name": "isEditableField",
+       "kind": "method",
+       "signature": "(kind:String, fieldName:String):Bool"
+      },
+      {
+       "name": "applyDirtyParameters",
+       "kind": "method",
+       "signature": "(kind:String, prefix:String, feature:Feature, evaluator:Evaluator, mmPerUnit:Float):Void"
       }
      ]
     },
@@ -21302,51 +21242,10 @@
        "signature": "(length:Dimension, width:Dimension, ?plane:Plane):SketchFeature"
       },
       {
-       "name": "sheetBase",
+       "name": "bindFeatureParameter",
        "kind": "method",
-       "signature": "(source:ConstrainedSketchFeature, stock:SheetMaterial, ?thickness:Dimension, side:SheetSide = A):SheetBaseFeature",
-       "doc": "Base stock from one closed constrained-sketch region, with an optional shared thickness dimension."
-      },
-      {
-       "name": "sheetCut",
-       "kind": "method",
-       "signature": "(source:SheetFeature, profile:ConstrainedSketchFeature, wall:Int, side:SheetSide = A):SheetCutFeature",
-       "doc": "Through-wall cut from an exact constrained sketch on the chosen sheet side."
-      },
-      {
-       "name": "sheetHoles",
-       "kind": "method",
-       "signature": "(source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature",
-       "doc": "Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`)."
-      },
-      {
-       "name": "sheetRip",
-       "kind": "method",
-       "signature": "(source:SheetFeature, bend:Int):SheetRipFeature"
-      },
-      {
-       "name": "sheetCorner",
-       "kind": "method",
-       "signature": "(source:SheetFeature, first:SheetEdgeReference, second:SheetEdgeReference, gap:Dimension, relief:CornerRelief, reliefSize:Dimension, join:CornerJoin = Gap, ?overlap:Dimension):SheetCornerFeature",
-       "doc": "Close two graph-owned flange ends, with shared gap, relief and optional overlap dimensions."
-      },
-      {
-       "name": "sheetHem",
-       "kind": "method",
-       "signature": "(source:SheetFeature, edges:Array<SheetEdgeReference>, spec:HemSpec, length:Dimension, side:SheetSide = A):SheetHemFeature",
-       "doc": "Return hem on selected wall sides (`SheetEdgeReference.fromFace` turns a pick into one), with one shared straight-return dimension."
-      },
-      {
-       "name": "sheetEdgeFlange",
-       "kind": "method",
-       "signature": "(source:SheetFeature, edges:Array<SheetEdgeReference>, length:Dimension, angle:Dimension, ?radius:Dimension, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0, gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidth:Float = 0, reliefDepth:Float = 0):SheetEdgeFlangeFeature",
-       "doc": "Flange selected wall sides, with shared length/angle dimensions and an optional explicit radius."
-      },
-      {
-       "name": "sheetFlange",
-       "kind": "method",
-       "signature": "(source:SheetFeature, edges:Array<SheetSelectedEdge>, length:Dimension, angle:Dimension, ?radius:Dimension, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0, gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidth:Float = 0, reliefDepth:Float = 0):SheetEdgeFlangeFeature",
-       "doc": "An edge flange on edges named by wall and outline identity (`sketch:e1` on the base wall, `flange:tip` on a flange's wall)."
+       "signature": "(dimension:Dimension, feature:Feature, parameterName:String):Void",
+       "doc": "Binds a shared recording `Dimension` to a parameter on a feature added by an extension kit."
       },
       {
        "name": "polygonSketch",
@@ -21771,7 +21670,7 @@
     {
      "name": "Bend",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/Bend.hx",
+     "file": "core/cadkit/sheetmetal/src/Bend.hx",
      "doc": "A permanent connection between two nominal straight wall seams, with angle in radians.",
      "fields": [
       {
@@ -21847,7 +21746,7 @@
     {
      "name": "BendAttachment",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendAttachment.hx",
+     "file": "core/cadkit/sheetmetal/src/BendAttachment.hx",
      "doc": "Nominal straight seam in a wall frame; material cuts may interrupt it without moving the bend datum.",
      "fields": [
       {
@@ -21878,7 +21777,7 @@
     {
      "name": "BendCut",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendCut.hx",
+     "file": "core/cadkit/sheetmetal/src/BendCut.hx",
      "doc": "Exact cut tool in developed bend coordinates, in millimetres, with an authored naming role.",
      "fields": [
       {
@@ -21909,7 +21808,7 @@
     {
      "name": "BendDimensions",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendDimensions.hx",
+     "file": "core/cadkit/sheetmetal/src/BendDimensions.hx",
      "doc": "Bend dimensions in millimetres and radians, measured from the concave surface for either sign.",
      "fields": [
       {
@@ -21954,7 +21853,7 @@
     {
      "name": "BendMaterialBounds",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendMaterialBounds.hx",
+     "file": "core/cadkit/sheetmetal/src/BendMaterialBounds.hx",
      "doc": "Certified coordinate enclosures of exact mapped boundary curves, within 1e-8 mm.",
      "fields": [
       {
@@ -21968,7 +21867,7 @@
     {
      "name": "BendRadialCuts",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendRadialCuts.hx",
+     "file": "core/cadkit/sheetmetal/src/BendRadialCuts.hx",
      "doc": "Exact hole-free, Y-monotone radial sectors derived from authored cuts at a collapsed hem axis.",
      "fields": [
       {
@@ -21982,7 +21881,7 @@
     {
      "name": "BendSeam",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendSeam.hx",
+     "file": "core/cadkit/sheetmetal/src/BendSeam.hx",
      "doc": "Exact seam intervals from analytic boundary intersections, with material on one side only.",
      "fields": [
       {
@@ -22015,7 +21914,7 @@
     {
      "name": "BendZone",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendZone.hx",
+     "file": "core/cadkit/sheetmetal/src/BendZone.hx",
      "doc": "Evaluated bend strip. Its neutral length is fixed; its intermediate radius is derived from angle.",
      "fields": [
       {
@@ -22103,7 +22002,7 @@
     {
      "name": "CornerGeometry",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/CornerGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/CornerGeometry.hx",
      "doc": "Exact supporting-edge offsets account for both flange thicknesses in their folded planes.",
      "fields": [
       {
@@ -22130,7 +22029,7 @@
     {
      "name": "CornerJoin",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/CornerJoin.hx",
+     "file": "core/cadkit/sheetmetal/src/CornerJoin.hx",
      "doc": "Corner seam arrangement; overlap names the flange that extends beyond its mate's thickness.",
      "fields": [
       {
@@ -22153,7 +22052,7 @@
     {
      "name": "CornerRelief",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/CornerRelief.hx",
+     "file": "core/cadkit/sheetmetal/src/CornerRelief.hx",
      "doc": "Exact corner relief shape; size is the circle diameter or square side in the parent blank.",
      "fields": [
       {
@@ -22171,7 +22070,7 @@
     {
      "name": "CornerReliefGeometry",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/CornerReliefGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/CornerReliefGeometry.hx",
      "doc": "One relief in the parent blank trims every adjoining developed wall and bend material patch.",
      "fields": [
       {
@@ -22196,9 +22095,141 @@
      ]
     },
     {
+     "name": "DxfContour",
+     "kind": "typedef",
+     "file": "core/cadkit/sheetmetal/src/DxfContours.hx",
+     "fields": [
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "operation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "segments",
+       "kind": "var",
+       "signature": ":Array<Segment>"
+      }
+     ]
+    },
+    {
+     "name": "DxfContourResult",
+     "kind": "typedef",
+     "file": "core/cadkit/sheetmetal/src/DxfContours.hx",
+     "fields": [
+      {
+       "name": "contours",
+       "kind": "var",
+       "signature": ":Array<DxfContour>"
+      },
+      {
+       "name": "gaps",
+       "kind": "var",
+       "signature": ":Array<DxfGap>"
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<DxfPart>"
+      }
+     ]
+    },
+    {
+     "name": "DxfContours",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/src/DxfContours.hx",
+     "doc": "Exact line/arc assembly; accepted endpoint gaps become explicit short bridges rather than altered arcs.",
+     "fields": [
+      {
+       "name": "assemble",
+       "kind": "method",
+       "signature": "(curves:Array<DxfCurve>, gapTolerance:Float = 0.05, ?operations:Map<String, String>):DxfContourResult",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DxfGap",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/src/DxfContours.hx",
+     "fields": [
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "nearest",
+       "kind": "var",
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reason",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:String, position:Vec2, nearest:Vec2, distance:Float, reason:String)"
+      }
+     ]
+    },
+    {
+     "name": "DxfPart",
+     "kind": "typedef",
+     "file": "core/cadkit/sheetmetal/src/DxfContours.hx",
+     "fields": [
+      {
+       "name": "holes",
+       "kind": "var",
+       "signature": ":Array<DxfContour>"
+      },
+      {
+       "name": "outer",
+       "kind": "var",
+       "signature": ":DxfContour"
+      },
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": ":WallOutline"
+      }
+     ]
+    },
+    {
      "name": "FlangeBoundary",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/FlangeGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/FlangeGeometry.hx",
      "doc": "An exact wall outline and its directed connection segment.",
      "fields": [
       {
@@ -22223,7 +22254,7 @@
     {
      "name": "FlangeDepth",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/FlangeDepth.hx",
+     "file": "core/cadkit/sheetmetal/src/FlangeDepth.hx",
      "doc": "Minimum outer-profile leg over material-bearing seam intervals; holes have their own clearance rule.",
      "fields": [
       {
@@ -22237,7 +22268,7 @@
     {
      "name": "FlangeGeometry",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/FlangeGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/FlangeGeometry.hx",
      "doc": "Exact parent attachment and child outline; end gaps and extensions do not alter bend width implicitly.",
      "fields": [
       {
@@ -22257,7 +22288,7 @@
     {
      "name": "FlangePosition",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/FlangePosition.hx",
+     "file": "core/cadkit/sheetmetal/src/FlangePosition.hx",
      "doc": "Alignment of the bend's parent tangent to the original picked boundary.",
      "fields": [
       {
@@ -22289,7 +22320,7 @@
     {
      "name": "FlatBend",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/FlatBend.hx",
+     "file": "core/cadkit/sheetmetal/src/FlatBend.hx",
      "doc": "Target bend data and the material-covered fold-line intervals in the exported frame.",
      "fields": [
       {
@@ -22359,7 +22390,7 @@
     {
      "name": "FlatDomain",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/FlatDomain.hx",
+     "file": "core/cadkit/sheetmetal/src/FlatDomain.hx",
      "doc": "One mapped material patch retains its graph owner for design findings.",
      "fields": [
       {
@@ -22389,7 +22420,7 @@
     {
      "name": "FlatOwner",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/FlatDomain.hx",
+     "file": "core/cadkit/sheetmetal/src/FlatDomain.hx",
      "doc": "Transient graph ownership, without native-name parsing or contour indices.",
      "fields": [
       {
@@ -22407,7 +22438,7 @@
     {
      "name": "FlatPattern",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/FlatPattern.hx",
+     "file": "core/cadkit/sheetmetal/src/FlatPattern.hx",
      "doc": "A fresh exact developed blank. Its X axis follows material grain when grain is authored.",
      "fields": [
       {
@@ -22458,7 +22489,7 @@
     {
      "name": "HemDimensions",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/HemGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/HemGeometry.hx",
      "implements": [
       "Hashable"
      ],
@@ -22485,7 +22516,7 @@
     {
      "name": "HemGeometry",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/HemGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/HemGeometry.hx",
      "doc": "Hem dimensions derive one circular bend and one straight return, without hidden clearance gaps.",
      "fields": [
       {
@@ -22499,7 +22530,7 @@
     {
      "name": "HemSpec",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/HemSpec.hx",
+     "file": "core/cadkit/sheetmetal/src/HemSpec.hx",
      "doc": "Authored hem dimensions; a missing teardrop radius selects the material's explicit default.",
      "fields": [
       {
@@ -22522,7 +22553,7 @@
     {
      "name": "HemType",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/HemType.hx",
+     "file": "core/cadkit/sheetmetal/src/HemType.hx",
      "doc": "Return flange geometry: contacting layers, parallel layers with a gap, or a rounded bulb and sloping return.",
      "fields": [
       {
@@ -22545,7 +22576,7 @@
     {
      "name": "LengthSpec",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/LengthSpec.hx",
+     "file": "core/cadkit/sheetmetal/src/LengthSpec.hx",
      "doc": "Which drawing dimension measures a flange.",
      "fields": [
       {
@@ -22573,7 +22604,7 @@
     {
      "name": "OutlineBoolean",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/OutlineBoolean.hx",
+     "file": "core/cadkit/sheetmetal/src/OutlineBoolean.hx",
      "doc": "Analytic line/arc region booleans; callers choose whether disconnected components are valid.",
      "fields": [
       {
@@ -22614,7 +22645,7 @@
     {
      "name": "OutlineGeometry",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/OutlineGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/OutlineGeometry.hx",
      "doc": "Analytic line/arc intersections and winding used to validate exact sheet regions.",
      "fields": [
       {
@@ -22640,7 +22671,7 @@
     {
      "name": "RadialCutEvent",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendRadialCuts.hx",
+     "file": "core/cadkit/sheetmetal/src/BendRadialCuts.hx",
      "doc": "An authored vertex or arc extremum names each partition boundary independently of its coordinate.",
      "fields": [
       {
@@ -22666,7 +22697,7 @@
     {
      "name": "ReliefGeometry",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/ReliefGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/ReliefGeometry.hx",
      "doc": "Exact slots into the parent material at either end of a flange attachment.",
      "fields": [
       {
@@ -22686,7 +22717,7 @@
     {
      "name": "ReliefSizing",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/ReliefSizing.hx",
+     "file": "core/cadkit/sheetmetal/src/ReliefSizing.hx",
      "doc": "Relief dimensions are either millimetres or explicit multiples of the sheet thickness.",
      "fields": [
       {
@@ -22704,7 +22735,7 @@
     {
      "name": "ReliefType",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/ReliefType.hx",
+     "file": "core/cadkit/sheetmetal/src/ReliefType.hx",
      "doc": "Bend-end relief outline; dimensions are owned separately by the flange feature.",
      "fields": [
       {
@@ -22727,7 +22758,7 @@
     {
      "name": "Rip",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/Sheet.hx",
+     "file": "core/cadkit/sheetmetal/src/Sheet.hx",
      "doc": "A zero-gap cut at the child-side seam removes connectivity; the bend strip remains on wall A.",
      "fields": [
       {
@@ -22746,7 +22777,7 @@
     {
      "name": "SeamInterval",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendSeam.hx",
+     "file": "core/cadkit/sheetmetal/src/BendSeam.hx",
      "implements": [
       "Hashable"
      ],
@@ -22774,7 +22805,7 @@
     {
      "name": "SegmentDistance",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SegmentDistance.hx",
+     "file": "core/cadkit/sheetmetal/src/SegmentDistance.hx",
      "doc": "Analytic distance and support queries for exact line/arc design checks.",
      "fields": [
       {
@@ -22800,7 +22831,7 @@
     {
      "name": "Sheet",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/Sheet.hx",
+     "file": "core/cadkit/sheetmetal/src/Sheet.hx",
      "doc": "One sheet graph owns identities and dimensions; solids and flat patterns are derived from it.",
      "fields": [
       {
@@ -22950,7 +22981,7 @@
     {
      "name": "SheetBaseFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetBaseFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetBaseFeature.hx",
      "extends": [
       "SheetFeature"
      ],
@@ -23023,7 +23054,7 @@
     {
      "name": "SheetBaseRecord",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureRecord.hx",
      "fields": [
       {
        "name": "identities",
@@ -23061,7 +23092,7 @@
     {
      "name": "SheetBounds",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetBounds.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetBounds.hx",
      "doc": "Derived bounds; never stored in the sheet graph.",
      "fields": [
       {
@@ -23109,7 +23140,7 @@
     {
      "name": "SheetBuilder",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetBuilder.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetBuilder.hx",
      "doc": "A sheet authored in code: its ids come from its own ledger, as a document chain's come from its base feature.",
      "fields": [
       {
@@ -23155,7 +23186,7 @@
     {
      "name": "SheetCheckGeometry",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetCheckGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetCheckGeometry.hx",
      "doc": "Exact finding geometry is expressed in the report's exported flat plane.",
      "fields": [
       {
@@ -23183,7 +23214,7 @@
     {
      "name": "SheetCheckKind",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetCheckKind.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetCheckKind.hx",
      "doc": "Manufacturability findings are independent of fatal graph validation.",
      "fields": [
       {
@@ -23233,7 +23264,7 @@
     {
      "name": "SheetCheckMeasure",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFinding.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFinding.hx",
      "doc": "Finding measurements carry their units and the rule they were compared with.",
      "fields": [
       {
@@ -23273,7 +23304,7 @@
     {
      "name": "SheetCheckReport",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetChecks.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetChecks.hx",
      "doc": "Findings and their developed geometry share one immutable evaluation snapshot.",
      "fields": [
       {
@@ -23302,7 +23333,7 @@
     {
      "name": "SheetChecks",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetChecks.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetChecks.hx",
      "doc": "Pure manufacturability checks retain exact offending geometry and explicit assumed rules.",
      "fields": [
       {
@@ -23316,7 +23347,7 @@
     {
      "name": "SheetContourEdit",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetContourEdit.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetContourEdit.hx",
      "doc": "One staged material contour; nominal bend datums remain owned by the source graph.",
      "fields": [
       {
@@ -23341,7 +23372,7 @@
     {
      "name": "SheetCorner",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetCorner.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetCorner.hx",
      "doc": "Close two selected flange ends and cut their relief as one verified material transaction.",
      "fields": [
       {
@@ -23355,7 +23386,7 @@
     {
      "name": "SheetCornerFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetCornerFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetCornerFeature.hx",
      "extends": [
       "SheetFeature"
      ],
@@ -23439,7 +23470,7 @@
     {
      "name": "SheetCornerRecord",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureRecord.hx",
      "fields": [
       {
        "name": "first",
@@ -23486,7 +23517,7 @@
     {
      "name": "SheetCutFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetCutFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetCutFeature.hx",
      "extends": [
       "SheetFeature"
      ],
@@ -23549,7 +23580,7 @@
     {
      "name": "SheetCutGeometry",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetCutGeometry.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetCutGeometry.hx",
      "doc": "One authored blank profile trims every affected developed domain before folding.",
      "fields": [
       {
@@ -23570,7 +23601,7 @@
     {
      "name": "SheetCutRecord",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureRecord.hx",
      "fields": [
       {
        "name": "profile",
@@ -23597,7 +23628,7 @@
     {
      "name": "SheetDefinitionCodec",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetDefinitionCodec.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetDefinitionCodec.hx",
      "doc": "Restore authored seams and cuts exactly; never recover sheet semantics from tessellated faces.",
      "fields": [
       {
@@ -23617,7 +23648,7 @@
     {
      "name": "SheetDemoParts",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetDemoParts.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetDemoParts.hx",
      "doc": "Dimensioned acceptance parts shared by sheet, tooling and planning tests. All dimensions are mm.\nOmitted stock selects the authored reference radius; supplied stock derives the radius on rebuild.",
      "fields": [
       {
@@ -23681,7 +23712,7 @@
     {
      "name": "SheetDevelopedCut",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetDevelopedCut.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetDevelopedCut.hx",
      "doc": "An exact cut in one wall's developed coordinates, with an explicit authored purpose.",
      "fields": [
       {
@@ -23716,9 +23747,73 @@
      ]
     },
     {
+     "name": "SheetDocumentBuilder",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/src/SheetDocumentBuilder.hx",
+     "doc": "Static extension helpers adding sheet-metal feature builders to `DocumentBuilder`.",
+     "fields": [
+      {
+       "name": "sheetBase",
+       "kind": "method",
+       "signature": "(builder:DocumentBuilder, source:ConstrainedSketchFeature, stock:SheetMaterial, ?thickness:Dimension, side:SheetSide = A):SheetBaseFeature",
+       "static": true,
+       "doc": "Base stock from one closed constrained-sketch region, with an optional shared thickness dimension."
+      },
+      {
+       "name": "sheetCut",
+       "kind": "method",
+       "signature": "(builder:DocumentBuilder, source:SheetFeature, profile:ConstrainedSketchFeature, wall:Int, side:SheetSide = A):SheetCutFeature",
+       "static": true,
+       "doc": "Through-wall cut from an exact constrained sketch on the chosen sheet side."
+      },
+      {
+       "name": "sheetHoles",
+       "kind": "method",
+       "signature": "(builder:DocumentBuilder, source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature",
+       "static": true,
+       "doc": "Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`)."
+      },
+      {
+       "name": "sheetRip",
+       "kind": "method",
+       "signature": "(builder:DocumentBuilder, source:SheetFeature, bend:Int):SheetRipFeature",
+       "static": true,
+       "doc": "Cut the child-side seam of one permanent bend without deleting its allowance strip."
+      },
+      {
+       "name": "sheetCorner",
+       "kind": "method",
+       "signature": "(builder:DocumentBuilder, source:SheetFeature, first:SheetEdgeReference, second:SheetEdgeReference, gap:Dimension, relief:CornerRelief, reliefSize:Dimension, join:CornerJoin = Gap, ?overlap:Dimension):SheetCornerFeature",
+       "static": true,
+       "doc": "Close two graph-owned flange ends, with shared gap, relief and optional overlap dimensions."
+      },
+      {
+       "name": "sheetHem",
+       "kind": "method",
+       "signature": "(builder:DocumentBuilder, source:SheetFeature, edges:Array<SheetEdgeReference>, spec:HemSpec, length:Dimension, side:SheetSide = A):SheetHemFeature",
+       "static": true,
+       "doc": "Return hem on selected wall sides, with one shared straight-return dimension."
+      },
+      {
+       "name": "sheetEdgeFlange",
+       "kind": "method",
+       "signature": "(builder:DocumentBuilder, source:SheetFeature, edges:Array<SheetEdgeReference>, length:Dimension, angle:Dimension, ?radius:Dimension, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0, gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidth:Float = 0, reliefDepth:Float = 0):SheetEdgeFlangeFeature",
+       "static": true,
+       "doc": "Flange selected wall sides, with shared length/angle dimensions and an optional explicit radius."
+      },
+      {
+       "name": "sheetFlange",
+       "kind": "method",
+       "signature": "(builder:DocumentBuilder, source:SheetFeature, edges:Array<SheetSelectedEdge>, length:Dimension, angle:Dimension, ?radius:Dimension, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0, gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidth:Float = 0, reliefDepth:Float = 0):SheetEdgeFlangeFeature",
+       "static": true,
+       "doc": "An edge flange on edges named by wall and outline identity (`sketch:e1`, `flange:tip`)."
+      }
+     ]
+    },
+    {
      "name": "SheetDrawing",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetDrawing.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetDrawing.hx",
      "doc": "Builds an exact 2D drawing from a developed sheet-metal flat pattern.",
      "fields": [
       {
@@ -23732,7 +23827,7 @@
     {
      "name": "SheetEdgeFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetEdgeFeature.hx",
      "extends": [
       "SheetFeature"
      ],
@@ -23780,7 +23875,7 @@
     {
      "name": "SheetEdgeFlangeFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeFlangeFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetEdgeFlangeFeature.hx",
      "extends": [
       "SheetEdgeFeature"
      ],
@@ -23889,7 +23984,7 @@
     {
      "name": "SheetEdgeRecord",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureRecord.hx",
      "fields": [
       {
        "name": "identity",
@@ -23907,7 +24002,7 @@
     {
      "name": "SheetEdgeReference",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeReference.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetEdgeReference.hx",
      "doc": "One wall boundary segment by permanent graph identity: the wall id and the segment's authored\nidentity, which survive contour edits that renumber loops (SM-D5). Flanges, hems and corners\nstore these; a picked native face is turned into one once, at pick time (`fromFace`).",
      "fields": [
       {
@@ -23950,7 +24045,7 @@
     {
      "name": "SheetEvaluation",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetEvaluation.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetEvaluation.hx",
      "doc": "A fresh, native-free evaluation of wall placements and bend strips.",
      "fields": [
       {
@@ -23979,7 +24074,7 @@
     {
      "name": "SheetFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeature.hx",
      "extends": [
       "Feature"
      ],
@@ -24030,7 +24125,7 @@
     {
      "name": "SheetFeatureTypes",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureTypes.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureTypes.hx",
      "doc": "Sheet-metal document features, saved through `FeatureTypeRegistry` like CadKit's other added types (`CadKitFeatureTypes`).\nEach payload is the typed `SheetFeatureRecord`, validated by `JsonWire` before a feature is constructed.",
      "fields": [
       {
@@ -24095,7 +24190,7 @@
     {
      "name": "SheetFinding",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFinding.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFinding.hx",
      "doc": "One named finding keeps the measured rule and its exact geometry together.",
      "fields": [
       {
@@ -24143,7 +24238,7 @@
     {
      "name": "SheetFlange",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFlange.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFlange.hx",
      "doc": "Exact edge flange construction; all dimensions edit a fresh graph, never the source solid.",
      "fields": [
       {
@@ -24158,7 +24253,7 @@
     {
      "name": "SheetFlangeRecord",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureRecord.hx",
      "fields": [
       {
        "name": "angle",
@@ -24255,7 +24350,7 @@
     {
      "name": "SheetGraphEvaluator",
      "kind": "interface",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetGraphEvaluator.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetGraphEvaluator.hx",
      "doc": "The contract of every concrete sheet feature: a fresh graph from authored data and the source feature's graph.",
      "fields": [
       {
@@ -24268,7 +24363,7 @@
     {
      "name": "SheetHem",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetHem.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetHem.hx",
      "doc": "Return hems edit an isolated sheet graph and derive their bend from the authored hem dimensions.",
      "fields": [
       {
@@ -24282,7 +24377,7 @@
     {
      "name": "SheetHemFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetHemFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetHemFeature.hx",
      "extends": [
       "SheetEdgeFeature"
      ],
@@ -24355,7 +24450,7 @@
     {
      "name": "SheetHemRecord",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureRecord.hx",
      "fields": [
       {
        "name": "bends",
@@ -24397,7 +24492,7 @@
     {
      "name": "SheetHolesFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetHolesFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetHolesFeature.hx",
      "extends": [
       "SheetFeature"
      ],
@@ -24446,9 +24541,102 @@
      ]
     },
     {
+     "name": "SheetHxon",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/src/SheetHxon.hx",
+     "implements": [
+      "SheetMetalHxonExtension"
+     ],
+     "doc": "Sheet-metal `.part.hxon` extension and flat-pattern helpers layered above `cadkit`.",
+     "fields": [
+      {
+       "name": "extension",
+       "kind": "method",
+       "signature": "():SheetMetalHxonExtension",
+       "static": true,
+       "doc": "Shared stateless `SheetMetalHxonExtension` implementation for `DocumentHxon.parse`."
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String, ?schema:Schema, ?context:Context, ?onFailure:(String) -> Void):Result<DocumentHxon, String>",
+       "static": true,
+       "doc": "Convenience wrapper parsing `.part.hxon` with sheet-metal blocks enabled."
+      },
+      {
+       "name": "sheetFeature",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Null<SheetFeature>",
+       "static": true,
+       "doc": "Active sheet-metal output feature, or null when this part is not a sheet-metal part."
+      },
+      {
+       "name": "flatPattern",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Null<FlatPattern>",
+       "static": true,
+       "doc": "Developed flat pattern for the current sheet-metal output, or null for non-sheet parts."
+      },
+      {
+       "name": "flatShape",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Null<Shape>",
+       "static": true,
+       "doc": "Owned 3D flat-pattern solid for sheet-metal parts; caller must close the returned shape."
+      },
+      {
+       "name": "exportFlat",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon, svg:Bool = false):String",
+       "static": true,
+       "doc": "Export the developed flat pattern as DXF or SVG text."
+      },
+      {
+       "name": "compileSheetBase",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetBase, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "compileSheetFlange",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetFlange, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "compileSheetHem",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetHem, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "compileSheetRip",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetRip, doc:Document, _mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "compileSheetCorner",
+       "kind": "method",
+       "signature": "(path:String, data:HxonPartSheetCorner, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):HxonSheetBuildResult"
+      },
+      {
+       "name": "baseSolid",
+       "kind": "method",
+       "signature": "(feature:Feature):Null<Feature>"
+      },
+      {
+       "name": "isEditableField",
+       "kind": "method",
+       "signature": "(kind:String, fieldName:String):Bool"
+      },
+      {
+       "name": "applyDirtyParameters",
+       "kind": "method",
+       "signature": "(kind:String, prefix:String, feature:Feature, evaluator:Evaluator, mmPerUnit:Float):Void"
+      }
+     ]
+    },
+    {
      "name": "SheetIdentityLedger",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetIdentityLedger.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetIdentityLedger.hx",
      "doc": "The only sheet identity allocator: one per authored sheet chain (or code-built part), never per derived graph copy.",
      "fields": [
       {
@@ -24491,7 +24679,7 @@
     {
      "name": "SheetIdentityRecord",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureRecord.hx",
      "fields": [
       {
        "name": "nextBend",
@@ -24508,7 +24696,7 @@
     {
      "name": "SheetMaterial",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetMaterial.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetMaterial.hx",
      "doc": "Sheet stock. The K table places the neutral axis for every bend (development); an optional\nbend process supplies the inner radius its tooling produces (SM-D3, SM-D8). Strength data is\noptional until a process needs it.",
      "fields": [
       {
@@ -24608,7 +24796,7 @@
     {
      "name": "SheetProfile",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetProfile.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetProfile.hx",
      "doc": "One solved sketch region mapped exactly into a parallel sheet-wall frame, preserving authored curve identities.",
      "fields": [
       {
@@ -24629,7 +24817,7 @@
     {
      "name": "SheetRipFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetRipFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetRipFeature.hx",
      "extends": [
       "SheetFeature"
      ],
@@ -24680,7 +24868,7 @@
     {
      "name": "SheetRipRecord",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetFeatureRecord.hx",
      "fields": [
       {
        "name": "bend",
@@ -24697,7 +24885,7 @@
     {
      "name": "SheetSelectedEdge",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeFeature.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetEdgeFeature.hx",
      "doc": "Selection roles survive graph edits independently of a contour's current indices.",
      "fields": [
       {
@@ -24723,7 +24911,7 @@
     {
      "name": "SheetSide",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetSide.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetSide.hx",
      "doc": "Side A is the reference surface; sheet material grows toward local negative Z.",
      "fields": [
       {
@@ -24741,7 +24929,7 @@
     {
      "name": "SheetSolid",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetSolid.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetSolid.hx",
      "doc": "Owning solids derived from the graph. Native history maps authored outline segments to extrusion faces.",
      "fields": [
       {
@@ -24762,7 +24950,7 @@
     {
      "name": "SheetState",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetState.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetState.hx",
      "doc": "Explicit per-bend angles. Missing, unknown or physically impossible entries are diagnosed by evaluation.",
      "fields": [
       {
@@ -24795,7 +24983,7 @@
     {
      "name": "SheetStockCodec",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetStockCodec.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetStockCodec.hx",
      "doc": "Feature documents and portable sheet graphs use one stock conversion.",
      "fields": [
       {
@@ -24815,7 +25003,7 @@
     {
      "name": "SheetTolerance",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetTolerance.hx",
+     "file": "core/cadkit/sheetmetal/src/SheetTolerance.hx",
      "implements": [
       "Hashable"
      ],
@@ -24848,7 +25036,7 @@
     {
      "name": "Wall",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/Wall.hx",
+     "file": "core/cadkit/sheetmetal/src/Wall.hx",
      "doc": "A permanent graph identity with an exact wall-local region. Edits replace data, preserving the id.",
      "fields": [
       {
@@ -24873,7 +25061,7 @@
     {
      "name": "WallEdge",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/WallEdge.hx",
+     "file": "core/cadkit/sheetmetal/src/WallEdge.hx",
      "implements": [
       "Hashable"
      ],
@@ -24906,7 +25094,7 @@
     {
      "name": "WallOutline",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/WallOutline.hx",
+     "file": "core/cadkit/sheetmetal/src/WallOutline.hx",
      "doc": "Exact loops with authored segment order: outer CCW, holes CW. No implicit reversal renames edges.",
      "fields": [
       {
@@ -24979,7 +25167,7 @@
     {
      "name": "WallOutlineEditor",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/WallOutlineEditor.hx",
+     "file": "core/cadkit/sheetmetal/src/WallOutlineEditor.hx",
      "doc": "Exact boundary edits retain authored identities and let outline validation reject crossings or lost holes.",
      "fields": [
       {
@@ -24999,7 +25187,7 @@
     {
      "name": "AirBending",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/AirBending.hx",
+     "file": "core/cadkit/sheetmetal/src/process/AirBending.hx",
      "implements": [
       "BendProcess"
      ],
@@ -25074,7 +25262,7 @@
     {
      "name": "BendProcess",
      "kind": "interface",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/BendProcess.hx",
+     "file": "core/cadkit/sheetmetal/src/process/BendProcess.hx",
      "doc": "A process predicts one bend from stock, tooling, signed target angle and bend length in mm.",
      "fields": [
       {
@@ -25093,7 +25281,7 @@
     {
      "name": "BendProcessResult",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/BendProcessResult.hx",
+     "file": "core/cadkit/sheetmetal/src/process/BendProcessResult.hx",
      "doc": "Predicted dimensions are mm, angles radians and force kN. Radii refer to the inner surface.",
      "fields": [
       {
@@ -25186,7 +25374,7 @@
     {
      "name": "BendRadii",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/BendRadii.hx",
+     "file": "core/cadkit/sheetmetal/src/process/BendRadii.hx",
      "doc": "Inner radii of one air bend in mm: released (the part) and loaded (under the punch).",
      "fields": [
       {
@@ -25226,7 +25414,7 @@
     {
      "name": "CalibrationEntry",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/CalibrationEntry.hx",
+     "file": "core/cadkit/sheetmetal/src/process/CalibrationEntry.hx",
      "doc": "Measured final radius and additive depth correction for one lot and half-open angle band.",
      "fields": [
       {
@@ -25287,7 +25475,7 @@
     {
      "name": "CalibrationTable",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/CalibrationTable.hx",
+     "file": "core/cadkit/sheetmetal/src/process/CalibrationTable.hx",
      "doc": "Immutable measurements with exact lot, thickness and tool matching; no nearest-entry fallback.",
      "fields": [
       {
@@ -25310,7 +25498,7 @@
     {
      "name": "ProcessBendRule",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/ProcessBendRule.hx",
+     "file": "core/cadkit/sheetmetal/src/process/ProcessBendRule.hx",
      "doc": "Immutable air-bending setup; geometry and allowances follow its current stock and measurements.",
      "fields": [
       {
@@ -25363,7 +25551,7 @@
     {
      "name": "ProcessTooling",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/ProcessTooling.hx",
+     "file": "core/cadkit/sheetmetal/src/process/ProcessTooling.hx",
      "doc": "Tool contact dimensions in millimetres; included tool angles are radians.",
      "fields": [
       {
