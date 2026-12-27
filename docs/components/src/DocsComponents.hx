@@ -386,5 +386,5 @@ class DocsComponents {
   static function environmentName(phi:Float):String return 'studio-${phi.toInt()}.hdr';
 
   /** Six decimals; through `fround` (a Float), since `Math.round` returns an Int that large values overflow. */
-  static function round(value:Float):Float return Math.fround(value * 1e6) / 1e6;
+  static function round(value:Float):Float return value.roundTo(6);
 }

@@ -11,7 +11,7 @@ class HobberFastenerChecks {
       line.quantity);
     for (name => count in sizes) lines.push('line $count x $name');
     for (joint in derivation.joints)
-      lines.push('joint ${joint.id}: ${joint.count} x ${joint.size}x${joint.length}${joint.nutted ? " bolt" : ""}, grip ${joint.grip}, engagement ${joint.engagement}, at ${[for (p in joint.worldHoles) "(" + Math.round(p.x * 10) / 10 + ", " + Math.round(p.y * 10) / 10 + ", " + Math.round(p.z * 10) / 10 + ")"].join(" ")}');
+      lines.push('joint ${joint.id}: ${joint.count} x ${joint.size}x${joint.length}${joint.nutted ? " bolt" : ""}, grip ${joint.grip}, engagement ${joint.engagement}, at ${[for (p in joint.worldHoles) "(" + p.x.roundTo(1) + ", " + p.y.roundTo(1) + ", " + p.z.roundTo(1) + ")"].join(" ")}');
     for (joint in derivation.dowels)
       lines.push('dowel ${joint.id}: ${joint.count} x ISO 8734 ${joint.size}x${joint.length} ${joint.fit}, engagement ${joint.engagementA}/${joint.engagementB}');
     for (slip in derivation.slips) lines.push("slip " + machinekit.assembly.JointSlip.describe(slip));

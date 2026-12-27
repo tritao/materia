@@ -373,7 +373,7 @@ class SketchEditor implements std.Disposable {
     dimensionError = "";
     var value = constraint.value;
     var shown = constraint.kind == "angle" ? value * 180.0 / Math.PI : value;
-    dimensionText = '${Math.fround(shown * 1000.0) / 1000.0}';
+    dimensionText = '${shown.roundTo(3)}';
     dimensionFresh = true;
     return true;
   }

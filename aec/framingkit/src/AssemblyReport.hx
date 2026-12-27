@@ -3,7 +3,7 @@ package framingkit;
 import std.text.StringBuilder;
 
 class AssemblyReport {
-  static function rounded(value:Float):Float return Math.fround(value * 100) / 100;
+  static function rounded(value:Float):Float return value.roundTo(2);
   static function escape(value:String):String return value.replace("&", "&amp;").replace("<", "&lt;").replace(">",
     "&gt;");
 

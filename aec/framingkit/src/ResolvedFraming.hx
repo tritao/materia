@@ -157,7 +157,7 @@ class ResolvedFraming {
   public static function generalRoofHardware(conn:GeneralRoofFraming.RoofConnection):String {
     if (Math.abs(conn.diameter - ConnectionPattern.hole) < 1e-6) return "R48";
     if (Math.abs(conn.diameter - 4.3) < 1e-6) return "R40";
-    final hole = Math.fround(conn.diameter * 1000) / 1000;
+    final hole = conn.diameter.roundTo(3);
     return 'Rivet hole $hole mm';
   }
 

@@ -43,7 +43,7 @@ class FeaturePartEquivalence {
 
   static function n(v:Float):String {
     if (!Math.isFinite(v)) throw "non-finite value in snapshot";
-    var r = Math.fround(v * 1e6) / 1e6;
+    var r = v.roundTo(6);
     return '${r == 0 ? 0.0 : r}';
   }
 
@@ -240,8 +240,8 @@ class FeaturePartEquivalence {
     checkRecorded(machine);
     var done = std.time.Clock.unixTime();
     var parts = actual.filter(l -> l.startsWith("part\t")).length;
-    println('Snapshot: ${actual.length} records, $parts designed parts; build ${Math.round((built - started) * 10) / 10} s, '
-      + 'snapshot ${Math.round((done - built) * 10) / 10} s');
+    println('Snapshot: ${actual.length} records, $parts designed parts; build ${(built - started).roundTo(1)} s, '
+      + 'snapshot ${(done - built).roundTo(1)} s');
     if (write >= 0) {
       var path = write + 1 < args.length ? args[write + 1] : fixture();
       std.fs.Files.writeText(path, actual.join("\n") + "\n").unwrap();

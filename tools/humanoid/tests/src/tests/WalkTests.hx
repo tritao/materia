@@ -47,7 +47,7 @@ class WalkTests {
       + 'fell ${result.fell}${result.fell ? " at " + result.fallTime : ""}';
   }
 
-  static function round(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  static function round(value:Float):Float return value.roundTo(3);
 
   static function uprightAtEnd(result:WalkResult, what:String):Void {
     var last = result.samples[result.samples.length - 1];

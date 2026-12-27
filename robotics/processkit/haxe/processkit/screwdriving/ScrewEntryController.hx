@@ -223,7 +223,7 @@ class ScrewEntryController {
         if (stalledSeconds >= limits.stallSeconds)
           return fail('spiral made no progress for ${limits.stallSeconds} s: ${millimetres(Math.sqrt(lagU * lagU +
             lagV * lagV))} mm behind its reference at radius ${millimetres(radius)} mm, '
-            + '${Math.fround(compressionN * 100.0) / 100.0} N compression');
+            + '${compressionN.roundTo(2)} N compression');
       }
       referenceU = targetU + radius * Math.cos(theta);
       referenceV = targetV + radius * Math.sin(theta);

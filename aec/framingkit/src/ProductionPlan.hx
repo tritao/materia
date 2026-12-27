@@ -243,7 +243,7 @@ class ProductionPlan {
     }
   }
 
-  static function number(v:Float):Float return Math.fround(v * 1e6) / 1e6;
+  static function number(v:Float):Float return v.roundTo(6);
 
   public function schedule():String {
     final out = new StringBuilder();

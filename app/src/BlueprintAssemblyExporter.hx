@@ -482,10 +482,7 @@ class BlueprintAssemblyExporter {
    */
   public static function exportDrawingSvg(session:BlueprintAssemblySession,
       outputPath:String):Result<BlueprintExportSummary, String> {
-    final assembly = try prepareForExactExport(session, outputPath);
-    _ = try ensureParentDirectory(outputPath);
-    final composed = try composeDrawingSheet(session, assembly);
-    return writeDrawingSvgSheet(composed, assembly, outputPath);
+    return exportDrawing(session, outputPath, "drawing-svg", "Drawing SVG", SheetSvg.write);
   }
 
   /**
@@ -494,10 +491,8 @@ class BlueprintAssemblyExporter {
    */
   public static function exportDrawingPdf(session:BlueprintAssemblySession,
       outputPath:String):Result<BlueprintExportSummary, String> {
-    final assembly = try prepareForExactExport(session, outputPath);
-    _ = try ensureParentDirectory(outputPath);
-    final composed = try composeDrawingSheet(session, assembly);
-    return writeDrawingPdfSheet(composed, assembly, outputPath);
+    return exportDrawing(session, outputPath, "drawing-pdf", "Drawing PDF",
+      (sheet, path) -> SheetPdf.write([sheet], path));
   }
 
   /**
@@ -506,10 +501,7 @@ class BlueprintAssemblyExporter {
    */
   public static function exportDrawingDxf(session:BlueprintAssemblySession,
       outputPath:String):Result<BlueprintExportSummary, String> {
-    final assembly = try prepareForExactExport(session, outputPath);
-    _ = try ensureParentDirectory(outputPath);
-    final composed = try composeDrawingSheet(session, assembly);
-    return writeDrawingDxfSheet(composed, assembly, outputPath);
+    return exportDrawing(session, outputPath, "drawing-dxf", "Drawing DXF", SheetDxf.write);
   }
 
   /**
@@ -535,9 +527,12 @@ class BlueprintAssemblyExporter {
     final bomCsv = try exportBomCsv(session, dir.join(slug + ".bom.csv").toString());
     final mjcf = try exportMjcf(session, dir.join(slug + ".mjcf.xml").toString(), precompiledSimModel);
     final composed = try composeDrawingSheet(session, assembly);
-    final drawingPdf = try writeDrawingPdfSheet(composed, assembly, dir.join(slug + ".drawing.pdf").toString());
-    final drawingSvg = try writeDrawingSvgSheet(composed, assembly, dir.join(slug + ".drawing.svg").toString());
-    final drawingDxf = try writeDrawingDxfSheet(composed, assembly, dir.join(slug + ".drawing.dxf").toString());
+    final drawingPdf = try writeDrawingSheet(composed, assembly, dir.join(slug + ".drawing.pdf").toString(),
+      "drawing-pdf", "Drawing PDF", (sheet, path) -> SheetPdf.write([sheet], path));
+    final drawingSvg = try writeDrawingSheet(composed, assembly, dir.join(slug + ".drawing.svg").toString(),
+      "drawing-svg", "Drawing SVG", SheetSvg.write);
+    final drawingDxf = try writeDrawingSheet(composed, assembly, dir.join(slug + ".drawing.dxf").toString(),
+      "drawing-dxf", "Drawing DXF", SheetDxf.write);
     return Ok({
       outputDir: outputDir,
       slug: slug,
@@ -641,66 +636,24 @@ class BlueprintAssemblyExporter {
     return Err('Drawing sheet composition failed: $lastErr');
   }
 
-  static function writeDrawingSvgSheet(composed:ComposedDrawingSheet, assembly:EvaluatedAssembly,
-      outputPath:String):Result<BlueprintExportSummary, String> {
-    final svgText = switch SheetSvg.render(composed.sheet) {
-      case Ok(text): text;
-      case Err(reason): return Err('Drawing SVG render failed: $reason');
-    };
-    if (Files.writeText(outputPath, svgText) is Err(error)) {
-      return Err('Could not write Drawing SVG "$outputPath": ${error.describe()}');
-    }
-    final byteSize = svgText.byteLength();
-    if (byteSize <= 0) return Err('Drawing SVG export wrote an empty file at "$outputPath"');
-    return Ok({
-      format: "drawing-svg",
-      outputPath: outputPath,
-      assemblyName: assembly.name,
-      occurrenceCount: assembly.resolved.length,
-      byteSize: byteSize,
-      triangleCount: 0,
-      bomLineCount: composed.bomLineCount,
-      bodyCount: 0,
-      jointCount: 0
-    });
+  static function exportDrawing(session:BlueprintAssemblySession, outputPath:String, format:String, label:String,
+      write:(Sheet, String) -> Result<Void, String>):Result<BlueprintExportSummary, String> {
+    final assembly = try prepareForExactExport(session, outputPath);
+    _ = try ensureParentDirectory(outputPath);
+    final composed = try composeDrawingSheet(session, assembly);
+    return writeDrawingSheet(composed, assembly, outputPath, format, label, write);
   }
 
-  static function writeDrawingPdfSheet(composed:ComposedDrawingSheet, assembly:EvaluatedAssembly,
-      outputPath:String):Result<BlueprintExportSummary, String> {
-    final pdfBytes = switch SheetPdf.render([composed.sheet], assembly.name) {
-      case Ok(bytes): bytes;
-      case Err(reason): return Err('Drawing PDF render failed: $reason');
-    };
-    if (pdfBytes.length <= 0) return Err('Drawing PDF render produced 0 bytes for "$outputPath"');
-    if (Files.write(outputPath, pdfBytes) is Err(error)) {
-      return Err('Could not write Drawing PDF "$outputPath": ${error.describe()}');
+  static function writeDrawingSheet(composed:ComposedDrawingSheet, assembly:EvaluatedAssembly, outputPath:String,
+      format:String, label:String,
+      write:(Sheet, String) -> Result<Void, String>):Result<BlueprintExportSummary, String> {
+    if (write(composed.sheet, outputPath) is Err(reason)) {
+      return Err('$label export failed for "$outputPath": $reason');
     }
+    final byteSize = fileSizeBytes(outputPath);
+    if (byteSize <= 0) return Err('$label export wrote an empty file at "$outputPath"');
     return Ok({
-      format: "drawing-pdf",
-      outputPath: outputPath,
-      assemblyName: assembly.name,
-      occurrenceCount: assembly.resolved.length,
-      byteSize: pdfBytes.length,
-      triangleCount: 0,
-      bomLineCount: composed.bomLineCount,
-      bodyCount: 0,
-      jointCount: 0
-    });
-  }
-
-  static function writeDrawingDxfSheet(composed:ComposedDrawingSheet, assembly:EvaluatedAssembly,
-      outputPath:String):Result<BlueprintExportSummary, String> {
-    final dxfText = switch SheetDxf.render(composed.sheet) {
-      case Ok(text): text;
-      case Err(reason): return Err('Drawing DXF render failed: $reason');
-    };
-    if (Files.writeText(outputPath, dxfText) is Err(error)) {
-      return Err('Could not write Drawing DXF "$outputPath": ${error.describe()}');
-    }
-    final byteSize = dxfText.byteLength();
-    if (byteSize <= 0) return Err('Drawing DXF export wrote an empty file at "$outputPath"');
-    return Ok({
-      format: "drawing-dxf",
+      format: format,
       outputPath: outputPath,
       assemblyName: assembly.name,
       occurrenceCount: assembly.resolved.length,

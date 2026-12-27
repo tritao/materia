@@ -211,7 +211,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
     if (packet == null) return "Waiting for its first profile";
     var profile = packet.profile;
     return 'Profile ${profile.sequence} · ${profile.points.length} points · taken at '
-      + '${Math.fround(profile.captureTime * 100) / 100} s';
+      + '${profile.captureTime.roundTo(2)} s';
   }
 
   /** A configured source can have no delivered packet during initial acquisition. */

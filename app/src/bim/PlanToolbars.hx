@@ -995,7 +995,7 @@ class PlanToolbars {
         new Keyed("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(12.0))))
       ], style)));
     }
-    function volume(amount:Float):String return Math.fround(amount * 1000) / 1000 + " m³";
+    function volume(amount:Float):String return amount.roundTo(3) + " m³";
     if (section) {
       item("existing", "Existing", TerrainComparison.existing(), true, true);
       item("proposed", work.label(), TerrainComparison.proposed(), true);

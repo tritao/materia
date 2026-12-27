@@ -441,26 +441,23 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           for (spec in specs) {
             try {
               partViews.push(DrawingProjection.project(extracted.part, 0.001, spec));
-            } catch (_:Exception) {}
+            } catch (_:Exception) {
+              // Skip individual projection angles that fail on degenerate geometry; other views still render.
+            }
           }
           if (partViews.length == 0) continue;
-          final opts = new MechanicalSheetOptions(
-            sheetId: partSheetNum,
+          final opts = new MechanicalSheetOptions(sheetId: partSheetNum,
             project: eval.name,
             title: occ.label + " · Part Detail",
             number: partSheetNum,
-            format: format,
-            portrait: portrait,
+            format:,
+            portrait:,
             details: new SheetDetails(drawnBy, checkedBy, "Issued"),
             revision: new DrawingRevision(revisionCode, "Current", 'Part sheet for ${occ.componentId}'),
             bomTitle: "PART INFO",
             bomRows: [new DrawingBomRow("1", occ.componentId, occ.label, "1", "")],
-            showDimensions: showDimensions
-          );
-          switch DrawingSvgExporter.toSheet(partViews, opts) {
-            case Ok(partSheet): pages.push(partSheet);
-            case Err(_):
-          }
+            showDimensions:);
+          if (DrawingSvgExporter.toSheet(partViews, opts) is Ok(partSheet)) pages.push(partSheet);
         }
       }
     }
@@ -1240,7 +1237,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   static function formatNum(v:Float):String {
-    final r = Math.fround(v * 10.0) / 10.0;
+    final r = v.roundTo(1);
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
 }

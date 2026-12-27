@@ -112,7 +112,7 @@ class SealedScaleStepTests {
       'ML $ml head has a counterbore arc at each end of both slots, found ${boreWidth.length}');
     var thinnest = Math.POSITIVE_INFINITY;
     for (top in boreTop) thinnest = Math.min(thinnest, hb.get_max().get_y() - top);
-    println('ML $ml head counterbore wall to the top edge (maker STEP): ' + Math.round(thinnest * 100) / 100
+    println('ML $ml head counterbore wall to the top edge (maker STEP): ' + thinnest.roundTo(2)
       + ' mm');
     std.Comparison.sort(slotsAt);
     check(slotsAt.length == 4, 'ML $ml head has two slots of two arcs, found ${slotsAt.length} arcs');
@@ -174,7 +174,7 @@ class SealedScaleStepTests {
     return Math.abs(w - 6) < 0.1 && Math.abs(h - 6) < 0.1 && Math.abs(l - 5.5) < 0.1 && b.get_max().get_y() < readingY;
   }
 
-  static function round(v:Float):Float return Math.round(v * 100) / 100;
+  static function round(v:Float):Float return v.roundTo(2);
 
   static function unique(values:Array<Float>):Array<Float> {
     var out:Array<Float> = [];

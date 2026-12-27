@@ -42,7 +42,7 @@ class RoofMoistureReview {
   public static function room(outside:Float):Float
     return 0.85 * saturation(outside) + 810 * Math.max(0, Math.min(1, (20 - outside) / 20));
 
-  static function show(n:Float):String return '${Math.fround(n * 100) / 100}';
+  static function show(n:Float):String return '${n.roundTo(2)}';
 
   /** One section for each roof and kind of ceiling. */
   public static function sections(plan:Plan):Result<Array<LoftSection>, String> {

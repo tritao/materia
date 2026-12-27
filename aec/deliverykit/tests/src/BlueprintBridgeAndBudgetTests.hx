@@ -401,7 +401,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(plaster.needsHorizontalJoint);
 
   // Delivered materials cost from SupplyCatalog: packs * (7.38/1.23 = 6.0) + 60 freight, plus 23% VAT.
-  final expectedPlasterMatEx = Math.fround((expectedPlasterSheets * 6.0 + 60.0) * 100.0) / 100.0;
+  final expectedPlasterMatEx = (expectedPlasterSheets * 6.0 + 60.0).roundTo(2);
   approx(plaster.materialsExVat, expectedPlasterMatEx, 0.02);
   approx(plaster.materialsTotal, expectedPlasterMatEx * 1.23, 0.02);
 

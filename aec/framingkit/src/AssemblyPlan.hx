@@ -190,5 +190,5 @@ class AssemblyPlan {
     return out.toString();
   }
 
-  static function num(v:Float):Float return Math.fround(v * 1e6) / 1e6;
+  static function num(v:Float):Float return v.roundTo(6);
 }

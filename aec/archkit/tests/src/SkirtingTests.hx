@@ -118,7 +118,7 @@ function checkBoard(value:Float, expected:Float):Void {
   final page = ScheduleTable.layout(runs, all).unwrap();
   final cells:Array<String> = [];
   for (mark in page.marks) if (mark is Label(_, _, value, _, _)) cells.push(value);
-  function cell(value:Float):String return '${Math.fround(value * 1000) / 1000}';
+  function cell(value:Float):String return '${value.roundTo(3)}';
   Expect.that(cells.join("|").contains("Material|Length (m)|Skirting (m)|Raft edge layers (m)|"));
   Expect.that(cells.join("|").endsWith('|${cell(skirting + edge)}|${cell(skirting)}|${cell(edge)}'));
 }

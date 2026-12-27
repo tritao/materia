@@ -278,13 +278,13 @@ class CastingFillGeometry implements std.Disposable {
   public static function componentKey(part:Part):String {
     var p = part.massProperties(), c = p.centerOfMass, t = p.inertia;
     var values = [p.volume, p.surfaceArea, c.x, c.y, c.z, t.xx, t.xy, t.xz, t.yy, t.yz, t.zz];
-    var quantized = [for (value in values) Math.fround(value * 1e6) / 1e6];
+    var quantized = [for (value in values) value.roundTo(6)];
     var vertices:Array<Array<Float>> = [];
     for (index in 0...part.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
       var vertex = part.shape.subshape(CadKit.ShapeKind.Vertex, index);
       defer vertex.close();
       var point = vertex.position();
-      vertices.push([for (value in [point.get_x(), point.get_y(), point.get_z()]) Math.fround(value * 1e6) / 1e6]);
+      vertices.push([for (value in [point.get_x(), point.get_y(), point.get_z()]) value.roundTo(6)]);
     }
     // Canonical strings determine the existing order; compute each once,
     // rather than allocating two JSON trees on every sort comparison.

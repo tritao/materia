@@ -133,7 +133,7 @@ class MachineControlPanel implements Observable {
     viewport.preparePresentationFrame();
   }
 
-  static function number(value:Float):String return '${Math.fround(value * 1000) / 1000}';
+  static function number(value:Float):String return '${value.roundTo(3)}';
 
   /** Whether a typed entry names a position other than `shown`; text that does not parse counts as different. */
   static function differsFrom(text:String, shown:String):Bool {
@@ -205,9 +205,8 @@ class MachineControlPanel implements Observable {
 
   /** A measured position. Two decimals: a third would only show the servo's noise. */
   static function liveText(axis:MachineControlAxis, value:Float):String {
-    var rounded = Math.fround(value * 100) / 100;
-    if (MachineControlModel.wrapsAngle(axis)) rounded = Math.fround(MachineControlModel.wrapDegrees(rounded) * 100)
-      / 100;
+    var rounded = value.roundTo(2);
+    if (MachineControlModel.wrapsAngle(axis)) rounded = MachineControlModel.wrapDegrees(rounded).roundTo(2);
     return number(rounded) + (axis.unit == "deg" ? "°" : " " + axis.unit);
   }
 
@@ -349,7 +348,7 @@ class MachineControlPanel implements Observable {
     function release():Void if (keyHeld) finishGesture(true);
 
     var rotary = axis.unit == "deg", wrapped = MachineControlModel.wrapsAngle(axis);
-    var position = number(wrapped ? MachineControlModel.wrapDegrees(Math.fround(axis.value * 1000) / 1000)
+    var position = number(wrapped ? MachineControlModel.wrapDegrees(axis.value.roundTo(3))
       : axis.value);
     var title = axisTitle(axis);
     var minimum = axis.minimum, maximum = axis.maximum;

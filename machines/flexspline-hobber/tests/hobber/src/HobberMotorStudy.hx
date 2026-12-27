@@ -15,7 +15,7 @@ class HobberMotorStudy {
     if (pose == null) throw 'missing pose for $id';
     return pose;
   }
-  static function r(x:Float, n:Int = 2):Float return Math.round(x * Math.pow(10, n)) / Math.pow(10, n);
+  static function r(x:Float, n:Int = 2):Float return Math.fround(x * Math.pow(10, n)) / Math.pow(10, n);
   static function gap(a:PartBox, b:PartBox):Float {
     var x = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
     var y = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));

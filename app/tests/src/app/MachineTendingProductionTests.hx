@@ -1006,9 +1006,9 @@ class MachineTendingProductionTests {
       for (seconds in cycleTimes) cuttingSeconds += seconds;
       var cuttingUse = cuttingSeconds / productionSeconds;
       println('tending production: ${cnc.completedStocks.length} blanks, first clamp to fourth outfeed '
-        + '${productionSeconds} s, cutting utilisation ${Math.round(cuttingUse * 1000) / 10}%, '
-        + 'spindle-on use ${Math.round(cellSpindleUse * 1000) / 10}%, '
-        + 'spindle active within cuts ${Math.round(cnc.spindleUtilization * 1000) / 10}%, cycle intervals ${cycleTimes.join(", ")} s');
+        + '${productionSeconds} s, cutting utilisation ${Math.fround(cuttingUse * 1000) / 10}%, '
+        + 'spindle-on use ${Math.fround(cellSpindleUse * 1000) / 10}%, '
+        + 'spindle active within cuts ${Math.fround(cnc.spindleUtilization * 1000) / 10}%, cycle intervals ${cycleTimes.join(", ")} s');
       for (line in cameraEvidence.log) println('tending camera: $line');
       for (evidence in carryEvidence) {
         check(evidence.carries >= 2 && evidence.transportTicks > 0,

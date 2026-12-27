@@ -110,7 +110,7 @@ class ProjectSourceSuite {
     var heap = -1;
     #end
     var memory = residentMegabytes();
-    println('project-source case ${entry.name}: ${Math.round(seconds * 10) / 10} s, rss ${memory.rss} MB, '
+    println('project-source case ${entry.name}: ${seconds.roundTo(1)} s, rss ${memory.rss} MB, '
       + 'peak ${memory.peak} MB, heap ${heap} MB');
   }
 

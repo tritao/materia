@@ -42,10 +42,10 @@ class PressSweepTests {
         continue;
       }
       if (closest
-        > CONTACT) failures.push('$label: the wrist came only ${Math.round(closest * 1000) / 1000} m from the panel');
+        > CONTACT) failures.push('$label: the wrist came only ${closest.roundTo(3)} m from the panel');
       gate.check(label, failures);
       var worst = gate.worst();
-      report.push('$label contact ${Math.round(closest * 1000) / 1000} turn ${Math.round(worst.turn * 100) / 100} speed ${Math.round(worst.speed * 100) / 100}');
+      report.push('$label contact ${closest.roundTo(3)} turn ${worst.turn.roundTo(2)} speed ${worst.speed.roundTo(2)}');
       runs++;
     }
     if (failures.length > 0) throw "Press sweep failures:\n" + failures.join("\n") + "\n" + report.join("\n");

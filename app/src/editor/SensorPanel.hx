@@ -475,5 +475,5 @@ private class SensorReadings {
     return values.length > SHOWN_VALUES ? shown + " and " + (values.length - SHOWN_VALUES) + " more" : shown;
   }
 
-  static function rounded(value:Float):String return '${Math.fround(value * 100) / 100}';
+  static function rounded(value:Float):String return '${value.roundTo(2)}';
 }

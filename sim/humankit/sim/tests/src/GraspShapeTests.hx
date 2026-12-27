@@ -21,7 +21,7 @@ class GraspShapeTests {
         if (grasp == null && body.isCarrying(limb)) carried++;
         if (grasp == null && carried > 40) grasp = body.grasp(limb);
       }
-      var label = 'a part ${Math.round(half * 200) / 100} cm thick';
+      var label = 'a part ${Math.fround(half * 200) / 100} cm thick';
       if (!worker.currentJobDone()
         || worker.currentJobFailure() != null) throw '$label: the job did not finish: ${worker.currentJobFailure()}';
       if (grasp == null) throw '$label: the fingers were given no shape';
@@ -35,6 +35,6 @@ class GraspShapeTests {
     // closes less, since its tips start off the palm and come down to the part. Either way the index follows the part.
     if (!(index[0] < index[1] && index[1] < index[2]) && !(index[0] > index[1]
       && index[1] > index[2])) throw 'The index finger did not follow the part: $index';
-    println('grasp shape: index ${[for (v in index) Math.round(v * 100) / 100]}, pinky ${[for (v in pinky) Math.round(v * 100) / 100]}, thumb ${[for (v in thumb) Math.round(v * 100) / 100]} for parts 1.6, 3 and 4 cm on a side');
+    println('grasp shape: index ${[for (v in index) v.roundTo(2)]}, pinky ${[for (v in pinky) v.roundTo(2)]}, thumb ${[for (v in thumb) v.roundTo(2)]} for parts 1.6, 3 and 4 cm on a side');
   }
 }

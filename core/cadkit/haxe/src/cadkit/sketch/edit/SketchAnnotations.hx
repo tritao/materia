@@ -296,7 +296,7 @@ class SketchAnnotations {
       }
     }
     var shown = constraint.kind == "angle" ? value * 180.0 / Math.PI : value;
-    var scaled = Math.fround(shown * 1000.0) / 1000.0;
+    var scaled = shown.roundTo(3);
     var text = '$scaled';
     if (constraint.kind == "angle") text += "°";
     return constraint.reference ? "(" + text + ")" : text;

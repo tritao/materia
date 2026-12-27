@@ -230,7 +230,7 @@ class QuantityPanel {
     for (size in sizes) text("panel:" + size.label, size.count + " ×   " + size.label);
   }
 
-  static function number(v:Float):String return '${Math.fround(v * 1000) / 1000}';
+  static function number(v:Float):String return '${v.roundTo(3)}';
 
   /** A button that picks a row. In a narrow pane its text takes more lines instead of running past the edge. */
   static function rowButton(label:String, pick:Void->Void):Button {
@@ -404,7 +404,7 @@ class QuantityPanel {
   static function appendEarthworksSummary(plan:Plan, rows:Array<Keyed>):Void {
     final earth = plan.building.earthworks;
     if (earth == null) return;
-    function volume(m3:Float):String return Math.fround(m3 * 1000) / 1000 + " m³";
+    function volume(m3:Float):String return m3.roundTo(3) + " m³";
     final stages = earth.stages;
     final balance = earth.balanceM3();
     final summary = (balance >= 0 ? " · Surplus " : " · Deficit ") + volume(Math.abs(balance));
@@ -413,7 +413,7 @@ class QuantityPanel {
     else {
       pushText(rows, "earth",
         "Whole site · Excavated " + volume(stages.excavationM3) + " · Placed " + volume(stages.placedM3()) + summary);
-      pushText(rows, "digArea", "Excavation footprint · " + Math.fround(earth.excavationAreaM2 * 1000) / 1000
+      pushText(rows, "digArea", "Excavation footprint · " + earth.excavationAreaM2.roundTo(3)
         + " m² including working clearance");
       pushText(rows, "dig", "Grading cut " + volume(stages.gradingCutM3) + " · Additional dig "
         + volume(stages.extraCutM3()));
@@ -423,14 +423,14 @@ class QuantityPanel {
     if (earth.channelM3 > 0) pushText(rows, "channelCut",
       "Channel cut · " + volume(earth.channelM3) + " removed from finished grade · included in balance");
     if (earth.wallLength > 0) pushText(rows, "retaining",
-      "Retaining walls · " + Math.fround(earth.wallLength * 1000) / 1000 + " m · "
-      + Math.fround(earth.wallM2 * 1000) / 1000 + " m² face · " + volume(earth.wallM3) + " stem");
+      "Retaining walls · " + earth.wallLength.roundTo(3) + " m · "
+      + earth.wallM2.roundTo(3) + " m² face · " + volume(earth.wallM3) + " stem");
     if (earth.wallBaseM3 > 0) pushText(rows, "retainingBase", "Wall bases · " + volume(earth.wallBaseM3)
       + " concrete · " + volume(earth.wallBaseCutM3) + " excavation");
     if (earth.platformOutsideM2 > 0) pushText(rows, "outsidePad",
-      Math.fround(earth.platformOutsideM2 * 1000) / 1000 + " m² of platform outside the survey excluded.");
+      earth.platformOutsideM2.roundTo(3) + " m² of platform outside the survey excluded.");
     if (earth.outsideM2 > 0) pushText(rows, "excluded",
-      Math.fround(earth.outsideM2 * 1000) / 1000 + " m² of excavation outside the survey excluded.");
+      earth.outsideM2.roundTo(3) + " m² of excavation outside the survey excluded.");
   }
 
   function appendOpeningsSection(editor:ArchitectureSession, scene:EditorScene, plan:Plan, cuts:OpeningSchedule,

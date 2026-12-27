@@ -211,7 +211,7 @@ class QuantityAccount {
     final out = new StringBuilder();
     out.append("revision,option,path,item,amount,unit,basis,status,target,loss_allowance\n");
     for (entry in items) {
-      final rounded = Math.fround(entry.quantity.amount * 1e6) / 1e6;
+      final rounded = entry.quantity.amount.roundTo(6);
       out.append('${quote(revision)},${quote(option)},${quote(entry.path)},${quote(entry.item)},$rounded,'
         + '${quote(entry.quantity.unit)},${entry.quantity.basis.rawValue},${entry.status.label()},'
         + '${quote(entry.status.target())},${entry.lossAllowance}\n');

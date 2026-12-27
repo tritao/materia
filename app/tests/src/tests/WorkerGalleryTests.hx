@@ -42,10 +42,10 @@ class WorkerGalleryTests {
     var started = std.time.Clock.processCpuTime();
     for (_ in 0...COST_FRAMES) editor.simulation.runTicks(TICKS_PER_FRAME);
     var perTick = (std.time.Clock.processCpuTime() - started) * 1000.0 / (COST_FRAMES * TICKS_PER_FRAME);
-    println('worker gallery: ${Math.round(perTick * 100) / 100} ms of CPU per tick (limit $CPU_MS_PER_TICK_LIMIT)');
+    println('worker gallery: ${perTick.roundTo(2)} ms of CPU per tick (limit $CPU_MS_PER_TICK_LIMIT)');
     if (perTick
       > CPU_MS_PER_TICK_LIMIT)
-      throw 'The gallery costs ${Math.round(perTick * 10) / 10} ms of CPU per tick, over the limit of $CPU_MS_PER_TICK_LIMIT ms';
+      throw 'The gallery costs ${perTick.roundTo(1)} ms of CPU per tick, over the limit of $CPU_MS_PER_TICK_LIMIT ms';
     editor.simulation.stop();
   }
 
@@ -80,7 +80,7 @@ class WorkerGalleryTests {
       var across = Math.sqrt(Math.pow(part[0] - table[0], 2) + Math.pow(part[1] - table[1], 2));
       if (across
         > 0.15)
-        throw 'Lane $lane: the part came to rest ${Math.round(across * 100) / 100} m from the middle of its table';
+        throw 'Lane $lane: the part came to rest ${across.roundTo(2)} m from the middle of its table';
       if (Math.abs(part[2] - (table[2] + 0.09))
         > 0.04)
         throw 'Lane $lane: the part is at height ${part[2]}, not resting on a table whose centre is at ${table[2]}';

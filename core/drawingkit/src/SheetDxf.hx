@@ -209,7 +209,7 @@ class SheetDxf {
   }
 
   static function num(out:StringBuilder, code:Int, value:Float):Void {
-    final rounded = Math.fround(value * 1000.0) / 1000.0;
+    final rounded = value.roundTo(3);
     final clean = Math.abs(rounded) < 1e-9 ? 0.0 : rounded;
     pair(out, code, '$clean');
   }

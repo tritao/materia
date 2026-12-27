@@ -86,7 +86,7 @@ class HobberServiceDesignChecks {
     return [
       'X service: motor-side flange at X${flange.x}; block datum ${b.minX}..${b.maxX} retained. Whole-nut race reserve $reserve mm, barrel reserve $barrel mm at 5 mm overtravel.',
       'X flange access: $count joint-derived long-driver corridors clear to bed rear +5; maximum reach ${Math.ceil(reach)} mm. Motor, BK12 and BF ring removed; chip guards retained.',
-      'Service module: Z saddle, eRob and head ${Math.round(moduleMass*100)/100} kg with Y servo off; X withdrawal $stroke mm, screw-tip clearance past bed $endClear mm.'
+      'Service module: Z saddle, eRob and head ${moduleMass.roundTo(2)} kg with Y servo off; X withdrawal $stroke mm, screw-tip clearance past bed $endClear mm.'
     ];
   }
 }

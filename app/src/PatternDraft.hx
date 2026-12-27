@@ -57,7 +57,7 @@ class PatternDraft {
   /** A centre beside the seed, so that the first ring is visibly a ring. */
   static function defaultCentre(project:RecipeProject, seed:String, space:String):Map<String, String> {
     final origin = space == "seed" ? [0.0, 0.0, 0.0] : project.current.placementOrigin(seed);
-    function rounded(value:Float):String return "" + Math.fround(value * 1000.0) / 1000.0;
+    function rounded(value:Float):String return "" + value.roundTo(3);
     return ["centerX" => rounded(origin[0]), "centerY" => rounded(origin[1] + 60), "centerZ" => rounded(origin[2])];
   }
 

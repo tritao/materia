@@ -56,6 +56,6 @@ class SensorkitCameraAdapter {
 
   static function timestampNs(seconds:Float):Int64 {
     if (!Math.isFinite(seconds) || seconds < 0 || seconds > 9000000000.0) throw "Sensorkit camera timestamp is invalid";
-    return Int64.fromFloat(Math.round(seconds * 1000000000.0));
+    return (seconds * 1000000000.0).round().toInt64();
   }
 }

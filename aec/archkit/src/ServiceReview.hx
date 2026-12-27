@@ -80,7 +80,7 @@ class ServiceReview {
     for (i in 0...routes.length) {
       final s = routes[i], radius = s.diameter / 2;
       function found(other:String, gap:Float):Void {
-        final overlap = Math.fround(-gap * 1000.0) / 1000.0;
+        final overlap = (-gap).roundTo(3);
         if (overlap > 0) result.push(new ServiceClash(s.id, s.index, other, overlap));
       }
       for (box in boxes) if (near(s, box) && !own(plan.building, box.id, s))

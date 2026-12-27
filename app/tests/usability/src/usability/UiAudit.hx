@@ -258,5 +258,5 @@ class UiAudit {
     return result.join(" > ");
   }
 
-  static function pixels(value:Float):String return Math.round(value * 10) / 10 + "px";
+  static function pixels(value:Float):String return value.roundTo(1) + "px";
 }

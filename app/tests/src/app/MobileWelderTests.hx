@@ -536,7 +536,7 @@ import std.collections.ReadonlyArray;
           reportedEnergyProgressAt = energyProgressAt;
           var state = mission.localization.state();
           var pose = state == null ? "unknown"
-            : '(${Math.round(state.pose.x * 1000) / 1000},${Math.round(state.pose.y * 1000) / 1000},${Math.round(state.pose.yaw * 1000) / 1000})';
+            : '(${state.pose.x.roundTo(3)},${state.pose.y.roundTo(3)},${state.pose.yaw.roundTo(3)})';
           println('mobile welding ($backend): energy progress $energyPhase at ${energyProgressAt} s; '
             + 'nav=${mission.navigating()} replans=${mission.replans()} map=$pose, '
             + '${trips.chargedWattHours} Wh charged in ${trips.chargeSeconds} s');
@@ -718,10 +718,10 @@ import std.collections.ReadonlyArray;
           || Math.abs(bead.extent() - bead.length) > 0.002 || bead.gaps()
           > 0)
           throw 'Mobile bead ${entry.step}/${entry.segment}: leg ${leg * 1000} mm, extent ${bead.extent() * 1000} mm';
-        legs.push('${Math.round(leg * 10000) / 10}');
-        lengths.push('${Math.round(bead.extent() * 10000) / 10}');
+        legs.push('${Math.fround(leg * 10000) / 10}');
+        lengths.push('${Math.fround(bead.extent() * 10000) / 10}');
       }
-      println('mobile welding ($backend): $stations stations, $seamCount seams, ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${trips.dockTrips} dock trips, ${Math.round(trips.chargedWattHours * 10) / 10} Wh in ${Math.round(trips.chargeSeconds * 10) / 10} s');
+      println('mobile welding ($backend): $stations stations, $seamCount seams, ${Present.of(simulation.activeSession()).simulationTime().roundTo(1)} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${trips.dockTrips} dock trips, ${trips.chargedWattHours.roundTo(1)} Wh in ${trips.chargeSeconds.roundTo(1)} s');
     }
   }
 

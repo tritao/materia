@@ -311,7 +311,7 @@ class OrthographicView implements Stateful<OrthographicState> {
       canvas.save();
       canvas.translate(f.x(cut.left), f.y(cut.bottom) + 25);
       surface.dimension(canvas, fonts, (cut.right - cut.left) * f.scale,
-        '${Math.fround((cut.right - cut.left) * 10) / 10}',
+        '${(cut.right - cut.left).roundTo(1)}',
         t.textPrimary, t.surfaceSunken);
       canvas.restore();
       for (l in model.storeys) {

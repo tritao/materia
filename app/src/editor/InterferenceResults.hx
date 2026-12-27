@@ -37,7 +37,7 @@ class InterferenceResults {
     return text;
   }
 
-  static function volume(value:Float):String return value < 0.001 ? '$value' : '${Math.fround(value * 1000) / 1000}';
+  static function volume(value:Float):String return value < 0.001 ? '$value' : '${value.roundTo(3)}';
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, blocked:Void->Bool,
       warning:Color):Void {

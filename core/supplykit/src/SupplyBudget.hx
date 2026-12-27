@@ -547,10 +547,10 @@ class SupplyBudget {
     return priced == items ? total + note : '$total for $priced of $items$note';
   }
 
-  public static function money(n:Float):Float return Math.fround(n * 100.0) / 100.0;
-  public static function round2(n:Float):Float return Math.fround(n * 100.0) / 100.0;
-  public static function round3(n:Float):Float return Math.fround(n * 1000.0) / 1000.0;
-  public static function round6(n:Float):Float return Math.fround(n * 1e6) / 1e6;
+  public static function money(n:Float):Float return n.roundTo(2);
+  public static function round2(n:Float):Float return n.roundTo(2);
+  public static function round3(n:Float):Float return n.roundTo(3);
+  public static function round6(n:Float):Float return n.roundTo(6);
 
   public static function slug(text:String, fallback:String = "item"):String {
     final out = new StringBuilder();

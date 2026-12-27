@@ -97,10 +97,10 @@ class FidelityPanel {
       rows.push(new Keyed("status", paragraph(transport.computing() ? "Computing…" : cursor.status(),
         cursor.failure == null ? null : danger)));
       rows.push(new Keyed("time",
-        paragraph('Geometry time ${Math.fround(cursor.time * 1000.0) / 1000.0} s · '
-        + 'computed through ${Math.fround(cursor.furthest * 1000.0) / 1000.0} s')));
+        paragraph('Geometry time ${cursor.time.roundTo(3)} s · '
+        + 'computed through ${cursor.furthest.roundTo(3)} s')));
       rows.push(new Keyed("material-time",
-        paragraph('Material sampled through ${Math.fround(preview.stockTime * 10000.0) / 10000.0} s')));
+        paragraph('Material sampled through ${preview.stockTime.roundTo(4)} s')));
       var scrubStyle = new LayoutStyle {width = LayoutAxis.grow(100.0, 220.0)};
       rows.push(new Keyed("scrub",
         new Slider("Geometry time (seconds)", transport.shownTime(), 0.0, Math.max(1.0, cursor.furthest), 0.001,

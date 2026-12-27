@@ -4,7 +4,7 @@ import std.text.StringBuilder;
 
 /** Compare indicative procurement quantities without changing the model or budget. */
 class ProductionReport {
-  static function rounded(value:Float):Float return Math.fround(value * 100) / 100;
+  static function rounded(value:Float):Float return value.roundTo(2);
 
   public static function read(label:String, plan:ProductionPlan):String {
     final out = new StringBuilder();

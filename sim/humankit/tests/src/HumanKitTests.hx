@@ -877,7 +877,7 @@ class HumanKitTests {
       }
       human.dispose();
     }
-    println('ELBOW everywhere: worst step ${Math.round(worst * 1000) / 1000} m ($worstWhere)');
+    println('ELBOW everywhere: worst step ${worst.roundTo(3)} m ($worstWhere)');
     if (worst > 0.06) throw 'The elbow moved $worst m for a two-degree step of the wrist ($worstWhere)';
   }
 
@@ -1077,7 +1077,7 @@ class HumanKitTests {
         high = Math.max(high, z);
         hips = [Math.min(hips[0], pelvis), Math.max(hips[1], pelvis)];
       }
-      println('FOOTARC $label: standing ankle ${Math.round(stand * 1000) / 1000}, walking ${Math.round(low * 1000) / 1000} to ${Math.round(high * 1000) / 1000}, pelvis ${Math.round(hips[0] * 1000) / 1000} to ${Math.round(hips[1] * 1000) / 1000}');
+      println('FOOTARC $label: standing ankle ${stand.roundTo(3)}, walking ${low.roundTo(3)} to ${high.roundTo(3)}, pelvis ${hips[0].roundTo(3)} to ${hips[1].roundTo(3)}');
       human.dispose();
     };
     var reskinned = AnimationAsset.load(assetDir() + "/quaternius/worker-ual.glb");
@@ -1626,7 +1626,7 @@ class HumanKitTests {
       if (RouteAround.outside(x, y, slab) < padding - 0.01 || RouteAround.outside(x, y, twin) < padding - 0.01)
         throw 'A route between two platforms entered one at ($x, $y)';
     }
-    println('routing: a ${Math.round(length(through) * 100) / 100} m detour round one platform for a ${Math.round(length([[0.0, 0.0], [2.0, 0.0]]) * 100) / 100} m walk');
+    println('routing: a ${length(through).roundTo(2)} m detour round one platform for a ${length([[0.0, 0.0], [2.0, 0.0]]).roundTo(2)} m walk');
   }
 
   static function bonePos(pose:HumanPose, bone:HumanBone):Array<Float> {

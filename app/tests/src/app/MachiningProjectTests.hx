@@ -429,7 +429,7 @@ class MachiningProjectTests {
       rate = model.coupledLimits(joint.id, new SteadyLoads(), false, rapid);
       var acceleration = rate.requireAcceleration();
       check(rapid >= 8.0 / 60, 'mill ${joint.id} rapid reaches 8 m/min, got $rapid');
-      limits.push('${joint.id}: ${Math.round(rapid * 6000) / 100} m/min, ${Math.round(acceleration * 100) / 100} m/s²');
+      limits.push('${joint.id}: ${Math.fround(rapid * 6000) / 100} m/min, ${acceleration.roundTo(2)} m/s²');
     }
     println('bench mill derived limits: ${limits.join("; ")}');
     var session = new ProjectDocumentSession(false);
@@ -532,10 +532,10 @@ class MachiningProjectTests {
         + '${Math.min(modeledLoopRate == null ? Math.POSITIVE_INFINITY : 1.0 / modeledLoopRate, stableInterval)} s');
       check(checks.count(PlanDiagnosticKind.StepperStall) == 0, "mill drives never stall");
       check(checks.count(PlanDiagnosticKind.Accuracy) == 0, "mill drive compliance stays within tolerance");
-      println('bench mill bearing block: ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s, '
-        + '${Math.round(stock.removed * 1e10) / 10}/${Math.round(removal * 1e10) / 10} mm³ removed, '
-        + '${Math.round(deviation.leftover * 1e10) / 10} mm³ leftover, ${Math.round(deviation.gouge * 1e10) / 10} mm³ gouge; '
-        + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(bytes / 100) / 10} KB/tick');
+      println('bench mill bearing block: ${Present.of(simulation.activeSession()).simulationTime().roundTo(1)} s, '
+        + '${Math.fround(stock.removed * 1e10) / 10}/${Math.fround(removal * 1e10) / 10} mm³ removed, '
+        + '${Math.fround(deviation.leftover * 1e10) / 10} mm³ leftover, ${Math.fround(deviation.gouge * 1e10) / 10} mm³ gouge; '
+        + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.fround(bytes / 100) / 10} KB/tick');
       simulation.dispose();
       session.dispose();
       check(bytes < 80000, 'mill allocates below 80 KB/tick, got $bytes');
@@ -607,9 +607,9 @@ class MachiningProjectTests {
     if (stock == null) throw "Drill-tap mill has no stock";
     var deviation = stock.deviation();
     var checks = player.planChecks();
-    println('drill-tap Op 1: ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s on the drives, '
-      + '${Math.round(stock.removed * 1e7) / 10} cm³ removed, leftover ${Math.round(deviation.leftover * 1e7) / 10} cm³, '
-      + 'gouge ${Math.round(deviation.gouge * 1e10) / 10} mm³, rapid ${stock.rapidContacts}, holders ${stock.collisions}; '
+    println('drill-tap Op 1: ${Present.of(simulation.activeSession()).simulationTime().roundTo(1)} s on the drives, '
+      + '${Math.fround(stock.removed * 1e7) / 10} cm³ removed, leftover ${Math.fround(deviation.leftover * 1e7) / 10} cm³, '
+      + 'gouge ${Math.fround(deviation.gouge * 1e10) / 10} mm³, rapid ${stock.rapidContacts}, holders ${stock.collisions}; '
       + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(std.time.Clock.unixTime() - started)} s wall');
     check(stock.rapidContacts == 0 && stock.collisions == 0,
       'drill-tap rapids and holders clear the stock: ${stock.rapidContacts}, ${stock.collisions}');
@@ -1184,12 +1184,12 @@ class MachiningProjectTests {
         '$kind axis ${joint.id} steady loads cannot raise its unloaded speed limit');
       check(limits.requireAcceleration() > 0.5 && limits.requireAcceleration() < 50,
         '$kind axis ${joint.id} accelerates as its motors move it: ${limits.requireAcceleration()} m/s²');
-      derived.push('${joint.id} ${Math.round(limits.requireVelocity() * 1e4) / 10} mm/s, ${Math.round(limits.requireAcceleration() * 100) / 100} m/s²'
+      derived.push('${joint.id} ${Math.fround(limits.requireVelocity() * 1e4) / 10} mm/s, ${limits.requireAcceleration().roundTo(2)} m/s²'
         + (critical < Math.POSITIVE_INFINITY
         ? ' (screw held to ${Math.round(critical * (Math.abs(leadRatio) > 0 ? leadRatio : 1) * 60 / (2 * Math.PI))} rpm)'
         : ''));
       var bare = model.coupledLimits(joint.id);
-      free.push('${joint.id} ${Math.round(bare.requireVelocity() * 1e4) / 10} mm/s, ${Math.round(bare.requireAcceleration() * 100) / 100} m/s²');
+      free.push('${joint.id} ${Math.fround(bare.requireVelocity() * 1e4) / 10} mm/s, ${bare.requireAcceleration().roundTo(2)} m/s²');
     }
     println('cnc $kind axes with the controller and steady loads: ${derived.join("; ")}');
     println('cnc $kind axes from their motors and screws alone: ${free.join("; ")}');
@@ -1337,25 +1337,25 @@ class MachiningProjectTests {
         'the looping program starts its next pass: ${CncSessionProvider.failure(simulation)}');
     }
     session.dispose();
-    println('cnc $kind milled the motor plate in ${Math.round(seconds * 10) / 10} s of machining (homing ${Math.round(homingSeconds * 10) / 10} s, total ${Math.round(totalSeconds * 10) / 10} s): removed '
-      + '${Math.round(stock.removed * 1e10) / 10} mm³ of ${Math.round(recesses * 1e10) / 10}, leftover '
-      + '${Math.round(deviation.leftover * 1e10) / 10} mm³, gouge ${Math.round(deviation.gouge * 1e10) / 10} mm³; '
-      + '${Math.round(stepping / steps * 1e5) / 100} ms per simulated tick; ${stock.rapidContacts} ticks of rapid label cut');
+    println('cnc $kind milled the motor plate in ${seconds.roundTo(1)} s of machining (homing ${homingSeconds.roundTo(1)} s, total ${totalSeconds.roundTo(1)} s): removed '
+      + '${Math.fround(stock.removed * 1e10) / 10} mm³ of ${Math.fround(recesses * 1e10) / 10}, leftover '
+      + '${Math.fround(deviation.leftover * 1e10) / 10} mm³, gouge ${Math.fround(deviation.gouge * 1e10) / 10} mm³; '
+      + '${Math.fround(stepping / steps * 1e5) / 100} ms per simulated tick; ${stock.rapidContacts} ticks of rapid label cut');
     println('cnc $kind plan check: $checkedPlans plans, $flaggedPlans flagged, $stalls stepper stalls, $inaccurate over the '
-      + '${Math.round(player.checkOptions.tolerance * 1e6) / 1000} mm tolerance; worst torque ${Math.round(worstRatio * 1000) / 10}% of what '
-      + '$worstMotor can give; worst deviation ${Math.round(worstDeviation * 1e5) / 100} mm on $worstAxis'
+      + '${Math.fround(player.checkOptions.tolerance * 1e6) / 1000} mm tolerance; worst torque ${Math.fround(worstRatio * 1000) / 10}% of what '
+      + '$worstMotor can give; worst deviation ${Math.fround(worstDeviation * 1e5) / 100} mm on $worstAxis'
       + (accuracyExample == "" ? "" : "; e.g. " + accuracyExample));
-    println('cnc $kind per tick: motion ${Math.round(player.motionSeconds / steps * 1e5) / 100} ms, cutting '
-      + '${Math.round(player.cuttingSeconds / steps * 1e5) / 100} ms, meshing ${Math.round(player.meshingSeconds / steps * 1e5) / 100} ms; '
+    println('cnc $kind per tick: motion ${Math.fround(player.motionSeconds / steps * 1e5) / 100} ms, cutting '
+      + '${Math.fround(player.cuttingSeconds / steps * 1e5) / 100} ms, meshing ${Math.fround(player.meshingSeconds / steps * 1e5) / 100} ms; '
       + 'compile ${Math.round(player.runSeconds * 1000)} ms, slowest update ${Math.round(player.slowestUpdate * 1000)} ms; '
-      + '${Math.round(allocatedPerTick / 100) / 10} KB allocated a tick, $collections collections');
+      + '${Math.fround(allocatedPerTick / 100) / 10} KB allocated a tick, $collections collections');
     check(stalls == 0,
       'the planner\'s limits keep every stepper under its pull-out curve, got $stalls findings, e.g. '
       + stallExamples.slice(0,
       3).join("; "));
     if (belts) {
-      println('cnc belt router against the screw router: ${Math.round(seconds * 10) / 10} s against ${Math.round(screwRouterSeconds * 10) / 10} s, '
-        + 'worst drive deviation ${Math.round(worstDeviation * 1e5) / 100} mm against ${Math.round(screwRouterDeviation * 1e5) / 100} mm, '
+      println('cnc belt router against the screw router: ${seconds.roundTo(1)} s against ${screwRouterSeconds.roundTo(1)} s, '
+        + 'worst drive deviation ${Math.fround(worstDeviation * 1e5) / 100} mm against ${Math.fround(screwRouterDeviation * 1e5) / 100} mm, '
         + '$inaccurate plans over the tolerance against none');
       check(worstDeviation > 5 * screwRouterDeviation && inaccurate > 0,
         "belts stretch much further than screws turn loose: the belt router has plans over the tolerance, the screw router none");

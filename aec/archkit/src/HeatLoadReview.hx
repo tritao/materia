@@ -166,7 +166,7 @@ class HeatLoadReview {
     for (hour in climate.summer) out.append(',cooling_${hour.name}_w');
     out.append("\n");
     function row(name:String, use:String, of:(value:(load:RoomLoad) -> Float) -> Float):Void {
-      out.append('$name,$use,${Math.fround(of(load -> load.room.areaM2()) * 10) / 10}');
+      out.append('$name,$use,${of(load -> load.room.areaM2()).roundTo(1)}');
       for (value in [
         (load:RoomLoad) -> load.walls,
         load -> load.openings,

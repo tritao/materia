@@ -327,7 +327,7 @@ class ExtrusionBrowser implements Observable {
     mountTarget = spec.parent;
     mountFace = spec.face;
     mountSlot = spec.slot;
-    mountDistance = '${Math.fround(spec.distance * 1000.0) / 1000.0}';
+    mountDistance = '${spec.distance.roundTo(3)}';
     error = null;
   }
 
@@ -407,7 +407,7 @@ class ExtrusionBrowser implements Observable {
     var previous = last;
     if (previous == null) return null;
     for (entry in entries) if (entry.id == previous.id) return label(entry)
-      + (entry.kind == "profile" ? " · " + Math.fround(previous.length * 1000.0) / 1000.0 + " mm" : "")
+      + (entry.kind == "profile" ? " · " + previous.length.roundTo(3) + " mm" : "")
       + (previous.mate == null ? "" : ", mounted at the same place");
     return previous.id;
   }

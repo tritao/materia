@@ -216,7 +216,7 @@ class MatesAndPressBrakeProjectTests {
 
   static function connectorHeight(overlay:ProjectAssemblyMates, name:String):Float {
     for (added in overlay.connectors) if (added.component == "plate" && added.connector.name == name)
-      return Math.round(added.connector.frame.z * 1e6) / 1e6;
+      return added.connector.frame.z.roundTo(6);
     throw 'No connector $name on the plate';
   }
 

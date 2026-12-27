@@ -50,7 +50,7 @@ class HousingOpenings {
         '${o.sillProjection}',
         text(o.trim?.threshold ?? "none"),
         '${(o.trim?.threshold ?? "none") == "none" ? 0 : (o.trim?.thickness ?? 0)}',
-        '${Math.fround(glassM2(o)*1e6)/1e6}'
+        '${glassM2(o).roundTo(6)}'
       ];
       add(fields, tag);
       if (o.shadeProjection > 0) {

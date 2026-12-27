@@ -276,7 +276,7 @@ class MechanicalDrawingDocument {
   }
 
   static function fmt(v:Float):String {
-    final r = Math.fround(v * 100.0) / 100.0;
+    final r = v.roundTo(2);
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
 

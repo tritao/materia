@@ -548,6 +548,6 @@ class DrawingSvgExporter {
     return scale > 1.0 ? fmt(scale) + ":1" : "1:" + fmt(1.0 / scale);
   }
 
-  static function round3(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
+  static function round3(value:Float):Float return value.roundTo(3);
   static function fmt(value:Float):String return '${round3(value)}';
 }

@@ -197,8 +197,8 @@ class PrinterKlipperTests {
     near(value("printer", "max_z_velocity"), limits[2].speed * 1000.0, "max_z_velocity is the bed's", 1e-5);
     near(value("printer", "max_z_accel"), limits[2].acceleration * 1000.0, "max_z_accel is the bed's", 1e-5);
     check(section("printer").get("kinematics") == "corexy", "a CoreXY machine");
-    println('klipper: belts 40 mm, screws 8 mm, extruder ${Math.round(value("extruder", "rotation_distance") * 100) / 100} mm at 54:18; '
-      + 'max_velocity ${Math.round(speed * 10) / 10} mm/s, max_accel ${Math.round(accel)} mm/s^2, z ${Math.round(limits[2].speed * 10000) / 10} mm/s ${Math.round(limits[2].acceleration * 1000)} mm/s^2');
+    println('klipper: belts 40 mm, screws 8 mm, extruder ${value("extruder", "rotation_distance").roundTo(2)} mm at 54:18; '
+      + 'max_velocity ${speed.roundTo(1)} mm/s, max_accel ${Math.round(accel)} mm/s^2, z ${Math.fround(limits[2].speed * 10000) / 10} mm/s ${Math.round(limits[2].acceleration * 1000)} mm/s^2');
 
     // The heaters' gains are the controller's, times 255; the extruder takes the job's pressure advance and minimum temperature.
     var hotend = job.heaters[0], bed = job.heaters[1];

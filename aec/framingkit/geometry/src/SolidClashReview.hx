@@ -149,8 +149,8 @@ struct SolidClash {
   public function key():String return '$serviceId#$serviceSegment vs $pieceId';
 
   public function detail():String {
-    final vol = Math.fround(volumeMm3 * 1000.0) / 1000.0;
-    final pen = Math.fround(penetrationMm * 1000.0) / 1000.0;
+    final vol = volumeMm3.roundTo(3);
+    final pen = penetrationMm.roundTo(3);
     return '${key()} ($vol mm3, penetration $pen mm)';
   }
 }
@@ -741,7 +741,7 @@ class SolidClashReview {
 
   static function nonNegative(v:Float):Bool return v.isFinite() && v >= 0;
 
-  internal static function round3(v:Float):Float return Math.fround(v * 1000.0) / 1000.0;
+  internal static function round3(v:Float):Float return v.roundTo(3);
 
   internal static function csvField(value:String):String
     return value.contains(",") || value.contains('"') || value.contains("\n") || value.contains("\r")

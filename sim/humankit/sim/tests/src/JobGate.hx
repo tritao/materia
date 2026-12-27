@@ -140,5 +140,5 @@ class JobGate {
     return {turn: turn, speed: speed, accel: accel};
   }
 
-  static function r(v:Float):Float return Math.round(v * 100) / 100;
+  static function r(v:Float):Float return v.roundTo(2);
 }

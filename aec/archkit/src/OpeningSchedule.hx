@@ -181,7 +181,7 @@ class OpeningSchedule {
       case "operation": row.operation;
       case "hinge": row.hinge;
       case "swing": row.swing;
-      case "area": '${Math.fround(row.area * 1000000) / 1000000}';
+      case "area": '${row.area.roundTo(6)}';
       default: throw new Exception('Unknown opening column "$key"');
     }
   }

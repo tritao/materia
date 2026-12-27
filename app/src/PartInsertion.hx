@@ -121,7 +121,7 @@ class PartInsertion implements std.Observable {
   /** Only the new part needs a list. The viewport picks the parent directly. */
   static function findCylinders(preview:RecipeProjection, member:String):Array<FoundCylinder> {
     final shape = preview.occurrenceInstance(member).shape();
-    function round(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
+    function round(value:Float):Float return value.roundTo(3);
     final found:Array<FoundCylinder> = [];
     for (index in 0...shape.faces().count()) {
       final face = shape.subshape(CadKit.ShapeKind.Face, index);

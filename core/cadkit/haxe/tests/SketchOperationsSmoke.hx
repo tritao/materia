@@ -59,7 +59,7 @@ class SketchOperationsSmoke {
         b = solved.viewPoint(entity.second ?? throw new Exception("Missing second point"));
       if (Math.abs(a[1] - b[1]) > 1e-6)
         continue;
-      result.push(Math.round(Math.min(a[0], b[0]) * 100) / 100 + "-" + Math.round(Math.max(a[0], b[0]) * 100) / 100);
+      result.push(Math.min(a[0], b[0]).roundTo(2) + "-" + Math.max(a[0], b[0]).roundTo(2));
     }
     std.Comparison.sort(result);
     return result.join(",");
@@ -347,7 +347,7 @@ class SketchOperationsSmoke {
     var lines = [for (entity in editor.sketch().entities()) if (entity.kind == "line" && entity.id != "bc"
       && entity.id != "cd" && entity.id != "da" && !entity.construction) entity];
     check(lines.length == 3, "three copies of the side: " + lines.length);
-    var starts = [for (entity in lines) Math.round(s.x(entity.first) * 1000) / 1000];
+    var starts = [for (entity in lines) s.x(entity.first).roundTo(3)];
     std.Comparison.sort(starts);
     check(starts.join(",") == "0,6,12", "6 apart: " + starts.join(","));
     // Changing the step (the dimensions on the step line) moves all the copies.
@@ -473,7 +473,7 @@ class SketchOperationsSmoke {
         b = sol.viewPoint(entity.second ?? throw new Exception("Missing second point"));
       check(near(Math.sqrt(a[0] * a[0] + a[1] * a[1]), 3) && near(Math.sqrt(b[0] * b[0] + b[1] * b[1]), 4),
         "each spoke keeps its length and radius");
-      angles.push(Math.round(Math.atan2(a[1], a[0]) * 1000) / 1000);
+      angles.push(Math.atan2(a[1], a[0]).roundTo(3));
     }
     std.Comparison.sort(angles);
     check(near(angles[1] - angles[0], Math.PI / 3, 1e-3) || near(angles[1] - angles[0], Math.PI / 3 - 0.001, 1e-3),

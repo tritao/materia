@@ -46,7 +46,7 @@ class PartFamily {
   // Remove arithmetic noise only. This is not a supplier tolerance.
   static function size(v:Float):Float {
     if (!v.isFinite()) throw new Exception("Non-finite shop dimension");
-    final rounded = Math.fround(v * 1e6) / 1e6;
+    final rounded = v.roundTo(6);
     return rounded == 0 ? 0.0 : rounded;
   }
 
@@ -213,7 +213,7 @@ class ManufacturingAudit {
     }
   }
 
-  static function round(v:Float):Float return Math.fround(v * 1e6) / 1e6;
+  static function round(v:Float):Float return v.roundTo(6);
 
   public function register():String {
     final out = new StringBuilder();

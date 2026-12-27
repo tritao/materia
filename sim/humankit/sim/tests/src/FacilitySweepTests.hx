@@ -58,10 +58,10 @@ class FacilitySweepTests {
       var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0],
         2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
       if (miss
-        > 0.06) failures.push('$label: the part came to rest ${Math.round(miss * 1000) / 1000} m from the station');
+        > 0.06) failures.push('$label: the part came to rest ${miss.roundTo(3)} m from the station');
       gate.check(label, failures);
       var worst = gate.worst();
-      report.push('$label clearance ${Math.round(gate.clearance * 100) / 100} lean ${Math.round(gate.lean * 100) / 100} turn ${Math.round(worst.turn * 100) / 100}');
+      report.push('$label clearance ${gate.clearance.roundTo(2)} lean ${gate.lean.roundTo(2)} turn ${worst.turn.roundTo(2)}');
       runs++;
     }
     if (failures.length > 0) throw "Facility sweep failures:\n" + failures.join("\n") + "\n" + report.join("\n");

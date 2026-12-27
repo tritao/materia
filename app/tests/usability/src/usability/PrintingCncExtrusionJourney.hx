@@ -408,7 +408,7 @@ class PrintingCncExtrusionJourney {
       if (behind == null) return;
       var ratio = contrast(node.textColor, behind);
       suite.observe(ratio >= READABLE,
-        '"${node.text}" has a contrast of only ${Math.round(ratio * 10) / 10} to 1 ($at)');
+        '"${node.text}" has a contrast of only ${ratio.roundTo(1)} to 1 ($at)');
     });
   }
 

@@ -64,38 +64,36 @@ class BlueprintContextBar {
 
     final clashLabel = !info.checked ? "Check Clashes"
       : (info.clashCount == 0 && info.floatingMateCount == 0 ? "Clashes: 0"
-        : 'Clashes: ${info.clashCount}');
+      : 'Clashes: ${info.clashCount}');
     final snapLabel = info.snapActive ? "Snap Mate (Active)" : "Snap Mate";
 
-    final items:Array<Keyed> = [
-      new Keyed("bp-ctx-title", new Text("Assembly", null, tokens.textSecondary)),
+    final items:Array<Keyed> = [new Keyed("bp-ctx-title", new Text("Assembly", null, tokens.textSecondary)),
       new Keyed("bp-snap", new Button(snapLabel, null, () -> {
         _ = blueprint.togglePortSnapMode();
         app.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
-      new Keyed("bp-clash", new Button(clashLabel, null, () -> {
-        _ = blueprint.runIntegrityCheck();
-        blueprint.setIntegrityHighlightsEnabled(true);
-        BlueprintScene.applyIntegrityHighlights(app.scene, blueprint.integrityOverlay);
-        app.invalidateView();
-      }, true, info.clashCount > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+        new Keyed("bp-clash", new Button(clashLabel, null, () -> {
+      _ = blueprint.runIntegrityCheck();
+      blueprint.setIntegrityHighlightsEnabled(true);
+      BlueprintScene.applyIntegrityHighlights(app.scene, blueprint.integrityOverlay);
+      app.invalidateView();
+    }, true, info.clashCount > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       new Keyed("bp-exp-0", new Button("0%", null, () -> {
-        blueprint.setExplodeFactor(0.0);
-        app.invalidateView();
-      }, true, info.explodePercent == 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      blueprint.setExplodeFactor(0.0);
+      app.invalidateView();
+    }, true, info.explodePercent == 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       new Keyed("bp-exp-50", new Button("Explode 50%", null, () -> {
-        blueprint.setExplodeFactor(0.5);
-        app.invalidateView();
-      }, true, info.explodePercent == 50 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      blueprint.setExplodeFactor(0.5);
+      app.invalidateView();
+    }, true, info.explodePercent == 50 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       new Keyed("bp-exp-100", new Button("100%", null, () -> {
-        blueprint.setExplodeFactor(1.0);
-        app.invalidateView();
-      }, true, info.explodePercent == 100 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      blueprint.setExplodeFactor(1.0);
+      app.invalidateView();
+    }, true, info.explodePercent == 100 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       new Keyed("bp-drawing", new Button("2D Drawing", null, () -> {
-        _ = app.commands.execute("workspace.show.drawing");
-        app.invalidateView();
-      }, true, ButtonVariant.Secondary))
-    ];
+      _ = app.commands.execute("workspace.show.drawing");
+      app.invalidateView();
+    }, true, ButtonVariant.Secondary))];
     final card = ViewportOverlayCard.card([new Keyed("bp-ctx-row", new Row(items, rowStyle))], tokens,
       LayoutAxis.fit(0.0, 640.0), new Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
     return ViewportOverlayCard.cornerLayer("blueprint-context-bar", card, LayoutAlignmentX.Center,

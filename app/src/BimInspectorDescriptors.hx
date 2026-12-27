@@ -126,7 +126,7 @@ class BimInspectorDescriptors {
   private static function shown(value:PropertyValue, unit:Null<String>):String return switch value {
     case PropertyValue.Bool(on): on ? "on" : "off";
     case PropertyValue.Int(number): '$number';
-    case PropertyValue.Float(number): '${Math.fround(number * 1000) / 1000}' + (unit == null ? "" : " " + unit);
+    case PropertyValue.Float(number): '${number.roundTo(3)}' + (unit == null ? "" : " " + unit);
     case PropertyValue.Enum(key): key;
     default: "";
   };

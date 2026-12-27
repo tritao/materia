@@ -1042,7 +1042,7 @@ internal class ComponentAssemblyEdits {
     return true;
   }
 
-  static function sanitizeIdent(text:String):String {
+  internal static function sanitizeIdent(text:String):String {
     final out = new StringBuilder();
     for (c in text.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)

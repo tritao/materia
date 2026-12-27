@@ -112,7 +112,7 @@ class ScrewEntryPlantTests {
     println('Screw entry plant: $checks checks passed');
   }
 
-  static function round(value:Float):Float return Math.round(value * 100) / 100;
+  static function round(value:Float):Float return value.roundTo(2);
 
   static function limitsFor():ScrewEntryLimits return new ScrewEntryLimits(5.0,
     2.0,

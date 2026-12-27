@@ -33,7 +33,7 @@ class FixedMeshTests {
 
   static function f(x:Float, digits:Int = 3):String {
     var k = Math.pow(10, digits);
-    return '${Math.round(x * k) / k}';
+    return '${Math.fround(x * k) / k}';
   }
 
   static function d1(kappa:Float = 1.0,

@@ -124,8 +124,8 @@ class MobileBaseProjectTests {
       var estimate = odometry.current();
       check(Math.abs(estimate.x - dx) < 0.02 && Math.abs(estimate.yaw - (yaw(spun.rotation) - startYaw)) < 0.05,
         '$label: wheel odometry follows the chassis (${estimate.x} m, ${estimate.yaw} rad)');
-      println('mobile base ($label): ${Math.round(dx * 1000)} mm in ${Math.round(travelled * 100) / 100} s, '
-        + 'turned ${Math.round((yaw(spun.rotation) - startYaw) * 1000) / 1000} rad, odometry ${Math.round(estimate.x * 1000)} mm');
+      println('mobile base ($label): ${Math.round(dx * 1000)} mm in ${travelled.roundTo(2)} s, '
+        + 'turned ${(yaw(spun.rotation) - startYaw).roundTo(3)} rad, odometry ${Math.round(estimate.x * 1000)} mm');
       simulation.clear();
     }
   }
@@ -195,9 +195,9 @@ class MobileBaseProjectTests {
         var poses = simulation.capturePresentationSnapshot().environment;
         var plate = [for (entry in poses) if (entry.id == "project:robot/basePlate") entry][0];
         var heading = yaw(plate.rotation);
-        trail.push('${Math.round(Present.of(simulation.activeSession()).simulationTime() * 100) / 100} s: '
+        trail.push('${Present.of(simulation.activeSession()).simulationTime().roundTo(2)} s: '
           + '${Math.round(plate.position[0] * 1000)}, ${Math.round(plate.position[1] * 1000)} mm, '
-          + '${Math.round(heading * 1000) / 1000} rad, step ${mission.stepIndex}');
+          + '${heading.roundTo(3)} rad, step ${mission.stepIndex}');
         if (trail.length > 150) trail.shift();
         for (box in mission.obstacles) if (overlap(plate.position[0],
           plate.position[1],
@@ -212,7 +212,7 @@ class MobileBaseProjectTests {
           + [for (index in 0...trail.length) if (index % 5 == 0) trail[index]].join("\n");
         if (mission.completed == lastDone) continue;
         var step = steps[lastDone];
-        var now = Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10;
+        var now = Present.of(simulation.activeSession()).simulationTime().roundTo(1);
         switch step.kind {
           case "goTo":
             var goal:materia.project.SceneArtifact.SceneArtifactFloorPose = Present.of(step.pose);
@@ -383,8 +383,8 @@ class MobileBaseProjectTests {
           }
         }
       }
-      trail.push('${Math.round(active.simulationTime() * 100) / 100} s: ${Math.round(now[0] * 1000)}, ${Math.round(now[1] * 1000)} mm, '
-        + '${Math.round(speed * 100) / 100} m/s, step ${mission.stepIndex}, replans ${mission.replans()}, ${mission.guard == null ? null : mission.guard.state}, ${mission.sensed.obstacles().length} sensed');
+      trail.push('${active.simulationTime().roundTo(2)} s: ${Math.round(now[0] * 1000)}, ${Math.round(now[1] * 1000)} mm, '
+        + '${speed.roundTo(2)} m/s, step ${mission.stepIndex}, replans ${mission.replans()}, ${mission.guard == null ? null : mission.guard.state}, ${mission.sensed.obstacles().length} sensed');
       if (trail.length > 400) trail.shift();
     }
     check(mission.completed >= steps,
@@ -404,7 +404,7 @@ class MobileBaseProjectTests {
     var rest = boxFloorPose(), settled:Array<Float> = Present.of(landed);
     check(Math.abs(rest[0] - settled[0]) < 0.03 && Math.abs(rest[1] - settled[1]) < 0.03,
       'the base never pushes the box (${Math.round(Math.sqrt(Math.pow(rest[0] - settled[0], 2) + Math.pow(rest[1] - settled[1], 2)) * 1000)} mm)');
-    println('mobile obstacle: cruise ${Math.round(cruise * 100) / 100} m/s, slowest ${Math.round(slowest * 1000) / 1000} m/s, '
+    println('mobile obstacle: cruise ${cruise.roundTo(2)} m/s, slowest ${slowest.roundTo(3)} m/s, '
       + 'closest ${Math.round(closest * 1000)} mm, ${replans} replans, round done at ${Math.round(active.simulationTime())} s');
     simulation.clear();
   }

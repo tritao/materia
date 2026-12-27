@@ -103,5 +103,5 @@ class ArmFlipProbe {
   }
 
   static function len(v:Array<Float>):Float return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-  static function f(v:Float):Float return Math.round(v * 1000) / 1000;
+  static function f(v:Float):Float return v.roundTo(3);
 }

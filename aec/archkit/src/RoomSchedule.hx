@@ -151,7 +151,7 @@ class RoomSchedule {
 
   public static function cell(row:RoomLine, key:String, exact:Bool = false):String {
     function finish(label:String):String return row.id != "" && label == "" ? "Unassigned" : label;
-    function value(v:Float):String return '${exact ? v : Math.fround(v*1000)/1000}';
+    function value(v:Float):String return '${exact ? v : v.roundTo(3)}';
     return switch key {
       case "number": row.number;
       case "name": row.name;

@@ -232,8 +232,8 @@ class HobberFrameChecks {
     swept.close();
     if (gap < 2 - 1e-6) throw 'v2 Z bar/eRob continuous-sweep gap $gap mm is below2';
     return [
-      'v2 Y rigid width ${Math.round(rigidMax*1000)/1000} mm ($widest), limit230; largest flexible routing envelope ${Math.round(routingMax*1000)/1000} mm ($routing).',
-      'v2 Z floating bar/eRob gap ${Math.round(gap*1000000)/1000000} mm through continuous Z${range.lower-over}..${range.upper+over}; actual housing contained in the swept envelope.'
+      'v2 Y rigid width ${rigidMax.roundTo(3)} mm ($widest), limit230; largest flexible routing envelope ${routingMax.roundTo(3)} mm ($routing).',
+      'v2 Z floating bar/eRob gap ${gap.roundTo(6)} mm through continuous Z${range.lower-over}..${range.upper+over}; actual housing contained in the swept envelope.'
     ];
   }
 
@@ -272,7 +272,7 @@ class HobberFrameChecks {
         pins += joint.count;
         bom.add(joint.item, joint.count);
       }
-      lines.push('v2 inventory $root: $count members, ${Math.round(mass*1000000)/1000000} kg, $componentLines component BOM lines, ${bom.lines().length} BOM lines with clamped fasteners, $screws screws, $pins pins.');
+      lines.push('v2 inventory $root: $count members, ${mass.roundTo(6)} kg, $componentLines component BOM lines, ${bom.lines().length} BOM lines with clamped fasteners, $screws screws, $pins pins.');
     }
     return lines;
   }
@@ -364,8 +364,8 @@ class HobberFrameChecks {
       }
       function row(name:String, free:Float, stroke:Float, channelHalf:Float):Void {
         var need = leastCoverSpace(stroke, 40, 50);
-        var verdict = free >= need.space ? 'fits' : 'SHORT by ${Math.round((need.space - free) * 10) / 10} mm';
-        lines.push('cover $name: stroke ${stroke} mm, free ${Math.round(free * 10) / 10} mm, needs ${need.space} mm (${need.folds} folds), flange half width ${Math.round(need.half * 10) / 10} of ${channelHalf} mm: $verdict');
+        var verdict = free >= need.space ? 'fits' : 'SHORT by ${(need.space - free).roundTo(1)} mm';
+        lines.push('cover $name: stroke ${stroke} mm, free ${free.roundTo(1)} mm, needs ${need.space} mm (${need.folds} folds), flange half width ${need.half.roundTo(1)} of ${channelHalf} mm: $verdict');
       }
       // X: work x is world y. The nut and its block move with the carriage by the joint value from its initial one.
       var x = machine.travel.filter(t -> t.id == "X")[0], z = machine.travel.filter(t -> t.id == "Z")[0];
@@ -451,11 +451,11 @@ class HobberFrameChecks {
         start = a.housing.startOffset(),
         end = start + a.housing.measuringLength;
       var names = ["x", "y", "z"],
-        parts = [for (i in 0...3) if (Math.abs(u[i]) < 0.5) '${names[i]} ${Math.round(Math.abs(across[i]) * 10) / 10}'];
+        parts = [for (i in 0...3) if (Math.abs(u[i]) < 0.5) '${names[i]} ${Math.abs(across[i]).roundTo(1)}'];
       var total = Math.sqrt(across[0] * across[0] + across[1] * across[1] + across[2] * across[2]);
       var line =
-        '${a.id} scale ${a.housing.designation}: Abbe offset ${parts.join(", ")} mm (${Math.round(total * 10) / 10} mm), uncompensated Abbe error ${Math.round(total * GUIDE_ANGLE_ERROR_RAD * 1e4) / 10} um at an assumed ${GUIDE_ANGLE_ERROR_ARCSEC}" guide angular error (assumed; compensated by the tilt table, see the compensate-tilt procedures), head '
-        + 'window ${Math.round(low * 10) / 10}..${Math.round(high * 10) / 10} of ${Math.round(start * 10) / 10}..${Math.round(end * 10) / 10}';
+        '${a.id} scale ${a.housing.designation}: Abbe offset ${parts.join(", ")} mm (${total.roundTo(1)} mm), uncompensated Abbe error ${Math.fround(total * GUIDE_ANGLE_ERROR_RAD * 1e4) / 10} um at an assumed ${GUIDE_ANGLE_ERROR_ARCSEC}" guide angular error (assumed; compensated by the tilt table, see the compensate-tilt procedures), head '
+        + 'window ${low.roundTo(1)}..${high.roundTo(1)} of ${start.roundTo(1)}..${end.roundTo(1)}';
       lines.push(line);
       if (low < start - 1e-6 || high > end + 1e-6) throw "scale head leaves its measuring window: " + line;
     }
@@ -515,7 +515,7 @@ class HobberFrameChecks {
     var row = machine.swivel.housing.ratioRow,
       moment = machine.swivel.housing.momentRating(),
       holding = machine.swivel.housing.brakeHoldingTorque();
-    function r(v:Float, digits:Int = 2):Float return Math.round(v * Math.pow(10, digits)) / Math.pow(10, digits);
+    function r(v:Float, digits:Int = 2):Float return Math.fround(v * Math.pow(10, digits)) / Math.pow(10, digits);
     var old = new machinekit.hobbing
       .SwivelHead(new machinekit.motion.TorqueMotor(new machinekit.component.ComponentValues().setNumber("height", 20)
       .setNumber("ratedSpeed", Math.PI / 12).setNumber("maxSpeed", Math.PI / 6).setNumber("torqueConstant", 2)
@@ -572,8 +572,8 @@ class HobberFrameChecks {
     var nutClearance = (30 - 22 / Math.cos(Math.PI / 6)) / 2;
     if (floatMargin <= 0 || nutClearance < 2) throw "outboard thermal travel or nut access insufficient";
     return ['Outboard: SKF 7002 CDGA/P4A DB pair, 15x32x9 each, class-A 20 N unmounted preload; installed radial budget 5 um '
-      + '(2 indicated + 1 seats + 1.5 bearing + 0.5 thermal, all ASSUMED requirements); thermal growth ${Math.round(thermal * 10000) / 10000} mm at assumed 30 K, '
-      + 'float +/-1 mm, remaining margin ${Math.round(floatMargin * 10000) / 10000} mm; nut/cap radial clearance ${Math.round(nutClearance * 1000) / 1000} mm.'];
+      + '(2 indicated + 1 seats + 1.5 bearing + 0.5 thermal, all ASSUMED requirements); thermal growth ${thermal.roundTo(4)} mm at assumed 30 K, '
+      + 'float +/-1 mm, remaining margin ${floatMargin.roundTo(4)} mm; nut/cap radial clearance ${nutClearance.roundTo(3)} mm.'];
   }
 
   /** BT30 retention/load interface. Material allowables and drawbar force are
@@ -590,8 +590,8 @@ class HobberFrameChecks {
       || machine.hob.parameterNumber("faceKeyDepth") < 2.2) throw "hob end slot does not clear arbor key";
     if (machine.billOfMaterials().quantity(machinekit.hobbing.Bt30SpindleData.DESIGNATION) != 1)
       throw "BT30 purchase is not unique";
-    return ['BT30 arbor: face-key bearing capacity ${Math.round(keyBearing * 100) / 100} N m, root ${Math.round(keyRoot * 100) / 100} N m '
-      + '(240 MPa bearing, 600/sqrt(3) MPa shear ASSUMED), factors ${Math.round(capacity / designTorque * 10) / 10} design / ${Math.round(capacity / jamTorque * 100) / 100} motor peak; '
+    return ['BT30 arbor: face-key bearing capacity ${keyBearing.roundTo(2)} N m, root ${keyRoot.roundTo(2)} N m '
+      + '(240 MPa bearing, 600/sqrt(3) MPa shear ASSUMED), factors ${(capacity / designTorque).roundTo(1)} design / ${(capacity / jamTorque).roundTo(2)} motor peak; '
       + 'MAS taper-only location, M12 pull stud; bought gripper retention force and stud-head outline require confirmation.'];
   }
 
@@ -613,7 +613,7 @@ class HobberFrameChecks {
       rating = spindle.motor.rating,
       poses = machine.solvedPoses(),
       back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    function r(v:Float, digits:Int = 2):Float return Math.round(v * Math.pow(10, digits)) / Math.pow(10, digits);
+    function r(v:Float, digits:Int = 2):Float return Math.fround(v * Math.pow(10, digits)) / Math.pow(10, digits);
     var lines = [];
     // Belt pull on the cartridge pulley.
     var rm = spindle.motorPulley.pitchDiameter / 2000,
@@ -819,7 +819,7 @@ class HobberFrameChecks {
    * +-20 % of that speed. Lines only (no throw): the 13 mm plate is fixed by the swivel seat (x 135) and the block faces (x 148), so a stiffer plate is a redesign, not a parameter.
    */
   public static function zSaddleModes(machine:FlexsplineHobber):Array<String> {
-    function r(v:Float, d:Int = 0):Float return Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+    function r(v:Float, d:Int = 0):Float return Math.fround(v * Math.pow(10, d)) / Math.pow(10, d);
     var gashes = machine.hob.parameterCount("gashes"),
       diameter = machine.hob.design.outsideDiameter,
       perMetre = 1000 / (Math.PI * diameter);
@@ -912,7 +912,7 @@ class HobberFrameChecks {
     var yawBase:Float = rating.yawMoment ?? 0.0,
       yawStatic:Float = yawBase,
       yawDynamic:Float = yawBase * rating.dynamicLoad / rating.staticLoad;
-    function r(v:Float, d:Int = 2):Float return Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+    function r(v:Float, d:Int = 2):Float return Math.fround(v * Math.pow(10, d)) / Math.pow(10, d);
     var lines = [
       'Z screw offset: y ${offset} (minimum ${result.minimum} mm set by ${result.governing}; casting allows at most ${result.maximum} mm); Z moving mass ${r(mass)} kg, centre of mass y ${r(z.y, 1)}',
       'Z offset moments on ${blocks} ${block.spec.designation} blocks (${rating.source}): arm ${r(arm * 1000, 1)} mm (on the other side it would be ${r(mirrored * 1000, 1)} mm); '
@@ -939,7 +939,7 @@ class HobberFrameChecks {
     var a = zOf(seat.y0), b = zOf(seat.y1), from = Math.min(a, b), to = Math.max(a, b);
     var screws = [for (y in seat.clampYs) zOf(y)];
     var lines =
-      ['Spindle seat grips housing z ${Math.round(from * 10) / 10}..${Math.round(to * 10) / 10} (${Math.round((to - from) * 10) / 10} mm) of the clamping length ${SpindleHousing.CLAMP_FROM}..${SpindleHousing.CLAMP_TO} (assumed); '
+      ['Spindle seat grips housing z ${from.roundTo(1)}..${to.roundTo(1)} (${(to - from).roundTo(1)} mm) of the clamping length ${SpindleHousing.CLAMP_FROM}..${SpindleHousing.CLAMP_TO} (assumed); '
       + 'BT30 cartridge; clamp screws at z ${screws.join(", ")}; rear encoder and front flange at 170..180 stay outside the clamp (axial envelope ASSUMED)'];
     if (from < SpindleHousing.CLAMP_FROM - 1e-6 || to > SpindleHousing.CLAMP_TO + 1e-6)
       throw "spindle seat leaves the housing's clamping length: " + lines.join("; ");
@@ -956,7 +956,7 @@ class HobberFrameChecks {
    */
   public static function spindleRelief(machine:FlexsplineHobber):Array<String> {
     var relief = HobberSpindleRelief.result(HobberSkeleton.reference()), lines = [];
-    function r(v:Float, d:Int = 2):Float return Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+    function r(v:Float, d:Int = 2):Float return Math.fround(v * Math.pow(10, d)) / Math.pow(10, d);
     var model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     var state = model.initialState();
@@ -1109,9 +1109,9 @@ class HobberFrameChecks {
         rotaryDragNm: 0.1, reserve: 1.5
       }, motor.rating);
       var line =
-        '$id ${motor.rating.designation}: moving ${Math.round(mass * 100) / 100} kg, thrust margin ${Math.round(entry.thrustMarginN)} N, '
-        + 'peak ${Math.round(demand.peakNm * 1000) / 1000} N m (peak rating ${motor.rating.peakTorque}), rms ${Math.round(demand.rmsNm * 1000) / 1000} N m '
-        + '(rated ${motor.rating.ratedTorque}), inertia ratio ${Math.round(demand.inertiaRatio * 100) / 100}, failures: ${demand.failures.join("; ")}';
+        '$id ${motor.rating.designation}: moving ${mass.roundTo(2)} kg, thrust margin ${Math.round(entry.thrustMarginN)} N, '
+        + 'peak ${demand.peakNm.roundTo(3)} N m (peak rating ${motor.rating.peakTorque}), rms ${demand.rmsNm.roundTo(3)} N m '
+        + '(rated ${motor.rating.ratedTorque}), inertia ratio ${demand.inertiaRatio.roundTo(2)}, failures: ${demand.failures.join("; ")}';
       lines.push(line);
       if (demand.failures.length > 0) throw "drive sizing fails: " + line;
       if (id == "Z") {
@@ -1119,8 +1119,8 @@ class HobberFrameChecks {
         var brake = machine.actuatorFor("Zdrive").brake, load = mass * 9.80665 * q;
         if (brake == null) throw "Z drive has no brake bound";
         if (brake.holdingEffort < 1.5 * load)
-          throw 'Z brake holds ${brake.holdingEffort} N m against ${Math.round(load * 1000) / 1000} N m of weight';
-        lines.push('Z brake: holds ${Math.round(brake.holdingEffort * 100) / 100} N m (assumed) against ${Math.round(load * 1000) / 1000} N m of weight, release ${brake.releaseChannel} read back on ${brake.releasedSensor}');
+          throw 'Z brake holds ${brake.holdingEffort} N m against ${load.roundTo(3)} N m of weight';
+        lines.push('Z brake: holds ${brake.holdingEffort.roundTo(2)} N m (assumed) against ${load.roundTo(3)} N m of weight, release ${brake.releaseChannel} read back on ${brake.releasedSensor}');
       }
     }
     return lines;
@@ -1140,11 +1140,11 @@ class HobberFrameChecks {
         var poses = spindles[i].solvedPoses();
         var m:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(poses, "motor");
         println(names[i] + " motor " + [m.x, m.y,
-          m.z] + " rot " + F.toRotationMatrix(m).map(v -> Math.round(v * 1000) / 1000));
+          m.z] + " rot " + F.toRotationMatrix(m).map(v -> v.roundTo(3)));
       }
       var spin = HobberSpindleRelief.motorZeroPose(HobberSkeleton.reference(), HobSpindle.MOTOR_CLOCKING);
       println("zero pose " + [spin.x, spin.y,
-        spin.z] + " rot " + F.toRotationMatrix(spin).map(v -> Math.round(v * 1000) / 1000));
+        spin.z] + " rot " + F.toRotationMatrix(spin).map(v -> v.roundTo(3)));
       if (args.length == 1) return;
     }
     if (args.indexOf("clocking") >= 0) {
@@ -1202,10 +1202,10 @@ class HobberFrameChecks {
           pose = hobber.HobberDrives.nutBlockPose(d, nut);
         function w(x:Float, y:Float, z:Float) {
           var p = F.transformPoint(pose, x, y, z);
-          return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.z * 10) / 10];
+          return [p.x.roundTo(1), p.y.roundTo(1), p.z.roundTo(1)];
         }
         println('${d.id}: block ${b.width} x ${b.thickness} x ${b.length}, centre height ${b.centreHeight}, base xs ${b.baseHoleXs()}, base depth ${b.baseDepth}');
-        println('  flange holes ${[for (h in nut.mountingHoles()) [Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10]]}, tap drill ${nut.mountingTapDrill()}, flange dia ${nut.flangeDiameter}, bolt circle ${nut.boltCircleDiameter}');
+        println('  flange holes ${[for (h in nut.mountingHoles()) [h.x.roundTo(1), h.y.roundTo(1)]]}, tap drill ${nut.mountingTapDrill()}, flange dia ${nut.flangeDiameter}, bolt circle ${nut.boltCircleDiameter}');
         println('  world: origin ${w(0, 0, 0)} x ${w(1, 0, 0)} y ${w(0, 1, 0)} z ${w(0, 0, 1)} base centre ${w(0, -b.centreHeight, b.thickness / 2)}');
       }
     if (args.indexOf("tooling") >= 0) HobberAssemblyTooling.check(machine);

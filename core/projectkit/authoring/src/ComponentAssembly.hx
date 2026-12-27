@@ -590,7 +590,7 @@ class EvaluatedAssembly {
         byPartNumber.set(pn, {
           partNumber: existing.partNumber,
           description: desc,
-          quantity: Math.fround((existing.quantity + quantity) * 1e6) / 1e6,
+          quantity: (existing.quantity + quantity).roundTo(6),
           unit: existing.unit,
           category: existing.category,
           manufacturer: mfg,
@@ -602,7 +602,7 @@ class EvaluatedAssembly {
         byPartNumber.set(pn, {
           partNumber: pn,
           description: description.trim() != "" ? description.trim() : pn,
-          quantity: Math.fround(quantity * 1e6) / 1e6,
+          quantity: quantity.roundTo(6),
           unit: unit.trim() != "" ? unit.trim() : "ea",
           category: category.trim() != "" ? category.trim() : "component",
           manufacturer: cleanMfg,

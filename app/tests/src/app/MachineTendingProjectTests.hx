@@ -335,7 +335,7 @@ class MachineTendingProjectTests {
           if (ticks++ % 100 == 0 && trace.length < 40) {
             var kinds = [0, 0, 0];
             for (contact in cncState.runtime.contacts()) if (contact.active) kinds[contact.otherKind]++;
-            trace.push('${Math.round(now() * 100) / 100} s ${machineJoints()}, contacts world/object/link $kinds');
+            trace.push('${now().roundTo(2)} s ${machineJoints()}, contacts world/object/link $kinds');
           }
         }
         check(Present.of(mission).failure != null && Present.of(mission).alarmCode == code,

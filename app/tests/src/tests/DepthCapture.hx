@@ -376,8 +376,8 @@ import std.bytes.Bytes;
         var ndc = window * 2 - 1,
           view = 2 * depth.far * depth.near / ((depth.far + depth.near) - ndc * (depth.far - depth.near));
         println('  ${item.id} edge ${stroke.id} feature ${stroke.feature} step ${stroke.step} '
-          + 'from [${a.map(v -> Math.round(v * 1e5) / 1e5)}] to [${b.map(v -> Math.round(v * 1e5) / 1e5)}] '
-          + 'off ${Math.round(Math.sqrt(ex * ex + ey * ey) * 100) / 100} px, window ${window}, view gap ${Math.round((view - surface) * 1e6) / 1e3} mm');
+          + 'from [${a.map(v -> v.roundTo(5))}] to [${b.map(v -> v.roundTo(5))}] '
+          + 'off ${Math.sqrt(ex * ex + ey * ey).roundTo(2)} px, window ${window}, view gap ${Math.fround((view - surface) * 1e6) / 1e3} mm');
       }
     }
     println('  scanned $scanned items, $withRuntime with nodes, $withCad with CAD strokes, $strokes segments; nearest $nearest px on $nearestId');

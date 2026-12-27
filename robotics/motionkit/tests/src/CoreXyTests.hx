@@ -379,7 +379,7 @@ class CoreXyTests extends MotionKitTestSupport {
       "the axes have limits from their motors");
     near(velocities[1], velocities[0], "X and Y are as fast as each other", 1e-12);
     check(accelerations[1] < accelerations[0], "Y accelerates less, carrying the gantry as well as the carriage");
-    println('corexy axis limits: ${Math.round(velocities[0] * 1e4) / 10} mm/s, ${Math.round(accelerations[0] * 1e3) / 1e3} and ${Math.round(accelerations[1] * 1e3) / 1e3} m/s²');
+    println('corexy axis limits: ${Math.fround(velocities[0] * 1e4) / 10} mm/s, ${accelerations[0].roundTo(3)} and ${accelerations[1].roundTo(3)} m/s²');
 
     var limits = new ValidationLimits(2,
       Int64.ofInt(runtimeBlueprint.revision),
@@ -498,7 +498,7 @@ class CoreXyTests extends MotionKitTestSupport {
       'x alone turns both motors alike ($alike ticks) and y alone against each other ($opposite)');
     // The axes' speed limit is the motors': both turning at their top speed along an axis.
     check(motorSpeed[0] < 204.0 && motorSpeed[1] < 204.0, 'motors stay under their 204 rad/s: ${motorSpeed}');
-    println('corexy square: ${tick} ticks, motors at most ${Math.round(motorSpeed[0] * 10) / 10} and ${Math.round(motorSpeed[1] * 10) / 10} rad/s');
+    println('corexy square: ${tick} ticks, motors at most ${motorSpeed[0].roundTo(1)} and ${motorSpeed[1].roundTo(1)} rad/s');
     harness.dispose();
   }
 
@@ -631,7 +631,7 @@ class CoreXyTests extends MotionKitTestSupport {
       honest.dispose();
     }
     this.check(worstDeviation > 0.0, "the actual belts predict nonzero CoreXY deflection");
-    println('corexy belt accuracy: ${Math.round(worstDeviation * 1e6) / 1000} mm worst deviation at planned limits');
+    println('corexy belt accuracy: ${Math.fround(worstDeviation * 1e6) / 1000} mm worst deviation at planned limits');
     // Far above them, a move along one axis overloads both motors alike. On a
     // diagonal, motor A stands still but must hold the unequal X/Y inertial
     // loads; at ten times the allowed acceleration that holding load also

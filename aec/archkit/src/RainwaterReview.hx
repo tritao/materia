@@ -105,7 +105,7 @@ class RainwaterReview {
     return total;
   }
 
-  static function show(n:Null<Float>):String return n == null ? "" : '${Math.fround(n * 1000) / 1000}';
+  static function show(n:Null<Float>):String return n == null ? "" : '${n.roundTo(3)}';
 
   public static function csv(plan:Plan, rain:RainwaterBasis):Result<String, String> {
     final out = new StringBuilder();

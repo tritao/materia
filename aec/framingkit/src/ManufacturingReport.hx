@@ -5,7 +5,7 @@ import std.text.StringBuilder;
 
 /** Markdown summary for supplier review. Trial geometry is never selected for production. */
 class ManufacturingReport {
-  static function rounded(value:Float):Float return Math.fround(value * 1000) / 1000;
+  static function rounded(value:Float):Float return value.roundTo(3);
 
   public static function read(frame:ResolvedFraming, window:Float = 15):String {
     final audit = ManufacturingAudit.resolve(frame, window);

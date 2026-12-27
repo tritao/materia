@@ -109,25 +109,23 @@ class MechanicalDrawingPanel {
       pill("exp-dxf", "Export DXF", false, () -> exportDrawing(app, "dxf"))], toolbarStyle);
 
     final fieldStyle = new LayoutStyle {width = LayoutAxis.fixed(92.0)};
-    final titleRowItems:Array<Keyed> = [
-      new Keyed("tb-lbl", new Text("Title block:", null, tokens.textSecondary)),
+    final titleRowItems:Array<Keyed> = [new Keyed("tb-lbl", new Text("Title block:", null, tokens.textSecondary)),
       new Keyed("tb-num", new TextField(drawing.sheetNumber, v -> {
         drawing.setTitleBlock(v, null, null, null);
         app.invalidateView();
       }, fieldStyle, "Sheet number", placeholder: "Sheet #")),
-      new Keyed("tb-drawn", new TextField(drawing.drawnBy, v -> {
-        drawing.setTitleBlock(null, v, null, null);
-        app.invalidateView();
-      }, fieldStyle, "Drawn by", placeholder: "Drawn by")),
+        new Keyed("tb-drawn", new TextField(drawing.drawnBy, v -> {
+      drawing.setTitleBlock(null, v, null, null);
+      app.invalidateView();
+    }, fieldStyle, "Drawn by", placeholder: "Drawn by")),
       new Keyed("tb-chk", new TextField(drawing.checkedBy, v -> {
-        drawing.setTitleBlock(null, null, v, null);
-        app.invalidateView();
-      }, fieldStyle, "Checked by", placeholder: "Checked by")),
+      drawing.setTitleBlock(null, null, v, null);
+      app.invalidateView();
+    }, fieldStyle, "Checked by", placeholder: "Checked by")),
       new Keyed("tb-rev", new TextField(drawing.revisionCode, v -> {
-        drawing.setTitleBlock(null, null, null, v);
-        app.invalidateView();
-      }, new LayoutStyle {width = LayoutAxis.fixed(52.0)}, "Revision", placeholder: "Rev"))
-    ];
+      drawing.setTitleBlock(null, null, null, v);
+      app.invalidateView();
+    }, new LayoutStyle {width = LayoutAxis.fixed(52.0)}, "Revision", placeholder: "Rev"))];
     final bp = app.session.blueprintAssembly;
     if (bp != null && !bp.closed) {
       final exploded = bp.explodeFactor > 0.01;
@@ -169,10 +167,10 @@ class MechanicalDrawingPanel {
             drawing.selectedViewportId = v?.id ?? "";
             app.invalidateView();
           },
-          onMoveViewport: (v, dx, dy) -> {
-            drawing.moveViewport(v.id, dx, dy);
-            app.invalidateView();
-          },
+            onMoveViewport: (v, dx, dy) -> {
+          drawing.moveViewport(v.id, dx, dy);
+          app.invalidateView();
+        },
           resolveHoverSnap: (paperX, paperY) -> drawing.resolveSnapReticle(paperX, paperY),
           onToolPointerDown: (paperX, paperY) -> {
           switch drawing.activeTool {

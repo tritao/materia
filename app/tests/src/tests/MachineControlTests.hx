@@ -459,7 +459,7 @@ import materia.assembly.AssemblyFrames;
     var moved = robot.snapshot().positions.get(x) * 1000;
     check(Math.abs(moved) > 1, "the simulated axis moves: " + moved);
     editor.submit(frame);
-    check(panel.live.get("x") == '${Math.fround((25 + moved) * 100) / 100} mm',
+    check(panel.live.get("x") == '${(25 + moved).roundTo(2)} mm',
       "the readout adds the travel to the design position: " + panel.live.get("x"));
     check(shows("Live · " + panel.live.get("x")), "the panel shows the new position in the next frame");
     near(MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value, 25, "the design pose stays");

@@ -124,16 +124,16 @@ class GripperCarryEvidence implements SimulationStepObserver {
       var padDrift = [for (index in 0...inPads.length) {
         var difference = inPads[index].translation().sub(padBaselines[index].translation());
         [
-          Math.round(difference.x * 1e6) / 1000,
-          Math.round(difference.y * 1e6) / 1000,
-          Math.round(difference.z * 1e6) / 1000
+          Math.fround(difference.x * 1e6) / 1000,
+          Math.fround(difference.y * 1e6) / 1000,
+          Math.fround(difference.z * 1e6) / 1000
         ];
       }];
       var drift = relative.translation().sub(start.translation());
       entry.trace.push('step ${mission.stepIndex} ${step == null ? "?" : step.kind} turned '
-        + '${Math.round(start.rotation().angularDistance(relative.rotation()) * 1e4) / 10} mrad, moved '
-        + '${Math.round(drift.norm() * 1e5) / 100} mm ([${Math.round(drift.x * 1e6) / 1000}, ${Math.round(drift.y * 1e6) / 1000}, ${Math.round(drift.z * 1e6) / 1000}] in tool axes), pads '
-        + '${[for (f in padForces(mission, channel, object)) Math.round(f * 10) / 10]} N, part drift in pad axes $padDrift mm');
+        + '${Math.fround(start.rotation().angularDistance(relative.rotation()) * 1e4) / 10} mrad, moved '
+        + '${Math.fround(drift.norm() * 1e5) / 100} mm ([${Math.fround(drift.x * 1e6) / 1000}, ${Math.fround(drift.y * 1e6) / 1000}, ${Math.fround(drift.z * 1e6) / 1000}] in tool axes), pads '
+        + '${[for (f in padForces(mission, channel, object)) f.roundTo(1)]} N, part drift in pad axes $padDrift mm');
     }
     if (step == null || step.kind != "moveVia") return;
     transportTicks++;

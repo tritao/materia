@@ -88,9 +88,9 @@ class TelemetryPanel implements Observable {
     return "Editor frame time · mean " + tenths(meanMilliseconds) + " ms · longest " + tenths(peakMilliseconds) + " ms";
   }
 
-  static function tenths(value:Float):String return '${Math.fround(value * 10) / 10}';
+  static function tenths(value:Float):String return '${value.roundTo(1)}';
 
-  static function hundredths(value:Float):String return '${Math.fround(value * 100) / 100}';
+  static function hundredths(value:Float):String return '${value.roundTo(2)}';
 
   /** Colours come from the caller on every build; worker and snapshot data is read from observable simulation fields. */
   public function build(frame:Void->Null<ApplicationPresentationSnapshot>,

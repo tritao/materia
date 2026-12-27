@@ -6,7 +6,7 @@ import machinekit.operator.wire.PendantRefusal;
 private class Recorder implements JogSink {
   public var jogs:Array<String> = [];
   public function new() {}
-  public function jog(axisId:String, delta:Float):Void jogs.push(axisId + ":" + Math.round(delta * 1e6) / 1e6);
+  public function jog(axisId:String, delta:Float):Void jogs.push(axisId + ":" + delta.roundTo(6));
 }
 
 class PendantJogDriverTests {

@@ -942,7 +942,7 @@ class ManipulatorProjectTests {
         check(piece[2] > seat.z * metres && piece[2] < seat.z * metres + 0.05,
           'step $lastDone leaves the workpiece standing on ${at.occurrence} (centre at ${piece[2]} m)');
       }
-      log.push('${step.kind} ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10}');
+      log.push('${step.kind} ${Present.of(simulation.activeSession()).simulationTime().roundTo(1)}');
       lastDone = mission.completed;
     }
     check(mission.completed >= steps.length,

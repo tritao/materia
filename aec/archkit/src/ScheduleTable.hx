@@ -8,7 +8,7 @@ import drawingkit.Table;
 
 /** Convert a resolved schedule to paper content without crossing into editor state. */
 class ScheduleTable {
-  static function number(value:Float):String return '${Math.fround(value * 1000) / 1000}';
+  static function number(value:Float):String return '${value.roundTo(3)}';
 
   public static function layout(def:ScheduleInput, result:QuantitySummary):Result<PaperContent, String> {
     final columns = Schedules.columns(def);

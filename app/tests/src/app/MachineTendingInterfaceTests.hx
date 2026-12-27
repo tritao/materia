@@ -652,9 +652,9 @@ class MachineTendingInterfaceTests {
     for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId
       == "arm/tool/gripper/jaw-closed-empty" && frame.values.length > 0) emptyClosed = frame.values.get(0) > 0.5;
     check(emptyClosed, "a missing blank drives the physical jaws to the closed-empty switch");
-    println('parallel gripper: 50 physical round trips, ${Math.round(worstSlip * 1000000) / 1000} mm peak slip, '
-      + '${Math.round(worstPickupSeatSlip * 1000000) / 1000} mm pickup seating, '
-      + '${Math.round(peakArmTorque * 100) / 100} N m peak arm torque, empty grasp reported');
+    println('parallel gripper: 50 physical round trips, ${Math.fround(worstSlip * 1000000) / 1000} mm peak slip, '
+      + '${Math.fround(worstPickupSeatSlip * 1000000) / 1000} mm pickup seating, '
+      + '${peakArmTorque.roundTo(2)} N m peak arm torque, empty grasp reported');
   }
 
   /** Scripted robot outputs exercise the cabinet bus, interlocks, real valves and one CNC pass. */

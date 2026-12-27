@@ -756,7 +756,8 @@ class ComponentLockfile {
         cache.set(block, "lockfile");
         final used = new Map<String, Bool>();
         for (child in block.children) {
-          final seg = child.labels.length > 0 ? sanitizeIdent(child.labels[0]) : ("at_" + child.start);
+          final seg = child.labels.length > 0
+            ? ComponentAssemblyEdits.sanitizeIdent(child.labels[0]) : ("at_" + child.start);
           var prefix = child.kind + "." + seg;
           if (used.exists(prefix)) prefix = prefix + "_dup_" + child.start;
           used.set(prefix, true);
@@ -774,18 +775,5 @@ class ComponentLockfile {
       case Reference(id): id;
       default: null;
     };
-  }
-
-  static function sanitizeIdent(text:String):String {
-    final out = new StringBuilder();
-    for (c in text.codePoints()) {
-      final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
-        || (c >= "A".code && c <= "Z".code) || c == "_".code;
-      out.appendChar(ok ? c : "_".code);
-    }
-    final result = out.toString();
-    if (result == "") return "_";
-    final first = result.codePointAt(result.startIndex());
-    return (first >= "0".code && first <= "9".code) ? ("_" + result) : result;
   }
 }

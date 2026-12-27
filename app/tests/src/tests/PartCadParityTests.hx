@@ -664,11 +664,13 @@ class PartCadParityTests {
 
     // 4c. Track 2 (Phase 3): Live hover snap reticle, editable title block, and multi-sheet PDF pack.
     drawing.setTool(DrawingTool.Diameter);
-    final circleReticle = circleSnap == null ? null : drawing.resolveSnapReticle(circleSnap.paperX + 0.5, circleSnap.paperY);
+    final circleReticle = circleSnap == null ? null : drawing.resolveSnapReticle(circleSnap.paperX + 0.5,
+      circleSnap.paperY);
     check(circleReticle != null && circleReticle.kind == "circle" && circleReticle.label.contains("16"),
       'Live hover snap reticle highlights Ø16 bore before clicking (${circleReticle?.label})');
     drawing.setTool(DrawingTool.LinearDimension);
-    final vertReticle = topVerts.length == 0 ? null : drawing.resolveSnapReticle(topVerts[0].paperX, topVerts[0].paperY);
+    final vertReticle = topVerts.length == 0 ? null : drawing.resolveSnapReticle(topVerts[0].paperX,
+      topVerts[0].paperY);
     check(vertReticle != null && vertReticle.kind == "vertex", "Live hover snap reticle highlights vertex");
     drawing.setTitleBlock("M205", "J. Matos", "QA", "B");
     check(drawing.sheetNumber == "M205" && drawing.drawnBy == "J. Matos" && drawing.revisionCode == "B",
@@ -745,15 +747,18 @@ class PartCadParityTests {
     final asmDir = TempDir.create().unwrap();
     defer asmDir.dispose();
     Files.writeText('${asmDir.path}/base.part.hxon',
-      'part "Base Plate" #bp0 {\n  length_unit = "mm"\n  block "Base" #b1 { x = 60mm y = 40mm z = 10mm }\n}\n').unwrap();
+      'part "Base Plate" #bp0 {\n  length_unit = "mm"\n  block "Base" #b1 { x = 60mm y = 40mm z = 10mm }\n}\n')
+      .unwrap();
     Files.writeText('${asmDir.path}/cap.part.hxon',
       'part "Top Cap" #cp0 {\n  length_unit = "mm"\n  block "Cap" #b1 { x = 40mm y = 30mm z = 8mm }\n}\n').unwrap();
     final reg = BlueprintAssemblySession.discoverRegistry(null, asmDir.path.toString()).unwrap();
     final bp = new BlueprintAssemblySession();
     defer bp.dispose();
     _ = bp.open('assembly "Two-Part Stack" {\n  length_unit = "mm"\n}\n', reg).unwrap();
-    final baseDesc = bp.availableComponents().find(d -> d.id.contains("base")) ?? throw "Missing discovered base.part.hxon";
-    final capDesc = bp.availableComponents().find(d -> d.id.contains("cap")) ?? throw "Missing discovered cap.part.hxon";
+    final baseDesc = bp.availableComponents().find(d -> d.id.contains("base"))
+      ?? throw "Missing discovered base.part.hxon";
+    final capDesc = bp.availableComponents().find(d -> d.id.contains("cap"))
+      ?? throw "Missing discovered cap.part.hxon";
     _ = bp.insertComponent(baseDesc.id, "Base",
       new InsertComponentOptions("o1", "base", null, null, null, 0.0, 0.0, 0.0)).unwrap();
     final capOccId = bp.insertComponent(capDesc.id, "Cap",
@@ -777,7 +782,8 @@ class PartCadParityTests {
     final emptyScene = new app.EditorScene();
     defer emptyScene.dispose();
     final packSheets = asmDrawing.composePack(emptyScene, bp).unwrap();
-    check(packSheets.length == 3, 'Multi-sheet assembly pack generated 3 sheets (1 asm + 2 parts), got ${packSheets.length}');
+    check(packSheets.length == 3,
+      'Multi-sheet assembly pack generated 3 sheets (1 asm + 2 parts), got ${packSheets.length}');
     check(packSheets[0].views.exists(v -> v.id == "bom"), "Assembly sheet 1 includes PARTS LIST BOM");
   }
 

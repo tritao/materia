@@ -52,7 +52,7 @@ class HouseManual {
       b.id));
   }
 
-  static function mm(x:Float):Float return Math.fround(x * 1000) / 1000;
+  static function mm(x:Float):Float return x.roundTo(3);
 
   public function csv():String {
     final out = new StringBuilder();

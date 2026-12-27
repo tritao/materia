@@ -91,7 +91,7 @@ class RoofPanelLayout {
   public function csv():String {
     final lines =
       ["cassette,product,column,course,x_mm,upslope_mm,installed_width_mm,cut_length_mm,end_lap_mm,stock_width_mm,order_length_mm,order_kg"];
-    function mm(x:Float):Float return Math.fround(x * 1000) / 1000;
+    function mm(x:Float):Float return x.roundTo(3);
     for (p in pieces) {
       final kg = product.kgM2 * product.cover * p.orderLength / 1e6;
       lines.push('${SteelFraming.quote(p.face)},${SteelFraming.quote(product.material)},${p.column},${p.course},${mm(p.x)},${mm(p.start)},${mm(p.width)},${mm(p.length)},${p.lap},${product.cover},${p.orderLength},${mm(kg)}');

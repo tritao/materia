@@ -643,6 +643,6 @@ class AecCommandHandler implements AecCommandService {
   static function readFile(path:String):Result<String, String>
     return Files.readText(path).mapErr(e -> 'Cannot read $path: ${e.describe()}');
 
-  static function round2(v:Float):Float return Math.fround(v * 100.0) / 100.0;
-  static function round3(v:Float):Float return Math.fround(v * 1000.0) / 1000.0;
+  static function round2(v:Float):Float return v.roundTo(2);
+  static function round3(v:Float):Float return v.roundTo(3);
 }

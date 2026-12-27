@@ -143,7 +143,7 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
       var at = camera.deliveredAt;
       if (at == null) return "Idle · takes an image when a mission triggers it";
       var model = camera.camera.spec;
-      return 'Image ${camera.sequence} · ${model.width} × ${model.height} px · taken at ${Math.fround(at * 100) / 100} s';
+      return 'Image ${camera.sequence} · ${model.width} × ${model.height} px · taken at ${at.roundTo(2)} s';
     }
     return "Not simulated";
   }

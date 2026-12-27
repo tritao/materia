@@ -95,7 +95,7 @@ class WallGuide {
       : a.height != b.height ? std.Comparison.compare(a.height, b.height) : std.Comparison.compare(a.id, b.id));
   }
 
-  static function mm(value:Float):Float return Math.fround(value * 1e6) / 1e6;
+  static function mm(value:Float):Float return value.roundTo(6);
 
   public function csv():String {
     final out = new StringBuilder();

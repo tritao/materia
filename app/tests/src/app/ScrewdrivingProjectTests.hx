@@ -317,7 +317,7 @@ class ScrewdrivingProjectTests {
         var driver = tools.screwdrivers[0], body = driver.carried();
         var pose = body == null ? null : @:privateAccess driver.simulation.objectPose(body);
         var entry = screwEntryError(driver, pose);
-        println('Physical thread trace ${Math.round(clock.simulationTime()*100)/100} s step ${mission.stepIndex}: '
+        println('Physical thread trace ${clock.simulationTime().roundTo(2)} s step ${mission.stepIndex}: '
           + '${materia.project.CanonicalJson.write(driver.reading())}, carriage ${@:privateAccess driver.carriage}, '
           + 'spindle ${driver.spindlePosition()}, screw ${pose == null ? "none" : '${pose.x},${pose.y},${pose.z}'}, '
           + 'entry $entry');
@@ -816,7 +816,7 @@ class ScrewdrivingProjectTests {
               var tcp = search.servo.manipulator
                 .tcpPose([for (index in search.servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
               var moved = tcp.translation().sub(origin.translation());
-              println('Force-search ${control.phase} at ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s: '
+              println('Force-search ${control.phase} at ${(clock.simulationTime() - startedAt).roundTo(2)} s: '
                 + 'depth ${moved.dot(control.axisN) * 1000} mm of ${control.entryDepth * 1000}, lateral '
                 + '${moved.dot(control.axisU) * 1000}, ${moved.dot(control.axisV) * 1000} mm, '
                 + '${control.compressionN} N, peak ${search.peakForceN} N');
@@ -848,7 +848,7 @@ class ScrewdrivingProjectTests {
                     '${screwPose.x},${screwPose.y},${screwPose.z}, entry ${screwEntryError(driver, screwPose)}';
                 }
               }
-              println('Force-search trace ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s '
+              println('Force-search trace ${(clock.simulationTime() - startedAt).roundTo(2)} s '
                 + '${control.phase}: tcp depth ${moved.dot(control.axisN) * 1000} mm, lateral '
                 + '${moved.dot(control.axisU) * 1000}, ${moved.dot(control.axisV) * 1000} mm, '
                 + '${control.compressionN} N, welded $welded, feed joint $feedJoint mm, arm speed $armSpeed, '
@@ -898,7 +898,7 @@ class ScrewdrivingProjectTests {
       check(Math.abs(lateral - offsetMeters) <= 0.0005,
         'The seated screw sits on the physical hole axis: ${lateral * 1000} mm from the aim, hole offset '
         + '${offsetMeters * 1000} mm');
-      println('Force-search CAD: offset ${offsetMeters * 1000} mm seated in ${Math.round(seconds * 100) / 100} s, '
+      println('Force-search CAD: offset ${offsetMeters * 1000} mm seated in ${seconds.roundTo(2)} s, '
         + 'peak ${search.peakForceN} N, ${axes.searches} searched surfaces');
       println('Force-search CAD: end lateral offset ${offsetMeters*1000} mm');
     }

@@ -415,9 +415,9 @@ class AllMachinesMujocoFleetTests {
     Expect.that(tendXml.contains("<exclude "));
   }
 
-  static function round2(v:Float):Float return Math.round(v * 100.0) / 100.0;
+  static function round2(v:Float):Float return v.roundTo(2);
 
-  static function round3(v:Float):Float return Math.round(v * 1000.0) / 1000.0;
+  static function round3(v:Float):Float return v.roundTo(3);
 
   static function padRight(s:String, width:Int):String {
     var out = s;

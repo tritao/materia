@@ -370,7 +370,7 @@ class RoboticsTendingVisionJourney {
       measured++;
       var contrast = contrastOf(node.textColor, behind);
       suite.observe(contrast >= LEAST_CONTRAST,
-        '"${node.text}" has a contrast of ${Math.round(contrast * 10) / 10} in $at');
+        '"${node.text}" has a contrast of ${contrast.roundTo(1)} in $at');
     });
     check(measured > 0, "some text is measured in " + at);
   }

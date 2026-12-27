@@ -362,7 +362,7 @@ class MechanicalDrawingGeometry {
     // Caption bar matching standard mechanical views.
     final captionTop = vpH - captionH;
     push(Line(0.0, captionTop, vpW, captionTop, Sheet.accent, 0.35), new MarkStyle(styleName: "caption-rule"));
-    final magText = '${Math.fround(magnification * 10.0) / 10.0}x';
+    final magText = '${magnification.roundTo(1)}x';
     push(Label(vpW * 0.35, vpH - 5.0, 'Detail $label', 3.0, Sheet.dark), new MarkStyle(styleName: "view-title"));
     push(Label(vpW * 0.78, vpH - 5.0, 'Scale $magText', 2.6, Sheet.accent), new MarkStyle(styleName: "view-scale"));
 

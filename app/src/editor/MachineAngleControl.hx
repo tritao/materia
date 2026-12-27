@@ -143,7 +143,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
     var limited = (next:Float) -> {
       if (minimum != null) next = Math.max(minimum, next);
       if (maximum != null) next = Math.min(maximum, next);
-      return Math.fround(next * 10000) / 10000;
+      return next.roundTo(4);
     };
     // The needle shows where the joint is, which a detent or a refused edit can keep from where it was asked to go.
     var submit = (next:Float) -> {
