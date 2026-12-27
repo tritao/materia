@@ -1,0 +1,104 @@
+{
+ "kit": "haxeon-mcp",
+ "packages": [
+  {
+   "name": "haxeon.mcp",
+   "types": [
+    {
+     "name": "CommandError",
+     "kind": "class",
+     "file": "haxeon/packages/mcp/src/CommandError.hx",
+     "doc": "Why a command refused: a stable `code` for programs, and a `message` for people.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "details",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What a caller over JSON reads, such as `unknown_occurrence: No occurrence \"arm\"`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String, details:Null<String> = null)",
+       "doc": "Why a command refused: a stable `code` for programs, and a `message` for people."
+      }
+     ]
+    },
+    {
+     "name": "CommandRegistry",
+     "kind": "class",
+     "file": "haxeon/packages/mcp/src/CommandRegistry.hx",
+     "doc": "The commands a program offers by name, gathered from the tables `std.rpc.ServiceDispatch.of<Service>(handler)` makes.\nOnly a JSON boundary such as `McpProtocol` calls through it: code in the same process calls the handlers themselves,\nwith typed values.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(methods:Array<ServiceMethodInfo>):Void",
+       "doc": "Adds a service's methods under their own names (`@:name(\"domain.verb\")`). Throws, adding none, when a name is taken."
+      },
+      {
+       "name": "list",
+       "kind": "method",
+       "signature": "():Array<ServiceMethodInfo>",
+       "doc": "Every command, in the order they were registered."
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(name:String):Null<ServiceMethodInfo>"
+      },
+      {
+       "name": "dispatchJson",
+       "kind": "method",
+       "signature": "(name:String, args:JsonValue, ?listener:(ProgressEvent) -> Void):Result<JsonValue, DispatchError>",
+       "doc": "Calls a command with a JSON object of arguments. The `Err` is `InvalidArgs` for an unknown name or a bad argument,\nwhich calls nothing, and `HandlerError` for the command's own refusal. `listener` hears, during the call, what a\ncommand that takes a `ProgressReporter` reports."
+      }
+     ]
+    },
+    {
+     "name": "McpProtocol",
+     "kind": "class",
+     "file": "haxeon/packages/mcp/src/McpProtocol.hx",
+     "doc": "The server side of the Model Context Protocol over any transport: one JSON-RPC message in, at most one answer out, and\nbefore it the progress of a call that asks for it. It offers each command of a registry as a tool, and keeps no session state.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(registry:CommandRegistry, version:String, serverName:String = \"haxeon\")",
+       "doc": "Serves the commands of `registry` as `serverName` version `version`."
+      },
+      {
+       "name": "handle",
+       "kind": "method",
+       "signature": "(message:String, ?notify:(String) -> Void):Null<String>",
+       "doc": "The answer to a message, or null for a notification, which gets none. A `tools/call` whose `_meta` has a `progressToken`\nfirst passes `notify` a `notifications/progress` message for each step the command reports, while it runs."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,89 @@
+{
+ "kit": "tools",
+ "packages": [
+  {
+   "name": "materia.extensions",
+   "types": [
+    {
+     "name": "BuildingExtensionCapability",
+     "kind": "class",
+     "file": "tools/extensions/src/MateriaExtensions.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Capability wrapper carrying `archkit.BuildingExtension`s without coupling `core/componentkit/commands` to `archkit`.",
+     "fields": [
+      {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<BuildingExtension>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(extensions:Array<BuildingExtension>)"
+      }
+     ]
+    },
+    {
+     "name": "MateriaExtensions",
+     "kind": "class",
+     "file": "tools/extensions/src/MateriaExtensions.hx",
+     "doc": "Built-in Materia domain extension bundle composed above the domain kits so\n`core/componentkit/commands` remains free of concrete domain dependencies.",
+     "fields": [
+      {
+       "name": "install",
+       "kind": "method",
+       "signature": "(?catalog:ExtensionCatalog):ExtensionCatalog",
+       "static": true,
+       "doc": "Register all built-in Materia extensions into `catalog` (idempotent)."
+      },
+      {
+       "name": "builtin",
+       "kind": "method",
+       "signature": "():ExtensionCatalog",
+       "static": true,
+       "doc": "Shared process-wide `ExtensionCatalog` with all built-in Materia extensions installed."
+      },
+      {
+       "name": "createBuiltin",
+       "kind": "method",
+       "signature": "():ExtensionCatalog",
+       "static": true,
+       "doc": "Fresh `ExtensionCatalog` populated with all built-in Materia extensions."
+      },
+      {
+       "name": "buildingExtensions",
+       "kind": "method",
+       "signature": "(?catalog:ExtensionCatalog):Array<BuildingExtension>",
+       "static": true,
+       "doc": "All registered `archkit.BuildingExtension`s across `catalog` (defaulting to `builtin()`)."
+      },
+      {
+       "name": "framingExtension",
+       "kind": "method",
+       "signature": "(?catalog:ExtensionCatalog):Null<FramingExtension>",
+       "static": true,
+       "doc": "First registered `FramingExtension` in `catalog` (defaulting to `builtin()`), if any."
+      },
+      {
+       "name": "loadPlan",
+       "kind": "method",
+       "signature": "(source:String, ?catalog:ExtensionCatalog):Result<Plan, String>",
+       "static": true,
+       "doc": "Load an architectural `.hxon` plan with all registered `BuildingExtension`s active."
+      },
+      {
+       "name": "loadPlanWithImports",
+       "kind": "method",
+       "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String = \"\", ?catalog:ExtensionCatalog):Result<Plan, String>",
+       "static": true,
+       "doc": "Load an architectural `.hxon` plan with relative imports and all registered `BuildingExtension`s active."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
