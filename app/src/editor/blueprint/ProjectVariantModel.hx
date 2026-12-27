@@ -2,14 +2,19 @@ package app.editor.blueprint;
 
 import app.project.ProjectDocumentSession;
 import app.project.ProjectDocumentSession.ProjectVariantSummary;
+import componentkit.commands.BlueprintAssemblyExport;
+import componentkit.commands.CamPostProcessor;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
 import componentkit.commands.MissionJobExtension.MissionJobAttachment;
 import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
 import componentkit.commands.PrintJobExtension.PrintJobAttachment;
 import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
 import std.Observable;
+import std.fs.Files;
 import std.fs.Path;
+import std.text.StringBuilder;
 
 /** Optional editor callbacks wired into `ProjectVariantModel` for simulation & UI refresh coordination. */
 typedef ProjectVariantModelHooks = {
@@ -59,6 +64,16 @@ typedef JobInspectorCard = {
   final items:Array<JobInspectorItem>;
 }
 
+/** Summary of the last shop-floor CAM / robot export executed from `ProjectVariantModel`. */
+typedef CamExportSummary = {
+  final kind:String;
+  final format:String;
+  final extension:String;
+  final outputPath:String;
+  final lineCount:Int;
+  final estimatedCycleTimeSec:Float;
+}
+
 /** Complete read-only view-model snapshot rendered by `ProjectVariantPanel`. */
 typedef ProjectVariantPanelSnapshot = {
   final hasProject:Bool;
@@ -74,6 +89,8 @@ typedef ProjectVariantPanelSnapshot = {
   final simulationRunning:Bool;
   final canSwitch:Bool;
   final canRunJob:Bool;
+  final canExportCam:Bool;
+  final lastCamExport:Null<CamExportSummary>;
   final statusError:Null<String>;
   final switchAttempt:Int;
 }
@@ -88,8 +105,10 @@ class ProjectVariantModel implements Observable {
 
   public private(set) var revision:Int = 0;
   public private(set) var statusError:Null<String> = null;
+  public private(set) var lastCamExport:Null<CamExportSummary> = null;
   public private(set) var switchAttempt:Int = 0;
   var errorGeneration:Int = -1;
+  var exportGeneration:Int = -1;
 
   @:unobservable final sessionProvider:() -> ProjectDocumentSession;
   @:unobservable final hooks:ProjectVariantModelHooks;
@@ -119,6 +138,7 @@ class ProjectVariantModel implements Observable {
     final simActive = hooks.isSimulationActive != null && hooks.isSimulationActive();
     final simRunning = hooks.isSimulationRunning != null && hooks.isSimulationRunning();
     final visibleError = errorGeneration == gen ? statusError : null;
+    final visibleExport = exportGeneration == gen ? lastCamExport : null;
 
     final choices:Array<VariantChoice> = [];
     var activeLabel = BARE_VARIANT_LABEL;
@@ -159,6 +179,8 @@ class ProjectVariantModel implements Observable {
       simulationRunning: simRunning,
       canSwitch: hasProject && !blocked,
       canRunJob: hasProject && !blocked,
+      canExportCam: hasProject && cards.length > 0 && !blocked,
+      lastCamExport: visibleExport,
       statusError: visibleError,
       switchAttempt: switchAttempt
     };
@@ -189,6 +211,8 @@ class ProjectVariantModel implements Observable {
       case Ok(_):
         statusError = null;
         errorGeneration = -1;
+        lastCamExport = null;
+        exportGeneration = -1;
         revision++;
         notifyChanged();
         if ((wasSimulating || rebuildSimulation) && hooks.rebuildSimulation != null) {
@@ -229,6 +253,79 @@ class ProjectVariantModel implements Observable {
     if (statusError != null) clearError();
     final runner = hooks.runPlayMode;
     return runner != null && runner();
+  }
+
+  /**
+   * Export shop-floor CAM / robot code for the active variant's attached declarative job.
+   * Defaults to `<projectDir>/out/<variantId>.<ext>` when `outputPath` is omitted, and records
+   * the resulting summary for display in `ProjectVariantPanel`.
+   */
+  public function exportActiveJobCam(?outputPath:String, ?format:String):Result<CamExportSummary, String> {
+    final session = sessionProvider();
+    if (hooks.isBlocked != null && hooks.isBlocked()) {
+      final msg = "Finish the active dialog or file operation before exporting CAM";
+      recordError(session, msg);
+      return Err(msg);
+    }
+
+    var jobPayload:Null<ExtensionCapability> = null;
+    for (record in session.attachedContributors) {
+      final candidate = record.payload;
+      if (candidate != null && CamPostProcessor.defaultFormat(candidate) != null) {
+        jobPayload = candidate;
+        break;
+      }
+    }
+    if (jobPayload == null) {
+      final msg = "No declarative process job is attached to the active variant";
+      recordError(session, msg);
+      return Err(msg);
+    }
+
+    final posted = switch CamPostProcessor.post(jobPayload, format) {
+      case Ok(res): res;
+      case Err(reason):
+        recordError(session, reason);
+        return Err(reason);
+    };
+
+    final trimmedOut = outputPath?.trim() ?? "";
+    final destPath = if (trimmedOut != "") {
+      trimmedOut;
+    } else {
+      final projectDir = projectDirectoryOf(session.projectFilePath) ?? ".";
+      final variantSlug = sanitizeFileSlug(session.activeVariantId ?? "job");
+      Path.of(projectDir).join("out").join('$variantSlug.${posted.extension}').toString();
+    };
+
+    final parent = Path.of(destPath).parent();
+    if (parent != null && parent.toString() != "") {
+      if (BlueprintAssemblyExport.ensureDirectory(parent.toString()) is Err(err)) {
+        recordError(session, err);
+        return Err(err);
+      }
+    }
+    if (Files.writeAtomicText(destPath, posted.programText) is Err(err)) {
+      final msg = 'Cannot write CAM output "$destPath": ${err.describe()}';
+      recordError(session, msg);
+      return Err(msg);
+    }
+
+    final summary:CamExportSummary = {
+      kind: posted.kind,
+      format: posted.format,
+      extension: posted.extension,
+      outputPath: destPath,
+      lineCount: posted.lineCount,
+      estimatedCycleTimeSec: posted.estimatedCycleTimeSec
+    };
+    statusError = null;
+    errorGeneration = -1;
+    lastCamExport = summary;
+    exportGeneration = session.generation;
+    revision++;
+    notifyChanged();
+    return Ok(summary);
   }
 
   /** Dismiss the active error banner. */
@@ -567,6 +664,24 @@ class ProjectVariantModel implements Observable {
   static function fallbackProjectName(projectFile:Null<String>):String {
     if (projectFile == null || projectFile == "") return "Project";
     return Path.of(projectFile).name();
+  }
+
+  static function sanitizeFileSlug(raw:String):String {
+    final buf = StringBuilder();
+    for (cp in raw.trim().codePoints()) {
+      final isUpper = cp >= 65 && cp <= 90;
+      final isLower = cp >= 97 && cp <= 122;
+      final isDigit = cp >= 48 && cp <= 57;
+      if (isUpper) {
+        buf.appendChar(cp + 32);
+      } else if (isLower || isDigit || cp == 45 || cp == 95) {
+        buf.appendChar(cp);
+      } else {
+        buf.appendChar(45);
+      }
+    }
+    final cleaned = buf.toString();
+    return cleaned == "" ? "job" : cleaned;
   }
 
   static function plural(count:Int):String return count == 1 ? "" : "s";

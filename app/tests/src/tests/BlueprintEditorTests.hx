@@ -4817,6 +4817,104 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function desktopExportActiveJobCamAndPanelStatus():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+    scoped var temp = TempDir.create("materia-c1-desktop-cam").unwrap();
+    final outDir = Files.canonical(temp.path).unwrap().toString();
+
+    final cases:Array<{
+      relPath:String,
+      expectedKind:String,
+      expectedFormat:String,
+      expectedExt:String,
+      outName:String,
+      expectedNeedles:Array<String>
+    }> = [
+      {
+        relPath: "machines/cnc-router/materia.project.hxon",
+        expectedKind: "machining-job",
+        expectedFormat: "grbl",
+        expectedExt: "nc",
+        outName: "mount-plate.nc",
+        expectedNeedles: ["G21 G90 G17 G94", "T1 M6", "M3 S16000", "G83", "M30"]
+      },
+      {
+        relPath: "machines/robot-welder/materia.project.hxon",
+        expectedKind: "robot-mission",
+        expectedFormat: "urscript",
+        expectedExt: "script",
+        outName: "seam-weld.script",
+        expectedNeedles: ["def dual_pass_fixture_seam_weld():", "movej(", "movel(", "set_digital_out(0, True)", "end"]
+      },
+      {
+        relPath: "machines/press-brake/materia.project.hxon",
+        expectedKind: "press-brake-job",
+        expectedFormat: "bend-csv",
+        expectedExt: "csv",
+        outName: "u-channel.csv",
+        expectedNeedles: [
+          "station,label,angle_deg,bend_length_mm,v_die_mm,backgauge_x_mm,backgauge_r_mm,ram_stroke_mm,tonnage_t,material,thickness_mm",
+          "1,Flange Bend 1 (90 deg),90.00,",
+          "2,Flange Bend 2 (90 deg),90.00,"
+        ]
+      }
+    ];
+
+    for (entry in cases) {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
+      final model = ProjectVariantModel.forSession(session);
+      final beforeSnap = model.snapshot();
+      check(beforeSnap.canExportCam && beforeSnap.lastCamExport == null,
+        'model ready to export CAM for ${entry.relPath}');
+      final initialLabels = renderProjectVariantPanelLabels(model);
+      check(hasText(initialLabels, "Export CAM"), 'panel renders Export CAM button for ${entry.relPath}');
+
+      final outPath = Path.of(outDir).join(entry.outName).toString();
+      final summary = model.exportActiveJobCam(outPath).unwrap();
+      check(summary.kind == entry.expectedKind && summary.format == entry.expectedFormat
+        && summary.extension == entry.expectedExt && summary.outputPath == outPath
+        && summary.lineCount > 4 && summary.estimatedCycleTimeSec > 0.0,
+        'exportActiveJobCam summary mismatch for ${entry.relPath}');
+
+      final text = Files.readText(outPath).unwrap();
+      for (needle in entry.expectedNeedles) {
+        check(text.contains(needle), 'exported ${entry.outName} missing "$needle"');
+      }
+
+      final afterSnap = model.snapshot();
+      check(afterSnap.lastCamExport != null && afterSnap.lastCamExport.outputPath == outPath
+        && afterSnap.statusError == null,
+        'snapshot updated lastCamExport for ${entry.relPath}');
+      final updatedLabels = renderProjectVariantPanelLabels(model);
+      check(hasText(updatedLabels, 'Exported ${entry.expectedFormat.toUpperCase()}')
+        && hasText(updatedLabels, entry.outName),
+        'panel status displays exported CAM format and filename for ${entry.relPath}');
+    }
+
+    // Bare Assembly has no attached job: canExportCam=false and exportActiveJobCam returns Err cleanly.
+    {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of("machines/cnc-router/materia.project.hxon")), "open cnc-router");
+      final model = ProjectVariantModel.forSession(session);
+      check(model.selectVariant(null).isOk(), "switch to Bare Assembly");
+      check(!model.snapshot().canExportCam, "Bare Assembly disables Export CAM");
+      check(model.exportActiveJobCam(Path.of(outDir).join("bare.nc").toString()).isErr(),
+        "Bare Assembly refuses exportActiveJobCam");
+    }
+
+    // Confirm 0 OCCT shape, mesh, and operation handle leaks!
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Desktop CAM export native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -4849,5 +4947,6 @@ assembly "Locked Drive Cell" {
     roboticMissionsAndPressBrakePlayModeAndMujocoExecution();
     projectVariantSwitchingAndUnifiedCapabilities();
     desktopVariantSwitcherAndJobInspectorPanel();
+    desktopExportActiveJobCamAndPanelStatus();
   }
 }

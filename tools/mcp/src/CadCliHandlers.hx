@@ -11,10 +11,13 @@ import cadkit.commands.CadCommandService.ExportStepRequest;
 import cadkit.commands.CadCommandService.ExportStlRequest;
 import cadkit.commands.CadCommandService.RenderViewsRequest;
 import cadkit.sheetmetal.SheetCommandService.ExportSheetFlatRequest;
+import componentkit.commands.BlueprintAssemblyExport;
+import componentkit.commands.CamPostProcessor;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
 import projectkit.commands.DrawingCommandService.ValidateDrawingRequest;
 import projectkit.drawing.MechanicalDrawingDocument;
 import std.fs.Files;
+import std.fs.Path;
 import std.json.Json;
 import std.json.JsonField;
 
@@ -114,11 +117,38 @@ class PartCliHandler implements CliDocumentHandler {
   }
 
   public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {
-    final outPath = args.flags.get("out");
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
     if (outPath == null || outPath == "") return Err("export requires --out <destination>");
     final overwrite = args.flags.exists("overwrite");
+    final fmt = (args.flags.get("format") ?? "").trim().toLowerCase();
     final lowerOut = outPath.toLowerCase();
     _ = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
+    if (fmt == "flat-dxf" || fmt == "flat-svg") {
+      final isSvg = fmt == "flat-svg";
+      if (!isSvg && lowerOut.endsWith(".svg")) {
+        return Err('Format "flat-dxf" requires a .dxf output path (got "$outPath")');
+      }
+      if (isSvg && !lowerOut.endsWith(".svg")) {
+        return Err('Format "flat-svg" requires a .svg output path (got "$outPath")');
+      }
+      final parent = Path.of(outPath).parent();
+      if (parent != null && parent.toString() != "") {
+        try BlueprintAssemblyExport.ensureDirectory(parent.toString());
+      }
+      final exp = try session.sheet.exportSheetFlat(ExportSheetFlatRequest(outPath, true)).mapErr(e -> e.toString());
+      final text = try Files.readText(exp.path).mapErr(e -> 'Cannot read "${exp.path}": ${e.describe()}');
+      return Ok(Json.print(CliJson.obj([
+        JsonField("kind", Text("sheet-flat")),
+        JsonField("format", Text(fmt)),
+        JsonField("extension", Text(isSvg ? "svg" : "dxf")),
+        JsonField("path", Text(exp.path)),
+        JsonField("output_path", Text(exp.path)),
+        JsonField("line_count", Integer(text.split("\n").length)),
+        JsonField("estimated_cycle_time_s", Number(0.0)),
+        JsonField("preview_head", Text(CamPostProcessor.previewHead(text))),
+        JsonField("valid", Bool(true))
+      ])));
+    }
     if (lowerOut.endsWith(".step") || lowerOut.endsWith(".stp")) {
       final exp = try session.cad.exportStep(ExportStepRequest(outPath, overwrite)).mapErr(e -> e.toString());
       return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.path))])));

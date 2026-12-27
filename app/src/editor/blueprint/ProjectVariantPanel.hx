@@ -30,6 +30,7 @@ import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
+import std.fs.Path;
 
 private typedef PanelStyles = {
   final tokens:ThemeTokens;
@@ -192,12 +193,39 @@ class ProjectVariantPanel {
       childAlignY = LayoutAlignmentY.Center,
       childGap = 6.0
     };
-    final rows:Array<Keyed> = [Keyed("run-job-button", Button(buttonLabel, actionStyle, () -> {
+    final runButton = Button(buttonLabel, actionStyle, () -> {
       _ = model.runJob();
-    }, snap.canRunJob, variant, null, null, icon, accessibilityLabel: buttonLabel))];
+    }, snap.canRunJob, variant, null, null, icon, accessibilityLabel: buttonLabel);
+    final rows:Array<Keyed> = [];
+    if (snap.hasRunnableJob) {
+      final actionRowStyle = LayoutStyle {
+        width = LayoutAxis.grow(),
+        direction = LayoutDirection.LeftToRight,
+        childAlignY = LayoutAlignmentY.Center,
+        childGap = 6.0
+      };
+      final exportButton = Button("Export CAM", actionStyle, () -> {
+        _ = model.exportActiveJobCam();
+      }, snap.canExportCam, ButtonVariant.Secondary, null, null, IconName.Save,
+        accessibilityLabel: "Export CAM");
+      rows.push(Keyed("action-buttons", Row([
+        Keyed("run-job-button", runButton),
+        Keyed("export-cam-button", exportButton)
+      ], actionRowStyle)));
+    } else {
+      rows.push(Keyed("run-job-button", runButton));
+    }
     if (snap.simulationActive) {
       final stateText = snap.simulationRunning ? "Play Mode running" : "Play Mode paused";
       rows.push(Keyed("sim-note", Text(stateText, null, tokens.success, styles.caption)));
+    }
+    final exported = snap.lastCamExport;
+    if (exported != null) {
+      final fileName = Path.of(exported.outputPath).name();
+      final cycleText = '${exported.estimatedCycleTimeSec.roundTo(1)}s';
+      rows.push(Keyed("export-cam-status",
+        Text('Exported ${exported.format.toUpperCase()} (${exported.lineCount} lines · $cycleText) -> $fileName',
+        null, tokens.success, styles.wrap)));
     }
     return Column(rows, compactColumnStyle(4.0));
   }

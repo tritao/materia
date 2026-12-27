@@ -89,10 +89,11 @@ class MateriaCli {
       "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, or rooms",
       "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",
       "                                       Render headless 4-view orthographic SVG preview",
-      "  export  <file> [--format <fmt>] [--out <dest>] [--param k=v ...] [--source <part|scene>] [--section]",
-      "          [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
+      "  export  <file> [--format <fmt>] [-o|--out <dest>] [--variant <id>] [--param k=v ...] [--source <part|scene>]",
+      "          [--section] [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
       "                                       Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle),",
-      "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), or AEC sheets/IFC/packages",
+      "                                       CAM/robot jobs (auto, gcode, grbl, linuxcnc, klipper, marlin, xyuv, urscript, bend-csv),",
+      "                                       parts (STEP, STL, flat-dxf), 2D drawings (PDF/SVG/DXF), or AEC sheets/IFC/packages",
       "  verify  <project|assembly> [--variant <id>] [--param k=v ...] [--skip-geometry] [--sweep-samples 5]",
       "          [--floor-z <mm>] [--max-cycle-time <s>] [--max-mass <kg>] [--max-cost <usd>] [--json|--human]",
       "                                       Run unified 5-check engineering gate (lockfile, geometry, jobs, cycle time, BOM/budgets)",
@@ -179,7 +180,7 @@ class MateriaCli {
           } else {
             flags.set(eq.before, eq.after);
           }
-        } else if (i + 1 < args.length && !args[i + 1].startsWith("--")) {
+        } else if (i + 1 < args.length && !args[i + 1].startsWith("--") && args[i + 1] != "-o") {
           if (key == "param") {
             params.push(args[i + 1]);
           } else {
@@ -189,6 +190,15 @@ class MateriaCli {
         } else {
           flags.set(key, "true");
         }
+      } else if (a == "-o") {
+        if (i + 1 < args.length) {
+          flags.set("out", args[i + 1]);
+          i++;
+        } else {
+          flags.set("out", "");
+        }
+      } else if (a.startsWith("-o") && a.byteLength() > 2) {
+        flags.set("out", a.removePrefix("-o"));
       } else {
         positional.push(a);
       }

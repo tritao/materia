@@ -1,3 +1,5 @@
+import componentkit.commands.BlueprintAssemblyExport;
+import componentkit.commands.CamPostProcessor;
 import componentkit.commands.DocumentKindContribution;
 import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
@@ -101,11 +103,48 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
     final value = try docContribution.inspect(args.path, source);
     return Ok(Json.print(value));
   }
+
+  public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
+    final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
+    final checked = try docContribution.check(args.path, source);
+    if (!checked.valid) {
+      final detail = checked.errors.length > 0 ? checked.errors.join("; ") : "Document validation failed";
+      return Err('Refusing CAM export for "${args.path}": $detail');
+    }
+    final payload = try docContribution.buildAttachmentPayload(args.path, source, null);
+    if (payload == null || CamPostProcessor.defaultFormat(payload) == null) {
+      return Err('Document kind "${docContribution.kind()}" does not support CAM post-processor export');
+    }
+    final posted = try CamPostProcessor.post(payload, args.flags.get("format"));
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
+    if (outPath != null && outPath.trim() != "") {
+      try CliJson.writeTextFile(outPath, posted.programText);
+    }
+    return Ok(Json.print(CliJson.obj([
+      JsonField("kind", Text(posted.kind)),
+      JsonField("format", Text(posted.format)),
+      JsonField("extension", Text(posted.extension)),
+      JsonField("path", Text(args.path)),
+      JsonField("output_path", outPath == null || outPath.trim() == "" ? Null : Text(outPath)),
+      JsonField("line_count", Integer(posted.lineCount)),
+      JsonField("estimated_cycle_time_s", Number(posted.estimatedCycleTimeSec)),
+      JsonField("preview_head", Text(CamPostProcessor.previewHead(posted.programText))),
+      JsonField("valid", Bool(true))
+    ])));
+  }
 }
 
 class CliJson {
   public static function obj(fields:Array<JsonField>):JsonValue
     return JsonValue.Object(JsonObject.of(fields));
+
+  public static function writeTextFile(outPath:String, content:String):Result<Void, String> {
+    final parent = Path.of(outPath).parent();
+    if (parent != null && parent.toString() != "") {
+      try BlueprintAssemblyExport.ensureDirectory(parent.toString());
+    }
+    return Files.writeAtomicText(outPath, content).mapErr(e -> 'Cannot write "$outPath": ${e.describe()}');
+  }
 
   public static function resolveRelativePath(baseFile:String, target:String):String {
     final p = Path.of(target);

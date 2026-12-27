@@ -1,3 +1,5 @@
+import ProjectCliHandlers.ProjectCamCommandHandler;
+import ProjectCliHandlers.projectCamCommands;
 import archkit.Plan;
 import archkit.commands.ArchCommandHandler;
 import archkit.commands.ArchCommandService.archCommands;
@@ -79,7 +81,9 @@ class McpSession implements std.Disposable {
     stock = StockCommandHandler(StockDocuments(cad, cnc));
     assembly = AssemblyCommandHandler(ProjectAssembly(this.project));
     drawing = DrawingCommandHandler(CadDrawingSourceProvider(cad, this.project));
-    registerDomain("project", () -> projectCommands(this.project).concat(projectVerifyCommands(verifier)));
+    registerDomain("project", () -> projectCommands(this.project)
+      .concat(projectVerifyCommands(verifier))
+      .concat(projectCamCommands(ProjectCamCommandHandler(this))));
     registerDomain("arch", () -> archCommands(arch));
     registerDomain("blueprint", () -> blueprintCommands(blueprint));
     registerDomain("cad", () -> cadCommands(cad).concat(drawingCommands(drawing)));

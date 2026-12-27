@@ -2,10 +2,15 @@ import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import MateriaMcpMain.openProject;
+import cadkit.commands.CadCommandService.CadHxonInput;
+import cadkit.sheetmetal.SheetCommandService.ExportSheetFlatRequest;
+import componentkit.commands.BlueprintAssemblyExport;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.BlueprintCheckRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintExportRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintInspectRequest;
+import componentkit.commands.CamPostProcessor;
+import haxeon.mcp.CommandError;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import projectkit.authoring.ProjectModel.ProjectVariant;
@@ -13,9 +18,206 @@ import projectkit.authoring.ProjectReader;
 import projectkit.commands.ProjectCommandService.AssemblySourceRequest;
 import projectkit.commands.ProjectCommandService.ListOccurrencesRequest;
 import std.fs.Files;
+import std.fs.Path;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonValue;
+import std.rpc.ServiceDispatch;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
+
+/** Parameters for MCP `project.export_cam`. */
+@:wire struct ExportCamRequest {
+  /** Path to `materia.project.hxon`, a standalone `.job.hxon`, or a sheet-metal `.part.hxon`. */
+  @:minLength(1) public final path:String;
+  /** Optional declarative variant ID when `path` is a `.project.hxon` manifest. */
+  @:minLength(1) public final variant:Null<String> = null;
+  /** Target dialect (`auto`, `gcode`, `grbl`, `linuxcnc`, `klipper`, `marlin`, `xyuv`, `urscript`, `bend-csv`, `flat-dxf`). */
+  @:minLength(1) public final format:Null<String> = null;
+  /** Optional output file path to write the generated CAM/robot program. */
+  @:minLength(1) public final output_path:Null<String> = null;
+}
+
+/** Structured result returned by MCP `project.export_cam`. */
+@:wire struct ExportCamResult {
+  public final kind:String;
+  public final format:String;
+  public final extension:String;
+  public final output_path:Null<String>;
+  public final line_count:Int;
+  public final estimated_cycle_time_s:Float;
+  public final preview_head:String;
+  public final valid:Bool;
+}
+
+/** Project-level shop-floor CAM, robot post-processor, and sheet-metal flat-DXF export RPC. */
+interface ProjectCamCommandService {
+  /**
+   * Validate and export shop-floor CAM / robot code (`grbl`, `linuxcnc`, `klipper`, `marlin`,
+   * `xyuv`, `urscript`, `bend-csv`, or `flat-dxf`) from a `.project.hxon`, standalone `.job.hxon`,
+   * or sheet-metal `.part.hxon`. Refuses export when envelope or safety validation fails.
+   */
+  @:name("project.export_cam")
+  public function exportCam(request:ExportCamRequest):Result<ExportCamResult, CommandError>;
+}
+
+function projectCamCommands(handler:ProjectCamCommandService):Array<ServiceMethodInfo>
+  return ServiceDispatch.of<ProjectCamCommandService>(handler);
+
+/** Handler backing `project.export_cam` RPC calls and shared CLI CAM export execution. */
+class ProjectCamCommandHandler implements ProjectCamCommandService {
+  public function new(final session:McpSession) {}
+
+  public function exportCam(request:ExportCamRequest):Result<ExportCamResult, CommandError> {
+    final lower = request.path.toLowerCase();
+    final normFmt = (request.format ?? "auto").trim().toLowerCase();
+
+    if (lower.endsWith(".part.hxon")) {
+      return exportSheetFlat(request, normFmt);
+    }
+    if (lower.endsWith(".project.hxon")) {
+      return exportFromProject(request.path, request.variant, normFmt, request.output_path, null);
+    }
+    return exportFromStandaloneJob(request.path, normFmt, request.output_path);
+  }
+
+  public function exportFromProject(projectPath:String, variant:Null<String>, format:String,
+      outputPath:Null<String>,
+      params:Null<Array<componentkit.commands.BlueprintCommandService.BlueprintParamOverride>>):Result<ExportCamResult, CommandError> {
+    if (!CamPostProcessor.isSupportedCamFormat(format)) {
+      return Err(CommandError("invalid_format",
+        'Unsupported CAM format "$format" (expected auto, gcode, grbl, linuxcnc, klipper, marlin, xyuv, urscript, or bend-csv)'));
+    }
+    final source = try Files.readText(projectPath)
+      .mapErr(e -> CommandError("io_error", 'Cannot read "$projectPath": ${e.describe()}'));
+    final model = try ProjectReader.parse(projectPath, source)
+      .mapErr(e -> CommandError("parse_error", e));
+    return switch model.content {
+      case Generator(_):
+        Err(CommandError("unsupported_project",
+          'Project "$projectPath" is a generator project without declarative .job.hxon attachments'));
+      case Documents(_, _):
+        final resolved = try model.resolveVariant(variant)
+          .mapErr(e -> CommandError("invalid_variant", e));
+        final rootPath = CliJson.resolveRelativePath(projectPath, resolved.root.source);
+        final rootHandler = ProjectCliHandler.resolveProjectDocumentHandler(resolved.root, rootPath, session);
+        var evaluatedRoot:Null<EvaluatedAssembly> = null;
+        if (rootHandler != null && rootHandler.id() == "blueprint-assembly") {
+          evaluatedRoot = try session.blueprint.evaluateAssembly(rootPath, params)
+            .mapErr(e -> CommandError("validation_failed",
+            'Root assembly "${resolved.root.source}" evaluation failed: ${e.message}'));
+        }
+
+        var selectedPayload:Null<componentkit.commands.ExtensionCatalog.ExtensionCapability> = null;
+        for (att in resolved.attachments) {
+          final attPath = CliJson.resolveRelativePath(projectPath, att.source);
+          final attHandler = ProjectCliHandler.resolveProjectDocumentHandler(att, attPath, session);
+          final contrib = attHandler?.contribution();
+          if (contrib == null) continue;
+          final attText = try Files.readText(attPath)
+            .mapErr(e -> CommandError("io_error", 'Cannot read "$attPath": ${e.describe()}'));
+          final checkRes = evaluatedRoot != null
+            ? try contrib.validateAttachment(attPath, attText, evaluatedRoot)
+            .mapErr(e -> CommandError("validation_failed", e))
+            : try contrib.check(attPath, attText)
+            .mapErr(e -> CommandError("validation_failed", e));
+          if (!checkRes.valid) {
+            final detail = checkRes.errors.length > 0 ? checkRes.errors.join("; ") : "Job envelope validation failed";
+            return Err(CommandError("validation_failed",
+              'Refusing CAM export for attachment #${att.id} (${att.source}): $detail'));
+          }
+          final payload = try contrib.buildAttachmentPayload(attPath, attText, evaluatedRoot)
+            .mapErr(e -> CommandError("validation_failed",
+            'Refusing CAM export for attachment #${att.id} (${att.source}): $e'));
+          if (selectedPayload == null && payload != null && CamPostProcessor.defaultFormat(payload) != null) {
+            selectedPayload = payload;
+          }
+        }
+
+        if (selectedPayload == null) {
+          return Err(CommandError("no_job_attachment",
+            'No declarative CAM/robot job attachment found for "${projectPath}"'
+            + (variant != null ? ' (variant "$variant")' : "")));
+        }
+
+        final posted = try CamPostProcessor.post(selectedPayload, format)
+          .mapErr(e -> CommandError("post_failed", e));
+        final writtenPath = outputPath != null && outputPath.trim() != "" ? outputPath.trim() : null;
+        if (writtenPath != null) {
+          try CliJson.writeTextFile(writtenPath, posted.programText)
+            .mapErr(e -> CommandError("io_error", e));
+        }
+        Ok(ExportCamResult(posted.kind, posted.format, posted.extension, writtenPath, posted.lineCount,
+          posted.estimatedCycleTimeSec, CamPostProcessor.previewHead(posted.programText), true));
+    };
+  }
+
+  function exportFromStandaloneJob(jobPath:String, format:String,
+      outputPath:Null<String>):Result<ExportCamResult, CommandError> {
+    if (!CamPostProcessor.isSupportedCamFormat(format)) {
+      return Err(CommandError("invalid_format",
+        'Unsupported CAM format "$format" (expected auto, gcode, grbl, linuxcnc, klipper, marlin, xyuv, urscript, or bend-csv)'));
+    }
+    final handler = MateriaCli.findHandler(jobPath, session.catalog);
+    final contrib = handler?.contribution();
+    if (contrib == null) {
+      return Err(CommandError("unsupported_document",
+        'No registered declarative job kind matches "$jobPath"'));
+    }
+    final source = try Files.readText(jobPath)
+      .mapErr(e -> CommandError("io_error", 'Cannot read "$jobPath": ${e.describe()}'));
+    final checked = try contrib.check(jobPath, source)
+      .mapErr(e -> CommandError("validation_failed", e));
+    if (!checked.valid) {
+      final detail = checked.errors.length > 0 ? checked.errors.join("; ") : "Job validation failed";
+      return Err(CommandError("validation_failed", 'Refusing CAM export for "$jobPath": $detail'));
+    }
+    final payload = try contrib.buildAttachmentPayload(jobPath, source, null)
+      .mapErr(e -> CommandError("validation_failed", 'Refusing CAM export for "$jobPath": $e'));
+    if (payload == null || CamPostProcessor.defaultFormat(payload) == null) {
+      return Err(CommandError("unsupported_document",
+        'Document kind "${contrib.kind()}" does not support CAM post-processor export'));
+    }
+    final posted = try CamPostProcessor.post(payload, format)
+      .mapErr(e -> CommandError("post_failed", e));
+    final writtenPath = outputPath != null && outputPath.trim() != "" ? outputPath.trim() : null;
+    if (writtenPath != null) {
+      try CliJson.writeTextFile(writtenPath, posted.programText)
+        .mapErr(e -> CommandError("io_error", e));
+    }
+    return Ok(ExportCamResult(posted.kind, posted.format, posted.extension, writtenPath, posted.lineCount,
+      posted.estimatedCycleTimeSec, CamPostProcessor.previewHead(posted.programText), true));
+  }
+
+  function exportSheetFlat(request:ExportCamRequest, normFmt:String):Result<ExportCamResult, CommandError> {
+    final effectiveFmt = normFmt == "auto" ? "flat-dxf" : normFmt;
+    if (effectiveFmt != "flat-dxf" && effectiveFmt != "flat-svg") {
+      return Err(CommandError("invalid_format",
+        'Format "$effectiveFmt" is not supported for .part.hxon CAM export (expected auto, flat-dxf, or flat-svg)'));
+    }
+    final isSvg = effectiveFmt == "flat-svg";
+    final ext = isSvg ? "svg" : "dxf";
+    final outPath = request.output_path != null && request.output_path.trim() != ""
+      ? request.output_path.trim() : null;
+    if (outPath == null) {
+      return Err(CommandError("missing_output_path",
+        'Sheet-metal "$effectiveFmt" export requires output_path'));
+    }
+    final parent = Path.of(outPath).parent();
+    if (parent != null && parent.toString() != "") {
+      try BlueprintAssemblyExport.ensureDirectory(parent.toString())
+        .mapErr(e -> CommandError("io_error", e));
+    }
+    final partSession = McpSession(catalog: session.catalog);
+    defer partSession.dispose();
+    _ = try partSession.cad.openHxon(CadHxonInput(request.path, null))
+      .mapErr(e -> CommandError("parse_error", e.toString()));
+    final exp = try partSession.sheet.exportSheetFlat(ExportSheetFlatRequest(outPath, true));
+    final text = try Files.readText(exp.path)
+      .mapErr(e -> CommandError("io_error", 'Cannot read "${exp.path}": ${e.describe()}'));
+    return Ok(ExportCamResult("sheet-flat", effectiveFmt, ext, exp.path, text.split("\n").length, 0.0,
+      CamPostProcessor.previewHead(text), true));
+  }
+}
 
 /**
  * Handles `.project.hxon` manifests, resolving declarative variants (`--variant <name>`) and
@@ -183,7 +385,29 @@ class ProjectCliHandler implements CliDocumentHandler {
     };
   }
 
-  static function resolveProjectDocumentHandler(link:ProjectLink, fullPath:String,
+  public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    final requestedVariant = args.flags.get("variant");
+    final requestedFmt = (args.flags.get("format") ?? "auto").trim().toLowerCase();
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
+    final paramList = args.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(args.params) : null;
+    final camHandler = ProjectCamCommandHandler(session);
+    final res = try camHandler.exportFromProject(args.path, requestedVariant, requestedFmt, outPath, paramList)
+      .mapErr(e -> e.message);
+    return Ok(Json.print(CliJson.obj([
+      JsonField("kind", Text(res.kind)),
+      JsonField("format", Text(res.format)),
+      JsonField("extension", Text(res.extension)),
+      JsonField("path", Text(args.path)),
+      JsonField("variant", requestedVariant == null ? Null : Text(requestedVariant)),
+      JsonField("output_path", res.output_path == null ? Null : Text(res.output_path)),
+      JsonField("line_count", Integer(res.line_count)),
+      JsonField("estimated_cycle_time_s", Number(res.estimated_cycle_time_s)),
+      JsonField("preview_head", Text(res.preview_head)),
+      JsonField("valid", Bool(res.valid))
+    ])));
+  }
+
+  public static function resolveProjectDocumentHandler(link:ProjectLink, fullPath:String,
       session:McpSession):Null<CliDocumentHandler> {
     final handler = MateriaCli.resolveHandler(fullPath, link.kindName, session.catalog);
     return (handler == null || handler.id() == "project") ? null : handler;
