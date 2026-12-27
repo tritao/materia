@@ -2251,6 +2251,54 @@ assert(
 );
 console.log("Wasm-GC geometric mate solver OK (coaxial + planar face_to_face, freeDofs=1, 0 diagnostics, <1e-3mm residual)");
 
+// Verify linear kinematic couplings (CoreXY A = X + Y, B = X - Y & Dual-Z sync) inside configurator.wasm (Wasm-GC)
+const coupledAsm = `assembly "Wasm-GC Coupled Joints Check" #cpl_wasm {
+  length_unit = "mm"
+  use "plate" { component = "parts/nema-mount-plate" version = "1.0.0" }
+  component "Frame" #frame { of = "plate" x = 0mm y = 0mm z = 0mm }
+  component "X Axis" #x_axis { of = "plate" }
+  component "Y Axis" #y_axis { of = "plate" }
+  component "Belt A" #belt_a { of = "plate" }
+  component "Belt B" #belt_b { of = "plate" }
+  component "Z Left" #z_left { of = "plate" }
+  component "Z Right" #z_right { of = "plate" }
+
+  mate "X" #j_x { from = "frame.mount_face" to = "x_axis.base" kind = "prismatic" axis = "x" min = 0mm max = 200mm value = 0mm }
+  mate "Y" #j_y { from = "frame.mount_face" to = "y_axis.base" kind = "prismatic" axis = "y" min = 0mm max = 200mm value = 0mm }
+  mate "Belt A" #j_a { from = "frame.mount_face" to = "belt_a.base" kind = "prismatic" axis = "x" min = -400mm max = 400mm value = 0mm }
+  mate "Belt B" #j_b { from = "frame.mount_face" to = "belt_b.base" kind = "prismatic" axis = "x" min = -400mm max = 400mm value = 0mm }
+  mate "Z Left" #j_z_left { from = "frame.mount_face" to = "z_left.base" kind = "prismatic" axis = "z" min = 0mm max = 100mm value = 0mm }
+  mate "Z Right" #j_z_right { from = "frame.mount_face" to = "z_right.base" kind = "prismatic" axis = "z" min = 0mm max = 100mm value = 0mm }
+
+  couple "CoreXY A" #c_a {
+    driven = #j_a
+    term { joint = #j_x ratio = 1.0 }
+    term { joint = #j_y ratio = 1.0 }
+  }
+  couple "CoreXY B" #c_b {
+    driven = #j_b
+    term { joint = #j_x ratio = 1.0 }
+    term { joint = #j_y ratio = -1.0 }
+  }
+  couple "Dual Z" #c_z {
+    driven = #j_z_right
+    driver = #j_z_left
+    ratio = 1.0
+  }
+}`;
+const cplRes = cfg.evaluateAssembly(coupledAsm, { j_x: 30, j_y: 10, j_z_left: 40 });
+assert(cplRes.ok === true && cplRes.hasErrors === false, `Wasm-GC coupled joint eval failed: ${JSON.stringify(cplRes)}`);
+assert(Array.isArray(cplRes.couples) && cplRes.couples.length === 3, `expected 3 couples, got ${JSON.stringify(cplRes.couples)}`);
+const jByKey = Object.fromEntries(cplRes.joints.map((j) => [j.key, j]));
+assert(Math.abs(jByKey.j_a.value - 40) < 1e-6 && jByKey.j_a.coupled === true, `expected j_a=40 coupled, got ${JSON.stringify(jByKey.j_a)}`);
+assert(Math.abs(jByKey.j_b.value - 20) < 1e-6 && jByKey.j_b.coupled === true, `expected j_b=20 coupled, got ${JSON.stringify(jByKey.j_b)}`);
+assert(Math.abs(jByKey.j_z_right.value - 40) < 1e-6 && jByKey.j_z_right.coupled === true, `expected j_z_right=40 coupled, got ${JSON.stringify(jByKey.j_z_right)}`);
+const pById = Object.fromEntries(cplRes.poses.map((p) => [p.id, p.pose]));
+assert(Math.abs(pById.belt_a[0] - 40) < 1e-4, `expected belt_a ox=40, got ${pById.belt_a[0]}`);
+assert(Math.abs(pById.belt_b[0] - 20) < 1e-4, `expected belt_b ox=20, got ${pById.belt_b[0]}`);
+assert(Math.abs(pById.z_right[2] - 58) < 1e-4, `expected z_right oz=58, got ${pById.z_right[2]}`);
+console.log("Wasm-GC linear kinematic couplings OK (CoreXY A=X+Y / B=X-Y & Dual-Z sync live)");
+
 console.log(
   manifold
     ? "Wasm-GC + Manifold-WASM end-to-end checks PASSED (all 20 machines watertight, 10/10 .job.hxon overlays, CSG holes/cutouts, extrude/revolve profiles, units, formulas, 0-recompile FK joints, Binary STL export, shareable URL hash, BOM, lockfile, reset)"

@@ -1529,6 +1529,7 @@ assembly "Locked Drive Cell" {
     from = "lug_base.top_face"
     to = "lug_arm.base"
     kind = "revolute"
+    align = "face_to_face"
     axis = "z"
     min = -90deg
     max = 90deg
@@ -1540,6 +1541,7 @@ assembly "Locked Drive Cell" {
     from = "lug_arm.top_face"
     to = "lug_spinner.base"
     kind = "continuous"
+    align = "face_to_face"
     axis = "z"
     value = 15deg
     home = 0deg
@@ -4916,6 +4918,261 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function coupledJointsMujocoPlayModeAndStage2TopologyMates():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+    {
+      scoped var temp = TempDir.create().unwrap();
+      final dir = Files.canonical(temp.path).unwrap().toString();
+      final partsDir = Path.of(dir).join("parts").toString();
+      Files.createDirectory(partsDir).unwrap();
+
+      final blockPart =
+        'part "Axis Block" #axis_blk {
+  block "Body" #b1 { x = 30mm y = 30mm z = 20mm }
+  port "base" #p_base { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 0mm z = 0mm }
+  port "left_z" #p_zl { kind = "cadkit.frame" anchor = "datum" x = -80mm y = 0mm z = 20mm }
+  port "right_z" #p_zr { kind = "cadkit.frame" anchor = "datum" x = 80mm y = 0mm z = 20mm }
+  port "gear_a" #p_ga { kind = "cadkit.frame" anchor = "datum" x = -80mm y = 80mm z = 20mm }
+  port "gear_b" #p_gb { kind = "cadkit.frame" anchor = "datum" x = 80mm y = 80mm z = 20mm }
+}';
+      Files.writeText(Path.of(partsDir).join("axis-block.part.hxon").toString(), blockPart).unwrap();
+
+      final coupledAsm =
+        'assembly "Coupled Dual-Z & Gear Cell" #coupled_cell {
+  length_unit = "mm"
+  use "blk" { component = "parts/axis-block" version = "1.0.0" }
+
+  component "Base" #base { of = "blk" x = 0mm y = 0mm z = 0mm }
+  component "Z Left" #z_left { of = "blk" }
+  component "Z Right" #z_right { of = "blk" }
+  component "Gear A" #gear_a { of = "blk" }
+  component "Gear B" #gear_b { of = "blk" }
+
+  mate "Z Left" #j_z_left {
+    from = "base.left_z"
+    to = "z_left.base"
+    kind = "prismatic"
+    axis = "z"
+    min = 0mm
+    max = 100mm
+    value = 0mm
+  }
+  mate "Z Right" #j_z_right {
+    from = "base.right_z"
+    to = "z_right.base"
+    kind = "prismatic"
+    axis = "z"
+    min = 0mm
+    max = 100mm
+    value = 0mm
+  }
+  mate "Gear A" #j_gear_a {
+    from = "base.gear_a"
+    to = "gear_a.base"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+  }
+  mate "Gear B" #j_gear_b {
+    from = "base.gear_b"
+    to = "gear_b.base"
+    kind = "revolute"
+    axis = "z"
+    min = -360deg
+    max = 360deg
+    value = 0deg
+  }
+
+  couple "Dual Z Sync" #c_z {
+    driven = #j_z_right
+    driver = #j_z_left
+    ratio = 1.0
+  }
+  couple "2:1 Inverted Gear" #c_gear {
+    driven = #j_gear_b
+    driver = #j_gear_a
+    ratio = -2.0
+  }
+}';
+      final asmPath = Path.of(dir).join("coupled-cell.assembly.hxon").toString();
+      Files.writeText(asmPath, coupledAsm).unwrap();
+
+      // 1. Open in ProjectDocumentSession -> verify BlueprintSimulationBridge & MachineControlModel + MuJoCo Play!
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      session.open(asmPath);
+
+      final simModel = session.blueprintSimModel ?? throw Exception("Missing blueprintSimModel");
+      check(simModel.couplings.length == 2, 'expected 2 compiled SI couplings, got ${simModel.couplings.length}');
+
+      final mjcfXml = AssemblyMjcf.emit(simModel).unwrap();
+      _ = AssemblyMjcf.validate(simModel, mjcfXml).unwrap();
+      check(mjcfXml.contains("<equality>") && mjcfXml.contains('joint1="j_z_right"')
+        && mjcfXml.contains('joint2="j_z_left"') && mjcfXml.contains('polycoef="0 1 0 0 0"'),
+        "MJCF emits 1-to-1 dual-Z equality constraint");
+      check(mjcfXml.contains('joint1="j_gear_b"') && mjcfXml.contains('joint2="j_gear_a"')
+        && mjcfXml.contains('polycoef="0 -2 0 0 0"'),
+        "MJCF emits 2:1 inverted gear equality constraint");
+
+      final def = session.projectAssemblyDefinition ?? throw Exception("Missing projected AssemblyDefinition");
+      check(def.couplings != null && def.couplings.length == 2,
+        'AssemblyDefinition projected 2 couplings (got ${def.couplings?.length ?? 0})');
+
+      final zRightBefore = session.scene.object(BlueprintScene.objectId("z_right"))
+        ?? throw Exception("Missing blueprint:z_right");
+      final zrZ0 = zRightBefore.z;
+      check(MachineControlModel.set(session, "j_z_left", 40.0, true), "drive j_z_left to 40mm");
+      final zRightAfter = session.scene.object(BlueprintScene.objectId("z_right"))
+        ?? throw Exception("Missing blueprint:z_right after drive");
+      near(zRightAfter.z, zrZ0 + 0.040, "coupled z_right moved +0.040m in lockstep with j_z_left", 1e-4);
+
+      final world = RobotWorld();
+      defer world.close();
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      defer sim.dispose();
+      check(sim.rebuild(session.sensors, session.scene, session),
+        'coupled MuJoCo Play rebuild failed: ${sim.error}');
+      for (_ in 0...10) sim.step();
+      final snap = sim.capturePresentationSnapshot();
+      final zLeftVis = snap.environment.find(p -> p.id == BlueprintScene.objectId("z_left"));
+      final zRightVis = snap.environment.find(p -> p.id == BlueprintScene.objectId("z_right"));
+      check(zLeftVis != null && zRightVis != null, "MuJoCo snapshot publishes z_left and z_right");
+      if (zRightVis != null) {
+        near(zRightVis.position[2], zrZ0 + 0.040, "MuJoCo Play holds coupled z_right at +40mm", 0.005);
+      }
+      sim.clear();
+
+      // 2. Step AssemblySimBridge directly on MuJoCo backend: driving j_z_left & j_gear_a moves coupled followers!
+      final bpSession = session.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
+      final bridge = AssemblySimBridge.fromModel(simModel, AssemblyBackend.Mujoco).unwrap();
+      defer bridge.dispose();
+      final converged = bridge.driveToTargetsAuthoring(["j_z_left" => 50.0, "j_gear_a" => 30.0], 400, 1e-3);
+      check(converged, "MuJoCo coupled drivers converged");
+      near(bridge.jointPositionAuthoring("j_z_left"), 50.0, "MuJoCo j_z_left settled at 50mm", 0.5);
+      near(bridge.jointPositionAuthoring("j_z_right"), 50.0, "MuJoCo coupled j_z_right followed to 50mm", 0.5);
+      near(bridge.jointPositionAuthoring("j_gear_a"), 30.0, "MuJoCo j_gear_a settled at 30deg", 0.5);
+      near(bridge.jointPositionAuthoring("j_gear_b"), -60.0, "MuJoCo coupled j_gear_b followed at -2:1 to -60deg", 1.0);
+
+      // 3. Multi-term CoreXY coupling in MuJoCo (AssemblySimBridge + MJCF tendon equality)!
+      final coreXyAsm =
+        'assembly "CoreXY MuJoCo" #corexy_mj {
+  length_unit = "mm"
+  use "blk" { component = "parts/axis-block" version = "1.0.0" }
+  component "Base" #base { of = "blk" x = 0mm y = 0mm z = 0mm }
+  component "X" #x_car { of = "blk" }
+  component "Y" #y_car { of = "blk" }
+  component "Belt A" #belt_a { of = "blk" }
+  component "Belt B" #belt_b { of = "blk" }
+  mate "X" #j_x { from = "base.left_z" to = "x_car.base" kind = "prismatic" axis = "x" min = 0mm max = 200mm value = 0mm }
+  mate "Y" #j_y { from = "base.right_z" to = "y_car.base" kind = "prismatic" axis = "y" min = 0mm max = 200mm value = 0mm }
+  mate "A" #j_a { from = "base.gear_a" to = "belt_a.base" kind = "prismatic" axis = "x" min = -400mm max = 400mm value = 0mm }
+  mate "B" #j_b { from = "base.gear_b" to = "belt_b.base" kind = "prismatic" axis = "x" min = -400mm max = 400mm value = 0mm }
+  couple "CoreXY A" #c_a {
+    driven = #j_a
+    term { joint = #j_x ratio = 1.0 }
+    term { joint = #j_y ratio = 1.0 }
+  }
+  couple "CoreXY B" #c_b {
+    driven = #j_b
+    term { joint = #j_x ratio = 1.0 }
+    term { joint = #j_y ratio = -1.0 }
+  }
+}';
+      final xyEval = projectkit.authoring.ComponentAssembly.open(coreXyAsm, bpSession.registry).unwrap();
+      final xyBridge = AssemblySimBridge.fromEvaluated(xyEval, bpSession.registry, AssemblyBackend.Mujoco).unwrap();
+      defer xyBridge.dispose();
+      final xyMjcf = AssemblyMjcf.emit(xyBridge.model).unwrap();
+      _ = AssemblyMjcf.validate(xyBridge.model, xyMjcf).unwrap();
+      check(xyMjcf.contains("<tendon>") && xyMjcf.contains("<equality>"), "CoreXY MJCF emits fixed tendon + equality");
+      check(xyBridge.driveToTargetsAuthoring(["j_x" => 30.0, "j_y" => 10.0], 400, 1e-3),
+        "CoreXY MuJoCo drivers converged");
+      near(xyBridge.jointPositionAuthoring("j_a"), 40.0, "CoreXY MuJoCo j_a = 30 + 10 = 40mm", 0.5);
+      near(xyBridge.jointPositionAuthoring("j_b"), 20.0, "CoreXY MuJoCo j_b = 30 - 10 = 20mm", 0.5);
+
+      // 4. Stage-2 TopologyAnchor mate solving inside BlueprintAssemblySession (housing + bearing)!
+      final housingSource =
+        'part "Counterbored Housing" #cb_housing {
+  param "height" #p_h { value = 30mm export = true min = 15 max = 60 }
+  param "bore_x" #p_bx { value = 0mm export = true min = -25 max = 25 }
+  param "cbore_depth" #p_cd { value = 7mm export = true min = 3 max = 18 }
+  block "Stock" #b1 { x = 80mm y = 60mm z = param.height.value }
+  hole "Bearing Pocket" #h_bore {
+    target = #b1
+    style = "counterbore"
+    mode = "through-all"
+    x = param.bore_x.value
+    y = 0mm
+    diameter = 14mm
+    recess_diameter = 22.02mm
+    recess_depth = param.cbore_depth.value
+    face_axis = [0, 0, 1]
+    face_position = "max"
+  }
+  port "bore_axis" #p_axis { kind = "cadkit.axis" anchor = "axis" feature = #h_bore selector = "cylinder:max_radius" }
+  port "seat_face" #p_seat { kind = "cadkit.frame" anchor = "face" feature = #h_bore selector = "aligned:min:+z" }
+}';
+      final stepFile = Path.of(dir).join("608-topo.step").toString();
+      final stepSha = exportTestBearingStep(stepFile);
+      final topoBearingSource =
+        'part "608 Bearing Topo" #brg_topo {
+  import "Bearing Body" #imp {
+    asset = "supplier/bearings/608-topo.step"
+    sha256 = "$stepSha"
+    format = "step"
+  }
+  port "outer_axis" #p_outer { kind = "cadkit.axis" anchor = "axis" selector = "cylinder:max_radius" }
+  port "bottom_face" #p_bot { kind = "cadkit.frame" anchor = "face" selector = "max:-z" }
+}';
+      Files.writeText(Path.of(partsDir).join("cb-housing.part.hxon").toString(), housingSource).unwrap();
+      Files.writeText(Path.of(partsDir).join("bearing-topo.part.hxon").toString(), topoBearingSource).unwrap();
+
+      final topoReg = BlueprintAssemblySession.discoverRegistry([], partsDir, null, "parts").unwrap();
+      final topoStore = cadkit.parametric.AssetStore.fromMap(["supplier/bearings/608-topo.step" => stepFile]);
+      defer topoStore.close();
+
+      final topoAsm =
+        'assembly "Stage-2 Topology Session" #topo_sess {
+  length_unit = "mm"
+  use "housing" { component = "parts/cb-housing" version = "1.0.0" }
+  use "bearing" { component = "parts/bearing-topo" version = "1.0.0" }
+  component "Housing" #housing { of = "housing" grounded = true x = 10mm y = 0mm z = 0mm }
+  component "Bearing" #bearing { of = "bearing" grounded = false x = 100mm y = 50mm z = 50mm }
+  mate "Coax" #m_coax { from = "housing.bore_axis" to = "bearing.outer_axis" kind = "coaxial" }
+  mate "Seat" #m_seat { from = "housing.seat_face" to = "bearing.bottom_face" kind = "planar" align = "face_to_face" }
+}';
+      final topoSession = BlueprintAssemblySession();
+      defer topoSession.dispose();
+      final openedTopo = topoSession.open(topoAsm, topoReg, topoStore).unwrap();
+      check(openedTopo.pendingTopologyMates.length == 0,
+        "BlueprintAssemblySession auto-resolves Stage-2 topology mates");
+      final p0 = openedTopo.occurrence("bearing")?.pose ?? throw Exception("Missing bearing pose");
+      near(p0.ox, 10.0, "Stage-2 session bearing X=10", 1e-3);
+      near(p0.oz, 23.0, "Stage-2 session bearing Z=23", 1e-3);
+
+      // Edit cbore_depth and bore_x -> bearing follows automatically and undo restores cleanly!
+      check(topoSession.setInput("housing", "cbore_depth", Units.lengthMm(12.0)).unwrap(), "edit cbore_depth");
+      check(topoSession.setInput("housing", "bore_x", Units.lengthMm(15.0)).unwrap(), "edit bore_x");
+      final p1 = topoSession.occurrence("bearing")?.pose ?? throw Exception("Missing moved bearing pose");
+      near(p1.ox, 25.0, "Stage-2 edited bearing X=25", 1e-3);
+      near(p1.oz, 18.0, "Stage-2 edited bearing Z=18", 1e-3);
+
+      check(topoSession.undo().unwrap(), "undo bore_x edit");
+      final pUndo = topoSession.occurrence("bearing")?.pose ?? throw Exception("Missing undone bearing pose");
+      near(pUndo.ox, 10.0, "Stage-2 undone bearing X=10", 1e-3);
+      near(pUndo.oz, 18.0, "Stage-2 undone bearing Z=18", 1e-3);
+    }
+
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Coupled MuJoCo + Stage-2 topology native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -4949,5 +5206,6 @@ assembly "Locked Drive Cell" {
     projectVariantSwitchingAndUnifiedCapabilities();
     desktopVariantSwitcherAndJobInspectorPanel();
     desktopExportActiveJobCamAndPanelStatus();
+    coupledJointsMujocoPlayModeAndStage2TopologyMates();
   }
 }

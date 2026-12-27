@@ -2909,3 +2909,354 @@ assembly "Kin" {
   Expect.equal(evTopo.pendingTopologyMates.length, 1);
   Expect.equal(evTopo.pendingTopologyMates[0], "m_topo");
 }
+
+@:test function stage2ResolveWithPortFramesAndPromotedTopologyPorts():Void {
+  final reg = ComponentRegistry();
+  final housingDesc = ComponentDescriptor({
+    id: "topo.housing",
+    label: "Housing",
+    version: "1.0",
+    sourceKind: Code
+  }, [], [], (_, _) -> {
+    Ok(Blueprint("topo.housing", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity()),
+      BlueprintPort.topology("bore_axis", "cadkit.axis", "h_bore", Axis, "cylinder:max_radius"),
+      BlueprintPort.topology("seat_face", "cadkit.frame", "h_bore", Face, "aligned:min:+z"),
+      BlueprintPort.topology("top_face", "cadkit.frame", "b1", Face, "max:+z")
+    ], [], []));
+  });
+  final bearingDesc = ComponentDescriptor({
+    id: "topo.bearing",
+    label: "Bearing",
+    version: "1.0",
+    sourceKind: Code
+  }, [], [], (_, _) -> {
+    Ok(Blueprint("topo.bearing", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("outer_axis", "cadkit.axis", BlueprintPose.translate(0.0, 0.0, 3.5)),
+      BlueprintPort.datum("bottom_face", "cadkit.frame", BlueprintPose(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0,
+        0.0, 0.0, -1.0))
+    ], [], []));
+  });
+  reg.register(housingDesc).unwrap();
+  reg.register(bearingDesc).unwrap();
+
+  final source =
+    'assembly "Bearing Seat" #seat_asm {
+  length_unit = "mm"
+  use "housing" { component = "topo.housing" version = "1.0" }
+  use "bearing" { component = "topo.bearing" version = "1.0" }
+
+  component "Housing" #housing {
+    of = "housing"
+    grounded = true
+    x = 10mm
+    y = 20mm
+    z = 0mm
+  }
+
+  component "Bearing" #bearing {
+    of = "bearing"
+    grounded = false
+    x = 200mm
+    y = -150mm
+    z = 80mm
+  }
+
+  mate "Bore Coaxial" #m_coax {
+    from = "housing.bore_axis"
+    to = "bearing.outer_axis"
+    kind = "coaxial"
+  }
+
+  mate "Seat Planar" #m_seat {
+    from = "housing.seat_face"
+    to = "bearing.bottom_face"
+    kind = "planar"
+    align = "face_to_face"
+  }
+
+  port "housing_top" { target = "housing.top_face" }
+}';
+
+  // Stage 1: TopologyAnchor mates remain pending cleanly.
+  final stage1 = ComponentAssembly.open(source, reg).unwrap();
+  Expect.that(!stage1.hasErrors(), "Stage 1 open has no errors");
+  Expect.equal(stage1.pendingTopologyMates.length, 2);
+  Expect.that(stage1.pendingTopologyMates.contains("m_coax"));
+  Expect.that(stage1.pendingTopologyMates.contains("m_seat"));
+
+  // Stage 2: Supply resolved local frames (simulating OCCT B-Rep resolution at bore=(15, -5, 23), top=(0, 0, 30)).
+  final extraPorts = Map<String, Map<String, BlueprintPose>>();
+  final housingPorts = Map<String, BlueprintPose>();
+  housingPorts.set("bore_axis", BlueprintPose.translate(15.0, -5.0, 26.5));
+  housingPorts.set("seat_face", BlueprintPose.translate(15.0, -5.0, 23.0));
+  housingPorts.set("top_face", BlueprintPose.translate(0.0, 0.0, 30.0));
+  extraPorts.set("housing", housingPorts);
+
+  final stage2 = stage1.resolveWithPortFrames(extraPorts).unwrap();
+  Expect.that(!stage2.hasErrors(), "Stage 2 resolve has no errors");
+  Expect.equal(stage2.pendingTopologyMates.length, 0);
+  Expect.equal(stage2.freeDofs, 1);
+  Expect.equal(stage2.movableOccurrences.length, 1);
+  Expect.equal(stage2.movableOccurrences[0], "bearing");
+
+  // Bearing seated at world (10 + 15, 20 - 5, 23) = (25, 15, 23) with +Z aligned up!
+  final bp = stage2.occurrence("bearing")?.pose ?? throw Exception("Missing bearing pose");
+  Expect.that(Math.abs(bp.ox - 25.0) < 1e-4, 'bearing ox=25 (got ${bp.ox})');
+  Expect.that(Math.abs(bp.oy - 15.0) < 1e-4, 'bearing oy=15 (got ${bp.oy})');
+  Expect.that(Math.abs(bp.oz - 23.0) < 1e-4, 'bearing oz=23 (got ${bp.oz})');
+  Expect.that(Math.abs(bp.zz - 1.0) < 1e-4, 'bearing +Z points up (got ${bp.zz})');
+
+  // Promoted topology port is now resolved to concrete DatumFrame at world (10, 20, 30)!
+  Expect.equal(stage2.ports.length, 1);
+  final promoted = stage2.ports[0].resolved ?? throw Exception("Missing promoted port");
+  switch promoted.anchor {
+    case DatumFrame(p):
+      Expect.that(Math.abs(p.ox - 10.0) < 1e-4 && Math.abs(p.oy - 20.0) < 1e-4 && Math.abs(p.oz - 30.0) < 1e-4);
+    default:
+      throw Exception("Expected promoted topology port to resolve to DatumFrame in Stage 2");
+  }
+
+  // Stage-2 kinematic mate on a topology port persists resolved frames across withJointValues(...)!
+  final kinTopoSrc =
+    'assembly "Kin Topo" #kt {
+  length_unit = "mm"
+  use "housing" { component = "topo.housing" version = "1.0" }
+  use "bearing" { component = "topo.bearing" version = "1.0" }
+  component "Housing" #housing { of = "housing" x = 0mm y = 0mm z = 0mm }
+  component "Bearing" #bearing { of = "bearing" }
+  mate "Slide" #j_slide {
+    from = "housing.seat_face"
+    to = "bearing.outer_axis"
+    kind = "prismatic"
+    axis = "z"
+    min = 0mm
+    max = 50mm
+    value = 0mm
+  }
+}';
+  final ktStage1 = ComponentAssembly.open(kinTopoSrc, reg).unwrap();
+  Expect.equal(ktStage1.pendingTopologyMates.length, 1);
+  final ktStage2 = ktStage1.resolveWithPortFrames(extraPorts).unwrap();
+  Expect.equal(ktStage2.pendingTopologyMates.length, 0);
+  // Rest pose: seat_face (15, -5, 23) matched to outer_axis (0, 0, 3.5) => bearing origin at (15, -5, 19.5)
+  final ktRest = ktStage2.occurrence("bearing")?.pose ?? throw Exception("Missing kt rest pose");
+  Expect.that(Math.abs(ktRest.ox - 15.0) < 1e-4 && Math.abs(ktRest.oz - 19.5) < 1e-4);
+
+  final ktMoved = ktStage2.withJointValues(["j_slide" => 12.0], reg).unwrap();
+  final ktPose = ktMoved.occurrence("bearing")?.pose ?? throw Exception("Missing kt moved pose");
+  Expect.that(Math.abs(ktPose.ox - 15.0) < 1e-4 && Math.abs(ktPose.oz - 31.5) < 1e-4);
+}
+
+@:test function linearKinematicCouplesDualZGearAndCoreXY():Void {
+  final reg = ComponentRegistry();
+  final blockDesc = ComponentDescriptor({id: "cpl.block", label: "Block", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> {
+      Ok(Blueprint("cpl.block", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity()),
+        BlueprintPort.datum("mount_a", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 0.0)),
+        BlueprintPort.datum("mount_b", "cadkit.frame", BlueprintPose.translate(100.0, 0.0, 0.0)),
+        BlueprintPort.datum("mount_c", "cadkit.frame", BlueprintPose.translate(200.0, 0.0, 0.0)),
+        BlueprintPort.datum("mount_d", "cadkit.frame", BlueprintPose.translate(300.0, 0.0, 0.0))
+      ], [], []));
+    });
+  reg.register(blockDesc).unwrap();
+
+  // 1. Dual-Z sync (ratio=1, offset=5mm) + 2:1 inverted gear (ratio=-2) + chained leadscrew (ratio=5/360)
+  final dualZAndGearSrc =
+    'assembly "Coupled Axes" #cpl_asm {
+  length_unit = "mm"
+  use "blk" { component = "cpl.block" version = "1.0" }
+  component "Frame" #frame { of = "blk" x = 0mm y = 0mm z = 0mm }
+  component "Z Left" #z_left { of = "blk" }
+  component "Z Right" #z_right { of = "blk" }
+  component "Gear A" #gear_a { of = "blk" }
+  component "Gear B" #gear_b { of = "blk" }
+  component "Lead Nut" #nut { of = "blk" }
+
+  mate "Z Left" #j_z_left {
+    from = "frame.mount_a"
+    to = "z_left.base"
+    kind = "prismatic"
+    axis = "z"
+    min = 0mm
+    max = 100mm
+    value = 20mm
+  }
+  mate "Z Right" #j_z_right {
+    from = "frame.mount_b"
+    to = "z_right.base"
+    kind = "prismatic"
+    axis = "z"
+    min = 0mm
+    max = 100mm
+    value = 0mm
+  }
+  mate "Gear A" #j_gear_a {
+    from = "frame.mount_c"
+    to = "gear_a.base"
+    kind = "revolute"
+    axis = "z"
+    min = -720deg
+    max = 720deg
+    value = 90deg
+  }
+  mate "Gear B" #j_gear_b {
+    from = "frame.mount_d"
+    to = "gear_b.base"
+    kind = "revolute"
+    axis = "z"
+    min = -720deg
+    max = 720deg
+    value = 0deg
+  }
+  mate "Lead Nut" #j_nut {
+    from = "frame.mount_a"
+    to = "nut.base"
+    kind = "prismatic"
+    axis = "y"
+    min = -50mm
+    max = 50mm
+    value = 0mm
+  }
+
+  couple "Dual Z Sync" #c_z {
+    driven = #j_z_right
+    driver = #j_z_left
+    ratio = 1.0
+    offset = 5mm
+  }
+  couple "2:1 Gear Mesh" #c_gear {
+    driven = "j_gear_b"
+    driver = "j_gear_a"
+    ratio = -2.0
+  }
+  couple "Chained Leadscrew" #c_screw {
+    driven = #j_nut
+    driver = #j_gear_b
+    ratio = 0.013888888888888888
+  }
+}';
+
+  final ev = ComponentAssembly.open(dualZAndGearSrc, reg).unwrap();
+  Expect.that(!ev.hasErrors(), 'unexpected diagnostics: ${[for (d in ev.diagnostics) d.describe()].join("; ")}');
+  Expect.equal(ev.couples.length, 3);
+  // Check initial coupled mate values: j_z_right = 20 + 5 = 25, j_gear_b = -2 * 90 = -180, j_nut = -180 * 5/360 = -2.5
+  final mZRight = ev.mates.find(m -> m.id == "j_z_right") ?? throw Exception("Missing j_z_right");
+  final mGearB = ev.mates.find(m -> m.id == "j_gear_b") ?? throw Exception("Missing j_gear_b");
+  final mNut = ev.mates.find(m -> m.id == "j_nut") ?? throw Exception("Missing j_nut");
+  Expect.that(Math.abs(mZRight.value - 25.0) < 1e-6);
+  Expect.that(Math.abs(mGearB.value - (-180.0)) < 1e-6);
+  Expect.that(Math.abs(mNut.value - (-2.5)) < 1e-6);
+  Expect.that(Math.abs((ev.occurrence("z_right")?.pose?.oz ?? 0.0) - 25.0) < 1e-6);
+  Expect.that(Math.abs((ev.occurrence("nut")?.pose?.oy ?? 0.0) - (-2.5)) < 1e-6);
+
+  // Live joint override on driver automatically updates driven & chained occurrences!
+  final moved = ev.withJointValues(["j_z_left" => 40.0, "j_gear_a" => 180.0], reg).unwrap();
+  Expect.that(!moved.hasErrors());
+  Expect.that(Math.abs((moved.occurrence("z_left")?.pose?.oz ?? 0.0) - 40.0) < 1e-6);
+  Expect.that(Math.abs((moved.occurrence("z_right")?.pose?.oz ?? 0.0) - 45.0) < 1e-6);
+  Expect.that(Math.abs((moved.occurrence("nut")?.pose?.oy ?? 0.0) - (-5.0)) < 1e-6);
+
+  // Pushing driver so coupled driven joint exceeds max=100mm (98 + 5 = 103 > 100) emits mateValueOutOfRange!
+  final overLimit = ev.withJointValues(["j_z_left" => 98.0], reg).unwrap();
+  Expect.that(overLimit.hasErrors(), "coupled driven limit violation emits error");
+  Expect.that(overLimit.diagnostics.exists(d -> d.code == "assembly.mateValueOutOfRange" && d.id == "j_z_right"),
+    "j_z_right flagged as mateValueOutOfRange");
+
+  // 2. Multi-term CoreXY differential coupling: A = X + Y, B = X - Y
+  final coreXySrc =
+    'assembly "CoreXY Kinematics" #corexy {
+  length_unit = "mm"
+  use "blk" { component = "cpl.block" version = "1.0" }
+  component "Frame" #frame { of = "blk" x = 0mm y = 0mm z = 0mm }
+  component "X Axis" #x_axis { of = "blk" }
+  component "Y Axis" #y_axis { of = "blk" }
+  component "Motor A" #motor_a { of = "blk" }
+  component "Motor B" #motor_b { of = "blk" }
+
+  mate "X" #j_x { from = "frame.mount_a" to = "x_axis.base" kind = "prismatic" axis = "x" min = 0mm max = 300mm value = 0mm }
+  mate "Y" #j_y { from = "frame.mount_b" to = "y_axis.base" kind = "prismatic" axis = "y" min = 0mm max = 300mm value = 0mm }
+  mate "Belt A" #j_a { from = "frame.mount_c" to = "motor_a.base" kind = "prismatic" axis = "x" min = -600mm max = 600mm value = 0mm }
+  mate "Belt B" #j_b { from = "frame.mount_d" to = "motor_b.base" kind = "prismatic" axis = "x" min = -600mm max = 600mm value = 0mm }
+
+  couple "CoreXY A" #c_a {
+    driven = #j_a
+    term { joint = #j_x ratio = 1.0 }
+    term { joint = #j_y ratio = 1.0 }
+  }
+  couple "CoreXY B" #c_b {
+    driven = #j_b
+    term { joint = #j_x ratio = 1.0 }
+    term { joint = #j_y ratio = -1.0 }
+  }
+}';
+  final xyEval = ComponentAssembly.open(coreXySrc, reg).unwrap();
+  Expect.that(!xyEval.hasErrors());
+  Expect.equal(xyEval.couples.length, 2);
+  Expect.equal(xyEval.couples[0].terms.length, 2);
+  Expect.equal(xyEval.couples[1].terms.length, 2);
+
+  final xyMoved = xyEval.withJointValues(["j_x" => 30.0, "j_y" => 10.0], reg).unwrap();
+  Expect.that(!xyMoved.hasErrors());
+  final mA = xyMoved.mates.find(m -> m.id == "j_a") ?? throw Exception("Missing j_a");
+  final mB = xyMoved.mates.find(m -> m.id == "j_b") ?? throw Exception("Missing j_b");
+  Expect.that(Math.abs(mA.value - 40.0) < 1e-6, 'CoreXY A = 30 + 10 = 40 (got ${mA.value})');
+  Expect.that(Math.abs(mB.value - 20.0) < 1e-6, 'CoreXY B = 30 - 10 = 20 (got ${mB.value})');
+  // motor_a rest X = 200 + 40 = 240, motor_b rest X = 300 + 20 = 320
+  Expect.that(Math.abs((xyMoved.occurrence("motor_a")?.pose?.ox ?? 0.0) - 240.0) < 1e-6);
+  Expect.that(Math.abs((xyMoved.occurrence("motor_b")?.pose?.ox ?? 0.0) - 320.0) < 1e-6);
+}
+
+@:test function couplingValidationDiagnostics():Void {
+  final reg = ComponentRegistry();
+  final blockDesc = ComponentDescriptor({id: "cplv.block", label: "Block", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> {
+      Ok(Blueprint("cplv.block", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity())
+      ], [], []));
+    });
+  reg.register(blockDesc).unwrap();
+
+  // 1. Unknown mate, non-kinematic mate, duplicate driven, invalid zero ratio
+  final badSrc =
+    'assembly "Bad Couples" #bad_c {
+  use "blk" { component = "cplv.block" version = "1.0" }
+  component "A" #a { of = "blk" x = 0mm y = 0mm z = 0mm }
+  component "B" #b { of = "blk" }
+  component "C" #c { of = "blk" }
+  component "D" #d { of = "blk" }
+
+  mate "Fixed" #m_fix { from = "a.base" to = "b.base" kind = "fixed" }
+  mate "J1" #j1 { from = "a.base" to = "c.base" kind = "prismatic" axis = "x" }
+  mate "J2" #j2 { from = "a.base" to = "d.base" kind = "prismatic" axis = "x" }
+
+  couple "Unknown Driven" #c_unk { driven = "j_missing" driver = #j1 ratio = 1.0 }
+  couple "NonKin Driver" #c_nonkin { driven = #j2 driver = #m_fix ratio = 1.0 }
+  couple "Valid J2" #c_ok { driven = #j2 driver = #j1 ratio = 1.0 }
+  couple "Dup J2" #c_dup { driven = #j2 driver = #j1 ratio = 2.0 }
+  couple "Zero Ratio" #c_zero { driven = #j1 driver = #j2 ratio = 0.0 }
+}';
+  final badEv = ComponentAssembly.open(badSrc, reg).unwrap();
+  Expect.that(badEv.hasErrors());
+  Expect.that(badEv.diagnostics.exists(d -> d.code == "assembly.unknownCoupledMate" && d.id == "c_unk"));
+  Expect.that(badEv.diagnostics.exists(d -> d.code == "assembly.nonKinematicCoupledMate" && d.id == "c_nonkin"));
+  Expect.that(badEv.diagnostics.exists(d -> d.code == "assembly.duplicateCoupledDriver" && d.id == "c_dup"));
+  Expect.that(badEv.diagnostics.exists(d -> d.code == "assembly.invalidCoupling" && d.id == "c_zero"));
+
+  // 2. Cyclic coupling graph (2-cycle: j1 <-> j2)
+  final cycSrc =
+    'assembly "Cyclic Couples" #cyc_c {
+  use "blk" { component = "cplv.block" version = "1.0" }
+  component "A" #a { of = "blk" x = 0mm y = 0mm z = 0mm }
+  component "B" #b { of = "blk" }
+  component "C" #c { of = "blk" }
+  mate "J1" #j1 { from = "a.base" to = "b.base" kind = "prismatic" axis = "x" }
+  mate "J2" #j2 { from = "a.base" to = "c.base" kind = "prismatic" axis = "x" }
+  couple "C1" #c1 { driven = #j2 driver = #j1 ratio = 1.0 }
+  couple "C2" #c2 { driven = #j1 driver = #j2 ratio = 1.0 }
+}';
+  final cycEv = ComponentAssembly.open(cycSrc, reg).unwrap();
+  Expect.that(cycEv.hasErrors());
+  Expect.that(cycEv.diagnostics.exists(d -> d.code == "assembly.cyclicCoupling"));
+}

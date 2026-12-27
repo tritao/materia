@@ -235,6 +235,24 @@ class SimWorld implements std.Disposable {
     return joint;
   }
 
+  /**
+   * Couples `follower` linearly to `leader` in SI joint coordinates:
+   * `follower = Σ (ratio_i * leader_i + offset_i)`.
+   */
+  public function coupleJoint(leader:Joint, follower:Joint, ratio:Float, offset:Float = 0.0,
+      stiffness:Float = 0.0, dampingRatio:Float = 0.0):Void {
+    ensureLive();
+    final desc = nksim_joint_coupling_desc();
+    desc.set_struct_size(nksim_joint_coupling_desc.byteSize());
+    desc.set_leader(leader.nativeHandle());
+    desc.set_follower(follower.nativeHandle());
+    desc.set_ratio(ratio);
+    desc.set_offset(offset);
+    desc.set_stiffness(stiffness);
+    desc.set_damping_ratio(dampingRatio);
+    check(NativeKitSim.nksim_joint_couple(owner.borrow(), desc), "world.coupleJoint");
+  }
+
   public function step():StepResult {
     ensureLive();
     if (pendingJointTargets.length > 0) {

@@ -1,7 +1,7 @@
 schema "assembly" {
   block "assembly" {
     labels = 1
-    children = ["use", "param", "variant", "component", "mate", "connection", "bomItem", "port"]
+    children = ["use", "param", "variant", "component", "mate", "couple", "connection", "bomItem", "port"]
     field "length_unit" { type = "String" default = "mm" values = ["mm", "cm", "m", "in", "ft"] }
   }
   block "use" {
@@ -140,6 +140,37 @@ schema "assembly" {
       type = "Null<Any>"
       required = false
       description = "Optional target angle for 'angle' mates (angle quantity e.g. 45deg / 0.785rad, or bare number in deg)."
+    }
+  }
+  block "couple" {
+    labels = 1
+    children = ["term"]
+    field "driven" {
+      type = "String"
+      description = "Target kinematic mate ID (e.g. '#j_z_right' or 'j_z_right')."
+    }
+    field "driver" {
+      type = "Null<String>"
+      required = false
+      description = "Single driver kinematic mate ID (shorthand for one 'term' child)."
+    }
+    field "ratio" {
+      type = "Float"
+      default = 1
+      description = "Linear multiplier applied to 'driver' (e.g. -2.0 for 2:1 gear inversion, or 5.0/360.0 for leadscrew)."
+    }
+    field "offset" {
+      type = "Null<Any>"
+      required = false
+      description = "Optional constant offset in driven joint units (mm for prismatic, deg for revolute; default 0)."
+    }
+  }
+  block "term" {
+    field "joint" { type = "String" description = "Driver kinematic mate ID." }
+    field "ratio" {
+      type = "Float"
+      default = 1
+      description = "Linear weight for this driver joint."
     }
   }
   block "connection" {

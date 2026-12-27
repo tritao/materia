@@ -1,6 +1,7 @@
 import cadkit.Shape;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PartComponent;
 import componentkit.Blueprint;
@@ -15,6 +16,7 @@ import componentkit.Blueprint.TopologyKind;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
+import projectkit.authoring.ComponentAssembly;
 import std.expression.Units;
 import std.expression.Value;
 
@@ -874,10 +876,216 @@ part "Spacer" #sp1 {
       'post-machined import op leak: before=${beforeCounts.get_operationCount()}, after=${afterCounts.get_operationCount()}');
   }
 
+  /**
+   * Stage-2 TopologyAnchor Port Mate Solving end-to-end:
+   * Parametric counterbored housing + imported STEP 608 bearing mated purely via B-Rep
+   * `TopologyAnchor` ports (`coaxial` on bore axis + `planar face_to_face` on counterbore floor).
+   */
+  static function stage2TopologyMatedBearingInCounterboredHousing():Void {
+    final beforeCounts = CadKit.resourceCountsGetChecked();
+    {
+      final dir = std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp")
+        .join("cadkit-m2-topo-" + std.random.Random.fromEntropy().int(1000000000))
+        .toString();
+      std.fs.Files.createDirectory(dir).unwrap();
+      defer {
+        if (std.fs.Files.list(dir) is Ok(entries)) {
+          for (entry in entries) _ = std.fs.Files.delete(std.fs.Path.of(dir).join(entry.name).toString());
+        }
+        _ = std.fs.Files.delete(dir);
+      }
+
+      // Export a real 608 bearing STEP solid (OD=22mm, ID=8mm, height=7mm, sitting on Z=[0..7]).
+      final stepFile = std.fs.Path.of(dir).join("bearing-608.step").toString();
+      {
+        final outer = Shape.cylinder(11.0, 7.0);
+        defer outer.close();
+        final bore = Shape.cylinder(4.0, 7.0);
+        defer bore.close();
+        final ring = outer.cut(bore);
+        defer ring.close();
+        ring.exportStep(stepFile);
+      }
+      final stepSha = std.crypto.Sha256.digest(std.fs.Files.read(stepFile).unwrap()).toHex().toLowerCase();
+
+      final housingSource =
+        'part "Bearing Housing" #housing_part {
+  param "height" #p_h { value = 30mm export = true min = 15 max = 60 }
+  param "bore_x" #p_bx { value = 0mm export = true min = -25 max = 25 }
+  param "cbore_depth" #p_cd { value = 7mm export = true min = 3 max = 18 }
+
+  block "Stock" #b1 { x = 80mm y = 60mm z = param.height.value }
+
+  hole "Bearing Pocket" #h_bore {
+    target = #b1
+    style = "counterbore"
+    mode = "through-all"
+    x = param.bore_x.value
+    y = 0mm
+    diameter = 14mm
+    recess_diameter = 22.02mm
+    recess_depth = param.cbore_depth.value
+    face_axis = [0, 0, 1]
+    face_position = "max"
+  }
+
+  port "bore_axis" #p_axis {
+    kind = "cadkit.axis"
+    anchor = "axis"
+    feature = #h_bore
+    selector = "cylinder:max_radius"
+  }
+
+  port "seat_face" #p_seat {
+    kind = "cadkit.frame"
+    anchor = "face"
+    feature = #h_bore
+    selector = "aligned:min:+z"
+  }
+
+  port "top_face" #p_top {
+    kind = "cadkit.frame"
+    anchor = "face"
+    feature = #h_bore
+    selector = "max:+z"
+  }
+}';
+
+      final bearingSource =
+        'part "608 Bearing" #brg_part {
+  import "Bearing Body" #imp {
+    asset = "supplier/bearing-608.step"
+    sha256 = "$stepSha"
+    format = "step"
+  }
+
+  port "outer_axis" #p_outer {
+    kind = "cadkit.axis"
+    anchor = "axis"
+    selector = "cylinder:max_radius"
+  }
+
+  port "bottom_face" #p_bot {
+    kind = "cadkit.frame"
+    anchor = "face"
+    selector = "max:-z"
+  }
+}';
+
+      final reg = ComponentRegistry();
+      reg.register(PartComponent.describe("parts/bearing-housing", housingSource).unwrap()).unwrap();
+      reg.register(PartComponent.describe("parts/bearing-608", bearingSource).unwrap()).unwrap();
+
+      final store = AssetStore.fromMap(["supplier/bearing-608.step" => stepFile]);
+      defer store.close();
+
+      final assemblySource =
+        'assembly "Bearing Housing Assembly" #bh_asm {
+  length_unit = "mm"
+  use "housing" { component = "parts/bearing-housing" version = "1.0.0" }
+  use "bearing" { component = "parts/bearing-608" version = "1.0.0" }
+
+  component "Housing" #housing {
+    of = "housing"
+    grounded = true
+    x = 10mm
+    y = -5mm
+    z = 0mm
+  }
+
+  component "Bearing" #bearing {
+    of = "bearing"
+    grounded = false
+    x = 120mm
+    y = 80mm
+    z = 60mm
+  }
+
+  mate "Bore Coaxial" #m_coax {
+    from = "housing.bore_axis"
+    to = "bearing.outer_axis"
+    kind = "coaxial"
+  }
+
+  mate "Seat Planar" #m_seat {
+    from = "housing.seat_face"
+    to = "bearing.bottom_face"
+    kind = "planar"
+    align = "face_to_face"
+  }
+
+  port "housing_top" { target = "housing.top_face" }
+}';
+
+      // 1. Stage 1 reports pendingTopologyMates cleanly without errors.
+      final stage1 = ComponentAssembly.open(assemblySource, reg).unwrap();
+      check(!stage1.hasErrors(), "Stage 1 bearing housing assembly has no errors");
+      check(stage1.pendingTopologyMates.length == 2,
+        'Stage 1 expected 2 pendingTopologyMates, got ${stage1.pendingTopologyMates.length}');
+      check(stage1.pendingTopologyMates.contains("m_coax") && stage1.pendingTopologyMates.contains("m_seat"),
+        "Stage 1 tracks m_coax and m_seat as pending");
+
+      // 2. Stage 2 BlueprintCompiler.compileAssembly resolves B-Rep ports & seats bearing to < 1e-3 mm!
+      final compiled1 = BlueprintCompiler.compileAssembly(stage1, reg, {assetStore: store}).unwrap();
+      defer compiled1.close();
+      check(!compiled1.assembly.hasErrors(), "Stage 2 resolved assembly has no errors");
+      check(compiled1.assembly.pendingTopologyMates.length == 0, "Stage 2 clears pendingTopologyMates");
+      check(compiled1.assembly.freeDofs == 1,
+        'Stage 2 coaxial+planar leaves 1 spin DOF (got ${compiled1.assembly.freeDofs})');
+
+      // Housing placed at (10, -5, 0), height=30, cbore_depth=7, bore_x=0 -> seat at world (10, -5, 23).
+      final brgPose1 = compiled1.assembly.occurrence("bearing")?.pose ?? throw Exception("Missing bearing pose");
+      near(brgPose1.ox, 10.0, "Stage 2 default bearing X = 10mm", 1e-3);
+      near(brgPose1.oy, -5.0, "Stage 2 default bearing Y = -5mm", 1e-3);
+      near(brgPose1.oz, 23.0, "Stage 2 default bearing Z = 23mm (30 - 7)", 1e-3);
+      near(brgPose1.zz, 1.0, "Stage 2 default bearing +Z points up", 1e-3);
+      final topWorld = compiled1.port("housing_top") ?? throw Exception("Missing promoted housing_top port");
+      near(topWorld.frame.z, 30.0, "Stage 2 promoted housing_top Z = 30mm", 1e-3);
+
+      // Verify zero overlap in BlueprintIntegrity at Stage-2 solved pose!
+      final integrity1 = BlueprintIntegrity.check(stage1, reg, {assetStore: store});
+      check(integrity1.isOk() && integrity1.overlaps.length == 0,
+        'Stage 2 default bearing seat has 0 overlaps (got ${integrity1.overlaps.length})');
+
+      // 3. Parametric edit: change cbore_depth (7mm -> 12mm) and bore_x (0mm -> 15mm)!
+      //    Bearing automatically follows the new B-Rep counterbore floor & axis with ZERO manual coordinate math!
+      final edited1 = ComponentAssembly.setInput(assemblySource, "housing", "cbore_depth",
+        Units.lengthMm(12.0)).unwrap();
+      final edited2 = ComponentAssembly.setInput(edited1, "housing", "bore_x", Units.lengthMm(15.0)).unwrap();
+      final stage1Edited = ComponentAssembly.open(edited2, reg).unwrap();
+      check(!stage1Edited.hasErrors() && stage1Edited.pendingTopologyMates.length == 2,
+        "Edited Stage 1 reports 2 pendingTopologyMates");
+
+      final compiled2 = BlueprintCompiler.compileAssembly(stage1Edited, reg, {assetStore: store}).unwrap();
+      defer compiled2.close();
+      check(!compiled2.assembly.hasErrors() && compiled2.assembly.pendingTopologyMates.length == 0,
+        "Edited Stage 2 resolved cleanly");
+      final brgPose2 = compiled2.assembly.occurrence("bearing")?.pose ?? throw Exception("Missing edited bearing pose");
+      // New seat at world (10 + 15, -5, 30 - 12) = (25, -5, 18)!
+      near(brgPose2.ox, 25.0, "Stage 2 edited bearing X = 25mm (10 + 15)", 1e-3);
+      near(brgPose2.oy, -5.0, "Stage 2 edited bearing Y = -5mm", 1e-3);
+      near(brgPose2.oz, 18.0, "Stage 2 edited bearing Z = 18mm (30 - 12)", 1e-3);
+      near(brgPose2.zz, 1.0, "Stage 2 edited bearing +Z points up", 1e-3);
+
+      final integrity2 = BlueprintIntegrity.check(stage1Edited, reg, {assetStore: store});
+      check(integrity2.isOk() && integrity2.overlaps.length == 0,
+        'Stage 2 edited bearing seat has 0 overlaps (got ${integrity2.overlaps.length})');
+    }
+
+    final afterCounts = CadKit.resourceCountsGetChecked();
+    check(afterCounts.get_shapeCount() == beforeCounts.get_shapeCount(),
+      'Stage 2 topo-mated assembly shape leak: before=${beforeCounts.get_shapeCount()}, after=${afterCounts.get_shapeCount()}');
+    check(afterCounts.get_meshCount() == beforeCounts.get_meshCount(),
+      'Stage 2 topo-mated assembly mesh leak: before=${beforeCounts.get_meshCount()}, after=${afterCounts.get_meshCount()}');
+    check(afterCounts.get_operationCount() == beforeCounts.get_operationCount(),
+      'Stage 2 topo-mated assembly op leak: before=${beforeCounts.get_operationCount()}, after=${afterCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     prototype1CadLug();
     prototype2StepBearing();
     postMachinedImportedPartOcctAndManifoldParity();
+    stage2TopologyMatedBearingInCounterboredHousing();
     featureGraphCompilation();
     zeroExportedParamsPart();
     interfaceEditingRoundTrip();

@@ -22,11 +22,12 @@ class ComponentProjectDiscovery {
     "variant",
     "component",
     "mate",
+    "couple",
     "connection",
     "bomItem",
     "port"
   ];
-  static final BLUEPRINT_MARKERS = ["use", "variant", "connection", "bomItem", "port"];
+  static final BLUEPRINT_MARKERS = ["use", "variant", "couple", "connection", "bomItem", "port"];
   static final LEGACY_BLOCKS = [
     "recipe",
     "linkedPart",

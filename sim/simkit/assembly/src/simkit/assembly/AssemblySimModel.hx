@@ -139,6 +139,21 @@ struct AssemblyJointSpec {
   }
 }
 
+/** One SI driver term in a compiled linear joint coupling (`q_driven_si = Σ ratioSi_i * q_driver_si_i + offsetSi`). */
+struct AssemblyCouplingTermSpec {
+  public final driverJointId:String;
+  public final ratioSi:Float;
+}
+
+/** Pure-data SI linear kinematic coupling compiled from an `AssemblyCoupling` (`block "couple"`). */
+struct AssemblyCouplingSpec {
+  public final id:String;
+  public final label:String;
+  public final drivenJointId:String;
+  public final terms:ReadonlyArray<AssemblyCouplingTermSpec>;
+  public final offsetSi:Float;
+}
+
 /** Configuration options for compiling and instantiating an `EvaluatedAssembly` in SimKit / MuJoCo. */
 typedef AssemblySimOptions = {
   /** Recursively expand `BlueprintBody.SubAssembly` children into rigidly welded child links (default `true`). */
@@ -178,6 +193,7 @@ class AssemblySimModel {
   public final bodies:ReadonlyArray<AssemblyBodySpec>;
   public final joints:ReadonlyArray<AssemblyJointSpec>;
   public final actuatedJoints:ReadonlyArray<AssemblyJointSpec>;
+  public final couplings:ReadonlyArray<AssemblyCouplingSpec>;
   public final warnings:ReadonlyArray<String>;
 
   final bodiesById:Map<String, AssemblyBodySpec>;
@@ -185,10 +201,11 @@ class AssemblySimModel {
   final jointsByAlias:Map<String, AssemblyJointSpec>;
 
   public function new(public final assemblyName:String, bodies:Array<AssemblyBodySpec>, joints:Array<AssemblyJointSpec>,
-      warnings:Array<String>) {
+      warnings:Array<String>, ?couplings:Array<AssemblyCouplingSpec>) {
     this.bodies = bodies;
     this.joints = joints;
     this.actuatedJoints = [for (j in joints) if (j.isActuated()) j];
+    this.couplings = couplings ?? [];
     this.warnings = warnings;
     bodiesById = Map();
     for (b in bodies) bodiesById.set(b.id, b);
@@ -291,6 +308,34 @@ class AssemblySimModel {
           return Err('Joint "${j.id}" home (${j.homeValueSi}) is outside [${j.lowerLimitSi}, ${j.upperLimitSi}]');
         if (j.initialValueSi < j.lowerLimitSi - 1e-9 || j.initialValueSi > j.upperLimitSi + 1e-9)
           return Err('Joint "${j.id}" initial value (${j.initialValueSi}) is outside [${j.lowerLimitSi}, ${j.upperLimitSi}]');
+      }
+    }
+
+    final seenCoupledTargets = Map<String, Bool>();
+    for (c in couplings) {
+      if (c.id.trim() == "") return Err('AssemblySimModel "$assemblyName" contains a coupling with empty ID');
+      final driven = jointsById.get(c.drivenJointId);
+      if (driven == null || !driven.isActuated())
+        return Err('Coupling "${c.id}" driven joint "${c.drivenJointId}" is missing or fixed');
+      if (seenCoupledTargets.exists(c.drivenJointId))
+        return Err('Joint "${c.drivenJointId}" is driven by multiple couplings');
+      seenCoupledTargets.set(c.drivenJointId, true);
+      if (!Math.isFinite(c.offsetSi))
+        return Err('Coupling "${c.id}" has non-finite offsetSi');
+      if (c.terms.length == 0)
+        return Err('Coupling "${c.id}" has zero driver terms');
+      final seenDrivers = Map<String, Bool>();
+      for (t in c.terms) {
+        if (t.driverJointId == c.drivenJointId)
+          return Err('Coupling "${c.id}" cannot self-couple "${c.drivenJointId}"');
+        final driver = jointsById.get(t.driverJointId);
+        if (driver == null || !driver.isActuated())
+          return Err('Coupling "${c.id}" driver joint "${t.driverJointId}" is missing or fixed');
+        if (seenDrivers.exists(t.driverJointId))
+          return Err('Coupling "${c.id}" lists duplicate driver "${t.driverJointId}"');
+        seenDrivers.set(t.driverJointId, true);
+        if (!Math.isFinite(t.ratioSi) || t.ratioSi == 0.0)
+          return Err('Coupling "${c.id}" has invalid ratioSi (${t.ratioSi})');
       }
     }
 

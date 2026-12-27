@@ -1023,6 +1023,10 @@ internal class ComponentAssemblyEdits {
         if (block.id != null) "mate.id_" + sanitizeIdent(block.id)
         else if (block.labels.length > 0) "mate." + sanitizeIdent(block.labels[0])
         else "mate.at_" + block.start;
+      case "couple":
+        if (block.id != null) "couple.id_" + sanitizeIdent(block.id)
+        else if (block.labels.length > 0) "couple." + sanitizeIdent(block.labels[0])
+        else "couple.at_" + block.start;
       case "connection":
         if (block.id != null) "connection.id_" + sanitizeIdent(block.id)
         else if (block.labels.length > 0) "connection." + sanitizeIdent(block.labels[0])

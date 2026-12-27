@@ -9,6 +9,7 @@ import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import cadkit.parametric.BlueprintIntegrity.BlueprintSweepReport;
 import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
+import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -133,8 +134,32 @@ class BlueprintCompilationStore {
           return Err('Occurrence #${occ.id} ("${occ.componentId}"): $reason');
       }
     }
+
+    final finalAssembly = if (evaluated.pendingTopologyMates.length > 0) {
+      final resolvedLocalPorts = Map<String, Map<String, BlueprintPose>>();
+      for (occId => compiledBp in nextById) {
+        final portMap = Map<String, BlueprintPose>();
+        for (portName => rp in compiledBp.ports) portMap.set(portName, rp.pose);
+        resolvedLocalPorts.set(occId, portMap);
+      }
+      switch evaluated.resolveWithPortFrames(resolvedLocalPorts) {
+        case Ok(solved):
+          if (solved.hasErrors()) {
+            disposeUnique(newlyCompiledByHash);
+            final errors = [for (d in solved.diagnostics) if (d.severity == Error) d.describe()];
+            return Err(errors.join("; "));
+          }
+          solved;
+        case Err(reason):
+          disposeUnique(newlyCompiledByHash);
+          return Err(reason);
+      }
+    } else {
+      evaluated;
+    };
+
     return Ok({
-      assembly: evaluated,
+      assembly: finalAssembly,
       compiledById: nextById,
       newlyCompiledByHash: newlyCompiledByHash,
       promotedFromPreview: promotedFromPreview,

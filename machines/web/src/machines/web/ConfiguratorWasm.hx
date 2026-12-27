@@ -158,7 +158,26 @@ class ConfiguratorWasm {
         id == null ? makeError('Missing "machineId"') : cfg.resetMachine(id);
       case "evaluateAssembly":
         final source = getString(obj, "source");
-        source == null ? makeError('Missing "source"') : cfg.evaluateAssembly(source);
+        if (source == null) {
+          makeError('Missing "source"');
+        } else {
+          final jointsField = obj.field("joints");
+          var overrides:Null<Map<String, Float>> = null;
+          if (jointsField != null) {
+            if (jointsField is Object(jObj)) {
+              final map = Map<String, Float>();
+              for (f in jObj) {
+                switch f.value {
+                  case Number(n): map.set(f.name, n);
+                  case Integer(i): map.set(f.name, i.toFloat());
+                  default:
+                }
+              }
+              overrides = map;
+            }
+          }
+          cfg.evaluateAssembly(source, overrides);
+        }
       default:
         makeError('Unknown op "$op"');
     };

@@ -135,6 +135,31 @@ struct AssemblyMateInput {
   public final angle:Null<JsonValue>;
 }
 
+/** Typed schema contract for one `term` block inside a `couple` block. */
+struct AssemblyCoupleTermInput {
+  public final header:BlockHeader;
+  @:Doc("Driver kinematic mate ID.")
+  public final joint:String;
+  @:Doc("Linear weight for this driver joint.")
+  public final ratio:Float = 1.0;
+}
+
+/** Typed schema contract for one `couple` block inside `.assembly.hxon`. */
+@:Labels(1)
+struct AssemblyCoupleInput {
+  @:Labels(1)
+  public final header:BlockHeader;
+  @:Doc("Target kinematic mate ID (e.g. '#j_z_right' or 'j_z_right').")
+  public final driven:String;
+  @:Doc("Single driver kinematic mate ID (shorthand for one 'term' child).")
+  public final driver:Null<String>;
+  @:Doc("Linear multiplier applied to 'driver' (e.g. -2.0 for 2:1 gear inversion, or 5.0/360.0 for leadscrew).")
+  public final ratio:Float = 1.0;
+  @:Doc("Optional constant offset in driven joint units (mm for prismatic, deg for revolute; default 0).")
+  public final offset:Null<JsonValue>;
+  public final term:Array<AssemblyCoupleTermInput>;
+}
+
 /** Typed schema contract for one `connection` block inside `.assembly.hxon`. */
 @:Labels(1)
 struct AssemblyConnectionInput {
@@ -190,6 +215,7 @@ struct AssemblySchemaInput {
   public final variant:Array<AssemblyVariantInput>;
   public final component:Array<AssemblyComponentInput>;
   public final mate:Array<AssemblyMateInput>;
+  public final couple:Array<AssemblyCoupleInput>;
   public final connection:Array<AssemblyConnectionInput>;
   public final bomItem:Array<AssemblyBomItemInput>;
   public final port:Array<AssemblyPortInput>;
@@ -412,6 +438,22 @@ struct AssemblyMate {
   }
 }
 
+/** One weighted driver term inside a linear kinematic coupling (`q_driven = Σ ratio_i * q_driver_i + offset`). */
+struct AssemblyCouplingTerm {
+  public final joint:String;
+  public final ratio:Float;
+}
+
+/** One generic linear kinematic coupling (`block "couple"`) driving a kinematic mate from one or more drivers. */
+struct AssemblyCoupling {
+  public final id:Null<String>;
+  public final label:String;
+  public final driven:String;
+  public final terms:ReadonlyArray<AssemblyCouplingTerm>;
+  public final offset:Float;
+  public final sourceOffset:Int;
+}
+
 /** One service connection (hose, cable, pneumatic line, signal bus) routed between two occurrence ports. */
 struct AssemblyConnection {
   public final id:Null<String>;
@@ -569,12 +611,15 @@ typedef EvaluatedAssemblyData = {
   resolved:Array<ResolvedOccurrence>,
   unresolved:Array<UnresolvedOccurrence>,
   mates:Array<AssemblyMate>,
+  ?couples:Array<AssemblyCoupling>,
   connections:Array<AssemblyConnection>,
   bomItems:Array<AssemblyBomItem>,
   ports:Array<AssemblyPromotedPort>,
   diagnostics:Array<ComponentDiagnostic>,
+  ?authoredPoses:Map<String, BlueprintPose>,
   ?restPoses:Map<String, BlueprintPose>,
   ?rigidChildren:Map<String, Array<String>>,
+  ?resolvedPortFrames:Map<String, Map<String, BlueprintPose>>,
   ?constraintDiagnosis:Null<DiagnosisReport>,
   ?freeDofs:Int,
   ?movableOccurrences:Array<String>,
@@ -593,6 +638,7 @@ class EvaluatedAssembly {
   public final resolved:ReadonlyArray<ResolvedOccurrence>;
   public final unresolved:ReadonlyArray<UnresolvedOccurrence>;
   public final mates:ReadonlyArray<AssemblyMate>;
+  public final couples:ReadonlyArray<AssemblyCoupling>;
   public final connections:ReadonlyArray<AssemblyConnection>;
   public final bomItems:ReadonlyArray<AssemblyBomItem>;
   public final ports:ReadonlyArray<AssemblyPromotedPort>;
@@ -608,8 +654,10 @@ class EvaluatedAssembly {
   final variantsById:Map<String, AssemblyVariant>;
   final resolvedById:Map<String, ResolvedOccurrence>;
   internal final unresolvedById:Map<String, UnresolvedOccurrence>;
+  internal final authoredPosesById:Map<String, BlueprintPose>;
   internal final restPosesById:Map<String, BlueprintPose>;
   internal final rigidChildrenById:Map<String, Array<String>>;
+  internal final resolvedPortFramesByOcc:Map<String, Map<String, BlueprintPose>>;
 
   internal function new(data:EvaluatedAssemblyData) {
     name = data.name;
@@ -622,6 +670,7 @@ class EvaluatedAssembly {
     resolved = data.resolved;
     unresolved = data.unresolved;
     mates = data.mates;
+    couples = data.couples ?? [];
     connections = data.connections;
     bomItems = data.bomItems;
     ports = data.ports;
@@ -652,6 +701,13 @@ class EvaluatedAssembly {
     for (u in data.unresolved) {
       if (!unresolvedById.exists(u.id)) unresolvedById.set(u.id, u);
     }
+    authoredPosesById = Map();
+    final authoredPoses = data.authoredPoses;
+    if (authoredPoses != null) {
+      for (k => p in authoredPoses) authoredPosesById.set(k, p);
+    } else {
+      for (r in data.resolved) authoredPosesById.set(r.id, r.pose);
+    }
     restPosesById = Map();
     final restPoses = data.restPoses;
     if (restPoses != null) {
@@ -663,6 +719,15 @@ class EvaluatedAssembly {
     final rigidChildren = data.rigidChildren;
     if (rigidChildren != null) {
       for (k => kids in rigidChildren) rigidChildrenById.set(k, kids.copy());
+    }
+    resolvedPortFramesByOcc = Map();
+    final extraPorts = data.resolvedPortFrames;
+    if (extraPorts != null) {
+      for (occId => portMap in extraPorts) {
+        final copy = Map<String, BlueprintPose>();
+        for (portName => pose in portMap) copy.set(portName, pose);
+        resolvedPortFramesByOcc.set(occId, copy);
+      }
     }
   }
 
@@ -681,6 +746,60 @@ class EvaluatedAssembly {
   public function blueprint(id:String):Null<Blueprint> return resolvedById.get(id)?.blueprint;
 
   public function hash(id:String):Null<String> return resolvedById.get(id)?.hash;
+
+  /** Look up a Stage-2 resolved local port pose (`DatumFrame` or OCCT-resolved `TopologyAnchor`) on `occId`. */
+  public function resolvedPortPose(occId:String, portName:String):Null<BlueprintPose> {
+    final occ = resolvedById.get(occId);
+    if (occ != null) {
+      final port = occ.blueprint?.port(portName);
+      if (port != null) {
+        if (port.anchor is DatumFrame(pose)) return pose;
+      }
+    }
+    return resolvedPortFramesByOcc.get(occId)?.get(portName);
+  }
+
+  /**
+   * Return a copy of this evaluated assembly with every occurrence placed at its solved all-joints-zero
+   * rest pose (`restPosesById`), preserving Stage-2 resolved port frames, couplings, and mate metadata.
+   */
+  public function atRestPoses():EvaluatedAssembly {
+    final restResolved = [for (occ in resolved) occ.withPose(restPosesById.get(occ.id) ?? occ.pose)];
+    return EvaluatedAssembly({
+      name: name,
+      lengthUnit: lengthUnit,
+      source: source,
+      document: document,
+      uses: [for (u in uses) u],
+      params: [for (p in params) p],
+      variants: [for (v in variants) v],
+      resolved: restResolved,
+      unresolved: [for (u in unresolved) u],
+      mates: [for (m in mates) m],
+      couples: [for (c in couples) c],
+      connections: [for (c in connections) c],
+      bomItems: [for (b in bomItems) b],
+      ports: [for (p in ports) p],
+      diagnostics: [for (d in diagnostics) d],
+      authoredPoses: authoredPosesById,
+      restPoses: restPosesById,
+      rigidChildren: rigidChildrenById,
+      resolvedPortFrames: resolvedPortFramesByOcc,
+      constraintDiagnosis: constraintDiagnosis,
+      freeDofs: freeDofs,
+      movableOccurrences: [for (id in movableOccurrences) id],
+      pendingTopologyMates: [for (id in pendingTopologyMates) id]
+    });
+  }
+
+  /**
+   * Stage-2 pure-data mate re-solve: merge OCCT-resolved `TopologyAnchor` local port frames
+   * (`occId -> portName -> BlueprintPose`) with `DatumFrame` ports, re-run the unified assembly
+   * solver from authored poses, clear satisfied `pendingTopologyMates`, and re-evaluate promoted ports.
+   */
+  public function resolveWithPortFrames(resolvedPortsByOcc:Map<String, Map<String, BlueprintPose>>):Result<EvaluatedAssembly, String> {
+    return ComponentAssemblyEval.reSolveWithPortFrames(this, resolvedPortsByOcc);
+  }
 
   public function hasErrors():Bool {
     return diagnostics.any(d -> d.severity == Error);
@@ -967,6 +1086,15 @@ class ComponentAssembly {
    */
   public static function open(source:String, registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
     return ComponentAssemblyEval.open(source, registry);
+  }
+
+  /**
+   * Stage-2 pure-data mate re-solve merging OCCT-resolved local `TopologyAnchor` port frames
+   * (`occId -> portName -> BlueprintPose`) with `DatumFrame` ports and re-running the mate solver.
+   */
+  public static function reSolveWithPortFrames(assembly:EvaluatedAssembly,
+      extraPortFrames:Map<String, Map<String, BlueprintPose>>):Result<EvaluatedAssembly, String> {
+    return ComponentAssemblyEval.reSolveWithPortFrames(assembly, extraPortFrames);
   }
 
   /**

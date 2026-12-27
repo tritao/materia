@@ -267,20 +267,107 @@ class AssemblyMjcf {
       sb.append('  </contact>\n');
     }
 
-    // Emit <actuator> position drives for every actuated joint.
-    if (includeActuators && model.actuatedJoints.length > 0) {
-      sb.append('  <actuator>\n');
-      for (j in model.actuatedJoints) {
-        final jName = xmlJointNameById.get(j.id);
-        if (jName == null) continue;
-        final actName = allocUnique(usedActuatorNames, sanitizeName('act_$jName', "actuator"));
-        final forceCeil = (Math.isFinite(j.maxForceSi) && j.maxForceSi > 0.0) ? j.maxForceSi : defaultForceRange;
-        final ctrlAttrs = j.limited
-          ? ' ctrllimited="true" ctrlrange="${fmt(j.lowerLimitSi)} ${fmt(j.upperLimitSi)}"'
-          : ' ctrllimited="false"';
-        sb.append('    <position name="${escapeXmlAttr(actName)}" joint="${escapeXmlAttr(jName)}" kp="${fmt(actuatorKp)}"$ctrlAttrs forcelimited="true" forcerange="${fmt(-forceCeil)} ${fmt(forceCeil)}"/>\n');
+    // Emit <tendon> (for multi-term couplings) and <equality> constraints for linear kinematic couplings.
+    final coupledDrivenJoints = Map<String, Bool>();
+    if (model.couplings.length > 0) {
+      final usedTendonNames = Map<String, Bool>();
+      final usedEqNames = Map<String, Bool>();
+      final tendonEntries:Array<{
+        name:String,
+        drivenXml:String,
+        terms:Array<{jointXml:String, coef:Float}>,
+        offsetSi:Float,
+        eqName:String
+      }> = [];
+      final directEqEntries:Array<{
+        eqName:String,
+        drivenXml:String,
+        driverXml:String,
+        ratioSi:Float,
+        offsetSi:Float
+      }> = [];
+
+      for (c in model.couplings) {
+        final drivenXml = xmlJointNameById.get(c.drivenJointId);
+        if (drivenXml == null) continue;
+        coupledDrivenJoints.set(c.drivenJointId, true);
+        if (c.terms.length == 1) {
+          final driverXml = xmlJointNameById.get(c.terms[0].driverJointId);
+          if (driverXml == null) continue;
+          final eqName = allocUnique(usedEqNames, sanitizeName('eq_${c.id}', "eq"));
+          directEqEntries.push({
+            eqName: eqName,
+            drivenXml: drivenXml,
+            driverXml: driverXml,
+            ratioSi: c.terms[0].ratioSi,
+            offsetSi: c.offsetSi
+          });
+        } else if (c.terms.length > 1) {
+          final resolvedTerms:Array<{jointXml:String, coef:Float}> = [];
+          var ok = true;
+          for (t in c.terms) {
+            final driverXml = xmlJointNameById.get(t.driverJointId);
+            if (driverXml == null) {
+              ok = false;
+              break;
+            }
+            resolvedTerms.push({jointXml: driverXml, coef: t.ratioSi});
+          }
+          if (!ok) continue;
+          final tName = allocUnique(usedTendonNames, sanitizeName('tendon_${c.id}', "tendon"));
+          final eqName = allocUnique(usedEqNames, sanitizeName('eq_${c.id}', "eq"));
+          tendonEntries.push({
+            name: tName,
+            drivenXml: drivenXml,
+            terms: resolvedTerms,
+            offsetSi: c.offsetSi,
+            eqName: eqName
+          });
+        }
       }
-      sb.append('  </actuator>\n');
+
+      if (tendonEntries.length > 0) {
+        sb.append('  <tendon>\n');
+        for (te in tendonEntries) {
+          sb.append('    <fixed name="${escapeXmlAttr(te.name)}">\n');
+          sb.append('      <joint joint="${escapeXmlAttr(te.drivenXml)}" coef="-1"/>\n');
+          for (t in te.terms) {
+            sb.append('      <joint joint="${escapeXmlAttr(t.jointXml)}" coef="${fmt(t.coef)}"/>\n');
+          }
+          sb.append('    </fixed>\n');
+        }
+        sb.append('  </tendon>\n');
+      }
+
+      if (directEqEntries.length > 0 || tendonEntries.length > 0) {
+        sb.append('  <equality>\n');
+        for (de in directEqEntries) {
+          sb.append('    <joint name="${escapeXmlAttr(de.eqName)}" joint1="${escapeXmlAttr(de.drivenXml)}" joint2="${escapeXmlAttr(de.driverXml)}" polycoef="${fmt(de.offsetSi)} ${fmt(de.ratioSi)} 0 0 0"/>\n');
+        }
+        for (te in tendonEntries) {
+          sb.append('    <tendon name="${escapeXmlAttr(te.eqName)}" tendon1="${escapeXmlAttr(te.name)}" polycoef="${fmt(-te.offsetSi)} 0 0 0 0"/>\n');
+        }
+        sb.append('  </equality>\n');
+      }
+    }
+
+    // Emit <actuator> position drives for every independent actuated joint.
+    if (includeActuators && model.actuatedJoints.length > 0) {
+      final independentActuated = [for (j in model.actuatedJoints) if (!coupledDrivenJoints.exists(j.id)) j];
+      if (independentActuated.length > 0) {
+        sb.append('  <actuator>\n');
+        for (j in independentActuated) {
+          final jName = xmlJointNameById.get(j.id);
+          if (jName == null) continue;
+          final actName = allocUnique(usedActuatorNames, sanitizeName('act_$jName', "actuator"));
+          final forceCeil = (Math.isFinite(j.maxForceSi) && j.maxForceSi > 0.0) ? j.maxForceSi : defaultForceRange;
+          final ctrlAttrs = j.limited
+            ? ' ctrllimited="true" ctrlrange="${fmt(j.lowerLimitSi)} ${fmt(j.upperLimitSi)}"'
+            : ' ctrllimited="false"';
+          sb.append('    <position name="${escapeXmlAttr(actName)}" joint="${escapeXmlAttr(jName)}" kp="${fmt(actuatorKp)}"$ctrlAttrs forcelimited="true" forcerange="${fmt(-forceCeil)} ${fmt(forceCeil)}"/>\n');
+        }
+        sb.append('  </actuator>\n');
+      }
     }
 
     sb.append('</mujoco>\n');
@@ -304,9 +391,12 @@ class AssemblyMjcf {
     final jointNames = Map<String, Bool>();
     final geomNames = Map<String, Bool>();
     final siteNames = Map<String, Bool>();
+    final tendonNames = Map<String, Bool>();
     final actuatorNames = Map<String, Bool>();
     final excludeChecks:Array<{a:String, b:String}> = [];
     final actuatorTargets:Array<String> = [];
+    final jointRefs:Array<String> = [];
+    final tendonRefs:Array<String> = [];
 
     var bodyCount = 0;
     var openBodies = 0;
@@ -314,11 +404,67 @@ class AssemblyMjcf {
     var geomCount = 0;
     var excludeCount = 0;
     var actuatorCount = 0;
+    var section = "";
 
     final lines = xml.split("\n");
     for (rawLine in lines) {
       final line = rawLine.trim();
       if (line == "") continue;
+      if (line == "<worldbody>") {
+        section = "worldbody";
+        continue;
+      }
+      if (line == "</worldbody>" || line == "</tendon>" || line == "</equality>"
+        || line == "</contact>" || line == "</actuator>") {
+        section = "";
+        continue;
+      }
+      if (line == "<tendon>") {
+        section = "tendon";
+        continue;
+      }
+      if (line == "<equality>") {
+        section = "equality";
+        continue;
+      }
+      if (line == "<contact>") {
+        section = "contact";
+        continue;
+      }
+      if (line == "<actuator>") {
+        section = "actuator";
+        continue;
+      }
+
+      if (section == "tendon") {
+        if (line.startsWith("<fixed ")) {
+          final name = extractAttr(line, "name");
+          if (name == null || name == "") return Err("MJCF <fixed> tendon missing name attribute");
+          if (tendonNames.exists(name)) return Err('Duplicate MJCF tendon name "$name"');
+          tendonNames.set(name, true);
+        } else if (line.startsWith("<joint ")) {
+          final target = extractAttr(line, "joint");
+          if (target == null || target == "") return Err("MJCF tendon <joint> missing joint attribute");
+          jointRefs.push(target);
+        }
+        continue;
+      }
+
+      if (section == "equality") {
+        if (line.startsWith("<joint ")) {
+          final j1 = extractAttr(line, "joint1");
+          final j2 = extractAttr(line, "joint2");
+          if (j1 == null || j2 == null) return Err("MJCF equality <joint> missing joint1/joint2 attributes");
+          jointRefs.push(j1);
+          jointRefs.push(j2);
+        } else if (line.startsWith("<tendon ")) {
+          final t1 = extractAttr(line, "tendon1");
+          if (t1 == null) return Err("MJCF equality <tendon> missing tendon1 attribute");
+          tendonRefs.push(t1);
+        }
+        continue;
+      }
+
       if (line.startsWith("<body ")) {
         final name = extractAttr(line, "name");
         if (name == null || name == "") return Err("MJCF <body> missing name attribute");
@@ -376,6 +522,14 @@ class AssemblyMjcf {
     for (target in actuatorTargets) {
       if (!jointNames.exists(target))
         return Err('MJCF actuator targets unknown joint "$target"');
+    }
+    for (jRef in jointRefs) {
+      if (!jointNames.exists(jRef))
+        return Err('MJCF coupling references unknown joint "$jRef"');
+    }
+    for (tRef in tendonRefs) {
+      if (!tendonNames.exists(tRef))
+        return Err('MJCF equality references unknown tendon "$tRef"');
     }
 
     return Ok(AssemblyMjcfStats(bodyCount, jointCount, geomCount, excludeCount, actuatorCount, xml.byteLength()));

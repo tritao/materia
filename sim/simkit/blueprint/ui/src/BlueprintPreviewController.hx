@@ -64,6 +64,22 @@ class BlueprintPreviewController {
     final newlyCompiledOcct:Array<CompiledBlueprint> = [];
     var newlyPreviewedManifold = 0;
 
+    final topoNeededOccs = Map<String, Bool>();
+    if (evaluated.pendingTopologyMates.length > 0) {
+      for (mate in evaluated.mates) {
+        final f = BlueprintJointPreview.splitPortRef(mate.from);
+        final t = BlueprintJointPreview.splitPortRef(mate.to);
+        if (f != null) {
+          final fp = evaluated.occurrence(f.occId)?.blueprint?.port(f.portName);
+          if (fp != null && fp.anchor.match(TopologyAnchor(_))) topoNeededOccs.set(f.occId, true);
+        }
+        if (t != null) {
+          final tp = evaluated.occurrence(t.occId)?.blueprint?.port(t.portName);
+          if (tp != null && tp.anchor.match(TopologyAnchor(_))) topoNeededOccs.set(t.occId, true);
+        }
+      }
+    }
+
     for (occ in evaluated.resolved) {
       final bp = occ.blueprint;
       if (bp == null) {
@@ -78,16 +94,19 @@ class BlueprintPreviewController {
         continue;
       }
 
-      final inPassPreview = nextPreviewMeshesByHash.get(key);
-      if (inPassPreview != null) {
-        nextPreviewMeshesById.set(occ.id, inPassPreview);
-        continue;
-      }
-      final prevPreview = previewMeshesByHash.get(key);
-      if (prevPreview != null) {
-        nextPreviewMeshesByHash.set(key, prevPreview);
-        nextPreviewMeshesById.set(occ.id, prevPreview);
-        continue;
+      final needsOcctPorts = topoNeededOccs.exists(occ.id);
+      if (!needsOcctPorts) {
+        final inPassPreview = nextPreviewMeshesByHash.get(key);
+        if (inPassPreview != null) {
+          nextPreviewMeshesById.set(occ.id, inPassPreview);
+          continue;
+        }
+        final prevPreview = previewMeshesByHash.get(key);
+        if (prevPreview != null) {
+          nextPreviewMeshesByHash.set(key, prevPreview);
+          nextPreviewMeshesById.set(occ.id, prevPreview);
+          continue;
+        }
       }
 
       final inPassOcct = nextOwnedCompiledByHash.get(key);
@@ -102,28 +121,50 @@ class BlueprintPreviewController {
         continue;
       }
 
-      switch BlueprintCompiler.compileFastPreviewMeshWithRegistry(bp, registry, circularSegments, false,
-        MAX_SUBASSEMBLY_DEPTH, assetStore) {
-        case Ok(fastMesh):
-          nextPreviewMeshesByHash.set(key, fastMesh);
-          nextPreviewMeshesById.set(occ.id, fastMesh);
-          newlyPreviewedManifold++;
-        case Err(_):
-          switch BlueprintCompiler.compileWithRegistry(bp, registry, assetStore, MAX_SUBASSEMBLY_DEPTH) {
-            case Ok(compiledBp):
-              nextOwnedCompiledByHash.set(key, compiledBp);
-              nextResolvedCompiledById.set(occ.id, compiledBp);
-              newlyCompiledOcct.push(compiledBp);
-            case Err(reason):
-              BlueprintCompilationStore.disposeList(newlyCompiledOcct);
-              return Err('Occurrence #${occ.id} ("${occ.componentId}"): $reason');
-          }
+      final compiledFast:Null<FastPreviewMesh> = if (needsOcctPorts) {
+        null;
+      } else {
+        switch BlueprintCompiler.compileFastPreviewMeshWithRegistry(bp, registry, circularSegments, false,
+          MAX_SUBASSEMBLY_DEPTH, assetStore) {
+          case Ok(fastMesh): fastMesh;
+          case Err(_): null;
+        }
+      };
+      if (compiledFast != null) {
+        nextPreviewMeshesByHash.set(key, compiledFast);
+        nextPreviewMeshesById.set(occ.id, compiledFast);
+        newlyPreviewedManifold++;
+      } else {
+        switch BlueprintCompiler.compileWithRegistry(bp, registry, assetStore, MAX_SUBASSEMBLY_DEPTH) {
+          case Ok(compiledBp):
+            nextOwnedCompiledByHash.set(key, compiledBp);
+            nextResolvedCompiledById.set(occ.id, compiledBp);
+            newlyCompiledOcct.push(compiledBp);
+          case Err(reason):
+            BlueprintCompilationStore.disposeList(newlyCompiledOcct);
+            return Err('Occurrence #${occ.id} ("${occ.componentId}"): $reason');
+        }
       }
     }
 
+    final finalEvaluated = if (evaluated.pendingTopologyMates.length > 0) {
+      final resolvedLocalPorts = Map<String, Map<String, BlueprintPose>>();
+      for (occId => compiledBp in nextResolvedCompiledById) {
+        final portMap = Map<String, BlueprintPose>();
+        for (portName => rp in compiledBp.ports) portMap.set(portName, rp.pose);
+        resolvedLocalPorts.set(occId, portMap);
+      }
+      switch evaluated.resolveWithPortFrames(resolvedLocalPorts) {
+        case Ok(solved): solved;
+        case Err(_): evaluated;
+      }
+    } else {
+      evaluated;
+    };
+
     final oldPreviewOwned = previewOwnedCompiledByHash;
     previewSourceText = candidateSource;
-    previewAuthoredAssembly = evaluated;
+    previewAuthoredAssembly = finalEvaluated;
     previewMeshesById = nextPreviewMeshesById;
     previewMeshesByHash = nextPreviewMeshesByHash;
     previewResolvedCompiledById = nextResolvedCompiledById;
@@ -131,7 +172,7 @@ class BlueprintPreviewController {
     fastPreviewActive = true;
     fastPreviewCompileCount += newlyPreviewedManifold;
     return Ok({
-      assembly: evaluated,
+      assembly: finalEvaluated,
       newlyCompiledOcctCount: newlyCompiledOcct.length,
       oldPreviewOwned: oldPreviewOwned,
       retainedPreviewOwned: nextOwnedCompiledByHash

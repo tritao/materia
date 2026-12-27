@@ -37,6 +37,7 @@ private typedef AssemblySimHandles = {
   bodiesById:Map<String, Body>,
   jointsById:Map<String, Joint>,
   specsByJointId:Map<String, AssemblyJointSpec>,
+  coupledDrivenIds:Map<String, Bool>,
   shapes:Array<Shape>
 }
 
@@ -52,6 +53,7 @@ class AssemblySimBridge implements std.Disposable {
   final bodiesById:Map<String, Body>;
   final jointsById:Map<String, Joint>;
   final specsByJointId:Map<String, AssemblyJointSpec>;
+  final coupledDrivenIds:Map<String, Bool>;
   final shapes:Array<Shape>;
 
   var totalSteps:Int = 0;
@@ -64,6 +66,7 @@ class AssemblySimBridge implements std.Disposable {
     bodiesById = handles.bodiesById;
     jointsById = handles.jointsById;
     specsByJointId = handles.specsByJointId;
+    coupledDrivenIds = handles.coupledDrivenIds;
     shapes = handles.shapes;
   }
 
@@ -173,16 +176,31 @@ class AssemblySimBridge implements std.Disposable {
         jointsById.set(jointSpec.id, joint);
         specsByJointId.set(jointSpec.id, jointSpec);
       }
+
+      final coupledDrivenIds = Map<String, Bool>();
+      for (coupling in model.couplings) {
+        final follower = jointsById.get(coupling.drivenJointId);
+        if (follower == null) continue;
+        coupledDrivenIds.set(coupling.drivenJointId, true);
+        for (i in 0...coupling.terms.length) {
+          final term = coupling.terms[i];
+          final leader = jointsById.get(term.driverJointId);
+          if (leader == null) continue;
+          liveWorld.coupleJoint(leader, follower, term.ratioSi, i == 0 ? coupling.offsetSi : 0.0);
+        }
+      }
       liveWorld.endTopologyUpdate();
 
-      // Seed initial joint coordinates and hold targets at initial values.
+      // Seed initial joint coordinates and hold targets on independent actuated joints.
       for (jointSpec in model.actuatedJoints) {
         final joint = jointsById.get(jointSpec.id);
         if (joint == null) continue;
         if (jointSpec.initialValueSi != 0.0) {
           joint.setState(jointSpec.initialValueSi, 0.0);
         }
-        joint.setTargetPosition(jointSpec.initialValueSi, jointSpec.maxForceSi);
+        if (!coupledDrivenIds.exists(jointSpec.id)) {
+          joint.setTargetPosition(jointSpec.initialValueSi, jointSpec.maxForceSi);
+        }
       }
 
       final timestepSec = (effectiveWorldOpts.timestep != null && Math.isFinite(effectiveWorldOpts.timestep)
@@ -192,6 +210,7 @@ class AssemblySimBridge implements std.Disposable {
         bodiesById: bodiesById,
         jointsById: jointsById,
         specsByJointId: specsByJointId,
+        coupledDrivenIds: coupledDrivenIds,
         shapes: shapes
       }, timestepSec));
     } catch (error:Exception) {
@@ -507,7 +526,9 @@ class AssemblySimBridge implements std.Disposable {
       final joint = jointsById.get(jointSpec.id);
       if (joint == null) continue;
       if (jointSpec.initialValueSi != 0.0) joint.setState(jointSpec.initialValueSi, 0.0);
-      joint.setTargetPosition(jointSpec.initialValueSi, jointSpec.maxForceSi);
+      if (!coupledDrivenIds.exists(jointSpec.id)) {
+        joint.setTargetPosition(jointSpec.initialValueSi, jointSpec.maxForceSi);
+      }
     }
   }
 

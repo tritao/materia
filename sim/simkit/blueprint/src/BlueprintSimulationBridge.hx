@@ -13,6 +13,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
+import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -32,6 +33,7 @@ import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.scene.SceneObjectData;
 import simkit.assembly.AssemblySimModel;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
+import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import spatialkit.ConvexHullVertices;
 import spatialkit.Transform3;
@@ -492,7 +494,13 @@ class BlueprintSimulationBridge {
       } {
     final joints:Array<KinematicJoint> = [];
     final coordinates:Array<AssemblyJointCoordinate> = [];
+    final jointSpecById = Map<String, AssemblyJointSpec>();
+    for (j in simModel.joints) jointSpecById.set(j.id, j);
 
+    final coupledTargets = Map<String, Bool>();
+    for (c in simModel.couplings) coupledTargets.set(c.drivenJointId, true);
+
+    final coordByJointId = Map<String, Float>();
     for (jointSpec in simModel.joints) {
       final parentDef = componentDefs.get(jointSpec.parentBodyId);
       final childDef = componentDefs.get(jointSpec.childBodyId);
@@ -536,6 +544,7 @@ class BlueprintSimulationBridge {
         velocity: null,
         effort: null
       };
+      final isDrivenInput = jointType != AssemblyJointType.Fixed && !coupledTargets.exists(jointSpec.id);
       final joint:KinematicJoint = {
         id: jointSpec.id,
         type: jointType,
@@ -547,12 +556,61 @@ class BlueprintSimulationBridge {
         axis: axisVec,
         limits: limits,
         defaultValue: defaultValue,
-        driven: jointType == AssemblyJointType.Fixed ? null : true
+        driven: isDrivenInput ? true : null
       };
       joints.push(joint);
       if (AssemblyDefinitionCodec.hasCoordinate(jointType)) {
-        coordinates.push({joint: jointSpec.id, value: defaultValue});
+        coordByJointId.set(jointSpec.id, defaultValue);
       }
+    }
+
+    final couplings:Array<AssemblyJointCoupling> = [];
+    final usedCouplingIds = Map<String, Bool>();
+    for (c in simModel.couplings) {
+      final drivenSpec = jointSpecById.get(c.drivenJointId);
+      if (drivenSpec == null || !coordByJointId.exists(c.drivenJointId)) continue;
+      final drivenScale = drivenSpec.kind == AssemblyJointKind.Prismatic ? 1000.0 : 1.0;
+      var coupledSum = 0.0;
+      var allTermsValid = true;
+      final termEntries:Array<AssemblyJointCoupling> = [];
+      for (i in 0...c.terms.length) {
+        final term = c.terms[i];
+        final driverSpec = jointSpecById.get(term.driverJointId);
+        final driverCoord = coordByJointId.get(term.driverJointId);
+        if (driverSpec == null || driverCoord == null) {
+          allTermsValid = false;
+          break;
+        }
+        final driverScale = driverSpec.kind == AssemblyJointKind.Prismatic ? 1000.0 : 1.0;
+        final ratioDef = term.ratioSi * drivenScale / driverScale;
+        final offsetDef = (i == 0 ? c.offsetSi : 0.0) * drivenScale;
+        final baseId = c.terms.length == 1 ? c.id : '${c.id}_t$i';
+        var cId = baseId;
+        var suffix = 2;
+        while (usedCouplingIds.exists(cId)) {
+          cId = '${baseId}_$suffix';
+          suffix++;
+        }
+        usedCouplingIds.set(cId, true);
+        termEntries.push({
+          id: cId,
+          source: term.driverJointId,
+          target: c.drivenJointId,
+          ratio: ratioDef,
+          offset: offsetDef
+        });
+        coupledSum += driverCoord * ratioDef + offsetDef;
+      }
+      if (!allTermsValid || termEntries.length == 0) continue;
+      for (entry in termEntries) couplings.push(entry);
+      coordByJointId.set(c.drivenJointId, coupledSum);
+    }
+
+    for (joint in joints) {
+      if (!AssemblyDefinitionCodec.hasCoordinate(joint.type)) continue;
+      final val = coordByJointId.get(joint.id) ?? joint.defaultValue;
+      joint.defaultValue = val;
+      coordinates.push({joint: joint.id, value: val});
     }
 
     final definitionId = sanitizeAssemblyId(assembly.name);
@@ -562,7 +620,8 @@ class BlueprintSimulationBridge {
       lengthUnit: "mm",
       definitions: orderedDefs,
       occurrences: occurrences,
-      joints: joints
+      joints: joints,
+      couplings: couplings.length > 0 ? couplings : null
     };
     final state:AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,

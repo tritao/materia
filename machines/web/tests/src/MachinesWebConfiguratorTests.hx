@@ -1165,6 +1165,93 @@ class MachinesWebConfiguratorTests {
     }
   }
 
+  static function testCoupledJointsCoreXyAndDualZInWasmGc():Void {
+    final cfg = MachineConfigurator.create().unwrap();
+    final coreXyAsm =
+      'assembly "Wasm-GC CoreXY Coupled Check" #corexy_web {
+  length_unit = "mm"
+  use "plate" { component = "parts/nema-mount-plate" version = "1.0.0" }
+  component "Frame" #frame { of = "plate" x = 0mm y = 0mm z = 0mm }
+  component "X Axis" #x_axis { of = "plate" }
+  component "Y Axis" #y_axis { of = "plate" }
+  component "Belt A" #belt_a { of = "plate" }
+  component "Belt B" #belt_b { of = "plate" }
+  component "Z Left" #z_left { of = "plate" }
+  component "Z Right" #z_right { of = "plate" }
+
+  mate "X" #j_x { from = "frame.mount_face" to = "x_axis.base" kind = "prismatic" axis = "x" min = 0mm max = 200mm value = 0mm }
+  mate "Y" #j_y { from = "frame.mount_face" to = "y_axis.base" kind = "prismatic" axis = "y" min = 0mm max = 200mm value = 0mm }
+  mate "Belt A" #j_a { from = "frame.mount_face" to = "belt_a.base" kind = "prismatic" axis = "x" min = -400mm max = 400mm value = 0mm }
+  mate "Belt B" #j_b { from = "frame.mount_face" to = "belt_b.base" kind = "prismatic" axis = "x" min = -400mm max = 400mm value = 0mm }
+  mate "Z Left" #j_z_left { from = "frame.mount_face" to = "z_left.base" kind = "prismatic" axis = "z" min = 0mm max = 100mm value = 0mm }
+  mate "Z Right" #j_z_right { from = "frame.mount_face" to = "z_right.base" kind = "prismatic" axis = "z" min = 0mm max = 100mm value = 0mm }
+
+  couple "CoreXY A" #c_a {
+    driven = #j_a
+    term { joint = #j_x ratio = 1.0 }
+    term { joint = #j_y ratio = 1.0 }
+  }
+  couple "CoreXY B" #c_b {
+    driven = #j_b
+    term { joint = #j_x ratio = 1.0 }
+    term { joint = #j_y ratio = -1.0 }
+  }
+  couple "Dual Z" #c_z {
+    driven = #j_z_right
+    driver = #j_z_left
+    ratio = 1.0
+  }
+}';
+    final overrides = Map<String, Float>();
+    overrides.set("j_x", 30.0);
+    overrides.set("j_y", 10.0);
+    overrides.set("j_z_left", 40.0);
+    final res = asObject(cfg.evaluateAssembly(coreXyAsm, overrides));
+    Expect.that(getBool(res, "ok"));
+    Expect.that(!getBool(res, "hasErrors"));
+    final couples = asList(res.field("couples") ?? Null);
+    Expect.equal(couples.length, 3);
+
+    final joints = asList(res.field("joints") ?? Null);
+    final jointVals = Map<String, Float>();
+    final coupledFlags = Map<String, Bool>();
+    for (item in joints) {
+      final jObj = asObject(item);
+      final k = getString(jObj, "key");
+      jointVals.set(k, jObj.number("value") ?? -999.0);
+      coupledFlags.set(k, getBool(jObj, "coupled"));
+    }
+    Expect.that(Math.abs((jointVals.get("j_a") ?? -999.0) - 40.0) < 1e-6);
+    Expect.that(Math.abs((jointVals.get("j_b") ?? -999.0) - 20.0) < 1e-6);
+    Expect.that(Math.abs((jointVals.get("j_z_right") ?? -999.0) - 40.0) < 1e-6);
+    Expect.that(coupledFlags.get("j_a") == true && coupledFlags.get("j_b") == true
+      && coupledFlags.get("j_z_right") == true);
+    Expect.that(coupledFlags.get("j_x") == false && coupledFlags.get("j_y") == false
+      && coupledFlags.get("j_z_left") == false);
+
+    final poses = asList(res.field("poses") ?? Null);
+    final oxById = Map<String, Float>();
+    final ozById = Map<String, Float>();
+    for (item in poses) {
+      final pObj = asObject(item);
+      final id = getString(pObj, "id");
+      final arr = asList(pObj.field("pose") ?? Null);
+      final ox = switch arr[0] {
+        case Number(n): n;
+        default: -999.0;
+      };
+      final oz = switch arr[2] {
+        case Number(n): n;
+        default: -999.0;
+      };
+      oxById.set(id, ox);
+      ozById.set(id, oz);
+    }
+    Expect.that(Math.abs((oxById.get("belt_a") ?? 0.0) - 40.0) < 1e-4);
+    Expect.that(Math.abs((oxById.get("belt_b") ?? 0.0) - 20.0) < 1e-4);
+    Expect.that(Math.abs((ozById.get("z_right") ?? 0.0) - 58.0) < 1e-4);
+  }
+
   static function main():Int {
     return TestRun.run([
       TestCase("allTwentyMachinesLoadPinnedWithBomAndPreview", testAllTwentyMachinesLoadPinnedWithBomAndPreview),
@@ -1176,7 +1263,8 @@ class MachinesWebConfiguratorTests {
       TestCase("profileBulgeArcsRoundedRectAndSlotEncoding", testProfileBulgeArcsRoundedRectAndSlotEncoding),
       TestCase("allTenJobOverlaysAndVariantSwitching", testAllTenJobOverlaysAndVariantSwitching),
       TestCase("jobOverlayLiveEnvelopeValidationFailure", testJobOverlayLiveEnvelopeValidationFailure),
-      TestCase("geometricMatesCoaxialAndPlanarInWasmGc", testGeometricMatesCoaxialAndPlanarInWasmGc)
+      TestCase("geometricMatesCoaxialAndPlanarInWasmGc", testGeometricMatesCoaxialAndPlanarInWasmGc),
+      TestCase("coupledJointsCoreXyAndDualZInWasmGc", testCoupledJointsCoreXyAndDualZInWasmGc)
     ]);
   }
 }

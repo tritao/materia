@@ -114,11 +114,19 @@ class MachineConfigurator {
     ]));
   }
 
-  /** Evaluate any pure-data ADR-006 `.assembly.hxon` source string against the catalog registry. */
-  public function evaluateAssembly(source:String):JsonValue {
-    final evaluated = switch ComponentAssembly.open(source, registry) {
+  /** Evaluate any pure-data ADR-006 `.assembly.hxon` source string (optionally with live joint overrides) against the catalog registry. */
+  public function evaluateAssembly(source:String, ?jointOverrides:Map<String, Float>):JsonValue {
+    final baseEval = switch ComponentAssembly.open(source, registry) {
       case Ok(ev): ev;
       case Err(e): return errorJson(e);
+    };
+    final evaluated = if (jointOverrides != null && hasAnyEntries(jointOverrides)) {
+      switch baseEval.withJointValues(jointOverrides, registry) {
+        case Ok(ev): ev;
+        case Err(e): return errorJson(e);
+      }
+    } else {
+      baseEval;
     };
     final poses:Array<JsonValue> = [];
     for (occ in evaluated.resolved) {
@@ -131,6 +139,33 @@ class MachineConfigurator {
           numJson(p.yx), numJson(p.yy), numJson(p.yz),
           numJson(p.zx), numJson(p.zy), numJson(p.zz)
         ]))
+      ])));
+    }
+    final coupledDriven = Map<String, Bool>();
+    final couplesJson:Array<JsonValue> = [];
+    for (c in evaluated.couples) {
+      coupledDriven.set(c.driven, true);
+      final termsJson:Array<JsonValue> = [
+        for (t in c.terms)
+          Object(JsonObject.of([JsonField("joint", Text(t.joint)), JsonField("ratio", numJson(t.ratio))]))
+      ];
+      couplesJson.push(Object(JsonObject.of([
+        JsonField("id", c.id == null ? Null : Text(c.id)),
+        JsonField("label", Text(c.label)),
+        JsonField("driven", Text(c.driven)),
+        JsonField("offset", numJson(c.offset)),
+        JsonField("terms", List(termsJson))
+      ])));
+    }
+    final jointsJson:Array<JsonValue> = [];
+    for (mate in evaluated.mates) {
+      if (!mate.isKinematic()) continue;
+      final key = mateKey(mate);
+      jointsJson.push(Object(JsonObject.of([
+        JsonField("key", Text(key)),
+        JsonField("kind", Text(mate.kind.trim().toLowerCase())),
+        JsonField("value", numJson(mate.value)),
+        JsonField("coupled", Bool(coupledDriven.exists(key)))
       ])));
     }
     final diags:Array<JsonValue> = [];
@@ -155,6 +190,8 @@ class MachineConfigurator {
       JsonField("movableOccurrences", List(movable)),
       JsonField("pendingTopologyMates", List(pendingTopo)),
       JsonField("diagnostics", List(diags)),
+      JsonField("joints", List(jointsJson)),
+      JsonField("couples", List(couplesJson)),
       JsonField("poses", List(poses))
     ]));
   }
@@ -449,13 +486,31 @@ class MachineConfigurator {
       ])));
     }
 
+    final coupledDriven = Map<String, Bool>();
+    final couplesJson:Array<JsonValue> = [];
+    for (c in evaluated.couples) {
+      coupledDriven.set(c.driven, true);
+      final termsJson:Array<JsonValue> = [
+        for (t in c.terms)
+          Object(JsonObject.of([JsonField("joint", Text(t.joint)), JsonField("ratio", numJson(t.ratio))]))
+      ];
+      couplesJson.push(Object(JsonObject.of([
+        JsonField("id", c.id == null ? Null : Text(c.id)),
+        JsonField("label", Text(c.label)),
+        JsonField("driven", Text(c.driven)),
+        JsonField("offset", numJson(c.offset)),
+        JsonField("terms", List(termsJson))
+      ])));
+    }
+
     final jointsJson:Array<JsonValue> = [];
     for (mate in evaluated.mates) {
       if (!mate.isKinematic()) continue;
       final kindLower = mate.kind.trim().toLowerCase();
       final unit = kindLower == "prismatic" ? "mm" : "deg";
+      final key = mateKey(mate);
       jointsJson.push(Object(JsonObject.of([
-        JsonField("key", Text(mateKey(mate))),
+        JsonField("key", Text(key)),
         JsonField("label", Text(mate.label)),
         JsonField("kind", Text(kindLower)),
         JsonField("unit", Text(unit)),
@@ -463,6 +518,7 @@ class MachineConfigurator {
         JsonField("max", mate.max == null ? Null : numJson(mate.max)),
         JsonField("home", numJson(mate.home)),
         JsonField("value", numJson(mate.value)),
+        JsonField("coupled", Bool(coupledDriven.exists(key))),
         JsonField("axis", Text(mate.axis)),
         JsonField("axisVector", List([numJson(mate.axisX), numJson(mate.axisY), numJson(mate.axisZ)])),
         JsonField("from", Text(mate.from)),
@@ -521,6 +577,7 @@ class MachineConfigurator {
         JsonField("occurrences", List(occurrencesJson))
       ]))),
       JsonField("joints", List(jointsJson)),
+      JsonField("couples", List(couplesJson)),
       JsonField("bom", List(bomJson)),
       JsonField("lockfile", lockJson),
       JsonField("diagnostics", List(diagnosticsJson(evaluated))),

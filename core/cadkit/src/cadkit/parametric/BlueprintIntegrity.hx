@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 import cadkit.modeling.Part;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -265,11 +266,29 @@ class BlueprintIntegrity {
     return {compiledByOcc: compiledByOcc, compileFailed: compileFailed};
   }
 
+  static function resolvePendingTopologyMates(assembly:EvaluatedAssembly,
+      compiledByOccurrence:Map<String, CompiledBlueprint>):EvaluatedAssembly {
+    if (assembly.pendingTopologyMates.length == 0) return assembly;
+    final extraPorts = Map<String, Map<String, BlueprintPose>>();
+    for (occ in assembly.resolved) {
+      final compiled = compiledByOccurrence.get(occ.id);
+      if (compiled == null) continue;
+      final portMap = Map<String, BlueprintPose>();
+      for (portName => rp in compiled.ports) portMap.set(portName, rp.pose);
+      extraPorts.set(occ.id, portMap);
+    }
+    return switch assembly.resolveWithPortFrames(extraPorts) {
+      case Ok(resolved): resolved;
+      case Err(_): assembly;
+    };
+  }
+
   static function runSweep(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledByOcc:Map<String, CompiledBlueprint>, count:Int, opts:BlueprintIntegrityOptions,
       sweepDiagnostics:BlueprintIntegrityDiagnostics,
       compileFailed:Map<String, Bool>):Result<BlueprintSweepReport, String> {
-    for (unresolved in assembly.unresolved) {
+    final effectiveAssembly = resolvePendingTopologyMates(assembly, compiledByOcc);
+    for (unresolved in effectiveAssembly.unresolved) {
       sweepDiagnostics.error("integrity.blueprint.unresolved", unresolved.id,
         'Unresolved occurrence "${unresolved.id}" (${unresolved.alias}): ${unresolved.diagnostic.message}');
     }
@@ -278,7 +297,7 @@ class BlueprintIntegrity {
     final collisionSamples:Array<BlueprintSweepSample> = [];
     var jointsSwept = 0;
 
-    for (mate in assembly.mates) {
+    for (mate in effectiveAssembly.mates) {
       if (!mate.isKinematic() || !mate.hasLimits()) continue;
       final lo = mate.min;
       final hi = mate.max;
@@ -294,7 +313,7 @@ class BlueprintIntegrity {
       for (value in values) {
         final overrides = Map<String, Float>();
         overrides.set(mateKey, value);
-        final shifted = try assembly.withJointValues(overrides, registry);
+        final shifted = try effectiveAssembly.withJointValues(overrides, registry);
         final sampleReport = runChecks(shifted, compiledByOcc, opts, BlueprintIntegrityDiagnostics(),
           compileFailed, true);
         final sample:BlueprintSweepSample = {
@@ -364,12 +383,13 @@ class BlueprintIntegrity {
   static function runChecks(assembly:EvaluatedAssembly, compiledByOccurrence:Map<String, CompiledBlueprint>,
       opts:BlueprintIntegrityOptions, diagnostics:BlueprintIntegrityDiagnostics,
       compileFailed:Map<String, Bool>, sweepMode:Bool = false):BlueprintIntegrityReport {
+    final effectiveAssembly = resolvePendingTopologyMates(assembly, compiledByOccurrence);
     final contactTolerance = opts.contactTolerance ?? DEFAULT_CONTACT_TOLERANCE;
     final overlapLimit = opts.overlapLimit ?? DEFAULT_OVERLAP_LIMIT;
     final meshOverlapLimit = opts.meshOverlapLimit ?? DEFAULT_MESH_OVERLAP_LIMIT;
     final floorZ = opts.floorZ;
 
-    for (unresolved in assembly.unresolved) {
+    for (unresolved in effectiveAssembly.unresolved) {
       diagnostics.error("integrity.blueprint.unresolved", unresolved.id,
         'Unresolved occurrence "${unresolved.id}" (${unresolved.alias}): ${unresolved.diagnostic.message}');
     }
@@ -381,7 +401,7 @@ class BlueprintIntegrity {
       for (part in posedParts) part.close();
     }
 
-    for (occ in assembly.resolved) {
+    for (occ in effectiveAssembly.resolved) {
       final compiled = compiledByOccurrence.get(occ.id);
       if (compiled == null) {
         if (!compileFailed.exists(occ.id)) {
@@ -409,10 +429,10 @@ class BlueprintIntegrity {
       checkedIds.push(occ.id);
     }
 
-    final allowedVolumes = buildAllowedVolumes(assembly, opts, meshOverlapLimit);
+    final allowedVolumes = buildAllowedVolumes(effectiveAssembly, opts, meshOverlapLimit);
     final overlaps = checkInterference(checkedIds, posedParts, boxes, overlapLimit, allowedVolumes, diagnostics);
     final mateContacts = checkSupport({
-      assembly: assembly,
+      assembly: effectiveAssembly,
       ids: checkedIds,
       parts: posedParts,
       boxes: boxes,

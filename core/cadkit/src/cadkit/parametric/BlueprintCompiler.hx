@@ -22,6 +22,7 @@ import componentkit.Blueprint.TopologySelector;
 import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.expression.Units;
@@ -85,6 +86,33 @@ class CompiledBlueprint implements std.Disposable {
   public function close():Void {
     part.close();
     if (document != null && !document.isClosed()) document.close();
+    for (child in children) child.close();
+  }
+
+  public function dispose():Void close();
+}
+
+/** Optional asset store, recursion depth, and cache for `BlueprintCompiler.compileAssembly`. */
+typedef CompileAssemblyOptions = {
+  ?assetStore:AssetStore,
+  ?maxDepth:Int,
+  ?cache:CompiledBlueprintCache
+}
+
+/**
+ * Materialized CadKit compound solid, per-occurrence compiled parts, Stage-2 resolved
+ * `EvaluatedAssembly`, and world-space `ResolvedPort` frames produced by `BlueprintCompiler.compileAssembly`.
+ */
+class CompiledBlueprintAssembly implements std.Disposable {
+  public function new(public final assembly:EvaluatedAssembly, public final part:Part,
+      public final children:Map<String, CompiledBlueprint>, public final ports:Map<String, ResolvedPort>) {}
+
+  public function occurrence(id:String):Null<CompiledBlueprint> return children.get(id);
+
+  public function port(name:String):Null<ResolvedPort> return ports.get(name);
+
+  public function close():Void {
+    part.close();
     for (child in children) child.close();
   }
 
@@ -459,6 +487,122 @@ class BlueprintCompiler {
       ?assetStore:AssetStore, maxDepth:Int = 16,
       ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
     return compileInternal(blueprint, registry, assetStore, maxDepth, [], Map(), cache);
+  }
+
+  /**
+   * Two-stage assembly compiler:
+   * 1. Compiles each resolved occurrence's `Blueprint` (resolving all `TopologyAnchor` ports into
+   *    concrete local 3D `BlueprintPose`s via OCCT B-Rep geometry).
+   * 2. When `assembly.pendingTopologyMates.length > 0`, calls `assembly.resolveWithPortFrames(...)`
+   *    so rigid, kinematic, and geometric mates on B-Rep `face`/`edge`/`axis`/`vertex` ports snap
+   *    every occurrence to its exact Stage-2 solved pose.
+   * 3. Transforms each compiled part solid by its final solved pose into a compound `Part` and
+   *    publishes world-space occurrence and promoted assembly ports with zero OCCT handle leaks.
+   */
+  public static function compileAssembly(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      ?options:CompileAssemblyOptions):Result<CompiledBlueprintAssembly, String> {
+    if (assembly.resolved.length == 0) {
+      return Err('EvaluatedAssembly "${assembly.name}" has no resolved occurrences');
+    }
+    final assetStore = options?.assetStore;
+    final maxDepth = options?.maxDepth ?? 16;
+    final externalCache = options?.cache;
+
+    final compiledChildren = Map<String, CompiledBlueprint>();
+    final inPassPrototypes = Map<String, CompiledBlueprint>();
+    final resolvedLocalPorts = Map<String, Map<String, BlueprintPose>>();
+    final transformedShapes:Array<Shape> = [];
+
+    function closeOwned():Void {
+      for (child in compiledChildren) child.close();
+    }
+
+    defer {
+      for (shape in transformedShapes) shape.close();
+    }
+
+    try {
+      for (occ in assembly.resolved) {
+        final bp = occ.blueprint;
+        if (bp == null) {
+          closeOwned();
+          return Err('EvaluatedAssembly "${assembly.name}" occurrence "${occ.id}" has no blueprint');
+        }
+        final childHash = occ.hash ?? bp.hash();
+        final proto = inPassPrototypes.get(childHash);
+        final cachedChild = (proto == null || proto.part.shape.isClosed()) && externalCache != null
+          ? externalCache.get(childHash) : null;
+        final childCompiled:CompiledBlueprint = if (proto != null && !proto.part.shape.isClosed()) {
+          CompiledBlueprintCache.cloneCompiled(proto);
+        } else if (cachedChild != null && !cachedChild.isClosed()) {
+          final cloned = cachedChild.cloneCompiled();
+          externalCache?.recordHits(1);
+          inPassPrototypes.set(childHash, cloned);
+          cloned;
+        } else {
+          final compiled = switch compileInternal(bp, registry, assetStore, maxDepth, [], inPassPrototypes,
+            externalCache) {
+              case Ok(c): c;
+              case Err(e):
+                closeOwned();
+                return Err('Occurrence "${occ.id}" ("${occ.componentId}"): $e');
+            };
+          inPassPrototypes.set(childHash, compiled);
+          compiled;
+        };
+        compiledChildren.set(occ.id, childCompiled);
+
+        final localPorts = Map<String, BlueprintPose>();
+        for (portName => rp in childCompiled.ports) localPorts.set(portName, rp.pose);
+        resolvedLocalPorts.set(occ.id, localPorts);
+      }
+
+      final finalAssembly = if (assembly.pendingTopologyMates.length > 0) {
+        switch assembly.resolveWithPortFrames(resolvedLocalPorts) {
+          case Ok(solved): solved;
+          case Err(reason):
+            closeOwned();
+            return Err('EvaluatedAssembly "${assembly.name}" Stage-2 topology mate solve failed: $reason');
+        }
+      } else {
+        assembly;
+      };
+
+      final worldPorts = Map<String, ResolvedPort>();
+      for (occ in finalAssembly.resolved) {
+        final childCompiled = compiledChildren.get(occ.id);
+        if (childCompiled == null) continue;
+        if (!occ.pose.isValid()) {
+          closeOwned();
+          return Err('EvaluatedAssembly "${assembly.name}" occurrence "${occ.id}" has an invalid solved pose');
+        }
+        final occFrame = poseToFrame(occ.pose);
+        final placedShape = PlacementFrames.fromAssemblyFrame(occFrame).location.apply(childCompiled.part.shape);
+        transformedShapes.push(placedShape);
+
+        for (portName => childPort in childCompiled.ports) {
+          final worldFrame = AssemblyFrames.compose(occFrame, childPort.frame);
+          final worldPose = frameToPose(worldFrame);
+          final qualifiedName = occ.id + "." + portName;
+          worldPorts.set(qualifiedName,
+            ResolvedPort(qualifiedName, childPort.kind, worldPose, worldFrame, childPort.metadata));
+        }
+      }
+
+      for (promoted in finalAssembly.ports) {
+        final targetPort = worldPorts.get(promoted.target);
+        if (targetPort != null) {
+          worldPorts.set(promoted.name,
+            ResolvedPort(promoted.name, targetPort.kind, targetPort.pose, targetPort.frame, targetPort.metadata));
+        }
+      }
+
+      final compoundPart = Part(Shape.compound(transformedShapes));
+      return Ok(CompiledBlueprintAssembly(finalAssembly, compoundPart, compiledChildren, worldPorts));
+    } catch (error:Exception) {
+      closeOwned();
+      return Err('EvaluatedAssembly "${assembly.name}" compile failed: ${error.message}');
+    }
   }
 
   static function compileInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
@@ -985,7 +1129,7 @@ class BlueprintCompiler {
 
     final dirSpec = parseDirectionSelector(stripPrefix(normalized, "plane:") ?? normalized);
     if (dirSpec != null) {
-      return selectPlanarFaceByDirection(shape, dirSpec.mode, dirSpec.dir, selector);
+      return selectPlanarFaceByDirection(shape, dirSpec.mode, dirSpec.dir, selector, dirSpec.requireSigned);
     }
 
     return selectByElementName(shape, CadKit.ShapeKind.Face, selector, false);
@@ -1076,7 +1220,7 @@ class BlueprintCompiler {
   }
 
   static function selectPlanarFaceByDirection(shape:Shape, mode:String, dir:Vector,
-      rawSelector:String):Result<Shape, String> {
+      rawSelector:String, requireSigned:Bool = false):Result<Shape, String> {
     final count = shape.subshapeCount(CadKit.ShapeKind.Face);
     final candidates:Array<{index:Int, score:Float, signedMatch:Bool}> = [];
     for (i in 0...count) {
@@ -1091,9 +1235,16 @@ class BlueprintCompiler {
     }
     if (candidates.length == 0) return Err('face selector "$rawSelector" matched no planar face');
 
-    // Prefer faces whose outward normal aligns with `dir` for "max", or opposite/parallel as appropriate.
+    // Prefer faces whose outward normal aligns with `dir` for "max" (or always when `requireSigned` is set).
     final aligned = [for (c in candidates) if (c.signedMatch) c];
-    final pool = (mode == "max" && aligned.length > 0) ? aligned : candidates;
+    final pool = if (requireSigned) {
+      aligned;
+    } else if (mode == "max" && aligned.length > 0) {
+      aligned;
+    } else {
+      candidates;
+    };
+    if (pool.length == 0) return Err('face selector "$rawSelector" matched no planar face');
 
     var bestScore = pool[0].score;
     for (c in pool) {
@@ -1226,11 +1377,18 @@ class BlueprintCompiler {
     };
   }
 
-  static function parseDirectionSelector(spec:String):Null<{mode:String, dir:Vector}> {
+  static function parseDirectionSelector(spec:String):Null<{mode:String, dir:Vector, requireSigned:Bool}> {
+    var requireSigned = false;
+    var rest = spec;
+    final alignedRest = stripPrefix(rest, "aligned:");
+    if (alignedRest != null) {
+      requireSigned = true;
+      rest = alignedRest;
+    }
     var mode = "max";
-    var axisText = spec;
-    final maxRest = stripPrefix(spec, "max:");
-    final minRest = maxRest == null ? stripPrefix(spec, "min:") : null;
+    var axisText = rest;
+    final maxRest = stripPrefix(rest, "max:");
+    final minRest = maxRest == null ? stripPrefix(rest, "min:") : null;
     if (maxRest != null) {
       mode = "max";
       axisText = maxRest;
@@ -1239,7 +1397,7 @@ class BlueprintCompiler {
       axisText = minRest;
     }
     final dir = parseSignedAxis(axisText);
-    return dir == null ? null : {mode: mode, dir: dir};
+    return dir == null ? null : {mode: mode, dir: dir, requireSigned: requireSigned};
   }
 
   static function stripPrefix(text:String, prefix:String):Null<String> {

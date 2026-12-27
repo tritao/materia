@@ -9,6 +9,8 @@ import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import simkit.assembly.AssemblySimModel.AssemblyBodySpec;
+import simkit.assembly.AssemblySimModel.AssemblyCouplingSpec;
+import simkit.assembly.AssemblySimModel.AssemblyCouplingTermSpec;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
@@ -297,8 +299,8 @@ class AssemblyArticulationCompiler {
         final parentOcc = restOccById.get(incoming.parentId);
         final parentT = bodyPoseById.get(incoming.parentId);
         if (parentOcc != null && parentT != null) {
-          final jointWorldBp = resolveJointFrame(parentOcc, incoming.parentPort, parentOcc.pose, occ,
-            incoming.childPort, occ.pose, resolvedPortPoses);
+          final jointWorldBp = resolveJointFrame(assembly, parentOcc, incoming.parentPort, occ, incoming.childPort,
+            resolvedPortPoses);
           final jointWorldT = AssemblyPoseMath.blueprintPoseToTransform3(jointWorldBp);
           if (!isFiniteTransform(jointWorldT)) {
             return Err('Mate "${mateDisplayName(incoming.mate, incoming.index)}" resolved to a non-finite joint frame');
@@ -362,11 +364,74 @@ class AssemblyArticulationCompiler {
       }
     }
 
-    return Ok(AssemblySimModel(assembly.name, bodySpecs, jointSpecs, warnings));
+    final couplingSpecs = compileCouplings(assembly, jointSpecs, warnings);
+    return Ok(AssemblySimModel(assembly.name, bodySpecs, jointSpecs, warnings, couplingSpecs));
+  }
+
+  static function compileCouplings(assembly:EvaluatedAssembly, jointSpecs:Array<AssemblyJointSpec>,
+      warnings:Array<String>):Array<AssemblyCouplingSpec> {
+    if (assembly.couples.length == 0) return [];
+    final jointByKey = Map<String, AssemblyJointSpec>();
+    for (j in jointSpecs) {
+      jointByKey.set(j.id, j);
+      if (j.mateId != null && !jointByKey.exists(j.mateId)) jointByKey.set(j.mateId, j);
+      if (!jointByKey.exists(j.childBodyId)) jointByKey.set(j.childBodyId, j);
+      if (j.label.trim() != "" && !jointByKey.exists(j.label)) jointByKey.set(j.label, j);
+    }
+
+    final out:Array<AssemblyCouplingSpec> = [];
+    final usedIds = Map<String, Bool>();
+    for (i in 0...assembly.couples.length) {
+      final c = assembly.couples[i];
+      final drivenSpec = jointByKey.get(c.driven);
+      if (drivenSpec == null || !drivenSpec.isActuated()) {
+        warnings.push('Skipping coupling "${c.label}" for unresolved or non-actuated driven joint "${c.driven}"');
+        continue;
+      }
+      final drivenScale = authoringSiScale(drivenSpec.kind);
+      final terms:Array<AssemblyCouplingTermSpec> = [];
+      var allValid = true;
+      for (t in c.terms) {
+        final driverSpec = jointByKey.get(t.joint);
+        if (driverSpec == null || !driverSpec.isActuated()) {
+          warnings.push('Skipping coupling "${c.label}" for unresolved or non-actuated driver joint "${t.joint}"');
+          allValid = false;
+          break;
+        }
+        final driverScale = authoringSiScale(driverSpec.kind);
+        final ratioSi = t.ratio * drivenScale / driverScale;
+        if (!Math.isFinite(ratioSi) || ratioSi == 0.0) {
+          allValid = false;
+          break;
+        }
+        terms.push(AssemblyCouplingTermSpec(driverSpec.id, ratioSi));
+      }
+      if (!allValid || terms.length == 0) continue;
+      final baseId = if (c.id != null && c.id.trim() != "") c.id.trim() else 'couple_${i}_${drivenSpec.id}';
+      var cId = baseId;
+      var suffix = 2;
+      while (usedIds.exists(cId)) {
+        cId = '${baseId}_$suffix';
+        suffix++;
+      }
+      usedIds.set(cId, true);
+      final offsetSi = c.offset * drivenScale;
+      out.push(AssemblyCouplingSpec(cId, c.label, drivenSpec.id, terms, offsetSi));
+    }
+    return out;
+  }
+
+  static function authoringSiScale(kind:AssemblyJointKind):Float {
+    return switch kind {
+      case Revolute, Continuous: Math.PI / 180.0;
+      case Prismatic: 0.001;
+      case Fixed: 1.0;
+    };
   }
 
   static function resolveRestAssembly(assembly:EvaluatedAssembly,
       registry:Null<ComponentRegistry>):Result<EvaluatedAssembly, String> {
+    if (assembly.couples.length > 0) return Ok(assembly.atRestPoses());
     var hasNonZero = false;
     final zeroOverrides = Map<String, Float>();
     for (m in assembly.mates) {
@@ -414,22 +479,26 @@ class AssemblyArticulationCompiler {
     return {occId: occId, portName: portName};
   }
 
-  static function resolveJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String, parentPose:BlueprintPose,
-      childOcc:ResolvedOccurrence, toPortName:String, childPose:BlueprintPose,
+  static function resolveJointFrame(assembly:EvaluatedAssembly, parentOcc:ResolvedOccurrence, fromPortName:String,
+      childOcc:ResolvedOccurrence, toPortName:String,
       ?resolvedPortPoses:Map<String, BlueprintPose>):BlueprintPose {
+    final parentPose = parentOcc.pose;
+    final childPose = childOcc.pose;
     final fromPort = parentOcc.blueprint?.port(fromPortName);
     if (fromPort != null) {
       if (fromPort.anchor is DatumFrame(localFrom))
         return parentPose.compose(localFrom);
     }
-    final resolvedFrom = resolvedPortPoses?.get('${parentOcc.id}.$fromPortName');
+    final resolvedFrom = resolvedPortPoses?.get('${parentOcc.id}.$fromPortName')
+      ?? assembly.resolvedPortPose(parentOcc.id, fromPortName);
     if (resolvedFrom != null) return parentPose.compose(resolvedFrom);
     final toPort = childOcc.blueprint?.port(toPortName);
     if (toPort != null) {
       if (toPort.anchor is DatumFrame(localTo))
         return childPose.compose(localTo);
     }
-    final resolvedTo = resolvedPortPoses?.get('${childOcc.id}.$toPortName');
+    final resolvedTo = resolvedPortPoses?.get('${childOcc.id}.$toPortName')
+      ?? assembly.resolvedPortPose(childOcc.id, toPortName);
     if (resolvedTo != null) return childPose.compose(resolvedTo);
     return BlueprintPose(childPose.ox, childPose.oy, childPose.oz, parentPose.xx, parentPose.xy, parentPose.xz,
       parentPose.yx, parentPose.yy, parentPose.yz, parentPose.zx, parentPose.zy, parentPose.zz);
