@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
+import app.core.editor.ObjectKindRegistry;
 import app.core.editor.chrome.StyledBox;
 import app.ui.EditorScene.EditorSceneObject;
 import haxeon.ui.Insets;

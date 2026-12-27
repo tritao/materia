@@ -1,7 +1,8 @@
 package app.editor.cad;
 
 import app.core.editor.ObjectKindAction;
-import app.editor.ObjectKindProvider;
+import app.core.editor.ObjectKindProvider;
+import app.core.ui.SceneSurface;
 import app.editor.ScenePropertyProvider;
 import app.model.SceneCadFeatures;
 import app.model.ScenePropertyFields;
@@ -14,6 +15,7 @@ import cadkit.scene.CadPlateModel;
 import cadkit.scene.CadSessionModel;
 import cadkit.ui.CadDocumentSession;
 import cadkit.ui.CadImportedModel;
+import cadkit.ui.CadObjectKindProvider;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -50,7 +52,7 @@ class CadObjectKinds {
   }
 }
 
-private class CadObjectKind implements ObjectKindProvider {
+private class CadObjectKind implements CadObjectKindProvider {
 
   public function new(final kind:String, final section:String, final label:String, final command:String, final cad:Bool,
       final faceHover:Bool) {}
@@ -130,7 +132,9 @@ private class CadObjectKind implements ObjectKindProvider {
     }
   }
 
-  public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
+  public function properties(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
+    final scene = surface as? EditorScene;
+    if (scene == null) return surface.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     if (kind == "cad-step") {
       CadObjectKinds.appendSupplierProperties(scene, id, prefix, "User-selected STEP; not independently verified",
@@ -166,13 +170,17 @@ private class CadObjectKind implements ObjectKindProvider {
     return ScenePropertyProvider.common(scene, id, prefix, result);
   }
 
-  public function commands(scene:EditorScene, id:String):Array<String> {
-    final result = [for (action in commandActions(scene, id)) action.commandId];
+  public function commands(surface:SceneSurface, id:String):Array<String> {
+    final scene = surface as? EditorScene;
+    if (scene == null) return [];
+    final result = [for (action in commandActions(surface, id)) action.commandId];
     if (kind == "cad-plate" && scene.canAddHoleOnSelectedFace()) result.push("scene.add-face-hole");
     return result;
   }
 
-  public function commandActions(scene:EditorScene, _id:String):Array<ObjectKindAction> {
+  public function commandActions(surface:SceneSurface, _id:String):Array<ObjectKindAction> {
+    final scene = surface as? EditorScene;
+    if (scene == null) return [];
     final actions:Array<ObjectKindAction> = [];
     if (kind == "cad-part") {
       if (scene.canRollBackToSelectedFeature()) {

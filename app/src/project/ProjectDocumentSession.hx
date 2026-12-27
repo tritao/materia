@@ -5,11 +5,12 @@ import app.core.project.SceneFileDialogs;
 
 import app.cad.FamilyDraft;
 import app.cad.HxonPartProject;
+import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
+import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
-import app.editor.ObjectKindRegistry;
 import app.editor.blueprint.ProjectBlueprintController;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.HxonDocumentOpener.HxonOpenContext;
@@ -368,8 +369,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     this.demoContent = demoContent;
     document = createDocument();
     edits = ProjectEditCoordinator(document);
-    ObjectKindRegistry.contribute(app.workbench.WorkbenchCapabilities.WorkbenchObjectKinds
-      .collect(standardWorkbenches));
+    ObjectKindRegistry.contribute(WorkbenchObjectKinds.collect(standardWorkbenches));
     scene = EditorScene(demoContent ? null : [], document);
     sensors = SensorConfiguration(null, document);
   }

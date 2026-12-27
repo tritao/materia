@@ -1,9 +1,11 @@
 package app.editor.extrusion;
 
 import app.cad.CadExtrusionModel;
+import app.core.ui.SceneSurface;
 import app.editor.cad.CadObjectKinds;
 import app.ui.EditorScene;
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadObjectKindProvider;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -11,7 +13,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import projectkit.scene.SceneObjectData;
 
 /** Authored library parts retain their recipe and use scene-level history. */
-class ExtrusionObjectKind implements ObjectKindProvider {
+class ExtrusionObjectKind implements CadObjectKindProvider {
   public static inline final KIND = "cad-extrusion-library";
 
   public function new() {}
@@ -27,7 +29,9 @@ class ExtrusionObjectKind implements ObjectKindProvider {
   public function isPrimitive():Bool return false;
   public function showsDimensions():Bool return false;
 
-  public function commands(scene:EditorScene, id:String):Array<String> {
+  public function commands(surface:SceneSurface, id:String):Array<String> {
+    final scene = surface as? EditorScene;
+    if (scene == null) return [];
     if (scene.extrusionPlacement.isMounted(id)) return ["extrusion.detach"];
     final model = scene.cadSession(id).model as? CadExtrusionModel
       ?? throw Exception('Expected CadExtrusionModel for "$id"');
@@ -46,7 +50,9 @@ class ExtrusionObjectKind implements ObjectKindProvider {
     }
   }
 
-  public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
+  public function properties(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
+    final scene = surface as? EditorScene;
+    if (scene == null) return surface.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     final model = scene.cadSession(id).model as? CadExtrusionModel
       ?? throw Exception('Expected CadExtrusionModel for "$id"');

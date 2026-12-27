@@ -5,7 +5,6 @@ import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
 
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.ObjectKindProvider;
 import app.editor.extrusion.ExtrusionBrowser;
 import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
 import app.project.ProjectDocumentSession;
@@ -29,24 +28,6 @@ interface EditorWorkbenchHost extends WorkbenchHost {
   public final catalogBrowser:CatalogBrowser;
   /** Null without a window. */
   @:borrowed public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
-}
-
-/** Optional capability implemented by workbenches that contribute `ObjectKindProvider`s. */
-interface ObjectKindContributor {
-  public function objectKindProviders():Array<ObjectKindProvider>;
-}
-
-/** Collects `ObjectKindProvider`s across a `WorkbenchRegistry` without coupling `app-core` to `ObjectKindProvider`. */
-class WorkbenchObjectKinds {
-  public static function collect(registry:WorkbenchRegistry):Array<ObjectKindProvider> {
-    final result:Array<ObjectKindProvider> = [];
-    for (w in registry.all()) {
-      if (w is ObjectKindContributor) {
-        for (provider in w.objectKindProviders()) result.push(provider);
-      }
-    }
-    return result;
-  }
 }
 
 /** Optional capability implemented by workbenches that contribute simulation `SessionProvider`s. */

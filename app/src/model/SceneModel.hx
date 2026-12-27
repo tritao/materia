@@ -1,6 +1,6 @@
 package app.model;
 
-import app.editor.ObjectKindRegistry;
+import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.SceneVisibility;
 import app.project.SceneCodec;
 import app.ui.EditorScene;

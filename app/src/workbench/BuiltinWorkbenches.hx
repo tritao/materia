@@ -1,13 +1,12 @@
 package app.workbench;
 
+import app.core.editor.ObjectKindProvider;
+import app.core.editor.ObjectKindProvider.ObjectKindContributor;
+import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
+import app.core.editor.ObjectKindRegistry;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
-
-import app.editor.ObjectKindProvider;
-import app.editor.ObjectKindRegistry;
-import app.workbench.WorkbenchCapabilities.ObjectKindContributor;
-import app.workbench.WorkbenchCapabilities.WorkbenchObjectKinds;
 import bimkit.ui.ArchitectureSession;
 
 /**

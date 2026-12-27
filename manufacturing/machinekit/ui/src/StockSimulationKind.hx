@@ -1,7 +1,7 @@
-package app.editor.machine;
+package machinekit.ui;
 
-import app.ui.EditorScene;
-import cadkit.ui.CadDocumentSession;
+import app.core.editor.ObjectKindProvider;
+import app.core.ui.SceneSurface;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -9,6 +9,15 @@ import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import machinekit.process.cnc.StockSimulationSession;
 import projectkit.scene.SceneObjectData;
+
+/**
+ * Minimal scene capability for stock-simulation objects, implemented directly by `app.ui.EditorScene`.
+ */
+interface StockSimulationSceneSurface {
+  @:borrowed public function stockSimulation(id:String):StockSimulationSession;
+  public function setStockSimulationPosition(id:String, position:Int):Void;
+  public function setStockSimulationColouring(id:String, mode:String):Void;
+}
 
 /**
   A block of stock cut by a machining program with StockKit. Its inspector
@@ -50,14 +59,13 @@ class StockSimulationKind implements ObjectKindProvider {
     visible = true
   };
 
-  public function createCadSession(graph:Null<String>,
-      width:Float, height:Float, depth:Float):Null<CadDocumentSession> return null;
+  public function commands(_scene:SceneSurface, _id:String):Array<String> return [];
 
-  public function commands(scene:EditorScene, id:String):Array<String> return [];
-
-  public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
+  public function properties(scene:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
+    final stockScene = scene as? StockSimulationSceneSurface;
+    if (stockScene == null) return scene.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
-    final session = scene.stockSimulation(id);
+    final session = stockScene.stockSimulation(id);
 
     final timeline = options(false);
     timeline.minimum = 0;
@@ -70,10 +78,10 @@ class StockSimulationKind implements ObjectKindProvider {
         "Timeline position requires a whole number of moves";
     };
     result.push(PropertyDescriptor(prefix + "stock-timeline", "Moves cut",
-      PropertyType.Int, () -> PropertyValue.Int(scene.stockSimulation(id).position()), (_,
+      PropertyType.Int, () -> PropertyValue.Int(stockScene.stockSimulation(id).position()), (_,
       value) -> switch value {
         case PropertyValue.Int(position):
-          scene.setStockSimulationPosition(id, position);
+          stockScene.setStockSimulationPosition(id, position);
         default:
           throw "Timeline position requires a whole number of moves";
       }, timeline));
@@ -90,33 +98,33 @@ class StockSimulationKind implements ObjectKindProvider {
         "Colour by operation or deviation";
     };
     result.push(PropertyDescriptor(prefix + "stock-colouring", "Colour by",
-      PropertyType.Enum, () -> PropertyValue.Enum(scene.stockSimulation(id).colorBy), (_,
+      PropertyType.Enum, () -> PropertyValue.Enum(stockScene.stockSimulation(id).colorBy), (_,
       value) -> switch value {
         case PropertyValue.Enum(mode):
-          scene.setStockSimulationColouring(id, mode);
+          stockScene.setStockSimulationColouring(id, mode);
         default:
           throw "Colour by operation or deviation";
       }, colouring));
 
     result.push(readOnly(prefix + "stock-picked", "Picked surface", () -> {
-      final simulation = scene.stockSimulation(id);
+      final simulation = stockScene.stockSimulation(id);
       final move = simulation.picked;
       return move == null ? "Click the stock to name the move that cut it" : simulation.describe(move);
     }));
     result.push(readOnly(prefix + "stock-program", "Program", () -> {
-      final simulation = scene.stockSimulation(id);
+      final simulation = stockScene.stockSimulation(id);
       return '${simulation.moveCount()} moves, ${simulation.gcode.length} G-code lines';
     }));
     result.push(readOnly(prefix + "stock-rapids",
       "Rapids through stock",
-      () -> '${scene.stockSimulation(id).rapidContacts()}'));
+      () -> '${stockScene.stockSimulation(id).rapidContacts()}'));
     result.push(readOnly(prefix + "stock-contact",
       "Shank or holder contact",
-      () -> '${scene.stockSimulation(id).collisions()} moves'));
+      () -> '${stockScene.stockSimulation(id).collisions()} moves'));
     result.push(readOnly(prefix + "stock-gouge",
       "Deepest gouge",
-      () -> '${Math.fround(scene.stockSimulation(id).deepestGouge() * 1e6) / 1000} mm'));
-    return ScenePropertyProvider.common(scene, id, prefix, result);
+      () -> '${Math.fround(stockScene.stockSimulation(id).deepestGouge() * 1e6) / 1000} mm'));
+    return scene.commonProperties(id, prefix, result);
   }
 
   static function options(history:Bool):PropertyDescriptorOptions {

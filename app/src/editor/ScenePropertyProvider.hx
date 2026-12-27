@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.ViewportPresentation;
 import app.model.ScenePropertyFields;
 import app.project.SceneCodec;

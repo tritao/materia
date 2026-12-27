@@ -1,8 +1,7 @@
 package app.model;
 
 import CadKit;
-import app.editor.ObjectKindRegistry;
-import cadkit.ui.SketchEditController;
+import app.core.editor.ObjectKindRegistry;
 import app.ui.EditorScene;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
@@ -24,6 +23,7 @@ import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetHxon;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sketch.edit.SketchSpace;
+import cadkit.ui.SketchEditController;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.Dxf;
 import drawingkit.dxf.Svg;

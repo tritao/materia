@@ -1,5 +1,6 @@
 package app.editor.chrome;
 
+import app.core.editor.ObjectKindRegistry;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.widgets.overlays.Menu.MenuItem;

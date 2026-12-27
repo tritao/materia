@@ -1,7 +1,8 @@
 package app.editor.machine;
 
-import cadkit.ui.CadDocumentSession;
 import app.core.editor.ObjectKindAction;
+import app.core.editor.ObjectKindProvider;
+import app.core.ui.SceneSurface;
 import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
@@ -83,13 +84,10 @@ class HumanWorkerKind implements ObjectKindProvider {
     };
   }
 
-  public function createCadSession(graph:Null<String>,
-      width:Float, height:Float, depth:Float):Null<CadDocumentSession> return null;
+  public function commands(surface:SceneSurface, id:String):Array<String>
+    return [for (action in commandActions(surface, id)) action.commandId];
 
-  public function commands(scene:EditorScene, id:String):Array<String>
-    return [for (action in commandActions(scene, id)) action.commandId];
-
-  public function commandActions(_scene:EditorScene, _id:String):Array<ObjectKindAction> return [
+  public function commandActions(_surface:SceneSurface, _id:String):Array<ObjectKindAction> return [
     ObjectKindAction("worker-add-step", "scene.worker-add-step", "Add step", IconName.Plus, "worker-steps"),
     ObjectKindAction("worker-remove-step", "scene.worker-remove-step", "Remove step", IconName.Close,
       "worker-steps"),
@@ -382,7 +380,9 @@ class HumanWorkerKind implements ObjectKindProvider {
       _) -> {}, options);
   }
 
-  public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
+  public function properties(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
+    final scene = surface as? EditorScene;
+    if (scene == null) return surface.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     final yawOptions = settings("Transform");
     yawOptions.unit = "°";

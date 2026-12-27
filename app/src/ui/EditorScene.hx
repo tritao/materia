@@ -1,10 +1,10 @@
 package app.ui;
 
 import app.cad.HxonPartProject;
+import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
-import app.editor.ObjectKindRegistry;
 import app.editor.ScenePropertyProvider;
 import app.editor.SelectionReference.PickedFace;
 import app.editor.viewport.ScenePresentation;
@@ -32,6 +32,7 @@ import cadkit.scene.SketchDraftCodec;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadObjectKindProvider;
 import cadkit.ui.CadSketchEditSession;
 import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
@@ -42,6 +43,7 @@ import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
 import humankit.sim.WorkerVisual;
 import machinekit.process.cnc.StockSimulationSession;
+import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
@@ -88,7 +90,10 @@ typedef CadReferenceIssue = {
   var pickable:Bool;
 }
 
-class EditorScene implements SceneSurface implements DrawingSceneSource implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements SceneSurface implements StockSimulationSceneSurface implements DrawingSceneSource implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+  public function commonProperties(id:String, prefix:String,
+      kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
+    return ScenePropertyProvider.common(this, id, prefix, kindProperties);
   public function drawingPartKey():Null<String> {
     final openPart = part;
     if (openPart == null) return null;
@@ -424,6 +429,7 @@ class EditorScene implements SceneSurface implements DrawingSceneSource implemen
       ?loadProfilePhases:Map<String, Float>,
       ?generatedGeometry:Map<String, GeometryData>,
       ?generatedTextures:Map<String, PatternTexture>, viewOnly:Bool = false) {
+    app.workbench.BuiltinWorkbenches.ensureFactoriesInstalled();
     this.viewOnly = viewOnly;
     this.loadProfilePhases = loadProfilePhases;
     this.generatedGeometry = generatedGeometry ?? Map();
@@ -1754,7 +1760,9 @@ class EditorScene implements SceneSurface implements DrawingSceneSource implemen
 
   internal function createCadSession(graph:Null<String>,
       width:Float, height:Float, depth:Float, kind:String = "cad-plate"):CadDocumentSession {
-    final result = ObjectKindRegistry.require(kind).createCadSession(graph, width, height, depth);
+    final provider = ObjectKindRegistry.require(kind);
+    final result = provider is CadObjectKindProvider
+      ? provider.createCadSession(graph, width, height, depth) : null;
     if (result == null) throw "Object kind has no CAD session: " + kind;
     return result;
   }

@@ -1,5 +1,6 @@
 package app.core.ui;
 
+import haxeon.ui.properties.PropertyDescriptor;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 
@@ -48,6 +49,8 @@ interface SceneSurface {
   public function highlightObjects(ids:Null<Array<String>>):Void;
   public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void;
   public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void;
+  public function commonProperties(id:String, prefix:String,
+      kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>;
 }
 
 /** Reusable visibility helpers operating directly on `SceneSurface`. */

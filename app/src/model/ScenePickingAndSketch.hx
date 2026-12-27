@@ -1,12 +1,9 @@
 package app.model;
 
 import CadKit;
-import cadkit.ui.CadDocumentSession;
-import cadkit.ui.CadSketchEditSession;
-import app.editor.ObjectKindRegistry;
+import app.core.editor.ObjectKindRegistry;
 import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
-import machinekit.process.cnc.StockSimulationSession;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.Shape;
@@ -20,7 +17,10 @@ import cadkit.scene.CadGeometryData;
 import cadkit.scene.SketchDraftCodec;
 import cadkit.scene.SketchDraftCodec.SketchDraftRecord;
 import cadkit.sketch.ConstrainedSketch;
+import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadSketchEditSession;
 import haxeon.ui.editing.EditHistory.EditOperation;
+import machinekit.process.cnc.StockSimulationSession;
 import nativekit.scene.PickResult;
 import nativekit.scene.SceneView;
 import projectkit.scene.SceneObjectData;

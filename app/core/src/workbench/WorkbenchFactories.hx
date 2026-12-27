@@ -30,6 +30,9 @@ class WorkbenchFactories {
   /** Reset dynamic factories (primarily for tests). */
   public static function resetOwnerFactories():Void ownerWorkbenchFactories.truncate(0);
 
+  /** Whether a standard workbench registry factory has been installed by the composition root. */
+  public static function hasStandardFactory():Bool return standardFactory != null;
+
   /** Create a fresh standard `WorkbenchRegistry` using the configured factory (or an empty one if unset). */
   public static function createStandard():WorkbenchRegistry {
     final factory = standardFactory;

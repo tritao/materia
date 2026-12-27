@@ -1,15 +1,14 @@
 package app.workbench;
 
-import app.core.workbench.Workbench;
-import app.core.workbench.WorkbenchDescriptor;
-
+import app.core.editor.ObjectKindProvider;
+import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.ui.ViewportParameters;
+import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.ObjectKindProvider;
-import app.workbench.WorkbenchCapabilities.ObjectKindContributor;
+import app.core.workbench.WorkbenchDescriptor;
 import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;

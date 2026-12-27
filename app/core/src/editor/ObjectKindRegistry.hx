@@ -1,8 +1,8 @@
-package app.editor;
+package app.core.editor;
 
-import app.ui.EditorScene;
-import app.workbench.BuiltinWorkbenches;
-import cadkit.ui.CadDocumentSession;
+import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
+import app.core.ui.SceneSurface;
+import app.core.workbench.WorkbenchFactories;
 import haxeon.ui.properties.PropertyDescriptor;
 import projectkit.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
@@ -15,13 +15,13 @@ class ObjectKindRegistry {
   @:processWide("replaced whole, and only on the editor's thread, so other threads read a complete list")
   static var providers = builtin;
 
-  @:processWide("flipped once on the editor's thread when first queried")
+  @:processWide("flipped once on the editor's thread when first queried after standard factories are wired")
   static var defaultsLoaded:Bool = false;
 
   static function ensureDefaults():Void {
-    if (defaultsLoaded) return;
+    if (defaultsLoaded || !WorkbenchFactories.hasStandardFactory()) return;
     defaultsLoaded = true;
-    contribute(BuiltinWorkbenches.defaultObjectKindProviders());
+    contribute(WorkbenchObjectKinds.collect(WorkbenchFactories.createStandard()));
   }
 
   /**
@@ -109,11 +109,8 @@ private class RectangleObjectKind implements ObjectKindProvider {
     visible = true
   };
 
-  public function createCadSession(_graph:Null<String>, _width:Float, _height:Float,
-      _depth:Float):Null<CadDocumentSession> return null;
+  public function properties(scene:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>
+    return scene.commonProperties(id, prefix, []);
 
-  public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor>
-    return ScenePropertyProvider.common(scene, id, prefix, []);
-
-  public function commands(_scene:EditorScene, _id:String):Array<String> return [];
+  public function commands(_scene:SceneSurface, _id:String):Array<String> return [];
 }
