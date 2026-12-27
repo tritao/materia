@@ -38,6 +38,33 @@ class FeatureGraphLowerer {
     };
   }
 
+  /**
+   * Lower a `.part.hxon` source string into `FeatureGraph` IR, automatically solving any
+   * `constrained` sketches via a short-lived `DocumentHxon` only when pure-data lowering returns
+   * `Ok(null)` and the source contains a `constrained` block (zero OCCT overhead for primitive
+   * parts, deterministic `defer doc.close()` cleanup when constrained sketches are present).
+   */
+  public static function tryLowerSourceWithSolvedSketches(source:String, ?targetOutputId:String,
+      arcSegments:Int = 32):Result<Null<LoweredFeatureGraph>, String> {
+    final pure = try tryLowerSource(source, null, targetOutputId);
+    if (pure != null) return Ok(pure);
+    if (!source.contains("constrained")) return Ok(null);
+    return switch DocumentHxon.parse(source) {
+      case Ok(doc):
+        defer doc.close();
+        final solvedProfiles = solvedProfilesFromDocument(doc, arcSegments);
+        var hasAny = false;
+        for (_ in solvedProfiles) {
+          hasAny = true;
+          break;
+        }
+        if (!hasAny) return Ok(null);
+        Ok(tryLowerDocument(doc.hxon, solvedProfiles, targetOutputId));
+      case Err(_):
+        Ok(null);
+    };
+  }
+
   /** Attempt to lower an already-bound `HxonDocument<HxonPart>` into `FeatureGraph` IR. */
   public static function tryLowerDocument(hxon:HxonDocument<HxonPart>,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,

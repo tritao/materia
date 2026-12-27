@@ -11,15 +11,14 @@ import cadkit.commands.CadCommandService.ExportSheetFlatRequest;
 import cadkit.commands.CadCommandService.ExportStepRequest;
 import cadkit.commands.CadCommandService.ExportStlRequest;
 import cadkit.commands.CadCommandService.RenderViewsRequest;
-import cadkit.commands.CadDrawingSourceProvider;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.BlueprintCheckRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintExportRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintInspectRequest;
 import deliverykit.commands.AecCommandHandler;
 import deliverykit.commands.AecCommandService.AecExportSheetsRequest;
-import projectkit.commands.DrawingCommandHandler;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
+import projectkit.commands.DrawingCommandService.ValidateDrawingRequest;
 import projectkit.commands.ProjectCommandService.AssemblySourceRequest;
 import projectkit.commands.ProjectCommandService.ListOccurrencesRequest;
 import projectkit.drawing.MechanicalDrawingDocument;
@@ -191,37 +190,19 @@ class MateriaCli {
         ]));
         res.valid ? Ok(json) : Err(json);
       case "drawing":
-        switch MechanicalDrawingDocument.parseFile(path) {
-          case Ok(state):
-            final views = MechanicalDrawingDocument.enabledViews(state);
-            var err:Null<String> = null;
-            if (state.source != "") {
-              final resolvedSource = resolveRelativePath(path, state.source);
-              if (!Files.metadata(resolvedSource).isOk()) {
-                err = 'Referenced drawing source not found: "$resolvedSource"';
-              }
-            }
-            final ok = err == null;
-            final json = Json.print(obj([
-              JsonField("kind", Text("drawing")),
-              JsonField("path", Text(path)),
-              JsonField("valid", Bool(ok)),
-              JsonField("sheetNumber", Text(state.sheetNumber)),
-              JsonField("format", Text(state.format)),
-              JsonField("source", state.source == "" ? Null : Text(state.source)),
-              JsonField("views", List([for (v in views) Text(v)])),
-              JsonField("annotations", Integer(MechanicalDrawingDocument.annotationCount(state))),
-              JsonField("error", err == null ? Null : Text(err))
-            ]));
-            ok ? Ok(json) : Err(json);
-          case Err(reason):
-            Err(Json.print(obj([
-              JsonField("kind", Text("drawing")),
-              JsonField("path", Text(path)),
-              JsonField("valid", Bool(false)),
-              JsonField("error", Text(reason))
-            ])));
-        };
+        final res = try session.drawing.validateDrawing(ValidateDrawingRequest(path, null)).mapErr(e -> e.toString());
+        final json = Json.print(obj([
+          JsonField("kind", Text("drawing")),
+          JsonField("path", Text(path)),
+          JsonField("valid", Bool(res.valid)),
+          JsonField("sheetNumber", res.sheetNumber == null ? Null : Text(res.sheetNumber)),
+          JsonField("format", res.format == null ? Null : Text(res.format)),
+          JsonField("source", res.source == null ? Null : Text(res.source)),
+          JsonField("views", List([for (v in res.views) Text(v)])),
+          JsonField("annotations", Integer(res.annotationCount)),
+          JsonField("error", res.error == null ? Null : Text(res.error))
+        ]));
+        res.valid ? Ok(json) : Err(json);
       case "building":
         final res = try session.arch.validatePlan(ValidatePlanRequest(null, path));
         final json = Json.print(obj([
@@ -442,8 +423,7 @@ class MateriaCli {
         case Ok(v) if (Math.isFinite(v) && v > 0.0 && v <= 1.0): v;
         default: 0.0;
       };
-      final drawing = new DrawingCommandHandler(new CadDrawingSourceProvider(session.cad, session.project));
-      final res = try drawing.exportDrawing(ExportDrawingRequest(outPath,
+      final res = try session.drawing.exportDrawing(ExportDrawingRequest(outPath,
         srcKind == "scene" ? "assembly" : "part",
         state.format,
         state.portrait,
@@ -494,8 +474,7 @@ class MateriaCli {
       case Ok(v) if (Math.isFinite(v) && v >= 0.0 && v <= 1.0): v;
       default: 0.0;
     };
-    final drawing = new DrawingCommandHandler(new CadDrawingSourceProvider(session.cad, session.project));
-    final res = try drawing.exportDrawing(ExportDrawingRequest(outPath,
+    final res = try session.drawing.exportDrawing(ExportDrawingRequest(outPath,
       kind == "scene" ? "assembly" : "part",
       format,
       false,

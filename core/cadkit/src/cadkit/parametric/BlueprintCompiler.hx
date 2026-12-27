@@ -163,7 +163,7 @@ class BlueprintCompiler {
           case Ok(s): s;
           case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
         };
-        final lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
+        final lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketches(effectiveSource) {
           case Ok(l): l;
           case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
         };

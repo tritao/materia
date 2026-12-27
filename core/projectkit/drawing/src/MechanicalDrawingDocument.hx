@@ -441,6 +441,61 @@ class MechanicalDrawingDocument {
     });
   }
 
+  /** Return a copy of `state` with its paper sheet `format` replaced (e.g. `"A3"` -> `"A2"`). */
+  public static function withFormat(state:MechanicalDrawingState, format:String):MechanicalDrawingState {
+    return {
+      sheetNumber: state.sheetNumber,
+      source: state.source,
+      explodeFactor: state.explodeFactor,
+      format: format,
+      portrait: state.portrait,
+      scaleFactor: state.scaleFactor,
+      sectionAxis: state.sectionAxis,
+      includeFront: state.includeFront,
+      includeTop: state.includeTop,
+      includeRight: state.includeRight,
+      includeIso: state.includeIso,
+      includeSection: state.includeSection,
+      showHiddenLines: state.showHiddenLines,
+      showDimensions: state.showDimensions,
+      showBom: state.showBom,
+      showBalloons: state.showBalloons,
+      drawnBy: state.drawnBy,
+      checkedBy: state.checkedBy,
+      revisionCode: state.revisionCode,
+      viewportOffsets: state.viewportOffsets,
+      balloons: state.balloons,
+      gdtFrames: state.gdtFrames,
+      dimensions: state.dimensions,
+      assocDimensions: state.assocDimensions,
+      diameterDims: state.diameterDims,
+      detailViews: state.detailViews
+    };
+  }
+
+  /**
+   * Compose a `drawingkit.Sheet` via `composeSheet`, automatically falling back from `"A3"` to `"A2"`
+   * when auto-fit scaling (`scaleFactor <= 0`) overflows an A3 sheet.
+   */
+  public static function composeSheetWithFallback(state:MechanicalDrawingState,
+      views:Array<ProjectedDrawingView>, boundsCenter:Array<Float>, title:String,
+      bomRows:Array<DrawingBomRow>, ?sheetTitleSuffix:String,
+      ?revisionNote:String):Result<ComposedMechanicalSheet, String> {
+    return switch composeSheet(state, views, boundsCenter, title, bomRows, sheetTitleSuffix, revisionNote) {
+      case Ok(res): Ok(res);
+      case Err(reason):
+        if (state.scaleFactor <= 0.0 && state.format == "A3") {
+          switch composeSheet(withFormat(state, "A2"), views, boundsCenter, title, bomRows, sheetTitleSuffix,
+            revisionNote) {
+            case Ok(res): Ok(res);
+            case Err(_): Err(reason);
+          }
+        } else {
+          Err(reason);
+        }
+    };
+  }
+
   /**
    * Compose a complete `drawingkit.Sheet` from projected views and a `MechanicalDrawingState`,
    * applying persisted viewport offsets, section cut arrows, circular detail views, snap extraction,

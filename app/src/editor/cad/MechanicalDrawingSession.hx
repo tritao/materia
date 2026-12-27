@@ -769,51 +769,12 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   function finalizeSheet(source:DrawingSourceSnapshot, views:Array<ProjectedDrawingView>,
       key:String, blueprint:Null<BlueprintAssemblySession>):Result<Sheet, String> {
     final state = snapshotState();
-    final composed = switch MechanicalDrawingDocument.composeSheet(state, views, source.boundsCenter,
+    final composed = switch MechanicalDrawingDocument.composeSheetWithFallback(state, views, source.boundsCenter,
       source.title, source.bomRows) {
         case Ok(res): res;
         case Err(reason):
-          // Match BlueprintAssemblyExporter fallback: auto-fit A3 overflow falls back cleanly to A2.
-          if (state.scaleFactor <= 0.0 && state.format == "A3") {
-            final fallbackState:MechanicalDrawingState = {
-              sheetNumber: state.sheetNumber,
-              source: state.source,
-              explodeFactor: state.explodeFactor,
-              format: "A2",
-              portrait: state.portrait,
-              scaleFactor: state.scaleFactor,
-              sectionAxis: state.sectionAxis,
-              includeFront: state.includeFront,
-              includeTop: state.includeTop,
-              includeRight: state.includeRight,
-              includeIso: state.includeIso,
-              includeSection: state.includeSection,
-              showHiddenLines: state.showHiddenLines,
-              showDimensions: state.showDimensions,
-              showBom: state.showBom,
-              showBalloons: state.showBalloons,
-              drawnBy: state.drawnBy,
-              checkedBy: state.checkedBy,
-              revisionCode: state.revisionCode,
-              viewportOffsets: state.viewportOffsets,
-              balloons: state.balloons,
-              gdtFrames: state.gdtFrames,
-              dimensions: state.dimensions,
-              assocDimensions: state.assocDimensions,
-              diameterDims: state.diameterDims,
-              detailViews: state.detailViews
-            };
-            switch MechanicalDrawingDocument.composeSheet(fallbackState, views, source.boundsCenter,
-              source.title, source.bomRows) {
-              case Ok(res): res;
-              case Err(_):
-                lastError = reason;
-                return Err(reason);
-            }
-          } else {
-            lastError = reason;
-            return Err(reason);
-          }
+          lastError = reason;
+          return Err(reason);
       };
     cachedScaleFactor = composed.scale;
     sectionCutParentViewId = composed.sectionCutParentViewId;

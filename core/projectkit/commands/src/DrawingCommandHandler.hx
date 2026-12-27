@@ -14,6 +14,8 @@ import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.MechanicalDrawingDocument;
 import projectkit.drawing.MechanicalDrawingDocument.MechanicalDrawingState;
+import std.fs.Files;
+import std.fs.Path;
 
 /** Prepared single-part geometry payload for generic `DrawingCommandHandler`. */
 typedef DrawingPartInput = {
@@ -63,11 +65,30 @@ class DrawingCommandHandler implements DrawingCommandService {
     };
     return switch parsed {
       case Ok(state):
-        Ok(DrawingValidationResult(true, state.sheetNumber, state.format,
+        final views = MechanicalDrawingDocument.enabledViews(state);
+        final annotations = MechanicalDrawingDocument.annotationCount(state);
+        var sourceErr:Null<String> = null;
+        if (state.source != "") {
+          switch choice {
+            case FromPath(drawingPath):
+              final target = Path.of(state.source);
+              final resolved = if (target.isAbsolute()) {
+                state.source;
+              } else {
+                final parent = Path.of(drawingPath).parent();
+                parent == null ? state.source : parent.join(state.source).toString();
+              };
+              if (!Files.metadata(resolved).isOk()) {
+                sourceErr = 'Referenced drawing source not found: "$resolved"';
+              }
+            case FromSource(_):
+          }
+        }
+        Ok(DrawingValidationResult(sourceErr == null, state.sheetNumber, state.format,
           state.source == "" ? null : state.source,
-          MechanicalDrawingDocument.enabledViews(state),
-          MechanicalDrawingDocument.annotationCount(state),
-          null));
+          views,
+          annotations,
+          sourceErr));
       case Err(reason):
         Ok(DrawingValidationResult(false, null, null, null, [], 0, reason));
     };
@@ -173,8 +194,8 @@ class DrawingCommandHandler implements DrawingCommandService {
 
     final suffix = sourceKind == "assembly" && effectiveExplode > 0.01
       ? " · Exploded Assembly Drawing" : " · Engineering Drawing";
-    final composed = switch MechanicalDrawingDocument.composeSheet(sheetState, views, boundsCenter, title, bomRows,
-      suffix, "Headless drawing export") {
+    final composed = switch MechanicalDrawingDocument.composeSheetWithFallback(sheetState, views, boundsCenter, title,
+      bomRows, suffix, "Headless drawing export") {
         case Ok(res): res;
         case Err(reason): return Err(CommandError("layout_failed", reason));
       };

@@ -3,6 +3,8 @@ import MateriaMcpMain.openPlan;
 import MateriaMcpMain.openProject;
 import MateriaMcpMain.serve;
 import archkit.Plan;
+import cadkit.parametric.BlueprintCompiler;
+import componentkit.Blueprint;
 import projectkit.commands.McpProtocol;
 import std.bytes.Bytes;
 import std.fs.Files;
@@ -943,6 +945,14 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.equal(drwVal.field("sheetNumber")?.asText() ?? "", "M301");
   Expect.equal(drwVal.field("annotationCount")?.asInteger()?.toInt() ?? 0, 3);
 
+  // Missing relative `source` is reported consistently by both MCP `cad.validate_drawing` and CLI `check`.
+  final missingSrcDrwPath = '${directory.path}/missing-src.drawing.hxon';
+  _ = Files.writeText(missingSrcDrwPath, 'drawing "M302" {\n  source = "does-not-exist.part.hxon"\n}\n').unwrap();
+  final missingVal = call(server, "cad.validate_drawing", '{"path":${jsonText(missingSrcDrwPath)}}');
+  Expect.that(missingVal.field("valid")?.asBool() == false);
+  Expect.that((missingVal.field("error")?.asText() ?? "").contains("does-not-exist.part.hxon"));
+  Expect.that(MateriaCli.execute(["check", missingSrcDrwPath]).isErr());
+
   final cliCheckDrw = Json.parse(MateriaCli.execute(["check", drawingPath]).unwrap()).unwrap();
   Expect.that(cliCheckDrw.field("valid")?.asBool() == true);
   Expect.equal(cliCheckDrw.field("kind")?.asText() ?? "", "drawing");
@@ -1124,6 +1134,22 @@ function jsonText(text:String):String return Json.print(Text(text));
     Expect.equal(fp.field("skippedBrepOps")?.asInteger()?.toInt() ?? -1, 1);
     Expect.near(fp.field("occtVolume")?.asNumber() ?? 0.0, sc.expectedOcctVol, 1.0);
   }
+
+  // 3. `BlueprintCompiler.compileFastPreviewMesh` lowers constrained-sketch `HxonPart` blueprints
+  //    via solved sketch profiles with exact volume parity and zero OCCT handle leaks.
+  final bpCountsBefore = CadKit.resourceCountsGetChecked();
+  final sketchBp = new Blueprint("parts/sketch-plate", "1.0.0",
+    HxonPart("parts/sketch-plate", exactCases[0].source, new Map()), [], [], []);
+  final bpFp = BlueprintCompiler.compileFastPreviewMesh(sketchBp, 64).unwrap();
+  Expect.that(bpFp.watertight);
+  Expect.equal(bpFp.skippedBrepOps, 0);
+  Expect.that(bpFp.triangleCount > 0);
+  final expectedSketchVol = (50.0 * 30.0 - Math.PI * 5.0 * 5.0) * 12.0;
+  Expect.that(Math.abs(bpFp.volume - expectedSketchVol) / expectedSketchVol <= 0.01);
+  final bpCountsAfter = CadKit.resourceCountsGetChecked();
+  Expect.equal(bpCountsAfter.get_shapeCount(), bpCountsBefore.get_shapeCount());
+  Expect.equal(bpCountsAfter.get_meshCount(), bpCountsBefore.get_meshCount());
+  Expect.equal(bpCountsAfter.get_operationCount(), bpCountsBefore.get_operationCount());
 }
 
 @:test function adr006CliCheckInspectAndLockfileWorkEndToEnd():Void {

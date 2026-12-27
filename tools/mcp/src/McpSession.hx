@@ -49,6 +49,7 @@ class McpSession implements std.Disposable {
   public final stock:StockCommandHandler;
   public final simulation = new SimulationCommandHandler();
   public final blueprint = new BlueprintCommandHandler();
+  public final drawing:DrawingCommandHandler;
 
   /**
    * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of
@@ -62,6 +63,7 @@ class McpSession implements std.Disposable {
       projectVariant == null ? null : new VariantFiles(projectVariant).text);
     stock = new StockCommandHandler(new StockDocuments(cad, cnc));
     assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
+    drawing = new DrawingCommandHandler(new CadDrawingSourceProvider(cad, this.project));
   }
 
   public static final ALL_DOMAINS = [
@@ -97,7 +99,7 @@ class McpSession implements std.Disposable {
     if (want("blueprint")) registry.register(blueprintCommands(blueprint));
     if (want("cad")) {
       registry.register(cadCommands(cad));
-      registry.register(drawingCommands(new DrawingCommandHandler(new CadDrawingSourceProvider(cad, project))));
+      registry.register(drawingCommands(drawing));
     }
     if (want("assembly")) registry.register(assemblyCommands(assembly));
     if (want("cnc")) registry.register(cncCommands(cnc));
