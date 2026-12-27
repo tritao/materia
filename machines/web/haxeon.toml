@@ -10,6 +10,7 @@ name = "machines-web"
 [dependencies]
 "cadkit.ir" = { workspace = true }
 componentkit = { workspace = true }
+"haxeon-document" = { workspace = true }
 "haxeon-expression" = { workspace = true }
 machinekit-core = { workspace = true }
 "projectkit.authoring" = { workspace = true }

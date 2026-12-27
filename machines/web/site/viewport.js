@@ -14,6 +14,154 @@
 
 const CYL_SEGMENTS = 14;
 
+const JOB_SEGMENT_COLORS = {
+  rapid: [0.52, 0.72, 0.85, 0.65],
+  travel: [0.56, 0.68, 0.82, 0.68],
+  cut: [0.98, 0.60, 0.14, 0.98],
+  weld: [0.98, 0.30, 0.28, 0.98],
+  bend: [0.98, 0.44, 0.18, 0.98],
+  deposit: [0.20, 0.86, 0.54, 0.96],
+  wire: [0.18, 0.84, 0.82, 0.96],
+};
+
+const JOB_SEGMENT_CSS = {
+  rapid: "rgba(133, 184, 217, 0.72)",
+  travel: "rgba(143, 174, 209, 0.75)",
+  cut: "rgba(250, 153, 36, 0.98)",
+  weld: "rgba(250, 77, 71, 0.98)",
+  bend: "rgba(250, 112, 46, 0.98)",
+  deposit: "rgba(51, 219, 138, 0.96)",
+  wire: "rgba(46, 214, 209, 0.96)",
+};
+
+function isDashedJobKind(kind) {
+  return kind === "rapid" || kind === "travel";
+}
+
+function buildUnitSphereGeometry(latBands = 10, lonBands = 14) {
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  for (let lat = 0; lat <= latBands; lat++) {
+    const theta = (lat * Math.PI) / latBands;
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    for (let lon = 0; lon <= lonBands; lon++) {
+      const phi = (lon * 2 * Math.PI) / lonBands;
+      const nx = sinT * Math.cos(phi);
+      const ny = sinT * Math.sin(phi);
+      const nz = cosT;
+      positions.push(nx, ny, nz);
+      normals.push(nx, ny, nz);
+    }
+  }
+  const stride = lonBands + 1;
+  for (let lat = 0; lat < latBands; lat++) {
+    for (let lon = 0; lon < lonBands; lon++) {
+      const a = lat * stride + lon;
+      const b = a + stride;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    indices: new Uint32Array(indices),
+  };
+}
+
+function compileJobOverlayVisuals(overlay) {
+  if (!overlay || typeof overlay !== "object") return null;
+  const segments = Array.isArray(overlay.segments) ? overlay.segments : [];
+  const markers = Array.isArray(overlay.markers) ? overlay.markers : [];
+  const stockBox = overlay.stockBox || null;
+
+  const edges = [];
+  let totalDist = 0;
+  let spanDiag = 100;
+  if (overlay.bounds && Array.isArray(overlay.bounds.min) && Array.isArray(overlay.bounds.max)) {
+    const bMin = overlay.bounds.min;
+    const bMax = overlay.bounds.max;
+    const diag = Math.hypot(bMax[0] - bMin[0], bMax[1] - bMin[1], bMax[2] - bMin[2]);
+    if (Number.isFinite(diag) && diag > 1) spanDiag = diag;
+  }
+
+  for (const seg of segments) {
+    const pts = seg && Array.isArray(seg.points) ? seg.points : [];
+    const kind = seg.kind || "travel";
+    const label = seg.label || kind;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      if (!p0 || !p1) continue;
+      const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+      if (!Number.isFinite(len) || len < 1e-6) continue;
+      edges.push({ p0, p1, kind, label, startDist: totalDist, endDist: totalDist + len, len });
+      totalDist += len;
+    }
+  }
+
+  const stockLines = [];
+  if (stockBox && Array.isArray(stockBox.origin) && Array.isArray(stockBox.size)) {
+    const [ox, oy, oz] = stockBox.origin;
+    const [sx, sy, sz] = stockBox.size;
+    const c = [
+      [ox, oy, oz],
+      [ox + sx, oy, oz],
+      [ox + sx, oy + sy, oz],
+      [ox, oy + sy, oz],
+      [ox, oy, oz + sz],
+      [ox + sx, oy, oz + sz],
+      [ox + sx, oy + sy, oz + sz],
+      [ox, oy + sy, oz + sz],
+    ];
+    const pairs = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ];
+    for (const [u, v] of pairs) {
+      stockLines.push(c[u][0], c[u][1], c[u][2], c[v][0], c[v][1], c[v][2]);
+    }
+  }
+
+  return {
+    overlay,
+    edges,
+    totalDist,
+    spanDiag,
+    stockLines: new Float32Array(stockLines),
+    markers,
+  };
+}
+
+function appendLineSegment(out, p0, p1, dashed, dashLen) {
+  if (!dashed) {
+    out.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]);
+    return;
+  }
+  const dx = p1[0] - p0[0];
+  const dy = p1[1] - p0[1];
+  const dz = p1[2] - p0[2];
+  const len = Math.hypot(dx, dy, dz);
+  if (len <= dashLen * 1.4) {
+    out.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]);
+    return;
+  }
+  const step = dashLen * 1.85;
+  const maxDashes = 48;
+  const effStep = len / step > maxDashes ? len / maxDashes : step;
+  const effDash = effStep * 0.54;
+  for (let d = 0; d < len; d += effStep) {
+    const t0 = d / len;
+    const t1 = Math.min(1.0, (d + effDash) / len);
+    out.push(
+      p0[0] + dx * t0, p0[1] + dy * t0, p0[2] + dz * t0,
+      p0[0] + dx * t1, p0[1] + dy * t1, p0[2] + dz * t1
+    );
+  }
+}
+
 function vecSub(a, b) {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 }
@@ -386,6 +534,9 @@ export class PreviewViewport {
     this.selectedOccurrence = null;
     this.pinnedOccurrence = null;
     this.wireframe = false;
+    this.jobVisuals = null;
+    this.jobOverlayVisible = true;
+    this.jobProgress = 1.0;
 
     this.yaw = -0.68;
     this.pitch = 0.46;
@@ -408,6 +559,8 @@ export class PreviewViewport {
     this.gridBuf = null;
     this.gridVertexCount = 0;
     this.axisBuf = null;
+    this.jobLineBuf = null;
+    this.sphereGpu = null;
     this.pickFbo = null;
     this.pickTex = null;
     this.pickDepth = null;
@@ -479,6 +632,19 @@ export class PreviewViewport {
           gl.STATIC_DRAW
         );
 
+        this.jobLineBuf = gl.createBuffer();
+        const sph = buildUnitSphereGeometry(10, 14);
+        const sPos = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, sPos);
+        gl.bufferData(gl.ARRAY_BUFFER, sph.positions, gl.STATIC_DRAW);
+        const sNorm = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, sNorm);
+        gl.bufferData(gl.ARRAY_BUFFER, sph.normals, gl.STATIC_DRAW);
+        const sIdx = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sIdx);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, sph.indices, gl.STATIC_DRAW);
+        this.sphereGpu = { posBuf: sPos, normBuf: sNorm, idxBuf: sIdx, indexCount: sph.indices.length };
+
         this.backend = this.isWebGL2 ? "webgl2" : "webgl1";
         return;
       } catch (err) {
@@ -498,6 +664,49 @@ export class PreviewViewport {
   setWireframe(enabled) {
     this.wireframe = Boolean(enabled);
     this.render();
+  }
+
+  setJobOverlay(overlay, options = {}) {
+    this.jobVisuals = compileJobOverlayVisuals(overlay);
+    if (typeof options.visible === "boolean") this.jobOverlayVisible = options.visible;
+    if (typeof options.progress === "number" && Number.isFinite(options.progress)) {
+      this.jobProgress = Math.max(0, Math.min(1, options.progress));
+    }
+    this.render();
+  }
+
+  setJobOverlayVisible(visible) {
+    this.jobOverlayVisible = Boolean(visible);
+    this.render();
+  }
+
+  setJobOverlayProgress(progress) {
+    if (typeof progress !== "number" || !Number.isFinite(progress)) return;
+    this.jobProgress = Math.max(0, Math.min(1, progress));
+    this.render();
+  }
+
+  getJobProgressSample(progress = this.jobProgress) {
+    const jv = this.jobVisuals;
+    if (!jv || jv.edges.length === 0) return null;
+    const clamped = Math.max(0, Math.min(1, progress));
+    const targetDist = jv.totalDist * clamped;
+    for (const e of jv.edges) {
+      if (targetDist <= e.endDist + 1e-6) {
+        const localT = e.len > 1e-6 ? Math.max(0, Math.min(1, (targetDist - e.startDist) / e.len)) : 1;
+        return {
+          point: [
+            e.p0[0] + (e.p1[0] - e.p0[0]) * localT,
+            e.p0[1] + (e.p1[1] - e.p0[1]) * localT,
+            e.p0[2] + (e.p1[2] - e.p0[2]) * localT,
+          ],
+          kind: e.kind,
+          label: e.label,
+        };
+      }
+    }
+    const last = jv.edges[jv.edges.length - 1];
+    return { point: last.p1.slice(), kind: last.kind, label: last.label };
   }
 
   setScene(scene, fitCamera = false, manifoldMeshes = null) {
@@ -944,8 +1153,154 @@ export class PreviewViewport {
     }
 
     drawMeshBatch(translucent, true);
+
+    // 4. Declarative .job.hxon 3D toolpath / waypoint / bend overlay
+    if (this.jobOverlayVisible && this.jobVisuals) {
+      this._renderJobOverlayWebGL(viewProj, cam.eye);
+    }
+
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+  }
+
+  _renderJobOverlayWebGL(viewProj, eyePos) {
+    const gl = this.gl;
+    const jv = this.jobVisuals;
+    if (!jv || !this.jobLineBuf) return;
+
+    const drawLines = (floatVerts, rgba) => {
+      if (!floatVerts || floatVerts.length < 6) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.jobLineBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, floatVerts instanceof Float32Array ? floatVerts : new Float32Array(floatVerts), gl.DYNAMIC_DRAW);
+      gl.vertexAttribPointer(this.lineLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+      gl.uniform4f(this.lineLoc.uColor, rgba[0], rgba[1], rgba[2], rgba[3]);
+      gl.drawArrays(gl.LINES, 0, (floatVerts.length / 3) | 0);
+    };
+
+    gl.useProgram(this.lineProg);
+    gl.uniformMatrix4fv(this.lineLoc.uViewProj, false, viewProj);
+    gl.uniformMatrix4fv(this.lineLoc.uModel, false, this.identityMat);
+    gl.enableVertexAttribArray(this.lineLoc.aPosition);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+
+    // 4a. Semi-transparent stock/workspace/sheet wireframe box
+    if (jv.stockLines.length >= 6) {
+      const boxCol = jv.overlay.valid === false ? [0.97, 0.44, 0.44, 0.72] : [0.22, 0.78, 0.96, 0.56];
+      drawLines(jv.stockLines, boxCol);
+    }
+
+    // 4b. Partition edges into completed [0..t] and upcoming (t..1] grouped by kind
+    const dashLen = Math.max(4, Math.min(36, jv.spanDiag * 0.025));
+    const targetDist = jv.totalDist * this.jobProgress;
+    const activeByKind = new Map();
+    const futureByKind = new Map();
+    const pushTo = (map, kind, p0, p1) => {
+      let arr = map.get(kind);
+      if (!arr) {
+        arr = [];
+        map.set(kind, arr);
+      }
+      appendLineSegment(arr, p0, p1, isDashedJobKind(kind), dashLen);
+    };
+
+    for (const e of jv.edges) {
+      if (e.endDist <= targetDist + 1e-6) {
+        pushTo(activeByKind, e.kind, e.p0, e.p1);
+      } else if (e.startDist >= targetDist - 1e-6) {
+        pushTo(futureByKind, e.kind, e.p0, e.p1);
+      } else {
+        const localT = e.len > 1e-6 ? (targetDist - e.startDist) / e.len : 1;
+        const mid = [
+          e.p0[0] + (e.p1[0] - e.p0[0]) * localT,
+          e.p0[1] + (e.p1[1] - e.p0[1]) * localT,
+          e.p0[2] + (e.p1[2] - e.p0[2]) * localT,
+        ];
+        pushTo(activeByKind, e.kind, e.p0, mid);
+        pushTo(futureByKind, e.kind, mid, e.p1);
+      }
+    }
+
+    // Draw upcoming ghost path first, then bright completed path
+    for (const [kind, verts] of futureByKind.entries()) {
+      const c = JOB_SEGMENT_COLORS[kind] || JOB_SEGMENT_COLORS.travel;
+      drawLines(verts, [c[0], c[1], c[2], 0.22]);
+    }
+    for (const [kind, verts] of activeByKind.entries()) {
+      const c = JOB_SEGMENT_COLORS[kind] || JOB_SEGMENT_COLORS.travel;
+      drawLines(verts, c);
+    }
+
+    // 4c. Waypoint / bend / op marker crosshairs
+    if (jv.markers.length > 0) {
+      const mRad = Math.max(4, Math.min(28, jv.spanDiag * 0.018));
+      const activeVerts = [];
+      const idleVerts = [];
+      for (const mk of jv.markers) {
+        if (!mk || !Array.isArray(mk.point)) continue;
+        const [x, y, z] = mk.point;
+        const dst = mk.toolActive ? activeVerts : idleVerts;
+        dst.push(
+          x - mRad, y, z, x + mRad, y, z,
+          x, y - mRad, z, x, y + mRad, z,
+          x, y, z - mRad, x, y, z + mRad
+        );
+      }
+      if (idleVerts.length > 0) drawLines(idleVerts, [0.56, 0.78, 0.96, 0.75]);
+      if (activeVerts.length > 0) drawLines(activeVerts, [0.99, 0.74, 0.24, 0.95]);
+    }
+
+    // 4d. Animated glowing active-tool 3D sphere + halo along the timeline
+    const sample = this.getJobProgressSample(this.jobProgress);
+    if (sample && this.sphereGpu) {
+      const [px, py, pz] = sample.point;
+      const baseR = Math.max(5, Math.min(40, jv.spanDiag * 0.022));
+      const col = JOB_SEGMENT_COLORS[sample.kind] || [0.99, 0.72, 0.20, 1.0];
+
+      gl.useProgram(this.meshProg);
+      gl.uniformMatrix4fv(this.meshLoc.uViewProj, false, viewProj);
+      gl.uniform3f(this.meshLoc.uEyePos, eyePos[0], eyePos[1], eyePos[2]);
+      gl.enableVertexAttribArray(this.meshLoc.aPosition);
+      gl.enableVertexAttribArray(this.meshLoc.aNormal);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.sphereGpu.posBuf);
+      gl.vertexAttribPointer(this.meshLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.sphereGpu.normBuf);
+      gl.vertexAttribPointer(this.meshLoc.aNormal, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.sphereGpu.idxBuf);
+
+      // Core glowing tool sphere
+      const coreMat = new Float32Array([
+        baseR, 0, 0, 0,
+        0, baseR, 0, 0,
+        0, 0, baseR, 0,
+        px, py, pz, 1,
+      ]);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      gl.uniformMatrix4fv(this.meshLoc.uModel, false, coreMat);
+      gl.uniform3f(this.meshLoc.uColor, Math.min(1, col[0] + 0.18), Math.min(1, col[1] + 0.18), Math.min(1, col[2] + 0.18));
+      gl.uniform1f(this.meshLoc.uOpacity, 1.0);
+      gl.uniform1f(this.meshLoc.uSelected, 0.35);
+      gl.drawElements(gl.TRIANGLES, this.sphereGpu.indexCount, gl.UNSIGNED_INT, 0);
+
+      // Translucent halo shell
+      const haloR = baseR * 1.95;
+      const haloMat = new Float32Array([
+        haloR, 0, 0, 0,
+        0, haloR, 0, 0,
+        0, 0, haloR, 0,
+        px, py, pz, 1,
+      ]);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      gl.uniformMatrix4fv(this.meshLoc.uModel, false, haloMat);
+      gl.uniform3f(this.meshLoc.uColor, col[0], col[1], col[2]);
+      gl.uniform1f(this.meshLoc.uOpacity, 0.28);
+      gl.uniform1f(this.meshLoc.uSelected, 0.2);
+      gl.drawElements(gl.TRIANGLES, this.sphereGpu.indexCount, gl.UNSIGNED_INT, 0);
+    }
   }
 
   // ---------- Automatic Canvas 2D Fallback ----------
@@ -1051,7 +1406,65 @@ export class PreviewViewport {
       }
     }
 
+    if (this.jobOverlayVisible && this.jobVisuals) {
+      this._renderJobOverlay2D(ctx, project);
+    }
+
     this._drawAxisTriad2D(ctx, cam, w, h);
+  }
+
+  _renderJobOverlay2D(ctx, project) {
+    const jv = this.jobVisuals;
+    if (!jv) return;
+
+    ctx.save();
+    if (jv.stockLines.length >= 6) {
+      ctx.strokeStyle = jv.overlay.valid === false ? "rgba(248, 113, 113, 0.72)" : "rgba(56, 189, 248, 0.56)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 3]);
+      for (let i = 0; i + 5 < jv.stockLines.length; i += 6) {
+        const a = project([jv.stockLines[i], jv.stockLines[i + 1], jv.stockLines[i + 2]]);
+        const b = project([jv.stockLines[i + 3], jv.stockLines[i + 4], jv.stockLines[i + 5]]);
+        if (!a || !b) continue;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
+
+    const targetDist = jv.totalDist * this.jobProgress;
+    for (const e of jv.edges) {
+      const a = project(e.p0);
+      const b = project(e.p1);
+      if (!a || !b) continue;
+      ctx.setLineDash(isDashedJobKind(e.kind) ? [5, 4] : []);
+      ctx.strokeStyle = JOB_SEGMENT_CSS[e.kind] || JOB_SEGMENT_CSS.travel;
+      ctx.globalAlpha = e.endDist <= targetDist + 1e-6 ? 0.95 : 0.25;
+      ctx.lineWidth = isDashedJobKind(e.kind) ? 1.2 : 2.0;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1.0;
+    const sample = this.getJobProgressSample(this.jobProgress);
+    if (sample) {
+      const sp = project(sample.point);
+      if (sp) {
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(251, 146, 60, 0.28)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#fdba74";
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   _drawFloorGrid2D(ctx, project) {

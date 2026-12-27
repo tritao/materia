@@ -177,6 +177,20 @@ export async function loadConfigurator(source) {
   return {
     listMachines: () => send({ op: "listMachines" }),
     openMachine: (machineId) => send({ op: "openMachine", machineId }),
+    listVariants: (machineId) => send({ op: "listVariants", machineId }),
+    setVariant: (machineId, variantId) =>
+      send({ op: "setVariant", machineId, variantId: variantId == null ? "assembly" : String(variantId) }),
+    evaluateJobOverlay: (machineId, variantId, paramsJson = null) => {
+      const req = {
+        op: "evaluateJobOverlay",
+        machineId,
+        variantId: variantId == null ? "assembly" : String(variantId),
+      };
+      if (paramsJson != null) {
+        req.paramsJson = typeof paramsJson === "string" ? paramsJson : JSON.stringify(paramsJson);
+      }
+      return send(req);
+    },
     setParam: (machineId, occId, paramName, rawText) =>
       send({ op: "setParam", machineId, occId, paramName, rawText: String(rawText) }),
     setAssemblyParam: (machineId, paramName, rawText) =>

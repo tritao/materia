@@ -952,6 +952,146 @@ class MachinesWebConfiguratorTests {
     }
   }
 
+  static function testAllTenJobOverlaysAndVariantSwitching():Void {
+    final cfg = MachineConfigurator.create().unwrap();
+
+    final expectedJobs:Array<{id:String, variant:String, kind:String}> = [
+      {id: "cnc-router", variant: "mount-plate", kind: "machining-job"},
+      {id: "printer", variant: "calibration-cube", kind: "print-job"},
+      {id: "foam-cutter", variant: "airfoil-cut", kind: "wirecut-job"},
+      {id: "robot-welder", variant: "seam-weld", kind: "robot-mission"},
+      {id: "robot-screwdriver", variant: "fastener-grid", kind: "robot-mission"},
+      {id: "gantry-picker", variant: "bin-pick", kind: "robot-mission"},
+      {id: "picking-station", variant: "tray-sort", kind: "robot-mission"},
+      {id: "mobile-base", variant: "aisle-patrol", kind: "robot-mission"},
+      {id: "machine-tending", variant: "cnc-tend", kind: "robot-mission"},
+      {id: "press-brake", variant: "u-channel", kind: "press-brake-job"}
+    ];
+
+    for (spec in expectedJobs) {
+      // listVariants returns bare assembly + declared variant
+      final lv = asObject(cfg.listVariants(spec.id));
+      Expect.that(getBool(lv, "ok"));
+      Expect.equal(getString(lv, "defaultVariant"), spec.variant);
+      Expect.equal(getString(lv, "activeVariant"), spec.variant);
+      final variants = asList(lv.field("variants") ?? Null);
+      Expect.that(variants.length >= 2);
+      Expect.equal(getString(asObject(variants[0]), "id"), "assembly");
+
+      // openMachine includes valid non-empty 3D jobOverlay at default parameters
+      final snap = asObject(cfg.openMachine(spec.id));
+      Expect.that(getBool(snap, "ok"));
+      final overlay = asObject(snap.field("jobOverlay") ?? Null);
+      Expect.equal(getString(overlay, "variantId"), spec.variant);
+      Expect.equal(getString(overlay, "kind"), spec.kind);
+      Expect.that(getBool(overlay, "valid"));
+      Expect.equal(asList(overlay.field("errors") ?? Null).length, 0);
+
+      final stockBox = asObject(overlay.field("stockBox") ?? Null);
+      final sbOrigin = asList(stockBox.field("origin") ?? Null);
+      final sbSize = asList(stockBox.field("size") ?? Null);
+      Expect.equal(sbOrigin.length, 3);
+      Expect.equal(sbSize.length, 3);
+
+      final segments = asList(overlay.field("segments") ?? Null);
+      Expect.that(segments.length >= 2);
+      for (segVal in segments) {
+        final seg = asObject(segVal);
+        final pts = asList(seg.field("points") ?? Null);
+        Expect.that(pts.length >= 2);
+        for (ptVal in pts) {
+          final coords = asList(ptVal);
+          Expect.equal(coords.length, 3);
+          for (c in coords) {
+            final num = switch c {
+              case Number(n): n;
+              default: Math.NaN;
+            };
+            Expect.that(Math.isFinite(num));
+          }
+        }
+      }
+
+      final metrics = asList(overlay.field("summaryMetrics") ?? Null);
+      Expect.that(metrics.length >= 3);
+
+      // Bare assembly variant emits null jobOverlay
+      final bareSnap = asObject(cfg.setVariant(spec.id, "assembly"));
+      Expect.that(getBool(bareSnap, "ok"));
+      Expect.that(bareSnap.field("jobOverlay") == Null);
+      final bareEval = asObject(cfg.evaluateJobOverlay(spec.id, "assembly"));
+      Expect.that(getBool(bareEval, "ok"));
+      Expect.that(bareEval.field("jobOverlay") == Null);
+
+      // Switch back to declared variant
+      final restored = asObject(cfg.setVariant(spec.id, spec.variant));
+      Expect.that(getBool(restored, "ok"));
+      Expect.that(getBool(asObject(restored.field("jobOverlay") ?? Null), "valid"));
+    }
+
+    // Machine without job variants reports only bare assembly and null jobOverlay
+    final xyzVars = asObject(cfg.listVariants("xyz-stage"));
+    Expect.that(getBool(xyzVars, "ok"));
+    Expect.equal(asList(xyzVars.field("variants") ?? Null).length, 1);
+    final xyzSnap = asObject(cfg.openMachine("xyz-stage"));
+    Expect.that(xyzSnap.field("jobOverlay") == Null);
+  }
+
+  static function testJobOverlayLiveEnvelopeValidationFailure():Void {
+    final cfg = MachineConfigurator.create().unwrap();
+
+    // 1. Press brake: shrink bend_width below 800mm U-channel sheet width -> valid == false
+    final pbBefore = asObject(cfg.openMachine("press-brake"));
+    Expect.that(getBool(asObject(pbBefore.field("jobOverlay") ?? Null), "valid"));
+
+    final pbShrunk = asObject(cfg.setAssemblyParam("press-brake", "bend_width", "600mm"));
+    Expect.that(getBool(pbShrunk, "ok"));
+    final pbOverlay = asObject(pbShrunk.field("jobOverlay") ?? Null);
+    Expect.that(!getBool(pbOverlay, "valid"));
+    final pbErrors = asList(pbOverlay.field("errors") ?? Null);
+    Expect.that(pbErrors.length >= 1);
+    final pbErrText = switch pbErrors[0] {
+      case Text(s): s;
+      default: "";
+    };
+    Expect.that(pbErrText.contains("bendWidthMm"));
+
+    // Reset restores valid == true
+    final pbReset = asObject(cfg.resetMachine("press-brake"));
+    Expect.that(getBool(asObject(pbReset.field("jobOverlay") ?? Null), "valid"));
+
+    // 2. CNC router: shrink x_gantry travel below 120mm mount-plate envelope -> valid == false
+    final cncPos = asObject(cfg.setParam("cnc-router", "x_gantry", "position", "40mm"));
+    Expect.that(getBool(cncPos, "ok"));
+    final cncShrunk = asObject(cfg.setParam("cnc-router", "x_gantry", "travel", "80mm"));
+    Expect.that(getBool(cncShrunk, "ok"));
+    final cncOverlay = asObject(cncShrunk.field("jobOverlay") ?? Null);
+    Expect.that(!getBool(cncOverlay, "valid"));
+    final cncErrors = asList(cncOverlay.field("errors") ?? Null);
+    Expect.that(cncErrors.length >= 1);
+    final cncErrText = switch cncErrors[0] {
+      case Text(s): s;
+      default: "";
+    };
+    Expect.that(cncErrText.contains('Axis "x"'));
+
+    // 3. Foam cutter: shrink bow.wireSpanMm below 600mm foam blank span -> valid == false
+    final fcShrunk = asObject(cfg.setParam("foam-cutter", "bow", "wireSpanMm", "450mm"));
+    Expect.that(getBool(fcShrunk, "ok"));
+    final fcOverlay = asObject(fcShrunk.field("jobOverlay") ?? Null);
+    Expect.that(!getBool(fcOverlay, "valid"));
+
+    // 4. JSON dispatch round-trip for listVariants, setVariant, and transient evaluateJobOverlay
+    final dispatchLv = asObject(ConfiguratorWasm.dispatchJson(cfg, '{"op":"listVariants","machineId":"press-brake"}'));
+    Expect.that(getBool(dispatchLv, "ok"));
+    Expect.equal(getString(dispatchLv, "defaultVariant"), "u-channel");
+
+    final dispatchEval = asObject(ConfiguratorWasm.dispatchJson(cfg,
+      '{"op":"evaluateJobOverlay","machineId":"press-brake","variantId":"u-channel","paramsJson":"{\\"assembly\\":{\\"bend_width\\":\\"600mm\\"}}"}'));
+    Expect.that(getBool(dispatchEval, "ok"));
+    Expect.that(!getBool(asObject(dispatchEval.field("jobOverlay") ?? Null), "valid"));
+  }
+
   static function main():Int {
     return TestRun.run([
       TestCase("allTwentyMachinesLoadPinnedWithBomAndPreview", testAllTwentyMachinesLoadPinnedWithBomAndPreview),
@@ -960,7 +1100,9 @@ class MachinesWebConfiguratorTests {
       TestCase("liveKinematicJointScrubbing", testLiveKinematicJointScrubbing),
       TestCase("wasmJsonDispatchRoundTrip", testWasmJsonDispatchRoundTrip),
       TestCase("linearAndCircularPatternEncoding", testLinearAndCircularPatternEncoding),
-      TestCase("profileBulgeArcsRoundedRectAndSlotEncoding", testProfileBulgeArcsRoundedRectAndSlotEncoding)
+      TestCase("profileBulgeArcsRoundedRectAndSlotEncoding", testProfileBulgeArcsRoundedRectAndSlotEncoding),
+      TestCase("allTenJobOverlaysAndVariantSwitching", testAllTenJobOverlaysAndVariantSwitching),
+      TestCase("jobOverlayLiveEnvelopeValidationFailure", testJobOverlayLiveEnvelopeValidationFailure)
     ]);
   }
 }

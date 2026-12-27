@@ -12,6 +12,7 @@ import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentLockfile;
 import std.Int64;
 import std.expression.Value;
+import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -20,10 +21,12 @@ import std.text.TextCursor;
 private class MachineSession {
   public var assemblySource:String;
   public var jointOverrides:Map<String, Float>;
+  public var activeVariantId:Null<String>;
 
   public function new(public final entry:MachineCatalogEntry) {
     this.assemblySource = entry.assemblySource;
     this.jointOverrides = Map();
+    this.activeVariantId = entry.defaultVariant;
   }
 }
 
@@ -72,6 +75,8 @@ class MachineConfigurator {
             }
           }
           final lockStatus = computeLockStatus(evaluated, entry.lockSource);
+          final defaultVar = entry.defaultVariant != null ? entry.variantById(entry.defaultVariant) : null;
+          final jobKind = defaultVar?.jobKind;
           items.push(Object(JsonObject.of([
             JsonField("id", Text(entry.id)),
             JsonField("title", Text(entry.title)),
@@ -79,9 +84,14 @@ class MachineConfigurator {
             JsonField("occurrenceCount", Integer(Int64.ofInt(evaluated.resolved.length))),
             JsonField("jointCount", Integer(Int64.ofInt(jointCount))),
             JsonField("hasSubAssemblies", Bool(hasSub)),
+            JsonField("variantCount", Integer(Int64.ofInt(entry.variants.length))),
+            JsonField("defaultVariant", entry.defaultVariant == null ? Null : Text(entry.defaultVariant)),
+            JsonField("jobKind", jobKind == null ? Null : Text(jobKind)),
             JsonField("lockfileStatus", Text(lockStatus))
           ])));
         case Err(err):
+          final defaultVar = entry.defaultVariant != null ? entry.variantById(entry.defaultVariant) : null;
+          final jobKind = defaultVar?.jobKind;
           items.push(Object(JsonObject.of([
             JsonField("id", Text(entry.id)),
             JsonField("title", Text(entry.title)),
@@ -89,6 +99,9 @@ class MachineConfigurator {
             JsonField("occurrenceCount", Integer(Int64.ofInt(0))),
             JsonField("jointCount", Integer(Int64.ofInt(0))),
             JsonField("hasSubAssemblies", Bool(entry.subAssemblies.length > 0)),
+            JsonField("variantCount", Integer(Int64.ofInt(entry.variants.length))),
+            JsonField("defaultVariant", entry.defaultVariant == null ? Null : Text(entry.defaultVariant)),
+            JsonField("jobKind", jobKind == null ? Null : Text(jobKind)),
             JsonField("lockfileStatus", Text("broken")),
             JsonField("error", Text(err))
           ])));
@@ -241,15 +254,94 @@ class MachineConfigurator {
     }
 
     session.jointOverrides = candidateOverrides;
-    return buildSnapshot(session.entry, posedEval, session.assemblySource);
+    return buildSnapshot(session.entry, posedEval, session.assemblySource, session.activeVariantId);
   }
 
-  /** Restore a machine to its checked-in default `.assembly.hxon` and clear all joint overrides. */
+  /** List available project variants (bare `"assembly"` plus all declared `.project.hxon` variants) for `machineId`. */
+  public function listVariants(machineId:String):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+    return Object(JsonObject.of([
+      JsonField("ok", Bool(true)),
+      JsonField("machineId", Text(session.entry.id)),
+      JsonField("defaultVariant", session.entry.defaultVariant == null ? Null : Text(session.entry.defaultVariant)),
+      JsonField("activeVariant", Text(session.activeVariantId ?? "assembly")),
+      JsonField("variants", List(projectVariantListJson(session.entry)))
+    ]));
+  }
+
+  /** Switch the active project variant (`"assembly"` / `null` for bare assembly, or a declared variant ID) and return the updated snapshot. */
+  public function setVariant(machineId:String, variantId:Null<String>):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+    final trimmed = variantId?.trim() ?? "";
+    if (trimmed == "" || trimmed == "assembly") {
+      session.activeVariantId = null;
+      return evaluateSession(session);
+    }
+    if (session.entry.variantById(trimmed) == null) {
+      return errorJson('Unknown variant "$trimmed" on machine "$machineId"');
+    }
+    session.activeVariantId = trimmed;
+    return evaluateSession(session);
+  }
+
+  /**
+   * Evaluate the `.job.hxon` preview overlay & live envelope diagnostics for `machineId` and `variantId`
+   * against the current session assembly (or optional transient `paramsJson` parameter overrides).
+   */
+  public function evaluateJobOverlay(machineId:String, variantId:Null<String>, ?paramsJson:String):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+
+    var source = session.assemblySource;
+    if (paramsJson != null && paramsJson.trim() != "") {
+      source = switch applyTransientParams(source, paramsJson) {
+        case Ok(next): next;
+        case Err(msg): return errorJson(msg);
+      };
+    }
+
+    final baseEval = switch ComponentAssembly.open(source, registry) {
+      case Ok(ev): ev;
+      case Err(e): return errorJson(e);
+    };
+    final hasOverrides = hasAnyEntries(session.jointOverrides);
+    final evaluated = if (hasOverrides) {
+      switch baseEval.withJointValues(session.jointOverrides, registry) {
+        case Ok(posed): posed;
+        case Err(_): baseEval;
+      }
+    } else {
+      baseEval;
+    };
+
+    final targetVariant:Null<String> = if (variantId == null) {
+      null;
+    } else {
+      final trimmed = variantId.trim();
+      trimmed == "" || trimmed == "assembly" ? null : trimmed;
+    };
+
+    final overlay = switch JobOverlayEvaluator.evaluate(session.entry, evaluated, targetVariant) {
+      case Ok(val): val;
+      case Err(e): return errorJson(e);
+    };
+    return Object(JsonObject.of([
+      JsonField("ok", Bool(true)),
+      JsonField("machineId", Text(session.entry.id)),
+      JsonField("variantId", Text(targetVariant ?? "assembly")),
+      JsonField("jobOverlay", overlay ?? Null)
+    ]));
+  }
+
+  /** Restore a machine to its checked-in default `.assembly.hxon`, default variant, and clear all joint overrides. */
   public function resetMachine(machineId:String):JsonValue {
     final session = sessions.get(machineId);
     if (session == null) return errorJson('Unknown machine "$machineId"');
     session.assemblySource = session.entry.assemblySource;
     session.jointOverrides = Map();
+    session.activeVariantId = session.entry.defaultVariant;
     return evaluateSession(session);
   }
 
@@ -269,10 +361,11 @@ class MachineConfigurator {
       baseEval;
     };
 
-    return buildSnapshot(session.entry, finalEval, session.assemblySource);
+    return buildSnapshot(session.entry, finalEval, session.assemblySource, session.activeVariantId);
   }
 
-  function buildSnapshot(entry:MachineCatalogEntry, evaluated:EvaluatedAssembly, assemblySource:String):JsonValue {
+  function buildSnapshot(entry:MachineCatalogEntry, evaluated:EvaluatedAssembly, assemblySource:String,
+      activeVariantId:Null<String>):JsonValue {
     final assemblyParamsJson:Array<JsonValue> = [];
     for (p in evaluated.params) {
       assemblyParamsJson.push(assemblyParamJson(p));
@@ -348,6 +441,19 @@ class MachineConfigurator {
 
     final lockJson = lockfileJson(evaluated, entry.lockSource);
     final sceneJson = PreviewSceneBuilder.build(evaluated, registry);
+    final jobOverlayJson:JsonValue = switch JobOverlayEvaluator.evaluate(entry, evaluated, activeVariantId) {
+      case Ok(overlay): overlay ?? Null;
+      case Err(err):
+        Object(JsonObject.of([
+          JsonField("variantId", Text(activeVariantId ?? "assembly")),
+          JsonField("valid", Bool(false)),
+          JsonField("errors", List([Text(err)])),
+          JsonField("warnings", List([])),
+          JsonField("summaryMetrics", List([])),
+          JsonField("segments", List([])),
+          JsonField("markers", List([]))
+        ]));
+    };
 
     return Object(JsonObject.of([
       JsonField("ok", Bool(true)),
@@ -358,6 +464,12 @@ class MachineConfigurator {
         JsonField("name", Text(evaluated.name)),
         JsonField("lengthUnit", Text(evaluated.lengthUnit))
       ]))),
+      JsonField("projectVariants", Object(JsonObject.of([
+        JsonField("defaultVariant", entry.defaultVariant == null ? Null : Text(entry.defaultVariant)),
+        JsonField("activeVariant", Text(activeVariantId ?? "assembly")),
+        JsonField("variants", List(projectVariantListJson(entry)))
+      ]))),
+      JsonField("jobOverlay", jobOverlayJson),
       JsonField("params", Object(JsonObject.of([
         JsonField("assembly", List(assemblyParamsJson)),
         JsonField("variants", List(variantsJson)),
@@ -370,6 +482,85 @@ class MachineConfigurator {
       JsonField("previewScene", sceneJson),
       JsonField("assemblySource", Text(assemblySource))
     ]));
+  }
+
+  function applyTransientParams(baseSource:String, paramsJson:String):Result<String, String> {
+    final parsed = try Json.parse(paramsJson).mapErr(e -> 'Invalid paramsJson: $e');
+    final rootObj = switch parsed {
+      case Object(o): o;
+      default: return Err("paramsJson must be a JSON object");
+    };
+    var source = baseSource;
+
+    final asmField = rootObj.field("assembly");
+    if (asmField != null) {
+      if (asmField is Object(asmObj)) {
+        final curEval = try ComponentAssembly.open(source, registry);
+        final updates = Map<String, Value>();
+        for (f in asmObj) {
+          final param = curEval.param(f.name);
+          if (param == null) return Err('Unknown assembly parameter "${f.name}"');
+          final rawText = jsonValueToRawText(f.value);
+          final parsedVal = try parseValueMatchingExisting(rawText, param.value);
+          updates.set(f.name, parsedVal);
+        }
+        source = try ComponentAssembly.applyParams(source, updates);
+      }
+    }
+
+    final occsField = rootObj.field("occurrences");
+    if (occsField != null) {
+      if (occsField is Object(occsObj)) {
+        for (occField in occsObj) {
+          if (occField.value is Object(paramObj)) {
+            for (pField in paramObj) {
+              final curEval = try ComponentAssembly.open(source, registry);
+              final paramState = try ComponentAssembly.inspectParam(curEval, occField.name, pField.name);
+              final rawText = jsonValueToRawText(pField.value);
+              final parsedVal = try parseInputValue(rawText, paramState.spec.type, paramState.value,
+                paramState.control.hints.choices);
+              source = try ComponentAssembly.setInput(source, occField.name, pField.name, parsedVal);
+            }
+          }
+        }
+      }
+    }
+
+    return Ok(source);
+  }
+
+  static function jsonValueToRawText(v:JsonValue):String {
+    return switch v {
+      case Text(s): s;
+      case Number(n): '$n';
+      case Integer(i): '$i';
+      case Bool(b): b ? "true" : "false";
+      default: "";
+    };
+  }
+
+  static function projectVariantListJson(entry:MachineCatalogEntry):Array<JsonValue> {
+    final out:Array<JsonValue> = [
+      Object(JsonObject.of([
+        JsonField("id", Text("assembly")),
+        JsonField("label", Text("Bare Assembly")),
+        JsonField("summary", Text("Machine assembly without a process job overlay.")),
+        JsonField("hasJob", Bool(false)),
+        JsonField("jobKind", Null),
+        JsonField("jobPath", Null)
+      ]))
+    ];
+    for (v in entry.variants) {
+      out.push(Object(JsonObject.of([
+        JsonField("id", Text(v.id)),
+        JsonField("label", Text(v.label)),
+        JsonField("summary", Text(v.summary)),
+        JsonField("hasJob", Bool(v.jobPath != null)),
+        JsonField("jobKind", v.jobKind == null ? Null : Text(v.jobKind)),
+        JsonField("jobPath", v.jobPath == null ? Null : Text(v.jobPath))
+      ])));
+    }
+    return out;
   }
 
   static function assemblyParamJson(p:AssemblyParam):JsonValue {

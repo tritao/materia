@@ -88,6 +88,15 @@ export function encodeShareHash(configState) {
     segments.push(`m=${encodeKeyPart(machineId)}`);
   }
 
+  const variantId = typeof configState.variantId === "string" ? configState.variantId.trim() : "";
+  if (variantId) {
+    segments.push(`variant=${encodeKeyPart(variantId)}`);
+  }
+
+  if (configState.jobOverlay === false) {
+    segments.push("jobOverlay=0");
+  }
+
   const unitSystem = normalizeUnitSystem(configState.unitSystem);
   if (unitSystem === "imperial") {
     segments.push("u=in");
@@ -167,6 +176,8 @@ export function encodeShareHash(configState) {
 export function decodeShareHash(hashString) {
   const result = {
     machineId: null,
+    variantId: null,
+    jobOverlay: null,
     unitSystem: null,
     assemblyParams: {},
     occParams: {},
@@ -192,6 +203,13 @@ export function decodeShareHash(hashString) {
     if (key === "m") {
       const m = safeDecode(rawVal).trim();
       if (m) result.machineId = m;
+    } else if (key === "variant" || key === "v") {
+      const v = safeDecode(rawVal).trim();
+      if (v) result.variantId = v;
+    } else if (key === "jobOverlay" || key === "jo") {
+      const jo = safeDecode(rawVal).trim().toLowerCase();
+      if (jo === "0" || jo === "false" || jo === "off") result.jobOverlay = false;
+      else if (jo === "1" || jo === "true" || jo === "on") result.jobOverlay = true;
     } else if (key === "u") {
       const u = normalizeUnitSystem(safeDecode(rawVal));
       if (u) result.unitSystem = u;
@@ -238,15 +256,30 @@ export function decodeShareHash(hashString) {
  * only non-default parameter overrides, non-home joints, and non-default units
  * are captured in the shareable URL hash.
  */
-export function extractShareState(snapshot, defaultSnapshot, unitSystem = "metric") {
+export function extractShareState(snapshot, defaultSnapshot, unitSystem = "metric", options = {}) {
   const state = {
     machineId: snapshot?.machine?.id || "",
+    variantId: null,
+    jobOverlay: null,
     unitSystem: normalizeUnitSystem(unitSystem) || "metric",
     assemblyParams: {},
     occParams: {},
     joints: {},
   };
   if (!snapshot) return state;
+
+  // 0. Non-default project variant & job overlay visibility
+  const activeVariant = snapshot.projectVariants?.activeVariant || null;
+  const defaultVariant =
+    defaultSnapshot?.projectVariants?.activeVariant ||
+    snapshot.projectVariants?.defaultVariant ||
+    "assembly";
+  if (activeVariant && activeVariant !== defaultVariant) {
+    state.variantId = activeVariant;
+  }
+  if (options && options.jobOverlayVisible === false && snapshot.jobOverlay) {
+    state.jobOverlay = false;
+  }
 
   // 1. Assembly parameters
   const defAssemblyMap = new Map();
@@ -333,6 +366,7 @@ export function applyShareState(runtime, decoded, fallbackMachineId = null) {
   };
 
   const unitSystem = decoded?.unitSystem === "imperial" ? "imperial" : "metric";
+  const jobOverlayVisible = decoded?.jobOverlay === false ? false : true;
   let targetId = decoded?.machineId || null;
   let snap = null;
   let defaultSnapshot = null;
@@ -362,6 +396,7 @@ export function applyShareState(runtime, decoded, fallbackMachineId = null) {
       ok: false,
       machineId: null,
       unitSystem,
+      jobOverlayVisible,
       snapshot: null,
       defaultSnapshot: null,
       applied,
@@ -369,8 +404,16 @@ export function applyShareState(runtime, decoded, fallbackMachineId = null) {
     };
   }
 
-  // Only replay overrides when the requested machine matched the hash's machineId
+  // Only replay overrides when the requested machine matched the hash's machineId (or when variant was specified directly)
   const machineMatched = Boolean(decoded?.machineId && decoded.machineId === targetId);
+  if (decoded?.variantId && typeof runtime.setVariant === "function" && (machineMatched || !decoded.machineId)) {
+    const varRes = runtime.setVariant(targetId, decoded.variantId);
+    if (varRes && varRes.ok) {
+      snap = varRes;
+    } else {
+      warnings.push(`Ignored variant "${decoded.variantId}": ${varRes?.error || "invalid"}`);
+    }
+  }
   if (machineMatched) {
     const assemblyParams = decoded.assemblyParams || {};
     for (const name of Object.keys(assemblyParams).sort()) {
@@ -413,6 +456,7 @@ export function applyShareState(runtime, decoded, fallbackMachineId = null) {
     ok: true,
     machineId: targetId,
     unitSystem,
+    jobOverlayVisible,
     snapshot: snap,
     defaultSnapshot,
     applied,

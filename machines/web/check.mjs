@@ -2111,8 +2111,98 @@ assert(
 
 console.log(`Shareable URL-hash OK (compact default="${cleanCncHash}", full round-trip="${psShareHash}", malformed hashes degraded cleanly)`);
 
+// 9. Verify all 10 declarative `.job.hxon` project variants, 3D overlay geometry, live envelope checks, & URL persistence
+const EXPECTED_JOB_MACHINES = [
+  { id: "cnc-router", variant: "mount-plate", kind: "machining-job" },
+  { id: "printer", variant: "calibration-cube", kind: "print-job" },
+  { id: "foam-cutter", variant: "airfoil-cut", kind: "wirecut-job" },
+  { id: "robot-welder", variant: "seam-weld", kind: "robot-mission" },
+  { id: "robot-screwdriver", variant: "fastener-grid", kind: "robot-mission" },
+  { id: "gantry-picker", variant: "bin-pick", kind: "robot-mission" },
+  { id: "picking-station", variant: "tray-sort", kind: "robot-mission" },
+  { id: "mobile-base", variant: "aisle-patrol", kind: "robot-mission" },
+  { id: "machine-tending", variant: "cnc-tend", kind: "robot-mission" },
+  { id: "press-brake", variant: "u-channel", kind: "press-brake-job" },
+];
+
+let totalOverlaySegments = 0;
+let totalOverlayPoints = 0;
+
+for (const spec of EXPECTED_JOB_MACHINES) {
+  const vars = cfg.listVariants(spec.id);
+  assert(vars.ok === true, `${spec.id}: listVariants failed: ${vars.error}`);
+  assert(vars.defaultVariant === spec.variant, `${spec.id}: expected defaultVariant "${spec.variant}", got "${vars.defaultVariant}"`);
+  assert(vars.variants.length >= 2 && vars.variants[0].id === "assembly", `${spec.id}: expected assembly + declared variants`);
+
+  const snap = cfg.resetMachine(spec.id);
+  assert(snap.ok === true, `${spec.id}: resetMachine failed`);
+  const ov = snap.jobOverlay;
+  assert(ov && typeof ov === "object", `${spec.id}: missing jobOverlay for default variant "${spec.variant}"`);
+  assert(ov.variantId === spec.variant, `${spec.id}: jobOverlay variantId mismatch`);
+  assert(ov.kind === spec.kind, `${spec.id}: expected job kind "${spec.kind}", got "${ov.kind}"`);
+  assert(ov.valid === true && ov.errors.length === 0, `${spec.id}: expected valid jobOverlay, errors=${JSON.stringify(ov.errors)}`);
+  assert(ov.stockBox && ov.stockBox.origin.length === 3 && ov.stockBox.size.length === 3, `${spec.id}: invalid stockBox`);
+  assert(Array.isArray(ov.summaryMetrics) && ov.summaryMetrics.length >= 3, `${spec.id}: missing summaryMetrics`);
+  assert(Array.isArray(ov.segments) && ov.segments.length >= 2, `${spec.id}: expected >= 2 overlay segments`);
+
+  for (const seg of ov.segments) {
+    assert(Array.isArray(seg.points) && seg.points.length >= 2, `${spec.id}: segment "${seg.label}" has < 2 points`);
+    for (const pt of seg.points) {
+      assert(pt.length === 3 && pt.every((n) => Number.isFinite(n)), `${spec.id}: non-finite coordinate in segment "${seg.label}"`);
+      totalOverlayPoints++;
+    }
+    totalOverlaySegments++;
+  }
+
+  // Bare assembly emits null jobOverlay
+  const bareSnap = cfg.setVariant(spec.id, "assembly");
+  assert(bareSnap.ok === true && bareSnap.jobOverlay === null, `${spec.id}: bare assembly must emit null jobOverlay`);
+  const evalDirect = cfg.evaluateJobOverlay(spec.id, spec.variant);
+  assert(evalDirect.ok === true && evalDirect.jobOverlay && evalDirect.jobOverlay.valid === true, `${spec.id}: evaluateJobOverlay failed`);
+  cfg.setVariant(spec.id, spec.variant);
+}
+
+// Live envelope validation failure checks in Wasm-GC
+const pbShrunk = cfg.setAssemblyParam("press-brake", "bend_width", "600mm");
+assert(pbShrunk.ok === true, "press-brake bend_width edit failed");
+assert(pbShrunk.jobOverlay && pbShrunk.jobOverlay.valid === false, "expected press-brake jobOverlay.valid === false at 600mm bend_width");
+assert(
+  pbShrunk.jobOverlay.errors.some((e) => e.includes("bendWidthMm")),
+  `expected bendWidthMm envelope diagnostic, got ${JSON.stringify(pbShrunk.jobOverlay.errors)}`
+);
+cfg.resetMachine("press-brake");
+
+assert(cfg.setParam("cnc-router", "x_gantry", "position", "40mm").ok === true, "cnc-router x_gantry position edit failed");
+const cncShrunk = cfg.setParam("cnc-router", "x_gantry", "travel", "80mm");
+assert(cncShrunk.ok === true, "cnc-router x_gantry travel edit failed");
+assert(cncShrunk.jobOverlay && cncShrunk.jobOverlay.valid === false, "expected cnc-router jobOverlay.valid === false at 80mm x_gantry travel");
+assert(
+  cncShrunk.jobOverlay.errors.some((e) => e.includes('Axis "x"')),
+  `expected Axis "x" envelope diagnostic, got ${JSON.stringify(cncShrunk.jobOverlay.errors)}`
+);
+cfg.resetMachine("cnc-router");
+
+// Shareable URL-hash persistence for variant & jobOverlay toggle
+const cncDef = cfg.resetMachine("cnc-router");
+const cncBare = cfg.setVariant("cnc-router", "assembly");
+const bareHash = encodeShareHash(extractShareState(cncBare, cncDef, "metric", { jobOverlayVisible: true }));
+assert(bareHash === "#m=cnc-router&variant=assembly", `expected variant hash, got "${bareHash}"`);
+const restoredBare = applyShareState(freshCfg, decodeShareHash(bareHash), "cnc-router");
+assert(restoredBare.ok === true && restoredBare.snapshot.jobOverlay === null, "variant=assembly did not restore bare assembly");
+
+const hiddenOverlayHash = encodeShareHash(extractShareState(cncDef, cncDef, "metric", { jobOverlayVisible: false }));
+assert(hiddenOverlayHash === "#m=cnc-router&jobOverlay=0", `expected jobOverlay=0 hash, got "${hiddenOverlayHash}"`);
+const restoredHidden = applyShareState(freshCfg, decodeShareHash(hiddenOverlayHash), "cnc-router");
+assert(restoredHidden.ok === true && restoredHidden.jobOverlayVisible === false, "jobOverlay=0 did not restore hidden state");
+cfg.resetMachine("cnc-router");
+
+console.log(
+  `Declarative .job.hxon overlays OK (10/10 job machines valid, ${totalOverlaySegments} 3D segments, ` +
+    `${totalOverlayPoints} finite waypoints, bare-assembly toggle, live envelope diagnostics, URL variant/overlay persistence)`
+);
+
 console.log(
   manifold
-    ? "Wasm-GC + Manifold-WASM end-to-end checks PASSED (all 20 machines watertight, CSG holes/cutouts, extrude/revolve profiles, units, formulas, 0-recompile FK joints, Binary STL export, shareable URL hash, BOM, lockfile, reset)"
-    : "Wasm-GC end-to-end checks PASSED (--wasm-gc-only: all 20 machines pinned, FeatureGraph programs, units, formulas, FK joints, shareable URL hash, BOM, lockfile, reset)"
+    ? "Wasm-GC + Manifold-WASM end-to-end checks PASSED (all 20 machines watertight, 10/10 .job.hxon overlays, CSG holes/cutouts, extrude/revolve profiles, units, formulas, 0-recompile FK joints, Binary STL export, shareable URL hash, BOM, lockfile, reset)"
+    : "Wasm-GC end-to-end checks PASSED (--wasm-gc-only: all 20 machines pinned, 10/10 .job.hxon overlays, FeatureGraph programs, units, formulas, FK joints, shareable URL hash, BOM, lockfile, reset)"
 );

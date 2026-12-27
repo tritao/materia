@@ -65,6 +65,9 @@ class ConfiguratorWasm {
    * Execute one JSON command buffered via `cfg_char`:
    * - `{"op": "listMachines"}`
    * - `{"op": "openMachine", "machineId": "..."}`
+   * - `{"op": "listVariants", "machineId": "..."}`
+   * - `{"op": "setVariant", "machineId": "...", "variantId": "..."}`
+   * - `{"op": "evaluateJobOverlay", "machineId": "...", "variantId": "...", "paramsJson": "..."}`
    * - `{"op": "setParam", "machineId": "...", "occId": "...", "paramName": "...", "rawText": "..."}`
    * - `{"op": "setAssemblyParam", "machineId": "...", "paramName": "...", "rawText": "..."}`
    * - `{"op": "setJointValue", "machineId": "...", "jointKey": "...", "value": 150}`
@@ -104,6 +107,24 @@ class ConfiguratorWasm {
       case "openMachine":
         final id = getString(obj, "machineId");
         id == null ? makeError('Missing "machineId"') : cfg.openMachine(id);
+      case "listVariants":
+        final id = getString(obj, "machineId");
+        id == null ? makeError('Missing "machineId"') : cfg.listVariants(id);
+      case "setVariant":
+        final id = getString(obj, "machineId");
+        if (id == null) {
+          makeError('Missing "machineId"');
+        } else {
+          cfg.setVariant(id, getString(obj, "variantId"));
+        }
+      case "evaluateJobOverlay":
+        final id = getString(obj, "machineId");
+        if (id == null) {
+          makeError('Missing "machineId"');
+        } else {
+          final paramsJson = getString(obj, "paramsJson");
+          cfg.evaluateJobOverlay(id, getString(obj, "variantId"), paramsJson);
+        }
       case "setParam":
         final id = getString(obj, "machineId");
         final occId = getString(obj, "occId");

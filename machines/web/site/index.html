@@ -46,6 +46,9 @@
           <button class="btn" data-view="front">Front</button>
           <button class="btn" data-view="side">Side</button>
           <button id="wireframe-btn" class="btn" title="Toggle wireframe edge overlay">Wireframe</button>
+          <button id="job-overlay-btn" class="btn active" title="Toggle 3D job toolpath / waypoint / bend overlay" hidden>
+            Job Overlay
+          </button>
         </div>
         <section id="part-inspector" class="part-inspector" aria-label="Selected Part Inspector" hidden></section>
         <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -54,6 +57,7 @@
       </main>
 
       <aside class="inspector">
+        <section id="job-panel" class="job-panel" aria-label="Project Variant and Job Overlay" hidden></section>
         <div class="tabs">
           <button class="tab-btn active" data-tab="params">Parameters</button>
           <button class="tab-btn" data-tab="joints">Joints <span id="joints-count"></span></button>

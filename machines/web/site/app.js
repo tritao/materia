@@ -15,6 +15,11 @@ const state = {
   meshStats: null,
   selectedOccId: null,
   wireframe: false,
+  jobOverlayVisible: true,
+  jobProgress: 1.0,
+  jobPlaying: false,
+  jobAnimFrame: null,
+  jobAnimLastMs: 0,
   unitSystem: "metric", // "metric" | "imperial"
   filterText: "",
   activeTab: "params",
@@ -105,7 +110,9 @@ function syncUrlHash() {
   if (state.applyingHash || !state.snapshot) return;
   const machineId = state.snapshot.machine.id;
   const defaultSnap = state.defaultSnapshots.get(machineId) || null;
-  const shareState = extractShareState(state.snapshot, defaultSnap, state.unitSystem);
+  const shareState = extractShareState(state.snapshot, defaultSnap, state.unitSystem, {
+    jobOverlayVisible: state.jobOverlayVisible,
+  });
   const hash = encodeShareHash(shareState);
   if (hash && window.location.hash !== hash) {
     try {
@@ -114,6 +121,201 @@ function syncUrlHash() {
       // Ignore history errors in restricted origins (e.g., sandboxed iframe).
     }
   }
+}
+
+function stopJobPlayback() {
+  state.jobPlaying = false;
+  if (state.jobAnimFrame !== null) {
+    cancelAnimationFrame(state.jobAnimFrame);
+    state.jobAnimFrame = null;
+  }
+  state.jobAnimLastMs = 0;
+}
+
+function startJobPlayback() {
+  if (!state.snapshot?.jobOverlay) return;
+  if (state.jobProgress >= 0.999) state.jobProgress = 0.0;
+  state.jobPlaying = true;
+  state.jobAnimLastMs = performance.now();
+  const step = (now) => {
+    if (!state.jobPlaying || !state.snapshot?.jobOverlay) {
+      state.jobAnimFrame = null;
+      return;
+    }
+    const dt = Math.min(0.1, Math.max(0, (now - state.jobAnimLastMs) / 1000));
+    state.jobAnimLastMs = now;
+    state.jobProgress += dt * 0.18;
+    if (state.jobProgress >= 1.0) {
+      state.jobProgress = 0.0;
+    }
+    if (state.viewport) {
+      state.viewport.setJobOverlayProgress(state.jobProgress);
+    }
+    updateJobProgressReadout();
+    state.jobAnimFrame = requestAnimationFrame(step);
+  };
+  state.jobAnimFrame = requestAnimationFrame(step);
+}
+
+function updateJobProgressReadout() {
+  const slider = document.getElementById("job-progress-slider");
+  if (slider) slider.value = String(Math.round(state.jobProgress * 100));
+  const pct = document.getElementById("job-progress-pct");
+  if (pct) pct.textContent = `${Math.round(state.jobProgress * 100)}%`;
+  const activeEl = document.getElementById("job-progress-step");
+  if (activeEl && state.viewport) {
+    const sample = state.viewport.getJobProgressSample(state.jobProgress);
+    activeEl.textContent = sample ? `${sample.kind}: ${sample.label}` : "";
+  }
+}
+
+function renderJobPanel() {
+  const panel = document.getElementById("job-panel");
+  const overlayBtn = document.getElementById("job-overlay-btn");
+  const snap = state.snapshot;
+  const pv = snap?.projectVariants;
+  const hasVariants = Boolean(pv && Array.isArray(pv.variants) && pv.variants.length > 1);
+
+  if (!panel) return;
+  if (!hasVariants) {
+    stopJobPlayback();
+    panel.hidden = true;
+    panel.innerHTML = "";
+    if (overlayBtn) overlayBtn.hidden = true;
+    return;
+  }
+
+  const overlay = snap.jobOverlay || null;
+  if (overlayBtn) {
+    overlayBtn.hidden = !overlay;
+    overlayBtn.classList.toggle("active", Boolean(overlay && state.jobOverlayVisible));
+  }
+
+  const optionsHtml = pv.variants
+    .map((v) => {
+      const selected = v.id === pv.activeVariant ? "selected" : "";
+      const tag = v.hasJob && v.jobKind ? ` [${v.jobKind}]` : "";
+      return `<option value="${escapeHtml(v.id)}" ${selected}>${escapeHtml(v.label)}${escapeHtml(tag)}</option>`;
+    })
+    .join("");
+
+  let bodyHtml = "";
+  if (overlay) {
+    const statusClass = overlay.valid ? "valid" : "invalid";
+    const statusText = overlay.valid ? "Envelope Valid ✓" : `Out of Envelope (${overlay.errors.length})`;
+    const metricsHtml = (overlay.summaryMetrics || [])
+      .map(
+        (m) => `
+        <div class="job-metric-row">
+          <span class="job-metric-label">${escapeHtml(m.label)}</span>
+          <span class="job-metric-val">${escapeHtml(m.value)}</span>
+        </div>
+      `
+      )
+      .join("");
+    const errorsHtml = (overlay.errors || [])
+      .map((e) => `<div class="diag-item error">${escapeHtml(e)}</div>`)
+      .join("");
+    const warningsHtml = (overlay.warnings || [])
+      .map((w) => `<div class="diag-item warning">${escapeHtml(w)}</div>`)
+      .join("");
+    const sample = state.viewport ? state.viewport.getJobProgressSample(state.jobProgress) : null;
+    const stepText = sample ? `${sample.kind}: ${sample.label}` : "";
+
+    bodyHtml = `
+      <div class="job-meta-row">
+        <span class="job-kind-pill">${escapeHtml(overlay.kind || "job")}</span>
+        <span class="job-status-pill ${statusClass}">${escapeHtml(statusText)}</span>
+      </div>
+      <div class="job-title" title="${escapeHtml(overlay.sourcePath || "")}">${escapeHtml(overlay.title || overlay.variantLabel)}</div>
+      ${errorsHtml}
+      ${warningsHtml}
+      <div class="job-metrics">${metricsHtml}</div>
+      <div class="job-playback">
+        <div class="job-playback-top">
+          <button type="button" id="job-play-btn" class="btn btn-sm${state.jobPlaying ? " active" : ""}">
+            ${state.jobPlaying ? "Pause" : "Play Path"}
+          </button>
+          <span id="job-progress-pct" class="mono">${Math.round(state.jobProgress * 100)}%</span>
+        </div>
+        <input id="job-progress-slider" class="joint-slider" type="range" min="0" max="100" step="1" value="${Math.round(state.jobProgress * 100)}" />
+        <div id="job-progress-step" class="job-progress-step" title="${escapeHtml(stepText)}">${escapeHtml(stepText)}</div>
+      </div>
+      <div class="job-legend">
+        <span><i class="legend-swatch cut"></i>Cut / Weld / Bend</span>
+        <span><i class="legend-swatch deposit"></i>Deposit / Wire</span>
+        <span><i class="legend-swatch travel"></i>Rapid / Travel</span>
+      </div>
+    `;
+  } else {
+    bodyHtml = `<div class="job-bare-note">Bare assembly selected — choose a project variant above to inspect its <code>.job.hxon</code> toolpath, waypoints, and live envelope checks.</div>`;
+  }
+
+  panel.innerHTML = `
+    <div class="job-panel-head">
+      <label class="job-panel-label" for="variant-select">Project Variant</label>
+      ${overlay ? `<label class="job-overlay-toggle"><input id="job-overlay-checkbox" type="checkbox" ${state.jobOverlayVisible ? "checked" : ""} /> Overlay</label>` : ""}
+    </div>
+    <select id="variant-select" class="param-select">${optionsHtml}</select>
+    ${bodyHtml}
+  `;
+
+  panel.querySelector("#variant-select")?.addEventListener("change", (e) => {
+    selectVariant(e.target.value);
+  });
+
+  panel.querySelector("#job-overlay-checkbox")?.addEventListener("change", (e) => {
+    setJobOverlayVisible(Boolean(e.target.checked));
+  });
+
+  panel.querySelector("#job-play-btn")?.addEventListener("click", () => {
+    if (state.jobPlaying) {
+      stopJobPlayback();
+      renderJobPanel();
+    } else {
+      if (!state.jobOverlayVisible) setJobOverlayVisible(true);
+      startJobPlayback();
+      renderJobPanel();
+    }
+  });
+
+  panel.querySelector("#job-progress-slider")?.addEventListener("input", (e) => {
+    if (state.jobPlaying) stopJobPlayback();
+    state.jobProgress = Math.max(0, Math.min(1, parseFloat(e.target.value) / 100));
+    if (state.viewport) state.viewport.setJobOverlayProgress(state.jobProgress);
+    updateJobProgressReadout();
+    const playBtn = document.getElementById("job-play-btn");
+    if (playBtn) {
+      playBtn.textContent = "Play Path";
+      playBtn.classList.remove("active");
+    }
+  });
+
+  panel.hidden = false;
+}
+
+function setJobOverlayVisible(visible) {
+  state.jobOverlayVisible = Boolean(visible);
+  if (!state.jobOverlayVisible) stopJobPlayback();
+  if (state.viewport) state.viewport.setJobOverlayVisible(state.jobOverlayVisible);
+  renderJobPanel();
+  syncUrlHash();
+}
+
+function selectVariant(variantId) {
+  if (!state.activeMachineId || !state.runtime) return;
+  stopJobPlayback();
+  const res = state.runtime.setVariant(state.activeMachineId, variantId);
+  if (!res.ok) {
+    showToast(res.error || "Failed to switch variant");
+    return;
+  }
+  state.snapshot = res;
+  state.jobProgress = 1.0;
+  updateViewportFromSnapshot(res, false);
+  renderHeader();
+  renderJobPanel();
+  syncUrlHash();
 }
 
 function setActiveTab(target) {
@@ -138,6 +340,10 @@ function updateViewportFromSnapshot(snap, fitCamera = false) {
     state.meshStats = null;
     state.viewport.setScene(snap.previewScene, fitCamera, null);
   }
+  state.viewport.setJobOverlay(snap.jobOverlay || null, {
+    visible: state.jobOverlayVisible,
+    progress: state.jobProgress,
+  });
 }
 
 function computePrimitiveBoundsForOcc(scene, occId) {
@@ -445,6 +651,7 @@ function renderSidebar() {
           <span>${m.occurrenceCount} parts</span>
           ${m.jointCount > 0 ? `<span>${m.jointCount} joint${m.jointCount > 1 ? "s" : ""}</span>` : ""}
           ${m.hasSubAssemblies ? `<span>sub-asm</span>` : ""}
+          ${m.variantCount > 0 ? `<span class="machine-job-tag" title="${escapeHtml(m.jobKind || "job variant")}">job</span>` : ""}
         </div>
       `;
       btn.addEventListener("click", () => selectMachine(m.id));
@@ -732,6 +939,7 @@ function renderJointsTab() {
         readout.textContent = formatJointValue(joint, val);
         updateViewportFromSnapshot(next, false);
         renderHeader();
+        renderJobPanel();
         renderPartInspector();
         syncUrlHash();
       }
@@ -819,6 +1027,7 @@ function commitOccParam(occId, paramName, rawText) {
   state.snapshot = res;
   updateViewportFromSnapshot(res, false);
   renderHeader();
+  renderJobPanel();
   renderParamsTab();
   renderJointsTab();
   renderBomTab();
@@ -839,6 +1048,7 @@ function commitAssemblyParam(paramName, rawText) {
   state.snapshot = res;
   updateViewportFromSnapshot(res, false);
   renderHeader();
+  renderJobPanel();
   renderParamsTab();
   renderJointsTab();
   renderBomTab();
@@ -848,8 +1058,10 @@ function commitAssemblyParam(paramName, rawText) {
 }
 
 function selectMachine(machineId) {
+  stopJobPlayback();
   state.activeMachineId = machineId;
   state.selectedOccId = null;
+  state.jobProgress = 1.0;
   state.fieldErrors.clear();
   state.collapsedCards.clear();
   state.viewport.setPinnedOccurrence(null);
@@ -865,6 +1077,7 @@ function selectMachine(machineId) {
   updateViewportFromSnapshot(snap, true);
   renderSidebar();
   renderHeader();
+  renderJobPanel();
   renderParamsTab();
   renderJointsTab();
   renderBomTab();
@@ -982,6 +1195,7 @@ function downloadBomCsv() {
 }
 
 function restoreFromHash(hashString, fallbackMachineId) {
+  stopJobPlayback();
   state.applyingHash = true;
   try {
     const decoded = decodeShareHash(hashString);
@@ -992,6 +1206,8 @@ function restoreFromHash(hashString, fallbackMachineId) {
     }
     state.activeMachineId = restored.machineId;
     state.unitSystem = restored.unitSystem;
+    state.jobOverlayVisible = restored.jobOverlayVisible !== false;
+    state.jobProgress = 1.0;
     state.selectedOccId = null;
     state.fieldErrors.clear();
     state.collapsedCards.clear();
@@ -1003,6 +1219,7 @@ function restoreFromHash(hashString, fallbackMachineId) {
     updateViewportFromSnapshot(restored.snapshot, true);
     refreshCatalogStatuses();
     renderHeader();
+    renderJobPanel();
     renderParamsTab();
     renderJointsTab();
     renderBomTab();
@@ -1030,13 +1247,17 @@ function bindUI() {
 
   document.getElementById("reset-btn").addEventListener("click", () => {
     if (!state.activeMachineId) return;
+    stopJobPlayback();
     state.fieldErrors.clear();
+    state.jobOverlayVisible = true;
+    state.jobProgress = 1.0;
     const res = state.runtime.resetMachine(state.activeMachineId);
     if (res.ok) {
       state.defaultSnapshots.set(state.activeMachineId, res);
       state.snapshot = res;
       updateViewportFromSnapshot(res, false);
       renderHeader();
+      renderJobPanel();
       renderParamsTab();
       renderJointsTab();
       renderBomTab();
@@ -1056,6 +1277,13 @@ function bindUI() {
     wireBtn.classList.toggle("active", state.wireframe);
     state.viewport.setWireframe(state.wireframe);
   });
+
+  const jobOverlayBtn = document.getElementById("job-overlay-btn");
+  if (jobOverlayBtn) {
+    jobOverlayBtn.addEventListener("click", () => {
+      setJobOverlayVisible(!state.jobOverlayVisible);
+    });
+  }
 
   for (const btn of document.querySelectorAll(".tab-btn")) {
     btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
@@ -1100,8 +1328,11 @@ async function boot() {
     renderSidebar();
 
     const fallbackId = state.machines.find((m) => m.id === "picking-station")?.id || state.machines[0]?.id;
-    if (window.location.hash && window.location.hash.length > 1) {
-      if (!restoreFromHash(window.location.hash, fallbackId) && fallbackId) {
+    const rawHash = window.location.hash && window.location.hash.length > 1 ? window.location.hash.slice(1) : "";
+    const rawSearch = window.location.search && window.location.search.length > 1 ? window.location.search.slice(1) : "";
+    const combinedState = [rawSearch, rawHash].filter(Boolean).join("&");
+    if (combinedState) {
+      if (!restoreFromHash(`#${combinedState}`, fallbackId) && fallbackId) {
         selectMachine(fallbackId);
       } else {
         syncUrlHash();
