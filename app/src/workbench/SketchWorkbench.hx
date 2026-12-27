@@ -1,0 +1,48 @@
+package app.workbench;
+
+import app.editor.sketch.SketchCommands;
+import cadkit.sketch.edit.SketchConstrainer;
+
+/** Built-in Sketch workbench: 2D profile drawing, geometric constraints, and solver diagnostics. */
+class SketchWorkbench {
+  public static function create():Workbench {
+    return new DeclaredWorkbench(new WorkbenchDescriptor("sketch", "Sketch", Sketch,
+      "Draw and constrain the profiles of part features", true, commandIds()), SketchCommands.register);
+  }
+
+  static function commandIds():Array<String> {
+    final ids = [for (tool in SketchCommands.tools()) "sketch.tool." + tool[0]];
+    for (kind in SketchConstrainer.kinds()) ids.push("sketch.constrain." + kind);
+    for (name in [
+      "create-sketch",
+      "create-face-sketch",
+      "edit-sketch",
+      "repair-sketch-support-face",
+      "apply-sketch",
+      "cancel-sketch",
+      "add-sketch-rectangle",
+      "clear-sketch-draft"
+    ]) {
+      ids.push("scene." + name);
+    }
+    for (name in [
+      "fully-define",
+      "select-culprits",
+      "resolve",
+      "remove-redundant",
+      "delete",
+      "construction",
+      "undo",
+      "redo",
+      "look-at",
+      "slice",
+      "copy",
+      "paste",
+      "escape",
+      "enter"
+    ]) {
+      ids.push("sketch." + name);
+    }
+    return ids;
+  }
+}
