@@ -3,7 +3,7 @@ package tests;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorSceneTree;
 
-import app.editor.RecipeDomain;
+import app.workbench.DocumentDomain.WorkbenchDomains;
 
 class RecipeSceneSmoke {
   static function check(ok:Bool, message:String):Void {
@@ -17,7 +17,8 @@ class RecipeSceneSmoke {
     std.fs.Files.writeText(path, source).unwrap();
     session.open(path);
     final project = session.mechanical ?? throw Exception("Missing motor mount");
-    final domain = RecipeDomain();
+    final domain = WorkbenchDomains.active(session.workbenches(), session)
+      ?? throw Exception("Missing active recipe document domain");
     final scene = session.scene;
     check(session.architecture == null && project.document == session.document && scene.items().length == 6
       && !session.isDirty() && !domain.allowsGenericObjectEdits(session), "Invalid assembly session");

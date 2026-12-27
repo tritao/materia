@@ -159,7 +159,6 @@ class EditorSessionManager {
     }
     SceneObjectCommands.install(app);
     EditorDocumentCommands.install(app);
-    for (domain in app.domains) domain.registerCommands(app.commands, app);
     app.commands.register(Command("workspace.save", "Save workspace", () -> {
       app.saveWorkspace();
       app.log("Workspace saved");
@@ -255,7 +254,7 @@ class EditorSessionManager {
         app.workspace.activate("machine-control");
       }
       app.treeModel = EditorSceneTree(app.scene, app.session.projectAssemblyDefinition,
-        app.domains.find(d -> d.isActive(app.session))?.hierarchyProvider(app.session));
+        app.activeDomain()?.hierarchyProvider(app.session));
       app.treeModel.canChangeVisibility = () -> !app.documents.blocked();
       app.treeModel.onVisibilityChanged = () -> {
         app.invalidateView();

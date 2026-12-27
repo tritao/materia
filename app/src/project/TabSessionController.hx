@@ -10,6 +10,7 @@ import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
 import app.simulation.SimulationSessionController;
 import app.ui.EditorSessionManager;
+import app.workbench.DocumentDomain.WorkbenchDomains;
 import machinekit.ui.MissionController;
 import projectkit.authoring.ProjectEdit;
 import projectkit.authoring.ProjectModel.DocumentKind;
@@ -58,7 +59,8 @@ class TabSessionController {
 
   public static function isEmptyUntitledTab(app:ReferenceEditorApp):Bool
     return app.session.path == null && app.session.projectReference == null && !app.session.isDirty()
-      && !app.domains.exists(d -> d.hasOpenDocument(app.session)) && app.scene.records().length == 0;
+      && !WorkbenchDomains.hasOpenDocument(app.session)
+      && app.scene.records().length == 0;
 
   /** New: reuses an empty untitled tab, and otherwise opens another one, so no document is replaced. */
   public static function requestNewInTab(app:ReferenceEditorApp):Void {

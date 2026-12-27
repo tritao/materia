@@ -1,8 +1,6 @@
-package app.editor.bim;
+package app.workbench;
 
-import app.Main.ReferenceEditorApp;
 import app.core.editor.SceneHierarchyProvider;
-import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserItem;
@@ -10,38 +8,20 @@ import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
+import app.workbench.DocumentDomain.DocumentDomainHandler;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
-import bimkit.ui.AecDeliveryPanel;
 import bimkit.ui.ArchKitPanel;
 import bimkit.ui.ArchitectureHandles;
 import bimkit.ui.ArchitectureHierarchy;
 import bimkit.ui.ArchitectureSession;
-import bimkit.ui.SheetInspector;
-import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.Command;
-import haxeon.ui.core.CommandRegistry;
-import haxeon.ui.core.View;
-import haxeon.ui.docking.DockNode.DockPanelDescriptor;
-import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 
-/** Architecture (.hxon) editor domain: 2D Floor Plan, Code panel, semantic building hierarchy, and roof handles. */
-class ArchitectureDomain implements EditorDomain {
+/** Architecture (.hxon) document domain contributed by `BimWorkbench`: layout sync, building hierarchy, and roof handles. */
+class BimDocumentDomain implements DocumentDomainHandler {
   public function new() {}
 
   public function isActive(session:ProjectDocumentSession):Bool return session.architecture != null;
-
-  public function registerPanels(workspace:DockWorkspaceModel,
-      contents:Array<DockPanelContent>,
-      getSession:() -> ProjectDocumentSession,
-      files:Null<SceneFileDialogs>):Void {
-    workspace.register(DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid));
-    workspace.register(DockPanelDescriptor("hxon-source", "Code", true, true, IconName.Terminal));
-    contents.push(DockPanelContent.observing("floor-plan",
-      context -> ArchKitPanel.plan(getSession(), files, context.theme.tokens)));
-    contents.push(DockPanelContent.observing("hxon-source", _ -> ArchKitPanel.build(getSession(), true)));
-  }
 
   public function syncLayout(workspace:DockWorkspaceModel,
       session:ProjectDocumentSession,
@@ -283,21 +263,6 @@ class ArchitectureDomain implements EditorDomain {
     ]);
   }
 
-  public function inspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
-    if (!(host is ReferenceEditorApp)) return null;
-    final architecture = host.session.architecture;
-    if (architecture != null && architecture.tool == "Sheet") return SheetInspector.build(architecture, host.files);
-    if (architecture != null) {
-      return ArchKitPanel.build(host.session, false, () -> host.showDrawingPanel("hxon-source"),
-        host.files, context.theme.tokens);
-    }
-    final openSite = host.session.site;
-    if (openSite != null) {
-      return AecDeliveryPanel.build(openSite.delivery, null, context.theme.tokens, host.session.path);
-    }
-    return null;
-  }
-
   public function canHandleEscape(session:ProjectDocumentSession):Bool {
     final building = session.architecture;
     if (building == null) return false;
@@ -357,14 +322,5 @@ class ArchitectureDomain implements EditorDomain {
     if (editing.plan != before) return true;
     if (editing.status != "") host.reportFailure(editing.status);
     return false;
-  }
-
-  public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
-    if (!(host is EditorWorkbenchHost)) return;
-    commands.register(Command("scene.toggle-services", "Pipes and cables", () -> {
-      host.session.architecture?.toggleServices();
-      host.invalidateView();
-    }, null, () -> !host.documents.blocked() && host.session.architecture?.hasServices() == true,
-      () -> host.session.architecture?.servicesVisible == true));
   }
 }

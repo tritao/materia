@@ -1,46 +1,32 @@
-package app.editor;
-
-import app.core.editor.SceneHierarchyProvider;
+package app.recipe;
 
 import app.Main.ReferenceEditorApp;
+import app.core.editor.SceneHierarchyProvider;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.core.hxon.HxonSchemaInspector;
-import app.core.project.SceneFileDialogs;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
+import app.editor.InspectorPanel;
 import app.project.ProjectDocumentSession;
-import app.recipe.AssemblyLinkInspector;
-import app.recipe.FastenerInspector;
-import app.recipe.InterferenceResults;
-import app.recipe.MateInspector;
-import app.recipe.PatternInspector;
-import app.recipe.RecipeHandles;
-import app.recipe.RecipeInspector;
-import app.recipe.RecipeProject;
-import app.recipe.RecipeScene;
-import app.recipe.RelationsInspector;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
+import app.workbench.DocumentDomain.DocumentDomainHandler;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
-import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.text.Text;
 
-/** Mechanical HXON projects use the normal perspective viewport and source-owned placements. */
-class RecipeDomain implements EditorDomain {
+/** Mechanical HXON projects use the normal perspective viewport and source-owned placements, contributed by `AssemblyWorkbench`. */
+class RecipeDocumentDomain implements DocumentDomainHandler {
   public function new() {}
   public function isActive(session:ProjectDocumentSession):Bool return session.mechanical != null;
-  public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
-      getSession:() -> ProjectDocumentSession, files:Null<SceneFileDialogs>):Void {}
   public function syncLayout(workspace:DockWorkspaceModel, session:ProjectDocumentSession,
       designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void {
     if (!isActive(session) || !hasViewport || !designMode) return;
@@ -69,8 +55,6 @@ class RecipeDomain implements EditorDomain {
       else if (session.canSaveRecipeAssembly()) " parts · Select a motor plate to place screws"
       else " parts · Read-only");
   }
-  public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
-      requestFrame:() -> Void):Void {}
   public function onDocumentLoaded(session:ProjectDocumentSession, workspace:DockWorkspaceModel,
       viewport:EditorPerspectiveViewport):Void {
     if (!isActive(session)) return;
@@ -79,15 +63,13 @@ class RecipeDomain implements EditorDomain {
   }
   public function attachViewportHandles(session:ProjectDocumentSession, viewport:EditorPerspectiveViewport,
       scene:EditorScene):Void {
+    _ = scene;
     final project = session.mechanical;
     if (viewport.parameters == null && project != null
       && (project.current.source.hasLinkedParts() || session.canSaveRecipeAssembly())) {
       viewport.parameters = RecipeHandles(session, project, viewport.previewPlacement);
     }
   }
-  public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
-  public function projectSections(session:ProjectDocumentSession,
-      openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> return null;
 
   public function canSave(session:ProjectDocumentSession):Bool
     return session.mechanical == null || session.canSaveRecipeAssembly();
@@ -95,7 +77,7 @@ class RecipeDomain implements EditorDomain {
   public function canSaveAs(session:ProjectDocumentSession):Bool
     return session.mechanical == null;
 
-  public function inspectorView(host:WorkbenchHost, _context:BuildContext):Null<View> {
+  public static function inspectorView(host:WorkbenchHost, _context:BuildContext):Null<View> {
     if (!(host is ReferenceEditorApp)) return null;
     final mechanical = host.session.mechanical;
     if (mechanical == null) return null;

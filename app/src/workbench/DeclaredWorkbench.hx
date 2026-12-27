@@ -9,6 +9,8 @@ import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
+import app.workbench.DocumentDomain.DocumentDomainContributor;
+import app.workbench.DocumentDomain.DocumentDomainHandler;
 import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
@@ -26,6 +28,7 @@ import std.collections.ReadonlyArray;
 typedef DeclaredWorkbenchContributions = {
   ?kinds:Array<ObjectKindProvider>,
   ?providers:Array<SessionProvider>,
+  ?documentDomains:Array<DocumentDomainHandler>,
   ?panels:Array<DockPanelDescriptor>,
   ?registerPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
   ?viewportOverlays:(WorkbenchContext) -> Array<ViewportOverlayLayer>,
@@ -47,10 +50,11 @@ typedef DeclaredWorkbenchContributions = {
  * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays/handles,
  * inspector sections, frame/dispose lifecycle hooks, object kinds, and simulation `SessionProvider`s.
  */
-class DeclaredWorkbench implements Workbench implements ObjectKindContributor implements SessionProviderContributor implements Observable {
+class DeclaredWorkbench implements Workbench implements ObjectKindContributor implements SessionProviderContributor implements DocumentDomainContributor implements Observable {
   final register:(CommandRegistry, WorkbenchHost) -> Void;
   final kinds:Array<ObjectKindProvider>;
   final providers:Array<SessionProvider>;
+  final domains:Array<DocumentDomainHandler>;
   final panels:Array<DockPanelDescriptor>;
   final registerPanelsFn:Null<(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void>;
   final viewportOverlaysFn:Null<(WorkbenchContext) -> Array<ViewportOverlayLayer>>;
@@ -72,6 +76,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
     this.register = register;
     this.kinds = contributions?.kinds ?? [];
     this.providers = contributions?.providers ?? [];
+    this.domains = contributions?.documentDomains ?? [];
     this.panels = contributions?.panels ?? [];
     this.registerPanelsFn = contributions?.registerPanels;
     this.viewportOverlaysFn = contributions?.viewportOverlays;
@@ -171,4 +176,6 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   public function sessionProviders():ReadonlyArray<SessionProvider> return providers;
 
   public function objectKindProviders():Array<ObjectKindProvider> return kinds.copy();
+
+  public function documentDomains():ReadonlyArray<DocumentDomainHandler> return domains;
 }

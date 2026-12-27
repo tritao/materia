@@ -397,7 +397,8 @@ class SubassemblyEditorTests {
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
     final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
-    app.editor.RecipeDomain().attachViewportHandles(session, viewport, session.scene);
+    app.workbench.DocumentDomain.WorkbenchDomains.active(session.workbenches(), session)
+      ?.attachViewportHandles(session, viewport, session.scene);
     editor.perspectiveViewport = viewport;
     editor.workspace.activate("perspective");
     editor.invalidateView();

@@ -62,6 +62,8 @@ import app.editor.InspectorPanel.RecentInspector;
 import app.editor.ProjectUiExtension;
 import app.core.ui.ReadScope;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.workbench.DocumentDomain.DocumentDomainHandler;
+import app.workbench.DocumentDomain.WorkbenchDomains;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
@@ -211,8 +213,6 @@ class EditorSession {
 @:allow(app.ui.PresentationViewportController)
 @:allow(app.MachineTendingProjectTests)
 @:allow(app.MachiningProjectTests)
-@:allow(app.editor.bim.ArchitectureDomain)
-@:allow(app.editor.blueprint.BlueprintDomain)
 @:allow(app.editor.cad.CadInspectorSections)
 @:allow(app.editor.chrome.EditorChrome)
 @:allow(app.editor.commands.EditorDocumentCommands)
@@ -225,7 +225,9 @@ class EditorSession {
 @:allow(app.editor.ProjectUiExtension)
 @:allow(app.editor.machine.MachineControlPanel)
 @:allow(app.editor.ObservableInspectorHeading)
-@:allow(app.editor.RecipeDomain)
+@:allow(app.recipe.RecipeDocumentDomain)
+@:allow(app.workbench.BimWorkbench)
+@:allow(app.workbench.BlueprintDocumentDomain)
 @:allow(app.editor.commands.SceneObjectCommands)
 @:allow(app.editor.commands.SceneViewCommands)
 @:allow(app.editor.machine.SensorPanel)
@@ -409,7 +411,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     enterSimulationMode();
   }
 
-  final domains = app.editor.EditorDomainRegistry.create();
   public private(set) var session:ProjectDocumentSession;
   final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
@@ -449,11 +450,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function closeTab(index:Int):Void TabSessionController.closeTab(this, index);
 
-  @:allow(app.workbench.BimWorkbench) function activeDomain():Null<app.editor.EditorDomain>
-    return domains.find(domain -> domain.isActive(session));
+  @:allow(app.workbench.BimWorkbench) function activeDomain():Null<DocumentDomainHandler>
+    return WorkbenchDomains.active(session.workbenches(), session);
 
   function syncDomainLayout():Void {
-    for (domain in domains) {
+    for (domain in WorkbenchDomains.all(session.workbenches())) {
       domain.syncLayout(workspace, session, mode == EditorMode.Design, false,
         perspectiveViewport != null);
     }
@@ -743,7 +744,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     missionController = MissionController(session, simulation, () -> onInvalidateView(),
       id -> onMissionSelect(id));
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
-      domains.find(d -> d.isActive(session))?.hierarchyProvider(session));
+      WorkbenchDomains.active(session.workbenches(), session)?.hierarchyProvider(session));
     workspace = createWorkspaceModel();
     shortcutBindings = ShortcutBindings(commands, preferences.store);
 
@@ -861,7 +862,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
     workspacePanelContents = buildWorkspacePanelContents();
     session.workbenches().registerPanels(workspace, workspacePanelContents, this);
-    for (domain in domains) domain.registerPanels(workspace, workspacePanelContents, () -> session, files);
     workspace.listen(() -> {
       session.workbenches().notifyWorkspaceChanged(workspace, this);
     });
@@ -1295,7 +1295,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel)
   @:allow(app.editor.ProjectUiExtension) @:allow(app.editor
-    .machine.MachineControlPanel) @:allow(app.editor.RecipeDomain) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) function sectionHeading(label:String,
+    .machine.MachineControlPanel) @:allow(app.recipe.RecipeDocumentDomain) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) function sectionHeading(label:String,
       ?style:LayoutStyle):Text {
     return Text(label, style, appearance.theme.tokens.textSecondary,
       TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));

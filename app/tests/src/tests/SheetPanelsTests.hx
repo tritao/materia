@@ -1,7 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.bim.ArchitectureDomain;
+import app.workbench.DocumentDomain.WorkbenchDomains;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserItem;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.MaterialPanel;
@@ -193,7 +193,8 @@ import std.fs.Files;
     // The project browser takes the same path.
     sheets.number = "B8";
     var target:Null<ProjectBrowserItem> = null;
-    final sections = ArchitectureDomain().projectSections(editor.session, _ -> {}) ?? [];
+    final sections = WorkbenchDomains.active(editor.session.workbenches(), editor.session)
+      ?.projectSections(editor.session, _ -> {}) ?? [];
     for (section in sections) {
       for (item in section.items) {
         if (item.id == "sheet-" + first) target = item;

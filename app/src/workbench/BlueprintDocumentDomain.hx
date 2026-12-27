@@ -1,36 +1,31 @@
-package app.editor.blueprint;
-
-import simkit.blueprint.ui.BlueprintInspectorPanel;
+package app.workbench;
 
 import app.Main.ReferenceEditorApp;
 import app.core.editor.SceneHierarchyProvider;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
-import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.editor.commands.AssemblyCommands;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
+import app.workbench.DocumentDomain.DocumentDomainHandler;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
-import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintInspectorPanel;
 import simkit.blueprint.ui.BlueprintScene;
 import simkit.blueprint.ui.BlueprintViewportHandles;
 
-/** Live editor domain for ADR-006 fixed-grammar `.assembly.hxon` blueprint assemblies. */
-class BlueprintDomain implements EditorDomain {
+/** Live document domain for ADR-006 fixed-grammar `.assembly.hxon` blueprint assemblies, contributed by `AssemblyWorkbench`. */
+class BlueprintDocumentDomain implements DocumentDomainHandler {
   public function new() {}
   public function isActive(session:ProjectDocumentSession):Bool return session.blueprintAssembly != null;
-  public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
-      getSession:() -> ProjectDocumentSession, files:Null<SceneFileDialogs>):Void {}
   public function syncLayout(workspace:DockWorkspaceModel, session:ProjectDocumentSession,
       designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void {
     if (!isActive(session) || !hasViewport || !designMode) return;
@@ -43,7 +38,6 @@ class BlueprintDomain implements EditorDomain {
     final bp = session.blueprintAssembly;
     return bp == null ? null : BlueprintHierarchy(bp);
   }
-  public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {}
   public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool return !isActive(session);
   public function supportsSimulation():Bool return true;
   public function statusSummary(session:ProjectDocumentSession):Null<String> {
@@ -54,8 +48,6 @@ class BlueprintDomain implements EditorDomain {
     final unresolvedNote = assembly.unresolved.length > 0 ? ' · ${assembly.unresolved.length} unresolved' : "";
     return '${assembly.name} · $total components$unresolvedNote';
   }
-  public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
-      requestFrame:() -> Void):Void {}
   public function onDocumentLoaded(session:ProjectDocumentSession, workspace:DockWorkspaceModel,
       viewport:EditorPerspectiveViewport):Void {
     if (!isActive(session)) return;
@@ -75,10 +67,8 @@ class BlueprintDomain implements EditorDomain {
     EditorWorkspaceLayout.showPanel(workspace, "drawing");
     return true;
   }
-  public function projectSections(session:ProjectDocumentSession,
-      openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> return null;
 
-  public function inspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
+  public static function inspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
     if (!(host is ReferenceEditorApp)) return null;
     final blueprint = host.session.blueprintAssembly;
     if (blueprint == null) return null;

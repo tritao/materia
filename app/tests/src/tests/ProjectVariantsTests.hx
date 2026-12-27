@@ -5,7 +5,7 @@ import app.project.MateriaProjectRunner;
 import app.project.ProjectSourceLoader;
 import projectkit.scene.ProjectVariants;
 import app.project.SceneCodec;
-import app.editor.bim.ArchitectureDomain;
+import app.workbench.DocumentDomain.WorkbenchDomains;
 import app.editor.chrome.DocumentTabBar;
 import machinekit.ui.MissionPanel;
 import haxeon.ui.LayoutFrame;
@@ -49,7 +49,8 @@ import std.json.JsonValue;
     check(editor.documents.error == null, "the variant opens: " + editor.documents.error);
     check(editor.statusRuntimeLabel() == "Building · Stack + Tall", "the status bar names the stack");
     final opened:Array<String> = [];
-    final sections = ArchitectureDomain().projectSections(editor.session, id -> opened.push(id)) ?? [];
+    final sections = WorkbenchDomains.active(editor.session.workbenches(), editor.session)
+      ?.projectSections(editor.session, id -> opened.push(id)) ?? [];
     final items = sections.find(section -> section.id == "sec-variant")?.items ?? [];
     check([for (item in items) item.label].join(" / ") == "Stack (stack.hxon) / Tall (tall.hxon)",
       "the project browser lists the files");

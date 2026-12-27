@@ -9,6 +9,7 @@ import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
 import app.editor.commands.EditorDocumentCommands;
 import app.project.ExampleLoadController;
 import app.project.TabSessionController;
+import app.workbench.DocumentDomain.WorkbenchDomains;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -95,17 +96,12 @@ class EditorChrome {
     final _ = app.tabRevision;
     items.push(Keyed("doc-tabs", DocumentTabBar.build(app.openTabs, app.activeTabIndex,
       app.appearance.theme.tokens, "New tab" + shortcutHint(app, "editor.new-tab"),
-      {onSelect: index -> TabSessionController.requestTab(app, index),
-      onClose: app.closeTab,
-      onNew: app.openNewTab,
-      iconOf: session -> {
-        for (domain in app.domains) {
-          final custom = domain.tabIcon(session);
-          if (custom != null) return custom;
-        }
-        return IconName.Cube;
-      }
-    })));
+      {
+        onSelect: index -> TabSessionController.requestTab(app, index),
+        onClose: app.closeTab,
+        onNew: app.openNewTab,
+        iconOf: session -> WorkbenchDomains.tabIcon(session) ?? IconName.Cube
+      })));
     final more = Button(compact ? "" : "More", null, () -> {
       app.toolbarMenuVisible = !app.toolbarMenuVisible;
       app.invalidateView();
@@ -493,10 +489,8 @@ class EditorChrome {
     final layers = app.session.variant;
     // The status bar has one line, so a long stack is shortened there. The project browser and the tab's tooltip list it whole.
     final stack = layers == null ? "" : shortenLabel(layers.summary(), app.viewportWidth >= 900.0 ? 72 : 28);
-    for (domain in app.domains) {
-      final label = domain.statusWorldLabel(app.session, stack);
-      if (label != null) return label;
-    }
+    final world = WorkbenchDomains.statusWorldLabel(app.session, stack);
+    if (world != null) return world;
     if (stack != "") return "Variant · " + stack;
     var mode = if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
     if (app.simulation.isActive() && app.simulation.pending(app.sensors, app.scene)) mode += " · Rebuild pending";

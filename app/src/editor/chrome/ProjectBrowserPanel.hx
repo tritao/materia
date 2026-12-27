@@ -48,7 +48,7 @@ typedef ProjectBrowserSection = {
 
 /**
  * Unified collapsible Project Browser panel.
- * Domain-agnostic: each active EditorDomain contributes its own sections (e.g. Floor Plans,
+ * Domain-agnostic: each active workbench document domain contributes its own sections (e.g. Floor Plans,
  * Sheets, Schedules, Library, Code for Architecture; Variants/Missions for other domains).
  */
 class ProjectBrowserPanel {

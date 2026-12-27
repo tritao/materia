@@ -24,7 +24,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 
-/** Selected-object inspector dock panel delegating all domain UI to `EditorDomain`, `Workbench`, and `ObjectKindProvider`. */
+/** Selected-object inspector dock panel delegating all domain UI to `Workbench` and `ObjectKindProvider`. */
 class InspectorPanel {
   /** The inspector state of the object `key`, kept for the four most recently selected objects. */
   public static function inspectorState(app:ReferenceEditorApp, key:String):PropertyInspectorController {
@@ -183,13 +183,9 @@ class InspectorPanel {
     return scrollingRows(rows, style, inspectorState.scroll);
   }
 
-  /** Retained by the observable fields read by the inspector, domain, and workbench panels. */
+  /** Retained by the observable fields read by the inspector and workbench panels. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     _ = app.perspectiveViewport;
-    for (domain in app.domains) {
-      final view = domain.inspectorView(app, context);
-      if (view != null) return view;
-    }
     final workbenchView = app.session.workbenches().findInspectorView(app, context);
     if (workbenchView != null) return workbenchView;
     final style = contentStyle(app);

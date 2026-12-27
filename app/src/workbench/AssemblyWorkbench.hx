@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
 import app.editor.commands.AssemblyCommands;
+import app.recipe.RecipeDocumentDomain;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -15,9 +16,11 @@ import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import simkit.blueprint.ui.BlueprintCatalogSource;
 import simkit.blueprint.ui.BlueprintContextBar;
 
-/** Built-in Assembly workbench: mates, interference checks, exports, and extrusion framing. */
+/** Built-in Assembly workbench: mates, interference checks, exports, extrusion framing, blueprint & recipe domains. */
 class AssemblyWorkbench {
   static final extrusionKind = ExtrusionObjectKind();
+  static final blueprintDomain = BlueprintDocumentDomain();
+  static final recipeDomain = RecipeDocumentDomain();
 
   public static function create():Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("assembly", "Assembly", Assembly,
@@ -43,6 +46,7 @@ class AssemblyWorkbench {
         "extrusion.detach",
         "motedis.browse"
       ]), AssemblyCommands.register, {kinds: [extrusionKind],
+      documentDomains: [blueprintDomain, recipeDomain],
       panels: [DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)],
       registerPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
@@ -53,6 +57,8 @@ class AssemblyWorkbench {
             context -> host.catalogBrowser.build(context, host.invalidateView)));
         }
       },
+        inspectorView: (host, context) -> BlueprintDocumentDomain.inspectorView(host, context)
+        ?? RecipeDocumentDomain.inspectorView(host, context),
         viewportHudLayers: (host, _width) -> {
       if (host is ReferenceEditorApp && host.scene.part == null) {
         final bpContext = BlueprintContextBar.buildLayer(host, host.session.blueprintAssembly);
