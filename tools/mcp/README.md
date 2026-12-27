@@ -7,6 +7,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | `project.*` | `projectkit.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `archkit.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
 | `aec.*` | `AecMcpCommands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.site_check` |
+| `blueprint.*` | `BlueprintMcpBridge.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.export` |
 | `cad.*` | `cadkit.commands.CadCommandService`, `projectkit.commands.DrawingCommandService` | `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
@@ -42,6 +43,12 @@ The `aec.*` commands run headless AEC verification, budgeting, sheet export, and
 - `aec.budget` (`path` or `source`, optional `source_path`, optional `catalog_path`): computes the reconciled `BuildingBudget` (and residential team-vs-hired rate-sheet totals when present, plus optional `SupplyCatalog` / `SupplyPlan` pricing). Returns `grand_total_ex_vat`, `grand_total_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `accounted_count`, `unresolved_count`, `reconciled`, and per-chapter `chapters`.
 - `aec.export_sheets` (`path` or `source`, `output_path` or `output_dir`, `format`: `"pdf" | "svg" | "dxf"`, optional `sheet_id`, optional `source_path`): auto-generates delivery sheets via `DrawingSet.createDeliverySet` when the building has no authored sheets, composes them with `Sheets.compose`, and writes a single sheet (`sheet_id` → `output_path`) or full set (multi-page PDF or per-sheet `.svg`/`.dxf` files in `output_dir`). Returns `format`, `sheet_count`, `sheet_ids`, `sheet_numbers`, and `files`.
 - `aec.site_check` (`path` or `source`, optional `source_path`): loads a multi-building `Site` `.hxon` document via `SiteDocument` and runs `SiteCheck` and `SiteBudget`. Returns `buildings` (`id`, `label`, `x`, `y`, `z`, `yaw`), `problems`, `ok`, `coverage_ratio`, `budget_inc_vat`, and `earthworks`.
+
+The `blueprint.*` commands run headless verification, inspection, and production artifact export directly on ADR-006 `ComponentAssembly` `.assembly.hxon` machines (auto-discovering sibling `.part.hxon` files, sub-assemblies, and `materia.lock.hxon` lockfiles, with optional `params` overrides):
+
+- `blueprint.check` (`path` or `source`, optional `source_path`, `params`, `sweep_samples`, `floor_z`): evaluates the `ComponentAssembly`, verifies any sibling `.lock.hxon` lockfile (`pinned` / `missing` / `drifted` / `corrupted`), compiles all occurrences through `BlueprintCompiler`, and runs Layer 2 `BlueprintIntegrity.check` plus full-stroke kinematic `checkSweep` when bounded kinematic joints exist.
+- `blueprint.inspect` (`path` or `source`, optional `source_path`, `params`): returns assembly `id`/`name`, typed `parameters` (with value, unit, and `min`/`max` hints), resolved `occurrences` (component ref, world pose, OCCT world bounds, ports), kinematic `joints`, overall `bounds`, aggregated `bom`, `connections`, and `promoted_ports`.
+- `blueprint.export` (`path` or `source`, `format`: `"step" | "stl" | "bom-json" | "bom-csv" | "mjcf" | "pdf" | "svg" | "dxf" | "bundle"`, optional `output_path`, `output_dir`, `source_path`, `params`, `linear_deflection`, `overwrite`): exports exact OCCT STEP, binary STL, schema-v1 BOM JSON, RFC-4180 BOM CSV, MuJoCo MJCF XML, multi-view HLR 2D drawing sheets (PDF/SVG/DXF), or a full 8-artifact `bundle` directory.
 
 The `cnc.*` and `stock.*` commands check a milling program before it reaches a machine:
 
@@ -81,18 +88,22 @@ the files the server can open at the start. Use `--domains cad,project` (or `aec
 The same binary also runs file-first headless commands directly (printing JSON and exiting without starting an MCP server):
 
 ```sh
-# Validate any .part.hxon, .assembly.hxon, .drawing.hxon, or building .hxon
+# Validate any .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, or building .hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check bracket.part.hxon
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check machines/xyz-stage/xyz-stage.assembly.hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check bracket.drawing.hxon
 
-# Inspect dimensions, topology, mass, fast-preview, drawing sheets, occurrences, or rooms
+# Inspect dimensions, topology, mass, fast-preview, ADR-006 parameters/occurrences/joints/bounds/BOM, drawing sheets, or rooms
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.part.hxon --topology --mass --fast-preview
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect machines/picking-station/picking-station.assembly.hxon --param rack_shelves=4
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.drawing.hxon
 
 # Render a 4-view orthographic SVG preview
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.svg
 
-# Export STEP, STL, sheet-metal flat DXF/SVG, 2D drawings (.drawing.hxon or .part.hxon -> PDF/SVG/DXF), or AEC sheets
+# Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle), parts, 2D drawings, or AEC sheets
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export machines/xyz-stage/xyz-stage.assembly.hxon --format step --out xyz-stage.step
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export machines/xyz-stage/xyz-stage.assembly.hxon --format bundle --out exports/xyz-stage
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.part.hxon --out bracket.step
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.drawing.hxon --out bracket-drawing.pdf
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export house.hxon --out sheets.pdf

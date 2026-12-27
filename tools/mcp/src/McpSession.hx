@@ -1,5 +1,6 @@
 import AecMcpCommands.AecCommandHandler;
 import AecMcpCommands.aecCommands;
+import BlueprintMcpBridge.blueprintCommands;
 import DrawingMcpCommands.McpDrawingSourceProvider;
 import archkit.commands.ArchCommandHandler;
 import archkit.commands.ArchCommandService.archCommands;
@@ -47,6 +48,7 @@ class McpSession implements std.Disposable {
   /** Cuts the open CNC program, and compares with the open part. */
   public final stock:StockCommandHandler;
   public final simulation = new SimulationCommandHandler();
+  public final blueprint = new BlueprintMcpBridge();
 
   /**
    * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of
@@ -62,11 +64,21 @@ class McpSession implements std.Disposable {
     assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
   }
 
-  public static final ALL_DOMAINS = ["project", "arch", "aec", "cad", "assembly", "cnc", "stock", "simulation"];
+  public static final ALL_DOMAINS = [
+    "project",
+    "arch",
+    "aec",
+    "blueprint",
+    "cad",
+    "assembly",
+    "cnc",
+    "stock",
+    "simulation"
+  ];
 
   /**
    * A protocol over the commands of the requested domains (or every kit when `domains` is null/empty).
-   * Valid domains: `project`, `arch`, `aec`, `cad`, `assembly`, `cnc`, `stock`, `simulation`.
+   * Valid domains: `project`, `arch`, `aec`, `blueprint`, `cad`, `assembly`, `cnc`, `stock`, `simulation`.
    */
   public function protocol(?domains:Array<String>):McpProtocol {
     final filter = new Map<String, Bool>();
@@ -82,6 +94,7 @@ class McpSession implements std.Disposable {
     if (want("project")) registry.register(projectCommands(project));
     if (want("arch")) registry.register(archCommands(arch));
     if (want("aec")) registry.register(aecCommands(new AecCommandHandler()));
+    if (want("blueprint")) registry.register(blueprintCommands(blueprint));
     if (want("cad")) {
       registry.register(cadCommands(cad));
       registry.register(drawingCommands(new DrawingCommandHandler(new McpDrawingSourceProvider(cad, project))));

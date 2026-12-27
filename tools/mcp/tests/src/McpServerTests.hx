@@ -70,6 +70,9 @@ private class TextOutput implements Writer {
     "aec.budget",
     "aec.export_sheets",
     "aec.site_check",
+    "blueprint.check",
+    "blueprint.inspect",
+    "blueprint.export",
     "cad.open_hxon",
     "cad.validate_hxon",
     "cad.validate_drawing",
@@ -1047,4 +1050,292 @@ function jsonText(text:String):String return Json.print(Text(text));
     Expect.equal(fp.field("skippedBrepOps")?.asInteger()?.toInt() ?? -1, 1);
     Expect.near(fp.field("occtVolume")?.asNumber() ?? 0.0, sc.expectedOcctVol, 1.0);
   }
+}
+
+@:test function adr006CliCheckInspectAndLockfileWorkEndToEnd():Void {
+  final beforeCounts = CadKit.resourceCountsGetChecked();
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+
+  final xyzPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
+  final pickingPath = repoFile("machines/picking-station/picking-station.assembly.hxon");
+
+  // 1. Direct CLI `check` on XYZ Stage: pinned lockfile + OCCT integrity + 2-axis kinematic sweep.
+  final xyzCheck = Json.parse(MateriaCli.execute(["check", xyzPath]).unwrap()).unwrap();
+  Expect.equal(xyzCheck.field("kind")?.asText() ?? "", "component_assembly");
+  Expect.that(xyzCheck.field("valid")?.asBool() == true);
+  Expect.equal(xyzCheck.field("occurrences")?.asInteger()?.toInt() ?? 0, 4);
+  Expect.equal(xyzCheck.field("compiled")?.asInteger()?.toInt() ?? 0, 4);
+  Expect.equal(xyzCheck.field("lockfile")?.field("status")?.asText() ?? "", "pinned");
+  Expect.that(xyzCheck.field("lockfile")?.field("ok")?.asBool() == true);
+  Expect.that(xyzCheck.field("integrity")?.field("ok")?.asBool() == true);
+  Expect.equal(xyzCheck.field("integrity")?.field("overlap_count")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.equal(xyzCheck.field("integrity")?.field("mate_contact_count")?.asInteger()?.toInt() ?? 0, 1);
+  Expect.that(xyzCheck.field("sweep")?.field("ran")?.asBool() == true);
+  Expect.that(xyzCheck.field("sweep")?.field("ok")?.asBool() == true);
+  Expect.equal(xyzCheck.field("sweep")?.field("joints_swept")?.asInteger()?.toInt() ?? 0, 2);
+  Expect.equal(xyzCheck.field("sweep")?.field("collision_count")?.asInteger()?.toInt() ?? -1, 0);
+
+  // Human summary output via `--human`.
+  final xyzHuman = MateriaCli.execute(["check", xyzPath, "--human"]).unwrap();
+  Expect.that(xyzHuman.contains("PASS XYZ Stage") && xyzHuman.contains("lockfile: pinned")
+    && xyzHuman.contains("sweep: ok"));
+
+  // 2. Direct CLI `check` on Picking Station (with local `.part.hxon` component auto-discovery).
+  final pickCheck = Json.parse(MateriaCli.execute(["check", pickingPath]).unwrap()).unwrap();
+  Expect.that(pickCheck.field("valid")?.asBool() == true);
+  Expect.equal(pickCheck.field("occurrences")?.asInteger()?.toInt() ?? 0, 6);
+  Expect.equal(pickCheck.field("lockfile")?.field("status")?.asText() ?? "", "pinned");
+  Expect.that(pickCheck.field("integrity")?.field("ok")?.asBool() == true);
+  Expect.that(pickCheck.field("sweep")?.field("ran")?.asBool() == true);
+  Expect.that(pickCheck.field("sweep")?.field("ok")?.asBool() == true);
+  Expect.equal(pickCheck.field("sweep")?.field("joints_swept")?.asInteger()?.toInt() ?? 0, 1);
+
+  // 3. Lockfile states in isolated temp folder: missing -> ok, corrupted -> Err, tampered/drifted -> Err.
+  final copyAsm = '${directory.path}/xyz-stage.assembly.hxon';
+  final copyLock = '${directory.path}/materia.lock.hxon';
+  Files.writeText(copyAsm, Files.readText(xyzPath).unwrap()).unwrap();
+
+  final missingLockCheck = Json.parse(MateriaCli.execute(["check", copyAsm]).unwrap()).unwrap();
+  Expect.that(missingLockCheck.field("valid")?.asBool() == true);
+  Expect.equal(missingLockCheck.field("lockfile")?.field("status")?.asText() ?? "", "missing");
+
+  Files.writeText(copyLock, "lockfile { version = 999 }\n").unwrap();
+  final corruptedRes = MateriaCli.execute(["check", copyAsm]);
+  Expect.that(corruptedRes.isErr());
+  final corruptedJson = Json.parse(switch corruptedRes {
+    case Err(e): e;
+    case Ok(v): v;
+  }).unwrap();
+  Expect.that(corruptedJson.field("valid")?.asBool() == false);
+  Expect.equal(corruptedJson.field("lockfile")?.field("status")?.asText() ?? "", "corrupted");
+
+  final origLock = Files.readText(repoFile("machines/xyz-stage/materia.lock.hxon")).unwrap();
+  final tamperedLock = origLock.replace("be90c77da8b361ce3b480190a416fa395f221686cd7b01041c47502d7f56fd54",
+    "0000000000000000000000000000000000000000000000000000000000000000");
+  Files.writeText(copyLock, tamperedLock).unwrap();
+  final driftedRes = MateriaCli.execute(["check", copyAsm]);
+  Expect.that(driftedRes.isErr());
+  final driftedJson = Json.parse(switch driftedRes {
+    case Err(e): e;
+    case Ok(v): v;
+  }).unwrap();
+  Expect.that(driftedJson.field("valid")?.asBool() == false);
+  Expect.equal(driftedJson.field("lockfile")?.field("status")?.asText() ?? "", "drifted");
+  Expect.that((driftedJson.field("lockfile")?.field("findings")?.asList()?.length ?? 0) > 0);
+
+  // 4. Direct CLI `inspect` on Picking Station: params, occurrences, joints, bounds, BOM.
+  final pickInsp = Json.parse(MateriaCli.execute(["inspect", pickingPath]).unwrap()).unwrap();
+  Expect.equal(pickInsp.field("kind")?.asText() ?? "", "component_assembly");
+  Expect.equal(pickInsp.field("id")?.asText() ?? "", "ps_cell");
+  Expect.equal(pickInsp.field("name")?.asText() ?? "", "Robotic Bin-Picking Station");
+  final params = pickInsp.field("parameters")?.asList() ?? [];
+  Expect.equal(params.length, 2);
+  final travelParam = params.find(p -> p.field("name")?.asText() == "shuttle_travel");
+  Expect.near(travelParam?.field("numeric_value")?.asNumber() ?? 0.0, 250.0, 1e-3);
+  Expect.equal(travelParam?.field("unit")?.asText() ?? "", "mm");
+  final occs = pickInsp.field("occurrences")?.asList() ?? [];
+  Expect.equal(occs.length, 6);
+  final shuttleBefore = occs.find(o -> o.field("id")?.asText() == "shuttle_stage");
+  final shuttleSizeXBefore = shuttleBefore?.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
+  Expect.that(shuttleSizeXBefore > 200.0);
+  final joints = pickInsp.field("joints")?.asList() ?? [];
+  Expect.equal(joints.length, 1);
+  Expect.equal(joints[0].field("id")?.asText() ?? "", "j_tote_shuttle");
+  Expect.equal(joints[0].field("type")?.asText() ?? "", "prismatic");
+  Expect.equal(joints[0].field("parent")?.asText() ?? "", "shuttle_stage");
+  Expect.equal(joints[0].field("child")?.asText() ?? "", "tote_shuttle");
+  Expect.near(joints[0].field("max")?.asNumber() ?? 0.0, 250.0, 1e-3);
+  Expect.that((pickInsp.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0) > 1000.0);
+  final bom = pickInsp.field("bom")?.asList() ?? [];
+  Expect.that(bom.length >= 4);
+
+  // 5. Parameter overrides update inspected parameters and compiled OCCT bounds.
+  final pickOverride = Json.parse(MateriaCli.execute([
+    "inspect",
+    pickingPath,
+    "--param",
+    "rack_shelves=5",
+    "--param",
+    "shuttle_travel=400mm"
+  ]).unwrap()).unwrap();
+  final travelAfter =
+    pickOverride.field("parameters")?.asList()?.find(p -> p.field("name")?.asText() == "shuttle_travel");
+  Expect.near(travelAfter?.field("numeric_value")?.asNumber() ?? 0.0, 400.0, 1e-3);
+  final shuttleAfter =
+    pickOverride.field("occurrences")?.asList()?.find(o -> o.field("id")?.asText() == "shuttle_stage");
+  final shuttleSizeXAfter = shuttleAfter?.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
+  Expect.that(shuttleSizeXAfter > shuttleSizeXBefore + 100.0);
+
+  // Component-level parameter override (`frame.width=800mm`) updates overall XYZ Stage X bounds.
+  final xyzBase = Json.parse(MateriaCli.execute(["inspect", xyzPath]).unwrap()).unwrap();
+  final xyzWide =
+    Json.parse(MateriaCli.execute(["inspect", xyzPath, "--param", "frame.width=800mm"]).unwrap()).unwrap();
+  final baseW = xyzBase.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
+  final wideW = xyzWide.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
+  Expect.that(wideW > baseW + 150.0);
+
+  final afterCounts = CadKit.resourceCountsGetChecked();
+  Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+  Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+  Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+}
+
+@:test function adr006CliExportAllEightFormatsAndBundle():Void {
+  final beforeCounts = CadKit.resourceCountsGetChecked();
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+
+  final xyzPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
+  final dir = directory.path.toString();
+
+  // 1. Individual exports for all 8 formats.
+  final stepOut = '$dir/xyz.step';
+  final stepRes = Json.parse(MateriaCli.execute(["export", xyzPath, "--format", "step", "--out", stepOut]).unwrap())
+    .unwrap();
+  Expect.equal(stepRes.field("format")?.asText() ?? "", "step");
+  final stepText = Files.readText(stepOut).unwrap();
+  Expect.that(stepText.contains("ISO-10303-21") && stepText.contains("END-ISO-10303-21"));
+
+  final stlOut = '$dir/xyz.stl';
+  final stlRes = Json.parse(MateriaCli.execute(["export", xyzPath, "--format", "stl", "--out", stlOut]).unwrap())
+    .unwrap();
+  final stlBytes = Files.read(stlOut).unwrap();
+  final expectedTris = stlRes.field("triangle_count")?.asInteger()?.toInt() ?? 0;
+  Expect.that(expectedTris > 100);
+  Expect.equal(stlBytes.length, 84 + expectedTris * 50);
+  Expect.that(!stlBytes.getString(0, 5).toLowerCase().startsWith("solid"));
+  Expect.equal(stlBytes.getInt32(80), expectedTris);
+
+  final bomJsonOut = '$dir/xyz.bom.json';
+  final bomJsonRes =
+    Json.parse(MateriaCli.execute(["export", xyzPath, "--format", "bom-json", "--out", bomJsonOut]).unwrap()).unwrap();
+  Expect.that((bomJsonRes.field("bom_line_count")?.asInteger()?.toInt() ?? 0) >= 3);
+  final bomDoc = Json.parse(Files.readText(bomJsonOut).unwrap()).unwrap();
+  Expect.equal(bomDoc.field("schema")?.asText() ?? "", "machinekit.bom");
+  Expect.equal(bomDoc.field("version")?.asInteger()?.toInt() ?? 0, 1);
+  Expect.that((bomDoc.field("procurement")?.asList()?.length ?? 0) >= 3);
+
+  final bomCsvOut = '$dir/xyz.bom.csv';
+  _ = MateriaCli.execute(["export", xyzPath, "--format", "bom-csv", "--out", bomCsvOut]).unwrap();
+  final csvText = Files.readText(bomCsvOut).unwrap();
+  Expect.that(csvText.startsWith("sku,description,quantity,unit,component,version,occurrences,category,manufacturer\n"));
+  Expect.that(csvText.contains("MK-LIM-IND-NPN"));
+
+  final mjcfOut = '$dir/xyz.mjcf.xml';
+  final mjcfRes = Json.parse(MateriaCli.execute(["export", xyzPath, "--format", "mjcf", "--out", mjcfOut]).unwrap())
+    .unwrap();
+  Expect.that((mjcfRes.field("body_count")?.asInteger()?.toInt() ?? 0) >= 4);
+  Expect.that((mjcfRes.field("joint_count")?.asInteger()?.toInt() ?? 0) >= 2);
+  final mjcfText = Files.readText(mjcfOut).unwrap();
+  Expect.that(mjcfText.contains("<mujoco ") && mjcfText.contains("<worldbody>") && mjcfText.contains("<joint ")
+    && mjcfText.contains("</mujoco>"));
+
+  final pdfOut = '$dir/xyz.pdf';
+  _ = MateriaCli.execute(["export", xyzPath, "--format", "pdf", "--out", pdfOut]).unwrap();
+  final pdfBytes = Files.read(pdfOut).unwrap();
+  Expect.that(pdfBytes.length > 1024 && pdfBytes.getString(0, 5) == "%PDF-");
+
+  final svgOut = '$dir/xyz.svg';
+  _ = MateriaCli.execute(["export", xyzPath, "--format", "svg", "--out", svgOut]).unwrap();
+  final svgText = Files.readText(svgOut).unwrap();
+  Expect.that(svgText.startsWith("<svg") && svgText.contains("PARTS LIST") && svgText.contains("</svg>"));
+
+  final dxfOut = '$dir/xyz.dxf';
+  _ = MateriaCli.execute(["export", xyzPath, "--format", "dxf", "--out", dxfOut]).unwrap();
+  final dxfText = Files.readText(dxfOut).unwrap();
+  Expect.that(dxfText.contains("SECTION") && dxfText.contains("ENTITIES") && dxfText.contains("EOF"));
+
+  // 2. Full 8-artifact bundle export into an output directory.
+  final bundleDir = '$dir/bundle';
+  final bundleRes =
+    Json.parse(MateriaCli.execute(["export", xyzPath, "--format", "bundle", "--out", bundleDir]).unwrap()).unwrap();
+  Expect.equal(bundleRes.field("format")?.asText() ?? "", "bundle");
+  Expect.equal(bundleRes.field("slug")?.asText() ?? "", "xyz-stage");
+  final bundleFiles = bundleRes.field("files")?.asList() ?? [];
+  Expect.equal(bundleFiles.length, 8);
+  for (suffix in [".step", ".stl", ".bom.json", ".bom.csv", ".mjcf.xml", ".drawing.pdf", ".drawing.svg",
+    ".drawing.dxf"]) {
+    final p = '$bundleDir/xyz-stage$suffix';
+    Expect.that(Files.metadata(p).unwrap().size.toInt() > 0);
+  }
+
+  // 3. Export with parameter override (`frame.width=800mm`) produces updated geometry cleanly.
+  final wideStlOut = '$dir/xyz-wide.stl';
+  final wideRes = Json.parse(MateriaCli.execute([
+    "export",
+    xyzPath,
+    "--format",
+    "stl",
+    "--out",
+    wideStlOut,
+    "--param",
+    "frame.width=800mm"
+  ]).unwrap()).unwrap();
+  Expect.that((wideRes.field("triangle_count")?.asInteger()?.toInt() ?? 0) > 100);
+  Expect.that(Files.read(wideStlOut).unwrap().length > 84);
+
+  final afterCounts = CadKit.resourceCountsGetChecked();
+  Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+  Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+  Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+}
+
+@:test function adr006McpToolsRoundTripAndDomainFilter():Void {
+  final beforeCounts = CadKit.resourceCountsGetChecked();
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  final pickingPath = repoFile("machines/picking-station/picking-station.assembly.hxon");
+  final legacyAsmPath = repoFile("core/projectkit/examples/bracket-assembly.assembly.hxon");
+
+  // 1. Domain filter `["blueprint"]` exposes only `blueprint.*` tools.
+  final bpOnly = session.protocol(["blueprint"]);
+  final bpListReply = bpOnly.handle('{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}') ?? "";
+  final bpTools = Json.parse(bpListReply).unwrap().field("result")?.field("tools")?.asList() ?? [];
+  Expect.equal(bpTools.length, 3);
+  for (tool in bpTools) {
+    Expect.that((tool.field("name")?.asText() ?? "").startsWith("blueprint."));
+  }
+
+  // 2. `blueprint.check` over MCP JSON-RPC.
+  final checked = call(server, "blueprint.check", '{"path":${jsonText(pickingPath)}}');
+  Expect.that(checked.field("valid")?.asBool() == true);
+  Expect.equal(checked.field("lockfile")?.field("status")?.asText() ?? "", "pinned");
+  Expect.that(checked.field("integrity")?.field("ok")?.asBool() == true);
+  Expect.that(checked.field("sweep")?.field("ok")?.asBool() == true);
+
+  // 3. `blueprint.inspect` with inline `source` + `source_path` + `params` override.
+  final pickingSource = Files.readText(pickingPath).unwrap();
+  final inspected = call(server, "blueprint.inspect",
+    '{"source":${jsonText(pickingSource)},"source_path":${jsonText(pickingPath)},"params":[{"name":"shuttle_travel","value":"350mm"}]}');
+  Expect.equal(inspected.field("id")?.asText() ?? "", "ps_cell");
+  Expect.equal(inspected.field("occurrences")?.asList()?.length ?? 0, 6);
+  final pTravel = inspected.field("parameters")?.asList()?.find(p -> p.field("name")?.asText() == "shuttle_travel");
+  Expect.near(pTravel?.field("numeric_value")?.asNumber() ?? 0.0, 350.0, 1e-3);
+
+  // 4. `blueprint.export` over MCP JSON-RPC (MJCF + BOM JSON).
+  final mjcfPath = '${directory.path}/picking.mjcf.xml';
+  final expMjcf = call(server, "blueprint.export",
+    '{"path":${jsonText(pickingPath)},"format":"mjcf","output_path":${jsonText(mjcfPath)}}');
+  Expect.equal(expMjcf.field("format")?.asText() ?? "", "mjcf");
+  Expect.that((expMjcf.field("body_count")?.asInteger()?.toInt() ?? 0) >= 6);
+  Expect.that(Files.readText(mjcfPath).unwrap().contains("<mujoco "));
+
+  final bomPath = '${directory.path}/picking.bom.json';
+  final expBom = call(server, "blueprint.export",
+    '{"path":${jsonText(pickingPath)},"format":"bom-json","output_path":${jsonText(bomPath)}}');
+  Expect.that((expBom.field("bom_line_count")?.asInteger()?.toInt() ?? 0) >= 4);
+  Expect.equal(Json.parse(Files.readText(bomPath).unwrap()).unwrap().field("schema")?.asText() ?? "", "machinekit.bom");
+
+  // 5. Legacy `.assembly.hxon` cleanly refuses on `blueprint.check` without breaking legacy handlers.
+  Expect.equal(refusal(server, "blueprint.check", '{"path":${jsonText(legacyAsmPath)}}'), "not_blueprint_assembly");
+
+  final afterCounts = CadKit.resourceCountsGetChecked();
+  Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+  Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+  Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
 }

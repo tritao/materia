@@ -1,5 +1,8 @@
 import AecMcpCommands.AecCommandHandler;
 import AecMcpCommands.AecExportSheetsRequest;
+import BlueprintMcpBridge.BlueprintCheckRequest;
+import BlueprintMcpBridge.BlueprintExportRequest;
+import BlueprintMcpBridge.BlueprintInspectRequest;
 import DrawingMcpCommands.McpDrawingSourceProvider;
 import MateriaMcpMain.openProject;
 import archkit.commands.ArchCommandService.ListRoomsRequest;
@@ -43,15 +46,17 @@ class MateriaCli {
       "Usage: materia-mcp <command> [args]",
       "",
       "Direct CLI commands (file-first, JSON output, no MCP daemon):",
-      "  check   <file>                       Validate .part.hxon, .assembly.hxon, .drawing.hxon, or building .hxon",
-      "  inspect <file> [--topology] [--mass] [--density 7850] [--fast-preview]",
-      "                                       Inspect timeline, params, bounds, mass, topology, drawing, or rooms",
+      "  check   <file> [--param k=v ...] [--sweep-samples 5] [--floor-z <mm>] [--json|--human]",
+      "                                       Validate .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, or building .hxon",
+      "  inspect <file> [--param k=v ...] [--topology] [--mass] [--density 7850] [--fast-preview] [--json|--human]",
+      "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, or rooms",
       "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",
       "                                       Render headless 4-view orthographic SVG preview",
-      "  export  <file> --out <dest> [--source <part|scene>] [--format A3] [--section] [--section-axis 1]",
-      "          [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
-      "                                       Export STEP, STL, flat DXF/SVG, 2D drawing PDF/SVG/DXF, or AEC sheets",
-      "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project]",
+      "  export  <file> [--format <fmt>] [--out <dest>] [--param k=v ...] [--source <part|scene>] [--section]",
+      "          [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
+      "                                       Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle),",
+      "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), or AEC sheets",
+      "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");
   }
@@ -92,9 +97,14 @@ class MateriaCli {
     return parent == null ? target : parent.join(target).toString();
   }
 
-  static function parseFlags(args:Array<String>):{positional:Array<String>, flags:Map<String, String>} {
+  static function parseFlags(args:Array<String>):{
+    positional:Array<String>,
+    flags:Map<String, String>,
+    params:Array<String>
+  } {
     final positional:Array<String> = [];
     final flags = new Map<String, String>();
+    final params:Array<String> = [];
     var i = 0;
     while (i < args.length) {
       final a = args[i];
@@ -102,9 +112,17 @@ class MateriaCli {
         final key = a.removePrefix("--");
         final eq = key.splitOnce("=");
         if (eq != null) {
-          flags.set(eq.before, eq.after);
+          if (eq.before == "param") {
+            params.push(eq.after);
+          } else {
+            flags.set(eq.before, eq.after);
+          }
         } else if (i + 1 < args.length && !args[i + 1].startsWith("--")) {
-          flags.set(key, args[i + 1]);
+          if (key == "param") {
+            params.push(args[i + 1]);
+          } else {
+            flags.set(key, args[i + 1]);
+          }
           i++;
         } else {
           flags.set(key, "true");
@@ -114,7 +132,7 @@ class MateriaCli {
       }
       i++;
     }
-    return {positional: positional, flags: flags};
+    return {positional: positional, flags: flags, params: params};
   }
 
   static function runCheck(args:Array<String>):Result<String, String> {
@@ -137,6 +155,31 @@ class MateriaCli {
         ]));
         res.valid ? Ok(json) : Err(json);
       case "assembly":
+        if (BlueprintMcpBridge.isBlueprintAssemblyFile(path)) {
+          final paramList = parsed.params.length > 0 ? try BlueprintMcpBridge.parseCliParams(parsed.params) : null;
+          var sweepSamples:Null<Int> = null;
+          final rawSweep = parsed.flags.get("sweep-samples");
+          if (rawSweep != null) {
+            switch Int.parse(rawSweep) {
+              case Ok(n) if (n >= 1): sweepSamples = n;
+              default: return Err('Invalid --sweep-samples "$rawSweep" (expected positive integer)');
+            }
+          }
+          var floorZ:Null<Float> = null;
+          final rawFloor = parsed.flags.get("floor-z");
+          if (rawFloor != null) {
+            switch Float.parse(rawFloor) {
+              case Ok(v) if (Math.isFinite(v)): floorZ = v;
+              default: return Err('Invalid --floor-z "$rawFloor" (expected finite number in mm)');
+            }
+          }
+          final res = try session.blueprint.check(new BlueprintCheckRequest(path, null, null, paramList,
+            sweepSamples, floorZ)).mapErr(e -> e.toString());
+          final out = parsed.flags.exists("human")
+            ? BlueprintMcpBridge.formatCheckHuman(res)
+            : Json.encode(res);
+          return res.valid ? Ok(out) : Err(out);
+        }
         final res = session.project.validateAssemblyHxon(AssemblySourceRequest(null, path));
         final json = Json.print(obj([
           JsonField("kind", Text("assembly")),
@@ -250,6 +293,14 @@ class MateriaCli {
         }
         Ok(Json.print(obj(fields)));
       case "assembly":
+        if (BlueprintMcpBridge.isBlueprintAssemblyFile(path)) {
+          final paramList = parsed.params.length > 0 ? try BlueprintMcpBridge.parseCliParams(parsed.params) : null;
+          final res = try session.blueprint.inspect(new BlueprintInspectRequest(path, null, null, paramList))
+            .mapErr(e -> e.toString());
+          return Ok(parsed.flags.exists("human")
+            ? BlueprintMcpBridge.formatInspectHuman(res)
+            : Json.encode(res));
+        }
         final summary = try session.project.compileAssemblyHxon(AssemblySourceRequest(null, path))
           .mapErr(e -> e.toString());
         final occs = try session.project.listOccurrences(ListOccurrencesRequest()).mapErr(e -> e.toString());
@@ -331,10 +382,29 @@ class MateriaCli {
     if (parsed.positional.length == 0) return Err("export requires an input file path");
     final path = parsed.positional[0];
     final outPath = parsed.flags.get("out");
-    if (outPath == null || outPath == "") return Err("export requires --out <destination>");
-    final lowerOut = outPath.toLowerCase();
     final overwrite = parsed.flags.exists("overwrite");
     final kind = detectKind(path);
+
+    if (kind == "assembly" && BlueprintMcpBridge.isBlueprintAssemblyFile(path)) {
+      final fmt = try BlueprintMcpBridge.resolveExportFormat(parsed.flags.get("format"), outPath);
+      final paramList = parsed.params.length > 0 ? try BlueprintMcpBridge.parseCliParams(parsed.params) : null;
+      var deflection:Null<Float> = null;
+      final rawDefl = parsed.flags.get("deflection");
+      if (rawDefl != null) {
+        switch Float.parse(rawDefl) {
+          case Ok(v) if (Math.isFinite(v) && v > 0.0): deflection = v;
+          default: return Err('Invalid --deflection "$rawDefl" (expected positive number in mm)');
+        }
+      }
+      final bridge = new BlueprintMcpBridge();
+      final res = try bridge.export(new BlueprintExportRequest(path, null, null, fmt,
+        fmt == "bundle" ? null : outPath, fmt == "bundle" ? outPath : null, paramList, deflection, true))
+        .mapErr(e -> e.toString());
+      return Ok(Json.encode(res));
+    }
+
+    if (outPath == null || outPath == "") return Err("export requires --out <destination>");
+    final lowerOut = outPath.toLowerCase();
 
     if (kind == "building") {
       final sheetId = parsed.flags.get("sheet");
