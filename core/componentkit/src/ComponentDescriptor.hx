@@ -53,7 +53,9 @@ typedef ComponentMeta = {
   id:String,
   label:String,
   version:String,
-  sourceKind:ComponentSourceKind
+  sourceKind:ComponentSourceKind,
+  /** The file the component was read from, when it has one. */
+  ?sourcePath:String
 }
 
 /** Neutral, domain-independent definition of any component (code, CAD part, pinned asset or assembly).
@@ -63,6 +65,7 @@ class ComponentDescriptor {
   public final label:String;
   public final version:String;
   public final sourceKind:ComponentSourceKind;
+  public final sourcePath:Null<String>;
   public final inputs:ReadonlyArray<InputSpec>;
   public final hostInputs:ReadonlyArray<HostInputSpec>;
   final describeFn:Null<(Map<String, Value>, Map<String, Value>) -> InterfaceState>;
@@ -76,6 +79,7 @@ class ComponentDescriptor {
     label = meta.label;
     version = meta.version;
     sourceKind = meta.sourceKind;
+    sourcePath = meta.sourcePath;
     this.inputs = inputs;
     this.hostInputs = hostInputs;
     this.describeFn = describeFn;

@@ -32,6 +32,7 @@ import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthKind;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import simkit.blueprint.ui.BlueprintJointGizmo.JointGizmoHandle;
 import simkit.blueprint.ui.BlueprintMateTool.PortMarker3D;
+import simkit.blueprint.ui.BlueprintMaterialDropper.BlueprintPaintMode;
 import simkit.blueprint.ui.BlueprintMoveCopyController.BlueprintCopyMode;
 import simkit.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;
 import simkit.blueprint.ui.BlueprintPatternDraft.PatternGhost;
@@ -439,7 +440,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   /** Update hovered 3D dimension handle for viewport highlight feedback; returns the hovered handle or null. */
   public function hoverAt(camera:PerspectiveCamera, width:Float, height:Float, x:Float,
       y:Float):Null<DimensionHandle3D> {
-    if (patternDraft() != null || blueprint.inContextEdit.active) {
+    if (patternDraft() != null || blueprint.inContextEdit.active || painting()) {
       clearHover();
       return null;
     }
@@ -609,6 +610,15 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     _ = shift ? edit.redoInContext() : edit.undoInContext();
     return true;
   }
+
+  /** Whether a press paints the component under it. */
+  public function painting():Bool return isCurrent() && !blueprint.closed && BlueprintPaintMode.active(scene) != null;
+
+  /** Paint the component shown as scene object `objectId`, or with `sample` take up its material. */
+  public function paintObject(objectId:Null<String>, sample:Bool):Bool
+    return painting()
+      && BlueprintPaintMode.active(scene)?.click(blueprint, BlueprintScene.targetId(blueprint, objectId),
+      sample) == true;
 
   static function pointerRay(at:PointerPress, dx:Float, dy:Float):MoveCopyRay {
     final ray = at.camera.screenRay(at.x + dx, at.y + dy, at.width, at.height);
@@ -910,7 +920,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       if (dragMode.match(CopySlide(_))) dragMode = None;
       return BlueprintPatternDraft.cancel(scene);
     }
-    if (BlueprintCopyMode.disable(scene)) return true;
+    if (BlueprintCopyMode.disable(scene) || BlueprintPaintMode.disable(scene)) return true;
     if (blueprint.mateTool.active) {
       blueprint.mateTool.cancel();
       return true;

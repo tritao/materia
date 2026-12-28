@@ -13,6 +13,7 @@ import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.CadObjectKinds.StepPropertyContributor;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
+import cadkit.ui.PartMaterialDropper.MaterialSwatch;
 import cadkit.ui.PartTapeMeasureTool.PartTapeOverlayLayer;
 import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import haxeon.ui.Color;
@@ -44,6 +45,18 @@ typedef CadWorkbenchOptions = {
   ?inspectorFooterSections:(WorkbenchHost) -> Array<{key:String, view:View}>,
   ?partInspectorExtras:(WorkbenchHost, HxonPartProject, Bool, BuildContext) -> Array<Keyed>,
   ?stepPropertyContributors:Array<StepPropertyContributor>
+}
+
+/** What a paint bucket offers and shows, for a part or an assembly. */
+typedef MaterialPicker = {
+  final category:String;
+  final activeId:String;
+  final swatches:Array<MaterialSwatch>;
+  final hint:String;
+  /** Whether `hint` says why the last click was refused. */
+  final failed:Bool;
+  final setCategory:(String) -> Void;
+  final choose:(String) -> Void;
 }
 
 /** CAD workbench: parametric part modeling, sheet metal, 2D drawings, timeline, overlays, and viewport handles. */
@@ -214,30 +227,43 @@ class CadWorkbench {
   static function materialStrip(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
     final tool = PartMaterialDropper.existing(scene);
     if (tool == null || !tool.engaged) return null;
+    return materialPicker(host, {category: tool.category,
+      activeId: tool.activeId,
+      swatches: tool.swatches(tool.category),
+      hint: tool.message == "" ? 'Click to apply ${tool.labelOf(tool.activeId)}. Alt-click picks up a material'
+      : tool.message,
+      failed: tool.failed,
+      setCategory: name -> tool.setCategory(name),
+      choose: id -> {
+        _ = tool.choose(id);
+      }
+    });
+  }
+
+  /** Rows of categories and swatches for a paint bucket, with its hint below. */
+  public static function materialPicker(host:WorkbenchHost, picker:MaterialPicker):View {
     final tokens = host.themeTokens();
     final pills = [for (name in PartMaterialDropper.categories())
       Keyed("category-" + name, Button(name, null, () -> {
-        tool.setCategory(name);
+        picker.setCategory(name);
         host.invalidateView();
-      }, true, tool.category == name ? ButtonVariant.Primary : ButtonVariant.Secondary))];
-    final swatches = [for (item in tool.swatches(tool.category)) {
+      }, true, picker.category == name ? ButtonVariant.Primary : ButtonVariant.Secondary))];
+    final swatches = [for (item in picker.swatches) {
       final chip = LayoutStyle {
         width = LayoutAxis.fixed(12.0),
         height = LayoutAxis.fixed(12.0),
         background = Color.rgba(item.red, item.green, item.blue, 1.0)
       };
       Keyed("swatch-" + item.id, Button(item.label, null, () -> {
-        _ = tool.choose(item.id);
+        picker.choose(item.id);
         host.invalidateView();
-      }, true, tool.activeId == item.id ? ButtonVariant.Primary : ButtonVariant.Secondary,
+      }, true, picker.activeId == item.id ? ButtonVariant.Primary : ButtonVariant.Secondary,
         leadingView: Row([], chip)));
     }];
-    final hint = tool.message == ""
-      ? 'Click to apply ${tool.labelOf(tool.activeId)}. Alt-click picks up a material' : tool.message;
     return Column([
       Keyed("categories", stripRow(pills)),
       Keyed("swatches", stripRow(swatches)),
-      Keyed("hint", Text(hint, null, tool.failed ? tokens.danger : tokens.textSecondary))
+      Keyed("hint", Text(picker.hint, null, picker.failed ? tokens.danger : tokens.textSecondary))
     ], LayoutStyle {
       width = LayoutAxis.grow(),
       childGap = 4.0

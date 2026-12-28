@@ -4,9 +4,10 @@ import app.core.editor.viewport.ViewportInputHandler;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
 import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiModifier;
 
 /**
- * Hover and in-context key routing adapter for `BlueprintViewportHandles` plugged into `EditorPerspectiveViewport`
+ * Hover, paint bucket and in-context key routing adapter for `BlueprintViewportHandles` plugged into `EditorPerspectiveViewport`
  * via `ViewportInputHandlers`. Returns `false` from `onHover` so underlying scene object hover
  * continues alongside handle/port highlight updates.
  */
@@ -21,6 +22,25 @@ class BlueprintViewportInputHandler implements ViewportInputHandler {
 
   public function isActive(host:ViewportInputHost):Bool
     return host.activeParameters() is BlueprintViewportHandles;
+
+  static function painting(host:ViewportInputHost):Bool
+    return (host.activeParameters() as? BlueprintViewportHandles)?.painting() == true;
+
+  public function blocksParameterDrag(host:ViewportInputHost):Bool return painting(host);
+
+  /** Alt-click is the eyedropper of the paint bucket. */
+  public function claimsAltPress(host:ViewportInputHost):Bool return painting(host);
+
+  public function onPointerDown(host:ViewportInputHost, event:UiEvent):Bool {
+    final bpHandles = host.activeParameters() as? BlueprintViewportHandles;
+    if (bpHandles == null || !bpHandles.painting() || event.button != 0 || !host.editingEnabled()) return false;
+    _ = bpHandles.paintObject(host.hoveredObjectId(), event.modifiers.contains(UiModifier.Alt));
+    host.markInteractionDirty();
+    event.preventDefault();
+    event.stopPropagation();
+    host.requestFrame();
+    return true;
+  }
 
   public function onHover(host:ViewportInputHost, localX:Float, localY:Float, inside:Bool):Bool {
     final bpHandles = host.activeParameters() as? BlueprintViewportHandles;

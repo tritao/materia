@@ -13,7 +13,7 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import std.collections.ReadonlyArray;
 
-/** Subtracts an attached planar profile from a target solid. */
+/** Subtracts an attached planar profile from a target solid, against the normal of the plane it is drawn on. */
 class PocketFeature extends Feature {
   public final depth:Parameter;
 
@@ -47,7 +47,7 @@ class PocketFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     final targetShape = context.shape(target);
     final profileShape = context.shape(profile);
-    final normal = profileNormal(profileShape);
+    final normal = profileNormal(context, profileShape);
     final span = projectedSpan(targetShape, normal);
     final margin = Math.max(1e-7 * Math.max(1, span), 1e-7);
     final length = mode == "blind" ? depth.value + margin : span + 2 * margin;
@@ -66,7 +66,9 @@ class PocketFeature extends Feature {
     }
   }
 
-  private static function profileNormal(shape:Shape):Vector {
+  /** A sketch's own face turns over when it is drawn clockwise, but its workplane does not. */
+  private function profileNormal(context:EvaluationContext, shape:Shape):Vector {
+    if (profile is ConstrainedSketchFeature) return profile.workplaneForEvaluation(context).normal;
     if (shape.kind() == CadKit.ShapeKind.Face) return Vector.fromNative(shape.faceNormal()).normalized();
     final faces = shape.faces();
     if (faces.count() == 0) throw ParametricError("pocket profile must contain at least one planar face");

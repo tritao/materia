@@ -5,8 +5,11 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.core.Shortcut;
+import haxeon.ui.core.UiKey;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import simkit.blueprint.ui.BlueprintMateTool.MateKindOption;
+import simkit.blueprint.ui.BlueprintMaterialDropper.BlueprintPaintMode;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import std.fs.Path;
 
@@ -14,6 +17,8 @@ import std.fs.Path;
 class BlueprintAssemblyCommands {
   public static inline final EDIT_IN_CONTEXT:String = "assembly.edit-part-in-context";
   public static inline final EXIT_IN_CONTEXT:String = "assembly.exit-part-in-context";
+  /** Shared with the CAD workbench, whose command still answers for an open part. */
+  public static inline final PAINT_BUCKET:String = "cad.tool.paint-bucket";
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     registerMateCommand(commands, host, "assembly.mate-planar", "Mate faces: Planar", MateKindOption.Planar);
@@ -21,6 +26,7 @@ class BlueprintAssemblyCommands {
     registerMateCommand(commands, host, "assembly.mate-parallel", "Mate faces: Parallel", MateKindOption.Parallel);
     registerMateCommand(commands, host, "assembly.mate-perpendicular", "Mate faces: Perpendicular",
       MateKindOption.Perpendicular);
+    registerPaintCommand(commands, host);
     registerInContextCommands(commands, host);
     registerExport(commands, host, "assembly.export-step", "Export assembly STEP…", Step);
     registerExport(commands, host, "assembly.export-stl", "Export assembly STL…", Stl);
@@ -124,6 +130,7 @@ class BlueprintAssemblyCommands {
       final bp = exportable(host);
       if (bp != null) {
         if (host.isDocumentBlocked() || host.isSimulationActive()) return;
+        _ = BlueprintPaintMode.disable(host.sceneSurface);
         bp.mateTool.activate(true);
         bp.mateTool.setMateKind(kind);
         host.invalidateView();
@@ -137,6 +144,28 @@ class BlueprintAssemblyCommands {
     }, () -> {
       final bp = exportable(host);
       return bp != null && bp.mateTool.active && bp.mateTool.selectedKind == kind;
+    }));
+  }
+
+  /** `B`, over the CAD command of the same key: two commands on one key would leave the disabled one holding it. */
+  static function registerPaintCommand(commands:CommandRegistry, host:WorkbenchHost):Void {
+    final fallback = commands.get(PAINT_BUCKET);
+    if (fallback != null) _ = commands.unregister(PAINT_BUCKET);
+    commands.register(Command(PAINT_BUCKET, "Paint material", () -> {
+      final bp = exportable(host);
+      if (bp == null) {
+        if (fallback != null) _ = fallback.executeContext(CommandContext());
+        return;
+      }
+      _ = BlueprintPaintMode.toggle(host.sceneSurface, bp);
+      host.invalidateView();
+    }, Shortcut(UiKey.B), () -> {
+      final bp = exportable(host);
+      if (bp == null) return fallback != null && fallback.isEnabled(CommandContext());
+      return !host.isDocumentBlocked() && !host.isSimulationActive() && !bp.inContextEdit.active;
+    }, () -> {
+      if (exportable(host) == null) return fallback != null && fallback.isChecked(CommandContext());
+      return BlueprintPaintMode.active(host.sceneSurface) != null;
     }));
   }
 

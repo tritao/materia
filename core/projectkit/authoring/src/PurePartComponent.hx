@@ -189,9 +189,12 @@ class PurePartComponent {
     case Err(e): throw Exception('Invalid parametric.schema.hxon: $e');
   };
 
-  /** Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT. */
-  public static function describe(documentId:String, source:String,
-      version:String = "1.0.0"):Result<ComponentDescriptor, String> {
+  /**
+   * Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT. `sourcePath` is the
+   * file it was read from.
+   */
+  public static function describe(documentId:String, source:String, version:String = "1.0.0",
+      ?sourcePath:String):Result<ComponentDescriptor, String> {
     final trimmedId = documentId.trim();
     if (trimmedId == "") return Err("PurePartComponent documentId must not be empty");
     final trimmedVersion = version.trim();
@@ -281,7 +284,8 @@ class PurePartComponent {
       id: trimmedId,
       label: partLabel,
       version: trimmedVersion,
-      sourceKind: sourceKind
+      sourceKind: sourceKind,
+      sourcePath: sourcePath
     }, inputSpecs, [],
       (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, baseBinding, exported, resolved, ctx));
     return Ok(descriptor);
@@ -315,7 +319,8 @@ class PurePartComponent {
       id: id ?? master.id + "#" + bodyName,
       label: '${master.label} ($bodyName)',
       version: master.version,
-      sourceKind: master.sourceKind
+      sourceKind: master.sourceKind,
+      sourcePath: master.sourcePath
     }, [for (item in master.inputs) item], [for (item in master.hostInputs) item],
       (inputs, host) -> bodyBlueprint(try master.build(inputs, host), bodyName),
       (inputs, host) -> master.describe(inputs, host));

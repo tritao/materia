@@ -42,7 +42,7 @@ class PartMaterialDropper implements std.Observable {
     raw -> raw as? PartMaterialDropper);
 
   public static inline final ALL:String = "All";
-  static inline final METAL:String = "Metal";
+  public static inline final METAL:String = "Metal";
   static inline final PLASTIC:String = "Plastic";
   static inline final COMPOSITE:String = "Composite";
   static inline final WOOD:String = "Wood";
@@ -134,11 +134,16 @@ class PartMaterialDropper implements std.Observable {
   }
 
   /** The materials of `category` (every one for null or `All`) whose ID, name or specification contains `query`. */
-  public function swatches(?category:String, ?query:String):Array<MaterialSwatch> {
+  public function swatches(?category:String, ?query:String):Array<MaterialSwatch>
+    return library(category, query, custom);
+
+  /** `swatches` of the library, with the project's own materials `custom` besides or in place of its own. */
+  public static function library(?category:String, ?query:String,
+      ?custom:ReadonlyArray<MaterialDef>):Array<MaterialSwatch> {
     final wanted = (query ?? "").trim().toLowerCase();
     // A trade name or alias, such as "aluminum_6061", finds its material too.
     final alias = wanted == "" ? null : MaterialLibrary.resolve(wanted)?.id;
-    return [for (item in MaterialLibrary.merge(MaterialLibrary.all(), custom))
+    return [for (item in MaterialLibrary.merge(MaterialLibrary.all(), custom ?? []))
       if ((category == null || category == ALL || categoryOf(item) == category)
       && (wanted == "" || item.id == alias
       || '${item.id} ${item.name} ${item.physical.spec}'.toLowerCase().contains(wanted))) swatch(item)];
@@ -291,10 +296,14 @@ class PartMaterialDropper implements std.Observable {
     }
   }
 
-  public function labelOf(id:String):String return switch resolve(id, custom) {
-    case Ok(item): item.name;
-    case Err(_): id;
-  };
+  public function labelOf(id:String):String return nameOf(id, custom);
+
+  /** The name of a material, or `id` itself when there is no such one. */
+  public static function nameOf(id:String, ?custom:ReadonlyArray<MaterialDef>):String return switch resolve(id,
+    custom) {
+      case Ok(item): item.name;
+      case Err(_): id;
+    };
 
   internal function faceUnder(host:ViewportInputHost, x:Float, y:Float):Int
     return geometry.pick(host.camera(), x, y, host.width(), host.height());

@@ -120,7 +120,7 @@ class ComponentProjectDiscovery {
         case Ok(content): content;
         case Err(error): return Err('Could not read part "${entry.filePath}": ${error.describe()}');
       };
-      final descriptor = try PurePartComponent.describe(entry.id, text);
+      final descriptor = try PurePartComponent.describe(entry.id, text, sourcePath: entry.filePath);
       _ = try registry.register(descriptor);
       registered.push(entry.id);
     }
@@ -335,7 +335,7 @@ class ComponentProjectDiscovery {
       };
       for (cid in candidateIds) {
         if (registry.has(cid, version)) continue;
-        final descriptor = try PurePartComponent.describe(cid, text, version);
+        final descriptor = try PurePartComponent.describe(cid, text, version, entry.filePath);
         _ = try registry.register(descriptor);
         registered.push(cid);
       }

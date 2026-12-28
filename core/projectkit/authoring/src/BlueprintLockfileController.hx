@@ -127,7 +127,7 @@ class BlueprintLockfileController {
     final resolvedTargetVer = if (targetVersion != null && targetVersion.trim() != "") {
       targetVersion.trim();
     } else {
-      switch registry.resolve(cleanId) {
+      switch PurePartComponent.resolveReference(registry, cleanId) {
         case Ok(desc): desc.version;
         case Err(reason): return Err(reason);
       }
@@ -149,7 +149,7 @@ class BlueprintLockfileController {
       for (finding in status.findingsOf(VersionMismatch)) {
         final cid = finding.componentId;
         if (cid == null || cid.trim() == "" || upgradedComponents.exists(cid)) continue;
-        final resolvedVer = switch registry.resolve(cid) {
+        final resolvedVer = switch PurePartComponent.resolveReference(registry, cid) {
           case Ok(desc): desc.version;
           case Err(_): null;
         };

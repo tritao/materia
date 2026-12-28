@@ -4,9 +4,11 @@ import app.core.ui.SceneSurface;
 import cadkit.parametric.FaceTopologyQuery;
 import cadkit.scene.CadSceneGeometry;
 import cadkit.ui.HxonDocumentSession;
+import cadkit.ui.ModelessFaceSketchController.ExternalSnapPoint;
 import cadkit.ui.PartPushPullDraft;
 import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import simkit.blueprint.ui.BlueprintMaterialDropper.BlueprintPaintMode;
 import simkit.blueprint.ui.BlueprintMoveCopyController.BlueprintCopyMode;
 import simkit.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;
 import simkit.blueprint.ui.BlueprintNeighbourContext.CoaxialSnap;
@@ -220,6 +222,7 @@ class BlueprintInContextEdit {
     if (scene != null) {
       _ = BlueprintPatternDraft.cancel(scene);
       _ = BlueprintCopyMode.disable(scene);
+      _ = BlueprintPaintMode.disable(scene);
     }
     session.cancelMateMode();
     if (session.jointGizmo.isDragging()) _ = session.jointGizmo.cancelDrag();
@@ -530,6 +533,9 @@ class BlueprintInContextEdit {
 
   /** Everything around the part that can be snapped to, in the part's own frame (mm). */
   public function neighbourSnapTargets():ReadonlyArray<SnapFeature> return context?.targets ?? [];
+
+  /** The neighbours' points for `ModelessFaceSketchController.externalSnapPoints`, in the part's own frame (mm). */
+  public function exportNeighbourSnapPointsForSketch():Array<ExternalSnapPoint> return context?.sketchPoints() ?? [];
 
   function targetsUnder(local:MoveCopyRay):Array<SnapFeature>
     return context?.targetsUnder(local.origin, local.direction) ?? [];

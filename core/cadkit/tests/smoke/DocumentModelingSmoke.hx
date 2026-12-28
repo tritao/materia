@@ -12,17 +12,23 @@ import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
 import cadkit.parametric.features.ChamferFeature;
+import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.GridFeature;
 import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.OffsetFeature;
 import cadkit.parametric.features.PlaceFeature;
+import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.PolylineFeature;
 import cadkit.parametric.features.ProjectFeature;
 import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.WireFeature;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
 
 class DocumentModelingSmoke {
   static function check(value:Bool, message:String):Void {
@@ -47,7 +53,49 @@ class DocumentModelingSmoke {
     return (width * depth - (4 - Math.PI) * 4 - 36 * Math.PI) * 6;
   }
 
+  /** An L-shaped profile of area 36 whose lines run counter-clockwise, or clockwise. */
+  static function profile(clockwise:Bool):ConstrainedSketch {
+    final corners = [[-4.0, -3.0], [4.0, -3.0], [4.0, 0.0], [0.0, 0.0], [0.0, 3.0], [-4.0, 3.0]];
+    if (clockwise) corners.reverse();
+    final sketch = ConstrainedSketch();
+    for (i in 0...corners.length) {
+      sketch.addPoint(SketchPoint("p" + i, corners[i][0], corners[i][1]));
+      sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+    }
+    for (i in 0...corners.length)
+      sketch.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + (i + 1) % corners.length));
+    return sketch;
+  }
+
+  /** The volume a pocket removes from a 20 x 30 x 10 block, drawn on its `direction` face. */
+  static function pocketed(clockwise:Bool, through:Bool, direction:Vector):Float {
+    final document = Document();
+    defer document.close();
+    final block = document.add(BlockFeature.corner(20, 30, 10));
+    final drawn = document.add(ConstrainedSketchFeature(profile(clockwise), {
+      support: block,
+      selection: SelectionRecipe("face", "plane", direction, "max", direction),
+      xDirection: Vector.X()
+    }));
+    document.setOutput(document.add(through ? PocketFeature.throughAll(block, drawn)
+      : PocketFeature.blind(block, drawn, 3)));
+    document.recompute();
+    valid(document.result());
+    return 20 * 30 * 10 - document.result().volume();
+  }
+
+  /** A pocket goes into the solid whichever way round its outline was drawn. */
+  static function pocketWinding():Void {
+    for (direction in [Vector.Z(), Vector(0, 0, -1)]) {
+      for (clockwise in [false, true]) {
+        near(pocketed(clockwise, false, direction), 36 * 3);
+        near(pocketed(clockwise, true, direction), 36 * 10);
+      }
+    }
+  }
+
   public static function run():Void {
+    pocketWinding();
     final document = Document();
     final disc = document.add(SketchFeature("circle", 2));
     final wire = document.add(WireFeature(disc));

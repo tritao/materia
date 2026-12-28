@@ -41,6 +41,7 @@ import spatialkit.SpatialInference3D.InferenceLock;
 import spatialkit.SpatialInference3D.InferenceResult;
 import spatialkit.SpatialInference3D.SnapFeature;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** The pointer over the 3D view, with what a modeless gesture needs to resolve it. */
 struct FacePointer {
@@ -53,6 +54,15 @@ struct FacePointer {
   public final ctrl:Bool;
   /** The viewport's grid step in metres, or 0 while grid snapping is off. */
   public final grid:Float;
+}
+
+/** A point outside the part that a drawing can line up with, in the part's own frame (mm). */
+struct ExternalSnapPoint {
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  /** What the cue calls it, such as `"motor centre"`. */
+  public final label:String;
 }
 
 /** A flat face of the part's solid that can be drawn on: its persistent name, its plane and its boundary. */
@@ -305,8 +315,7 @@ private class FaceRegionProfile {
     return Math.abs(x0 - x1) <= tolerance && Math.abs(y0 - y1) <= tolerance;
 
   /**
-   * Whether the stroke is the whole piece and runs the way the region's outline does. One drawn backwards is traced
-   * over instead: a pocket cuts against the normal its profile's winding gives, so a clockwise profile would cut air.
+   * Whether the stroke is the whole piece, drawn from either end.
    */
   function whole(entity:SketchEntity, piece:SketchRegionPiece):Bool {
     final line = entity.kind == "line";
@@ -315,7 +324,8 @@ private class FaceRegionProfile {
     if (from == null || to == null) return false;
     final a = solved.viewPoint(from);
     final b = solved.viewPoint(to);
-    return near(a[0], a[1], piece.startX, piece.startY) && near(b[0], b[1], piece.endX, piece.endY);
+    return (near(a[0], a[1], piece.startX, piece.startY) && near(b[0], b[1], piece.endX, piece.endY))
+      || (near(b[0], b[1], piece.startX, piece.startY) && near(a[0], a[1], piece.endX, piece.endY));
   }
 
   function dropUnused(id:String):Void {
@@ -379,6 +389,8 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
   public private(set) var typed:String = "";
   /** Why the last action was refused; empty when it was not. */
   public private(set) var message:String = "";
+  /** Points of whatever surrounds the part. The pointer snaps to where they project onto the face. */
+  @:unobservable public var externalSnapPoints:ReadonlyArray<ExternalSnapPoint> = [];
 
   var sketch:Null<HxonSketchDraft> = null;
   @:unobservable var boundary:Array<String> = [];
@@ -605,8 +617,12 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
 
   // --- Pointer -------------------------------------------------------------------------------
 
-  /** Sketch coordinates for the pointer after 3D inference, or null when the view misses the plane. */
-  function resolve(p:FacePointer, on:ModelessFace):Null<{at:SketchViewportPoint, cue:InferenceResult}> {
+  /**
+   * Sketch coordinates for the pointer after 3D inference, or null when the view misses the plane. `exact` is set for a
+   * point projected onto the face, which the sketch editor does not know of and must not move to its grid.
+   */
+  function resolve(p:FacePointer,
+      on:ModelessFace):Null<{at:SketchViewportPoint, cue:InferenceResult, exact:Bool}> {
     final raw = SketchViewportInput.toSketch(on.space, p.camera, p.x, p.y, p.width, p.height);
     if (raw == null) return null;
     final ray = p.camera.screenRay(p.x, p.y, Math.max(1.0, p.width), Math.max(1.0, p.height));
@@ -614,12 +630,12 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
       Vec3(ray.directionX, ray.directionY, ray.directionZ).normalized(),
       cadkit.sketch.edit.SketchInference.REACH_PIXELS * raw.pixel / on.space.unitsPerMetre(), p.ctrl);
     final local = on.space.toLocal(Vector(cue.point.x, cue.point.y, cue.point.z));
-    return {at: SketchViewportPoint(local.x, local.y, raw.pixel), cue: cue};
+    return {at: SketchViewportPoint(local.x, local.y, raw.pixel), cue: cue, exact: cue.kind == FlushHeight};
   }
 
   /**
-   * The 3D cue for a ray at the face. Exact points win, then the face's own U and V through the last point, then
-   * parallels, perpendiculars and edges; whatever the engine finds off the plane is held on it instead.
+   * The 3D cue for a ray at the face. Exact points win, then projected external points, then the face's own U and V
+   * through the last point, then parallels, perpendiculars and edges; whatever the engine finds off the plane is held on it instead.
    */
   function infer(on:ModelessFace, origin:Vec3, dir:Vec3, reach:Float, free:Bool):InferenceResult {
     final at = vec(on.space.toWorld(0, 0));
@@ -628,13 +644,17 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
     if (free) return SpatialInference3D.resolvePoint(origin, dir, null, lock, [], reach);
     final snaps = sketch == null ? on.snaps.copy() : strokeSnaps(on);
     for (target in PartTapeMeasureTool.targetsOf(part.scene, spatialkit.LengthUnit.METRES_PER_MM)) snaps.push(target);
-    if (sketch == null && workplaneLocked)
-      return SpatialInference3D.resolvePoint(origin, dir, null, lock, snaps, reach);
+    final external = externalSnap(at, normal, origin, dir, reach);
+    if (sketch == null && workplaneLocked) {
+      final held = SpatialInference3D.resolvePoint(origin, dir, null, lock, snaps, reach);
+      return held.kind == OnFace ? external ?? held : held;
+    }
     final anchor = gestureAnchor(on);
     snaps.push(FacePlane(at, normal, on.name));
     final found = SpatialInference3D.resolvePoint(origin, dir, anchor, None, snaps, reach);
     final onPlane = Math.abs(found.point.sub(at).dot(normal)) <= reach * 1e-3;
     if (onPlane && (found.kind == Vertex || found.kind == Midpoint || found.kind == ArcCenter)) return found;
+    if (external != null) return external;
     if (anchor != null) {
       for (axis in [
         {dir: vec(on.space.toWorld(1, 0)).sub(at), tag: "red"},
@@ -648,6 +668,22 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
     if (onPlane && found.kind != Free) return found;
     snaps.pop();
     return SpatialInference3D.resolvePoint(origin, dir, anchor, lock, snaps, reach);
+  }
+
+  /** The external point whose projection onto the face passes nearest to the ray, within `reach` (metres). */
+  function externalSnap(at:Vec3, normal:Vec3, origin:Vec3, dir:Vec3, reach:Float):Null<InferenceResult> {
+    var best:Null<InferenceResult> = null;
+    var nearest = reach;
+    for (target in externalSnapPoints) {
+      final point = Vec3(target.x, target.y, target.z).scale(spatialkit.LengthUnit.METRES_PER_MM);
+      final projected = point.sub(normal.scale(point.sub(at).dot(normal)));
+      final gap = SpatialInference3D.distanceToRay(projected, origin, dir);
+      if (gap > nearest || (best != null && gap > nearest - 1e-9)) continue;
+      nearest = gap;
+      best = InferenceResult(projected, FlushHeight, projected, point, target.label,
+        SpatialInference3D.COLOR_AMBER_FLUSH);
+    }
+    return best;
   }
 
   /** Where the gesture in progress is measured from: a line's start, a circle's centre. A rectangle follows no axis. */
@@ -710,7 +746,7 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
       return hoveredRegion >= 0;
     }
     editor.gridStep = p.grid * on.space.unitsPerMetre();
-    editor.pointerMove(SketchPointerEvent(hit.at.x, hit.at.y, hit.at.pixel, false, p.ctrl));
+    editor.pointerMove(SketchPointerEvent(hit.at.x, hit.at.y, hit.at.pixel, false, p.ctrl || hit.exact));
     inference = hit.cue;
     return true;
   }
@@ -735,7 +771,7 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
     final hit = resolve(p, on);
     if (hit == null) return true;
     editor.gridStep = p.grid * on.space.unitsPerMetre();
-    editor.pointerDown(SketchPointerEvent(hit.at.x, hit.at.y, hit.at.pixel, false, p.ctrl, clicks));
+    editor.pointerDown(SketchPointerEvent(hit.at.x, hit.at.y, hit.at.pixel, false, p.ctrl || hit.exact, clicks));
     inference = hit.cue;
     typed = "";
     toolSpoke(editor);
@@ -757,7 +793,8 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
       return;
     }
     final hit = resolve(p, on);
-    if (hit != null) editor.pointerUp(SketchPointerEvent(hit.at.x, hit.at.y, hit.at.pixel, false, p.ctrl));
+    if (hit != null)
+      editor.pointerUp(SketchPointerEvent(hit.at.x, hit.at.y, hit.at.pixel, false, p.ctrl || hit.exact));
     strokesChanged();
   }
 

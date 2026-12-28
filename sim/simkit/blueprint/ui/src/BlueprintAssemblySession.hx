@@ -105,6 +105,19 @@ private typedef SessionSnapshot = {
   final synthesizedPartSources:Map<String, String>;
 }
 
+/** What is known on disk of a part that was edited in this session. */
+private class EditedPartFile {
+  /** `original` is the part before its first edit, and `path` the file it came from, if any. */
+  public function new(public final original:String, public var saved:String, public final path:Null<String>) {}
+}
+
+/** An edited part that is not saved yet; `path` is null when it came from no file. */
+typedef PendingPartSave = {
+  final componentId:String;
+  final path:Null<String>;
+  final source:String;
+}
+
 /** Optional variant, parameter overrides, label, pose, and host inputs when adding a component occurrence. */
 typedef AddComponentOptions = {
   ?variantName:String,
@@ -258,7 +271,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   @:unobservable var dragBoundsCache:Map<String, LocalBoundsMm> = Map();
   @:unobservable var flexJointPreviews:Map<String, Map<String, Float>> = Map();
   @:unobservable var synthesizedPartSourcesById:Map<String, String> = Map();
+  /** Every part edited since the assembly was opened, including those an undo has put back. */
+  @:unobservable var editedPartFiles:Map<String, EditedPartFile> = Map();
   @:unobservable var synthesizedRegistryEpoch:Int = 0;
+  /** The last epoch given out: a snapshot's epoch must never come to mean another registry. */
+  @:unobservable var lastRegistryEpoch:Int = 0;
   @:unobservable var parameterErrors:Map<String, String> = Map();
   @:unobservable final compilation:BlueprintCompilationStore;
   @:unobservable final preview:BlueprintPreviewController = BlueprintPreviewController();
@@ -326,10 +343,12 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       return assembly != null && lockfile.isDirty();
     }
   }
+  /** Whether the assembly, its lockfile or a part edited in it differs from what was last saved. */
   public var isDirty:Bool {
     get {
       _ = revision;
-      return assembly != null && ((savedSource != null && source != savedSource) || isLockfileDirty);
+      return assembly != null
+        && ((savedSource != null && source != savedSource) || isLockfileDirty || pendingPartSaves().length > 0);
     }
   }
 
@@ -507,6 +526,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     final previousPreviewOwned = clearPreviewState();
     this.registry = scoped;
     this.synthesizedPartSourcesById = Map();
+    this.editedPartFiles = Map();
     this.synthesizedRegistryEpoch = 0;
     this.assetStore = store;
     this.source = source;
@@ -561,7 +581,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     this.path = savedPath;
     this.savedSource = source;
     this.lastError = switch lockfile.writeDirty(savedPath) {
-      case Ok(): null;
+      case Ok(): partsWithoutFile();
       case Err(reason): reason;
     };
     syncLockfileFields();
@@ -586,11 +606,132 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     return Ok(opened);
   }
 
-  /** Write the current accepted assembly source snapshot (and any dirty lockfile) to disk atomically. */
+  /** The edited parts that differ from their last saved text, by ID. */
+  public function pendingPartSaves():Array<PendingPartSave> {
+    _ = revision;
+    final pending:Array<PendingPartSave> = [];
+    for (id => file in editedPartFiles) {
+      final now = synthesizedPartSourcesById.get(id) ?? file.original;
+      if (now != file.saved) pending.push({componentId: id, path: file.path, source: now});
+    }
+    pending.sort((a, b) -> std.Comparison.compare(a.componentId, b.componentId));
+    return pending;
+  }
+
+  /**
+   * Write every edited part back to the file it came from. A part without a file stays pending. Nothing is written when
+   * one of the files was changed on disk since it was read, or when two edits claim the same file.
+   */
+  public function savePartEdits():Result<Void, String> {
+    final writes:Array<{file:EditedPartFile, path:String, source:String}> = [];
+    for (item in pendingPartSaves()) {
+      final file = editedPartFiles.get(item.componentId);
+      final target = item.path;
+      if (file == null || target == null) continue;
+      if (writes.exists(other -> other.path == target && other.source != item.source))
+        return failSave('"$target" was edited under two component IDs. Undo one of the edits before saving');
+      switch Files.readText(target) {
+        case Ok(text) if (text == file.saved || text == item.source):
+        case Ok(_): return failSave('"$target" was changed on disk since it was read. Reopen the assembly to load it');
+        case Err(error): return failSave('Could not read "$target": ${error.describe()}');
+      }
+      writes.push({file: file, path: target, source: item.source});
+    }
+    for (write in writes) {
+      if (Files.writeAtomicText(write.path, write.source) is Err(error))
+        return failSave('Could not save "${write.path}": ${error.describe()}');
+      write.file.saved = write.source;
+      revision++;
+    }
+    return Ok();
+  }
+
+  function failSave<T>(reason:String):Result<T, String> {
+    lastError = reason;
+    return Err(reason);
+  }
+
+  /** Why a saved session is still dirty, or null when every edited part has a file. */
+  function partsWithoutFile():Null<String> {
+    final ids = [for (item in pendingPartSaves()) if (item.path == null) '"${item.componentId}"'];
+    return ids.length == 0 ? null : 'Not saved, because the part has no .part.hxon file: ${ids.join(", ")}';
+  }
+
+  /** The version of part `id` that the assembly uses, or null when no occurrence is built from it. */
+  function usedVersion(id:String):Null<String>
+    return authoredAssembly?.resolved?.find(occ -> occ.componentId == id
+      || occ.blueprint?.hxonSource()?.documentId == id)?.version;
+
+  /** The text of part `id` as `from` has it, and the file it came from; null when it is not a part there. */
+  function partIn(from:ComponentRegistry, id:String):Null<{source:String, path:Null<String>}> {
+    if (PurePartComponent.resolveReference(from, id, usedVersion(id)) is Ok(descriptor)) {
+      final source = sharedSource(descriptor);
+      if (source != null) return {source: source, path: descriptor.sourcePath};
+    }
+    return null;
+  }
+
+  /** The text of a part component, without the inputs any one occurrence gives it. */
+  static function sharedSource(descriptor:ComponentDescriptor):Null<String> return switch descriptor.build(Map()) {
+    case Ok(blueprint): blueprint.hxonSource()?.source;
+    case Err(_): null;
+  };
+
+  /**
+   * The text part `componentId` would be saved with: as edited here, or else as read from its file. Null when it has
+   * neither. An occurrence's own blueprint cannot stand in for it, since that has the occurrence's inputs written in.
+   */
+  public function editablePartSource(componentId:String):Null<String> {
+    final edited = synthesizedPartSource(componentId);
+    if (edited != null) return edited;
+    final part = partIn(registry, componentId);
+    return part == null || part.path == null ? null : part.source;
+  }
+
+  /** Remember what the parts in `sources` were before their first edit. Call while `registry` still has that. */
+  function trackPartFiles(sources:Map<String, String>):Void {
+    for (id in sources.keys()) {
+      if (editedPartFiles.exists(id)) continue;
+      final part = partIn(registry, id);
+      final original = part?.source ?? "";
+      editedPartFiles.set(id, EditedPartFile(original, original, part?.path));
+    }
+  }
+
+  /** `next` with the unsaved part edits put back over what it read from disk. */
+  function withPendingParts(next:ComponentRegistry):Result<ComponentRegistry, String> {
+    var result = next;
+    for (item in pendingPartSaves()) {
+      final id = item.componentId;
+      final descriptor = try PurePartComponent.describe(id, item.source, usedVersion(id) ?? "1.0.0", item.path);
+      result = try BlueprintSessionEdits.replaceComponentInRegistry(result, descriptor);
+    }
+    return Ok(result);
+  }
+
+  /** Follow part files that were read again: a part without unsaved edits now is what `next` has. */
+  function adoptPartFiles(next:ComponentRegistry):Void {
+    final unsaved = [for (item in pendingPartSaves()) item.componentId => item.source];
+    final sources = copyStringMap(synthesizedPartSourcesById);
+    for (id => file in editedPartFiles) {
+      final read = partIn(next, id)?.source;
+      if (read == null || (unsaved.exists(id) && unsaved.get(id) != read)) continue;
+      file.saved = read;
+      if (read == file.original) _ = sources.remove(id);
+      else sources.set(id, read);
+    }
+    synthesizedPartSourcesById = sources;
+  }
+
+  /**
+   * Write the edited parts, the accepted assembly source and any dirty lockfile to disk, each atomically. The parts go
+   * first, since the assembly can refer to ports that were added to them.
+   */
   public function save(?targetPath:String):Result<String, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final destination = targetPath ?? path;
     if (destination == null || destination.trim() == "") return Err("No file path specified for save");
+    try savePartEdits();
     return switch Files.writeAtomicText(destination, source) {
       case Ok(_):
         this.path = destination;
@@ -601,7 +742,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
           lastError = reason;
           return Err(reason);
         }
-        this.lastError = null;
+        this.lastError = partsWithoutFile();
         this.revision++;
         Ok(destination);
       case Err(error):
@@ -982,7 +1123,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     }
   }
 
-  /** Latest AST-synthesized `.part.hxon` source for `componentId` (when a raw B-Rep port was synthesized), or null. */
+  /** Latest `.part.hxon` source for `componentId` when it was edited in this session, or null. */
   public function synthesizedPartSource(componentId:String):Null<String> {
     _ = revision;
     return synthesizedPartSourcesById.get(componentId);
@@ -1662,6 +1803,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     final oldPreviewOwned = clearPreviewState();
     registry = scoped;
     synthesizedPartSourcesById = Map();
+    editedPartFiles = Map();
     synthesizedRegistryEpoch = 0;
     assetStore = store;
     source = diskSource;
@@ -1674,11 +1816,19 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     return Ok(built.assembly);
   }
 
-  /** Re-evaluate and recompile the current accepted source against `nextRegistry`, preserving edits and history. */
+  /**
+   * Re-evaluate and recompile the current accepted source against `nextRegistry`, preserving edits and history. Unsaved
+   * part edits stay on top of what `nextRegistry` has.
+   */
   public function retryWithRegistry(nextRegistry:ComponentRegistry,
       ?nextAssetStore:AssetStore):Result<EvaluatedAssembly, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
-    final scoped = nextRegistry.fork();
+    final scoped = switch withPendingParts(nextRegistry.fork()) {
+      case Ok(found): found;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
     final store = nextAssetStore ?? assetStore;
     final built = switch compilation.evaluateAndCompile(source, scoped, store, null, true) {
       case Ok(v): v;
@@ -1688,8 +1838,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
     final oldPreviewOwned = clearPreviewState();
     registry = scoped;
-    synthesizedPartSourcesById = Map();
-    synthesizedRegistryEpoch = 0;
+    adoptPartFiles(nextRegistry);
+    if (synthesizedRegistryEpoch > 0) {
+      lastRegistryEpoch++;
+      synthesizedRegistryEpoch = lastRegistryEpoch;
+    }
     assetStore = store;
     installAuthoredAssembly(built.assembly);
     compilation.installCompiled(built, true);
@@ -1848,6 +2001,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     mateTool.cancel();
     jointGizmo.reset();
     synthesizedPartSourcesById = Map();
+    editedPartFiles = Map();
     synthesizedRegistryEpoch = 0;
     lastExportStatus = null;
     lastError = null;
@@ -2025,9 +2179,13 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     final hasRegMutation = nextReg != null;
     final before = historyLabel == null ? null : currentSnapshot(hasRegMutation);
     source = candidateSource;
+    if (nextSynth != null) trackPartFiles(nextSynth);
     if (nextReg != null) {
       registry = nextReg;
-      if (historyLabel != null) synthesizedRegistryEpoch++;
+      if (historyLabel != null) {
+        lastRegistryEpoch++;
+        synthesizedRegistryEpoch = lastRegistryEpoch;
+      }
     }
     if (nextSynth != null) synthesizedPartSourcesById = nextSynth;
     clearConstrainedDragState();

@@ -1,18 +1,28 @@
 import app.core.ui.PerspectiveCamera;
+import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.parametric.FaceTopologyQuery;
+import cadkit.ui.HxonPartProject;
+import cadkit.ui.ModelessFaceSketchController;
+import cadkit.ui.ModelessFaceSketchController.FacePointer;
 import componentkit.ComponentRegistry;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.editing.EditorDocument;
+import projectkit.authoring.ComponentProjectDiscovery;
 import projectkit.authoring.PurePartComponent;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintContextBar;
 import simkit.blueprint.ui.BlueprintInContextEdit;
+import simkit.blueprint.ui.BlueprintMaterialDropper;
+import simkit.blueprint.ui.BlueprintMaterialDropper.BlueprintPaintMode;
 import simkit.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;
 import simkit.blueprint.ui.BlueprintScene;
 import simkit.blueprint.ui.BlueprintViewportHandles;
 import spatialkit.SpatialInference3D.InferenceKind;
 import spatialkit.SpatialInference3D.SnapFeature;
 import spatialkit.Vec3;
+import std.fs.Files;
+import std.fs.TempDir;
 
 /** Size and volume (mm) of an occurrence's compiled solid. */
 private typedef Measured = {
@@ -109,6 +119,231 @@ class InContextEditTests {
     cancelling(check);
     refusing(check);
     pointer(check);
+    saving(check);
+    sketchSnaps(check);
+    painting(check);
+    paintingPanels(check);
+  }
+
+  static final cellSource =
+    'assembly "Cell" #cell {
+  length_unit = "mm"
+  use "block" { component = "parts/block" version = "1.0.0" }
+  component "Block" #p1 { of = "block" grounded = true }
+  component "Block" #p2 { of = "block" grounded = true x = 100mm }
+}
+';
+
+  static function readRegistry(root:String):ComponentRegistry {
+    final registry = ComponentRegistry();
+    _ = value(ComponentProjectDiscovery.registerProjectContext(registry, root), "discovery");
+    return registry;
+  }
+
+  static function resize(session:BlueprintAssemblySession, from:String, to:String):Void {
+    _ = value(session.inContextEdit.enter("p1"), "enter");
+    final edited = session.inContextEdit.workingPartSource.replace(from, to);
+    _ = value(session.inContextEdit.applyPartSource(edited, "Resize"), "resize");
+    _ = value(session.inContextEdit.exit(), "exit");
+  }
+
+  /** An edited part is unsaved until it is back in its own file. */
+  static function saving(check:(Bool, String) -> Void):Void {
+    final dir = value(TempDir.create("in-context-").mapErr(e -> e.describe()), "temp dir");
+    defer dir.dispose();
+    final root = dir.path.toString();
+    final partPath = dir.path.join("parts").join("block.part.hxon").toString();
+    final cellPath = dir.path.join("cell.assembly.hxon").toString();
+    _ = value(Files.createDirectory(dir.path.join("parts")).mapErr(e -> e.describe()), "parts");
+    _ = value(Files.writeText(partPath, blockSource).mapErr(e -> e.describe()), "part file");
+    _ = value(Files.writeText(cellPath, cellSource).mapErr(e -> e.describe()), "assembly file");
+    function onDisk():String return value(Files.readText(partPath).mapErr(e -> e.describe()), "read part");
+
+    final session = BlueprintAssemblySession();
+    defer session.dispose();
+    _ = value(session.openFile(cellPath, readRegistry(root)), "open");
+    check(!session.isDirty && session.pendingPartSaves().length == 0, "opens clean");
+    resize(session, "z = 20mm", "z = 35mm");
+    final pending = session.pendingPartSaves();
+    check(session.isDirty && pending.length == 1 && pending[0].componentId == "parts/block"
+      && pending[0].path == partPath && pending[0].source.contains("z = 35mm"), "the edited part is unsaved");
+    check(session.undo().isOk() && !session.isDirty, "undo is clean again");
+    check(session.redo().isOk() && session.isDirty, "redo is not");
+    check(session.undo().isOk(), "undo");
+    resize(session, "z = 20mm", "z = 45mm");
+
+    // Another file changing must not lose the edit.
+    _ = value(session.retryWithRegistry(readRegistry(root)), "retry");
+    check(session.isDirty && close(measure(session, "p2").height, 45.0),
+      "an unsaved edit survives a reload of the parts");
+    check(onDisk() == blockSource, "nothing is written before saving");
+    _ = value(session.save(), "save");
+    check(!session.isDirty && session.lastError == null && session.pendingPartSaves().length == 0, "saved is clean");
+    check(onDisk().contains("z = 45mm"), "the part file has the edit");
+    check(value(Files.readText(cellPath).mapErr(e -> e.describe()), "read") == cellSource, "the assembly text is kept");
+
+    final reopened = BlueprintAssemblySession();
+    defer reopened.dispose();
+    _ = value(reopened.openFile(cellPath, readRegistry(root)), "reopen");
+    check(!reopened.isDirty && close(measure(reopened, "p1").height, 45.0) && close(measure(reopened, "p2").height,
+      45.0),
+      "the reopened assembly has the edited part");
+
+    // Undoing past the save leaves the older part unsaved, also once the saved file was read back.
+    _ = value(session.retryWithRegistry(readRegistry(root)), "read back");
+    check(!session.isDirty, "reading the saved file back changes nothing");
+    check(session.undo().isOk() && session.isDirty && close(measure(session, "p1").height, 20.0), "undo past the save");
+    check(session.redo().isOk() && !session.isDirty && close(measure(session, "p1").height, 45.0), "redo to the save");
+
+    // A part changed by someone else is not overwritten.
+    resize(session, "z = 45mm", "z = 50mm");
+    final theirs = blockSource.replace("z = 20mm", "z = 5mm");
+    _ = value(Files.writeText(partPath, theirs).mapErr(e -> e.describe()), "outside edit");
+    check(session.save().isErr() && session.isDirty && onDisk() == theirs, "an outside change is kept");
+    check(close(measure(session, "p1").height, 50.0), "and so is the edit in memory");
+    _ = value(Files.remove(partPath).mapErr(e -> e.describe()), "remove");
+    check(session.save().isErr() && session.isDirty, "a missing file is reported");
+
+    // A part that came from no file cannot be saved, and stays unsaved.
+    final loose = open();
+    defer loose.dispose();
+    resize(loose, "z = 20mm", "z = 30mm");
+    check(loose.isDirty && loose.pendingPartSaves()[0].path == null, "no file to save to");
+    _ = value(loose.save(dir.path.join("loose.assembly.hxon").toString()), "save the assembly");
+    check(loose.isDirty && loose.lastError?.contains(BLOCK) == true, 'still unsaved: ${loose.lastError}');
+  }
+
+  /** Drawing on a face of the edited part lines up with the neighbours. */
+  static function sketchSnaps(check:(Bool, String) -> Void):Void {
+    final session = open();
+    defer session.dispose();
+    final edit = session.inContextEdit;
+    check(edit.exportNeighbourSnapPointsForSketch().length == 0, "no neighbours without an edit");
+    _ = value(edit.enter("p1"), "enter");
+    // Wide enough that the tower's bore, at (80, 0) in the part's frame, stands over the top face.
+    _ = value(edit.applyPartSource(blockSource.replace("x = 60mm y = 60mm", "x = 200mm y = 60mm"), "Widen"), "widen");
+    final points = edit.exportNeighbourSnapPointsForSketch();
+    check(points.exists(p -> p.label == "t1 centre" && at(Vec3(p.x, p.y, 0.0), Vec3(80.0, 0.0, 0.0))), "tower bore");
+    check(points.exists(p -> p.label == "t1 corner") && points.exists(p -> p.label == "t1 port"), "corners and ports");
+
+    final opened = HxonPartProject.openWith(edit.workingPartSource, EditorDocument("snap"),
+      (item, _, _) -> StubScene(item));
+    final part = opened.part;
+    defer part.close();
+    opened.scene.attachPart(part);
+    final sketch = ModelessFaceSketchController.of(opened.scene) ?? throw "no controller";
+    final top = measure(session, "p1").top;
+    final camera = PerspectiveCamera();
+    camera.setTarget(0.05, 0.0, 0.0, 0.4);
+    camera.setAngle(-Math.PI * 0.4, 0.9);
+    // Where a point of the top face (mm) is on screen, `off` pixels to the side. The grid is one no snap point lies on.
+    function pointer(x:Float, y:Float, off:Float = 0.0):FacePointer {
+      final p:PerspectiveScreenPoint = camera.project(x * 0.001, y * 0.001, top * 0.001, W, H) ?? throw "p";
+      return FacePointer(camera:, x: p.x + off, y: p.y, width: W, height: H, shift: false, ctrl: false,
+        grid: 0.007);
+    }
+    check(sketch.begin("circle"), "circle");
+    _ = sketch.pointerMove(pointer(80.0, 0.0, 3.0));
+    check(sketch.inference?.label != "t1 centre", "nothing outside is known yet");
+    sketch.externalSnapPoints = points;
+    _ = sketch.pointerMove(pointer(80.0, 0.0, 3.0));
+    final cue = sketch.inference ?? throw "no cue";
+    check(cue.label == "t1 centre" && at(cue.point.scale(1000.0), Vec3(80.0, 0.0, top)),
+      'coaxial cue: ${cue.label} ${cue.point}');
+    _ = sketch.pointerDown(pointer(80.0, 0.0, 3.0));
+    _ = sketch.pointerDown(pointer(88.0, 0.0));
+    final bore = sketch.regions.find(region -> region.contains(80.0, 0.0)) ?? throw 'no region: ${sketch.message}';
+    var low = Vec3(1e9, 1e9, 0.0);
+    var high = Vec3(-1e9, -1e9, 0.0);
+    final outline = bore.loops[0];
+    for (i in 0...(outline.length / 2).toInt()) {
+      low = Vec3(Math.min(low.x, outline[2 * i]), Math.min(low.y, outline[2 * i + 1]), 0.0);
+      high = Vec3(Math.max(high.x, outline[2 * i]), Math.max(high.y, outline[2 * i + 1]), 0.0);
+    }
+    check(at(low.lerp(high, 0.5), Vec3(80.0, 0.0, 0.0)), 'the circle is coaxial with the bore: ${low.lerp(high, 0.5)}');
+    sketch.end();
+
+    // A corner of the tower, projected down onto the face, holds a rectangle. It is drawn clockwise, and still cuts.
+    final corner = points.find(p -> p.label == "t1 corner" && p.x < 75.0 && Math.abs(p.y) < 25.0) ?? throw "no corner";
+    final volume = (part.current.partDocument ?? throw "no part").result().volume();
+    check(sketch.begin("rectangle"), "rectangle");
+    _ = sketch.pointerDown(pointer(corner.x, corner.y, 3.0));
+    check(sketch.inference?.label == "t1 corner", 'corner cue: ${sketch.inference?.label}');
+    _ = sketch.pointerDown(pointer(corner.x - 28.0, corner.y + 7.0));
+    final index = sketch.regions.findIndex(region -> region.contains(corner.x - 1.0, corner.y + 1.0));
+    final box = sketch.regions[index].loops[0];
+    check([for (i in 0...4) Vec3(box[2 * i], box[2 * i + 1], 0.0)].exists(p -> at(p, Vec3(corner.x, corner.y, 0.0))),
+      "the rectangle starts under the corner");
+    var area = 0.0;
+    for (i in 0...4) {
+      final j = (i + 1) % 4;
+      area += (box[2 * i] * box[2 * j + 1] - box[2 * j] * box[2 * i + 1]) * 0.5;
+    }
+    _ = value(sketch.commitRegionExtrude(index, -5.0), "pocket");
+    final left = (part.current.partDocument ?? throw "no part").result().volume();
+    check(close(volume - left, Math.abs(area) * 5.0, 0.1),
+      'the pocket removes ${volume - left}, not ${Math.abs(area) * 5.0}');
+  }
+
+  static final paintedSource =
+    'part "Panel" #p0 {
+  length_unit = "mm"
+  param "material" #m { value = "abs-black" export = true }
+  block "Body" #b1 { x = 60mm y = 60mm z = 20mm }
+}
+';
+
+  static final panelSource =
+    'assembly "Panels" #cell {
+  length_unit = "mm"
+  use "panel" { component = "t.panel" version = "1.0.0" }
+  component "Panel" #a1 { of = "panel" grounded = true }
+  component "Panel" #a2 { of = "panel" grounded = true x = 100mm }
+}
+';
+
+  /** Clicks with the bucket paint one component; `Alt` picks a material up. */
+  static function paintingPanels(check:(Bool, String) -> Void):Void {
+    final registry = ComponentRegistry();
+    _ = value(registry.register(value(PurePartComponent.describe("t.panel", paintedSource), "panel")).mapErr(e -> '$e'),
+      "register");
+    final session = BlueprintAssemblySession();
+    defer session.dispose();
+    _ = value(session.open(panelSource, registry).mapErr(e -> '$e'), "open");
+    final scene = StubScene();
+    final h = BlueprintViewportHandles(session, scene, () -> true);
+    defer h.dispose();
+    function on(id:String):Null<String> return BlueprintMaterialDropper.sampleMaterialFromOccurrence(session, id);
+    check(BlueprintPaintMode.enable(scene, session), "the bucket is out");
+    final paint = BlueprintPaintMode.active(scene) ?? throw "no bucket";
+    final before = on("a1");
+    check(before != null && before != paint.materialId, 'the panel starts out as $before');
+    final aluminium = paint.materialId;
+    check(h.paintObject(BlueprintScene.objectId("a1"), false) && !paint.failed, 'painted: ${paint.message}');
+    check(on("a1") == aluminium && on("a2") == before, "only the clicked panel is painted");
+    check(h.paintObject(BlueprintScene.objectId("a2"), true) && paint.materialId == before && on("a2") == before,
+      "Alt picks up and paints nothing");
+    check(session.undo().isOk() && on("a1") == before && session.source == panelSource, "one undo takes it back");
+    check(session.redo().isOk() && on("a1") == aluminium, "and redo paints it again");
+  }
+
+  static function painting(check:(Bool, String) -> Void):Void {
+    final session = open();
+    defer session.dispose();
+    final scene = StubScene();
+    final h = BlueprintViewportHandles(session, scene, () -> true);
+    defer h.dispose();
+    function shown():Bool return BlueprintContextBar.describe(session, scene)?.paintMode == true;
+    check(!shown() && !h.painting() && !h.paintObject(BlueprintScene.objectId("p1"), false), "the bucket is away");
+    check(BlueprintPaintMode.toggle(scene, session) && shown() && h.painting(), "the bucket is out");
+    final paint = BlueprintPaintMode.active(scene) ?? throw "no bucket";
+    check(!h.paintObject(null, false) && paint.failed, "a click beside every component is refused");
+    check(!h.paintObject(BlueprintScene.objectId("p1"), false) && paint.message.contains("no material input"),
+      'a part without the input says so: ${paint.message}');
+    check(h.cancelDraft() && !shown(), "Esc puts it away");
+    check(BlueprintPaintMode.enable(scene, session) && session.inContextEdit.enter("p1", scene).isOk() && !shown(),
+      "editing a part puts it away");
+    check(!BlueprintPaintMode.enable(scene, session), "and keeps it away");
   }
 
   static function entering(check:(Bool, String) -> Void):Void {

@@ -1051,7 +1051,7 @@ class BlueprintMateTool {
         final nextRegistry = switch bp.body {
           case Part(HxonSource(_, partSource, _)):
             final latestSource = synthesizedPartSources.get(occ.componentId)
-              ?? session.synthesizedPartSource(occ.componentId)
+              ?? session.editablePartSource(occ.componentId)
               ?? partSource;
             final synth = try BlueprintSessionEdits.synthesizeTopologyPortInPartAst(latestSource, occ.componentId,
               occ.version, portName, {

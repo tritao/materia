@@ -534,7 +534,7 @@ class ComponentLockfile {
     if (targetVersion.trim() == "") return Err("Target version must not be empty");
 
     final previousLock = try parse(lockSource);
-    _ = try registry.resolve(componentId, targetVersion);
+    _ = try PurePartComponent.resolveReference(registry, componentId, targetVersion);
 
     final updated = try rewriteComponentVersion(assemblySource, componentId, _ -> Ok(targetVersion),
       alias -> previousLock.packageForUse(alias, componentId)?.version);
@@ -758,7 +758,8 @@ class ComponentLockfile {
     final restoredAssets = [PinnedAssetRef(currentAsset.asset, lockedAssetSha, currentAsset.format)];
     final hxon = bp.hxonSource();
     final restoredBody = if (hxon != null && currentAsset.sha256 != "" && hxon.source.contains(currentAsset.sha256)) {
-      Blueprint.hxonBody(hxon.documentId, hxon.source.replace(currentAsset.sha256, lockedAssetSha), hxon.params);
+      Blueprint.hxonBody(hxon.documentId, hxon.source.replace(currentAsset.sha256, lockedAssetSha), hxon.params,
+        hxon.bodyName);
     } else {
       bp.body;
     };

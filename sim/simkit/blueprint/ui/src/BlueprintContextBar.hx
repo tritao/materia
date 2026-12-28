@@ -3,6 +3,8 @@ package simkit.blueprint.ui;
 import app.core.editor.viewport.ViewportOverlayCard;
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchHost;
+import cadkit.ui.CadWorkbench;
+import cadkit.ui.PartMaterialDropper;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -20,6 +22,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import simkit.blueprint.ui.BlueprintMateTool.MateKindOption;
 import simkit.blueprint.ui.BlueprintMateTool.MatePreviewStatus;
+import simkit.blueprint.ui.BlueprintMaterialDropper.BlueprintPaintMode;
 import simkit.blueprint.ui.BlueprintMoveCopyController.BlueprintCopyMode;
 import simkit.blueprint.ui.BlueprintPatternDraft.PatternKindOption;
 
@@ -54,6 +57,8 @@ typedef BlueprintContextBarSummary = {
   final copyMode:Bool;
   /** What the current copy gesture shows and accepts, or `""` when there is none. */
   final copyCue:String;
+  /** Whether a click paints the component under it. */
+  final paintMode:Bool;
   /** Whether the selected occurrence's part can be edited in context. */
   final canEditInContext:Bool;
   /** Banner of the in-context part edit, or null when none is open. */
@@ -68,6 +73,7 @@ typedef BlueprintContextBarSummary = {
  * - Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances
  * - Edit in Context for a component made from a `.part.hxon`, which replaces the bar with its own banner
  * - Move-Copy (`Ctrl`-drag, or the Copy toggle) with typed spacing, `*N` repeat and `/N` divide
+ * - Paint bucket (`B`): click a component to give it the chosen material, `Alt`-click to pick one up
  * - Live Physical Integrity / Clash Check with 3D highlights
  * - Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)
  * - 2D Drawing launcher
@@ -114,6 +120,7 @@ class BlueprintContextBar {
       patternGhostCount: pattern == null ? 0 : pattern.ghosts().length,
       copyMode: copyMode,
       copyCue: if (pattern != null) pattern.cue else if (copyMode) COPY_CUE else "",
+      paintMode: scene != null && BlueprintPaintMode.active(scene) != null,
       canEditInContext: scene != null && !blueprint.inContextEdit.active
         && blueprint.inContextEdit.canEdit(BlueprintScene.targetId(blueprint, scene.selectedId)),
       inContextBanner: blueprint.inContextEdit.active ? blueprint.inContextEdit.summary() : null
@@ -147,11 +154,13 @@ class BlueprintContextBar {
       Keyed("bp-snap", Button(mateLabel, null, () -> {
         _ = BlueprintPatternDraft.cancel(scene);
         _ = BlueprintCopyMode.disable(scene);
+        _ = BlueprintPaintMode.disable(scene);
         _ = blueprint.toggleMateMode(true);
         host.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
         Keyed("bp-pattern", Button(pattern != null ? "Pattern (Active)" : "Pattern", null, () -> {
       _ = BlueprintCopyMode.disable(scene);
+      _ = BlueprintPaintMode.disable(scene);
       if (pattern != null) {
         _ = BlueprintPatternDraft.cancel(scene);
       } else if (BlueprintPatternDraft.begin(scene, blueprint) is Err(reason)) {
@@ -163,11 +172,16 @@ class BlueprintContextBar {
       Keyed("bp-copy", Button(info.copyMode ? "Copy (Active)" : "Copy", null, () -> {
       if (!BlueprintCopyMode.disable(scene)) {
         _ = BlueprintPatternDraft.cancel(scene);
+        _ = BlueprintPaintMode.disable(scene);
         if (blueprint.mateTool.active) blueprint.cancelMateMode();
         BlueprintCopyMode.enable(scene);
       }
       host.invalidateView();
     }, true, info.copyMode ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      Keyed("bp-paint", Button(info.paintMode ? "Paint (Active)" : "Paint", null, () -> {
+      _ = BlueprintPaintMode.toggle(scene, blueprint);
+      host.invalidateView();
+    }, true, info.paintMode ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-clash", Button(clashLabel, null, () -> {
       _ = blueprint.runIntegrityCheck();
       blueprint.setIntegrityHighlightsEnabled(true);
@@ -213,6 +227,9 @@ class BlueprintContextBar {
       cardRows.push(Keyed("bp-pattern-controls", buildPatternControlsRow(host, pattern, rowStyle)));
     } else if (info.copyMode) {
       cardRows.push(Keyed("bp-copy-controls", buildCopyRow(host, info, rowStyle)));
+    } else if (info.paintMode) {
+      final paint = BlueprintPaintMode.active(scene);
+      if (paint != null) cardRows.push(Keyed("bp-paint-controls", buildPaintRows(host, paint)));
     } else if (info.snapActive) {
       cardRows.push(Keyed("bp-mate-pills", buildMatePillRow(host, blueprint, info, rowStyle)));
       cardRows.push(Keyed("bp-mate-controls", buildMateControlsRow(host, blueprint, info, rowStyle)));
@@ -253,6 +270,20 @@ class BlueprintContextBar {
     if (edit.message != "") items.push(Keyed("bp-in-context-message", Text(edit.message, null, tokens.danger)));
     return Row(items, rowStyle);
   }
+
+  static function buildPaintRows(host:WorkbenchHost, paint:BlueprintPaintMode):View
+    return CadWorkbench.materialPicker(host, {category: paint.category,
+      activeId: paint.materialId,
+      swatches: PartMaterialDropper.library(paint.category),
+      hint: paint.message == ""
+      ? 'Click a component to apply ${PartMaterialDropper.nameOf(paint.materialId)}. Alt-click picks up a material'
+      : paint.message,
+      failed: paint.failed,
+      setCategory: name -> paint.setCategory(name),
+      choose: id -> {
+        _ = paint.choose(id);
+      }
+    });
 
   static function buildCopyRow(host:WorkbenchHost, info:BlueprintContextBarSummary, rowStyle:LayoutStyle):View {
     final scene = host.sceneSurface;

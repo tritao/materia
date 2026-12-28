@@ -227,6 +227,8 @@ class ProjectPersistence {
     if (blueprint != null) {
       if (!absolute.endsWith(".assembly.hxon") && !absolute.endsWith(".hxon"))
         throw "Save a blueprint assembly with the .assembly.hxon extension";
+      // First, since the assembly can refer to ports that were added to its parts.
+      if (blueprint.savePartEdits() is Err(reason)) throw Exception(reason);
       writeDesign(session, absolute, blueprint.source);
       blueprint.markSaved(absolute);
       session.setPath(absolute);

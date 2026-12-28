@@ -2,6 +2,7 @@ package simkit.blueprint.ui;
 
 import cadkit.Shape;
 import cadkit.modeling.Vector;
+import cadkit.ui.ModelessFaceSketchController.ExternalSnapPoint;
 import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import spatialkit.SpatialInference3D;
@@ -321,6 +322,24 @@ class BlueprintNeighbourContext {
     final read = SolidSnapGeometry.ofBody(body);
     if (key != null) source.cache.set(key, read);
     return read;
+  }
+
+  /** The corners, midpoints, centres and ports of every neighbour, each named for the cue of a face sketch. */
+  public function sketchPoints():Array<ExternalSnapPoint> {
+    final points:Array<ExternalSnapPoint> = [];
+    for (neighbour in neighbours) {
+      for (target in neighbour.targets) {
+        final named:Null<{at:Vec3, what:String}> = switch target {
+          case ArcCenter(center, _, radius): {at: center, what: radius > 0.0 ? "centre" : "port"};
+          case Vertex(p): {at: p, what: "corner"};
+          case EdgeMidpoint(p, _, _): {at: p, what: "midpoint"};
+          case EdgeSegment(_, _) | FacePlane(_, _, _): null;
+        };
+        if (named != null)
+          points.push(ExternalSnapPoint(named.at.x, named.at.y, named.at.z, '${neighbour.id} ${named.what}'));
+      }
+    }
+    return points;
   }
 
   /** The targets a cursor ray may snap to: every point and edge, but only the face plane it actually meets first. */
