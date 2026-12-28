@@ -17,19 +17,27 @@ class PlaceFeatureSmoke {
 
   /** The box's eight corners taken through `frames` (innermost first), as min/max bounds. */
   static function expectedBounds(w:Float, d:Float, h:Float, frames:Array<Plane>):{min:Vector, max:Vector} {
-    var lo = Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
-      hi = Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
     for (cx in [0.0, w]) {
       for (cy in [0.0, d]) {
         for (cz in [0.0, h]) {
           var p = Vector(cx, cy, cz);
           for (frame in frames) p = frame.toWorld(p);
-          lo = Vector(Math.min(lo.x, p.x), Math.min(lo.y, p.y), Math.min(lo.z, p.z));
-          hi = Vector(Math.max(hi.x, p.x), Math.max(hi.y, p.y), Math.max(hi.z, p.z));
+          minX = Math.min(minX, p.x);
+          minY = Math.min(minY, p.y);
+          minZ = Math.min(minZ, p.z);
+          maxX = Math.max(maxX, p.x);
+          maxY = Math.max(maxY, p.y);
+          maxZ = Math.max(maxZ, p.z);
         }
       }
     }
-    return {min: lo, max: hi};
+    return {min: Vector(minX, minY, minZ), max: Vector(maxX, maxY, maxZ)};
   }
 
   static function checkBounds(shape:Shape, expected:{min:Vector, max:Vector}, what:String):Void {

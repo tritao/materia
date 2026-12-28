@@ -1,6 +1,5 @@
 package cadkit.ui;
 
-import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.hxon.HxonSchemaInspector;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
@@ -11,7 +10,6 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
-import cadkit.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import haxeon.ui.Insets;
@@ -53,8 +51,6 @@ class CadWorkbench {
     final createCuttingPlan = options?.createCuttingPlan;
     final registerExtraPanels = options?.registerExtraPanels;
     final inspectorFooterSections = options?.inspectorFooterSections;
-
-    ViewportInputHandlers.registerDefault(ModelessFaceSketchInput());
 
     return DeclaredWorkbench(WorkbenchDescriptor("cad", "CAD", Cad,
       "Model parts from features, sheet metal and imported STEP files", true, [

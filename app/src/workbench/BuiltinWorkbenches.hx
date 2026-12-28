@@ -18,6 +18,7 @@ import cadkit.ui.CadObjectKinds;
 import cadkit.ui.CadRenderContributor;
 import cadkit.ui.CadWorkbench;
 import cadkit.ui.HxonPartProject;
+import cadkit.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
 import cadkit.ui.SketchLaunchContributor;
 import cadkit.ui.SketchViewportInputHandler;
 import cadkit.ui.SketchWorkbench;
@@ -116,6 +117,7 @@ class BuiltinWorkbenches {
         .withLaunchContributor(HumanLaunchContributor())
         .withViewportInputHandler(() -> RecipeMateViewportHandler())
         .withViewportInputHandler(() -> SketchViewportInputHandler())
+        .withViewportInputHandler(() -> ModelessFaceSketchInput())
         .withViewportInputHandler(() -> BlueprintViewportInputHandler());
   }
 
