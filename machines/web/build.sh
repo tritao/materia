@@ -124,6 +124,19 @@ cfg_gz=$(gzip -9c "$cfg_out" | wc -c)
 mf_raw=$(stat -c %s "$manifold_out")
 mf_gz=$(gzip -9c "$manifold_out" | wc -c)
 
+dist_dir="$here/dist"
+mkdir -p "$dist_dir/shared"
+cp "$cfg_out" "$manifold_out" "$dist_dir/"
+cp "$repo/tools/web/shared/"*.js "$dist_dir/shared/"
+cp "$here/site/index.html" "$here/site/style.css" "$dist_dir/"
+for js in "$here/site/"*.js; do
+  sed 's|\.\./\.\./\.\./tools/web/shared/|./shared/|g' "$js" > "$dist_dir/$(basename "$js")"
+done
+if grep -rn 'tools/web/shared/' "$dist_dir"/*.js; then
+  echo "Unrewritten shared JS import left in $dist_dir" >&2
+  exit 1
+fi
+
 echo "machines/web/site/configurator.wasm:     ${cfg_raw} bytes raw, ${cfg_gz} bytes gzipped"
 echo "machines/web/site/manifold-preview.wasm: ${mf_raw} bytes raw, ${mf_gz} bytes gzipped"
 

@@ -25,7 +25,7 @@ BOM rollups, lockfile status, and `.assembly.hxon` export.
 ## Run Locally in a Browser
 
 ```bash
-python3 -m http.server -d machines/web/site 8080
+python3 -m http.server -d machines/web/dist 8080
 ```
 
 Then open <http://localhost:8080>. No npm install or bundler required.

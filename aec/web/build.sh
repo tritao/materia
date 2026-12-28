@@ -18,9 +18,17 @@ fi
 "$haxeon_bin" build --project "$here/haxeon.toml" --target wasm-gc --build-mode release --build-cache=off --output build/aec-web.wasm
 [[ -f "$here/build/aec-web.wasm" ]] || { echo "aec-web.wasm was not generated" >&2; exit 1; }
 
-mkdir -p "$dist_dir"
+mkdir -p "$dist_dir/shared"
 cp "$here/build/aec-web.wasm" "$wasm_out"
-cp "$here/site/index.html" "$here/site/app.js" "$here/site/runtime.js" "$here/site/viewport.js" "$here/site/style.css" "$dist_dir/"
+cp "$repo/tools/web/shared/"*.js "$dist_dir/shared/"
+cp "$here/site/index.html" "$here/site/style.css" "$dist_dir/"
+for js in "$here/site/"*.js; do
+  sed 's|\.\./\.\./\.\./tools/web/shared/|./shared/|g' "$js" > "$dist_dir/$(basename "$js")"
+done
+if grep -rn 'tools/web/shared/' "$dist_dir"/*.js; then
+  echo "Unrewritten shared JS import left in $dist_dir" >&2
+  exit 1
+fi
 
 raw_bytes=$(stat -c %s "$wasm_out")
 gz_bytes=$(gzip -9c "$wasm_out" | wc -c)

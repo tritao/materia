@@ -12,6 +12,20 @@
  * - Automatic seamless fallback to Canvas 2D primitive rendering when WebGL is unavailable
  */
 
+import {
+  ensurePickTarget,
+  linkProgram,
+  mat4LookAt,
+  mat4Mul,
+  mat4Perspective,
+  parseHexColorFloat,
+  parseHexColorRgb as parseHexColor,
+  vecCross,
+  vecDot,
+  vecNorm,
+  vecSub,
+} from "../../../tools/web/shared/webgl-core.js";
+
 const CYL_SEGMENTS = 14;
 
 const JOB_SEGMENT_COLORS = {
@@ -162,38 +176,6 @@ function appendLineSegment(out, p0, p1, dashed, dashLen) {
   }
 }
 
-function vecSub(a, b) {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
-function vecCross(a, b) {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function vecDot(a, b) {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function vecNorm(v) {
-  const len = Math.hypot(v[0], v[1], v[2]);
-  return len > 1e-9 ? [v[0] / len, v[1] / len, v[2] / len] : [0, 0, 1];
-}
-
-function parseHexColor(hex) {
-  const clean = (hex || "#64748b").replace("#", "");
-  const n = parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function parseHexColorFloat(hex) {
-  const rgb = parseHexColor(hex);
-  return [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
-}
-
 function shadeColor(rgb, intensity, opacity) {
   const r = Math.max(0, Math.min(255, Math.round(rgb[0] * intensity)));
   const g = Math.max(0, Math.min(255, Math.round(rgb[1] * intensity)));
@@ -207,60 +189,6 @@ function buildOrthoBasis(axis) {
   const x = vecNorm(vecCross(seed, z));
   const y = vecNorm(vecCross(z, x));
   return { x, y, z };
-}
-
-/** Column-major 4x4 perspective matrix (WebGL clip space z in [-1, 1]). */
-function mat4Perspective(fovYRad, aspect, near, far) {
-  const f = 1.0 / Math.tan(fovYRad * 0.5);
-  const nf = 1.0 / (near - far);
-  const out = new Float32Array(16);
-  out[0] = f / aspect;
-  out[5] = f;
-  out[10] = (far + near) * nf;
-  out[11] = -1;
-  out[14] = 2 * far * near * nf;
-  return out;
-}
-
-/** Column-major 4x4 lookAt view matrix. */
-function mat4LookAt(eye, target, up) {
-  const f = vecNorm(vecSub(target, eye));
-  const s = vecNorm(vecCross(f, up));
-  const u = vecCross(s, f);
-  const out = new Float32Array(16);
-  out[0] = s[0];
-  out[1] = u[0];
-  out[2] = -f[0];
-  out[3] = 0;
-  out[4] = s[1];
-  out[5] = u[1];
-  out[6] = -f[1];
-  out[7] = 0;
-  out[8] = s[2];
-  out[9] = u[2];
-  out[10] = -f[2];
-  out[11] = 0;
-  out[12] = -vecDot(s, eye);
-  out[13] = -vecDot(u, eye);
-  out[14] = vecDot(f, eye);
-  out[15] = 1;
-  return out;
-}
-
-/** Column-major 4x4 matrix multiply (out = a * b). */
-function mat4Mul(a, b) {
-  const out = new Float32Array(16);
-  for (let col = 0; col < 4; col++) {
-    const b0 = b[col * 4 + 0];
-    const b1 = b[col * 4 + 1];
-    const b2 = b[col * 4 + 2];
-    const b3 = b[col * 4 + 3];
-    out[col * 4 + 0] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
-    out[col * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
-    out[col * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
-    out[col * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
-  }
-  return out;
 }
 
 /** Column-major 4x4 rigid model matrix from Materia `BlueprintPose`. */
@@ -394,35 +322,6 @@ void main() {
   gl_FragColor = uPickColor;
 }
 `;
-
-function compileShader(gl, type, src) {
-  const s = gl.createShader(type);
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    const info = gl.getShaderInfoLog(s);
-    gl.deleteShader(s);
-    throw new Error(`WebGL shader compile failed: ${info}`);
-  }
-  return s;
-}
-
-function linkProgram(gl, vsSrc, fsSrc) {
-  const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
-  const prog = gl.createProgram();
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    const info = gl.getProgramInfoLog(prog);
-    gl.deleteProgram(prog);
-    throw new Error(`WebGL program link failed: ${info}`);
-  }
-  return prog;
-}
 
 // ---------- Canvas 2D Fallback Tessellator ----------
 
@@ -569,11 +468,7 @@ export class PreviewViewport {
     this.axisBuf = null;
     this.jobLineBuf = null;
     this.sphereGpu = null;
-    this.pickFbo = null;
-    this.pickTex = null;
-    this.pickDepth = null;
-    this.pickW = 0;
-    this.pickH = 0;
+    this.pickTarget = null;
 
     this._initRenderer();
     this._bindEvents();
@@ -985,32 +880,7 @@ export class PreviewViewport {
   }
 
   _ensurePickFbo(w, h) {
-    if (this.pickFbo && this.pickW === w && this.pickH === h) return;
-    const gl = this.gl;
-    if (this.pickTex) gl.deleteTexture(this.pickTex);
-    if (this.pickDepth) gl.deleteRenderbuffer(this.pickDepth);
-    if (this.pickFbo) gl.deleteFramebuffer(this.pickFbo);
-
-    this.pickTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, this.pickTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-    this.pickDepth = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, this.pickDepth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
-
-    this.pickFbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickFbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.pickTex, 0);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.pickDepth);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-    this.pickW = w;
-    this.pickH = h;
+    this.pickTarget = ensurePickTarget(this.gl, this.pickTarget, w, h);
   }
 
   _pickAtClientPoint(clientX, clientY) {
@@ -1031,7 +901,7 @@ export class PreviewViewport {
     const far = Math.max(25000, this.distance * 16);
     const viewProj = mat4Mul(mat4Perspective((42 * Math.PI) / 180, aspect, near, far), mat4LookAt(cam.eye, this.target, [0, 0, 1]));
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickFbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickTarget.fbo);
     gl.viewport(0, 0, pw, ph);
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);

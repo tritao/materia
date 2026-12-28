@@ -6,82 +6,19 @@
  * at 60 fps with layer/storey/cut-roof filtering and pixel-accurate FBO element click-picking.
  */
 
-function vecSub(a, b) {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
+import {
+  ensurePickTarget,
+  linkProgram,
+  mat4LookAt,
+  mat4Mul,
+  mat4Perspective,
+  parseHexColorFloat,
+  vecCross,
+  vecNorm,
+  vecSub,
+} from "../../../tools/web/shared/webgl-core.js";
 
-function vecCross(a, b) {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function vecDot(a, b) {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function vecNorm(v) {
-  const len = Math.hypot(v[0], v[1], v[2]);
-  return len > 1e-9 ? [v[0] / len, v[1] / len, v[2] / len] : [0, 0, 1];
-}
-
-function parseHexColor(hex) {
-  const clean = (hex || "#94a3b8").replace("#", "");
-  const full = clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean;
-  const n = parseInt(full, 16);
-  if (!Number.isFinite(n)) return [0.58, 0.64, 0.72];
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
-
-function mat4Perspective(fovYRad, aspect, near, far) {
-  const f = 1.0 / Math.tan(fovYRad * 0.5);
-  const nf = 1.0 / (near - far);
-  const out = new Float32Array(16);
-  out[0] = f / aspect;
-  out[5] = f;
-  out[10] = (far + near) * nf;
-  out[11] = -1;
-  out[14] = 2 * far * near * nf;
-  return out;
-}
-
-function mat4LookAt(eye, target, up) {
-  const f = vecNorm(vecSub(target, eye));
-  const s = vecNorm(vecCross(f, up));
-  const u = vecCross(s, f);
-  const out = new Float32Array(16);
-  out[0] = s[0];
-  out[1] = u[0];
-  out[2] = -f[0];
-  out[4] = s[1];
-  out[5] = u[1];
-  out[6] = -f[1];
-  out[8] = s[2];
-  out[9] = u[2];
-  out[10] = -f[2];
-  out[12] = -vecDot(s, eye);
-  out[13] = -vecDot(u, eye);
-  out[14] = vecDot(f, eye);
-  out[15] = 1;
-  return out;
-}
-
-function mat4Mul(a, b) {
-  const out = new Float32Array(16);
-  for (let col = 0; col < 4; col++) {
-    const b0 = b[col * 4 + 0];
-    const b1 = b[col * 4 + 1];
-    const b2 = b[col * 4 + 2];
-    const b3 = b[col * 4 + 3];
-    out[col * 4 + 0] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
-    out[col * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
-    out[col * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
-    out[col * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
-  }
-  return out;
-}
+const parseHexColor = (hex) => parseHexColorFloat(hex, "#94a3b8");
 
 const SOLID_VS = `
 precision highp float;
@@ -177,27 +114,6 @@ void main() {
   gl_FragColor = vec4(vColor, uAlpha);
 }
 `;
-
-function compileShader(gl, type, src) {
-  const s = gl.createShader(type);
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    throw new Error(gl.getShaderInfoLog(s) || "Shader compile error");
-  }
-  return s;
-}
-
-function linkProgram(gl, vsSrc, fsSrc) {
-  const p = gl.createProgram();
-  gl.attachShader(p, compileShader(gl, gl.VERTEX_SHADER, vsSrc));
-  gl.attachShader(p, compileShader(gl, gl.FRAGMENT_SHADER, fsSrc));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-    throw new Error(gl.getProgramInfoLog(p) || "Program link error");
-  }
-  return p;
-}
 
 // 12 triangles (36 verts) of a unit box [-1, 1]^3 with face normals.
 const UNIT_BOX_FACES = [
@@ -365,31 +281,11 @@ export class AecViewport {
     this.pickProg = linkProgram(gl, PICK_VS, PICK_FS);
     this.lineProg = linkProgram(gl, LINE_VS, LINE_FS);
 
-    this.pickFbo = gl.createFramebuffer();
-    this.pickTex = gl.createTexture();
-    this.pickDepth = gl.createRenderbuffer();
-    this._resizePickBuffer(1, 1);
+    this.pickTarget = ensurePickTarget(gl, null, 1, 1);
   }
 
   _resizePickBuffer(w, h) {
-    const gl = this.gl;
-    if (!gl || w <= 0 || h <= 0) return;
-    this.pickW = w;
-    this.pickH = h;
-    gl.bindTexture(gl.TEXTURE_2D, this.pickTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-    gl.bindRenderbuffer(gl.RENDERBUFFER, this.pickDepth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickFbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.pickTex, 0);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.pickDepth);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.pickTarget = ensurePickTarget(this.gl, this.pickTarget, w, h);
   }
 
   resize() {
@@ -701,7 +597,7 @@ export class AecViewport {
 
   pickAt(clientX, clientY) {
     const gl = this.gl;
-    if (!gl || !this.pickFbo) return null;
+    if (!gl || !this.pickTarget) return null;
     const rect = this.canvas.getBoundingClientRect();
     const dpr = this.canvas.width / Math.max(1, rect.width);
     const px = Math.floor((clientX - rect.left) * dpr);
@@ -709,8 +605,8 @@ export class AecViewport {
     if (px < 0 || py < 0 || px >= this.canvas.width || py >= this.canvas.height) return null;
 
     const { viewProj } = this._cameraMatrices();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickFbo);
-    gl.viewport(0, 0, this.pickW, this.pickH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickTarget.fbo);
+    gl.viewport(0, 0, this.pickTarget.width, this.pickTarget.height);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);

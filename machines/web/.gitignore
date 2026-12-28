@@ -4,3 +4,4 @@ site/configurator.wasm.*
 site/manifold-preview.wasm
 site/manifold-preview.wasm.*
 build/
+dist/
