@@ -59,7 +59,7 @@ Building "Link House" #1 {
     height = 2100mm
   }
   doorType "Tight Door" #dt_narrow {
-    width = 650mm
+    width = 800mm
     height = 2000mm
   }
   windowType "Standard Window" #wt1 {
@@ -378,7 +378,8 @@ Building "Link House" #1 {
 
     // Verify HxonCodePanel renders with active focusRange while unsaved draft is intact
     final codeTree = ui.submit(ArchKitPanel.build(session, true, null, null, tokens), LayoutFrame(640, 480));
-    check(UiQuery.find(codeTree, "Not applied") != null,
+    check(editor.pending && UiQuery.find(codeTree, "Checking changes…") != null
+      && UiQuery.find(codeTree, "In sync") == null,
       "HxonCodePanel keeps unsaved draft status after programmatic focus");
     check(HxonCodeState.lineAtOffset(unsavedDraft, editor.code.focusRange?.anchor ?? 0) == editor.code.focusLine,
       "focusRange anchor matches focused line in unsaved draft");

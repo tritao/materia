@@ -30,6 +30,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;
 import machinekit.blueprints.ServoBlueprint;
+import materia.extensions.MateriaExtensions;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.scene.RepositoryFiles;
 import simkit.blueprint.ui.BlueprintAssemblySession;
@@ -569,6 +570,7 @@ class AecProductizationTests {
   }
 
   static function testAllSevenAecBlueprints():Void {
+    _ = MateriaExtensions.install();
     final registry = ComponentRegistry();
     final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry).unwrap();
     final allAecDescriptors = AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()]);
