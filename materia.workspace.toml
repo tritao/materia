@@ -316,6 +316,7 @@ app = [
   "processkit",
   "processkit.foam",
   "processkit.moonraker",
+  "processkit-session",
   "robotkit*",
   "simkit-assembly",
   "simkit-blueprint",

@@ -296,7 +296,7 @@ import std.bytes.Bytes;
         catch (_:Exception)
         null;
       if (runtime == null) continue;
-      final entry = cadkit.ui.CadSceneState.of(scene).entryFor(runtime.geometry);
+      final entry = cadkit.ui.CadRenderContributor.CadSceneState.of(scene).entryFor(runtime.geometry);
       if (entry == null) continue;
       final t = viewport.displayTransform(item), tm = [for (i in 0...16) t.element(i)];
       final scale = (Math.sqrt(tm[0] * tm[0] + tm[1] * tm[1] + tm[2] * tm[2])
@@ -386,7 +386,7 @@ import std.bytes.Bytes;
         null;
       if (runtime == null) continue;
       withRuntime++;
-      final entry = cadkit.ui.CadSceneState.of(scene).entryFor(runtime.geometry);
+      final entry = cadkit.ui.CadRenderContributor.CadSceneState.of(scene).entryFor(runtime.geometry);
       if (entry == null) continue;
       withCad++;
       final t = viewport.displayTransform(item);
