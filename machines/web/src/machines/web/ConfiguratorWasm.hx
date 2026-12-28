@@ -72,6 +72,13 @@ class ConfiguratorWasm {
    * - `{"op": "setParam", "machineId": "...", "occId": "...", "paramName": "...", "rawText": "..."}`
    * - `{"op": "setAssemblyParam", "machineId": "...", "paramName": "...", "rawText": "..."}`
    * - `{"op": "setJointValue", "machineId": "...", "jointKey": "...", "value": 150}`
+   * - `{"op": "beginDrag", "machineId": "...", "occId": "...", "grabX": 0, "grabY": 0, "grabZ": 0}`
+   * - `{"op": "updateDrag", "machineId": "...", "dxMm": 10, "dyMm": 0, "dzMm": 0}`
+   * - `{"op": "endDrag", "machineId": "..."}`
+   * - `{"op": "resetJoints", "machineId": "..."}`
+   * - `{"op": "renderDrawingSvg", "machineId": "..."}`
+   * - `{"op": "evaluatePartHxon", "source": "...", "paramsJson": "..."}`
+   * - `{"op": "listPartPresets"}`
    * - `{"op": "resetMachine", "machineId": "..."}`
    *
    * Prints one JSON line to stdout and returns 0 when `ok == true`, else 1.
@@ -161,6 +168,42 @@ class ConfiguratorWasm {
         } else {
           cfg.setJointValue(id, jointKey, value);
         }
+      case "beginDrag":
+        final id = getString(obj, "machineId");
+        final occId = getString(obj, "occId");
+        if (id == null || occId == null) {
+          makeError('beginDrag requires "machineId" and "occId"');
+        } else {
+          cfg.beginDrag(id, occId, getNumber(obj, "grabX"), getNumber(obj, "grabY"), getNumber(obj, "grabZ"));
+        }
+      case "updateDrag":
+        final id = getString(obj, "machineId");
+        final dx = getNumber(obj, "dxMm");
+        final dy = getNumber(obj, "dyMm");
+        final dz = getNumber(obj, "dzMm");
+        if (id == null || dx == null || dy == null || dz == null) {
+          makeError('updateDrag requires "machineId", "dxMm", "dyMm", and "dzMm"');
+        } else {
+          cfg.updateDrag(id, dx, dy, dz);
+        }
+      case "endDrag":
+        final id = getString(obj, "machineId");
+        id == null ? makeError('Missing "machineId"') : cfg.endDrag(id);
+      case "resetJoints":
+        final id = getString(obj, "machineId");
+        id == null ? makeError('Missing "machineId"') : cfg.resetJoints(id);
+      case "renderDrawingSvg":
+        final id = getString(obj, "machineId");
+        id == null ? makeError('Missing "machineId"') : cfg.renderDrawingSvg(id);
+      case "evaluatePartHxon":
+        final source = getString(obj, "source");
+        if (source == null) {
+          makeError('evaluatePartHxon requires "source"');
+        } else {
+          cfg.evaluatePartHxon(source, getString(obj, "paramsJson"));
+        }
+      case "listPartPresets":
+        cfg.listPartPresets();
       case "resetMachine":
         final id = getString(obj, "machineId");
         id == null ? makeError('Missing "machineId"') : cfg.resetMachine(id);

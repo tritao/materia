@@ -15,6 +15,18 @@ const state = {
   meshStats: null,
   selectedOccId: null,
   wireframe: false,
+  dragMode: false,
+  dragStatus: null,
+  drawingSvg: null,
+  drawingFilename: null,
+  partPresets: [],
+  partActivePresetId: null,
+  partSource: "",
+  partParams: {},
+  partEval: null,
+  partPreviewActive: false,
+  partMesh: null,
+  partEvalTimer: null,
   jobOverlayVisible: true,
   jobProgress: 1.0,
   jobPlaying: false,
@@ -341,10 +353,23 @@ function setActiveTab(target) {
   document.getElementById("tab-params").hidden = target !== "params";
   document.getElementById("tab-joints").hidden = target !== "joints";
   document.getElementById("tab-bom").hidden = target !== "bom";
+  const drawingEl = document.getElementById("tab-drawing");
+  if (drawingEl) drawingEl.hidden = target !== "drawing";
+  const playgroundEl = document.getElementById("tab-playground");
+  if (playgroundEl) playgroundEl.hidden = target !== "playground";
+
+  if (target === "drawing") {
+    refreshDrawingPreview();
+  } else if (target === "playground") {
+    ensurePartPresetsLoaded();
+    renderPlaygroundTab();
+  }
 }
 
 function updateViewportFromSnapshot(snap, fitCamera = false) {
   if (!snap || !state.viewport) return;
+  if (state.partPreviewActive) return;
+  state.viewport.setMovableOccurrences(snap.movableOccurrences || []);
   if (state.manifold && snap.previewScene && Array.isArray(snap.previewScene.parts)) {
     const built = state.manifold.buildSceneMeshes(snap.previewScene, 32);
     state.meshes = built.meshes;
@@ -707,12 +732,19 @@ function renderHeader() {
       : "Manifold WASM unavailable — STL export requires triangulated meshes";
   }
 
-  document.getElementById("joints-count").textContent = snap.joints.length > 0 ? `(${snap.joints.length})` : "";
+  const jointCount =
+    (snap.joints?.length || 0) + (snap.flexibleJoints?.length || 0) + (snap.inferredJoints?.length || 0);
+  document.getElementById("joints-count").textContent = jointCount > 0 ? `(${jointCount})` : "";
   document.getElementById("bom-count").textContent = `(${snap.bom.length})`;
 
   const statsEl = document.getElementById("manifold-stats");
   const backendLabel = state.viewport ? state.viewport.getBackendName() : "WebGL 3D";
-  if (state.meshStats) {
+  if (state.partPreviewActive && state.partEval?.ok && state.partMesh) {
+    const g = state.partMesh.geometry;
+    statsEl.textContent =
+      `${backendLabel} · Part Lab: ${g.triangleCount.toLocaleString()} tris · ` +
+      `${g.watertight ? "Watertight ✓" : "Preview"} · ${state.partEval.opCount} ops`;
+  } else if (state.meshStats) {
     const s = state.meshStats;
     const wtLabel = s.allWatertight ? "Watertight ✓" : `${s.watertightCount}/${s.partCount} watertight`;
     statsEl.textContent =
@@ -723,10 +755,22 @@ function renderHeader() {
   }
 
   const hud = document.getElementById("viewport-hud");
-  const occCount = snap.previewScene.occurrences.length;
-  const partCount = Array.isArray(snap.previewScene.parts) ? snap.previewScene.parts.length : 0;
-  const pickLabel = state.selectedOccId ? ` · Picked: #${state.selectedOccId}` : "";
-  hud.textContent = `${occCount} occurrences · ${partCount} meshes${pickLabel} · Drag: orbit · Shift+Drag: pan · Scroll: zoom · Click: pick`;
+  if (state.dragStatus?.active) {
+    const ds = state.dragStatus;
+    hud.textContent =
+      `Dragging #${ds.occurrenceId} · ` +
+      `${ds.converged ? "Converged ✓" : "Clamped"} · residual ${formatNumber(ds.residual, 4)}`;
+  } else if (state.partPreviewActive) {
+    hud.textContent = `Part Lab 3D Preview · Drag: orbit · Shift+Drag: pan · Scroll: zoom`;
+  } else {
+    const occCount = snap.previewScene.occurrences.length;
+    const partCount = Array.isArray(snap.previewScene.parts) ? snap.previewScene.parts.length : 0;
+    const pickLabel = state.selectedOccId ? ` · Picked: #${state.selectedOccId}` : "";
+    const dragLabel = state.dragMode ? " · DRAG MODE ON" : "";
+    hud.textContent =
+      `${occCount} occurrences · ${partCount} meshes${pickLabel}${dragLabel} · ` +
+      `Drag: orbit · Shift+Drag: pan · Scroll: zoom`;
+  }
 }
 
 function buildParamRow(targetKey, param, onCommit) {
@@ -919,27 +963,74 @@ function renderJointsTab() {
   const snap = state.snapshot;
   if (!snap) return;
 
-  if (snap.joints.length === 0) {
-    panel.innerHTML = `<div class="empty-note">This machine has no kinematic mate joints.<br/>Try <strong>picking-station</strong> or <strong>machine-tending</strong> for live FK sliders.</div>`;
+  const explicitJoints = Array.isArray(snap.joints) ? snap.joints : [];
+  const flexibleJoints = Array.isArray(snap.flexibleJoints) ? snap.flexibleJoints : [];
+  const inferredJoints = Array.isArray(snap.inferredJoints) ? snap.inferredJoints : [];
+  const movableCount = Array.isArray(snap.movableOccurrences) ? snap.movableOccurrences.length : 0;
+  const freeDofs = typeof snap.freeDofs === "number" ? snap.freeDofs : 0;
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "joint-toolbar";
+  toolbar.innerHTML = `
+    <span class="section-card-sub">${freeDofs} free DOF${freeDofs === 1 ? "" : "s"} · ${movableCount} movable</span>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="btn btn-sm${state.dragMode ? " active" : ""}" data-toggle-drag ${movableCount === 0 ? "disabled" : ""}>
+        ${state.dragMode ? "Drag: ON" : "Drag 3D"}
+      </button>
+      <button type="button" class="btn btn-sm" data-reset-joints>Reset Joints</button>
+    </div>
+  `;
+  toolbar.querySelector("[data-toggle-drag]")?.addEventListener("click", () => {
+    setDragMode(!state.dragMode);
+  });
+  toolbar.querySelector("[data-reset-joints]")?.addEventListener("click", () => {
+    const next = state.runtime.resetJoints(state.activeMachineId);
+    if (next.ok) {
+      state.dragStatus = null;
+      state.snapshot = next;
+      state.drawingSvg = null;
+      updateViewportFromSnapshot(next, false);
+      renderHeader();
+      renderJointsTab();
+      renderJobPanel();
+      renderPartInspector();
+      syncUrlHash();
+      showToast("All joints reset to home");
+    }
+  });
+  panel.appendChild(toolbar);
+
+  if (explicitJoints.length === 0 && flexibleJoints.length === 0 && inferredJoints.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-note";
+    empty.innerHTML =
+      `This machine has no kinematic mate joints.<br/>Try <strong>picking-station</strong> or <strong>machine-tending</strong> for live FK sliders &amp; constrained 3D drag.`;
+    panel.appendChild(empty);
     return;
   }
 
-  for (const joint of snap.joints) {
+  const appendJointCard = (joint, badgeKind) => {
     const card = document.createElement("div");
     card.className = "joint-card";
     const min = joint.min !== null && joint.min !== undefined ? joint.min : -180;
     const max = joint.max !== null && joint.max !== undefined ? joint.max : 180;
+    const badges = [];
+    if (joint.coupled) badges.push(`<span class="mini-badge coupled">Coupled</span>`);
+    if (badgeKind === "flexible") badges.push(`<span class="mini-badge flexible">Flexible</span>`);
 
     card.innerHTML = `
       <div class="param-header">
         <span class="section-card-title">${escapeHtml(joint.label || joint.key)}</span>
         <span class="mono" data-readout>${escapeHtml(formatJointValue(joint, joint.value))}</span>
       </div>
-      <div class="section-card-sub">${escapeHtml(joint.kind)} · axis ${escapeHtml(joint.axis)} · ${escapeHtml(joint.from)} → ${escapeHtml(joint.to)}</div>
+      <div class="joint-badges">
+        <span class="section-card-sub">${escapeHtml(joint.kind)} · axis ${escapeHtml(joint.axis)} · ${escapeHtml(joint.from)} → ${escapeHtml(joint.to)}</span>
+        ${badges.join("")}
+      </div>
       <input class="joint-slider" type="range" min="${min}" max="${max}" step="1" value="${joint.value}" />
       <div class="param-header">
         <span class="param-tag">${formatNumber(min, 1)}${escapeHtml(joint.unit)} .. ${formatNumber(max, 1)}${escapeHtml(joint.unit)}</span>
-        <button class="btn" data-home>Home (${formatNumber(joint.home, 1)}${escapeHtml(joint.unit)})</button>
+        <button class="btn btn-sm" data-home>Home (${formatNumber(joint.home, 1)}${escapeHtml(joint.unit)})</button>
       </div>
     `;
 
@@ -951,6 +1042,7 @@ function renderJointsTab() {
       const next = state.runtime.setJointValue(state.activeMachineId, joint.key, val);
       if (next.ok) {
         state.snapshot = next;
+        state.drawingSvg = null;
         readout.textContent = formatJointValue(joint, val);
         updateViewportFromSnapshot(next, false);
         renderHeader();
@@ -965,8 +1057,30 @@ function renderJointsTab() {
       slider.value = String(joint.home);
       applyJoint(joint.home);
     });
-
     panel.appendChild(card);
+  };
+
+  for (const joint of explicitJoints) appendJointCard(joint, "explicit");
+  for (const fJoint of flexibleJoints) appendJointCard(fJoint, "flexible");
+
+  if (inferredJoints.length > 0) {
+    const hdr = document.createElement("div");
+    hdr.className = "category-header";
+    hdr.textContent = `Inferred 1-DOF Joints (${inferredJoints.length})`;
+    panel.appendChild(hdr);
+    for (const inf of inferredJoints) {
+      const card = document.createElement("div");
+      card.className = "joint-card";
+      card.innerHTML = `
+        <div class="param-header">
+          <span class="section-card-title">${escapeHtml(inf.id)}</span>
+          <span class="mini-badge inferred">Inferred ${escapeHtml(inf.kind)}</span>
+        </div>
+        <div class="section-card-sub">${escapeHtml(inf.parentBody)} → ${escapeHtml(inf.childBody)}</div>
+        <div class="param-tag">Mates: ${escapeHtml((inf.mateIds || []).join(", ") || "geometric")}</div>
+      `;
+      panel.appendChild(card);
+    }
   }
 }
 
@@ -988,13 +1102,23 @@ function renderBomTab() {
   }
 
   const actions = document.createElement("div");
-  actions.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;";
+  actions.className = "bom-toolbar";
   actions.innerHTML = `<span class="section-card-sub">${snap.bom.length} aggregated BOM lines</span>`;
+  const btnGroup = document.createElement("div");
+  btnGroup.className = "bom-actions";
   const csvBtn = document.createElement("button");
-  csvBtn.className = "btn";
-  csvBtn.textContent = "Export BOM CSV";
+  csvBtn.className = "btn btn-sm";
+  csvBtn.textContent = "CSV";
+  csvBtn.title = "Download BOM CSV";
   csvBtn.addEventListener("click", downloadBomCsv);
-  actions.appendChild(csvBtn);
+  const jsonBtn = document.createElement("button");
+  jsonBtn.className = "btn btn-sm";
+  jsonBtn.textContent = "JSON";
+  jsonBtn.title = "Download BOM JSON";
+  jsonBtn.addEventListener("click", downloadBomJson);
+  btnGroup.appendChild(csvBtn);
+  btnGroup.appendChild(jsonBtn);
+  actions.appendChild(btnGroup);
   panel.appendChild(actions);
 
   const table = document.createElement("table");
@@ -1020,6 +1144,286 @@ function renderBomTab() {
     tbody.appendChild(tr);
   }
   panel.appendChild(table);
+}
+
+function refreshDrawingPreview() {
+  const panel = document.getElementById("tab-drawing");
+  if (!panel || !state.runtime || !state.activeMachineId) return;
+  const res = state.runtime.renderDrawingSvg(state.activeMachineId);
+  if (!res.ok) {
+    panel.innerHTML = `<div class="diag-item error">${escapeHtml(res.error || "Drawing SVG generation failed")}</div>`;
+    return;
+  }
+  state.drawingSvg = res.svg;
+  state.drawingFilename = res.filename || `${sanitizeFileSlug(state.activeMachineId)}-drawing.svg`;
+  panel.innerHTML = `
+    <div class="drawing-toolbar">
+      <span class="section-card-sub">A3 Multi-View (${escapeHtml(res.format || "A3")})</span>
+      <div class="drawing-actions">
+        <button type="button" class="btn btn-sm" data-refresh-svg>Refresh</button>
+        <button type="button" class="btn btn-sm primary" data-dl-svg>Download SVG</button>
+      </div>
+    </div>
+    <div class="drawing-sheet-frame">${res.svg}</div>
+    <div class="param-tag" style="margin-top:6px;">
+      Client-side projection via <code>drawingkit</code> (Front / Right / Top / ISO + dimensions + BOM balloons + parts table)
+    </div>
+  `;
+  panel.querySelector("[data-refresh-svg]")?.addEventListener("click", () => refreshDrawingPreview());
+  panel.querySelector("[data-dl-svg]")?.addEventListener("click", () => downloadDrawingSvg());
+}
+
+function downloadDrawingSvg() {
+  if (!state.runtime || !state.activeMachineId) return;
+  if (!state.drawingSvg) {
+    const res = state.runtime.renderDrawingSvg(state.activeMachineId);
+    if (!res.ok) {
+      showToast(res.error || "Failed to render drawing SVG");
+      return;
+    }
+    state.drawingSvg = res.svg;
+    state.drawingFilename = res.filename || `${sanitizeFileSlug(state.activeMachineId)}-drawing.svg`;
+  }
+  const filename = state.drawingFilename || `${sanitizeFileSlug(state.activeMachineId)}-drawing.svg`;
+  const blob = new Blob([state.drawingSvg], { type: "image/svg+xml;charset=utf-8" });
+  triggerBlobDownload(blob, filename);
+  showToast(`Exported ${filename}`);
+}
+
+function downloadBomJson() {
+  if (!state.snapshot) return;
+  const payload = {
+    machineId: state.snapshot.machine.id,
+    title: state.snapshot.machine.title,
+    lengthUnit: state.snapshot.machine.lengthUnit,
+    bom: state.snapshot.bom,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json;charset=utf-8" });
+  triggerBlobDownload(blob, `${sanitizeFileSlug(state.snapshot.machine.id)}-bom.json`);
+}
+
+function ensurePartPresetsLoaded() {
+  if (state.partPresets.length > 0 || !state.runtime) return;
+  const res = state.runtime.listPartPresets();
+  if (res.ok && Array.isArray(res.presets) && res.presets.length > 0) {
+    state.partPresets = res.presets;
+    state.partActivePresetId = res.presets[0].id;
+    state.partSource = res.presets[0].source;
+    state.partParams = {};
+    evaluatePartPlayground();
+  }
+}
+
+function evaluatePartPlayground() {
+  if (!state.runtime) return;
+  const paramsJson = Object.keys(state.partParams).length > 0 ? JSON.stringify(state.partParams) : null;
+  const res = state.runtime.evaluatePartHxon(state.partSource, paramsJson);
+  state.partEval = res;
+  if (res.ok && res.program && state.manifold) {
+    try {
+      const built = state.manifold.executeFeatureGraph(res.program, 32);
+      state.partMesh = {
+        occurrenceId: "playground_part",
+        partName: res.name || "Playground Part",
+        componentId: "playground.part",
+        color: "#38bdf8",
+        opacity: 1.0,
+        pose: { ox: 0, oy: 0, oz: 0, xx: 1, xy: 0, xz: 0, yx: 0, yy: 1, yz: 0, zx: 0, zy: 0, zz: 1 },
+        geometry: built.geometry,
+      };
+    } catch (err) {
+      console.warn("Part Lab Manifold build failed:", err);
+      state.partMesh = null;
+    }
+  } else {
+    state.partMesh = null;
+  }
+  if (state.partPreviewActive) applyPartPlaygroundToViewport(false);
+}
+
+function applyPartPlaygroundToViewport(fitCamera = false) {
+  if (!state.viewport) return;
+  if (state.partEval?.ok && state.partMesh) {
+    const b = state.partEval.bounds || { min: [-60, -60, 0], max: [60, 60, 60] };
+    state.viewport.setMovableOccurrences([]);
+    state.viewport.setJobOverlay(null, { visible: false, progress: 0 });
+    state.viewport.setScene({ bounds: b, occurrences: [], primitives: [], parts: [] }, fitCamera, [state.partMesh]);
+  }
+  renderHeader();
+}
+
+function renderPlaygroundTab() {
+  const panel = document.getElementById("tab-playground");
+  if (!panel) return;
+  ensurePartPresetsLoaded();
+
+  const presetOptions = state.partPresets
+    .map((p) => {
+      const sel = p.id === state.partActivePresetId ? "selected" : "";
+      return `<option value="${escapeHtml(p.id)}" ${sel}>${escapeHtml(p.title)} (${escapeHtml(p.category)})</option>`;
+    })
+    .join("");
+
+  const ev = state.partEval;
+  const statusClass = ev ? (ev.ok ? "ok" : "error") : "";
+  const statusText = !ev
+    ? "Ready — edit .part.hxon to preview"
+    : ev.ok
+      ? `✓ ${ev.name} · ${ev.opCount} ops · ${(ev.params || []).length} params`
+      : ev.error || "Invalid .part.hxon";
+
+  const paramsHtml = (ev?.params || [])
+    .filter((p) => typeof p.value === "number")
+    .map((p) => {
+      const val = state.partParams[p.name] !== undefined ? state.partParams[p.name] : p.value;
+      const min = p.min !== null && p.min !== undefined ? p.min : 1;
+      const max = p.max !== null && p.max !== undefined ? p.max : Math.max(10, val * 2);
+      const step = max - min > 40 ? 1 : 0.25;
+      return `
+        <div class="playground-param-row" data-part-param="${escapeHtml(p.name)}">
+          <div class="param-header">
+            <span class="param-name">${escapeHtml(p.label)}</span>
+            <span class="mono" data-part-val>${formatNumber(val, 2)}${escapeHtml(p.unit || "")}</span>
+          </div>
+          <input class="joint-slider" type="range" min="${min}" max="${max}" step="${step}" value="${val}" />
+        </div>
+      `;
+    })
+    .join("");
+
+  const canStl = Boolean(ev?.ok && state.partMesh);
+  panel.innerHTML = `
+    <div class="playground-head">
+      <label class="job-panel-label" for="part-preset-select">Part Lab Preset (.part.hxon)</label>
+      <select id="part-preset-select" class="param-select">${presetOptions}</select>
+      <div class="playground-actions">
+        <button type="button" id="part-preview-btn" class="btn btn-sm${state.partPreviewActive ? " active" : " primary"}">
+          ${state.partPreviewActive ? "Back to Machine" : "Preview in 3D"}
+        </button>
+        <button type="button" id="part-stl-btn" class="btn btn-sm" ${canStl ? "" : "disabled"}>Download STL</button>
+      </div>
+    </div>
+    <textarea id="part-source-editor" class="playground-editor" spellcheck="false">${escapeHtml(state.partSource)}</textarea>
+    <div id="part-eval-status" class="playground-status ${statusClass}">${escapeHtml(statusText)}</div>
+    <div class="playground-params">${paramsHtml}</div>
+  `;
+
+  panel.querySelector("#part-preset-select")?.addEventListener("change", (e) => {
+    const chosen = state.partPresets.find((p) => p.id === e.target.value);
+    if (!chosen) return;
+    state.partActivePresetId = chosen.id;
+    state.partSource = chosen.source;
+    state.partParams = {};
+    evaluatePartPlayground();
+    renderPlaygroundTab();
+    if (state.partPreviewActive) applyPartPlaygroundToViewport(true);
+  });
+
+  panel.querySelector("#part-preview-btn")?.addEventListener("click", () => {
+    if (state.partPreviewActive) {
+      state.partPreviewActive = false;
+      updateViewportFromSnapshot(state.snapshot, true);
+      renderHeader();
+    } else {
+      evaluatePartPlayground();
+      state.partPreviewActive = true;
+      applyPartPlaygroundToViewport(true);
+    }
+    renderPlaygroundTab();
+  });
+
+  panel.querySelector("#part-stl-btn")?.addEventListener("click", () => {
+    if (!state.partMesh) return;
+    const slug = sanitizeFileSlug(state.partEval?.name || "playground-part");
+    const stl = buildBinaryStl([state.partMesh], { name: slug, applyPose: false });
+    if (stl.triangleCount === 0) return;
+    triggerBlobDownload(new Blob([stl.bytes], { type: "model/stl" }), `${slug}.stl`);
+    showToast(`Exported ${slug}.stl (${stl.triangleCount.toLocaleString()} tris)`);
+  });
+
+  const editor = panel.querySelector("#part-source-editor");
+  editor?.addEventListener("input", () => {
+    state.partSource = editor.value;
+    state.partParams = {};
+    if (state.partEvalTimer) clearTimeout(state.partEvalTimer);
+    state.partEvalTimer = setTimeout(() => {
+      evaluatePartPlayground();
+      const statusEl = document.getElementById("part-eval-status");
+      if (statusEl && state.partEval) {
+        statusEl.className = `playground-status ${state.partEval.ok ? "ok" : "error"}`;
+        statusEl.textContent = state.partEval.ok
+          ? `✓ ${state.partEval.name} · ${state.partEval.opCount} ops · ${(state.partEval.params || []).length} params`
+          : state.partEval.error || "Invalid .part.hxon";
+      }
+      const stlBtn = document.getElementById("part-stl-btn");
+      if (stlBtn) stlBtn.disabled = !(state.partEval?.ok && state.partMesh);
+    }, 180);
+  });
+
+  for (const row of panel.querySelectorAll("[data-part-param]")) {
+    const paramName = row.getAttribute("data-part-param");
+    const slider = row.querySelector("input[type=range]");
+    const valEl = row.querySelector("[data-part-val]");
+    const meta = (ev?.params || []).find((p) => p.name === paramName);
+    slider?.addEventListener("input", () => {
+      const nextVal = parseFloat(slider.value);
+      state.partParams[paramName] = nextVal;
+      if (valEl) valEl.textContent = `${formatNumber(nextVal, 2)}${meta?.unit || ""}`;
+      evaluatePartPlayground();
+    });
+  }
+}
+
+function setDragMode(enabled) {
+  state.dragMode = Boolean(enabled);
+  const btn = document.getElementById("drag-mode-btn");
+  if (btn) btn.classList.toggle("active", state.dragMode);
+  if (state.viewport) state.viewport.setDragMode(state.dragMode);
+  renderHeader();
+  if (state.activeTab === "joints") renderJointsTab();
+}
+
+function handlePartDragStart(occId, grabPoint) {
+  if (!state.runtime || !state.activeMachineId) return;
+  const res = state.runtime.beginDrag(
+    state.activeMachineId,
+    occId,
+    grabPoint[0],
+    grabPoint[1],
+    grabPoint[2]
+  );
+  if (!res.ok) {
+    showToast(res.error || `#${occId} cannot be dragged`);
+    return;
+  }
+  state.dragStatus = { active: true, occurrenceId: res.occurrenceId, converged: true, residual: 0 };
+  renderHeader();
+}
+
+function handlePartDragMove(_occId, dxMm, dyMm, dzMm) {
+  if (!state.runtime || !state.activeMachineId) return;
+  const next = state.runtime.updateDrag(state.activeMachineId, dxMm, dyMm, dzMm);
+  if (!next.ok) return;
+  state.snapshot = next;
+  state.dragStatus = next.dragStatus || null;
+  state.drawingSvg = null;
+  updateViewportFromSnapshot(next, false);
+  renderHeader();
+}
+
+function handlePartDragEnd() {
+  if (!state.runtime || !state.activeMachineId) return;
+  const next = state.runtime.endDrag(state.activeMachineId);
+  state.dragStatus = null;
+  if (next.ok) {
+    state.snapshot = next;
+    state.drawingSvg = null;
+    updateViewportFromSnapshot(next, false);
+    renderHeader();
+    renderJointsTab();
+    renderPartInspector();
+    syncUrlHash();
+  }
 }
 
 function refreshCatalogStatuses() {
@@ -1076,6 +1480,10 @@ function selectMachine(machineId) {
   stopJobPlayback();
   state.activeMachineId = machineId;
   state.selectedOccId = null;
+  state.dragStatus = null;
+  state.drawingSvg = null;
+  state.drawingFilename = null;
+  state.partPreviewActive = false;
   state.jobProgress = 1.0;
   state.fieldErrors.clear();
   state.collapsedCards.clear();
@@ -1097,6 +1505,7 @@ function selectMachine(machineId) {
   renderJointsTab();
   renderBomTab();
   renderPartInspector();
+  if (state.activeTab === "drawing") refreshDrawingPreview();
   syncUrlHash();
 }
 
@@ -1298,6 +1707,7 @@ function bindUI() {
   });
 
   document.getElementById("copy-link-btn").addEventListener("click", copyShareLink);
+  document.getElementById("download-svg-btn")?.addEventListener("click", downloadDrawingSvg);
   document.getElementById("download-stl-btn").addEventListener("click", downloadAssemblyStl);
   document.getElementById("download-btn").addEventListener("click", downloadAssembly);
 
@@ -1307,6 +1717,11 @@ function bindUI() {
     wireBtn.classList.toggle("active", state.wireframe);
     state.viewport.setWireframe(state.wireframe);
   });
+
+  const dragBtn = document.getElementById("drag-mode-btn");
+  if (dragBtn) {
+    dragBtn.addEventListener("click", () => setDragMode(!state.dragMode));
+  }
 
   const jobOverlayBtn = document.getElementById("job-overlay-btn");
   if (jobOverlayBtn) {
@@ -1341,6 +1756,9 @@ async function boot() {
   try {
     state.viewport = new PreviewViewport(document.getElementById("viewport"), {
       onSelectOccurrence: handleViewportPick,
+      onDragStart: handlePartDragStart,
+      onDragMove: handlePartDragMove,
+      onDragEnd: handlePartDragEnd,
     });
     bindUI();
     const [cfg, manifold] = await Promise.all([

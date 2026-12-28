@@ -203,6 +203,26 @@ export async function loadConfigurator(source) {
       send({ op: "setAssemblyParam", machineId, paramName, rawText: String(rawText) }),
     setJointValue: (machineId, jointKey, value) =>
       send({ op: "setJointValue", machineId, jointKey, value: Number(value) }),
+    beginDrag: (machineId, occId, grabX = null, grabY = null, grabZ = null) => {
+      const req = { op: "beginDrag", machineId, occId: String(occId) };
+      if (typeof grabX === "number" && Number.isFinite(grabX)) req.grabX = grabX;
+      if (typeof grabY === "number" && Number.isFinite(grabY)) req.grabY = grabY;
+      if (typeof grabZ === "number" && Number.isFinite(grabZ)) req.grabZ = grabZ;
+      return send(req);
+    },
+    updateDrag: (machineId, dxMm, dyMm, dzMm) =>
+      send({ op: "updateDrag", machineId, dxMm: Number(dxMm), dyMm: Number(dyMm), dzMm: Number(dzMm) }),
+    endDrag: (machineId) => send({ op: "endDrag", machineId }),
+    resetJoints: (machineId) => send({ op: "resetJoints", machineId }),
+    renderDrawingSvg: (machineId) => send({ op: "renderDrawingSvg", machineId }),
+    evaluatePartHxon: (source, paramsJson = null) => {
+      const req = { op: "evaluatePartHxon", source: String(source) };
+      if (paramsJson != null) {
+        req.paramsJson = typeof paramsJson === "string" ? paramsJson : JSON.stringify(paramsJson);
+      }
+      return send(req);
+    },
+    listPartPresets: () => send({ op: "listPartPresets" }),
     resetMachine: (machineId) => send({ op: "resetMachine", machineId }),
     evaluateAssembly: (source, joints = null) => {
       const req = { op: "evaluateAssembly", source: String(source) };

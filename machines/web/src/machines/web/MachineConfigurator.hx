@@ -11,6 +11,7 @@ import projectkit.authoring.ComponentAssembly.AssemblyParam;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentLockfile;
+import projectkit.authoring.ConstrainedAssemblyDrag;
 import std.Int64;
 import std.expression.Value;
 import std.json.Json;
@@ -22,12 +23,26 @@ import std.text.TextCursor;
 private class MachineSession {
   public var assemblySource:String;
   public var jointOverrides:Map<String, Float>;
+  public var subAssemblyJointOverrides:Map<String, Map<String, Float>>;
   public var activeVariantId:Null<String>;
+  public var activeDrag:Null<ConstrainedAssemblyDrag>;
+  public var dragStartGrab:Null<{x:Float, y:Float, z:Float}>;
+  public var dragStartOccId:Null<String>;
 
   public function new(public final entry:MachineCatalogEntry) {
     this.assemblySource = entry.assemblySource;
     this.jointOverrides = Map();
+    this.subAssemblyJointOverrides = Map();
     this.activeVariantId = entry.defaultVariant;
+    this.activeDrag = null;
+    this.dragStartGrab = null;
+    this.dragStartOccId = null;
+  }
+
+  public function clearDrag():Void {
+    this.activeDrag = null;
+    this.dragStartGrab = null;
+    this.dragStartOccId = null;
   }
 }
 
@@ -297,18 +312,50 @@ class MachineConfigurator {
   }
 
   /**
-   * Live kinematic forward kinematics via `EvaluatedAssembly.withJointValues(...)`, updating
-   * `previewScene` world poses without modifying `.assembly.hxon`.
+   * Live kinematic forward kinematics via `EvaluatedAssembly.withJointValues(...)` (or
+   * `withSubAssemblyJointValues(...)` for flexible sub-assembly joints keyed as `occId::jointKey`),
+   * updating `previewScene` world poses without modifying `.assembly.hxon`.
    */
   public function setJointValue(machineId:String, jointKey:String, value:Float):JsonValue {
     final session = sessions.get(machineId);
     if (session == null) return errorJson('Unknown machine "$machineId"');
     if (!Math.isFinite(value)) return fieldErrorJson('Joint value must be finite', "joint", jointKey);
 
+    session.clearDrag();
     final baseEval = switch ComponentAssembly.open(session.assemblySource, registry) {
       case Ok(ev): ev;
       case Err(e): return errorJson(e);
     };
+
+    final sepParts = jointKey.split("::");
+    if (sepParts.length >= 2) {
+      final occId = sepParts[0].trim();
+      final innerKey = sepParts.slice(1).join("::").trim();
+      if (occId == "" || innerKey == "") {
+        return fieldErrorJson('Invalid flexible sub-assembly joint key "$jointKey"', "joint", jointKey);
+      }
+      final existingSub = session.subAssemblyJointOverrides.get(occId);
+      final candidateSub = Map<String, Float>();
+      if (existingSub != null) {
+        for (k => v in existingSub) candidateSub.set(k, v);
+      }
+      candidateSub.set(innerKey, value);
+
+      final posedBase = if (hasAnyEntries(session.jointOverrides)) {
+        switch baseEval.withJointValues(session.jointOverrides, registry) {
+          case Ok(ev): ev;
+          case Err(e): return fieldErrorJson(e, "joint", jointKey);
+        }
+      } else {
+        baseEval;
+      };
+      final nextEval = switch posedBase.withSubAssemblyJointValues(occId, candidateSub, registry) {
+        case Ok(ev): ev;
+        case Err(e): return fieldErrorJson(e, "joint", jointKey);
+      };
+      session.subAssemblyJointOverrides.set(occId, candidateSub);
+      return buildSnapshot(session, nextEval);
+    }
 
     var matchedMate:Null<AssemblyMate> = null;
     for (mate in baseEval.mates) {
@@ -337,7 +384,196 @@ class MachineConfigurator {
     }
 
     session.jointOverrides = candidateOverrides;
-    return buildSnapshot(session.entry, posedEval, session.assemblySource, session.activeVariantId);
+    final finalEval = applySubAssemblyOverrides(session, posedEval);
+    return buildSnapshot(session, finalEval);
+  }
+
+  /**
+   * Begin a live pure-data constrained 3D drag session on occurrence `occId` using
+   * `EvaluatedAssembly.beginConstrainedDragAt(...)`.
+   */
+  public function beginDrag(machineId:String, occId:String, ?grabX:Float, ?grabY:Float,
+      ?grabZ:Float):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+    final currentEval = switch evaluateCurrentAssembly(session) {
+      case Ok(ev): ev;
+      case Err(e): return errorJson(e);
+    };
+    final topOccId = occId.split("/")[0];
+    final occ = currentEval.occurrence(topOccId);
+    if (occ == null) return errorJson('Unknown occurrence "$occId"');
+
+    final gx = grabX != null && Math.isFinite(grabX) ? grabX : occ.pose.ox;
+    final gy = grabY != null && Math.isFinite(grabY) ? grabY : occ.pose.oy;
+    final gz = grabZ != null && Math.isFinite(grabZ) ? grabZ : occ.pose.oz;
+
+    final drag = switch currentEval.beginConstrainedDragAt(topOccId, gx, gy, gz) {
+      case Ok(d): d;
+      case Err(e):
+        session.clearDrag();
+        return Object(JsonObject.of([
+          JsonField("ok", Bool(false)),
+          JsonField("machineId", Text(machineId)),
+          JsonField("occurrenceId", Text(topOccId)),
+          JsonField("movable", Bool(false)),
+          JsonField("error", Text(e))
+        ]));
+    };
+
+    session.activeDrag = drag;
+    session.dragStartGrab = {x: gx, y: gy, z: gz};
+    session.dragStartOccId = topOccId;
+
+    final jointsJson:Array<JsonField> = [];
+    for (k => v in drag.currentJointValues()) {
+      jointsJson.push(JsonField(k, numJson(v)));
+    }
+    return Object(JsonObject.of([
+      JsonField("ok", Bool(true)),
+      JsonField("machineId", Text(machineId)),
+      JsonField("occurrenceId", Text(topOccId)),
+      JsonField("movable", Bool(true)),
+      JsonField("freeDofs", Integer(Int64.ofInt(currentEval.freeDofs))),
+      JsonField("grabPoint", List([numJson(gx), numJson(gy), numJson(gz)])),
+      JsonField("jointValues", Object(JsonObject.of(jointsJson)))
+    ]));
+  }
+
+  /**
+   * Advance the active constrained drag by delta `(dxMm, dyMm, dzMm)` in world millimetres,
+   * returning the live updated machine snapshot with `dragStatus`.
+   */
+  public function updateDrag(machineId:String, dxMm:Float, dyMm:Float, dzMm:Float):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+    final drag = session.activeDrag;
+    final startGrab = session.dragStartGrab;
+    if (drag == null || startGrab == null) {
+      return errorJson('No active drag session on "$machineId"; call beginDrag first');
+    }
+    if (!Math.isFinite(dxMm) || !Math.isFinite(dyMm) || !Math.isFinite(dzMm)) {
+      return errorJson("Drag delta coordinates must be finite numbers");
+    }
+
+    final step = drag.moveTo(startGrab.x + dxMm, startGrab.y + dyMm, startGrab.z + dzMm);
+    final changedJoints = drag.changedJointValues();
+    final changedFields:Array<JsonField> = [];
+    for (k => v in changedJoints) {
+      changedFields.push(JsonField(k, numJson(v)));
+    }
+    if (step.converged) {
+      for (k => v in step.jointValues) {
+        session.jointOverrides.set(k, v);
+      }
+    }
+
+    final snap = buildSnapshot(session, step.assembly);
+    return switch snap {
+      case Object(obj):
+        final fields:Array<JsonField> = [for (f in obj) f];
+        fields.push(JsonField("dragStatus", Object(JsonObject.of([
+          JsonField("active", Bool(true)),
+          JsonField("occurrenceId", Text(drag.occurrenceId)),
+          JsonField("converged", Bool(step.converged)),
+          JsonField("following", Bool(step.following)),
+          JsonField("iterations", Integer(Int64.ofInt(step.iterations))),
+          JsonField("residual", numJson(step.residual)),
+          JsonField("targetError", numJson(step.targetError)),
+          JsonField("maxPositionError", numJson(step.maxPositionError)),
+          JsonField("maxAngularError", numJson(step.maxAngularError)),
+          JsonField("grabbedPoint", List([
+            numJson(step.grabbedPoint.x),
+            numJson(step.grabbedPoint.y),
+            numJson(step.grabbedPoint.z)
+          ])),
+          JsonField("message", Text(step.message)),
+          JsonField("changedJoints", Object(JsonObject.of(changedFields)))
+        ]))));
+        Object(JsonObject.of(fields));
+      default:
+        snap;
+    };
+  }
+
+  /** End the active constrained drag session, committing solved joint values into session state. */
+  public function endDrag(machineId:String):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+    final drag = session.activeDrag;
+    var changedJointCount = 0;
+    var movedFreeCount = 0;
+    if (drag != null) {
+      final changed = drag.changedJointValues();
+      for (k => v in changed) {
+        session.jointOverrides.set(k, v);
+        changedJointCount++;
+      }
+      final freeMoved = drag.movedFreeOccurrences();
+      for (_ in freeMoved.keys()) movedFreeCount++;
+      if (movedFreeCount > 0) {
+        if (drag.buildCommitSource(session.assemblySource) is Ok(nextSrc)) {
+          if (ComponentAssembly.open(nextSrc, registry) is Ok(ev)) {
+            if (!ev.hasErrors()) session.assemblySource = nextSrc;
+          }
+        }
+      }
+      session.clearDrag();
+    }
+    final snap = evaluateSession(session);
+    return switch snap {
+      case Object(obj):
+        final fields:Array<JsonField> = [for (f in obj) f];
+        fields.push(JsonField("dragCommitted", Object(JsonObject.of([
+          JsonField("changedJointCount", Integer(Int64.ofInt(changedJointCount))),
+          JsonField("movedFreeCount", Integer(Int64.ofInt(movedFreeCount)))
+        ]))));
+        Object(JsonObject.of(fields));
+      default:
+        snap;
+    };
+  }
+
+  /** Reset all kinematic, flexible sub-assembly, and active drag joint overrides without losing parameter edits. */
+  public function resetJoints(machineId:String):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+    session.clearDrag();
+    session.jointOverrides = Map();
+    session.subAssemblyJointOverrides = Map();
+    return evaluateSession(session);
+  }
+
+  /** Generate a multi-view A3 engineering drawing SVG (Front/Right/Top/ISO + dims + balloons + BOM table). */
+  public function renderDrawingSvg(machineId:String):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+    final evaluated = switch evaluateCurrentAssembly(session) {
+      case Ok(ev): ev;
+      case Err(e): return errorJson(e);
+    };
+    final svg = switch DrawingSvgGenerator.renderAssembly(session.entry.title, session.entry.id, evaluated,
+      registry) {
+        case Ok(s): s;
+        case Err(e): return errorJson(e);
+      };
+    return Object(JsonObject.of([
+      JsonField("ok", Bool(true)),
+      JsonField("machineId", Text(session.entry.id)),
+      JsonField("filename", Text('${session.entry.id}-drawing.svg')),
+      JsonField("format", Text("A3")),
+      JsonField("svg", Text(svg))
+    ]));
+  }
+
+  /** Evaluate an arbitrary `.part.hxon` source string into a Manifold-ready FeatureGraph program JSON. */
+  public function evaluatePartHxon(sourceText:String, ?paramsJson:String):JsonValue {
+    return PartPlayground.evaluate(sourceText, paramsJson);
+  }
+
+  /** List starter `.part.hxon` presets for the client-side Part Playground. */
+  public function listPartPresets():JsonValue {
+    return PartPlayground.listPresets();
   }
 
   /** List available project variants (bare `"assembly"` plus all declared `.project.hxon` variants) for `machineId`. */
@@ -486,20 +722,18 @@ class MachineConfigurator {
   public function resetMachine(machineId:String):JsonValue {
     final session = sessions.get(machineId);
     if (session == null) return errorJson('Unknown machine "$machineId"');
+    session.clearDrag();
     session.assemblySource = session.entry.assemblySource;
     session.jointOverrides = Map();
+    session.subAssemblyJointOverrides = Map();
     session.activeVariantId = session.entry.defaultVariant;
     return evaluateSession(session);
   }
 
-  function evaluateSession(session:MachineSession):JsonValue {
-    final baseEval = switch ComponentAssembly.open(session.assemblySource, registry) {
-      case Ok(ev): ev;
-      case Err(e): return errorJson(e);
-    };
-
+  function evaluateCurrentAssembly(session:MachineSession):Result<EvaluatedAssembly, String> {
+    final baseEval = try ComponentAssembly.open(session.assemblySource, registry);
     final hasOverrides = hasAnyEntries(session.jointOverrides);
-    final finalEval = if (hasOverrides) {
+    final posedEval = if (hasOverrides) {
       switch baseEval.withJointValues(session.jointOverrides, registry) {
         case Ok(posed): posed;
         case Err(_): baseEval;
@@ -507,12 +741,32 @@ class MachineConfigurator {
     } else {
       baseEval;
     };
-
-    return buildSnapshot(session.entry, finalEval, session.assemblySource, session.activeVariantId);
+    return Ok(applySubAssemblyOverrides(session, posedEval));
   }
 
-  function buildSnapshot(entry:MachineCatalogEntry, evaluated:EvaluatedAssembly, assemblySource:String,
-      activeVariantId:Null<String>):JsonValue {
+  function applySubAssemblyOverrides(session:MachineSession, evaluated:EvaluatedAssembly):EvaluatedAssembly {
+    var current = evaluated;
+    for (occId => overrides in session.subAssemblyJointOverrides) {
+      if (!hasAnyEntries(overrides)) continue;
+      if (current.withSubAssemblyJointValues(occId, overrides, registry) is Ok(next)) {
+        current = next;
+      }
+    }
+    return current;
+  }
+
+  function evaluateSession(session:MachineSession):JsonValue {
+    final finalEval = switch evaluateCurrentAssembly(session) {
+      case Ok(ev): ev;
+      case Err(e): return errorJson(e);
+    };
+    return buildSnapshot(session, finalEval);
+  }
+
+  function buildSnapshot(session:MachineSession, evaluated:EvaluatedAssembly):JsonValue {
+    final entry = session.entry;
+    final assemblySource = session.assemblySource;
+    final activeVariantId = session.activeVariantId;
     final assemblyParamsJson:Array<JsonValue> = [];
     for (p in evaluated.params) {
       assemblyParamsJson.push(assemblyParamJson(p));
@@ -578,6 +832,7 @@ class MachineConfigurator {
         JsonField("key", Text(key)),
         JsonField("label", Text(mate.label)),
         JsonField("kind", Text(kindLower)),
+        JsonField("source", Text("explicit")),
         JsonField("unit", Text(unit)),
         JsonField("min", mate.min == null ? Null : numJson(mate.min)),
         JsonField("max", mate.max == null ? Null : numJson(mate.max)),
@@ -589,6 +844,37 @@ class MachineConfigurator {
         JsonField("from", Text(mate.from)),
         JsonField("to", Text(mate.to))
       ])));
+    }
+
+    final inferredJson:Array<JsonValue> = [];
+    for (inf in evaluated.inferredJoints) {
+      inferredJson.push(Object(JsonObject.of([
+        JsonField("id", Text(inf.id)),
+        JsonField("kind", Text('${inf.kind}')),
+        JsonField("parentBody", Text(inf.parentBody)),
+        JsonField("childBody", Text(inf.childBody)),
+        JsonField("pivot", List([numJson(inf.pivot.x), numJson(inf.pivot.y), numJson(inf.pivot.z)])),
+        JsonField("axis", List([numJson(inf.axis.x), numJson(inf.axis.y), numJson(inf.axis.z)])),
+        JsonField("mateIds", List([for (mId in inf.mateIds) Text(mId)]))
+      ])));
+    }
+
+    final flexibleJson:Array<JsonValue> = collectFlexibleJointsJson(session, evaluated);
+    final movableSet = Map<String, Bool>();
+    final movableJson:Array<JsonValue> = [];
+    for (id in evaluated.movableOccurrences) {
+      if (!movableSet.exists(id)) {
+        movableSet.set(id, true);
+        movableJson.push(Text(id));
+      }
+    }
+    for (mate in evaluated.mates) {
+      if (!mate.isKinematic()) continue;
+      final targetOcc = mate.to.split(".")[0].trim();
+      if (targetOcc != "" && !movableSet.exists(targetOcc)) {
+        movableSet.set(targetOcc, true);
+        movableJson.push(Text(targetOcc));
+      }
     }
 
     final bomLines = evaluated.billOfMaterials();
@@ -642,7 +928,11 @@ class MachineConfigurator {
         JsonField("occurrences", List(occurrencesJson))
       ]))),
       JsonField("joints", List(jointsJson)),
+      JsonField("inferredJoints", List(inferredJson)),
+      JsonField("flexibleJoints", List(flexibleJson)),
       JsonField("couples", List(couplesJson)),
+      JsonField("movableOccurrences", List(movableJson)),
+      JsonField("freeDofs", Integer(Int64.ofInt(evaluated.freeDofs))),
       JsonField("bom", List(bomJson)),
       JsonField("lockfile", lockJson),
       JsonField("diagnostics", List(diagnosticsJson(evaluated))),
@@ -1023,5 +1313,44 @@ class MachineConfigurator {
   static function numJson(v:Float):JsonValue {
     final safe = Math.isFinite(v) ? v : 0.0;
     return Number(safe == 0.0 ? 0.0 : safe);
+  }
+
+  function collectFlexibleJointsJson(session:MachineSession, evaluated:EvaluatedAssembly):Array<JsonValue> {
+    final out:Array<JsonValue> = [];
+    for (occ in evaluated.resolved) {
+      if (!occ.flexible || occ.sourceKind != Assembly || occ.isPatternInstance) continue;
+      final subEntry = session.entry.subAssemblies.find(s -> s.id == occ.componentId);
+      if (subEntry == null) continue;
+      final subEval = switch ComponentAssembly.open(subEntry.source, registry) {
+        case Ok(ev): ev;
+        case Err(_): continue;
+      };
+      final activeOverrides = session.subAssemblyJointOverrides.get(occ.id);
+      for (mate in subEval.mates) {
+        if (!mate.isKinematic()) continue;
+        final innerKey = mateKey(mate);
+        final kindLower = mate.kind.trim().toLowerCase();
+        final unit = kindLower == "prismatic" ? "mm" : "deg";
+        final overridden = activeOverrides?.get(innerKey) ?? occ.jointOverrides.get(innerKey);
+        final currentVal = overridden ?? mate.value;
+        out.push(Object(JsonObject.of([
+          JsonField("key", Text('${occ.id}::$innerKey')),
+          JsonField("occurrenceId", Text(occ.id)),
+          JsonField("innerKey", Text(innerKey)),
+          JsonField("label", Text('${occ.label}: ${mate.label}')),
+          JsonField("kind", Text(kindLower)),
+          JsonField("source", Text("flexible")),
+          JsonField("unit", Text(unit)),
+          JsonField("min", mate.min == null ? Null : numJson(mate.min)),
+          JsonField("max", mate.max == null ? Null : numJson(mate.max)),
+          JsonField("home", numJson(mate.home)),
+          JsonField("value", numJson(currentVal)),
+          JsonField("axis", Text(mate.axis)),
+          JsonField("from", Text('${occ.id}/${mate.from}')),
+          JsonField("to", Text('${occ.id}/${mate.to}'))
+        ])));
+      }
+    }
+    return out;
   }
 }

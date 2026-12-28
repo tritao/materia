@@ -528,6 +528,14 @@ export class PreviewViewport {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.onSelectOccurrence = typeof options.onSelectOccurrence === "function" ? options.onSelectOccurrence : null;
+    this.onDragStart = typeof options.onDragStart === "function" ? options.onDragStart : null;
+    this.onDragMove = typeof options.onDragMove === "function" ? options.onDragMove : null;
+    this.onDragEnd = typeof options.onDragEnd === "function" ? options.onDragEnd : null;
+    this.dragMode = false;
+    this.movableOccurrences = new Set();
+    this.dragOccId = null;
+    this.dragPlaneOrigin = null;
+    this.dragCamBasis = null;
     this.scene = null;
     this.meshes = [];
     this.faces2D = [];
@@ -666,6 +674,23 @@ export class PreviewViewport {
     this.render();
   }
 
+  setDragMode(enabled) {
+    this.dragMode = Boolean(enabled);
+    if (!this.dragMode && this.dragOccId) {
+      this.dragOccId = null;
+      this.dragPlaneOrigin = null;
+      this.dragCamBasis = null;
+      this.dragging = null;
+    }
+    this.canvas.style.cursor = this.dragMode ? "grab" : "";
+    this.render();
+  }
+
+  setMovableOccurrences(ids) {
+    this.movableOccurrences = new Set(Array.isArray(ids) ? ids : []);
+    this.render();
+  }
+
   setJobOverlay(overlay, options = {}) {
     this.jobVisuals = compileJobOverlayVisuals(overlay);
     if (typeof options.visible === "boolean") this.jobOverlayVisible = options.visible;
@@ -767,12 +792,32 @@ export class PreviewViewport {
   _bindEvents() {
     this.canvas.addEventListener("pointerdown", (e) => {
       this.canvas.setPointerCapture(e.pointerId);
-      this.dragging = e.button === 2 || e.shiftKey ? "pan" : "orbit";
       this.dragMoved = false;
       this.downX = e.clientX;
       this.downY = e.clientY;
       this.lastX = e.clientX;
       this.lastY = e.clientY;
+
+      if (this.dragMode && e.button === 0 && !e.shiftKey && this.gl && this.meshes.length > 0) {
+        const picked = this._pickAtClientPoint(e.clientX, e.clientY);
+        const topOcc = picked ? picked.split("/")[0] : null;
+        if (topOcc && this.movableOccurrences.has(topOcc)) {
+          const matched = this.meshes.find((m) => m.occurrenceId === picked || m.occurrenceId.startsWith(`${topOcc}/`));
+          const pose = matched ? matched.pose : null;
+          const grab = pose ? [pose.ox || 0, pose.oy || 0, pose.oz || 0] : this.target.slice();
+          this.dragOccId = topOcc;
+          this.dragPlaneOrigin = grab;
+          this.dragCamBasis = this._cameraFrame();
+          this.dragging = "part";
+          this.canvas.style.cursor = "grabbing";
+          this.pinnedOccurrence = topOcc;
+          if (this.onDragStart) this.onDragStart(topOcc, grab);
+          this.render();
+          return;
+        }
+      }
+
+      this.dragging = e.button === 2 || e.shiftKey ? "pan" : "orbit";
     });
     this.canvas.addEventListener("pointermove", (e) => {
       if (!this.dragging) return;
@@ -783,6 +828,18 @@ export class PreviewViewport {
       }
       this.lastX = e.clientX;
       this.lastY = e.clientY;
+      if (this.dragging === "part" && this.dragCamBasis && this.dragOccId) {
+        const rect = this.canvas.getBoundingClientRect();
+        const totalDx = e.clientX - this.downX;
+        const totalDy = e.clientY - this.downY;
+        const scale = (this.distance * 2.0 * Math.tan((21 * Math.PI) / 180)) / Math.max(1, rect.height);
+        const cam = this.dragCamBasis;
+        const wx = (cam.right[0] * totalDx - cam.up[0] * totalDy) * scale;
+        const wy = (cam.right[1] * totalDx - cam.up[1] * totalDy) * scale;
+        const wz = (cam.right[2] * totalDx - cam.up[2] * totalDy) * scale;
+        if (this.onDragMove) this.onDragMove(this.dragOccId, wx, wy, wz);
+        return;
+      }
       if (this.dragging === "orbit") {
         this.yaw -= dx * 0.008;
         this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch + dy * 0.008));
@@ -796,6 +853,17 @@ export class PreviewViewport {
       this.render();
     });
     const endDrag = (e) => {
+      if (this.dragging === "part") {
+        const finishedOcc = this.dragOccId;
+        this.dragOccId = null;
+        this.dragPlaneOrigin = null;
+        this.dragCamBasis = null;
+        this.dragging = null;
+        this.canvas.style.cursor = this.dragMode ? "grab" : "";
+        if (this.onDragEnd) this.onDragEnd(finishedOcc);
+        this.render();
+        return;
+      }
       const wasClick = this.dragging === "orbit" && !this.dragMoved;
       this.dragging = null;
       if (wasClick && this.gl && this.meshes.length > 0 && e && e.type === "pointerup") {

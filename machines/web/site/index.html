@@ -21,6 +21,9 @@
           <button id="unit-toggle" class="btn" title="Toggle Metric / Imperial display">Units: Metric (mm)</button>
           <button id="reset-btn" class="btn" title="Reset parameters and joints to defaults">Reset</button>
           <button id="copy-link-btn" class="btn" title="Copy shareable link to this exact configuration">Copy Link</button>
+          <button id="download-svg-btn" class="btn" title="Download multi-view A3 engineering drawing SVG">
+            Drawing SVG
+          </button>
           <button id="download-stl-btn" class="btn" title="Download watertight Binary STL of the configured assembly">
             Download STL
           </button>
@@ -46,6 +49,7 @@
           <button class="btn" data-view="front">Front</button>
           <button class="btn" data-view="side">Side</button>
           <button id="wireframe-btn" class="btn" title="Toggle wireframe edge overlay">Wireframe</button>
+          <button id="drag-mode-btn" class="btn" title="Toggle interactive 3D joint/part drag mode">Drag Part</button>
           <button id="job-overlay-btn" class="btn active" title="Toggle 3D job toolpath / waypoint / bend overlay" hidden>
             Job Overlay
           </button>
@@ -59,13 +63,17 @@
       <aside class="inspector">
         <section id="job-panel" class="job-panel" aria-label="Project Variant and Job Overlay" hidden></section>
         <div class="tabs">
-          <button class="tab-btn active" data-tab="params">Parameters</button>
+          <button class="tab-btn active" data-tab="params">Params</button>
           <button class="tab-btn" data-tab="joints">Joints <span id="joints-count"></span></button>
           <button class="tab-btn" data-tab="bom">BOM <span id="bom-count"></span></button>
+          <button class="tab-btn" data-tab="drawing">Drawing</button>
+          <button class="tab-btn" data-tab="playground">Part Lab</button>
         </div>
         <div id="tab-params" class="tab-panel"></div>
         <div id="tab-joints" class="tab-panel" hidden></div>
         <div id="tab-bom" class="tab-panel" hidden></div>
+        <div id="tab-drawing" class="tab-panel" hidden></div>
+        <div id="tab-playground" class="tab-panel" hidden></div>
       </aside>
     </div>
 

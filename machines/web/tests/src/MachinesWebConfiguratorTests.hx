@@ -1334,6 +1334,149 @@ class MachinesWebConfiguratorTests {
     Expect.that(getString(dispatchCam, "programText").contains("M30"));
   }
 
+  static function testWave2ConstrainedDragAndResetJoints():Void {
+    final cfg = MachineConfigurator.create().unwrap();
+
+    // Open picking-station and verify Wave 2 joint metadata fields
+    final snap = asObject(cfg.openMachine("picking-station"));
+    Expect.that(getBool(snap, "ok"));
+    final movable = asList(snap.field("movableOccurrences") ?? Null);
+    Expect.that(movable.length > 0, "picking-station should expose movableOccurrences");
+    Expect.that(getInt(snap, "freeDofs") >= 0);
+    final joints = asList(snap.field("joints") ?? Null);
+    Expect.that(joints.length > 0);
+    Expect.equal(getString(asObject(joints[0]), "source"), "explicit");
+    _ = asList(snap.field("inferredJoints") ?? Null);
+    _ = asList(snap.field("flexibleJoints") ?? Null);
+
+    // Begin drag on first movable occurrence via JSON dispatch
+    final dragTarget = switch movable[0] {
+      case Text(s): s;
+      default: "";
+    };
+    Expect.that(dragTarget != "");
+    final began = asObject(ConfiguratorWasm.dispatchJson(cfg,
+      '{"op":"beginDrag","machineId":"picking-station","occId":"$dragTarget"}'));
+    Expect.that(getBool(began, "ok"), 'beginDrag failed on #$dragTarget');
+    Expect.that(getBool(began, "movable"));
+
+    // Update drag by delta
+    final stepped = asObject(ConfiguratorWasm.dispatchJson(cfg,
+      '{"op":"updateDrag","machineId":"picking-station","dxMm":25,"dyMm":0,"dzMm":0}'));
+    Expect.that(getBool(stepped, "ok"), "updateDrag failed");
+    final status = asObject(stepped.field("dragStatus") ?? Null);
+    Expect.that(getBool(status, "active"));
+    Expect.equal(getString(status, "occurrenceId"), dragTarget);
+
+    // End drag commits session cleanly
+    final ended = asObject(ConfiguratorWasm.dispatchJson(cfg,
+      '{"op":"endDrag","machineId":"picking-station"}'));
+    Expect.that(getBool(ended, "ok"), "endDrag failed");
+    _ = asObject(ended.field("dragCommitted") ?? Null);
+
+    // Update drag without active session returns structured error
+    final badUpdate = asObject(cfg.updateDrag("picking-station", 10.0, 0.0, 0.0));
+    Expect.that(!getBool(badUpdate, "ok"));
+
+    // Unknown occurrence cleanly fails beginDrag
+    final unknownDrag = asObject(cfg.beginDrag("picking-station", "no_such_part"));
+    Expect.that(!getBool(unknownDrag, "ok"));
+
+    // Set explicit joint then resetJoints restores home without throwing
+    final firstJointKey = getString(asObject(joints[0]), "key");
+    final moved = asObject(cfg.setJointValue("picking-station", firstJointKey, 50.0));
+    Expect.that(getBool(moved, "ok"));
+    final reset = asObject(ConfiguratorWasm.dispatchJson(cfg,
+      '{"op":"resetJoints","machineId":"picking-station"}'));
+    Expect.that(getBool(reset, "ok"));
+
+    // Verify explicit joints carry coupled boolean flag
+    Expect.that(asObject(joints[0]).bool("coupled") != null);
+  }
+
+  static function testWave2DrawingSvgGeneration():Void {
+    final cfg = MachineConfigurator.create().unwrap();
+    final machines = ["xyz-stage", "cnc-router", "picking-station"];
+    for (id in machines) {
+      final res = asObject(ConfiguratorWasm.dispatchJson(cfg,
+        '{"op":"renderDrawingSvg","machineId":"$id"}'));
+      Expect.that(getBool(res, "ok"), '$id: renderDrawingSvg failed');
+      Expect.equal(getString(res, "format"), "A3");
+      Expect.equal(getString(res, "filename"), '$id-drawing.svg');
+      final svg = getString(res, "svg");
+      Expect.that(svg.startsWith("<svg "), '$id: svg should start with <svg');
+      Expect.that(svg.contains("</svg>"), '$id: svg should end with </svg>');
+      Expect.that(svg.contains("FRONT (XZ)"), '$id: missing Front view');
+      Expect.that(svg.contains("RIGHT (YZ)"), '$id: missing Right view');
+      Expect.that(svg.contains("TOP (XY)"), '$id: missing Top view');
+      Expect.that(svg.contains("ISOMETRIC (3D)"), '$id: missing Isometric view');
+      Expect.that(svg.contains("BILL OF MATERIALS"), '$id: missing BOM table');
+      Expect.that(svg.contains('class="dimensions"'), '$id: missing dimensions layer');
+      Expect.that(svg.contains('class="callouts"'), '$id: missing BOM balloons layer');
+    }
+  }
+
+  static function testWave2PartPlaygroundPresetsAndDiagnostics():Void {
+    final cfg = MachineConfigurator.create().unwrap();
+    final presetsRes = asObject(ConfiguratorWasm.dispatchJson(cfg, '{"op":"listPartPresets"}'));
+    Expect.that(getBool(presetsRes, "ok"));
+    final presets = asList(presetsRes.field("presets") ?? Null);
+    Expect.equal(presets.length, 3);
+
+    for (pItem in presets) {
+      final p = asObject(pItem);
+      final id = getString(p, "id");
+      final src = getString(p, "source");
+      final ev = asObject(cfg.evaluatePartHxon(src));
+      Expect.that(getBool(ev, "ok"), 'Preset $id failed to lower: ${ev.string("error") ?? ""}');
+      Expect.that(getInt(ev, "opCount") >= 2, 'Preset $id should emit >=2 FeatureGraph ops');
+      final program = asObject(ev.field("program") ?? Null);
+      Expect.that(asList(program.field("ops") ?? Null).length >= 2);
+      final params = asList(ev.field("params") ?? Null);
+      Expect.that(params.length >= 3, 'Preset $id should extract params');
+      final bounds = asObject(ev.field("bounds") ?? Null);
+      Expect.equal(asList(bounds.field("min") ?? Null).length, 3);
+      Expect.equal(asList(bounds.field("max") ?? Null).length, 3);
+    }
+
+    // Parameter override updates bounds live (cbore-bracket width 120mm -> 220mm)
+    final bracketSrc = getString(asObject(presets[0]), "source");
+    final widened = asObject(cfg.evaluatePartHxon(bracketSrc, '{"width":"220mm"}'));
+    Expect.that(getBool(widened, "ok"));
+    final wBounds = asObject(widened.field("bounds") ?? Null);
+    final wMin = asList(wBounds.field("min") ?? Null);
+    final wMax = asList(wBounds.field("max") ?? Null);
+    final minX = switch wMin[0] {
+      case Number(n): n;
+      default: 0.0;
+    };
+    final maxX = switch wMax[0] {
+      case Number(n): n;
+      default: 0.0;
+    };
+    Expect.that(Math.abs((maxX - minX) - 220.0) < 0.5, 'Expected spanX ~= 220, got ${maxX - minX}');
+
+    // Malformed .part.hxon returns structured diagnostic error with line & column without throwing
+    final malformed = asObject(ConfiguratorWasm.dispatchJson(cfg,
+      '{"op":"evaluatePartHxon","source":"part \\"Broken\\" {\\n  block = {{{\\n"}'));
+    Expect.that(!getBool(malformed, "ok"));
+    final diags = asList(malformed.field("diagnostics") ?? Null);
+    Expect.that(diags.length >= 1);
+    final firstDiag = asObject(diags[0]);
+    Expect.equal(getString(firstDiag, "severity"), "error");
+    Expect.that(getInt(firstDiag, "line") >= 1);
+    Expect.that(getInt(firstDiag, "column") >= 1);
+
+    // Non-part root block cleanly returns diagnostic error
+    final wrongRoot = asObject(cfg.evaluatePartHxon('assembly "NotAPart" #a1 { }'));
+    Expect.that(!getBool(wrongRoot, "ok"));
+    Expect.that(getString(wrongRoot, "error").contains("part"));
+
+    // Empty input cleanly returns diagnostic error
+    final emptyInput = asObject(cfg.evaluatePartHxon("   "));
+    Expect.that(!getBool(emptyInput, "ok"));
+  }
+
   static function main():Int {
     return TestRun.run([
       TestCase("allTwentyMachinesLoadPinnedWithBomAndPreview", testAllTwentyMachinesLoadPinnedWithBomAndPreview),
@@ -1348,7 +1491,10 @@ class MachinesWebConfiguratorTests {
       TestCase("clientSideCamExportAllFiveKindsAndEnvelopeRefusal",
         testClientSideCamExportAllFiveKindsAndEnvelopeRefusal),
       TestCase("geometricMatesCoaxialAndPlanarInWasmGc", testGeometricMatesCoaxialAndPlanarInWasmGc),
-      TestCase("coupledJointsCoreXyAndDualZInWasmGc", testCoupledJointsCoreXyAndDualZInWasmGc)
+      TestCase("coupledJointsCoreXyAndDualZInWasmGc", testCoupledJointsCoreXyAndDualZInWasmGc),
+      TestCase("wave2ConstrainedDragAndResetJoints", testWave2ConstrainedDragAndResetJoints),
+      TestCase("wave2DrawingSvgGeneration", testWave2DrawingSvgGeneration),
+      TestCase("wave2PartPlaygroundPresetsAndDiagnostics", testWave2PartPlaygroundPresetsAndDiagnostics)
     ]);
   }
 }
