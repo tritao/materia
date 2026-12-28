@@ -11597,6 +11597,132 @@
      ]
     },
     {
+     "name": "BimDocumentDomain",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/BimDocumentDomain.hx",
+     "implements": [
+      "DocumentDomainHandler"
+     ],
+     "doc": "Architecture (.hxon) document domain contributed by `BimWorkbench`: layout sync, building hierarchy, and roof handles.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?isViewportDragging:(WorkbenchHost) -> Bool)"
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "syncLayout",
+       "kind": "method",
+       "signature": "(workspace:DockWorkspaceModel, session:DocumentSessionSurface, designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void"
+      },
+      {
+       "name": "hierarchyProvider",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<SceneHierarchyProvider>"
+      },
+      {
+       "name": "onSelectionChanged",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, key:String):Void"
+      },
+      {
+       "name": "allowsGenericObjectEdits",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "supportsSimulation",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "statusSummary",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<String>"
+      },
+      {
+       "name": "tick",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, viewport:Null<ViewportSurface>, requestFrame:() -> Void):Void"
+      },
+      {
+       "name": "onDocumentLoaded",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, workspace:DockWorkspaceModel, viewport:ViewportSurface):Void"
+      },
+      {
+       "name": "attachViewportHandles",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, viewport:ViewportSurface, scene:SceneSurface):Void"
+      },
+      {
+       "name": "showPanel",
+       "kind": "method",
+       "signature": "(workspace:DockWorkspaceModel, session:DocumentSessionSurface, id:String):Bool"
+      },
+      {
+       "name": "projectSections",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>>"
+      },
+      {
+       "name": "canHandleEscape",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "handleEscape",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "designModeOnly",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "statusGridLabel",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<String>"
+      },
+      {
+       "name": "statusWorldLabel",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, variantStack:String):Null<String>"
+      },
+      {
+       "name": "hasOpenDocument",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "tabIcon",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<IconName>"
+      },
+      {
+       "name": "genericObjectEditLockReason",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<String>"
+      },
+      {
+       "name": "canDeleteSelection",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Bool"
+      },
+      {
+       "name": "deleteSelection",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Bool"
+      }
+     ]
+    },
+    {
      "name": "BimInspectorDescriptors",
      "kind": "class",
      "file": "aec/bimkit/ui/src/BimInspectorDescriptors.hx",
@@ -11679,6 +11805,12 @@
        "name": "capabilities",
        "kind": "var",
        "signature": ":Array<WorkbenchCapability>",
+       "optional": true
+      },
+      {
+       "name": "isViewportDragging",
+       "kind": "var",
+       "signature": ":(WorkbenchHost) -> Bool",
        "optional": true
       },
       {
