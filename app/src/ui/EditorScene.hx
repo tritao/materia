@@ -711,7 +711,7 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   /** Keeps each worker's idle mesh attached to its authored scene node. */
   public function syncWorkerVisuals():Void SceneObjectMutations.syncWorkerVisuals(this);
   /** The SceneKit scene, for runtime-only content that is not part of the document. */
-  public function runtimeContentScene():Scene return scene;
+  @:borrowed public function runtimeContentScene():Scene return scene;
   /**
    * UI-side picking identity for independently transformed runtime nodes.
    * Their creator owns the native nodes and removes these mappings on retire.

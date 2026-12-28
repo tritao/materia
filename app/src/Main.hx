@@ -290,7 +290,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public var simulationStop:Null<SimulationStopJob> {
     get return simState.simulationStop;
   }
-  public var kinematicPreview:Null<ProjectKinematicPreview> {
+  @:borrowed public var kinematicPreview:Null<ProjectKinematicPreview> {
     get return simState.kinematicPreview;
   }
   /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */

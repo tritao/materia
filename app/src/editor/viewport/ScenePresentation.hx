@@ -418,7 +418,7 @@ class ScenePresentation {
 private class EditorCosmeticThreadHost implements CosmeticThreadHost {
   public function new(final owner:EditorScene) {}
 
-  public function scene():Scene return owner.scene;
+  @:borrowed public function scene():Scene return owner.scene;
 
   public function contentRevision():Int return owner.contentRevision;
 
@@ -465,7 +465,7 @@ private class EditorCosmeticThreadHost implements CosmeticThreadHost {
 private class EditorSourceFaceHost implements SourceFaceHost {
   public function new(final owner:EditorScene, final threads:CosmeticThreadPresentation) {}
 
-  public function scene():Scene return owner.scene;
+  @:borrowed public function scene():Scene return owner.scene;
 
   public function selectionMaterial():Material return owner.presentation.selectionMaterial;
 

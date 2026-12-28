@@ -42,7 +42,7 @@ typedef CosmeticThreadItem = {
 
 /** Minimal scene host contract required by `CosmeticThreadPresentation`. */
 interface CosmeticThreadHost {
-  public function scene():Scene;
+  @:borrowed public function scene():Scene;
   public function contentRevision():Int;
   public function items():Array<CosmeticThreadItem>;
   public function materialFor(item:CosmeticThreadItem):MaterialData;

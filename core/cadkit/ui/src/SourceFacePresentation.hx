@@ -27,7 +27,7 @@ typedef SourceFaceTarget = {
 
 /** Minimal scene host contract required by `SourceFacePresentation`. */
 interface SourceFaceHost {
-  public function scene():Scene;
+  @:borrowed public function scene():Scene;
   public function selectionMaterial():Material;
   public function targets():Array<SourceFaceTarget>;
   public function meshSnapshot(id:String):Null<String>;

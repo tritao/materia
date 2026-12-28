@@ -36,7 +36,7 @@ class ExtensionMap implements Observable implements Disposable {
   public function new() {}
 
   /** Returns the typed value stored under `key`, or `null` if absent or stored under another type. */
-  public function get<T>(key:ExtensionKey<T>):Null<T> {
+  @:borrowed public function get<T>(key:ExtensionKey<T>):Null<T> {
     final _ = revision;
     final raw = values.get(key.id);
     return raw == null ? null : key.decode(raw);
@@ -63,7 +63,7 @@ class ExtensionMap implements Observable implements Disposable {
   }
 
   /** Returns the existing value for `key`, or creates, stores, and returns a new one via `factory`. */
-  public function getOrCreate<T>(key:ExtensionKey<T>, factory:() -> T):T {
+  @:borrowed public function getOrCreate<T>(key:ExtensionKey<T>, factory:() -> T):T {
     final existing = get(key);
     if (existing != null) return existing;
     final created = factory();

@@ -51,7 +51,7 @@ interface RecipeSceneSurface extends SceneSurface {
   public final insertionPreview:InsertionPresentation;
 
   /** The SceneKit scene, for runtime-only content that is not part of the document. */
-  public function runtimeContentScene():Scene;
+  @:borrowed public function runtimeContentScene():Scene;
 
   /** The node that shows object `id`, or null when there is none. */
   public function objectNode(id:String):Null<NodeId>;
@@ -100,7 +100,7 @@ typedef RecipeInterference = {
  */
 interface RecipeSessionSurface extends DocumentSessionSurface, JointHandlesHost {
   /** The open recipe project, or null when the document is another kind. */
-  public var mechanical:Null<RecipeProject> {
+  @:borrowed public var mechanical:Null<RecipeProject> {
     get;
   }
   public var recipeScene:RecipeSceneSurface {

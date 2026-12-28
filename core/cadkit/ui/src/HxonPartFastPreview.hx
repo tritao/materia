@@ -125,7 +125,7 @@ internal class HxonPartFastPreview {
     return profiles;
   }
 
-  static function parentSolidShape(doc:DocumentHxon, targetId:String, draftId:String):Null<Shape> {
+  @:borrowed static function parentSolidShape(doc:DocumentHxon, targetId:String, draftId:String):Null<Shape> {
     if (targetId != "") {
       final featShape = doc.featureByBlockId(targetId)?.currentShape();
       if (featShape != null) return featShape;

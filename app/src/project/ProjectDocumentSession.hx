@@ -338,10 +338,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** An untitled part, with its first sketch open for drawing. */
   public function newPart():Void ProjectSessionLifecycle.newPart(this);
 
-  public var architecture:Null<ArchitectureSession> {
+  @:borrowed public var architecture:Null<ArchitectureSession> {
     get return extensions.get(ArchitectureSession.DOC_KEY);
   }
-  public var site:Null<SiteSession> {
+  @:borrowed public var site:Null<SiteSession> {
     get return extensions.get(SiteSession.DOC_KEY);
   }
   @:unobservable internal var fileWatcher:Null<HxonFileWatcher> = null;
@@ -409,11 +409,11 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal function openSite(absolute:Null<String>, source:String):Void
     HxonDocumentOpenerRegistry.openSite(this, absolute, source);
 
-  public var mechanical:Null<RecipeProject> {
+  @:borrowed public var mechanical:Null<RecipeProject> {
     get return extensions.get(RecipeProject.DOC_KEY);
   }
   @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = CompiledBlueprintCache(128);
-  public var blueprintAssembly:Null<BlueprintAssemblySession> {
+  @:borrowed public var blueprintAssembly:Null<BlueprintAssemblySession> {
     get return extensions.get(BlueprintAssemblySession.DOC_KEY);
   }
   @:unobservable public private(set) var blueprintAssetStore:Null<AssetStore> = null;
