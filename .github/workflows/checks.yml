@@ -182,7 +182,7 @@ jobs:
             haxeon
           git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           git -C haxeon submodule update --init --depth 1 vendor/nativekit packages/animation/native/vendor/stb
-          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol vendor/libuv vendor/llhttp
       - name: Install build tools and native dependencies
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
@@ -436,7 +436,7 @@ jobs:
             git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           elif [ "${{ matrix.shard }}" = "scene-sim-sensor" ] || [ "${{ matrix.shard }}" = "mujoco" ]; then
             git -C haxeon submodule update --init --depth 1 vendor/nativekit
-            git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
+            git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol vendor/libuv vendor/llhttp
           fi
       - name: Install build tools and native dependencies (${{ matrix.shard }})
         run: |
@@ -742,7 +742,7 @@ jobs:
             haxeon
           git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           git -C haxeon submodule update --init --depth 1 vendor/nativekit
-          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol vendor/libuv vendor/llhttp
       - name: Install build tools and native dependencies
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
@@ -1094,7 +1094,7 @@ jobs:
             sim/simkit/vendor/mujoco-deps/qhull \
             sim/simkit/vendor/mujoco-deps/tinyobjloader \
             sim/simkit/vendor/mujoco-deps/tinyxml2
-          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol vendor/libuv vendor/llhttp
       - name: Cache ccache (simkit-assembly)
         uses: actions/cache@v4
         with:
@@ -1138,7 +1138,7 @@ jobs:
           git submodule update --init --depth 1 --jobs 8 $paths
           git -C "$(grep '/eaik$' <<< "$paths")" submodule update --init --depth 1 CPP/external/ik-geo
           git -C haxeon submodule update --init --depth 1 packages/animation/native/vendor/{cgltf,ozz-animation,stb}
-          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol \
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol vendor/libuv vendor/llhttp \
             modules/canvas/vendor/{budouxc,harfbuzz,libunibreak,nanovg,sheenbidi,skribidi}
       # The audit measures text with the system's fonts, so the runner gets the ones the layouts are checked with.
       - name: Install native dependencies and fonts
