@@ -42,7 +42,17 @@ class RobotKitPackageBoundariesTests(unittest.TestCase):
             'collisionkit': ('core/collisionkit', {'spatialkit': {'workspace': True}}),
             'spatialkit': ('core/spatialkit', {'haxeon-platform': {'workspace': True}}),
             'projectkit': ('core/projectkit', {'materialkit': {'workspace': True}, 'spatialkit': {'workspace': True}}),
-            'materialkit': ('core/materialkit', {}),
+            'materialkit': (
+                'core/materialkit',
+                {
+                    'haxeon-document': {'workspace': True},
+                    'haxeon-expression': {'workspace': True},
+                    'haxeon-schema': {'workspace': True},
+                },
+            ),
+            'haxeon-document': ('haxeon/packages/document', {}),
+            'haxeon-expression': ('haxeon/packages/expression', {}),
+            'haxeon-schema': ('haxeon/packages/schema', {}),
             'trajectorykit': ('robotics/trajectorykit', {'kinematicskit': {'workspace': True}}),
             'kinematicskit': ('core/kinematicskit', {'spatialkit': {'workspace': True}}),
             'haxeon-platform': ('haxeon/packages/platform', {'haxeon-nativekit': {'workspace': True}}),

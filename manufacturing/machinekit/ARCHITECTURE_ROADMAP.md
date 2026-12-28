@@ -195,7 +195,7 @@ Every extraction stage MUST satisfy:
 2. **No `split-packages` exemptions:** Move the entire Haxe namespace (`rootPackage = "machinekit.<domain>"`) into its new package directory (`manufacturing/machinekit/<domain>/haxe/machinekit/<domain>/`).
 3. **Decentralized recipe registration:** Export `<Domain>Components.register(registry)` (idempotent via `registry.include` + `registry.classify`), `<Domain>Components.registry()`, and `<Domain>Components.registerDefault()`.
 4. **CI guardrails clean:**
-   - `python3 tools/check-library-unwrap.py`
+   - `haxeon lint --only no-unwrap,no-checked-cast,no-unsafe-cast,no-private-access,no-access-escape --workspace materia.workspace.toml`
    - `python3 tools/check-manifest-coverage.py`
    - `python3 tools/check-robotkit-packages.py`
    - `python3 tools/check-immediate-geometry.py` (updating moved paths in `tools/immediate-geometry-baseline.json` without raising ceilings)
