@@ -219,7 +219,6 @@ class BuildingSceneMesh {
     final n = bottomPoly.length;
     if (n < 3 || height <= 0.1) return null;
     final positions:Array<Float> = [];
-    final indices:Array<Int> = [];
 
     // 0..n-1: bottom ring, n..2n-1: top ring
     for (p in bottomPoly) {
@@ -232,16 +231,66 @@ class BuildingSceneMesh {
       positions.push(p.y);
       positions.push(p.z + height);
     }
+    return closeRings(positions, [for (p in bottomPoly) p.x], [for (p in bottomPoly) p.y]);
+  }
 
-    // Fan-triangulate bottom (reversed) and top faces.
-    for (i in 1...(n - 1)) {
-      indices.push(0);
-      indices.push(i + 1);
-      indices.push(i);
+  /** Extrude a 2D cross-section (`ProfilePoint`: u, z) along the perpendicular axis `[low, high]` (mm). */
+  public static function profilePrism(vertical:Bool, low:Float, high:Float,
+      path:Array<ProfilePoint>):Null<IndexedTriangleMesh> {
+    final n = path.length;
+    if (n < 3 || Math.abs(high - low) <= 0.1) return null;
+    final lo = low.min(high);
+    final hi = low.max(high);
+    final positions:Array<Float> = [];
 
-      indices.push(n);
-      indices.push(n + i);
-      indices.push(n + i + 1);
+    function pushPoint(cross:Float, p:ProfilePoint):Void {
+      positions.push(vertical ? cross : p.u);
+      positions.push(vertical ? p.u : cross);
+      positions.push(p.z);
+    }
+
+    for (p in path) pushPoint(lo, p);
+    for (p in path) pushPoint(hi, p);
+    return closeRings(positions, [for (p in path) p.u], [for (p in path) p.z]);
+  }
+
+  /** Connect two matching 3D polygon rings (`bot`, `top`) into a closed indexed wedge mesh. */
+  public static function wedge(bot:Array<RoofVertex>, top:Array<RoofVertex>):Null<IndexedTriangleMesh> {
+    final n = bot.length;
+    if (n < 3 || top.length != n) return null;
+    final positions:Array<Float> = [];
+    for (p in bot) {
+      positions.push(p.x);
+      positions.push(p.y);
+      positions.push(p.z);
+    }
+    for (p in top) {
+      positions.push(p.x);
+      positions.push(p.y);
+      positions.push(p.z);
+    }
+    return closeRings(positions, [for (p in bot) p.x], [for (p in bot) p.y]);
+  }
+
+  /**
+   * Close two matching rings (vertices `0..n-1` and `n..2n-1`) into a mesh whose triangles all face
+   * outward, counterclockwise. `(u, v)` is the first ring in the plane of its section. Either ring
+   * direction and either sweep direction are accepted.
+   */
+  static function closeRings(positions:Array<Float>, u:Array<Float>, v:Array<Float>):IndexedTriangleMesh {
+    final n = u.length;
+    final cap = capTriangles(u, v);
+    final indices:Array<Int> = [];
+    var t = 0;
+    while (t < cap.length) {
+      indices.push(cap[t]);
+      indices.push(cap[t + 2]);
+      indices.push(cap[t + 1]);
+
+      indices.push(n + cap[t]);
+      indices.push(n + cap[t + 1]);
+      indices.push(n + cap[t + 2]);
+      t += 3;
     }
     // Side quads
     for (i in 0...n) {
@@ -254,84 +303,100 @@ class BuildingSceneMesh {
       indices.push(n + next);
       indices.push(n + i);
     }
-    return IndexedTriangleMesh(positions, indices);
-  }
-
-  /** Extrude a 2D cross-section (`ProfilePoint`: u, z) along the perpendicular axis `[low, high]` (mm). */
-  public static function profilePrism(vertical:Bool, low:Float, high:Float,
-      path:Array<ProfilePoint>):Null<IndexedTriangleMesh> {
-    final n = path.length;
-    if (n < 3 || Math.abs(high - low) <= 0.1) return null;
-    final lo = low.min(high);
-    final hi = low.max(high);
-    final positions:Array<Float> = [];
-    final indices:Array<Int> = [];
-
-    function pushPoint(cross:Float, p:ProfilePoint):Void {
-      positions.push(vertical ? cross : p.u);
-      positions.push(vertical ? p.u : cross);
-      positions.push(p.z);
-    }
-
-    for (p in path) pushPoint(lo, p);
-    for (p in path) pushPoint(hi, p);
-
-    for (i in 1...(n - 1)) {
-      indices.push(0);
-      indices.push(i);
-      indices.push(i + 1);
-
-      indices.push(n);
-      indices.push(n + i + 1);
-      indices.push(n + i);
-    }
-    for (i in 0...n) {
-      final next = (i + 1) % n;
-      indices.push(i);
-      indices.push(n + i);
-      indices.push(n + next);
-
-      indices.push(i);
-      indices.push(n + next);
-      indices.push(next);
+    // The faces agree with each other, so a negative volume means all of them point inward.
+    if (signedVolume(positions, indices) < 0.0) {
+      t = 0;
+      while (t < indices.length) {
+        final second = indices[t + 1];
+        indices[t + 1] = indices[t + 2];
+        indices[t + 2] = second;
+        t += 3;
+      }
     }
     return IndexedTriangleMesh(positions, indices);
   }
 
-  /** Connect two matching 3D polygon rings (`bot`, `top`) into a closed indexed wedge mesh. */
-  public static function wedge(bot:Array<RoofVertex>, top:Array<RoofVertex>):Null<IndexedTriangleMesh> {
-    final n = bot.length;
-    if (n < 3 || top.length != n) return null;
-    final positions:Array<Float> = [];
-    final indices:Array<Int> = [];
-    for (p in bot) {
-      positions.push(p.x);
-      positions.push(p.y);
-      positions.push(p.z);
-    }
-    for (p in top) {
-      positions.push(p.x);
-      positions.push(p.y);
-      positions.push(p.z);
-    }
-    for (i in 1...(n - 1)) {
-      indices.push(0);
-      indices.push(i + 1);
-      indices.push(i);
-      indices.push(n);
-      indices.push(n + i);
-      indices.push(n + i + 1);
-    }
+  /**
+   * Ear-clip a simple polygon into `n - 2` triangles that turn the same way as the polygon, so that
+   * concave sections are capped without reversed or overlapping faces.
+   */
+  static function capTriangles(u:Array<Float>, v:Array<Float>):Array<Int> {
+    final n = u.length;
+    var area = 0.0;
     for (i in 0...n) {
       final next = (i + 1) % n;
-      indices.push(i);
-      indices.push(next);
-      indices.push(n + next);
-      indices.push(i);
-      indices.push(n + next);
-      indices.push(n + i);
+      area += u[i] * v[next] - u[next] * v[i];
     }
-    return IndexedTriangleMesh(positions, indices);
+    final turn = area < 0.0 ? -1.0 : 1.0;
+    final ring:Array<Int> = [for (i in 0...n) i];
+    final out:Array<Int> = [];
+
+    function bend(a:Int, b:Int, c:Int):Float
+      return turn * ((u[b] - u[a]) * (v[c] - v[a]) - (v[b] - v[a]) * (u[c] - u[a]));
+    function same(a:Int, b:Int):Bool return u[a] == u[b] && v[a] == v[b];
+    function isEar(a:Int, b:Int, c:Int):Bool {
+      if (bend(a, b, c) <= 1e-6) return false;
+      for (p in ring) {
+        if (same(p, a) || same(p, b) || same(p, c)) continue;
+        if (bend(a, b, p) >= -1e-6 && bend(b, c, p) >= -1e-6 && bend(c, a, p) >= -1e-6) return false;
+      }
+      return true;
+    }
+    function clip(at:Int):Void {
+      out.push(ring[(at + ring.length - 1) % ring.length]);
+      out.push(ring[at]);
+      out.push(ring[(at + 1) % ring.length]);
+    }
+
+    while (ring.length > 3) {
+      final m = ring.length;
+      var ear = -1;
+      // Starting at the second vertex keeps a convex polygon fanned from its first.
+      for (i in 1...(m + 1)) {
+        if (isEar(ring[i - 1], ring[i % m], ring[(i + 1) % m])) {
+          ear = i % m;
+          break;
+        }
+      }
+      // No proper ear: remove a collinear or repeated point, which keeps its edges closed.
+      if (ear < 0) {
+        for (i in 0...m) {
+          if (Math.abs(bend(ring[(i + m - 1) % m], ring[i], ring[(i + 1) % m])) <= 1e-6) {
+            ear = i;
+            break;
+          }
+        }
+      }
+      if (ear < 0) ear = 1;
+      clip(ear);
+      ring.splice(ear, 1);
+    }
+    clip(1);
+    return out;
+  }
+
+  /** Enclosed volume of a closed mesh (mm³), positive when its triangles face outward. */
+  static function signedVolume(positions:Array<Float>, indices:Array<Int>):Float {
+    var volume = 0.0;
+    var t = 0;
+    while (t < indices.length) {
+      // Measure from the first vertex to keep precision far from the world origin.
+      final a = indices[t] * 3;
+      final b = indices[t + 1] * 3;
+      final c = indices[t + 2] * 3;
+      final ax = positions[a] - positions[0];
+      final ay = positions[a + 1] - positions[1];
+      final az = positions[a + 2] - positions[2];
+      final bx = positions[b] - positions[0];
+      final by = positions[b + 1] - positions[1];
+      final bz = positions[b + 2] - positions[2];
+      final cx = positions[c] - positions[0];
+      final cy = positions[c + 1] - positions[1];
+      final cz = positions[c + 2] - positions[2];
+      volume += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+      t += 3;
+    }
+    return volume / 6.0;
   }
 
   /** Sloped rectangle centred on a sleeve in the plane parallel to its base through `base`. */
