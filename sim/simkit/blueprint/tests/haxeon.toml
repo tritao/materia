@@ -1,0 +1,24 @@
+version = 1
+entry = "MoveCopyTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "simkit-blueprint-tests"
+
+[dependencies]
+app-core = { workspace = true }
+"cadkit.ui" = { workspace = true }
+componentkit = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-ui = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+"projectkit.scene" = { workspace = true }
+scenekit = { workspace = true }
+simkit-blueprint-ui = { workspace = true }
+spatialkit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

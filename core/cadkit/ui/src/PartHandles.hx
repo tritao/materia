@@ -2,6 +2,8 @@ package cadkit.ui;
 
 import app.core.drawing.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
+import app.core.ui.DraftInput;
+import app.core.ui.DraftInput.VcbCommand;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.ui.ViewportParameters;
@@ -12,6 +14,10 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.edit.DimensionInput;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
+import cadkit.ui.PartMoveCopyDraft.CopyArray;
+import cadkit.ui.PartMoveCopyDraft.PartCopyPattern;
+import cadkit.ui.PartMoveCopyDraft.VcbKeys;
+import cadkit.ui.PartSolidDraft.SolidDimension;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -31,16 +37,24 @@ typedef PartHandleSpec = {
   final canFlip:Bool;
   final flipped:Bool;
   final apply:(Float, Bool, Bool) -> Bool;
+  /** Set for a handle that can repeat (`*N`) or divide (`/N`) its value; null writes a single copy. */
+  ?repeat:(Null<VcbCommand>, Float) -> Result<Bool, String>,
+  /** A copy of the finished solid: it shows ghosts and opens its pattern only when it is dropped. */
+  ?copies:Bool
 }
 
 private class ActivePartDrag {
   public final originalValue:Float;
   public final originalFlipped:Bool;
   public var value:Float;
+  /** The value under the pointer, which a repeating handle returns to when typed text is deleted. */
+  public var dragged:Float;
   public var flipped:Bool;
   public var step:Float = 0.0;
   public var input:String = "";
   public var lastPreviewAt:Float = 0.0;
+  /** Whether the open draft currently shows a typed count. */
+  public var counted:Bool = false;
 
   public function new(public final spec:PartHandleSpec, public final startX:Float, public final startY:Float,
       public final dirX:Float, public final dirY:Float,
@@ -48,7 +62,23 @@ private class ActivePartDrag {
     originalValue = spec.value;
     originalFlipped = spec.flipped;
     value = spec.value;
+    dragged = spec.value;
     flipped = spec.flipped;
+  }
+
+  public function command():Null<VcbCommand> return DraftInput.parseVcb(input);
+
+  /** The typed value in the handle's unit, or null when it is a count, incomplete or out of range. */
+  public function typedValue():Null<Float> {
+    final entry = command();
+    if (entry == null) return null;
+    final typed:Null<Float> = if (spec.unit != "deg") DraftInput.vcbMillimetres(entry) else switch entry {
+      case VcbValue(degrees, null): degrees;
+      default: null;
+    };
+    if (typed == null || typed < spec.minValue || typed > spec.maxValue) return null;
+    // A typed copy distance goes the way the drag went.
+    return spec.copies == true && dragged < 0.0 ? -typed : typed;
   }
 }
 
@@ -56,7 +86,8 @@ private class ActivePartDrag {
  * Interactive 3D viewport drag handles (`ViewportParameters`) for active `.part.hxon` feature drafts:
  * Extrude/Pad/Pocket depth (+ flip), Fillet/Chamfer radius/distance, Revolve/Draft angle,
  * Shell thickness, Pattern spacing/radius, Hole diameter/depth, Split/Mirror plane offset, Rib thickness/height,
- * and sheet-metal Flange, Jog, Hem and Corner-relief dimensions.
+ * and sheet-metal Flange, Jog, Hem and Corner-relief dimensions. A selected solid without an open draft offers copy
+ * handles instead, and copy and pattern handles take the VCB counts `*N` and `/N`.
  */
 class PartHandles implements ViewportParameters implements PrecisionDrag implements InlineNumericEdit implements std.Disposable {
   static inline final SHAFT_PIXELS:Float = 58.0;
@@ -68,6 +99,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
 
   final surface = DrawingSurface();
   final pillRects:Map<String, Rect> = [];
+  final keys = VcbKeys();
   var drag:Null<ActivePartDrag> = null;
   var inlineSpec:Null<PartHandleSpec> = null;
   var inlineText:String = "";
@@ -88,9 +120,10 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
     pillRects.clear();
-    final handles = activeHandles();
+    final handles = shownHandles();
     if (handles.length == 0) return;
     surface.beginPaint();
+    paintCopyGhosts(canvas, camera, width, height);
     for (spec in handles) {
       final projected = projectHandle(spec, camera, width, height);
       if (projected == null) continue;
@@ -130,7 +163,14 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       final shown = if (isInline) {
         spec.label + ": " + inlineText + "| " + spec.unit;
       } else if (activeDrag != null && isActive && activeDrag.input != "") {
-        activeDrag.input + " " + spec.unit;
+        final command = activeDrag.command();
+        if (spec.repeat != null && CopyArray.isCount(command)) {
+          PartMoveCopyDraft.readout(command, activeDrag.value, spec.unit);
+        } else {
+          activeDrag.input + (command != null && command.match(VcbValue(_, null)) ? " " + spec.unit : "");
+        }
+      } else if (spec.copies == true && !isActive) {
+        spec.label;
       } else {
         spec.label + " " + formatNum(activeDrag != null && isActive ? activeDrag.value : spec.value) + " "
           + spec.unit;
@@ -173,9 +213,10 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
     if (drag != null) return false;
-    final handles = activeHandles();
+    final handles = shownHandles();
     // 1. Click directly on a handle's readout pill to enter click-to-type inline dimension editing.
     for (spec in handles) {
+      if (spec.copies == true) continue;
       final rect = pillRects.get(spec.id);
       if (rect != null && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height) {
         inlineSpec = spec;
@@ -231,8 +272,13 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     next = Math.max(active.spec.minValue, Math.min(active.spec.maxValue, next));
     if (Math.abs(next - active.value) < 1e-4 && flipped == active.flipped) return;
     active.value = next;
+    active.dragged = next;
     active.flipped = flipped;
     final now = haxeon.platform.app.PlatformClock.now();
+    if (active.spec.copies == true) {
+      revision++;
+      return;
+    }
     final interval = part.fastPreviewActive ? FAST_PREVIEW_INTERVAL_SECONDS : EXACT_PREVIEW_INTERVAL_SECONDS;
     if (now - active.lastPreviewAt >= interval) {
       active.lastPreviewAt = now;
@@ -245,6 +291,16 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final active = drag;
     drag = null;
     if (active == null) return;
+    final repeat = active.spec.repeat;
+    if (repeat != null && (active.spec.copies == true || CopyArray.isCount(active.command()))) {
+      if (commit && Math.abs(active.value) > 1e-6) {
+        if (repeat(active.command(), active.value) is Err(reason)) part.report(reason);
+      } else if (active.spec.copies != true) {
+        _ = active.spec.apply(active.originalValue, active.originalFlipped, false);
+      }
+      revision++;
+      return;
+    }
     if (commit) {
       if (part.previewScheduler != null && part.fastPreviewActive) {
         if (part.lengthDraft != null) {
@@ -267,6 +323,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final active = drag;
     if (active == null) return;
     final _ = geometry;
+    keys.snapped(stepMetres);
     active.step = if (stepMetres <= 0.0) 0.0 else if (active.spec.unit == "deg") 5.0 else Math.max(0.5,
       stepMetres * 1000.0);
   }
@@ -274,20 +331,21 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   public function typeValue(key:UiKey):Bool {
     final active = drag;
     if (active == null) return false;
-    if (key == UiKey.Backspace) {
-      if (active.input != "")
-        active.input = active.input.slice(active.input.startIndex(), active.input.indexBefore(active.input.endIndex()));
-      revision++;
-      return true;
-    }
-    final ch = ViewportHandleGizmo.parseNumericKey(key);
-    if (ch == null) return false;
-    active.input += ch;
-    switch Float.parse(active.input) {
-      case Ok(parsed) if (Math.isFinite(parsed) && parsed >= active.spec.minValue && parsed <= active.spec.maxValue):
-        active.value = parsed;
+    final next = keys.type(active.input, key);
+    if (next == null) return key == UiKey.Backspace;
+    active.input = next;
+    final typed = active.typedValue();
+    final repeat = active.spec.repeat;
+    if (typed != null) active.value = typed;
+    else if (repeat != null) active.value = active.dragged;
+    if (active.spec.copies != true) {
+      if (repeat != null && CopyArray.isCount(active.command())) {
+        if (repeat(active.command(), active.value) is Err(reason)) part.report(reason);
+        active.counted = true;
+      } else if (typed != null || active.counted || (repeat != null && next == "")) {
         _ = active.spec.apply(active.value, active.flipped, false);
-      default:
+        active.counted = false;
+      }
     }
     revision++;
     return true;
@@ -297,10 +355,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final active = drag;
     if (active == null) return true;
     if (active.input == "") return true;
-    return switch Float.parse(active.input) {
-      case Ok(parsed): Math.isFinite(parsed) && parsed >= active.spec.minValue && parsed <= active.spec.maxValue;
-      case Err(_): false;
-    };
+    return active.typedValue() != null || (active.spec.repeat != null && CopyArray.isCount(active.command()));
   }
 
   public function isEditingInline():Bool return inlineSpec != null;
@@ -329,7 +384,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       revision++;
       return true;
     }
-    final ch = switch key {
+    final ch:Null<String> = if (keys.typesStar(key)) "*" else switch key {
       case UiKey.KpAdd: "+";
       case UiKey.KpMultiply: "*";
       case UiKey.Slash | UiKey.KpDivide: "/";
@@ -347,6 +402,19 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final spec = inlineSpec;
     if (spec == null) return false;
     final trimmed = inlineText.trim();
+    final repeat = spec.repeat;
+    if (repeat != null && (trimmed.startsWith("*") || trimmed.startsWith("/"))) {
+      final command = DraftInput.parseVcb(trimmed);
+      final done:Result<Bool, String> = if (command == null) Err("Enter a count from 2, as *N or /N")
+        else repeat(command, spec.value);
+      if (done is Err(reason)) {
+        inlineError = reason;
+        revision++;
+        return false;
+      }
+      cancelInline();
+      return true;
+    }
     final parsedVal:Null<Float> = switch Float.parse(trimmed) {
       case Ok(v) if (Math.isFinite(v)): v;
       default:
@@ -458,30 +526,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
 
     final solid = draft.solid;
     if (solid != null) {
-      final primary = solid.dimensions.find(d -> d.editable
-        && (d.key == "angle" || d.key == "thickness" || d.key == "spacing" || d.key == "radius"));
-      if (primary != null) {
-        final isAngle = primary.type == ParameterKind.Angle;
-        final parsed = DimensionInput.parse(primary.text, isAngle ? ParameterKind.Angle : ParameterKind.Length, unit);
-        final currentVal = if (parsed.ok && Math.isFinite(parsed.canonical))
-          (if (isAngle) parsed.shown else parsed.canonical) else if (isAngle) 90.0 else 2.0;
-        final axis = primary.key == "spacing" || primary.key == "radius" ? [1.0, 0.0, 0.0] : [0.0, 0.0, 1.0];
-        return [{id: "solid:" + solid.id + ":" + primary.key,
-          label: primary.label,
-          origin: [cx, cy, cz + item.depth * 0.5],
-          axis: axis,
-          value: currentVal,
-          unit: isAngle ? "deg" : "mm",
-          minValue: isAngle ? 1.0 : 0.1,
-          maxValue: isAngle ? 360.0 : 10000.0,
-          canFlip: false,
-          flipped: false,
-          apply: (val, _, fast) -> {
-            primary.text = formatNum(val) + (isAngle ? " deg" : " mm");
-            return fast ? part.previewFeatureFast() : part.previewFeature();
-          }
-        }];
-      }
+      final handles = solidHandles(solid, item, unit);
+      if (handles.length > 0) return handles;
     }
 
     final hole = draft.hole;
@@ -716,6 +762,159 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (corner != null) return cornerHandles(corner, unit);
 
     return [];
+  }
+
+  /** The open draft's handles, or the copy handles of a selected solid when no draft is open. */
+  function shownHandles():Array<PartHandleSpec> return part.featureDraft == null ? copyHandles() : activeHandles();
+
+  /** One arrow per world axis on a solid selected as a whole. Dropping one opens a linear pattern of it. */
+  public function copyHandles():Array<PartHandleSpec> {
+    if (part.editingFeature || part.rolledBack || scene.selectedId != part.objectId || !part.hasSolid) return [];
+    if (scene.pickedFaceInfo() != null || scene.partEdgeSelection().length > 0) return [];
+    final item = scene.sceneObject(part.objectId);
+    if (item == null || !part.canAddSolid("linearPattern")) return [];
+    final half = [item.width * 0.5, item.height * 0.5, item.depth * 0.5];
+    return [for (i => name in ["X", "Y", "Z"]) {
+      final axis = [for (k in 0...3) k == i ? 1.0 : 0.0];
+      final repeat = (command:Null<VcbCommand>, value:Float) -> switch PartMoveCopyDraft.linear(command, value, axis) {
+        case Ok(pattern): PartMoveCopyDraft.open(part, pattern);
+        case Err(reason): Err(reason);
+      };
+      {
+        id: "copy:" + name,
+        label: "Copy " + name,
+        origin: [item.x + axis[0] * half[0], item.y + axis[1] * half[1], item.z + axis[2] * half[2]],
+        axis: axis,
+        value: 0.0,
+        unit: "mm",
+        minValue: -10000.0,
+        maxValue: 10000.0,
+        canFlip: false,
+        flipped: false,
+        apply: (val, _, _) -> repeat(null, val).isOk(),
+        repeat: repeat,
+        copies: true
+      };
+    }];
+  }
+
+  /** Boxes where the kernel will place the copies being dragged; nothing is compiled until the drop. */
+  function paintCopyGhosts(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float):Void {
+    final active = drag;
+    final item = scene.sceneObject(part.objectId);
+    if (active == null || active.spec.copies != true || item == null || Math.abs(active.value) < 1e-6) return;
+    final copies = CopyArray.of(active.command(), active.value);
+    final axis = active.spec.axis;
+    final path = PathBuilder();
+    for (offsetMm in PartMoveCopyDraft.linearOffsets(copies.count, copies.step)) {
+      final corners = [
+        for (i in 0...8) [
+          item.x + (i & 1 != 0 ? 0.5 : -0.5) * item.width + axis[0] * offsetMm * 0.001,
+          item.y + (i & 2 != 0 ? 0.5 : -0.5) * item.height + axis[1] * offsetMm * 0.001,
+          item.z + (i & 4 != 0 ? 0.5 : -0.5) * item.depth + axis[2] * offsetMm * 0.001
+        ]
+      ];
+      for (i in 0...8) {
+        for (bit in [1, 2, 4]) {
+          if (i & bit != 0) continue;
+          final a = corners[i];
+          final b = corners[i | bit];
+          final seg = camera.projectSegment({
+            x0: a[0],
+            y0: a[1],
+            z0: a[2],
+            x1: b[0],
+            y1: b[1],
+            z1: b[2]
+          }, width, height);
+          if (seg != null) path.moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y);
+        }
+      }
+    }
+    canvas.strokeTransient(path.build(), Color.rgba(0.24, 0.78, 0.98, 0.90), 1.8);
+  }
+
+  /** The draft's main dimension, plus the span of a circular pattern. */
+  function solidHandles(solid:PartSolidDraft, item:SceneItemView, unit:String):Array<PartHandleSpec> {
+    final result:Array<PartHandleSpec> = [];
+    final top = [item.x, item.y, item.z + item.depth * 0.5];
+    final primary = solid.dimensions.find(d -> d.editable
+      && (d.key == "angle" || d.key == "thickness" || d.key == "spacing" || d.key == "radius"));
+    if (primary != null) {
+      final axis = primary.key == "spacing" || primary.key == "radius" ? [1.0, 0.0, 0.0] : [0.0, 0.0, 1.0];
+      result.push(solidHandle(solid, primary, top, axis, unit));
+    }
+    final span = solid.dimensions.find(d -> d.editable && d.key == "span");
+    if (span != null) {
+      result.push(solidHandle(solid, span, [item.x + item.width * 0.5, item.y, top[2]], [0.0, 1.0, 0.0], unit));
+    }
+    return result;
+  }
+
+  function solidHandle(solid:PartSolidDraft, field:SolidDimension, origin:Array<Float>, axis:Array<Float>,
+      unit:String):PartHandleSpec {
+    final isAngle = field.type == ParameterKind.Angle;
+    final parsed = DimensionInput.parse(field.text, field.type, unit);
+    final value = if (parsed.ok && Math.isFinite(parsed.canonical)) {
+      isAngle ? parsed.shown : parsed.canonical;
+    } else {
+      isAngle ? 90.0 : 2.0;
+    };
+    // Deleting a typed count returns to the values the gesture started from.
+    final before = [for (item in solid.dimensions) item.text];
+    final direction = solid.choices.find(choice -> choice.key == "direction");
+    final directionBefore = direction?.value;
+    function restore():Void {
+      for (i in 0...before.length) solid.dimensions[i].text = before[i];
+      if (direction != null && directionBefore != null) direction.value = directionBefore;
+    }
+    final repeats = solid.kind == "linearPattern" || solid.kind == "circularPattern";
+    return {id: "solid:" + solid.id + ":" + field.key,
+      label: field.label,
+      origin: origin,
+      axis: axis,
+      value: value,
+      unit: isAngle ? "deg" : "mm",
+      minValue: if (field.key == "span") -360.0 else if (isAngle) 1.0 else 0.1,
+      maxValue: isAngle ? 360.0 : 10000.0,
+      canFlip: false,
+      flipped: false,
+      apply: (val, _, fast) -> {
+        if (repeats) restore();
+        field.text = formatNum(val) + (isAngle ? " deg" : " mm");
+        return preview(fast);
+      },
+        repeat: repeats ? (command, val) -> {
+      restore();
+      final pattern = try repeatedPattern(solid, field.key, command, val, unit);
+      _ = try PartMoveCopyDraft.applyTo(solid, pattern);
+      return preview(false) ? Ok(true) : Err(part.sketchMessage);
+    } : null};
+  }
+
+  /** What `*N` / `/N` means on a pattern handle holding `value`. */
+  static function repeatedPattern(solid:PartSolidDraft, key:String, command:Null<VcbCommand>, value:Float,
+      unit:String):Result<PartCopyPattern, String> {
+    function read(name:String, fallback:Float):Float {
+      final field = solid.dimensions.find(item -> item.key == name);
+      if (field == null) return fallback;
+      final parsed = DimensionInput.parse(field.text, field.type, unit);
+      if (!parsed.ok || !Math.isFinite(parsed.canonical)) return fallback;
+      return field.type == ParameterKind.Angle ? parsed.shown : parsed.canonical;
+    }
+    if (solid.kind == "linearPattern") {
+      final direction = solid.choices.find(choice -> choice.key == "direction");
+      final along = direction == null ? null : PartMoveCopyDraft.vector(direction.value);
+      return PartMoveCopyDraft.linear(command, value, along ?? [1.0, 0.0, 0.0]);
+    }
+    final start = read("start", 0.0);
+    if (key == "span") return PartMoveCopyDraft.circular(command, value, read("radius", 0.0), start);
+    // A radius is not a length to repeat, so both counts spread the instances over the authored span.
+    final spread = switch command {
+      case VcbRepeat(count): VcbDivide(count);
+      default: command;
+    };
+    return PartMoveCopyDraft.circular(spread, read("span", 360.0), value, start);
   }
 
   function preview(fast:Bool):Bool return fast ? part.previewFeatureFast() : part.previewFeature();

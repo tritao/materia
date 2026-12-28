@@ -44,6 +44,8 @@ class BlueprintPatternDraft implements std.Observable {
   public private(set) var spacing2Mm:Float;
   public private(set) var circularCount:Int = 4;
   public private(set) var totalAngleDeg:Float = 360.0;
+  /** Turn from one instance to the next; null spreads the instances over `totalAngleDeg`. */
+  public private(set) var angleStepDeg:Null<Float> = null;
   public private(set) var rotateInstances:Bool = true;
   public private(set) var centerMm:Array<Float>;
   public private(set) var linearAxis:String = "X";
@@ -52,6 +54,8 @@ class BlueprintPatternDraft implements std.Observable {
   /** Distance of the mirror plane from the assembly origin along its normal. */
   public private(set) var planeOffsetMm:Float;
   public private(set) var message:String = "";
+  /** Prompt of the copy gesture driving this draft; any other edit clears it. */
+  public private(set) var cue:String = "";
   public private(set) var revision:Int = 0;
 
   function new(public final blueprint:BlueprintAssemblySession, source:ResolvedOccurrence) {
@@ -61,10 +65,19 @@ class BlueprintPatternDraft implements std.Observable {
     spacingMm = clearSpacing(size[0]);
     spacing2Mm = clearSpacing(size[1]);
     final pose = source.pose;
-    final reach = Math.sqrt(pose.ox * pose.ox + pose.oy * pose.oy);
-    centerMm = reach > 1.0 ? [0.0, 0.0, 0.0] : [pose.ox - 2.0 * spacingMm, pose.oy, pose.oz];
+    centerMm = clearCenter(pose, spacingMm);
     planeOffsetMm = Math.abs(pose.ox) > 1.0 ? 0.0 : pose.ox + spacingMm;
   }
+
+  /** The assembly origin, or a point beside a source that stands on the origin's Z axis. */
+  static function clearCenter(pose:BlueprintPose, spacing:Float):Array<Float> {
+    final reach = Math.sqrt(pose.ox * pose.ox + pose.oy * pose.oy);
+    return reach > 1.0 ? [0.0, 0.0, 0.0] : [pose.ox - 2.0 * spacing, pose.oy, pose.oz];
+  }
+
+  /** The centre (mm) a new circular pattern of `source` turns about. */
+  public static function defaultCenter(blueprint:BlueprintAssemblySession, source:ResolvedOccurrence):Array<Float>
+    return clearCenter(source.pose, clearSpacing(sourceSize(blueprint, source.id)[0]));
 
   static function clearSpacing(size:Float):Float return Math.max(10.0, Math.ceil(size * 1.5));
 
@@ -87,18 +100,24 @@ class BlueprintPatternDraft implements std.Observable {
   /** The selected occurrence a new pattern would copy, or why there is none. */
   public static function patternSource(scene:SceneSurface,
       blueprint:BlueprintAssemblySession):Result<ResolvedOccurrence, String> {
-    final id = BlueprintScene.targetId(blueprint, scene.selectedId);
+    return occurrenceSource(blueprint, BlueprintScene.targetId(blueprint, scene.selectedId));
+  }
+
+  /** The occurrence `id` as the source of a new pattern, or why it cannot be one. */
+  public static function occurrenceSource(blueprint:BlueprintAssemblySession,
+      id:Null<String>):Result<ResolvedOccurrence, String> {
     final occurrence = id == null ? null : blueprint.evaluated()?.occurrence(id);
     if (occurrence == null) return Err("Select a component to pattern");
     if (occurrence.isPatternInstance) return Err("Pattern the original component, not one of its copies");
     return Ok(occurrence);
   }
 
-  /** Open a draft on the selected occurrence, leaving click-to-mate if it was on. */
-  public static function begin(scene:SceneSurface,
-      blueprint:BlueprintAssemblySession):Result<BlueprintPatternDraft, String> {
+  /** Open a draft on `occurrenceId`, or on the selected occurrence, leaving click-to-mate if it was on. */
+  public static function begin(scene:SceneSurface, blueprint:BlueprintAssemblySession,
+      ?occurrenceId:String):Result<BlueprintPatternDraft, String> {
     if (blueprint.closed) return Err("The assembly is closed");
-    final source = try patternSource(scene, blueprint);
+    final source = try (occurrenceId == null ? patternSource(scene, blueprint)
+      : occurrenceSource(blueprint, occurrenceId));
     if (blueprint.mateTool.active) blueprint.cancelMateMode();
     final draft = BlueprintPatternDraft(blueprint, source);
     scene.extensions.set(SCENE_KEY, draft);
@@ -124,6 +143,7 @@ class BlueprintPatternDraft implements std.Observable {
 
   function changed():Bool {
     message = "";
+    cue = "";
     revision++;
     return true;
   }
@@ -133,6 +153,8 @@ class BlueprintPatternDraft implements std.Observable {
     revision++;
     return false;
   }
+
+  public function setCue(text:String):Void cue = text;
 
   public static function kindLabel(kind:PatternKindOption):String return switch kind {
     case Linear: "Linear";
@@ -217,6 +239,16 @@ class BlueprintPatternDraft implements std.Observable {
       return refuse("The pattern angle must be up to 360° and not zero");
     }
     totalAngleDeg = degrees;
+    angleStepDeg = null;
+    return changed();
+  }
+
+  /** Turn each instance by `degrees` from the one before, instead of spreading them over a total angle. */
+  public function setAngleStep(degrees:Float):Bool {
+    if (!Math.isFinite(degrees) || Math.abs(degrees) < 1e-6 || Math.abs(degrees) > 360.0 + 1e-6) {
+      return refuse("The angle between instances must be up to 360° and not zero");
+    }
+    angleStepDeg = degrees;
     return changed();
   }
 
@@ -268,6 +300,13 @@ class BlueprintPatternDraft implements std.Observable {
       axis2: axisVector(secondAxis())
     };
     case Linear: {count: count, spacingMm: spacingMm, axis: axisVector(linearAxis)};
+    case Circular if (angleStepDeg != null): {
+      count: circularCount,
+      centerMm: centerMm.copy(),
+      axis: axisVector(circularAxis),
+      angleStepDeg: angleStepDeg,
+      rotateInstances: rotateInstances
+    };
     case Circular: {
       count: circularCount,
       centerMm: centerMm.copy(),
@@ -306,7 +345,8 @@ class BlueprintPatternDraft implements std.Observable {
         final about = axisVector(circularAxis);
         // A full turn closes on the source; an arc ends on its last instance.
         final full = Math.abs(Math.abs(totalAngleDeg) - 360.0) < 1e-6;
-        final step = totalAngleDeg / (full ? circularCount : circularCount - 1);
+        final gaps = full ? circularCount : circularCount - 1;
+        final step = angleStepDeg ?? totalAngleDeg / gaps;
         for (i in 1...circularCount) {
           final turn = BlueprintPose.rotationAroundAxisDeg(centerMm[0], centerMm[1], centerMm[2], about[0], about[1],
             about[2], step * i);
@@ -334,6 +374,8 @@ class BlueprintPatternDraft implements std.Observable {
     return switch kind {
       case Linear if (count2 > 1): '$count × $count2 along $linearAxis and ${secondAxis()}';
       case Linear: '$count along $linearAxis';
+      case Circular if (angleStepDeg != null):
+        '$circularCount every ${angleStepDeg.roundTo(2)}° about $circularAxis';
       case Circular: '$circularCount over ${totalAngleDeg.roundTo(2)}° about $circularAxis';
       case Mirror: 'Mirror across $mirrorAxis = ${planeOffsetMm.roundTo(2)} mm';
     };

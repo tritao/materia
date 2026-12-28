@@ -20,6 +20,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import simkit.blueprint.ui.BlueprintMateTool.MateKindOption;
 import simkit.blueprint.ui.BlueprintMateTool.MatePreviewStatus;
+import simkit.blueprint.ui.BlueprintMoveCopyController.BlueprintCopyMode;
 import simkit.blueprint.ui.BlueprintPatternDraft.PatternKindOption;
 
 /** Snapshot summary of the interactive 3D assembly quick bar state. */
@@ -49,6 +50,10 @@ typedef BlueprintContextBarSummary = {
   final patternKind:Null<String>;
   final patternSummary:String;
   final patternGhostCount:Int;
+  /** Whether a plain drag copies the component under it. */
+  final copyMode:Bool;
+  /** What the current copy gesture shows and accepts, or `""` when there is none. */
+  final copyCue:String;
 }
 
 /**
@@ -57,11 +62,14 @@ typedef BlueprintContextBarSummary = {
  *   Perp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,
  *   and live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)
  * - Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances
+ * - Move-Copy (`Ctrl`-drag, or the Copy toggle) with typed spacing, `*N` repeat and `/N` divide
  * - Live Physical Integrity / Clash Check with 3D highlights
  * - Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)
  * - 2D Drawing launcher
  */
 class BlueprintContextBar {
+  static inline final COPY_CUE:String = "Drag a component to copy it";
+
   /** Summarize current mate/explode/clash/DOF state for UI rendering and unit tests. */
   public static function describe(blueprint:Null<BlueprintAssemblySession>,
       ?scene:SceneSurface):Null<BlueprintContextBarSummary> {
@@ -73,6 +81,7 @@ class BlueprintContextBar {
     final activeKind = tool.activeKind();
     final preview = tool.currentPreview;
     final pattern = scene == null ? null : BlueprintPatternDraft.active(scene, blueprint);
+    final copyMode = scene != null && BlueprintCopyMode.active(scene) != null;
     return {
       snapActive: tool.active,
       explodePercent: Math.round(blueprint.explodeFactor * 100.0),
@@ -97,7 +106,9 @@ class BlueprintContextBar {
       dragClearanceCount: blueprint.integrityOverlay.dragClearanceCount,
       patternKind: pattern == null ? null : BlueprintPatternDraft.kindValue(pattern.kind),
       patternSummary: pattern?.summary() ?? "",
-      patternGhostCount: pattern == null ? 0 : pattern.ghosts().length
+      patternGhostCount: pattern == null ? 0 : pattern.ghosts().length,
+      copyMode: copyMode,
+      copyCue: if (pattern != null) pattern.cue else if (copyMode) COPY_CUE else ""
     };
   }
 
@@ -123,10 +134,12 @@ class BlueprintContextBar {
     final items:Array<Keyed> = [Keyed("bp-ctx-title", Text("Assembly", null, tokens.textSecondary)),
       Keyed("bp-snap", Button(mateLabel, null, () -> {
         _ = BlueprintPatternDraft.cancel(scene);
+        _ = BlueprintCopyMode.disable(scene);
         _ = blueprint.toggleMateMode(true);
         host.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
         Keyed("bp-pattern", Button(pattern != null ? "Pattern (Active)" : "Pattern", null, () -> {
+      _ = BlueprintCopyMode.disable(scene);
       if (pattern != null) {
         _ = BlueprintPatternDraft.cancel(scene);
       } else if (BlueprintPatternDraft.begin(scene, blueprint) is Err(reason)) {
@@ -135,6 +148,14 @@ class BlueprintContextBar {
       host.invalidateView();
     }, pattern != null || BlueprintPatternDraft.patternSource(scene, blueprint).isOk(),
       pattern != null ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      Keyed("bp-copy", Button(info.copyMode ? "Copy (Active)" : "Copy", null, () -> {
+      if (!BlueprintCopyMode.disable(scene)) {
+        _ = BlueprintPatternDraft.cancel(scene);
+        if (blueprint.mateTool.active) blueprint.cancelMateMode();
+        BlueprintCopyMode.enable(scene);
+      }
+      host.invalidateView();
+    }, true, info.copyMode ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-clash", Button(clashLabel, null, () -> {
       _ = blueprint.runIntegrityCheck();
       blueprint.setIntegrityHighlightsEnabled(true);
@@ -173,6 +194,8 @@ class BlueprintContextBar {
     if (pattern != null) {
       cardRows.push(Keyed("bp-pattern-pills", buildPatternPillRow(host, pattern, rowStyle)));
       cardRows.push(Keyed("bp-pattern-controls", buildPatternControlsRow(host, pattern, rowStyle)));
+    } else if (info.copyMode) {
+      cardRows.push(Keyed("bp-copy-controls", buildCopyRow(host, info, rowStyle)));
     } else if (info.snapActive) {
       cardRows.push(Keyed("bp-mate-pills", buildMatePillRow(host, blueprint, info, rowStyle)));
       cardRows.push(Keyed("bp-mate-controls", buildMateControlsRow(host, blueprint, info, rowStyle)));
@@ -187,6 +210,20 @@ class BlueprintContextBar {
       LayoutAxis.fit(0.0, 920.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
     return ViewportOverlayCard.cornerLayer("blueprint-context-bar", card, LayoutAlignmentX.Center,
       LayoutDistribution.End);
+  }
+
+  static function buildCopyRow(host:WorkbenchHost, info:BlueprintContextBarSummary, rowStyle:LayoutStyle):View {
+    final scene = host.sceneSurface;
+    final turning = BlueprintCopyMode.active(scene)?.rotate == true;
+    function mode(key:String, label:String, rotate:Bool):Keyed return Keyed(key, Button(label, null, () -> {
+      BlueprintCopyMode.enable(scene, rotate);
+      host.invalidateView();
+    }, true, rotate == turning ? ButtonVariant.Primary : ButtonVariant.Secondary));
+    return Row([
+      mode("bp-copy-move", "Move", false),
+      mode("bp-copy-rotate", "Rotate", true),
+      Keyed("bp-copy-cue", Text(info.copyCue, null, host.themeTokens().textSecondary))
+    ], rowStyle);
   }
 
   static function buildPatternPillRow(host:WorkbenchHost, draft:BlueprintPatternDraft, rowStyle:LayoutStyle):View {
@@ -247,7 +284,12 @@ class BlueprintContextBar {
         }
       case Circular:
         stepper("bp-pattern-count", "Count", draft.circularCount, value -> draft.setCount(value));
-        number("bp-pattern-angle", "Total angle (deg)", draft.totalAngleDeg, value -> draft.setTotalAngle(value));
+        final step = draft.angleStepDeg;
+        if (step == null) {
+          number("bp-pattern-angle", "Total angle (deg)", draft.totalAngleDeg, value -> draft.setTotalAngle(value));
+        } else {
+          number("bp-pattern-step", "Angle between (deg)", step, value -> draft.setAngleStep(value));
+        }
         field("bp-pattern-center", "Centre x, y, z (mm)", draft.centerText(), 140.0,
           text -> draft.setCenterText(text));
         controls.push(Keyed("bp-pattern-rotate", Button("Rotate instances", null, () -> {
@@ -266,7 +308,8 @@ class BlueprintContextBar {
       _ = BlueprintPatternDraft.cancel(host.sceneSurface);
       host.invalidateView();
     }, true, ButtonVariant.Secondary)));
-    controls.push(Keyed("bp-pattern-status", Text(draft.summary(), null,
+    controls.push(Keyed("bp-pattern-status",
+      Text(draft.message == "" && draft.cue != "" ? draft.cue : draft.summary(), null,
       draft.message != "" ? tokens.danger : tokens.textSecondary)));
     return Row(controls, rowStyle);
   }

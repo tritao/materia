@@ -2,10 +2,13 @@ package simkit.blueprint.ui;
 
 import app.core.drawing.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
+import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.core.ui.SceneSurface;
 import app.core.ui.ViewportParameters;
+import app.core.ui.ViewportParameters.InlineNumericEdit;
+import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import cadkit.scene.CadSceneGeometry;
 import cadkit.ui.FastPreviewController;
@@ -14,6 +17,7 @@ import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
+import haxeon.ui.core.UiKey;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
@@ -25,8 +29,14 @@ import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthKind;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import simkit.blueprint.ui.BlueprintJointGizmo.JointGizmoHandle;
 import simkit.blueprint.ui.BlueprintMateTool.PortMarker3D;
+import simkit.blueprint.ui.BlueprintMoveCopyController.BlueprintCopyMode;
+import simkit.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;
 import simkit.blueprint.ui.BlueprintPatternDraft.PatternGhost;
+import simkit.blueprint.ui.BlueprintPatternDraft.PatternKindOption;
 import spatialkit.LengthUnit;
+import spatialkit.SpatialInference3D;
+import spatialkit.SpatialInference3D.SnapFeature;
+import spatialkit.Vec3;
 import std.expression.Value;
 
 /** 3D visual and interaction descriptor for one parametric dimension drag handle (world metres). */
@@ -144,22 +154,48 @@ private typedef ActiveConstrainedDrag = {
   final metresPerUnit:Float;
 }
 
+/** Where a pointer gesture started, kept so that Ctrl can turn it into a copy at any point. */
+private typedef PointerPress = {
+  final camera:PerspectiveCamera;
+  final width:Float;
+  final height:Float;
+  final x:Float;
+  final y:Float;
+  /** The joint handle that was pressed, whose axis a copy turns about. */
+  final joint:Null<JointGizmoHandle>;
+}
+
+/** A Move-Copy gesture and the pattern draft it drives, which outlives the pointer drag so that a count can follow. */
+private class ActiveCopy {
+  public var draft:Null<BlueprintPatternDraft> = null;
+  /** `draft.revision` after this gesture last wrote it; any other value means that the quick bar changed it. */
+  public var written:Int = -1;
+  public var accepted:Bool = true;
+
+  public function new(public final controller:BlueprintMoveCopyController, public final sourceId:String,
+      public final press:PointerPress) {}
+}
+
 private enum BlueprintDragMode {
   None;
   PortClick;
   JointSlide(camera:PerspectiveCamera, width:Float, height:Float, startX:Float, startY:Float);
   DimensionSlide(drag:ActiveDimensionDrag);
   ConstrainedSlide(drag:ActiveConstrainedDrag);
+  /** A press on a component that cannot move by itself, which only Ctrl gives a meaning. */
+  CopyPress;
+  CopySlide(copy:ActiveCopy);
 }
 
 /**
  * Live 3D viewport overlay & pointer adapter bridging `BlueprintMateTool`,
  * `BlueprintJointGizmo` (explicit + inferred DOFs), live 60fps constrained assembly drag,
  * `BlueprintIntegrityOverlay` (clashes, inferred DOFs, coupling arcs, implied/conflicting mates),
- * and 3D parametric dimension drag handles into `EditorPerspectiveViewport`.
+ * 3D parametric dimension drag handles, and Move-Copy (`Ctrl`-drag) into `EditorPerspectiveViewport`.
  */
-class BlueprintViewportHandles implements ViewportParameters implements ViewportDraft implements std.Disposable {
+class BlueprintViewportHandles implements ViewportParameters implements ViewportDraft implements PrecisionDrag implements InlineNumericEdit implements std.Disposable {
   public static inline final FAST_PREVIEW_BADGE:String = ViewportHandleGizmo.FAST_PREVIEW_BADGE;
+  static inline final COPY_SNAP_RADIUS_PX:Float = 10.0;
   static inline final DIMENSION_HIT_RADIUS_PX:Float = 14.0;
   static inline final HANDLE_SCREEN_PX:Float = 78.0;
   static inline final MIN_HANDLE_LENGTH_M:Float = 0.045;
@@ -170,6 +206,9 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   var hoveredDimensionKey:Null<String> = null;
   var dimensionDragRevision:Int = 0;
   var lastConstrainedUpdate:Null<ConstrainedAssemblyDragUpdate> = null;
+  var press:Null<PointerPress> = null;
+  var copy:Null<ActiveCopy> = null;
+  var copyRevision:Int = 0;
 
   public function new(final blueprint:BlueprintAssemblySession, final scene:SceneSurface,
       final isCurrent:() -> Bool) {}
@@ -182,7 +221,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       + blueprint.authoringToolRevision + ":" + BlueprintQuantityInput.systemLabel(blueprint.displayUnitSystem) + ":"
       + blueprint.mateTool.revision + ":" + blueprint.jointGizmo.revision + ":"
       + blueprint.integrityOverlay.revision + ":" + patternKey() + ":" + (hoveredDimensionKey
-      ?? "") + ":" + dimensionDragRevision;
+      ?? "") + ":" + dimensionDragRevision + ":" + copyRevision;
   }
 
   function patternDraft():Null<BlueprintPatternDraft>
@@ -411,7 +450,11 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     paintIntegrityOverlay(canvas, fonts, camera, width, height);
     paintJointGizmos(canvas, fonts, camera, width, height);
     final pattern = patternDraft();
-    if (pattern != null) paintPatternGhosts(pattern, canvas, fonts, camera, width, height);
+    if (pattern != null) {
+      paintPatternGhosts(pattern, canvas, fonts, camera, width, height);
+      final cue = copy != null && copy.draft == pattern ? copy.controller.inference : null;
+      if (cue != null) ViewportInferenceOverlay.paint(canvas, surface, fonts, camera, width, height, cue);
+    }
     else if (blueprint.mateTool.active) paintPortMarkers(canvas, fonts, camera, width, height);
     else paintDimensionHandles(canvas, fonts, camera, width, height);
     if (blueprint.fastPreviewActive)
@@ -433,7 +476,13 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       return true;
     }
 
+    if (BlueprintCopyMode.active(scene) != null) {
+      press = {camera: camera, width: width, height: height, x: x, y: y, joint: null};
+      return beginCopy();
+    }
+
     final handle = blueprint.jointGizmo.beginDragAtRay(origin, dir, Math.max(0.04, pickRadius));
+    press = {camera: camera, width: width, height: height, x: x, y: y, joint: handle};
     if (handle != null) {
       dragMode = JointSlide(camera, width, height, x, y);
       return true;
@@ -474,10 +523,213 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     }
 
     final pickedOcc = pickOccurrenceAtRay(origin, dir);
-    if (pickedOcc != null) {
-      return startConstrainedSlide(pickedOcc.occurrenceId, pickedOcc.hitWorldM, camera, width, height, x, y);
+    if (pickedOcc != null
+      && startConstrainedSlide(pickedOcc.occurrenceId, pickedOcc.hitWorldM, camera, width, height, x, y)) {
+      return true;
+    }
+    // A grounded or unjointed component cannot be dragged, but once selected it can still be copied.
+    final fixed = pickOccurrenceAtRay(origin, dir, true);
+    if (fixed == null || fixed.occurrenceId != BlueprintScene.targetId(blueprint, scene.selectedId)) return false;
+    dragMode = CopyPress;
+    return true;
+  }
+
+  /** Replace whatever the current press started with a copy of the component under it. */
+  function beginCopy():Bool {
+    final at = press;
+    press = null;
+    if (at == null) return false;
+    final ray = at.camera.screenRay(at.x, at.y, at.width, at.height);
+    final origin = Vec3(ray.originX, ray.originY, ray.originZ);
+    final direction = Vec3(ray.directionX, ray.directionY, ray.directionZ).normalized();
+    final joint = at.joint;
+    var axis:Null<Int> = null;
+    var grab:Null<Vec3> = null;
+    var center:Null<Vec3> = null;
+    var id:Null<String> = null;
+    if (joint != null) {
+      // A pattern turns about a world axis, so only a joint along one can be copied around.
+      final along = Vec3(joint.axis[0], joint.axis[1], joint.axis[2]);
+      for (i in 0...3) {
+        if (Math.abs(along.dot(SpatialInference3D.worldAxis(i))) > 0.9999) axis = i;
+      }
+      if (axis == null || joint.kind == "prismatic") return false;
+      final pivot = Vec3(joint.pivot[0], joint.pivot[1], joint.pivot[2]);
+      center = pivot;
+      grab = SpatialInference3D.rayPlane(origin, direction, pivot, SpatialInference3D.worldAxis(axis));
+      id = joint.toOccurrence;
+    } else if (dragMode is ConstrainedSlide(slide)) {
+      // The component has already moved from under the press, so use what the press grabbed.
+      id = slide.occurrenceId;
+      grab = Vec3(slide.grabWorldM[0], slide.grabWorldM[1], slide.grabWorldM[2]);
+    } else {
+      final hit = pickOccurrenceAtRay([origin.x, origin.y, origin.z], [direction.x, direction.y, direction.z], true);
+      if (hit != null) {
+        id = hit.occurrenceId;
+        grab = Vec3(hit.hitWorldM[0], hit.hitWorldM[1], hit.hitWorldM[2]);
+      }
+    }
+    if (grab == null) return false;
+    if (BlueprintPatternDraft.occurrenceSource(blueprint, id).isErr()) return false;
+    // Everything below is measured with the original back where it started.
+    finish(false);
+    final assembly = blueprint.evaluated();
+    final source = id == null ? null : assembly?.occurrence(id);
+    if (assembly == null || source == null) return false;
+    final corners = boundsCornersM(source);
+    var low = corners[0];
+    var high = corners[0];
+    for (p in corners) {
+      low = Vec3(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
+      high = Vec3(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
+    }
+    final about = BlueprintPatternDraft.defaultCenter(blueprint, source);
+    final started = ActiveCopy(BlueprintMoveCopyController({
+      grab: grab,
+      low: low,
+      high: high,
+      center: center ?? Vec3(about[0], about[1], about[2]).scale(CadSceneGeometry.METRES_PER_MILLIMETRE),
+      snaps: [
+        for (other in assembly.resolved) if (other.id != source.id) for (feature in snapFeatures(other)) feature
+      ],
+      lengthUnit: assembly.lengthUnit
+    }, joint != null || BlueprintCopyMode.active(scene)?.rotate == true, axis), source.id, at);
+    copy = started;
+    dragMode = CopySlide(started);
+    copyRevision++;
+    return true;
+  }
+
+  /** Corner `i` takes the maximum along local X, Y and Z for bits 1, 2 and 4. */
+  function boundsCornersM(occurrence:ResolvedOccurrence):Array<Vec3> {
+    final bounds = resolveOccurrenceBoundsMm(occurrence.id);
+    return [for (i in 0...8) {
+      final p = occurrence.pose.transformPoint(i & 1 != 0 ? bounds.maxX : bounds.minX,
+        i & 2 != 0 ? bounds.maxY : bounds.minY, i & 4 != 0 ? bounds.maxZ : bounds.minZ);
+      Vec3(p.x, p.y, p.z).scale(CadSceneGeometry.METRES_PER_MILLIMETRE);
+    }];
+  }
+
+  /** Corners, edges and edge midpoints of a component's bounding box, read once per gesture. */
+  function snapFeatures(occurrence:ResolvedOccurrence):Array<SnapFeature> {
+    final corners = boundsCornersM(occurrence);
+    final out:Array<SnapFeature> = [for (corner in corners) Vertex(corner)];
+    for (i in 0...8) {
+      for (bit in [1, 2, 4]) {
+        if (i & bit != 0) continue;
+        final a = corners[i];
+        final b = corners[i | bit];
+        out.push(EdgeSegment(a, b));
+        out.push(EdgeMidpoint(a.lerp(b, 0.5), a, b));
+      }
+    }
+    return out;
+  }
+
+  function updateCopy(active:ActiveCopy, dx:Float, dy:Float):Void {
+    final at = active.press;
+    final ray = at.camera.screenRay(at.x + dx, at.y + dy, at.width, at.height);
+    final pixel = at.camera.pixelSizeAt(at.camera.distance, Math.max(1.0, at.height));
+    active.controller.drag(MoveCopyRay(Vec3(ray.originX, ray.originY, ray.originZ),
+      Vec3(ray.directionX, ray.directionY, ray.directionZ).normalized(), pixel * COPY_SNAP_RADIUS_PX));
+    showCopy(active);
+  }
+
+  /** Mirror the gesture into its pattern draft, which exists only while there is a copy to show. */
+  function showCopy(active:ActiveCopy):Void {
+    copyRevision++;
+    if (!active.controller.ready()) {
+      if (active.controller.text != "") {
+        // A zero may be the start of `0.5`: keep showing the last copy, but do not accept this one.
+        active.accepted = false;
+        return;
+      }
+      if (active.draft != null) _ = BlueprintPatternDraft.cancel(scene);
+      active.draft = null;
+      return;
+    }
+    if (active.draft == null) {
+      active.draft = switch BlueprintPatternDraft.begin(scene, blueprint, active.sourceId) {
+        case Ok(opened): opened;
+        case Err(_): null;
+      };
+    }
+    final draft = active.draft;
+    if (draft == null) return;
+    active.accepted = active.controller.applyTo(draft);
+    active.written = draft.revision;
+  }
+
+  /** The copy whose pointer drag is over but whose pattern is still open for typing. */
+  function openCopy():Null<ActiveCopy> {
+    final active = copy;
+    final draft = active?.draft;
+    if (active == null || draft == null || dragMode.match(CopySlide(_))) return null;
+    if (patternDraft() != draft || draft.kind == PatternKindOption.Mirror) return null;
+    return active;
+  }
+
+  /** Write the copy as one `pattern` block. A refused edit stays open and shows why. */
+  function commitCopy(active:ActiveCopy):Bool {
+    if (!active.accepted || !active.controller.complete()) return false;
+    copyRevision++;
+    if (BlueprintPatternDraft.confirm(scene, blueprint).isErr()) return false;
+    copy = null;
+    return true;
+  }
+
+  /** Adopt the snap step. Ctrl (`geometry`) turns the current drag into a copy, which stays one when it is released. */
+  public function snapTo(stepMetres:Float, geometry:Bool = false):Void {
+    if (geometry && !dragMode.match(CopySlide(_) | DimensionSlide(_))) _ = beginCopy();
+    if (dragMode is CopySlide(active)) active.controller.snapTo(stepMetres);
+  }
+
+  public function typeValue(key:UiKey):Bool {
+    if (dragMode is CopySlide(active)) {
+      if (!active.controller.type(key)) return false;
+      showCopy(active);
+      return true;
     }
     return false;
+  }
+
+  public function canAccept():Bool {
+    if (dragMode is CopySlide(active)) return active.accepted && active.controller.complete();
+    return true;
+  }
+
+  public function isEditingInline():Bool return openCopy() != null;
+
+  public function typeInlineKey(key:UiKey):Bool {
+    final active = openCopy();
+    final draft = active?.draft;
+    // `R` starts a new drag, which there is no pointer for any more; the quick bar changes the kind instead.
+    if (active == null || draft == null || key == UiKey.R) return false;
+    if (draft.revision != active.written) _ = active.controller.adopt(draft);
+    if (!active.controller.type(key)) return false;
+    showCopy(active);
+    return true;
+  }
+
+  /** Enter: take a typed distance as the spacing to repeat, or write a counted or untyped copy. */
+  public function commitInline():Bool {
+    final active = openCopy();
+    final draft = active?.draft;
+    if (active == null || draft == null) return false;
+    // Values edited in the quick bar are the ones to write.
+    if (draft.revision != active.written) return BlueprintPatternDraft.confirm(scene, blueprint).isOk();
+    if (active.controller.text == "" || active.controller.isCount()) return commitCopy(active);
+    if (!active.accepted || !active.controller.complete()) return false;
+    active.controller.settle();
+    showCopy(active);
+    return true;
+  }
+
+  public function cancelInline():Void {
+    if (openCopy() == null) return;
+    copy = null;
+    copyRevision++;
+    _ = BlueprintPatternDraft.cancel(scene);
   }
 
   /**
@@ -512,11 +764,14 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
         updateDimensionDrag(drag, dx, dy);
       case ConstrainedSlide(drag):
         updateConstrainedSlide(drag, dx, dy);
-      case None | PortClick:
+      case CopySlide(active):
+        updateCopy(active, dx, dy);
+      case None | PortClick | CopyPress:
     }
   }
 
   public function finish(commit:Bool):Void {
+    press = null;
     switch dragMode {
       case JointSlide(_, _, _, _, _):
         if (commit) blueprint.jointGizmo.endDrag();
@@ -536,7 +791,21 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
         if (commit) _ = blueprint.commitConstrainedDrag();
         else blueprint.cancelConstrainedDrag();
         return;
-      case None | PortClick:
+      case CopySlide(active):
+        dragMode = None;
+        copyRevision++;
+        if (!commit || active.draft == null) {
+          copy = null;
+          if (active.draft != null) _ = BlueprintPatternDraft.cancel(scene);
+        } else if (active.controller.isCount()) {
+          _ = commitCopy(active);
+        } else {
+          // Without a count the copy stays open, so that `*N` or `/N` can still be typed.
+          active.controller.settle();
+          showCopy(active);
+        }
+        return;
+      case None | PortClick | CopyPress:
     }
     dragMode = None;
   }
@@ -547,7 +816,12 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   public function previewBounds():Null<Array<Float>> return null;
 
   public function cancelDraft():Bool {
-    if (patternDraft() != null) return BlueprintPatternDraft.cancel(scene);
+    if (patternDraft() != null) {
+      copy = null;
+      if (dragMode.match(CopySlide(_))) dragMode = None;
+      return BlueprintPatternDraft.cancel(scene);
+    }
+    if (BlueprintCopyMode.disable(scene)) return true;
     if (blueprint.mateTool.active) {
       blueprint.mateTool.cancel();
       return true;
@@ -618,7 +892,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       cy: at.y + 20.0,
       viewportWidth: width,
       viewportHeight: height,
-      text: draft.summary(),
+      text: draft.message == "" && draft.cue != "" && copy != null ? copy.controller.headline() : draft.summary(),
       bgColor: Color.rgba(0.12, 0.15, 0.20, 0.86),
       borderColor: color
     });
@@ -1335,7 +1609,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     }
   }
 
-  function pickOccurrenceAtRay(rayOrigin:Array<Float>, rayDir:Array<Float>):Null<{
+  function pickOccurrenceAtRay(rayOrigin:Array<Float>, rayDir:Array<Float>, withGrounded:Bool = false):Null<{
     occurrenceId:String,
     hitWorldM:Array<Float>,
     distance:Float
@@ -1344,7 +1618,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     if (assembly == null) return null;
     var best:Null<{occurrenceId:String, hitWorldM:Array<Float>, distance:Float}> = null;
     for (occ in assembly.resolved) {
-      if (occ.grounded == true) continue;
+      if (occ.grounded == true && !withGrounded) continue;
       final hit = intersectOccurrenceRay(occ, rayOrigin, rayDir);
       if (hit == null) continue;
       if (best == null || hit.distance < best.distance) {
