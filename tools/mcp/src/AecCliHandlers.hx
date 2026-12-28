@@ -162,8 +162,7 @@ class BuildingCliHandler implements CliDocumentHandler {
       if (dest == null || dest == "") {
         return Err("export --millwork requires an output directory (pass --millwork <dir> or --out <dir>)");
       }
-      final aec = AecCommandHandler();
-      final res = try aec.exportMillwork(AecExportMillworkRequest(args.path, null, null, dest))
+      final res = try session.aec.exportMillwork(AecExportMillworkRequest(args.path, null, null, dest))
         .mapErr(e -> e.toString());
       return Ok(Json.encode(res));
     }

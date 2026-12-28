@@ -1652,6 +1652,20 @@
        "doc": "Emit one AutoCAD R12 DXF cutting diagram (`millwork/sheet-01-<material>-<thickness>mm.dxf`)\nper nested sheet in `report.nesting`."
       },
       {
+       "name": "mepAuditCsv",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport):String",
+       "static": true,
+       "doc": "Deterministic cabinetry-vs-MEP coordination audit CSV across every finding in `report`."
+      },
+      {
+       "name": "exportFiles",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport):Array<MillworkExportFile>",
+       "static": true,
+       "doc": "Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,\n`mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download."
+      },
+      {
        "name": "summaryMarkdown",
        "kind": "method",
        "signature": "(report:BuildingMillworkReport):String",
@@ -1743,6 +1757,18 @@
        "kind": "method",
        "signature": "():Float",
        "doc": "Total gross panel blank surface area across all units in square metres."
+      },
+      {
+       "name": "panelCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Total panel piece count across all millwork units."
+      },
+      {
+       "name": "issueSummaries",
+       "kind": "method",
+       "signature": "():Array<MillworkIssueSummary>",
+       "doc": "Plain-string summaries of every cabinetry-vs-MEP finding (no `cabinetrykit` import needed by callers)."
       },
       {
        "name": "new",
@@ -2194,6 +2220,244 @@
        "signature": "(baseFile:String, relative:String):String",
        "static": true,
        "doc": "Resolve a relative path against a sibling directory, helper for site loading."
+      }
+     ]
+    },
+    {
+     "name": "BuildingVerify",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingVerify.hx",
+     "doc": "Pure-data, zero-filesystem engineering verification gate shared by `AecVerificationGate` (CLI `materia verify`\nand MCP `aec.verify`) and the browser Wasm-GC viewer (`aec/web`).\n\nA building gets 5 checks:\n1. `architecture` — service clashes, with room, opening and drainage warnings\n2. `codes_pt` — Portuguese rules (RGEU, RTIEBT, ITED, DL 163/2006, DR 23/95)\n3. `framing` — steel connection audit, and the optional `maxSteelKg` ceiling\n4. `millwork_mep` — cabinetry against services and nesting errors\n5. `budget` — priced total, and the optional `maxCost` ceiling\n\nA site gets 3 checks: `site_urbanism` (`SiteCheck`), `buildings` (checks 1 to 4 of each placed building, and\n`maxSteelKg` over all of them), and `site_budget` with the `maxCost` ceiling.",
+     "fields": [
+      {
+       "name": "validateCeiling",
+       "kind": "method",
+       "signature": "(value:Null<Float>, name:String):Result<Void, String>",
+       "static": true,
+       "doc": "Validate an optional numeric ceiling (`maxCost` or `maxSteelKg`)."
+      },
+      {
+       "name": "verifyPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?options:BuildingVerifyOptions):Result<BuildingVerifyResult, String>",
+       "static": true,
+       "doc": "Run the 5-check verification gate on a single evaluated building `plan`."
+      },
+      {
+       "name": "verifySiteDocument",
+       "kind": "method",
+       "signature": "(doc:SiteDocument, ?options:BuildingVerifyOptions):Result<BuildingVerifyResult, String>",
+       "static": true,
+       "doc": "Run the 3-check verification gate on a loaded multi-building `SiteDocument`."
+      },
+      {
+       "name": "formatHuman",
+       "kind": "method",
+       "signature": "(result:BuildingVerifyResult):String",
+       "static": true,
+       "doc": "Human-readable gate summary matching CLI `materia verify --human`."
+      }
+     ]
+    },
+    {
+     "name": "BuildingVerifyCheck",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingVerify.hx",
+     "doc": "Outcome of one engineering verification check.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`\"pass\"`, `\"warn\"`, `\"fail\"`, or `\"skip\"` when the document has nothing to check."
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "issues",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "What was found, each starting with `error: ` or `warning: `. Errors come first."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, status:String, summary:String, issues:Array<String>)",
+       "doc": "Outcome of one engineering verification check."
+      }
+     ]
+    },
+    {
+     "name": "BuildingVerifyMetrics",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingVerify.hx",
+     "doc": "Aggregate quantities measured by `BuildingVerify`, summed across all buildings of a site.",
+     "fields": [
+      {
+       "name": "buildingCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "floorAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "steelKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "millworkSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "millworkMepIssues",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rulesPassed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rulesFailed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "estimatedCostEur",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Total in EUR including VAT, or null when it could not be priced. A house is priced by the housing rate sheet\nwith the team assembling its frame, any other building by general rates and the catalog."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(buildingCount:Int, floorAreaM2:Float, steelKg:Float, millworkSheets:Int, millworkMepIssues:Int, rulesPassed:Int, rulesFailed:Int, estimatedCostEur:Null<Float>)",
+       "doc": "Aggregate quantities measured by `BuildingVerify`, summed across all buildings of a site."
+      }
+     ]
+    },
+    {
+     "name": "BuildingVerifyOptions",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingVerify.hx",
+     "doc": "Threshold and pricing options for `BuildingVerify`.",
+     "fields": [
+      {
+       "name": "maxCost",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional budget ceiling in EUR including VAT."
+      },
+      {
+       "name": "maxSteelKg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional structural steel mass ceiling in kilograms."
+      },
+      {
+       "name": "strictWarnings",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Fail a check that has only warnings."
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":Null<SupplyCatalog>",
+       "final": true,
+       "doc": "Optional `SupplyCatalog` for catalog-backed pricing."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(maxCost:Null<Float> = null, maxSteelKg:Null<Float> = null, strictWarnings:Bool = false, catalog:Null<SupplyCatalog> = null)",
+       "doc": "Threshold and pricing options for `BuildingVerify`."
+      }
+     ]
+    },
+    {
+     "name": "BuildingVerifyResult",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingVerify.hx",
+     "doc": "Unified pure-data engineering verification report for a building or multi-building site.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`\"building\"` or `\"site\"`."
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targetLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": ":Array<BuildingVerifyCheck>",
+       "final": true
+      },
+      {
+       "name": "metrics",
+       "kind": "var",
+       "signature": ":BuildingVerifyMetrics",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, kind:String, targetId:String, targetLabel:String, checks:Array<BuildingVerifyCheck>, metrics:BuildingVerifyMetrics, summary:String)",
+       "doc": "Unified pure-data engineering verification report for a building or multi-building site."
       }
      ]
     },
@@ -3208,6 +3472,82 @@
        "kind": "method",
        "signature": "(material:String, productId:String, productName:String, offerName:String, supplierName:String, supplied:Bool, roomCount:Int, netAreaM2:Float, maxCoverHeightMm:Float, boardWidthMm:Float, boardLengthMm:Float, needsHorizontalJoint:Bool, orderedSheets:Int, orderedPacks:Int, orderedAreaM2:Float, wasteAreaM2:Float, wastePercent:Float, materialsExVat:Float, materialsVat:Float, materialsTotal:Float, installLabour:Float, tapeJointLabour:Float, paintLabour:Float, labourExVat:Float, labourVat:Float, labourTotal:Float, totalExVat:Float, totalIncVat:Float)",
        "doc": "Pooled per-material wall-lining rollup (sheets ordered once across all rooms using the same material)."
+      }
+     ]
+    },
+    {
+     "name": "MillworkExportFile",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingMillwork.hx",
+     "doc": "One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, or `sheet-*.dxf`).",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mimeType",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "content",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, mimeType:String, content:String)",
+       "doc": "One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, or `sheet-*.dxf`)."
+      }
+     ]
+    },
+    {
+     "name": "MillworkIssueSummary",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingMillwork.hx",
+     "doc": "Package-friendly summary of one cabinetry-vs-MEP coordination finding.",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unitId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "serviceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:String, code:String, unitId:String, serviceId:String, message:String)",
+       "doc": "Package-friendly summary of one cabinetry-vs-MEP coordination finding."
       }
      ]
     },
@@ -5942,6 +6282,12 @@
        "doc": "Export a building `.hxon` file or source to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe).\nWrites atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`."
       },
       {
+       "name": "exportMillwork",
+       "kind": "method",
+       "signature": "(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError>",
+       "doc": "Analyze and export cabinetry/millwork CNC artifacts (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`,\nand nested AutoCAD R12 `sheet-*.dxf` cutting diagrams) to `output_dir`."
+      },
+      {
        "name": "exportPackage",
        "kind": "method",
        "signature": "(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError>",
@@ -5990,6 +6336,12 @@
        "kind": "method",
        "signature": "(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError>",
        "doc": "Export a building `.hxon` file or source to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe).\nWrites atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`."
+      },
+      {
+       "name": "exportMillwork",
+       "kind": "method",
+       "signature": "(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError>",
+       "doc": "Analyze and export cabinetry/millwork CNC artifacts (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`,\nand nested AutoCAD R12 `sheet-*.dxf` cutting diagrams) to `output_dir`."
       },
       {
        "name": "exportPackage",
@@ -6127,6 +6479,146 @@
        "kind": "method",
        "signature": "(building_id:String, building_label:String, output_path:Null<String>, byte_length:Int, storey_count:Int, wall_count:Int, opening_count:Int, ifc:Null<String>)",
        "doc": "Structured result returned by `aec.export_ifc`."
+      }
+     ]
+    },
+    {
+     "name": "AecExportMillworkRequest",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.export_millwork`. Provide `path` or `source`, plus `output_dir`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to a building `.hxon` file (or variant)."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline building `.hxon` source text."
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional virtual file path used to resolve `import` directives when `source` is provided."
+      },
+      {
+       "name": "output_dir",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Destination directory for `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, and nested `sheet-*.dxf` files."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String)",
+       "doc": "Parameters for `aec.export_millwork`. Provide `path` or `source`, plus `output_dir`."
+      }
+     ]
+    },
+    {
+     "name": "AecExportMillworkResult",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.export_millwork`.",
+     "fields": [
+      {
+       "name": "building_id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "building_label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "output_dir",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "has_millwork",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "unit_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "panel_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sheet_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "utilization_percent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hardware_item_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "edge_banding_m",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mep_errors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "mep_warnings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(building_id:String, building_label:String, output_dir:String, has_millwork:Bool, unit_count:Int, panel_count:Int, sheet_count:Int, utilization_percent:Float, hardware_item_count:Int, edge_banding_m:Float, mep_errors:Int, mep_warnings:Int, files:Array<String>, summary:String)",
+       "doc": "Structured result returned by `aec.export_millwork`."
       }
      ]
     },
@@ -6880,7 +7372,7 @@
      "name": "AecVerificationGate",
      "kind": "class",
      "file": "aec/buildingkit/commands/src/AecVerificationGate.hx",
-     "doc": "Headless engineering verification gate for AEC documents, the counterpart of `project.verify` for buildings and\nsites. Pure data, so it also runs in Wasm.\n\nA building gets 5 checks:\n1. `architecture` — service clashes, with room, opening and drainage warnings\n2. `codes_pt` — Portuguese rules (RGEU, RTIEBT, ITED, DL 163/2006, DR 23/95)\n3. `framing` — steel connection audit, and the optional `max_steel_kg` ceiling\n4. `millwork_mep` — cabinetry against services\n5. `budget` — priced total, and the optional `max_cost` ceiling\n\nA site gets 3: `site_urbanism` (`SiteCheck`), `buildings` (checks 1 to 4 of each placed building, and\n`max_steel_kg` over all of them), and `site_budget` with the `max_cost` ceiling.",
+     "doc": "Headless engineering verification gate for AEC documents, the counterpart of `project.verify` for buildings and\nsites. Thin RPC adapter over the shared pure-data `buildingkit.BuildingVerify` core.",
      "fields": [
       {
        "name": "verify",

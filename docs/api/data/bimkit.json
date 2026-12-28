@@ -240,6 +240,283 @@
      ]
     },
     {
+     "name": "IfcDocument",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Parsed, queryable pure-data IFC4 document.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":IfcHeaderInfo",
+       "final": true
+      },
+      {
+       "name": "entities",
+       "kind": "var",
+       "signature": ":Map<Int, IfcStepEntity>",
+       "final": true
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":Null<IfcSpatialInfo>",
+       "final": true
+      },
+      {
+       "name": "sites",
+       "kind": "var",
+       "signature": ":Array<IfcSpatialInfo>",
+       "final": true
+      },
+      {
+       "name": "buildings",
+       "kind": "var",
+       "signature": ":Array<IfcSpatialInfo>",
+       "final": true
+      },
+      {
+       "name": "storeys",
+       "kind": "var",
+       "signature": ":Array<IfcSpatialInfo>",
+       "final": true
+      },
+      {
+       "name": "elements",
+       "kind": "var",
+       "signature": ":Array<IfcElementInfo>",
+       "final": true
+      },
+      {
+       "name": "propertySetsByElement",
+       "kind": "var",
+       "signature": ":Map<Int, Array<IfcPropertySetInfo>>",
+       "final": true
+      },
+      {
+       "name": "quantitiesByElement",
+       "kind": "var",
+       "signature": ":Map<Int, Array<IfcQuantitySetInfo>>",
+       "final": true
+      },
+      {
+       "name": "voidsByOpening",
+       "kind": "var",
+       "signature": ":Map<Int, Int>",
+       "final": true
+      },
+      {
+       "name": "fillsByOpening",
+       "kind": "var",
+       "signature": ":Map<Int, Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:IfcHeaderInfo, entities:Map<Int, IfcStepEntity>, orderedEntities:Array<IfcStepEntity>, project:Null<IfcSpatialInfo>, sites:Array<IfcSpatialInfo>, buildings:Array<IfcSpatialInfo>, storeys:Array<IfcSpatialInfo>, elements:Array<IfcElementInfo>, propertySetsByElement:Map<Int, Array<IfcPropertySetInfo>>, quantitiesByElement:Map<Int, Array<IfcQuantitySetInfo>>, voidsByOpening:Map<Int, Int>, fillsByOpening:Map<Int, Int>, parseIssues:Array<IfcValidationIssue>, hasHeaderSection:Bool, hasFileDescription:Bool, hasFileName:Bool, hasFileSchema:Bool, containedIds:Map<Int, Bool>, aggregatedParentByChild:Map<Int, Int>)"
+      },
+      {
+       "name": "schema",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Primary schema identifier from `FILE_SCHEMA`, e.g. `\"IFC4\"`, or `\"\"` when missing."
+      },
+      {
+       "name": "entityCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Total number of unique STEP entities in the DATA section."
+      },
+      {
+       "name": "getEntity",
+       "kind": "method",
+       "signature": "(id:Int):Null<IfcStepEntity>",
+       "doc": "Lookup a raw STEP entity by its `#id`."
+      },
+      {
+       "name": "entitiesOfType",
+       "kind": "method",
+       "signature": "(typeName:String):Array<IfcStepEntity>",
+       "doc": "Return all raw STEP entities matching `typeName` (case-insensitive)."
+      },
+      {
+       "name": "elementsOfType",
+       "kind": "method",
+       "signature": "(entityType:String):Array<IfcElementInfo>",
+       "doc": "Return typed elements matching `entityType` (case-insensitive)."
+      },
+      {
+       "name": "walls",
+       "kind": "method",
+       "signature": "():Array<IfcElementInfo>"
+      },
+      {
+       "name": "doors",
+       "kind": "method",
+       "signature": "():Array<IfcElementInfo>"
+      },
+      {
+       "name": "windows",
+       "kind": "method",
+       "signature": "():Array<IfcElementInfo>"
+      },
+      {
+       "name": "openings",
+       "kind": "method",
+       "signature": "():Array<IfcElementInfo>"
+      },
+      {
+       "name": "slabs",
+       "kind": "method",
+       "signature": "():Array<IfcElementInfo>"
+      },
+      {
+       "name": "roofs",
+       "kind": "method",
+       "signature": "():Array<IfcElementInfo>"
+      },
+      {
+       "name": "stairs",
+       "kind": "method",
+       "signature": "():Array<IfcElementInfo>"
+      },
+      {
+       "name": "spaces",
+       "kind": "method",
+       "signature": "():Array<IfcElementInfo>"
+      },
+      {
+       "name": "elementById",
+       "kind": "method",
+       "signature": "(entityId:Int):Null<IfcElementInfo>",
+       "doc": "Lookup a typed element by STEP entity ID."
+      },
+      {
+       "name": "elementByGlobalId",
+       "kind": "method",
+       "signature": "(globalId:String):Null<IfcElementInfo>",
+       "doc": "Lookup a typed element by IFC GlobalId."
+      },
+      {
+       "name": "elementsInStorey",
+       "kind": "method",
+       "signature": "(storeyName:String):Array<IfcElementInfo>",
+       "doc": "Return all elements belonging to the storey with `storeyName`."
+      },
+      {
+       "name": "getPropertySets",
+       "kind": "method",
+       "signature": "(entityId:Int):Array<IfcPropertySetInfo>",
+       "doc": "Return attached property sets for `entityId` (empty array if none)."
+      },
+      {
+       "name": "getQuantities",
+       "kind": "method",
+       "signature": "(entityId:Int):Array<IfcQuantitySetInfo>",
+       "doc": "Return attached quantity sets for `entityId` (empty array if none)."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Array<IfcValidationIssue>",
+       "doc": "Run structural, reference, GlobalId, and containment validation checks."
+      }
+     ]
+    },
+    {
+     "name": "IfcElementInfo",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Typed IFC4 building element or space summary.",
+     "fields": [
+      {
+       "name": "entityId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "entityType",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "globalId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "objectType",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "storeyId",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "storeyName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "predefinedType",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "hostElementId",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "propertySets",
+       "kind": "var",
+       "signature": ":Array<IfcPropertySetInfo>",
+       "final": true
+      },
+      {
+       "name": "quantities",
+       "kind": "var",
+       "signature": ":Array<IfcQuantitySetInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entityId:Int, entityType:String, globalId:String, name:String, description:Null<String>, objectType:Null<String>, tag:Null<String>, storeyId:Null<Int>, storeyName:Null<String>, predefinedType:Null<String>, hostElementId:Null<Int>, propertySets:Array<IfcPropertySetInfo>, quantities:Array<IfcQuantitySetInfo>)",
+       "doc": "Typed IFC4 building element or space summary."
+      }
+     ]
+    },
+    {
      "name": "IfcExportOptions",
      "kind": "class",
      "file": "aec/bimkit/src/IfcExporter.hx",
@@ -443,6 +720,199 @@
      ]
     },
     {
+     "name": "IfcHeaderEntry",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcStepParser.hx",
+     "doc": "Single entry `TYPENAME(args...);` from a STEP HEADER section.",
+     "fields": [
+      {
+       "name": "typeName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "args",
+       "kind": "var",
+       "signature": ":Array<IfcStepValue>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(typeName:String, args:Array<IfcStepValue>)",
+       "doc": "Single entry `TYPENAME(args...);` from a STEP HEADER section."
+      }
+     ]
+    },
+    {
+     "name": "IfcHeaderInfo",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Parsed ISO 10303-21 STEP header metadata.",
+     "fields": [
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "implementationLevel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fileName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "timestamp",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "authors",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "organizations",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "preprocessorVersion",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "originatingSystem",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "authorization",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "schemas",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(description:Array<String>, implementationLevel:String, fileName:String, timestamp:String, authors:Array<String>, organizations:Array<String>, preprocessorVersion:String, originatingSystem:String, authorization:String, schemas:Array<String>)",
+       "doc": "Parsed ISO 10303-21 STEP header metadata."
+      }
+     ]
+    },
+    {
+     "name": "IfcIssueKind",
+     "kind": "enum",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Validation diagnostic category reported by `IfcDocument.validate()`.",
+     "fields": [
+      {
+       "name": "MissingHeader",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "MissingSchema",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DuplicateEntityId",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DanglingReference",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DuplicateGlobalId",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "UncontainedElement",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "InvalidHierarchy",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "IfcIssueSeverity",
+     "kind": "enum",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Validation diagnostic severity.",
+     "fields": [
+      {
+       "name": "Error",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Warning",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "IfcParsedStep",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcStepParser.hx",
+     "doc": "Result of parsing an ISO 10303-21 STEP Physical File.",
+     "fields": [
+      {
+       "name": "hasHeader",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Array<IfcHeaderEntry>",
+       "final": true
+      },
+      {
+       "name": "entities",
+       "kind": "var",
+       "signature": ":Array<IfcStepEntity>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(hasHeader:Bool, headers:Array<IfcHeaderEntry>, entities:Array<IfcStepEntity>)",
+       "doc": "Result of parsing an ISO 10303-21 STEP Physical File."
+      }
+     ]
+    },
+    {
      "name": "IfcPartGeometry",
      "kind": "enum",
      "file": "aec/bimkit/src/IfcWallPart.hx",
@@ -595,6 +1065,76 @@
      ]
     },
     {
+     "name": "IfcPropertyInfo",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Single decoded property from an `IfcPropertySet`.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":IfcReadPropertyValue",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, description:Null<String>, value:IfcReadPropertyValue)",
+       "doc": "Single decoded property from an `IfcPropertySet`."
+      }
+     ]
+    },
+    {
+     "name": "IfcPropertySetInfo",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Decoded `IfcPropertySet` attached to an entity.",
+     "fields": [
+      {
+       "name": "entityId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "globalId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "properties",
+       "kind": "var",
+       "signature": ":Array<IfcPropertyInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entityId:Int, globalId:String, name:String, properties:Array<IfcPropertyInfo>)",
+       "doc": "Decoded `IfcPropertySet` attached to an entity."
+      }
+     ]
+    },
+    {
      "name": "IfcPropertyValue",
      "kind": "enum",
      "file": "aec/bimkit/src/IfcExporter.hx",
@@ -648,6 +1188,221 @@
      ]
     },
     {
+     "name": "IfcQuantityInfo",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Single physical quantity entry inside an `IfcElementQuantity`.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":IfcQuantityKind",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, kind:IfcQuantityKind, value:Float, unit:Null<String>)",
+       "doc": "Single physical quantity entry inside an `IfcElementQuantity`."
+      }
+     ]
+    },
+    {
+     "name": "IfcQuantityKind",
+     "kind": "enum",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Physical quantity kind from `IfcElementQuantity`.",
+     "fields": [
+      {
+       "name": "Length",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Area",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Volume",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Weight",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Count",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Time",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Other",
+       "kind": "case",
+       "signature": "(entityType:String)"
+      }
+     ]
+    },
+    {
+     "name": "IfcQuantitySetInfo",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Decoded `IfcElementQuantity` attached to an entity.",
+     "fields": [
+      {
+       "name": "entityId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "globalId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "methodOfMeasurement",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "quantities",
+       "kind": "var",
+       "signature": ":Array<IfcQuantityInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entityId:Int, globalId:String, name:String, methodOfMeasurement:Null<String>, quantities:Array<IfcQuantityInfo>)",
+       "doc": "Decoded `IfcElementQuantity` attached to an entity."
+      }
+     ]
+    },
+    {
+     "name": "IfcReadPropertyValue",
+     "kind": "enum",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Typed value decoded from an `IfcPropertySingleValue` nominal value (SI units as stored in IFC).",
+     "fields": [
+      {
+       "name": "Text",
+       "kind": "case",
+       "signature": "(value:String)"
+      },
+      {
+       "name": "Label",
+       "kind": "case",
+       "signature": "(value:String)"
+      },
+      {
+       "name": "Boolean",
+       "kind": "case",
+       "signature": "(value:Bool)"
+      },
+      {
+       "name": "Integer",
+       "kind": "case",
+       "signature": "(value:std.Int64)"
+      },
+      {
+       "name": "Real",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "LengthM",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "AreaM2",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "VolumeM3",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "AngleRad",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "EnumVal",
+       "kind": "case",
+       "signature": "(value:String)"
+      },
+      {
+       "name": "NullVal",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Raw",
+       "kind": "case",
+       "signature": "(text:String)"
+      }
+     ]
+    },
+    {
+     "name": "IfcReader",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Pure-data, Wasm-safe ISO 10303-21 STEP / IFC4 reader.",
+     "fields": [
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String):Result<IfcDocument, BimError>",
+       "static": true,
+       "doc": "Parse IFC4 STEP text into a queryable `IfcDocument`. Never throws on malformed input."
+      },
+      {
+       "name": "readFile",
+       "kind": "method",
+       "signature": "(path:String):Result<IfcDocument, BimError>",
+       "static": true,
+       "doc": "Read and parse an IFC4 STEP file from `path`."
+      }
+     ]
+    },
+    {
      "name": "IfcSolidMesh",
      "kind": "class",
      "file": "aec/bimkit/src/IfcSolidMesh.hx",
@@ -666,6 +1421,219 @@
        "signature": "(rawVertices:Array<IfcPoint3>, rawIndices:Array<Int>, source:String):IfcPartGeometry",
        "static": true,
        "doc": "Weld explicit `IfcPoint3` vertices and triangle indices into a closed manifold `Tessellation`."
+      }
+     ]
+    },
+    {
+     "name": "IfcSpatialInfo",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Spatial node (`IfcProject`, `IfcSite`, `IfcBuilding`, `IfcBuildingStorey`).",
+     "fields": [
+      {
+       "name": "entityId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "entityType",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "globalId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "objectType",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "longName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "parentId",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "childSpatialIds",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "containedElementIds",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entityId:Int, entityType:String, globalId:String, name:String, description:Null<String>, objectType:Null<String>, longName:Null<String>, elevation:Null<Float>, parentId:Null<Int>, childSpatialIds:Array<Int>, containedElementIds:Array<Int>)",
+       "doc": "Spatial node (`IfcProject`, `IfcSite`, `IfcBuilding`, `IfcBuildingStorey`)."
+      }
+     ]
+    },
+    {
+     "name": "IfcStepEntity",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcStepParser.hx",
+     "doc": "Single entity instance `#id = TYPENAME(args...);` from a STEP DATA section.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "typeName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "args",
+       "kind": "var",
+       "signature": ":Array<IfcStepValue>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, typeName:String, args:Array<IfcStepValue>)",
+       "doc": "Single entity instance `#id = TYPENAME(args...);` from a STEP DATA section."
+      }
+     ]
+    },
+    {
+     "name": "IfcStepValue",
+     "kind": "enum",
+     "file": "aec/bimkit/src/IfcStepParser.hx",
+     "doc": "Parsed ISO 10303-21 STEP parameter value.",
+     "fields": [
+      {
+       "name": "NullVal",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Derived",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Integer",
+       "kind": "case",
+       "signature": "(value:std.Int64)"
+      },
+      {
+       "name": "Real",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "Str",
+       "kind": "case",
+       "signature": "(value:String)"
+      },
+      {
+       "name": "EnumVal",
+       "kind": "case",
+       "signature": "(name:String)"
+      },
+      {
+       "name": "BoolVal",
+       "kind": "case",
+       "signature": "(value:Bool)"
+      },
+      {
+       "name": "UnknownLogical",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Ref",
+       "kind": "case",
+       "signature": "(id:Int)"
+      },
+      {
+       "name": "List",
+       "kind": "case",
+       "signature": "(items:Array<IfcStepValue>)"
+      },
+      {
+       "name": "Typed",
+       "kind": "case",
+       "signature": "(typeName:String, value:IfcStepValue)"
+      }
+     ]
+    },
+    {
+     "name": "IfcValidationIssue",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "doc": "Structured validation issue returned by `IfcDocument.validate()`.",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":IfcIssueSeverity",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":IfcIssueKind",
+       "final": true
+      },
+      {
+       "name": "entityId",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:IfcIssueSeverity, kind:IfcIssueKind, entityId:Null<Int>, message:String)",
+       "doc": "Structured validation issue returned by `IfcDocument.validate()`."
       }
      ]
     },
@@ -10208,55 +11176,6 @@
    "name": "bimkit.ui",
    "types": [
     {
-     "name": "AecDeliveryPanel",
-     "kind": "class",
-     "file": "aec/bimkit/ui/src/AecDeliveryPanel.hx",
-     "doc": "Live AEC Delivery & Check panel rendering `BuildingState` using Materia's `haxeon.ui`\ncomponent style: BuildingCheck (clashes, steel audit, Portuguese `codes-pt` rules, team/hired cost),\nQuantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift, and multi-building `SiteCheck`.",
-     "fields": [
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(state:BuildingState, ?editor:ArchitectureSession, tokens:ThemeTokens, ?documentPath:String):View",
-       "static": true
-      },
-      {
-       "name": "resolveClashBlockId",
-       "kind": "method",
-       "signature": "(editor:ArchitectureSession, clash:ServiceClash):Null<String>",
-       "static": true,
-       "doc": "Resolve the offending HXON `#id` for a service clash."
-      },
-      {
-       "name": "resolveSteelBlockId",
-       "kind": "method",
-       "signature": "(editor:ArchitectureSession, finding:AuditFinding):Null<String>",
-       "static": true,
-       "doc": "Resolve the offending HXON `#id` for a steel connection audit finding."
-      },
-      {
-       "name": "resolveRuleBlockId",
-       "kind": "method",
-       "signature": "(editor:ArchitectureSession, result:RuleResult):Null<String>",
-       "static": true,
-       "doc": "Resolve the associated HXON `#id` for a Portuguese building code rule result, when block-scoped."
-      },
-      {
-       "name": "resolveKitPinBlockId",
-       "kind": "method",
-       "signature": "(editor:ArchitectureSession, pinId:String):Null<String>",
-       "static": true,
-       "doc": "Resolve the authored HXON `#id` from an ADR-006 `KitLockfile` occurrence ID (`level/scope/elementId`)."
-      },
-      {
-       "name": "sourceLinks",
-       "kind": "method",
-       "signature": "(state:BuildingState, editor:ArchitectureSession):Array<DeliverySourceLink>",
-       "static": true,
-       "doc": "Collect all resolvable diagnostic and kit-pin HXON source links from the current delivery state."
-      }
-     ]
-    },
-    {
      "name": "ArchKitPanel",
      "kind": "class",
      "file": "aec/bimkit/ui/src/ArchKitPanel.hx",
@@ -10292,6 +11211,180 @@
        "kind": "method",
        "signature": "(session:DocumentSessionSurface, source:Bool, ?openCode:() -> Void, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureDocumentOps",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureDocumentOps.hx",
+     "doc": "Internal document-loading, import-checking, edit-labeling, deletion, and selection helpers for `ArchitectureSession`.",
+     "fields": [
+      {
+       "name": "fileImportResolver",
+       "kind": "method",
+       "signature": "(path:Null<String>):Null<ImportResolver>",
+       "static": true
+      },
+      {
+       "name": "loadPlan",
+       "kind": "method",
+       "signature": "(source:String, sourcePath:Null<String>, framing:Null<FramingExtension>):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "importedFilePaths",
+       "kind": "method",
+       "signature": "(plan:Plan):Array<String>",
+       "static": true
+      },
+      {
+       "name": "hasExternalImportChanges",
+       "kind": "method",
+       "signature": "(plan:Plan):Bool",
+       "static": true
+      },
+      {
+       "name": "editLabel",
+       "kind": "method",
+       "signature": "(before:Plan, after:Plan):String",
+       "static": true,
+       "doc": "Names a history entry after the one block it adds or deletes."
+      },
+      {
+       "name": "deletable",
+       "kind": "method",
+       "signature": "(plan:Plan, key:String, localRoom:String, simpleMode:Bool):Result<String, String>",
+       "static": true,
+       "doc": "The authored element behind the selection, or why that selection cannot be deleted by itself."
+      },
+      {
+       "name": "floorForSelection",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, selected:String):Null<String>",
+       "static": true,
+       "doc": "Find which floor ID (or index) owns a newly selected scene key."
+      },
+      {
+       "name": "presetRoom",
+       "kind": "method",
+       "signature": "(plan:Plan, floorIndex:Int, roomPreset:RoomPreset, roomWidth:String, roomDepth:String, stroke:PlanCreation):Result<Plan, String>",
+       "static": true,
+       "doc": "The room that `stroke` draws with the active preset, or places where it was a click."
+      },
+      {
+       "name": "needsFitScene",
+       "kind": "method",
+       "signature": "(before:Plan, after:Plan):Bool",
+       "static": true
+      },
+      {
+       "name": "applyFieldEdits",
+       "kind": "method",
+       "signature": "(plan:Plan, changes:Array<{id:String, name:String, scalar:Value}>):Result<Plan, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureElementInspector",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureElementInspector.hx",
+     "doc": "Internal section builders for finishes, roofs, polygon rooms, walls, and cabinetry inside `ArchitectureInspector`.",
+     "fields": [
+      {
+       "name": "appendDoorFloor",
+       "kind": "method",
+       "signature": "(result:Array<PropertyDescriptor>, o:Opening):Void",
+       "static": true
+      },
+      {
+       "name": "appendSurfacePicker",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, plan:Plan, result:Array<PropertyDescriptor>, room:String, level:Storey, field:String):Void",
+       "static": true
+      },
+      {
+       "name": "appendFinishPickers",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, plan:Plan, result:Array<PropertyDescriptor>, room:String, level:Storey):Void",
+       "static": true
+      },
+      {
+       "name": "appendLayerQuantity",
+       "kind": "method",
+       "signature": "(ctx:InspectContext, ownerId:String, layer:Layer, label:String, volume:Float):Void",
+       "static": true
+      },
+      {
+       "name": "appendRoof",
+       "kind": "method",
+       "signature": "(ctx:InspectContext, id:String, r:Roof):Void",
+       "static": true
+      },
+      {
+       "name": "appendPolygonRoom",
+       "kind": "method",
+       "signature": "(ctx:InspectContext, l:Storey, polygon:PolygonRoom, id:String):Void",
+       "static": true
+      },
+      {
+       "name": "appendWall",
+       "kind": "method",
+       "signature": "(ctx:InspectContext, selected:String, l:Storey, w:Wall, id:String):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureFieldPolicy",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureFieldPolicy.hx",
+     "doc": "Internal schema-field visibility, choices, labeling, and read-only policy for `ArchitectureInspector`.",
+     "fields": [
+      {
+       "name": "FOUNDATIONS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "fieldVisible",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, plan:Plan, block:Block, name:String, flags:FieldVisibilityFlags):Bool",
+       "static": true
+      },
+      {
+       "name": "fieldChoices",
+       "kind": "method",
+       "signature": "(plan:Plan, block:Block, name:String, choiceCtx:FieldChoiceContext):Null<Array<PropertyOption>>",
+       "static": true
+      },
+      {
+       "name": "fieldCategory",
+       "kind": "method",
+       "signature": "(block:Block, name:String, definition:Bool):String",
+       "static": true
+      },
+      {
+       "name": "fieldLabel",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, plan:Plan, block:Block, name:String, flags:FieldLabelFlags):String",
+       "static": true
+      },
+      {
+       "name": "fieldReadOnly",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, block:Block, name:String, spec:FieldRule, field:Null<Field>, isDropdown:Bool, inherited:Bool):Bool",
+       "static": true
+      },
+      {
+       "name": "inspectBlock",
+       "kind": "method",
+       "signature": "(ctx:InspectContext, id:String, automaticRidge:Bool = false, outgoing:Bool = false):Void",
+       "static": true,
+       "doc": "Project a single HXON block via the reusable `HxonSchemaInspector` with architecture-specific rules."
       }
      ]
     },
@@ -11099,8 +12192,7 @@
       {
        "name": "restored",
        "kind": "var",
-       "signature": "(default, null):Bool",
-       "doc": "The draft came back through undo or redo, so it is checked but not applied by itself."
+       "signature": "(default, null):Bool"
       },
       {
        "name": "workbenches",
@@ -11158,7 +12250,7 @@
        "name": "resolveBlockId",
        "kind": "method",
        "signature": "(rawId:String):Null<String>",
-       "doc": "Resolve an authored HXON block `#id` from any building element ID, `#id` token, generated wall/slab ID,\nsteel framing host (`host/member`), or derived MEP run ID."
+       "doc": "Resolve an authored HXON block `#id` from any building element ID, wall/slab ID, framing host, or MEP run ID."
       },
       {
        "name": "resolveSceneRecordId",
@@ -11170,7 +12262,7 @@
        "name": "sourceLocation",
        "kind": "method",
        "signature": "(id:String):Null<HxonSourceLocation>",
-       "doc": "Resolve exact HXON source location (`file`, `line`, `column`, `blockId`) for any block `#id` or 3D scene record ID\nusing `plan.binding.document` (covering both the main document and imported kit files)."
+       "doc": "Resolve exact HXON source location (`file`, `line`, `column`, `blockId`) for any block `#id` or scene record."
       },
       {
        "name": "selectElementForBlock",
@@ -11182,7 +12274,7 @@
        "name": "focusBlock",
        "kind": "method",
        "signature": "(id:String, revealCode:Bool = true):Bool",
-       "doc": "Focus an authored HXON block `#id` (or scene record ID): selects its building element in the plan/3D scene,\npositions/highlights the matching block line in `HxonCodeState` (without clobbering any unsaved draft),\ncleanly reports imported kit locations, and optionally reveals the Code tab."
+       "doc": "Focus an authored HXON block `#id` (or scene record ID) without clobbering any unsaved draft."
       },
       {
        "name": "focusSceneRecord",
@@ -11382,7 +12474,7 @@
        "name": "addLevelAbove",
        "kind": "method",
        "signature": "(duplicate:Bool = true):Void",
-       "doc": "Adds a level on top of the building and stays on the current one. A stair needs the slab that a duplicate brings.\nThe new level gets its underlay when it is first shown."
+       "doc": "Adds a level on top of the building and stays on the current one."
       },
       {
        "name": "referenceFloor",
@@ -11479,7 +12571,7 @@
        "name": "reloadExternal",
        "kind": "method",
        "signature": "(diskSource:String, ?diskPath:String):Result<Plan, String>",
-       "doc": "Reload an externally edited building (or imported kit / variant layer) in-place, rebuilding\n`plan`, `LiveModel`, `SceneSurface`, and `BuildingState`. Leaves existing state untouched on error."
+       "doc": "Reload an externally edited building (or imported kit / variant layer) in-place."
       },
       {
        "name": "dispose",
@@ -11502,7 +12594,7 @@
        "name": "formatDraft",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Writes the text in Code in HXON's canonical layout. As with typed text, Apply takes it over and Undo brings the old one back."
+       "doc": "Writes the text in Code in HXON's canonical layout."
       },
       {
        "name": "revertDraft",
@@ -11540,7 +12632,7 @@
        "name": "previewGeometry",
        "kind": "method",
        "signature": "(candidate:Plan, preserveError:Bool = false):Bool",
-       "doc": "Update the live preview meshes via Manifold fast-preview. Source, accepted plan, OCCT live model and history remain unchanged."
+       "doc": "Update the live preview meshes via Manifold fast-preview."
       },
       {
        "name": "current",
@@ -11562,6 +12654,112 @@
        "kind": "method",
        "signature": "(base:Plan, changes:Array<{id:String, name:String, scalar:Value}>):Void",
        "doc": "Validates and commits an extension's proposed field edits together."
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureSourceLinks",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureSourceLinks.hx",
+     "doc": "Internal bidirectional HXON `#id` / scene-record / source-line resolver for `ArchitectureSession`.",
+     "fields": [
+      {
+       "name": "resolveBlockId",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, rawId:String):Null<String>",
+       "static": true
+      },
+      {
+       "name": "resolveSceneRecordId",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, recordId:String):Null<String>",
+       "static": true
+      },
+      {
+       "name": "sourceLocation",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, id:String):Null<HxonSourceLocation>",
+       "static": true
+      },
+      {
+       "name": "selectElementForBlock",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, docSession:DocumentSessionSurface, id:String):Bool",
+       "static": true
+      },
+      {
+       "name": "focusBlock",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, id:String, revealCode:Bool = true):Bool",
+       "static": true
+      },
+      {
+       "name": "blockIdAtLine",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, line:Int):Null<String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureSurveyOps",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureSurveyOps.hx",
+     "doc": "Internal terrain, survey, platform, parcel, and drainage editing helpers for `ArchitectureSession`.",
+     "fields": [
+      {
+       "name": "showControls",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, data:Null<SurveyImport>):Void",
+       "static": true
+      },
+      {
+       "name": "locateControl",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "beginPlatform",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession):Void",
+       "static": true
+      },
+      {
+       "name": "beginParcel",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession):Void",
+       "static": true
+      },
+      {
+       "name": "beginRing",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "beginDrainage",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "beginSurveyPath",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, index:Int, exclusion:Bool = false):Void",
+       "static": true
+      },
+      {
+       "name": "applyDrainage",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, remove:Bool = false):Void",
+       "static": true
+      },
+      {
+       "name": "saveSurveyPath",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, remove:Bool = false):Void",
+       "static": true
       }
      ]
     },
@@ -11846,6 +13044,94 @@
      ]
     },
     {
+     "name": "BuildingPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/BuildingPanel.hx",
+     "doc": "Live Building verification & delivery panel rendering `BuildingState` using Materia's `haxeon.ui`\ncomponent style: overall engineering verification verdict, BuildingCheck (clashes, steel audit,\nPortuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (`BuildingMillwork` +\n`CabinetMepAudit`), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,\nand multi-building `SiteCheck`.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(state:BuildingState, ?editor:ArchitectureSession, tokens:ThemeTokens, ?documentPath:String):View",
+       "static": true
+      },
+      {
+       "name": "resolveClashBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, clash:ServiceClash):Null<String>",
+       "static": true,
+       "doc": "Resolve the offending HXON `#id` for a service clash."
+      },
+      {
+       "name": "resolveSteelBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, finding:AuditFinding):Null<String>",
+       "static": true,
+       "doc": "Resolve the offending HXON `#id` for a steel connection audit finding."
+      },
+      {
+       "name": "resolveMillworkBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, issue:CabinetMepIssue):Null<String>",
+       "static": true,
+       "doc": "Resolve the offending HXON `#id` for a millwork-vs-MEP coordination issue."
+      },
+      {
+       "name": "resolveRuleBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, result:RuleResult):Null<String>",
+       "static": true,
+       "doc": "Resolve the associated HXON `#id` for a Portuguese building code rule result, when block-scoped."
+      },
+      {
+       "name": "resolveKitPinBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, pinId:String):Null<String>",
+       "static": true,
+       "doc": "Resolve the authored HXON `#id` from an ADR-006 `KitLockfile` occurrence ID (`level/scope/elementId`)."
+      },
+      {
+       "name": "sourceLinks",
+       "kind": "method",
+       "signature": "(state:BuildingState, editor:ArchitectureSession):Array<BuildingSourceLink>",
+       "static": true,
+       "doc": "Collect all resolvable diagnostic and kit-pin HXON source links from the current delivery state."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSourceLink",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/BuildingPanel.hx",
+     "doc": "One clickable diagnostic or kit-pin link from `BuildingPanel` to an HXON `#id`.",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(category:String, blockId:String, summary:String)",
+       "doc": "One clickable diagnostic or kit-pin link from `BuildingPanel` to an HXON `#id`."
+      }
+     ]
+    },
+    {
      "name": "CabinetPanel",
      "kind": "class",
      "file": "aec/bimkit/ui/src/CabinetRunView.hx",
@@ -11937,7 +13223,7 @@
      "name": "CabinetRunView",
      "kind": "class",
      "file": "aec/bimkit/ui/src/CabinetRunView.hx",
-     "doc": "The panels of one wall-hosted run, derived again from the building for each revision. It owns no edits.",
+     "doc": "The panels, typed `CabinetUnits`, hardware schedule, nesting metrics, and live `CabinetMepAudit` findings\nof one wall-hosted run, derived again from the building for each revision. It owns no edits.",
      "fields": [
       {
        "name": "assembly",
@@ -11953,9 +13239,64 @@
        "final": true
       },
       {
+       "name": "units",
+       "kind": "var",
+       "signature": ":Array<MillworkUnit>",
+       "final": true,
+       "doc": "Typed `MillworkUnit` breakdown (one unit per cabinet plus its countertop slab)."
+      },
+      {
+       "name": "placedUnits",
+       "kind": "var",
+       "signature": ":Array<PlacedMillworkUnit>",
+       "final": true,
+       "doc": "World-mm placed coordinates for every unit in `units`, ready for `CabinetMepAudit`."
+      },
+      {
+       "name": "hardware",
+       "kind": "var",
+       "signature": ":HardwareSchedule",
+       "final": true,
+       "doc": "Aggregated hardware and linear edge-banding schedule across `units`."
+      },
+      {
+       "name": "panelCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Total CNC panel count across all `units`."
+      },
+      {
+       "name": "hardwareCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Total hardware piece count summed across `hardware.items`."
+      },
+      {
+       "name": "nesting",
+       "kind": "var",
+       "signature": ":Null<NestingResult>",
+       "final": true,
+       "doc": "Optional 2D sheet-stock nesting summary for carcass/shelf/plinth/back/front panels."
+      },
+      {
+       "name": "nestingError",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "mepIssues",
+       "kind": "var",
+       "signature": ":Array<CabinetMepIssue>",
+       "final": true,
+       "doc": "Live `CabinetMepAudit` coordination findings when constructed with a `Plan`."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int)"
+       "signature": "(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int, ?plan:Plan)"
       },
       {
        "name": "selected",
@@ -11968,6 +13309,30 @@
        "kind": "method",
        "signature": "(part:CabinetPart):Int",
        "doc": "How many panels of the run are cut from the same blank as `part`, itself included."
+      },
+      {
+       "name": "cabinetUnit",
+       "kind": "method",
+       "signature": "(cabinetIndex:Int):Null<MillworkUnit>",
+       "doc": "The typed `MillworkUnit` for 1-based `cabinetIndex`, or null when out of range."
+      },
+      {
+       "name": "mepIssuesFor",
+       "kind": "method",
+       "signature": "(unitId:String):Array<CabinetMepIssue>",
+       "doc": "Live `CabinetMepAudit` findings referencing `unitId`."
+      },
+      {
+       "name": "auditMep",
+       "kind": "method",
+       "signature": "(plan:Plan, ?config:MepAuditConfig):Array<CabinetMepIssue>",
+       "doc": "Audit this cabinet run's placed millwork units against the building's MEP boxes, frames, and points."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Concise single-line summary of units, panels, nested sheets, hardware, edge banding, and MEP status."
       }
      ]
     },
@@ -11978,7 +13343,7 @@
      "implements": [
       "Observable"
      ],
-     "doc": "What the Cabinets tool places next. Every open building shares it, so it keeps its values between uses.",
+     "doc": "What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Every open building shares it.",
      "fields": [
       {
        "name": "shared",
@@ -11998,10 +13363,44 @@
        "signature": ":String"
       },
       {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MillworkKind"
+      },
+      {
+       "name": "boardSpec",
+       "kind": "var",
+       "signature": ":SheetBoardSpec"
+      },
+      {
        "name": "count",
        "kind": "method",
        "signature": "():Int",
        "doc": "The typed number of cabinets, or zero when it is not a positive whole number."
+      },
+      {
+       "name": "previewUnits",
+       "kind": "method",
+       "signature": "():Array<MillworkUnit>",
+       "doc": "Build typed `MillworkUnit` previews for the current cabinet count and kind."
+      },
+      {
+       "name": "previewHardware",
+       "kind": "method",
+       "signature": "():HardwareSchedule",
+       "doc": "Summarized hardware and edge-banding schedule for the pending cabinet run."
+      },
+      {
+       "name": "previewSheetCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Estimated nested CNC sheet count for the pending cabinet run on `boardSpec`."
+      },
+      {
+       "name": "auditWall",
+       "kind": "method",
+       "signature": "(plan:Plan, storey:Storey, wall:Wall, alongMm:Int = 0, ?config:MepAuditConfig):Array<CabinetMepIssue>",
+       "doc": "Live `CabinetMepAudit` clearance check for placing the current run along `wall`."
       }
      ]
     },
@@ -12073,38 +13472,6 @@
        "name": "click",
        "kind": "method",
        "signature": "(frame:PlanFrame, x:Float, y:Float, snap:Bool):String"
-      }
-     ]
-    },
-    {
-     "name": "DeliverySourceLink",
-     "kind": "class",
-     "file": "aec/bimkit/ui/src/AecDeliveryPanel.hx",
-     "doc": "One clickable diagnostic or kit-pin link from `AecDeliveryPanel` to an HXON `#id`.",
-     "fields": [
-      {
-       "name": "category",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "blockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "summary",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(category:String, blockId:String, summary:String)",
-       "doc": "One clickable diagnostic or kit-pin link from `AecDeliveryPanel` to an HXON `#id`."
       }
      ]
     },
@@ -12325,6 +13692,206 @@
      ]
     },
     {
+     "name": "FieldChoiceContext",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/ArchitectureFieldPolicy.hx",
+     "fields": [
+      {
+       "name": "boardMaterial",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "deckSurface",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Null<Roof>"
+      },
+      {
+       "name": "scuppers",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "upstand",
+       "kind": "var",
+       "signature": ":Null<Parapet>"
+      }
+     ]
+    },
+    {
+     "name": "FieldLabelFlags",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/ArchitectureFieldPolicy.hx",
+     "fields": [
+      {
+       "name": "circular",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "field",
+       "kind": "var",
+       "signature": ":Null<Field>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "inherited",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "opening",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "readOnly",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "scuppers",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "shared",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "FieldVisibilityFlags",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/ArchitectureFieldPolicy.hx",
+     "fields": [
+      {
+       "name": "automaticRidge",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "circular",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "framedDeck",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "opening",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "outgoing",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "scuppers",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "FloorPlanAnnotations",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanAnnotations.hx",
+     "doc": "Internal floor-plan annotation, dimension, marker, guide, and snap-overlay renderer.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ctx:FloorPlanRenderContext)"
+      },
+      {
+       "name": "drawGuide",
+       "kind": "method",
+       "signature": "(line:PlanGuide, color:Color, preview:Bool = false):Void"
+      },
+      {
+       "name": "snapMarker",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, label:String, ink:Color):Void"
+      },
+      {
+       "name": "drawConstraints",
+       "kind": "method",
+       "signature": "(level:Storey):Void"
+      },
+      {
+       "name": "drawDimensions",
+       "kind": "method",
+       "signature": "(_width:Float, _height:Float, measured:Null<FloorMeasure>, bounds:FloorSpan):Void"
+      },
+      {
+       "name": "drawChain",
+       "kind": "method",
+       "signature": "(chain:Array<PlanDimension>):Void"
+      },
+      {
+       "name": "drawPinnedWallDimensions",
+       "kind": "method",
+       "signature": "(activeChain:Array<PlanDimension>):Void"
+      },
+      {
+       "name": "drawElevationMarkers",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):Void"
+      },
+      {
+       "name": "drawPlanNotes",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):Void"
+      },
+      {
+       "name": "drawNorthArrow",
+       "kind": "method",
+       "signature": "(width:Float, height:Float, placing:Bool):Void"
+      },
+      {
+       "name": "drawScaleBar",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):Void"
+      },
+      {
+       "name": "drawPolygonLabel",
+       "kind": "method",
+       "signature": "(item:PlanDimension):Void"
+      },
+      {
+       "name": "temporaryDimension",
+       "kind": "method",
+       "signature": "(horizontal:Bool, a:Int, b:Int, across:Float, style:TempDimStyle):Void",
+       "doc": "Keep the value upright even when the dimension line runs north."
+      },
+      {
+       "name": "drawEntry",
+       "kind": "method",
+       "signature": "(entry:DimensionEdit, width:Float, height:Float):Void"
+      }
+     ]
+    },
+    {
      "name": "FloorPlanEdit",
      "kind": "class",
      "file": "aec/bimkit/ui/src/FloorPlanEdit.hx",
@@ -12476,6 +14043,64 @@
      ]
     },
     {
+     "name": "FloorPlanGeometryRenderer",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanGeometryRenderer.hx",
+     "doc": "Internal renderer for floor-plan enclosures, rooms, decks, stairs, walls, openings, and selection grips.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ctx:FloorPlanRenderContext, overlays:FloorPlanOverlays)"
+      },
+      {
+       "name": "drawEnclosures",
+       "kind": "method",
+       "signature": "(enclosures:Array<Enclosure>, editingWall:Bool):Void"
+      },
+      {
+       "name": "drawFinish",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "drawRooms",
+       "kind": "method",
+       "signature": "(width:Float, height:Float, editingWall:Bool):Void"
+      },
+      {
+       "name": "drawStair",
+       "kind": "method",
+       "signature": "(s:Stair, upper:Bool, ink:Color):Void"
+      },
+      {
+       "name": "drawCut",
+       "kind": "method",
+       "signature": "(o:Opening, symbol:OpeningSymbol, depth:Float, breadth:Float, rotation:Float, editable:Bool):Void"
+      },
+      {
+       "name": "drawWalls",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):Void"
+      },
+      {
+       "name": "drawOpeningAlignment",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):Void"
+      },
+      {
+       "name": "drawOpening",
+       "kind": "method",
+       "signature": "(opening:PlanOpening, width:Float, height:Float):Void"
+      },
+      {
+       "name": "drawGrip",
+       "kind": "method",
+       "signature": "(r:Rect, linked:Bool):Void"
+      }
+     ]
+    },
+    {
      "name": "FloorPlanOverlays",
      "kind": "class",
      "file": "aec/bimkit/ui/src/FloorPlanOverlays.hx",
@@ -12568,6 +14193,68 @@
        "name": "badge",
        "kind": "method",
        "signature": "(x:Float, y:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "FloorPlanRenderContext",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanAnnotations.hx",
+     "doc": "Shared per-frame drawing context used by `FloorPlanRenderer` collaborators.",
+     "fields": [
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":DrawingSurface",
+       "final": true
+      },
+      {
+       "name": "canvas",
+       "kind": "var",
+       "signature": ":Canvas",
+       "final": true
+      },
+      {
+       "name": "fonts",
+       "kind": "var",
+       "signature": ":Null<FontCollection>",
+       "final": true
+      },
+      {
+       "name": "t",
+       "kind": "var",
+       "signature": ":ThemeTokens",
+       "final": true
+      },
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":PlanPresentation",
+       "final": true
+      },
+      {
+       "name": "occupied",
+       "kind": "var",
+       "signature": ":Array<Rect>",
+       "final": true
+      },
+      {
+       "name": "labelBounds",
+       "kind": "var",
+       "signature": ":Array<Rect>",
+       "final": true
+      },
+      {
+       "name": "roomLabelBounds",
+       "kind": "var",
+       "signature": ":Map<String, Rect>",
+       "final": true,
+       "doc": "Where each room's name and area are drawn, by room id, for its warning badge to keep clear of."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens, view:PlanPresentation)"
       }
      ]
     },
@@ -12895,6 +14582,38 @@
        "kind": "method",
        "signature": "(context:BuildContext):ViewRoot",
        "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
+     "name": "InspectContext",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/ArchitectureInspector.hx",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan"
+      },
+      {
+       "name": "result",
+       "kind": "var",
+       "signature": ":Array<PropertyDescriptor>"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "schema",
+       "kind": "var",
+       "signature": ":Schema"
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":ArchitectureSession"
       }
      ]
     },
@@ -15515,6 +17234,34 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "TempDimStyle",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/FloorPlanAnnotations.hx",
+     "fields": [
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "alongWall",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "invalid",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Shared transient dimension visual styling options."
     },
     {
      "name": "TerrainComparison",

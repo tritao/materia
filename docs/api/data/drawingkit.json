@@ -61,6 +61,38 @@
      ]
     },
     {
+     "name": "AutoBalloonAnchor",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "One component target point in sheet paper millimetres for automatic perimeter BOM balloon layout.",
+     "fields": [
+      {
+       "name": "itemNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(itemNumber:String, targetX:Float, targetY:Float)",
+       "doc": "One component target point in sheet paper millimetres for automatic perimeter BOM balloon layout."
+      }
+     ]
+    },
+    {
      "name": "BalloonSpec",
      "kind": "class",
      "file": "core/drawingkit/src/SheetAnnotations.hx",
@@ -107,6 +139,56 @@
        "kind": "method",
        "signature": "(id:String, itemNumber:String, x:Float, y:Float, targetX:Float, targetY:Float)",
        "doc": "Circular BOM / part callout balloon in sheet paper millimetres."
+      }
+     ]
+    },
+    {
+     "name": "DatumSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "ISO 5459 datum feature triangle (`▼ [A]`) in sheet paper millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, x:Float, y:Float, targetX:Float, targetY:Float)",
+       "doc": "ISO 5459 datum feature triangle (`▼ [A]`) in sheet paper millimetres."
       }
      ]
     },
@@ -321,9 +403,21 @@
        "final": true
       },
       {
+       "name": "datumC",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "modifier",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, symbol:String, tolerance:String, datumA:String = \"\", datumB:String = \"\", x:Float, y:Float, targetX:Float, targetY:Float)",
+       "signature": "(id:String, symbol:String, tolerance:String, datumA:String = \"\", datumB:String = \"\", x:Float, y:Float, targetX:Float, targetY:Float, datumC:String = \"\", modifier:String = \"\")",
        "doc": "ISO 1101 GD&T feature-control frame in sheet paper millimetres."
       }
      ]
@@ -748,7 +842,28 @@
        "kind": "method",
        "signature": "(sheet:Sheet, g:GdtSpec):Void",
        "static": true,
-       "doc": "Emit an ISO 1101 GD&T feature-control frame with leader line on `sheet`."
+       "doc": "Emit an ISO 1101 GD&T feature-control frame with leader arrowhead and up to 3 datums on `sheet`."
+      },
+      {
+       "name": "appendSurfaceFinish",
+       "kind": "method",
+       "signature": "(sheet:Sheet, sf:SurfaceFinishSpec):Void",
+       "static": true,
+       "doc": "Emit an ISO 1302 surface finish checkmark symbol with optional bar (machined) or circle (cast)."
+      },
+      {
+       "name": "appendDatum",
+       "kind": "method",
+       "signature": "(sheet:Sheet, d:DatumSpec):Void",
+       "static": true,
+       "doc": "Emit an ISO 5459 datum feature symbol (filled triangle on target surface + stem + `[A]` box)."
+      },
+      {
+       "name": "layoutAutoBalloons",
+       "kind": "method",
+       "signature": "(sheet:Sheet, vp:Viewport, anchors:Array<AutoBalloonAnchor>, idPrefix:String = \"auto_balloon\"):Array<BalloonSpec>",
+       "static": true,
+       "doc": "Compute collision-free, non-crossing perimeter positions for all assembly BOM balloons\naround `vp`, keeping clear of sheet margins, other viewports, and adjacent balloons."
       },
       {
        "name": "appendSectionCut",
@@ -1006,6 +1121,63 @@
        "signature": "(sheet:Sheet, destination:String):Result<Void, String>",
        "static": true,
        "doc": "Validate, render, and atomically write a `drawingkit.Sheet` to an `.svg` file."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceFinishSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "ISO 1302 surface finish / roughness callout symbol in sheet paper millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ra",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`\"machined\"` (closed triangle bar), `\"cast\"`/`\"unmachined\"` (circle in V), or `\"any\"` (plain checkmark)."
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, ra:String, process:String = \"machined\", x:Float, y:Float, targetX:Float, targetY:Float)",
+       "doc": "ISO 1302 surface finish / roughness callout symbol in sheet paper millimetres."
       }
      ]
     },
@@ -1301,6 +1473,54 @@
        "kind": "method",
        "signature": "(scaleFactor:Float, minX:Float, maxY:Float, originX:Float, originY:Float)",
        "doc": "Affine mapping between model millimetres (Y up) and viewport-local paper millimetres (Y down)."
+      }
+     ]
+    },
+    {
+     "name": "ZipArchive",
+     "kind": "class",
+     "file": "core/drawingkit/src/ZipArchive.hx",
+     "doc": "Pure-Haxe PKZIP writer supporting UTF-8 filenames (bit 11) and raw DEFLATE compression\n(automatically falling back to STORE when compression does not shrink an entry).\nWorks identically on host, `wasm32`, and `wasm-gc`.",
+     "fields": [
+      {
+       "name": "text",
+       "kind": "method",
+       "signature": "(name:String, content:String):ZipEntry",
+       "static": true,
+       "doc": "Create a UTF-8 text entry for `ZipArchive.build`."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(entries:Array<ZipEntry>, ?now:DateTime):Bytes",
+       "static": true,
+       "doc": "Build a standard PKZIP archive containing `entries` with optional UTC timestamp `now`."
+      }
+     ]
+    },
+    {
+     "name": "ZipEntry",
+     "kind": "class",
+     "file": "core/drawingkit/src/ZipArchive.hx",
+     "doc": "One entry inside a PKZIP archive built by `ZipArchive`.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "data",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, data:Bytes)",
+       "doc": "One entry inside a PKZIP archive built by `ZipArchive`."
       }
      ]
     }
