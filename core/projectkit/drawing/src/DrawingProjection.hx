@@ -16,11 +16,20 @@ typedef DrawingViewSpec = {
   @:optional var section:DrawingSectionSpec;
 }
 
-/** A section keeps the selected half-space of the source part. */
+/** A section keeps the selected half-space of the source part and hatches the cut face. */
 struct DrawingSectionSpec {
   public final origin:Array<Float>;
   public final normal:Array<Float>;
   public final keepPositive:Bool;
+  public final hatchAngleDeg:Float = 45.0;
+  public final hatchSpacingMm:Float = 3.0;
+}
+
+/** Projected 2D anchor point (model mm, +Y up) for one assembly component occurrence. */
+struct DrawingComponentAnchor {
+  public final componentId:String;
+  public final x:Float;
+  public final y:Float;
 }
 
 /** Projected drawing primitives are in millimetres, with +Y upward. */
@@ -91,6 +100,7 @@ typedef ProjectedDrawingView = {
   var callouts:Array<DrawingCallout>;
   var bounds:DrawingBounds;
   @:optional var annotations:DrawingViewAnnotations;
+  @:optional var componentAnchors:Array<DrawingComponentAnchor>;
 }
 
 private typedef Point3 = {
@@ -106,6 +116,12 @@ private typedef Point2 = {
 private typedef Segment3 = {
   var a:Point3;
   var b:Point3;
+}
+private typedef HatchFrame = {
+  var axisX:Float;
+  var axisY:Float;
+  var normalX:Float;
+  var normalY:Float;
 }
 
 private class ProjectedTriangle {
@@ -296,6 +312,23 @@ class DrawingProjection {
     return specs;
   }
 
+  /** Project a single 3D model-space point `(wx, wy, wz)` into view millimetres (+Y up). */
+  public static function projectWorldPoint(view:DrawingViewSpec, metresPerUnit:Float,
+      wx:Float, wy:Float, wz:Float):{
+        x:Float,
+        y:Float
+      } {
+    final direction = unit(view.direction, 'Drawing view "${view.id}" direction');
+    final up = unit(view.up, 'Drawing view "${view.id}" up');
+    final right = unitPoint(cross(up, direction), 'Drawing view "${view.id}" horizontal axis');
+    final unitScale = metresPerUnit * 1000.0;
+    final p:Point3 = {x: wx, y: wy, z: wz};
+    return {
+      x: dot(p, right) * unitScale,
+      y: dot(p, up) * unitScale
+    };
+  }
+
   public static function project(part:SceneArtifactPart,
       metresPerUnit:Float, view:DrawingViewSpec,
       ?analyticalCircles:Array<DrawingAnalyticalCircle>,
@@ -472,7 +505,13 @@ class DrawingProjection {
     }
     final lines:Array<DrawingLine> = [];
     final arcs:Array<DrawingArc> = [];
-    if (section != null) appendSectionHatches(lines, sectionLines, sectionCoplanarTriangles, projectPoint);
+    if (section != null) {
+      final hAngle = sectionSpec != null && Math.isFinite(sectionSpec.hatchAngleDeg)
+        ? sectionSpec.hatchAngleDeg : 45.0;
+      final hSpace = (sectionSpec != null && Math.isFinite(sectionSpec.hatchSpacingMm)
+        && sectionSpec.hatchSpacingMm > 0.2) ? sectionSpec.hatchSpacingMm : SECTION_HATCH_SPACING_MM;
+      appendSectionHatches(lines, sectionLines, sectionCoplanarTriangles, projectPoint, hAngle, hSpace);
+    }
     for (cut in sectionLines) appendLine(lines, cut, projectPoint, "section", null, section);
     for (line in edgeLines) lines.push(line);
     if (activeAnalyticalCircles.length > 0) {
@@ -585,18 +624,24 @@ class DrawingProjection {
   static function appendSectionHatches(output:Array<DrawingLine>,
       boundaries:Array<Segment3>,
       coplanarTriangles:Array<Array<Point2>>,
-      project:(Point3) -> Point2):Void {
+      project:(Point3) -> Point2,
+      hatchAngleDeg:Float,
+      hatchSpacingMm:Float):Void {
     if (boundaries.length == 0 && coplanarTriangles.length == 0) return;
-    final axis = Math.sqrt(0.5);
-    final normalX = -axis;
-    final normalY = axis;
+    final rad = hatchAngleDeg * Math.PI / 180.0;
+    final frame:HatchFrame = {
+      axisX: Math.cos(rad),
+      axisY: Math.sin(rad),
+      normalX: -Math.sin(rad),
+      normalY: Math.cos(rad)
+    };
     final projectedBoundaries:Array<{a:Point2, b:Point2}> = [];
     var minimum = Math.POSITIVE_INFINITY;
     var maximum = Math.NEGATIVE_INFINITY;
     if (coplanarTriangles.length > 0) {
       for (triangle in coplanarTriangles) {
         for (point in triangle) {
-          final offset = point.x * normalX + point.y * normalY;
+          final offset = point.x * frame.normalX + point.y * frame.normalY;
           minimum = Math.min(minimum, offset);
           maximum = Math.max(maximum, offset);
         }
@@ -605,31 +650,30 @@ class DrawingProjection {
       for (boundary in boundaries) {
         final a = project(boundary.a);
         final b = project(boundary.b);
-        final da = a.x * normalX + a.y * normalY;
-        final db = b.x * normalX + b.y * normalY;
+        final da = a.x * frame.normalX + a.y * frame.normalY;
+        final db = b.x * frame.normalX + b.y * frame.normalY;
         projectedBoundaries.push({a: a, b: b});
         minimum = Math.min(minimum, Math.min(da, db));
         maximum = Math.max(maximum, Math.max(da, db));
       }
     }
-    final first = Math.fceil(minimum / SECTION_HATCH_SPACING_MM) * SECTION_HATCH_SPACING_MM;
-    final count = Math.floor((maximum - first) / SECTION_HATCH_SPACING_MM) + 1;
-    if (count
-      > MAX_SECTION_HATCH_LINES) {
-      throw 'Section view needs $count hatch lines; the limit is $MAX_SECTION_HATCH_LINES';
+    var spacing = Math.max(0.25, hatchSpacingMm);
+    final span = maximum - minimum;
+    if (span > 0.0 && Math.floor(span / spacing) + 1 > MAX_SECTION_HATCH_LINES) {
+      spacing = span / (MAX_SECTION_HATCH_LINES - 2);
     }
+    final first = Math.fceil(minimum / spacing) * spacing;
+    final count = Math.floor((maximum - first) / spacing) + 1;
     for (lineIndex in 0...count) {
-      final offset = first + lineIndex * SECTION_HATCH_SPACING_MM;
+      final offset = first + lineIndex * spacing;
       final intervals:Array<{start:Float, end:Float}> = [];
       if (coplanarTriangles.length > 0) {
         for (triangle in coplanarTriangles) {
-          appendHatchIntervals(intervals,
-            lineHits(triangle, offset, axis, normalX, normalY),
-            offset);
+          appendHatchIntervals(intervals, lineHits(triangle, offset, frame), offset);
         }
       } else {
-        var hits = boundaryHits(projectedBoundaries, offset, axis, normalX, normalY);
-        if (hits.length % 2 != 0) hits = boundaryHits(projectedBoundaries, offset + 1e-5, axis, normalX, normalY);
+        var hits = boundaryHits(projectedBoundaries, offset, frame);
+        if (hits.length % 2 != 0) hits = boundaryHits(projectedBoundaries, offset + 1e-5, frame);
         appendHatchIntervals(intervals, hits, offset);
       }
       intervals.sort((a, b) -> std.Comparison.compare(a.start, b.start));
@@ -643,60 +687,43 @@ class DrawingProjection {
           end = Math.max(end, interval.end);
         }
         else {
-          appendHatch(output, start, end, offset, axis, normalX, normalY);
+          appendHatch(output, start, end, offset, frame);
           start = interval.start;
           end = interval.end;
         }
       }
       final finalStart = start;
-      if (finalStart != null) appendHatch(output, finalStart, end, offset, axis, normalX, normalY);
+      if (finalStart != null) appendHatch(output, finalStart, end, offset, frame);
     }
   }
 
-  static function boundaryHits(boundaries:Array<{a:Point2, b:Point2}>, offset:Float, axis:Float, normalX:Float,
-      normalY:Float):Array<Float> {
+  static function boundaryHits(boundaries:Array<{a:Point2, b:Point2}>, offset:Float,
+      frame:HatchFrame):Array<Float> {
     final intersections:Array<Float> = [];
     for (boundary in boundaries) {
-      appendSegmentHit(intersections,
-        boundary.a,
-        boundary.b,
-        offset,
-        axis,
-        normalX,
-        normalY);
+      appendSegmentHit(intersections, boundary.a, boundary.b, offset, frame);
     }
     return parityHits(intersections);
   }
 
-  static function lineHits(points:Array<Point2>, offset:Float, axis:Float, normalX:Float, normalY:Float):Array<Float> {
+  static function lineHits(points:Array<Point2>, offset:Float, frame:HatchFrame):Array<Float> {
     final intersections:Array<Float> = [];
     for (index in 0...points.length) {
-      appendSegmentHit(intersections,
-        points[index],
-        points[(index + 1) % points.length],
-        offset,
-        axis,
-        normalX,
-        normalY);
+      appendSegmentHit(intersections, points[index], points[(index + 1) % points.length], offset, frame);
     }
     return parityHits(intersections);
   }
 
-  static function appendSegmentHit(intersections:Array<Float>,
-      a:Point2,
-      b:Point2,
-      offset:Float,
-      axis:Float,
-      normalX:Float,
-      normalY:Float):Void {
-    final aNormal = a.x * normalX + a.y * normalY;
-    final bNormal = b.x * normalX + b.y * normalY;
+  static function appendSegmentHit(intersections:Array<Float>, a:Point2, b:Point2, offset:Float,
+      frame:HatchFrame):Void {
+    final aNormal = a.x * frame.normalX + a.y * frame.normalY;
+    final bNormal = b.x * frame.normalX + b.y * frame.normalY;
     // Half-open crossing avoids counting a shared vertex twice.
     if ((aNormal <= offset && offset < bNormal) || (bNormal <= offset && offset < aNormal)) {
       final fraction = (offset - aNormal) / (bNormal - aNormal);
       final x = a.x + (b.x - a.x) * fraction;
       final y = a.y + (b.y - a.y) * fraction;
-      intersections.push(x * axis + y * axis);
+      intersections.push(x * frame.axisX + y * frame.axisY);
     }
   }
 
@@ -733,18 +760,13 @@ class DrawingProjection {
     }
   }
 
-  static function appendHatch(output:Array<DrawingLine>,
-      start:Float,
-      end:Float,
-      offset:Float,
-      axis:Float,
-      normalX:Float,
-      normalY:Float):Void {
+  static function appendHatch(output:Array<DrawingLine>, start:Float, end:Float, offset:Float,
+      frame:HatchFrame):Void {
     output.push({
-      x1: start * axis + offset * normalX,
-      y1: start * axis + offset * normalY,
-      x2: end * axis + offset * normalX,
-      y2: end * axis + offset * normalY,
+      x1: start * frame.axisX + offset * frame.normalX,
+      y1: start * frame.axisY + offset * frame.normalY,
+      x2: end * frame.axisX + offset * frame.normalX,
+      y2: end * frame.axisY + offset * frame.normalY,
       style: "section-hatch"
     });
   }

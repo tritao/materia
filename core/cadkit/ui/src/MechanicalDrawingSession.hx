@@ -14,10 +14,13 @@ import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.SheetAnnotations.AssocDimSpec;
 import drawingkit.SheetAnnotations.BalloonSpec;
+import drawingkit.SheetAnnotations.DatumSpec;
 import drawingkit.SheetAnnotations.DetailCalloutSpec;
 import drawingkit.SheetAnnotations.DiameterDimSpec;
 import drawingkit.SheetAnnotations.GdtSpec;
 import drawingkit.SheetAnnotations.LinearDimSpec;
+import drawingkit.SheetAnnotations.SectionCutSpec;
+import drawingkit.SheetAnnotations.SurfaceFinishSpec;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSnap;
@@ -45,9 +48,22 @@ enum DrawingTool {
   Select;
   Balloon;
   Gdt;
+  SurfaceFinish;
+  Datum;
   LinearDimension;
   Diameter;
   DetailView;
+}
+
+/** Reference to a user-editable draggable annotation on the 2D engineering sheet. */
+enum DraggableAnnotationRef {
+  Dim(id:String);
+  AssocDim(id:String);
+  DiameterDim(id:String);
+  Balloon(id:String);
+  Gdt(id:String);
+  SurfaceFinish(id:String);
+  Datum(id:String);
 }
 
 /** Evaluated geometry + BOM snapshot fed into `DrawingProjection` and `DrawingSvgExporter`. */
@@ -171,16 +187,34 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public var gdtTolerance:String = "∅0.1";
   public var gdtDatumA:String = "A";
   public var gdtDatumB:String = "";
+  public var gdtDatumC:String = "";
+  public var gdtModifier:String = "";
+  public var surfaceFinishRa:String = "Ra 1.6";
+  public var surfaceFinishProcess:String = "machined";
+  public var datumLabel:String = "A";
   public var selectedViewportId:String = "";
+  public var selectedAnnotation:Null<DraggableAnnotationRef> = null;
   public var pendingDimStart:Null<{x:Float, y:Float}> = null;
+
+  // Live annotation drag state (transient, committed as one undo step on release)
+  @:unobservable var draggingAnnotation:Null<DraggableAnnotationRef> = null;
+  @:unobservable var dragStartSnapshot:Null<String> = null;
+  @:unobservable var dragStartPaperX:Float = 0.0;
+  @:unobservable var dragStartPaperY:Float = 0.0;
+  @:unobservable var dragOrigOffsetMm:Float = 0.0;
+  @:unobservable var dragOrigPosX:Float = 0.0;
+  @:unobservable var dragOrigPosY:Float = 0.0;
 
   // User layout offsets, annotations & detail views
   public final viewportOffsets:Map<String, {dx:Float, dy:Float}> = [];
   public final balloons:Array<BalloonSpec> = [];
   public final gdtFrames:Array<GdtSpec> = [];
+  public final surfaceFinishes:Array<SurfaceFinishSpec> = [];
+  public final datums:Array<DatumSpec> = [];
   public final dimensions:Array<LinearDimSpec> = [];
   public final assocDimensions:Array<AssocDimSpec> = [];
   public final diameterDims:Array<DiameterDimSpec> = [];
+  public final sectionViews:Array<SectionCutSpec> = [];
   public final detailViews:Array<DetailCalloutSpec> = [];
 
   /** Parent viewport id where the `A—A` cutting-plane line was drawn on the last compose, if any. */
@@ -327,13 +361,42 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   /** Place an ISO 1101 GD&T feature-control frame at `(x, y)` with leader to `(targetX, targetY)` in paper mm. */
   public function addGdtFrame(x:Float, y:Float, targetX:Float, targetY:Float,
-      ?options:{?symbol:String, ?tolerance:String, ?datumA:String, ?datumB:String}):String {
+      ?options:{?symbol:String, ?tolerance:String, ?datumA:String, ?datumB:String,
+    ?datumC:String, ?modifier:String}):String {
     pushUndo();
     final id = "gdt_" + (nextAnnotationId++);
     gdtFrames.push(GdtSpec(id, options?.symbol ?? gdtSymbol, options?.tolerance ?? gdtTolerance,
-      options?.datumA ?? gdtDatumA, options?.datumB ?? gdtDatumB, x, y, targetX, targetY));
+      options?.datumA ?? gdtDatumA, options?.datumB ?? gdtDatumB, x, y, targetX, targetY,
+      options?.datumC ?? gdtDatumC, options?.modifier ?? gdtModifier));
     invalidateSheet();
     return id;
+  }
+
+  /** Place an ISO 1302 surface finish checkmark callout at `(x, y)` pointing at `(targetX, targetY)` in paper mm. */
+  public function addSurfaceFinish(x:Float, y:Float, targetX:Float, targetY:Float,
+      ?ra:String, ?process:String):String {
+    pushUndo();
+    final id = "sf_" + (nextAnnotationId++);
+    surfaceFinishes.push(SurfaceFinishSpec(id, ra ?? surfaceFinishRa, process ?? surfaceFinishProcess,
+      x, y, targetX, targetY));
+    invalidateSheet();
+    return id;
+  }
+
+  /** Place an ISO 5459 datum feature triangle (`▼ [label]`) at `(x, y)` touching `(targetX, targetY)` in paper mm. */
+  public function addDatum(label:String, x:Float, y:Float, targetX:Float, targetY:Float):String {
+    pushUndo();
+    final id = "datum_" + (nextAnnotationId++);
+    datums.push(DatumSpec(id, label, x, y, targetX, targetY));
+    invalidateSheet();
+    return id;
+  }
+
+  /** Add a declarative ISO 128-40 cutting-plane section callout on `parentViewId`. */
+  public function addSectionView(spec:SectionCutSpec):Void {
+    pushUndo();
+    sectionViews.push(spec);
+    invalidateSheet();
   }
 
   /** Place a linear dimension between two paper-mm points, auto-scaled into model mm. */
@@ -350,16 +413,22 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   public function clearAnnotations():Void {
-    if (balloons.length == 0 && gdtFrames.length == 0 && dimensions.length == 0
-      && assocDimensions.length == 0 && diameterDims.length == 0 && detailViews.length == 0) {
+    if (balloons.length == 0 && gdtFrames.length == 0 && surfaceFinishes.length == 0
+      && datums.length == 0 && dimensions.length == 0 && assocDimensions.length == 0
+      && diameterDims.length == 0 && sectionViews.length == 0 && detailViews.length == 0) {
       return;
     }
     pushUndo();
+    selectedAnnotation = null;
+    cancelAnnotationDrag();
     balloons.truncate(0);
     gdtFrames.truncate(0);
+    surfaceFinishes.truncate(0);
+    datums.truncate(0);
     dimensions.truncate(0);
     assocDimensions.truncate(0);
     diameterDims.truncate(0);
+    sectionViews.truncate(0);
     detailViews.truncate(0);
     invalidateSheet();
   }
@@ -386,7 +455,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     case DetailView: SheetAnnotationTool.Detail;
     case Diameter: SheetAnnotationTool.Diameter;
     case Balloon: SheetAnnotationTool.Balloon;
-    case Gdt: SheetAnnotationTool.Gdt;
+    case Gdt | SurfaceFinish | Datum: SheetAnnotationTool.Gdt;
   };
 
   /** Resolve a live snap reticle for the active placement tool at paper coordinate `(paperX, paperY)`. */
@@ -457,10 +526,324 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   /** Cycle standard ISO 1101 GD&T geometric characteristic symbols. */
   public function cycleGdtSymbol():Void {
-    final opts = ["⌖", "⊥", "∥", "⏥", "○", "◎", "⌭"];
+    final opts = ["⌖", "⊥", "∥", "⏥", "○", "◎", "⌭", "↗"];
     final idx = opts.indexOf(gdtSymbol);
     gdtSymbol = opts[(idx + 1) % opts.length];
     revision++;
+  }
+
+  /** Cycle ISO 1101 material condition modifiers (`""`, `Ⓜ`, `Ⓛ`, `Ⓢ`). */
+  public function cycleGdtModifier():Void {
+    final opts = ["", "Ⓜ", "Ⓛ", "Ⓢ"];
+    final idx = opts.indexOf(gdtModifier);
+    gdtModifier = opts[(idx + 1) % opts.length];
+    revision++;
+  }
+
+  /** Cycle ISO 1302 surface finish processes (`machined`, `cast`, `any`). */
+  public function cycleSurfaceFinishProcess():Void {
+    final opts = ["machined", "cast", "any"];
+    final idx = opts.indexOf(surfaceFinishProcess);
+    surfaceFinishProcess = opts[(idx + 1) % opts.length];
+    revision++;
+  }
+
+  /** Cycle common ISO 1302 surface roughness values. */
+  public function cycleSurfaceFinishRa():Void {
+    final opts = ["Ra 0.8", "Ra 1.6", "Ra 3.2", "Ra 6.3", "Ra 12.5"];
+    final idx = opts.indexOf(surfaceFinishRa);
+    surfaceFinishRa = opts[(idx + 1) % opts.length];
+    revision++;
+  }
+
+  /** Cycle datum feature letter (`A`..`D`). */
+  public function cycleDatumLabel():Void {
+    final opts = ["A", "B", "C", "D"];
+    final idx = opts.indexOf(datumLabel);
+    datumLabel = opts[(idx + 1) % opts.length];
+    revision++;
+  }
+
+  /** True when an interactive annotation drag is currently in progress. */
+  public function isDraggingAnnotation():Bool return draggingAnnotation != null;
+
+  /** Hit-test draggable annotations (balloons, GD&T frames, surface finish, datums, dimensions) in paper mm. */
+  public function hitTestAnnotation(paperX:Float, paperY:Float,
+      toleranceMm:Float = 5.0):Null<DraggableAnnotationRef> {
+    for (i in 0...balloons.length) {
+      final b = balloons[balloons.length - 1 - i];
+      final dx = paperX - b.x;
+      final dy = paperY - b.y;
+      if (dx * dx + dy * dy <= (3.6 + toleranceMm * 0.5) * (3.6 + toleranceMm * 0.5)) {
+        return Balloon(b.id);
+      }
+    }
+    for (i in 0...datums.length) {
+      final d = datums[datums.length - 1 - i];
+      if (Math.abs(paperX - d.x) <= 2.8 + toleranceMm * 0.5
+        && Math.abs(paperY - d.y) <= 2.8 + toleranceMm * 0.5) {
+        return Datum(d.id);
+      }
+    }
+    for (i in 0...gdtFrames.length) {
+      final g = gdtFrames[gdtFrames.length - 1 - i];
+      final frameW = Math.max(24.0, (g.tolerance.codePointCount() + 4) * 2.5 + 14.0);
+      if (paperX >= g.x - 1.5 && paperX <= g.x + frameW && paperY >= g.y - 1.5 && paperY <= g.y + 7.5) {
+        return Gdt(g.id);
+      }
+    }
+    for (i in 0...surfaceFinishes.length) {
+      final sf = surfaceFinishes[surfaceFinishes.length - 1 - i];
+      if (paperX >= sf.x - 3.0 && paperX <= sf.x + 14.0 && paperY >= sf.y - 9.0 && paperY <= sf.y + 2.0) {
+        return SurfaceFinish(sf.id);
+      }
+    }
+    for (i in 0...dimensions.length) {
+      final d = dimensions[dimensions.length - 1 - i];
+      final pt = linearDimMidpoint(d.x1, d.y1, d.x2, d.y2, d.offsetMm);
+      if (pt != null) {
+        final dx = paperX - pt.x;
+        final dy = paperY - pt.y;
+        if (dx * dx + dy * dy <= toleranceMm * toleranceMm + 16.0) return Dim(d.id);
+      }
+    }
+    final sheet = cachedSheet ?? lastComposedSheet;
+    if (sheet != null) {
+      for (i in 0...assocDimensions.length) {
+        final ad = assocDimensions[assocDimensions.length - 1 - i];
+        final vp = sheet.viewportById(ad.viewId);
+        if (vp == null) continue;
+        final p1 = vp.modelToPaper(ad.x1Model, ad.y1Model);
+        final p2 = vp.modelToPaper(ad.x2Model, ad.y2Model);
+        if (p1 == null || p2 == null) continue;
+        final pt = linearDimMidpoint(p1.x, p1.y, p2.x, p2.y, ad.offsetMm);
+        if (pt != null) {
+          final dx = paperX - pt.x;
+          final dy = paperY - pt.y;
+          if (dx * dx + dy * dy <= toleranceMm * toleranceMm + 16.0) return AssocDim(ad.id);
+        }
+      }
+      for (i in 0...diameterDims.length) {
+        final dd = diameterDims[diameterDims.length - 1 - i];
+        final vp = sheet.viewportById(dd.viewId);
+        final tr = vp?.transform;
+        if (vp == null || tr == null) continue;
+        final center = vp.modelToPaper(dd.cxModel, dd.cyModel);
+        if (center == null) continue;
+        final paperR = dd.radiusModel * tr.scaleFactor;
+        final ang = Math.atan2(dd.leaderDy, dd.leaderDx);
+        final endX = center.x + Math.cos(ang) * paperR + dd.leaderDx;
+        final endY = center.y + Math.sin(ang) * paperR + dd.leaderDy;
+        final landingX = endX + (dd.leaderDx >= 0.0 ? 6.0 : -6.0);
+        if (Math.abs(paperX - landingX) <= 8.0 + toleranceMm && Math.abs(paperY - endY) <= 4.0 + toleranceMm) {
+          return DiameterDim(dd.id);
+        }
+      }
+    }
+    return null;
+  }
+
+  /** Begin an interactive live drag on `ref` starting at `(paperX, paperY)`. */
+  public function beginAnnotationDrag(ref:DraggableAnnotationRef, paperX:Float, paperY:Float):Bool {
+    final pos = readAnnotationOrigin(ref);
+    if (pos == null) return false;
+    draggingAnnotation = ref;
+    selectedAnnotation = ref;
+    dragStartSnapshot = toHxon();
+    dragStartPaperX = paperX;
+    dragStartPaperY = paperY;
+    dragOrigPosX = pos.x;
+    dragOrigPosY = pos.y;
+    dragOrigOffsetMm = pos.offsetMm;
+    return true;
+  }
+
+  /** Update an in-progress live annotation drag with optional grid snapping (paper mm). */
+  public function updateAnnotationDrag(paperX:Float, paperY:Float, snapGridMm:Float = 1.0):Bool {
+    final ref = draggingAnnotation;
+    if (ref == null) return false;
+    final dx = paperX - dragStartPaperX;
+    final dy = paperY - dragStartPaperY;
+    final applied = applyAnnotationPosition(ref, dragOrigPosX + dx, dragOrigPosY + dy, dx, dy,
+      dragOrigOffsetMm, snapGridMm);
+    if (applied) invalidateSheet();
+    return applied;
+  }
+
+  /** Commit an active annotation drag as a single undoable step (ignoring sub-0.2 mm jitter). */
+  public function commitAnnotationDrag():Bool {
+    final ref = draggingAnnotation;
+    final snap = dragStartSnapshot;
+    draggingAnnotation = null;
+    dragStartSnapshot = null;
+    if (ref == null || snap == null) return false;
+    final after = toHxon();
+    if (after == snap) return false;
+    undoStack.push(snap);
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack.truncate(0);
+    revision++;
+    return true;
+  }
+
+  /** Cancel an active annotation drag and restore its pre-drag coordinates cleanly. */
+  public function cancelAnnotationDrag():Void {
+    final snap = dragStartSnapshot;
+    draggingAnnotation = null;
+    dragStartSnapshot = null;
+    if (snap != null) {
+      _ = applyHxonSnapshot(snap);
+    }
+  }
+
+  /** Programmatically move a draggable annotation by `(dxMm, dyMm)` paper mm (undoable, optional grid snap). */
+  public function moveAnnotation(ref:DraggableAnnotationRef, dxMm:Float, dyMm:Float,
+      snapGridMm:Float = 0.0):Bool {
+    if (!Math.isFinite(dxMm) || !Math.isFinite(dyMm)) return false;
+    final pos = readAnnotationOrigin(ref);
+    if (pos == null) return false;
+    pushUndo();
+    final applied = applyAnnotationPosition(ref, pos.x + dxMm, pos.y + dyMm, dxMm, dyMm,
+      pos.offsetMm, snapGridMm);
+    if (!applied) {
+      undoStack.pop();
+      return false;
+    }
+    invalidateSheet();
+    return true;
+  }
+
+  function readAnnotationOrigin(ref:DraggableAnnotationRef):Null<{x:Float, y:Float, offsetMm:Float}> {
+    return switch ref {
+      case Balloon(id):
+        final b = balloons.find(item -> item.id == id);
+        b == null ? null : {x: b.x, y: b.y, offsetMm: 0.0};
+      case Gdt(id):
+        final g = gdtFrames.find(item -> item.id == id);
+        g == null ? null : {x: g.x, y: g.y, offsetMm: 0.0};
+      case SurfaceFinish(id):
+        final sf = surfaceFinishes.find(item -> item.id == id);
+        sf == null ? null : {x: sf.x, y: sf.y, offsetMm: 0.0};
+      case Datum(id):
+        final d = datums.find(item -> item.id == id);
+        d == null ? null : {x: d.x, y: d.y, offsetMm: 0.0};
+      case Dim(id):
+        final d = dimensions.find(item -> item.id == id);
+        d == null ? null : {x: d.x1, y: d.y1, offsetMm: d.offsetMm};
+      case AssocDim(id):
+        final ad = assocDimensions.find(item -> item.id == id);
+        ad == null ? null : {x: ad.x1Model, y: ad.y1Model, offsetMm: ad.offsetMm};
+      case DiameterDim(id):
+        final dd = diameterDims.find(item -> item.id == id);
+        dd == null ? null : {x: dd.leaderDx, y: dd.leaderDy, offsetMm: 0.0};
+    };
+  }
+
+  function applyAnnotationPosition(ref:DraggableAnnotationRef, targetX:Float, targetY:Float,
+      dx:Float, dy:Float, origOffsetMm:Float, snapGridMm:Float):Bool {
+    function snapVal(v:Float):Float {
+      return snapGridMm > 1e-4 ? Math.fround(v / snapGridMm) * snapGridMm : v;
+    }
+    final sheet = cachedSheet ?? lastComposedSheet;
+    final maxW = sheet != null ? sheet.width - 10.0 : 410.0;
+    final maxH = sheet != null ? sheet.height - 32.0 : 265.0;
+    final clampedX = Math.max(10.0, Math.min(maxW, snapVal(targetX)));
+    final clampedY = Math.max(10.0, Math.min(maxH, snapVal(targetY)));
+
+    return switch ref {
+      case Balloon(id):
+        for (i in 0...balloons.length) {
+          final b = balloons[i];
+          if (b.id != id) continue;
+          balloons[i] = BalloonSpec(b.id, b.itemNumber, clampedX, clampedY, b.targetX, b.targetY);
+          return true;
+        }
+        false;
+      case Gdt(id):
+        for (i in 0...gdtFrames.length) {
+          final g = gdtFrames[i];
+          if (g.id != id) continue;
+          gdtFrames[i] = GdtSpec(g.id, g.symbol, g.tolerance, g.datumA, g.datumB, clampedX, clampedY,
+            g.targetX, g.targetY, g.datumC, g.modifier);
+          return true;
+        }
+        false;
+      case SurfaceFinish(id):
+        for (i in 0...surfaceFinishes.length) {
+          final sf = surfaceFinishes[i];
+          if (sf.id != id) continue;
+          surfaceFinishes[i] = SurfaceFinishSpec(sf.id, sf.ra, sf.process, clampedX, clampedY,
+            sf.targetX, sf.targetY);
+          return true;
+        }
+        false;
+      case Datum(id):
+        for (i in 0...datums.length) {
+          final d = datums[i];
+          if (d.id != id) continue;
+          datums[i] = DatumSpec(d.id, d.label, clampedX, clampedY, d.targetX, d.targetY);
+          return true;
+        }
+        false;
+      case Dim(id):
+        for (i in 0...dimensions.length) {
+          final d = dimensions[i];
+          if (d.id != id) continue;
+          final sdx = d.x2 - d.x1;
+          final sdy = d.y2 - d.y1;
+          final len = Math.sqrt(sdx * sdx + sdy * sdy);
+          if (len < 1e-4) return false;
+          final nx = -sdy / len;
+          final ny = sdx / len;
+          final newOff = snapVal(origOffsetMm + dx * nx + dy * ny);
+          dimensions[i] = LinearDimSpec(d.id, d.x1, d.y1, d.x2, d.y2, newOff, d.label);
+          return true;
+        }
+        false;
+      case AssocDim(id):
+        for (i in 0...assocDimensions.length) {
+          final ad = assocDimensions[i];
+          if (ad.id != id) continue;
+          final vp = sheet?.viewportById(ad.viewId);
+          final p1 = vp?.modelToPaper(ad.x1Model, ad.y1Model);
+          final p2 = vp?.modelToPaper(ad.x2Model, ad.y2Model);
+          if (p1 == null || p2 == null) return false;
+          final sdx = p2.x - p1.x;
+          final sdy = p2.y - p1.y;
+          final len = Math.sqrt(sdx * sdx + sdy * sdy);
+          if (len < 1e-4) return false;
+          final nx = -sdy / len;
+          final ny = sdx / len;
+          final newOff = snapVal(origOffsetMm + dx * nx + dy * ny);
+          assocDimensions[i] = AssocDimSpec(ad.id, ad.viewId, ad.x1Model, ad.y1Model, ad.x2Model, ad.y2Model,
+            newOff);
+          return true;
+        }
+        false;
+      case DiameterDim(id):
+        for (i in 0...diameterDims.length) {
+          final dd = diameterDims[i];
+          if (dd.id != id) continue;
+          diameterDims[i] = DiameterDimSpec(dd.id, dd.viewId, dd.cxModel, dd.cyModel, dd.radiusModel,
+            dd.isDiameter, snapVal(targetX), snapVal(targetY));
+          return true;
+        }
+        false;
+    };
+  }
+
+  static function linearDimMidpoint(x1:Float, y1:Float, x2:Float, y2:Float,
+      offsetMm:Float):Null<{x:Float, y:Float}> {
+    final dx = x2 - x1;
+    final dy = y2 - y1;
+    final len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1e-4) return null;
+    final nx = -dy / len;
+    final ny = dx / len;
+    return {
+      x: (x1 + x2) * 0.5 + nx * offsetMm,
+      y: (y1 + y2) * 0.5 + ny * offsetMm - 2.0
+    };
   }
 
   /** Cycle common ISO 1101 GD&T tolerance values. */
@@ -898,9 +1281,12 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       viewportOffsets: offsets,
       balloons: balloons.copy(),
       gdtFrames: gdtFrames.copy(),
+      surfaceFinishes: surfaceFinishes.copy(),
+      datums: datums.copy(),
       dimensions: dimensions.copy(),
       assocDimensions: assocDimensions.copy(),
       diameterDims: diameterDims.copy(),
+      sectionViews: sectionViews.copy(),
       detailViews: detailViews.copy()
     };
   }
@@ -933,17 +1319,32 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     for (b in s.balloons) balloons.push(b);
     gdtFrames.truncate(0);
     for (g in s.gdtFrames) gdtFrames.push(g);
+    surfaceFinishes.truncate(0);
+    final sfList = s.surfaceFinishes;
+    if (sfList != null) {
+      for (sf in sfList) surfaceFinishes.push(sf);
+    }
+    datums.truncate(0);
+    final dtList = s.datums;
+    if (dtList != null) {
+      for (dt in dtList) datums.push(dt);
+    }
     dimensions.truncate(0);
     for (d in s.dimensions) dimensions.push(d);
     assocDimensions.truncate(0);
     for (ad in s.assocDimensions) assocDimensions.push(ad);
     diameterDims.truncate(0);
     for (dd in s.diameterDims) diameterDims.push(dd);
+    sectionViews.truncate(0);
+    final svList = s.sectionViews;
+    if (svList != null) {
+      for (sv in svList) sectionViews.push(sv);
+    }
     detailViews.truncate(0);
     for (dv in s.detailViews) detailViews.push(dv);
     nextAnnotationId = Math.max(nextAnnotationId,
-      balloons.length + gdtFrames.length + dimensions.length + assocDimensions.length + diameterDims.length
-      + detailViews.length + 1).toInt();
+      balloons.length + gdtFrames.length + surfaceFinishes.length + datums.length + dimensions.length
+      + assocDimensions.length + diameterDims.length + sectionViews.length + detailViews.length + 1).toInt();
   }
 
   function buildCacheKey(sourceKey:String):String {
@@ -952,8 +1353,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return '$sourceKey|$includeFront:$includeTop:$includeRight:$includeIso:$includeSection:$sectionAxis'
       + '|$showHiddenLines:$showDimensions:$showCenterlines:$showCallouts:$showBom:$showBalloons'
       + '|$format:$portrait:$scaleFactor:$sheetNumber:$drawnBy:$checkedBy:$revisionCode'
-      + '|$offKey|b${balloons.length}:g${gdtFrames.length}:d${dimensions.length}'
-      + ':ad${assocDimensions.length}:dd${diameterDims.length}:dv${detailViews.length}:$revision';
+      + '|$offKey|b${balloons.length}:g${gdtFrames.length}:sf${surfaceFinishes.length}:dt${datums.length}'
+      + ':d${dimensions.length}:ad${assocDimensions.length}:dd${diameterDims.length}'
+      + ':sv${sectionViews.length}:dv${detailViews.length}:$revision';
   }
 
   function viewCacheKey(sourceKey:String, spec:DrawingViewSpec):String {

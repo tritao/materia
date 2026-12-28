@@ -5,6 +5,8 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
+import projectkit.drawing.DrawingProjection.DrawingComponentAnchor;
+import projectkit.drawing.DrawingProjection.DrawingViewSpec;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
@@ -19,11 +21,21 @@ typedef MergeAssemblyItem = {
   final label:String;
 }
 
+/** World-space anchor point representing one distinct BOM component item in an assembly drawing. */
+struct AssemblyOccurrenceAnchor {
+  public final item:String;
+  public final componentId:String;
+  public final worldX:Float;
+  public final worldY:Float;
+  public final worldZ:Float;
+}
+
 /** Merged world-space assembly geometry, bounding center, and aggregated BOM rows. */
 typedef MergedAssemblyDrawing = {
   final artifact:SceneArtifactPart;
   final center:Array<Float>;
   final bomRows:Array<DrawingBomRow>;
+  final occurrenceAnchors:Array<AssemblyOccurrenceAnchor>;
 }
 
 /** Optional project metadata, sheet number, analytical circles, and feature metadata for `AssemblyDrawingMerge.composeAutoSheet`. */
@@ -111,6 +123,7 @@ class AssemblyDrawingMerge {
     var iCursor = 0;
     var eCursor = 0;
     final counts = Map<String, {partId:String, desc:String, qty:Int, mat:String}>();
+    final firstWorldCenter = Map<String, {x:Float, y:Float, z:Float}>();
     final order:Array<String> = [];
 
     for (idx in 0...n) {
@@ -138,6 +151,12 @@ class AssemblyDrawingMerge {
       }
 
       final part = item.part;
+      var pMinX = Math.POSITIVE_INFINITY;
+      var pMinY = Math.POSITIVE_INFINITY;
+      var pMinZ = Math.POSITIVE_INFINITY;
+      var pMaxX = Math.NEGATIVE_INFINITY;
+      var pMaxY = Math.NEGATIVE_INFINITY;
+      var pMaxZ = Math.NEGATIVE_INFINITY;
       for (v in 0...part.vertexCount) {
         final px = part.vertices.getDouble(v * 24);
         final py = part.vertices.getDouble(v * 24 + 8);
@@ -152,6 +171,19 @@ class AssemblyDrawingMerge {
         maxX = Math.max(maxX, w.x);
         maxY = Math.max(maxY, w.y);
         maxZ = Math.max(maxZ, w.z);
+        pMinX = Math.min(pMinX, w.x);
+        pMinY = Math.min(pMinY, w.y);
+        pMinZ = Math.min(pMinZ, w.z);
+        pMaxX = Math.max(pMaxX, w.x);
+        pMaxY = Math.max(pMaxY, w.y);
+        pMaxZ = Math.max(pMaxZ, w.z);
+      }
+      if (!firstWorldCenter.exists(item.componentId) && part.vertexCount > 0) {
+        firstWorldCenter.set(item.componentId, {
+          x: (pMinX + pMaxX) * 0.5,
+          y: (pMinY + pMaxY) * 0.5,
+          z: (pMinZ + pMaxZ) * 0.5
+        });
       }
       for (k in 0...part.indexCount) {
         idxs.setInt32((iCursor + k) * 4, part.indices.getInt32(k * 4) + vCursor);
@@ -193,9 +225,16 @@ class AssemblyDrawingMerge {
     }
 
     final bomRows:Array<DrawingBomRow> = [];
+    final occurrenceAnchors:Array<AssemblyOccurrenceAnchor> = [];
     for (i in 0...order.length) {
-      final row = counts.get(order[i]);
-      if (row != null) bomRows.push(DrawingBomRow('${i + 1}', row.partId, row.desc, '${row.qty}', row.mat));
+      final compId = order[i];
+      final row = counts.get(compId);
+      final itemNum = '${i + 1}';
+      if (row != null) bomRows.push(DrawingBomRow(itemNum, row.partId, row.desc, '${row.qty}', row.mat));
+      final anchor = firstWorldCenter.get(compId);
+      if (anchor != null) {
+        occurrenceAnchors.push(AssemblyOccurrenceAnchor(itemNum, compId, anchor.x, anchor.y, anchor.z));
+      }
     }
     final mergedArtifact:SceneArtifactPart = {
       id: title,
@@ -215,8 +254,27 @@ class AssemblyDrawingMerge {
     return {
       artifact: mergedArtifact,
       center: n == 0 ? [0.0, 0.0, 0.0] : [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5],
-      bomRows: bomRows
+      bomRows: bomRows,
+      occurrenceAnchors: occurrenceAnchors
     };
+  }
+
+  /** Project world-space assembly occurrence anchors onto each projected view for accurate BOM balloons. */
+  public static function attachComponentAnchors(views:Array<ProjectedDrawingView>, specs:Array<DrawingViewSpec>,
+      metresPerUnit:Float, anchors:Array<AssemblyOccurrenceAnchor>):Void {
+    if (anchors.length == 0) return;
+    final specById = Map<String, DrawingViewSpec>();
+    for (spec in specs) specById.set(spec.id, spec);
+    for (view in views) {
+      final spec = specById.get(view.viewId);
+      if (spec == null) continue;
+      final projected:Array<DrawingComponentAnchor> = [];
+      for (a in anchors) {
+        final pt = DrawingProjection.projectWorldPoint(spec, metresPerUnit, a.worldX, a.worldY, a.worldZ);
+        projected.push(DrawingComponentAnchor(a.componentId, pt.x, pt.y));
+      }
+      view.componentAnchors = projected;
+    }
   }
 
   /**

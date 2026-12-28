@@ -9,6 +9,7 @@ import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
 import projectkit.commands.DrawingCommandService.ExportDrawingResult;
 import projectkit.commands.DrawingCommandService.ValidateDrawingRequest;
 import projectkit.drawing.AssemblyDrawingMerge;
+import projectkit.drawing.AssemblyDrawingMerge.AssemblyOccurrenceAnchor;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
@@ -130,17 +131,22 @@ class DrawingCommandHandler implements DrawingCommandService {
         includeSection: request.includeSection,
         showHiddenLines: request.showHiddenLines,
         showDimensions: request.showDimensions,
+        showCenterlines: request.showCenterlines,
+        showCallouts: request.showCallouts,
         showBom: request.showBom,
-        showBalloons: false,
+        showBalloons: request.autoBalloons,
         drawnBy: "Materia",
         checkedBy: "",
         revisionCode: "A",
         viewportOffsets: [],
         balloons: [],
         gdtFrames: [],
+        surfaceFinishes: [],
+        datums: [],
         dimensions: [],
         assocDimensions: [],
         diameterDims: [],
+        sectionViews: [],
         detailViews: []
       };
     };
@@ -157,6 +163,7 @@ class DrawingCommandHandler implements DrawingCommandService {
     var features:Null<DrawingFeatureMetadata> = null;
 
     final partInput = reqSource == "assembly" ? null : provider.resolvePart();
+    var occurrenceAnchors:Array<AssemblyOccurrenceAnchor> = [];
     if (partInput != null) {
       sourceKind = "part";
       artifact = partInput.artifact;
@@ -176,6 +183,7 @@ class DrawingCommandHandler implements DrawingCommandService {
         artifact = merged.artifact;
         boundsCenter = merged.center;
         bomRows = merged.bomRows;
+        occurrenceAnchors = merged.occurrenceAnchors;
       }
     }
 
@@ -200,6 +208,9 @@ class DrawingCommandHandler implements DrawingCommandService {
       } catch (failure:Exception) {
         return Err(CommandError("projection_failed", failure.message));
       }
+    }
+    if (occurrenceAnchors.length > 0) {
+      AssemblyDrawingMerge.attachComponentAnchors(views, specs, metresPerUnit, occurrenceAnchors);
     }
 
     final suffix = sourceKind == "assembly" && effectiveExplode > 0.01

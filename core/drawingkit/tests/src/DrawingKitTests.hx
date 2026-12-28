@@ -8,12 +8,15 @@ import drawingkit.Sheet.Viewport;
 import drawingkit.Sheet.ViewportTransform;
 import drawingkit.SheetAnnotations;
 import drawingkit.SheetAnnotations.AssocDimSpec;
+import drawingkit.SheetAnnotations.AutoBalloonAnchor;
 import drawingkit.SheetAnnotations.BalloonSpec;
+import drawingkit.SheetAnnotations.DatumSpec;
 import drawingkit.SheetAnnotations.DetailCalloutSpec;
 import drawingkit.SheetAnnotations.DiameterDimSpec;
 import drawingkit.SheetAnnotations.GdtSpec;
 import drawingkit.SheetAnnotations.LinearDimSpec;
 import drawingkit.SheetAnnotations.SectionCutSpec;
+import drawingkit.SheetAnnotations.SurfaceFinishSpec;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSnap;
@@ -639,4 +642,85 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
   Expect.that(doc.labels.exists(l -> l.text == "60 mm"), "assoc dim text");
   Expect.that(doc.labels.exists(l -> l.text == "Detail A"), "detail caption text");
   Expect.that(doc.labels.count(l -> l.text == "A") >= 3, "section cut + detail callout A labels");
+}
+
+@:test function wave3GdtSurfaceFinishDatumAndAutoBalloons():Void {
+  final sheet = Sheet("W3", "Wave3", "Shop Print", "M301", "A3", false);
+  final tr = ViewportTransform(1.0, 0.0, 80.0, 8.0, 8.0);
+  final vp = Viewport.paper("Front", 40.0, 40.0, PaperContent(120.0, 100.0, []), tr);
+  vp.addMark(Box(8.0, 8.0, 100.0, 80.0, "#ffffff", 0.3), MarkStyle(styleName: "visible"));
+  vp.addMark(Line(15.0, 15.0, 95.0, 75.0, Sheet.dark, 0.14), MarkStyle(styleName: "section-hatch"));
+  sheet.views.push(vp);
+
+  // Full 3-datum GD&T frame with MMC modifier & leader arrowhead
+  SheetAnnotations.appendGdtFrame(sheet,
+    GdtSpec("g1", "⌖", "∅0.1", "A", "B", 180.0, 50.0, 110.0, 75.0, "C", "Ⓜ"));
+  // Surface finish: machined (bar), cast (circle), any (plain checkmark)
+  SheetAnnotations.appendSurfaceFinish(sheet,
+    SurfaceFinishSpec("sf1", "Ra 1.6", "machined", 180.0, 78.0, 120.0, 82.0));
+  SheetAnnotations.appendSurfaceFinish(sheet,
+    SurfaceFinishSpec("sf2", "Ra 6.3", "cast", 180.0, 98.0, 120.0, 100.0));
+  SheetAnnotations.appendSurfaceFinish(sheet,
+    SurfaceFinishSpec("sf3", "Ra 12.5", "any", 180.0, 118.0, 120.0, 118.0));
+  // Datum feature triangles A and B
+  SheetAnnotations.appendDatum(sheet, DatumSpec("d1", "A", 180.0, 134.0, 148.0, 134.0));
+  SheetAnnotations.appendDatum(sheet, DatumSpec("d2", "B", 180.0, 148.0, 148.0, 148.0));
+
+  // Auto-balloon layout solver with 8 items (no 6-item cap, no overlaps, inside margins)
+  final anchors = [
+    for (i in 0...8)
+      AutoBalloonAnchor('${i + 1}', 55.0 + (i % 4) * 28.0, 55.0 + (i >= 4 ? 50.0 : 12.0))
+  ];
+  final balloons = SheetAnnotations.layoutAutoBalloons(sheet, vp, anchors);
+  Expect.equal(balloons.length, 8);
+  for (i in 0...balloons.length) {
+    final a = balloons[i];
+    Expect.that(a.x >= 10.0 && a.x <= sheet.width - 10.0 && a.y >= 10.0 && a.y <= sheet.height - 32.0);
+    for (j in i + 1...balloons.length) {
+      final b = balloons[j];
+      final dist = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+      Expect.that(dist >= 8.0, 'Auto-balloons $i and $j overlap (dist=$dist)');
+    }
+    SheetAnnotations.appendBalloon(sheet, a);
+  }
+
+  // Detail view reports exact magnification ratio caption
+  final detailVp = SheetAnnotations.buildDetailViewport(sheet,
+    DetailCalloutSpec("Detail B", "B", "Front", 50.0, 40.0, 12.0, 2.0));
+  Expect.that(detailVp != null);
+  if (detailVp != null) {
+    sheet.views.push(detailVp);
+    final hasScaleRatio = detailVp.marks.exists(m -> switch m {
+      case Label(_, _, text, _, _): text.contains(":1)");
+      default: false;
+    });
+    Expect.that(hasScaleRatio, "Detail view caption uses exact :1 scale ratio");
+  }
+
+  Expect.equal(sheet.problem(), "");
+
+  // SVG: <g class="hatch">, GD&T/surface/datum in callouts, all 8 balloons
+  final svg = SheetSvg.render(sheet).unwrap();
+  Expect.that(svg.contains('<g class="hatch">'), "SVG groups section-hatch lines");
+  Expect.that(svg.contains('data-style="surface-finish"'), "SVG tags surface-finish");
+  Expect.that(svg.contains('data-style="datum"'), "SVG tags datum");
+  Expect.that(svg.contains('Ra 1.6') && svg.contains('Ra 6.3') && svg.contains('Ra 12.5'));
+  Expect.that(svg.contains("Ⓜ") && svg.contains("C"));
+
+  // DXF R12: 0 DxfReader warnings, HATCH & CALLOUTS layers, transliterated symbols
+  final dxf = SheetDxf.render(sheet).unwrap();
+  final doc = switch DxfReader.tryRead(dxf) {
+    case Ok(parsed): parsed;
+    case Err(err): throw Exception('DxfReader failed on Wave 3 sheet: $err');
+  };
+  Expect.equal(doc.warnings.length, 0);
+  Expect.that(doc.curves.exists(c -> c.layer == "HATCH"), "DXF emits HATCH layer");
+  Expect.that(doc.curves.exists(c -> c.layer == "CALLOUTS"), "DXF emits CALLOUTS layer");
+  Expect.that(doc.labels.exists(l -> l.text.contains("(M)")), "DXF transliterates MMC Ⓜ to (M)");
+  Expect.equal(SheetDxf.toR12Ascii("↗ 0.05 Ⓜ"), "RUNOUT 0.05 (M)");
+  Expect.equal(SheetDxf.toR12Ascii("√ Ra 1.6"), "Ra  Ra 1.6");
+
+  // PDF/A-2b renders cleanly
+  final pdf = SheetPdf.render([sheet], "Wave3ShopPrint").unwrap();
+  Expect.equal(pdf.sub(0, 8).toString(), "%PDF-1.7");
 }

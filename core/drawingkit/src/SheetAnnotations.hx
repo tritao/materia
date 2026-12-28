@@ -62,6 +62,37 @@ struct GdtSpec {
   public final y:Float;
   public final targetX:Float;
   public final targetY:Float;
+  public final datumC:String = "";
+  public final modifier:String = "";
+}
+
+/** ISO 1302 surface finish / roughness callout symbol in sheet paper millimetres. */
+struct SurfaceFinishSpec {
+  public final id:String;
+  public final ra:String;
+  /** `"machined"` (closed triangle bar), `"cast"`/`"unmachined"` (circle in V), or `"any"` (plain checkmark). */
+  public final process:String = "machined";
+  public final x:Float;
+  public final y:Float;
+  public final targetX:Float;
+  public final targetY:Float;
+}
+
+/** ISO 5459 datum feature triangle (`▼ [A]`) in sheet paper millimetres. */
+struct DatumSpec {
+  public final id:String;
+  public final label:String;
+  public final x:Float;
+  public final y:Float;
+  public final targetX:Float;
+  public final targetY:Float;
+}
+
+/** One component target point in sheet paper millimetres for automatic perimeter BOM balloon layout. */
+struct AutoBalloonAnchor {
+  public final itemNumber:String;
+  public final targetX:Float;
+  public final targetY:Float;
 }
 
 /** Circular magnified detail view cropped from a parent viewport in model millimetres. */
@@ -213,15 +244,21 @@ class SheetAnnotations {
     sheet.addMark(Label(b.x, b.y, b.itemNumber, 2.5, Sheet.dark), balloonStyle);
   }
 
-  /** Emit an ISO 1101 GD&T feature-control frame with leader line on `sheet`. */
+  /** Emit an ISO 1101 GD&T feature-control frame with leader arrowhead and up to 3 datums on `sheet`. */
   public static function appendGdtFrame(sheet:Sheet, g:GdtSpec):Void {
-    final cells = [g.symbol, g.tolerance];
+    final mod = g.modifier.trim();
+    final tolText = mod == "" ? g.tolerance : '${g.tolerance} $mod';
+    final cells = [g.symbol, tolText];
     if (g.datumA.trim() != "") cells.push(g.datumA.trim());
     if (g.datumB.trim() != "") cells.push(g.datumB.trim());
+    if (g.datumC.trim() != "") cells.push(g.datumC.trim());
     final h = 6.0;
     final widths = [for (c in cells) Math.max(6.0, c.codePointCount() * 2.1 + 3.0)];
-    sheet.addMark(Line(g.x, g.y + h * 0.5, g.targetX, g.targetY, "#334155", 0.2),
+    final lx = g.x;
+    final ly = g.y + h * 0.5;
+    sheet.addMark(Line(lx, ly, g.targetX, g.targetY, "#334155", 0.2),
       MarkStyle(styleName: "callout-leader"));
+    appendLeaderArrowhead(sheet, g.targetX, g.targetY, lx, ly, "#334155");
     final gdtStyle = MarkStyle(styleName: "gdt");
     var cursor = g.x;
     for (i in 0...cells.length) {
@@ -230,6 +267,275 @@ class SheetAnnotations {
       sheet.addMark(Label(cursor + cw * 0.5, g.y + h * 0.5, cells[i], 2.4, Sheet.dark), gdtStyle);
       cursor += cw;
     }
+  }
+
+  /** Emit an ISO 1302 surface finish checkmark symbol with optional bar (machined) or circle (cast). */
+  public static function appendSurfaceFinish(sheet:Sheet, sf:SurfaceFinishSpec):Void {
+    final style = MarkStyle(styleName: "surface-finish");
+    final leaderStyle = MarkStyle(styleName: "callout-leader");
+    final dx = sf.targetX - sf.x;
+    final dy = sf.targetY - sf.y;
+    if (dx * dx + dy * dy > 1.0) {
+      sheet.addMark(Line(sf.x, sf.y, sf.targetX, sf.targetY, "#334155", 0.18), leaderStyle);
+      appendLeaderArrowhead(sheet, sf.targetX, sf.targetY, sf.x, sf.y, "#334155");
+    }
+
+    // Standard 60° ISO 1302 checkmark: apex at (sf.x, sf.y), left short leg 3.2 mm, right long leg 6.4 mm.
+    final cos60 = 0.5;
+    final sin60 = 0.8660254;
+    final shortLen = 3.4;
+    final longLen = 6.8;
+    final lx = sf.x - shortLen * cos60;
+    final ly = sf.y - shortLen * sin60;
+    final rx = sf.x + longLen * cos60;
+    final ry = sf.y - longLen * sin60;
+
+    sheet.addMark(Line(sf.x, sf.y, lx, ly, Sheet.dark, 0.24), style);
+    sheet.addMark(Line(sf.x, sf.y, rx, ry, Sheet.dark, 0.24), style);
+
+    final proc = sf.process.trim().toLowerCase();
+    if (proc == "machined" || proc == "removal" || proc == "") {
+      // Closed triangle bar connecting top of short leg to mid-point of long leg.
+      final midX = sf.x + shortLen * cos60;
+      final midY = sf.y - shortLen * sin60;
+      sheet.addMark(Line(lx, ly, midX, midY, Sheet.dark, 0.22), style);
+    } else if (proc == "cast" || proc == "unmachined" || proc == "prohibited") {
+      // Inscribed open circle indicating material removal prohibited.
+      sheet.addMark(Circle(sf.x, sf.y - 1.9, 1.05, Sheet.dark, 0.2), style);
+    }
+
+    // Horizontal shelf extension for roughness value (e.g. Ra 1.6).
+    final raText = sf.ra.trim();
+    final shelfLen = Math.max(7.5, raText.codePointCount() * 1.95 + 2.0);
+    sheet.addMark(Line(rx, ry, rx + shelfLen, ry, Sheet.dark, 0.22), style);
+    if (raText != "") {
+      sheet.addMark(Label(rx + shelfLen * 0.5, ry - 1.7, raText, 2.2, Sheet.dark), style);
+    }
+  }
+
+  /** Emit an ISO 5459 datum feature symbol (filled triangle on target surface + stem + `[A]` box). */
+  public static function appendDatum(sheet:Sheet, d:DatumSpec):Void {
+    final datumStyle = MarkStyle(styleName: "datum");
+    final leaderStyle = MarkStyle(styleName: "callout-leader");
+    final boxSize = 5.6;
+    final cx = d.x;
+    final cy = d.y;
+    final dx = d.targetX - cx;
+    final dy = d.targetY - cy;
+    final len = Math.sqrt(dx * dx + dy * dy);
+    if (len > 1.0) {
+      final ux = dx / len;
+      final uy = dy / len;
+      final nx = -uy;
+      final ny = ux;
+      // Stem stops at box boundary edge.
+      final stemStartX = cx + ux * (boxSize * 0.5);
+      final stemStartY = cy + uy * (boxSize * 0.5);
+      final triHeight = Math.min(2.6, len * 0.45);
+      final triBaseX = d.targetX - ux * triHeight;
+      final triBaseY = d.targetY - uy * triHeight;
+      final halfBase = triHeight * 0.65;
+      sheet.addMark(Line(stemStartX, stemStartY, triBaseX, triBaseY, Sheet.dark, 0.22), leaderStyle);
+      // Filled triangle touching target surface edge (tip at d.targetX, d.targetY).
+      sheet.addMark(Polygon([
+        {x: d.targetX, y: d.targetY},
+        {x: triBaseX + nx * halfBase, y: triBaseY + ny * halfBase},
+        {x: triBaseX - nx * halfBase, y: triBaseY - ny * halfBase}
+      ], Sheet.dark, 0.2), datumStyle);
+    }
+    final lbl = d.label.trim() == "" ? "A" : d.label.trim().toUpperCase();
+    sheet.addMark(Box(cx - boxSize * 0.5, cy - boxSize * 0.5, boxSize, boxSize, "#ffffff", 0.26), datumStyle);
+    sheet.addMark(Label(cx, cy, lbl, 2.7, Sheet.dark), datumStyle);
+  }
+
+  /**
+   * Compute collision-free, non-crossing perimeter positions for all assembly BOM balloons
+   * around `vp`, keeping clear of sheet margins, other viewports, and adjacent balloons.
+   */
+  public static function layoutAutoBalloons(sheet:Sheet, vp:Viewport, anchors:Array<AutoBalloonAnchor>,
+      idPrefix:String = "auto_balloon"):Array<BalloonSpec> {
+    if (anchors.length == 0) return [];
+    final r = 3.6;
+    final minSpacing = 8.6;
+    final margin = 10.5;
+    final bottomLimit = sheet.height - 32.0 - r;
+    final topLimit = margin + r;
+    final leftLimit = margin + r;
+    final rightLimit = sheet.width - margin - r;
+    final offset = 7.5;
+
+    final cx = vp.x + vp.width * 0.5;
+    final cy = vp.y + vp.height * 0.5;
+    final halfW = Math.max(1.0, vp.width * 0.5);
+    final halfH = Math.max(1.0, vp.height * 0.5);
+
+    // Partition anchors onto the nearest perimeter side: 0=right, 1=left, 2=top, 3=bottom.
+    final sides:Array<Array<AutoBalloonAnchor>> = [[], [], [], []];
+    for (a in anchors) {
+      final nx = (a.targetX - cx) / halfW;
+      final ny = (a.targetY - cy) / halfH;
+      final sideIdx = if (Math.abs(nx) >= Math.abs(ny)) {
+        nx >= 0.0 ? 0 : 1;
+      } else {
+        ny < 0.0 ? 2 : 3;
+      };
+      sides[sideIdx].push(a);
+    }
+
+    // Sort along each side so leader lines stay parallel and never cross.
+    sides[0].sort((a, b) -> std.Comparison.compare(a.targetY, b.targetY));
+    sides[1].sort((a, b) -> std.Comparison.compare(a.targetY, b.targetY));
+    sides[2].sort((a, b) -> std.Comparison.compare(a.targetX, b.targetX));
+    sides[3].sort((a, b) -> std.Comparison.compare(a.targetX, b.targetX));
+
+    final placed:Array<{x:Float, y:Float}> = [];
+    final out:Array<BalloonSpec> = [];
+
+    function isClear(bx:Float, by:Float):Bool {
+      if (bx < leftLimit || bx > rightLimit || by < topLimit || by > bottomLimit) return false;
+      for (p in placed) {
+        final dx = bx - p.x;
+        final dy = by - p.y;
+        if (dx * dx + dy * dy < minSpacing * minSpacing) return false;
+      }
+      for (other in sheet.views) {
+        if (other == vp) continue;
+        if (bx + r + 0.8 > other.x && bx - r - 0.8 < other.x + other.width
+          && by + r + 0.8 > other.y && by - r - 0.8 < other.y + other.height) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function relaxAxis(positions:Array<Float>, lo:Float, hi:Float):Void {
+      if (positions.length <= 1) return;
+      for (_ in 0...10) {
+        var moved = false;
+        for (i in 1...positions.length) {
+          final needed = positions[i - 1] + minSpacing;
+          if (positions[i] < needed) {
+            final shift = (needed - positions[i]) * 0.5;
+            positions[i - 1] -= shift;
+            positions[i] += shift;
+            moved = true;
+          }
+        }
+        if (positions[0] < lo) {
+          final delta = lo - positions[0];
+          for (i in 0...positions.length) positions[i] += delta;
+        }
+        final last = positions.length - 1;
+        if (positions[last] > hi) {
+          final delta = positions[last] - hi;
+          for (i in 0...positions.length) positions[i] -= delta;
+        }
+        if (!moved) break;
+      }
+      for (i in 0...positions.length) {
+        positions[i] = Math.max(lo, Math.min(hi, positions[i]));
+      }
+    }
+
+    function fallbackPosition(idealX:Float, idealY:Float):{x:Float, y:Float} {
+      // Spiral outward around the viewport perimeter until finding a clear slot.
+      for (ring in 0...4) {
+        final ringOff = offset + ring * minSpacing;
+        final candXs = [
+          Math.min(rightLimit, vp.x + vp.width + ringOff),
+          Math.max(leftLimit, vp.x - ringOff)
+        ];
+        final candYs = [
+          Math.max(topLimit, vp.y - ringOff),
+          Math.min(bottomLimit, vp.y + vp.height + ringOff)
+        ];
+        var bestX = Math.max(leftLimit, Math.min(rightLimit, idealX));
+        var bestY = Math.max(topLimit, Math.min(bottomLimit, idealY));
+        var bestD = Math.POSITIVE_INFINITY;
+        // Scan vertical right/left strips
+        for (cxStrip in candXs) {
+          var py = topLimit;
+          while (py <= bottomLimit) {
+            if (isClear(cxStrip, py)) {
+              final d = (cxStrip - idealX) * (cxStrip - idealX) + (py - idealY) * (py - idealY);
+              if (d < bestD) {
+                bestD = d;
+                bestX = cxStrip;
+                bestY = py;
+              }
+            }
+            py += minSpacing;
+          }
+        }
+        // Scan horizontal top/bottom strips
+        for (cyStrip in candYs) {
+          var px = leftLimit;
+          while (px <= rightLimit) {
+            if (isClear(px, cyStrip)) {
+              final d = (px - idealX) * (px - idealX) + (cyStrip - idealY) * (cyStrip - idealY);
+              if (d < bestD) {
+                bestD = d;
+                bestX = px;
+                bestY = cyStrip;
+              }
+            }
+            px += minSpacing;
+          }
+        }
+        if (Math.isFinite(bestD)) return {x: bestX, y: bestY};
+      }
+      return {
+        x: Math.max(leftLimit, Math.min(rightLimit, idealX)),
+        y: Math.max(topLimit, Math.min(bottomLimit, idealY))
+      };
+    }
+
+    var seq = 0;
+    for (sideIdx in 0...4) {
+      final list = sides[sideIdx];
+      if (list.length == 0) continue;
+      final isVert = sideIdx == 0 || sideIdx == 1;
+      final lo = isVert ? topLimit : leftLimit;
+      final hi = isVert ? bottomLimit : rightLimit;
+      final coords = [for (a in list) Math.max(lo, Math.min(hi, isVert ? a.targetY : a.targetX))];
+      relaxAxis(coords, lo, hi);
+
+      final fixed = switch sideIdx {
+        case 0: Math.min(rightLimit, vp.x + vp.width + offset);
+        case 1: Math.max(leftLimit, vp.x - offset);
+        case 2: Math.max(topLimit, vp.y - offset);
+        default: Math.min(bottomLimit, vp.y + vp.height + offset);
+      };
+
+      for (i in 0...list.length) {
+        final anchor = list[i];
+        final idealX = isVert ? fixed : coords[i];
+        final idealY = isVert ? coords[i] : fixed;
+        final pos = isClear(idealX, idealY) ? {x: idealX, y: idealY} : fallbackPosition(idealX, idealY);
+        placed.push(pos);
+        out.push(BalloonSpec('${idPrefix}_${seq++}', anchor.itemNumber, pos.x, pos.y, anchor.targetX, anchor.targetY));
+      }
+    }
+    return out;
+  }
+
+  static function appendLeaderArrowhead(sheet:Sheet, tipX:Float, tipY:Float, fromX:Float, fromY:Float,
+      ink:String):Void {
+    final dx = fromX - tipX;
+    final dy = fromY - tipY;
+    final len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1.2) return;
+    final ux = dx / len;
+    final uy = dy / len;
+    final nx = -uy;
+    final ny = ux;
+    final arrowLen = Math.min(1.8, len * 0.28);
+    final arrowHalfW = arrowLen * 0.35;
+    final style = MarkStyle(styleName: "callout-arrow");
+    sheet.addMark(Line(tipX, tipY, tipX + ux * arrowLen + nx * arrowHalfW, tipY + uy * arrowLen + ny * arrowHalfW,
+      ink, 0.2), style);
+    sheet.addMark(Line(tipX, tipY, tipX + ux * arrowLen - nx * arrowHalfW, tipY + uy * arrowLen - ny * arrowHalfW,
+      ink, 0.2), style);
   }
 
   /**
@@ -455,14 +761,16 @@ class SheetAnnotations {
       }
     }
 
-    // Native circular detail border + caption bar.
+    // Native circular detail border + caption bar with exact achieved magnification ratio.
+    final actualMag = parentTr.scaleFactor > 1e-9 ? effScale / parentTr.scaleFactor : spec.magnification;
+    final scaleCaption = formatDetailScale(actualMag);
     push(Circle(centerPx, centerPy, detailPaperR, Sheet.accent, 0.28),
       MarkStyle(dashArray: "3.0 1.5", styleName: "detail-ring"));
     final captionTop = vpH - captionH;
     push(Line(0.0, captionTop, vpW, captionTop, Sheet.accent, 0.35), MarkStyle(styleName: "caption-rule"));
-    push(Label(vpW * 0.35, vpH - 5.0, 'Detail ${spec.label}', 3.0, Sheet.dark),
+    push(Label(vpW * 0.34, vpH - 5.0, 'Detail ${spec.label}', 3.0, Sheet.dark),
       MarkStyle(styleName: "view-title"));
-    push(Label(vpW * 0.78, vpH - 5.0, 'Scale ${formatNum(spec.magnification)}x', 2.6, Sheet.accent),
+    push(Label(vpW * 0.78, vpH - 5.0, scaleCaption, 2.5, Sheet.accent),
       MarkStyle(styleName: "view-scale"));
 
     // Draw dashed native Circle callout ring + leader + label on parent viewport.
@@ -574,7 +882,7 @@ class SheetAnnotations {
     if (name == null) return false;
     return switch name {
       case "caption-rule" | "view-title" | "view-scale" | "detail-ring" | "detail-leader" | "section-cut"
-        | "callout-leader" | "callout-arrow" | "callout-label" | "balloon" | "gdt"
+        | "callout-leader" | "callout-arrow" | "callout-label" | "balloon" | "gdt" | "surface-finish" | "datum"
         | "dimension" | "dimension-arrow" | "dimension-text" | "pitch-dimension" | "dim-dot"
         | "centermark" | "pitch-circle":
         true;
@@ -592,6 +900,11 @@ class SheetAnnotations {
   static function formatNum(v:Float):String {
     final r = v.roundTo(1);
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
+  }
+
+  static function formatDetailScale(mag:Float):String {
+    final r = mag.roundTo(1);
+    return Math.abs(r - Math.round(r)) < 0.05 ? '(${Math.round(r)}:1)' : '(${formatNum(r)}:1)';
   }
 }
 

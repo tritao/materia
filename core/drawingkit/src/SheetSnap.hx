@@ -237,8 +237,8 @@ class SheetSnap {
     return switch name {
       case "caption-rule" | "view-title" | "view-scale" | "dimension" | "dimension-arrow" | "dimension-text"
         | "pitch-dimension" | "dim-dot" | "note-dot" | "elevation-marker" | "door-swing"
-        | "callout-leader" | "callout-arrow" | "callout-label" | "balloon" | "gdt" | "section-cut"
-        | "detail-ring" | "detail-leader" | "hatch" | "section-hatch" | "hidden"
+        | "callout-leader" | "callout-arrow" | "callout-label" | "balloon" | "gdt" | "surface-finish" | "datum"
+        | "section-cut" | "detail-ring" | "detail-leader" | "hatch" | "section-hatch" | "hidden"
         | "center" | "centre" | "centerline" | "centreline" | "centermark" | "pitch-circle":
         true;
       default:

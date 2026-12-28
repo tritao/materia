@@ -50,6 +50,12 @@ import std.rpc.ServiceDispatch;
   public final drawingPath:Null<String> = null;
   /** Optional inline `.drawing.hxon` source text controlling views, offsets, title block, and annotations. */
   public final drawingSource:Null<String> = null;
+  /** Render automatic centermarks and bolt-circle pitch circles (default true). */
+  public final showCenterlines:Bool = true;
+  /** Render automatic engineering hole and thread callouts (default true). */
+  public final showCallouts:Bool = true;
+  /** Automatically place perimeter BOM callout balloons on assembly views (default false). */
+  public final autoBalloons:Bool = false;
 }
 
 /** Result returned by `cad.export_drawing`. */

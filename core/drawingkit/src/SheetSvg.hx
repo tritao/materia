@@ -49,11 +49,12 @@ class SheetSvg {
     final name = style?.styleName;
     if (name == null) return null;
     return switch name {
+      case "section-hatch" | "hatch": "hatch";
       case "center" | "centre" | "centerline" | "centreline" | "centermark" | "pitch-circle"
         | "section-cut": "centerlines";
       case "dimension" | "dimension-arrow" | "dimension-text" | "pitch-dimension" | "dim-dot": "dimensions";
-      case "callout-leader" | "callout-arrow" | "callout-label" | "balloon" | "gdt" | "detail-leader"
-        | "detail-ring": "callouts";
+      case "callout-leader" | "callout-arrow" | "callout-label" | "balloon" | "gdt" | "surface-finish" | "datum"
+        | "detail-leader" | "detail-ring": "callouts";
       default: null;
     };
   }
@@ -106,17 +107,24 @@ class SheetSvg {
       }
     }
     function draw(marks:Array<Mark>, styles:Map<Int, MarkStyle>):Void {
+      final hatchIdxs:Array<Int> = [];
       final centerIdxs:Array<Int> = [];
       final dimIdxs:Array<Int> = [];
       final calloutIdxs:Array<Int> = [];
       for (index in 0...marks.length) {
         final style = styles.get(index);
         switch svgGroupClass(style) {
+          case "hatch": hatchIdxs.push(index);
           case "centerlines": centerIdxs.push(index);
           case "dimensions": dimIdxs.push(index);
           case "callouts": calloutIdxs.push(index);
           default: drawOne(marks[index], style);
         }
+      }
+      if (hatchIdxs.length > 0) {
+        out.append('<g class="hatch">\n');
+        for (idx in hatchIdxs) drawOne(marks[idx], styles.get(idx));
+        out.append('</g>\n');
       }
       if (centerIdxs.length > 0) {
         out.append('<g class="centerlines">\n');

@@ -211,6 +211,13 @@ class SheetDxf {
       .replace("⌭", "CYL")
       .replace("○", "CIRC")
       .replace("⏥", "FLAT")
+      .replace("↗", "RUNOUT")
+      .replace("⌰", "TRUNOUT")
+      .replace("Ⓜ", "(M)")
+      .replace("Ⓛ", "(L)")
+      .replace("Ⓢ", "(S)")
+      .replace("√", "Ra ")
+      .replace("▼", "")
       .replace("·", "-")
       .replace("—", "-")
       .replace("–", "-")
@@ -238,7 +245,7 @@ class SheetDxf {
       case "section-hatch" | "hatch": LAYER_HATCH;
       case "dimension" | "dimension-arrow" | "pitch-dimension" | "dim-dot" | "note-dot" | "elevation-marker"
         | "detail-leader": LAYER_DIMENSION;
-      case "callout-leader" | "callout-arrow" | "balloon" | "gdt": LAYER_CALLOUTS;
+      case "callout-leader" | "callout-arrow" | "balloon" | "gdt" | "surface-finish" | "datum": LAYER_CALLOUTS;
       case "callout-label" | "dimension-text" | "view-title" | "view-scale": LAYER_TEXT;
       case "door-swing" | "roof-penetration": LAYER_VISIBLE;
       default: style.dashArray != null && style.dashArray != "" ? LAYER_HIDDEN : LAYER_VISIBLE;

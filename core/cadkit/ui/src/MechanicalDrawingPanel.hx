@@ -1,19 +1,30 @@
 package cadkit.ui;
 
 import app.core.drawing.PaperSheetCanvas;
+import app.core.drawing.PaperSheetCanvas.PaperSheetCanvasConfig;
 import app.core.project.BackgroundExport;
 import app.core.ui.ViewportAnnotations;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.MechanicalDrawingSession.DrawingTool;
+import drawingkit.Sheet;
 import drawingkit.SheetPdf;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.ResolvedLayoutItem;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RootModifier;
+import haxeon.ui.core.Stateful;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventPhase;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.style.StyleType;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
@@ -113,6 +124,14 @@ class MechanicalDrawingPanel {
       drawing.pendingDimStart = null;
       drawing.setTool(DrawingTool.Gdt);
     }),
+      pill("t-sf", "+ Surf", drawing.activeTool == DrawingTool.SurfaceFinish, () -> {
+      drawing.pendingDimStart = null;
+      drawing.setTool(DrawingTool.SurfaceFinish);
+    }),
+      pill("t-dat", "+ Datum", drawing.activeTool == DrawingTool.Datum, () -> {
+      drawing.pendingDimStart = null;
+      drawing.setTool(DrawingTool.Datum);
+    }),
       pill("t-dim", "+ Dim", drawing.activeTool == DrawingTool.LinearDimension, () -> {
       drawing.pendingDimStart = null;
       drawing.setTool(DrawingTool.LinearDimension);
@@ -127,7 +146,11 @@ class MechanicalDrawingPanel {
     }),
       pill("gdt-sym", 'GD&T ${drawing.gdtSymbol}', false, () -> drawing.cycleGdtSymbol()),
       pill("gdt-tol", drawing.gdtTolerance, false, () -> drawing.cycleGdtTolerance()),
+      pill("gdt-mod", drawing.gdtModifier == "" ? "Mod -" : 'Mod ${drawing.gdtModifier}', false,
+      () -> drawing.cycleGdtModifier()),
       pill("gdt-dat", 'Datum ${drawing.gdtDatumA}', false, () -> drawing.cycleGdtDatum()),
+      pill("sf-proc", 'Surf ${drawing.surfaceFinishProcess}', false, () -> drawing.cycleSurfaceFinishProcess()),
+      pill("sf-ra", drawing.surfaceFinishRa, false, () -> drawing.cycleSurfaceFinishRa()),
       pill("t-clr", "Clear notes", false, () -> drawing.clearAnnotations()),
       pill("hxon-save", "Save .hxon", false, () -> saveDrawingHxon(host, drawing)),
       pill("hxon-load", "Load .hxon", false, () -> loadDrawingHxon(host, drawing)),
@@ -169,9 +192,11 @@ class MechanicalDrawingPanel {
     final statusMsg = if (exports.label != "") exports.label else if (drawing.projecting) "Updating 2D projection…"
       else "";
     final hint = switch drawing.activeTool {
-      case Select: "Drag views to arrange · Scroll to zoom · Middle-drag to pan";
+      case Select: "Drag views or annotations (1 mm snap, Alt free) · Scroll to zoom · Middle-drag to pan";
       case Balloon: "Click on a view to place a numbered BOM callout balloon · Esc to cancel";
       case Gdt: 'Click to place GD&T frame [${drawing.gdtSymbol} ${drawing.gdtTolerance} | ${drawing.gdtDatumA}] · Esc to cancel';
+      case SurfaceFinish: 'Click to place surface finish [${drawing.surfaceFinishRa} (${drawing.surfaceFinishProcess})] · Esc to cancel';
+      case Datum: 'Click to place datum feature [${drawing.datumLabel}] · Esc to cancel';
       case LinearDimension: drawing.pendingDimStart == null
         ? "Click first projected point for associative linear dimension · Esc to cancel"
         : "Click second projected point to finish associative dimension · Esc to cancel";
@@ -181,7 +206,7 @@ class MechanicalDrawingPanel {
 
     final body:Keyed = switch sheetResult {
       case Ok(sheet):
-        Keyed("canvas", PaperSheetCanvas(sheet, drawing.camera, {rootKey: "mech-sheet",
+        Keyed("canvas", MechanicalSheetCanvas(host, drawing, sheet, {rootKey: "mech-sheet",
           accessibilityLabel: "Mechanical 2D engineering drawing sheet",
           footerHeight: 28.0,
           marginPx: 16.0,
@@ -209,6 +234,13 @@ class MechanicalDrawingPanel {
             case Gdt:
               _ = drawing.addGdtFrame(paperX + 10.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
               host.invalidateView();
+            case SurfaceFinish:
+              _ = drawing.addSurfaceFinish(paperX + 8.0, Math.max(12.0, paperY - 8.0), paperX, paperY);
+              host.invalidateView();
+            case Datum:
+              _ = drawing.addDatum(drawing.datumLabel, paperX + 10.0, Math.max(12.0, paperY - 10.0), paperX,
+                paperY);
+              host.invalidateView();
             case LinearDimension:
               final first = drawing.pendingDimStart;
               if (first == null) {
@@ -228,6 +260,7 @@ class MechanicalDrawingPanel {
           }
         },
           onEscape: _ -> {
+          drawing.cancelAnnotationDrag();
           drawing.pendingDimStart = null;
           drawing.setTool(DrawingTool.Select);
           host.invalidateView();
@@ -366,5 +399,94 @@ class MechanicalDrawingPanel {
           host.invalidateView();
         });
     });
+  }
+}
+
+/**
+ * Wraps `PaperSheetCanvas` with a `RootModifier` providing capture-phase interactive annotation
+ * dragging (dimensions, BOM balloons, GD&T frames, surface finish symbols, datum triangles)
+ * using 1 mm grid snapping (Alt bypasses) and single-step undo commits.
+ */
+private class MechanicalSheetBoundsState {
+  public var latestBounds:Null<ResolvedLayoutItem> = null;
+  public function new() {}
+}
+
+private struct MechanicalSheetCanvas implements Stateful<MechanicalSheetBoundsState> {
+  public static final Kind = StyleType("mechanical-drawing-sheet");
+
+  public function new(final host:WorkbenchHost, final drawing:MechanicalDrawingSession,
+      final page:Sheet, final config:PaperSheetCanvasConfig) {}
+
+  public function kind():StyleType return Kind;
+  public function createState(_context:BuildContext):MechanicalSheetBoundsState return MechanicalSheetBoundsState();
+
+  public function body(context:BuildContext, state:MechanicalSheetBoundsState):ViewRoot {
+    final footerPx = config.footerHeight;
+    final marginPx = config.marginPx;
+    function frame(w:Float, h:Float) {
+      return drawing.camera.frame(0, -page.height, page.width, 0, w, h - footerPx, marginPx);
+    }
+
+    final modifier = RootModifier();
+    modifier.onResolved(resolved -> {
+      state.latestBounds = resolved;
+    });
+    modifier.on(UiEventKind.PointerDown, event -> {
+      if (event.button != 0 || drawing.activeTool != DrawingTool.Select) return;
+      final bounds = state.latestBounds;
+      if (bounds == null) return;
+      final p = bounds.viewportToLayout(event.x, event.y);
+      if (p.y - bounds.y >= bounds.height - footerPx) return;
+      final f = frame(bounds.width, bounds.height);
+      final paperX = f.worldX(p.x - bounds.x);
+      final paperY = -f.worldY(p.y - bounds.y);
+      final hit = drawing.hitTestAnnotation(paperX, paperY, 5.0);
+      if (hit == null) return;
+      if (drawing.beginAnnotationDrag(hit, paperX, paperY)) {
+        event.capturePointer();
+        event.stopPropagation();
+        host.invalidateView();
+      }
+    }, UiEventPhase.Capture);
+
+    modifier.on(UiEventKind.PointerMove, event -> {
+      if (!drawing.isDraggingAnnotation()) return;
+      final bounds = state.latestBounds;
+      if (bounds == null) return;
+      final p = bounds.viewportToLayout(event.x, event.y);
+      final f = frame(bounds.width, bounds.height);
+      final paperX = f.worldX(p.x - bounds.x);
+      final paperY = -f.worldY(p.y - bounds.y);
+      final snap = event.modifiers.contains(UiModifier.Alt) ? 0.0 : 1.0;
+      if (drawing.updateAnnotationDrag(paperX, paperY, snap)) {
+        host.invalidateView();
+      }
+      event.stopPropagation();
+    }, UiEventPhase.Capture);
+
+    modifier.on(UiEventKind.PointerUp, event -> {
+      if (!drawing.isDraggingAnnotation()) return;
+      _ = drawing.commitAnnotationDrag();
+      event.stopPropagation();
+      host.invalidateView();
+    }, UiEventPhase.Capture);
+
+    modifier.on(UiEventKind.PointerCancel, event -> {
+      if (!drawing.isDraggingAnnotation()) return;
+      drawing.cancelAnnotationDrag();
+      event.stopPropagation();
+      host.invalidateView();
+    }, UiEventPhase.Capture);
+
+    modifier.on(UiEventKind.KeyDown, event -> {
+      if (event.key == UiKey.Escape && drawing.isDraggingAnnotation()) {
+        drawing.cancelAnnotationDrag();
+        event.stopPropagation();
+        host.invalidateView();
+      }
+    }, UiEventPhase.Capture);
+
+    return context.build(PaperSheetCanvas(page, drawing.camera, config), modifier);
   }
 }

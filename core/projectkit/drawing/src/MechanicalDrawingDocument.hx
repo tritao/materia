@@ -7,12 +7,15 @@ import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.Viewport;
 import drawingkit.SheetAnnotations;
 import drawingkit.SheetAnnotations.AssocDimSpec;
+import drawingkit.SheetAnnotations.AutoBalloonAnchor;
 import drawingkit.SheetAnnotations.BalloonSpec;
+import drawingkit.SheetAnnotations.DatumSpec;
 import drawingkit.SheetAnnotations.DetailCalloutSpec;
 import drawingkit.SheetAnnotations.DiameterDimSpec;
 import drawingkit.SheetAnnotations.GdtSpec;
 import drawingkit.SheetAnnotations.LinearDimSpec;
 import drawingkit.SheetAnnotations.SectionCutSpec;
+import drawingkit.SheetAnnotations.SurfaceFinishSpec;
 import drawingkit.SheetSnap;
 import drawingkit.SheetSnap.SheetSnapTarget;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
@@ -74,6 +77,11 @@ struct DrawingGdtInput {
   @:rename("datum_b")
   @:Doc("Optional secondary datum reference.")
   public final datumB:String = "";
+  @:rename("datum_c")
+  @:Doc("Optional tertiary datum reference.")
+  public final datumC:String = "";
+  @:Doc("Optional material condition modifier (e.g. Ⓜ, Ⓛ, Ⓢ).")
+  public final modifier:String = "";
   @:Quantity("length", "mm")
   public final x:Float = 0.0;
   @:Quantity("length", "mm")
@@ -84,6 +92,62 @@ struct DrawingGdtInput {
   @:rename("target_y")
   @:Quantity("length", "mm")
   public final targetY:Float = 0.0;
+}
+
+/** Typed schema contract for one ISO 1302 `surface_finish` child block inside `.drawing.hxon`. */
+struct DrawingSurfaceFinishInput {
+  public final header:BlockHeader;
+  @:Doc("Surface roughness specification (e.g. Ra 1.6).")
+  public final ra:String = "Ra 1.6";
+  @:Choice("machined,cast,unmachined,any")
+  @:Doc("Material removal requirement for the ISO 1302 symbol.")
+  public final process:String = "machined";
+  @:Quantity("length", "mm")
+  public final x:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y:Float = 0.0;
+  @:rename("target_x")
+  @:Quantity("length", "mm")
+  public final targetX:Float = 0.0;
+  @:rename("target_y")
+  @:Quantity("length", "mm")
+  public final targetY:Float = 0.0;
+}
+
+/** Typed schema contract for one ISO 5459 `datum` feature triangle child block inside `.drawing.hxon`. */
+struct DrawingDatumInput {
+  public final header:BlockHeader;
+  @:Doc("Fallback datum letter when omitted from the block label.")
+  public final label:String = "A";
+  @:Quantity("length", "mm")
+  public final x:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y:Float = 0.0;
+  @:rename("target_x")
+  @:Quantity("length", "mm")
+  public final targetX:Float = 0.0;
+  @:rename("target_y")
+  @:Quantity("length", "mm")
+  public final targetY:Float = 0.0;
+}
+
+/** Typed schema contract for one explicit ISO 128-40 `section_view` cutting plane inside `.drawing.hxon`. */
+struct DrawingSectionViewInput {
+  public final header:BlockHeader;
+  @:Doc("Parent orthographic viewport ID hosting the cutting-plane line.")
+  public final parent:String = "Top";
+  @:Quantity("length", "mm")
+  public final x1:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y1:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final x2:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y2:Float = 0.0;
+  @:rename("look_x")
+  public final lookX:Float = 0.0;
+  @:rename("look_y")
+  public final lookY:Float = 1.0;
 }
 
 /** Typed schema contract for one paper-space `dim` child block inside `.drawing.hxon`. */
@@ -210,11 +274,16 @@ struct MechanicalDrawingInput {
   public final offset:Array<DrawingOffsetInput>;
   public final balloon:Array<DrawingBalloonInput>;
   public final gdt:Array<DrawingGdtInput>;
+  @:rename("surface_finish")
+  public final surfaceFinish:Array<DrawingSurfaceFinishInput>;
+  public final datum:Array<DrawingDatumInput>;
   public final dim:Array<DrawingDimInput>;
   @:rename("assoc_dim")
   public final assocDim:Array<DrawingAssocDimInput>;
   @:rename("diameter_dim")
   public final diameterDim:Array<DrawingDiameterDimInput>;
+  @:rename("section_view")
+  public final sectionView:Array<DrawingSectionViewInput>;
   public final detail:Array<DrawingDetailInput>;
 }
 
@@ -244,9 +313,12 @@ typedef MechanicalDrawingState = {
   final viewportOffsets:Array<{id:String, dx:Float, dy:Float}>;
   final balloons:Array<BalloonSpec>;
   final gdtFrames:Array<GdtSpec>;
+  @:optional final surfaceFinishes:Array<SurfaceFinishSpec>;
+  @:optional final datums:Array<DatumSpec>;
   final dimensions:Array<LinearDimSpec>;
   final assocDimensions:Array<AssocDimSpec>;
   final diameterDims:Array<DiameterDimSpec>;
+  @:optional final sectionViews:Array<SectionCutSpec>;
   final detailViews:Array<DetailCalloutSpec>;
 }
 
@@ -280,14 +352,21 @@ class MechanicalDrawingDocument {
     if (s.includeRight) views.push("Right");
     if (s.includeIso) views.push("Isometric");
     if (s.includeSection) views.push("Section A-A");
+    final secViews = s.sectionViews;
+    if (secViews != null) {
+      for (sv in secViews) views.push('Section ${sv.label}-${sv.label}');
+    }
     for (dv in s.detailViews) views.push(dv.id);
     return views;
   }
 
   /** Total count of explicit annotations and detail callouts authored in the sheet. */
   public static function annotationCount(s:MechanicalDrawingState):Int {
-    return s.balloons.length + s.gdtFrames.length + s.dimensions.length
-      + s.assocDimensions.length + s.diameterDims.length + s.detailViews.length;
+    final sfCount = s.surfaceFinishes == null ? 0 : s.surfaceFinishes.length;
+    final dtCount = s.datums == null ? 0 : s.datums.length;
+    final svCount = s.sectionViews == null ? 0 : s.sectionViews.length;
+    return s.balloons.length + s.gdtFrames.length + sfCount + dtCount + s.dimensions.length
+      + s.assocDimensions.length + s.diameterDims.length + svCount + s.detailViews.length;
   }
 
   /** Serialize a `MechanicalDrawingState` to canonical `.drawing.hxon` source text. */
@@ -329,7 +408,24 @@ class MechanicalDrawingDocument {
       out.append('  gdt #${safeId(g.id)} { '
         + 'symbol = ${quote(g.symbol)} tolerance = ${quote(g.tolerance)} '
         + 'datum_a = ${quote(g.datumA)} datum_b = ${quote(g.datumB)} '
+        + (g.datumC != "" ? 'datum_c = ${quote(g.datumC)} ' : "")
+        + (g.modifier != "" ? 'modifier = ${quote(g.modifier)} ' : "")
         + 'x = ${fmt(g.x)}mm y = ${fmt(g.y)}mm target_x = ${fmt(g.targetX)}mm target_y = ${fmt(g.targetY)}mm }\n');
+    }
+    final sfList = s.surfaceFinishes;
+    if (sfList != null) {
+      for (sf in sfList) {
+        out.append('  surface_finish #${safeId(sf.id)} { '
+          + 'ra = ${quote(sf.ra)} process = ${quote(sf.process)} '
+          + 'x = ${fmt(sf.x)}mm y = ${fmt(sf.y)}mm target_x = ${fmt(sf.targetX)}mm target_y = ${fmt(sf.targetY)}mm }\n');
+      }
+    }
+    final dtList = s.datums;
+    if (dtList != null) {
+      for (dt in dtList) {
+        out.append('  datum ${quote(dt.label)} #${safeId(dt.id)} { '
+          + 'x = ${fmt(dt.x)}mm y = ${fmt(dt.y)}mm target_x = ${fmt(dt.targetX)}mm target_y = ${fmt(dt.targetY)}mm }\n');
+      }
     }
     for (d in s.dimensions) {
       out.append('  dim #${safeId(d.id)} { '
@@ -345,6 +441,15 @@ class MechanicalDrawingDocument {
       out.append('  diameter_dim ${quote(dd.viewId)} #${safeId(dd.id)} { '
         + 'cx = ${fmt(dd.cxModel)}mm cy = ${fmt(dd.cyModel)}mm r = ${fmt(dd.radiusModel)}mm '
         + 'diameter = ${dd.isDiameter} dx = ${fmt(dd.leaderDx)}mm dy = ${fmt(dd.leaderDy)}mm }\n');
+    }
+    final svList = s.sectionViews;
+    if (svList != null) {
+      for (sv in svList) {
+        out.append('  section_view ${quote(sv.label)} { '
+          + 'parent = ${quote(sv.parentViewId)} x1 = ${fmt(sv.startModelX)}mm y1 = ${fmt(sv.startModelY)}mm '
+          + 'x2 = ${fmt(sv.endModelX)}mm y2 = ${fmt(sv.endModelY)}mm '
+          + 'look_x = ${fmt(sv.lookDirX)} look_y = ${fmt(sv.lookDirY)} }\n');
+      }
     }
     for (dv in s.detailViews) {
       out.append('  detail ${quote(dv.label)} #${safeId(dv.id)} { '
@@ -388,7 +493,21 @@ class MechanicalDrawingDocument {
     final gdtFrames:Array<GdtSpec> = [];
     for (g in input.gdt) {
       final id = g.header.id ?? ("gdt-" + (seq++));
-      gdtFrames.push(GdtSpec(id, g.symbol, g.tolerance, g.datumA, g.datumB, g.x, g.y, g.targetX, g.targetY));
+      gdtFrames.push(GdtSpec(id, g.symbol, g.tolerance, g.datumA, g.datumB, g.x, g.y, g.targetX, g.targetY,
+        g.datumC, g.modifier));
+    }
+
+    final surfaceFinishes:Array<SurfaceFinishSpec> = [];
+    for (sf in input.surfaceFinish) {
+      final id = sf.header.id ?? ("sf-" + (seq++));
+      surfaceFinishes.push(SurfaceFinishSpec(id, sf.ra, sf.process, sf.x, sf.y, sf.targetX, sf.targetY));
+    }
+
+    final datums:Array<DatumSpec> = [];
+    for (dt in input.datum) {
+      final label = dt.header.labels.length > 0 ? dt.header.labels[0] : dt.label;
+      final id = dt.header.id ?? ("datum-" + (seq++));
+      datums.push(DatumSpec(id, label, dt.x, dt.y, dt.targetX, dt.targetY));
     }
 
     final dimensions:Array<LinearDimSpec> = [];
@@ -409,6 +528,12 @@ class MechanicalDrawingDocument {
       final viewId = dd.header.labels.length > 0 ? dd.header.labels[0] : dd.view;
       final id = dd.header.id ?? ("ddim_" + (seq++));
       diameterDims.push(DiameterDimSpec(id, viewId, dd.cx, dd.cy, dd.r, dd.diameter, dd.dx, dd.dy));
+    }
+
+    final sectionViews:Array<SectionCutSpec> = [];
+    for (sv in input.sectionView) {
+      final label = sv.header.labels.length > 0 ? sv.header.labels[0] : "A";
+      sectionViews.push(SectionCutSpec(label, sv.parent, sv.x1, sv.y1, sv.x2, sv.y2, sv.lookX, sv.lookY));
     }
 
     final detailViews:Array<DetailCalloutSpec> = [];
@@ -444,9 +569,12 @@ class MechanicalDrawingDocument {
       viewportOffsets: offsets,
       balloons: balloons,
       gdtFrames: gdtFrames,
+      surfaceFinishes: surfaceFinishes,
+      datums: datums,
       dimensions: dimensions,
       assocDimensions: assocDimensions,
       diameterDims: diameterDims,
+      sectionViews: sectionViews,
       detailViews: detailViews
     });
   }
@@ -478,9 +606,12 @@ class MechanicalDrawingDocument {
       viewportOffsets: state.viewportOffsets,
       balloons: state.balloons,
       gdtFrames: state.gdtFrames,
+      surfaceFinishes: state.surfaceFinishes ?? [],
+      datums: state.datums ?? [],
       dimensions: state.dimensions,
       assocDimensions: state.assocDimensions,
       diameterDims: state.diameterDims,
+      sectionViews: state.sectionViews ?? [],
       detailViews: state.detailViews
     };
   }
@@ -549,6 +680,13 @@ class MechanicalDrawingDocument {
     final sectionCutParentViewId = state.includeSection
       ? appendSectionCut(sheet, views, boundsCenter, state.sectionAxis) : null;
 
+    final customSections = state.sectionViews;
+    if (customSections != null) {
+      for (sv in customSections) {
+        _ = SheetAnnotations.appendSectionCut(sheet, sv);
+      }
+    }
+
     for (dv in state.detailViews) {
       final off = offsetMap.get(dv.id);
       final detailVp = SheetAnnotations.buildDetailViewport(sheet, dv, off?.dx, off?.dy);
@@ -558,20 +696,41 @@ class MechanicalDrawingDocument {
     final snapTargets = SheetSnap.extract(sheet);
 
     if (state.showBalloons && bomRows.length > 0 && sheet.views.length > 0) {
-      final primary = sheet.views.find(v -> v.id != "bom") ?? sheet.views[0];
-      final count:Int = bomRows.length < 6 ? bomRows.length : 6;
-      for (i in 0...count) {
-        final row = bomRows[i];
-        final tx = primary.x + primary.width * (0.25 + 0.1 * i);
-        final ty = primary.y + primary.height * 0.35;
-        final bx = primary.x + primary.width + 6.0;
-        final by = primary.y + 8.0 + i * 9.5;
-        SheetAnnotations.appendBalloon(sheet, BalloonSpec('auto_balloon_$i', row.item, bx, by, tx, ty));
+      final primary = pickBalloonTargetViewport(sheet);
+      if (primary != null) {
+        final primaryProj = views.find(v -> v.viewId == primary.id);
+        final anchorMap = Map<String, {x:Float, y:Float}>();
+        final projAnchors = primaryProj?.componentAnchors;
+        if (projAnchors != null) {
+          for (pa in projAnchors) {
+            final mapped = primary.modelToPaper(pa.x, pa.y);
+            if (mapped != null) anchorMap.set(pa.componentId, mapped);
+          }
+        }
+        final autoAnchors:Array<AutoBalloonAnchor> = [];
+        for (i in 0...bomRows.length) {
+          final row = bomRows[i];
+          final hit = anchorMap.get(row.partId);
+          final tx = hit != null ? hit.x : primary.x + primary.width * (0.2 + 0.6 * ((i + 0.5) / bomRows.length));
+          final ty = hit != null ? hit.y : primary.y + primary.height * (0.3 + 0.35 * ((i % 3) * 0.5));
+          autoAnchors.push(AutoBalloonAnchor(row.item, tx, ty));
+        }
+        for (balloon in SheetAnnotations.layoutAutoBalloons(sheet, primary, autoAnchors)) {
+          SheetAnnotations.appendBalloon(sheet, balloon);
+        }
       }
     }
 
     for (b in state.balloons) SheetAnnotations.appendBalloon(sheet, b);
     for (g in state.gdtFrames) SheetAnnotations.appendGdtFrame(sheet, g);
+    final sfList = state.surfaceFinishes;
+    if (sfList != null) {
+      for (sf in sfList) SheetAnnotations.appendSurfaceFinish(sheet, sf);
+    }
+    final dtList = state.datums;
+    if (dtList != null) {
+      for (dt in dtList) SheetAnnotations.appendDatum(sheet, dt);
+    }
     for (d in state.dimensions) SheetAnnotations.appendLinearDim(sheet, d, built.scale);
     for (ad in state.assocDimensions) _ = SheetAnnotations.appendAssocDim(sheet, ad);
     for (dd in state.diameterDims) _ = SheetAnnotations.appendDiameterDim(sheet, dd);
@@ -582,6 +741,14 @@ class MechanicalDrawingDocument {
       sectionCutParentViewId: sectionCutParentViewId,
       snapTargets: snapTargets
     });
+  }
+
+  static function pickBalloonTargetViewport(sheet:Sheet):Null<Viewport> {
+    for (preferred in ["Isometric", "Front", "Top", "Right"]) {
+      final vp = sheet.viewportById(preferred);
+      if (vp != null) return vp;
+    }
+    return sheet.views.find(v -> v.id != "bom");
   }
 
   static function appendSectionCut(sheet:Sheet, views:Array<ProjectedDrawingView>, boundsCenter:Array<Float>,
