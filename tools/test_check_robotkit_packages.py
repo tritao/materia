@@ -55,7 +55,14 @@ class RobotKitPackageBoundariesTests(unittest.TestCase):
             'haxeon-schema': ('haxeon/packages/schema', {}),
             'trajectorykit': ('robotics/trajectorykit', {'kinematicskit': {'workspace': True}}),
             'kinematicskit': ('core/kinematicskit', {'spatialkit': {'workspace': True}}),
-            'haxeon-platform': ('haxeon/packages/platform', {'haxeon-nativekit': {'workspace': True}}),
+            'haxeon-platform': (
+                'haxeon/packages/platform',
+                {
+                    'haxeon-nativekit': {'workspace': True},
+                    'haxeon-platform-core': {'workspace': True},
+                },
+            ),
+            'haxeon-platform-core': ('haxeon/packages/platform-core', {'haxeon-nativekit': {'workspace': True}}),
             'haxeon-nativekit': ('haxeon/packages/nativekit', {}),
         }
         ws_lines = ['[dependencies]']

@@ -20,6 +20,7 @@ EXPECTED_CORE_TRANSITIVE_DEPS = {
     'haxeon-expression',
     'haxeon-nativekit',
     'haxeon-platform',
+    'haxeon-platform-core',
     'haxeon-schema',
     'kinematicskit',
     'materialkit',

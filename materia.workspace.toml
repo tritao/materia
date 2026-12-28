@@ -37,6 +37,7 @@ enable = [
   "shared-mutable-static",
   "no-private-access",
   "no-access-escape",
+  "no-allow-escape",
   "no-unwrap",
   "no-checked-cast",
   "map-double-lookup",
@@ -283,6 +284,53 @@ layers = [
 ]
 applicationOnly = ["robotkit"]
 
+[layering.forbid]
+# Desktop app shell stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
+app = [
+  "bimkit",
+  "bimkit.core",
+  "bimkit.geometry",
+  "bimkit.ifc",
+  "cadkit.scene",
+  "collisionkit-native",
+  "componentkit",
+  "componentkit.commands",
+  "componentkit.extensions",
+  "framingkit",
+  "framingkit.authoring",
+  "framingkit.geometry",
+  "haxeon-expression",
+  "haxeon-schema",
+  "humankit",
+  "humankit-facility",
+  "humankit-sim",
+  "machinekit-catalog",
+  "machinekit-document",
+  "machinekit-extrusion",
+  "machinekit-pendant-native",
+  "machinekit-process",
+  "materia-extensions",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit.foam",
+  "processkit.moonraker",
+  "robotkit*",
+  "simkit-assembly",
+  "simkit-blueprint",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
+# Core and app-core libraries must never depend on upper-layer domain packages (replaces check-core-boundaries.py).
+"core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"cadkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"collisionkit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"componentkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"kinematicskit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"projectkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"scenekit.gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+
 [lint]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
 exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
@@ -312,6 +360,10 @@ no-private-access = [
   "**/examples/**",
 ]
 no-access-escape = [
+  "**/tests/**",
+  "**/examples/**",
+]
+no-allow-escape = [
   "**/tests/**",
   "**/examples/**",
 ]
