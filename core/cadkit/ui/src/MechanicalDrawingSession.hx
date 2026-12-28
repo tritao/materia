@@ -1,9 +1,5 @@
 package cadkit.ui;
 
-import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
-import app.core.drawing.SheetAnnotationDrag;
-import app.core.drawing.SheetToolController;
-import app.core.drawing.SheetToolController.SheetAnnotationTool;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.Shape;
@@ -27,6 +23,10 @@ import drawingkit.SheetPdf;
 import drawingkit.SheetSnap;
 import drawingkit.SheetSnap.SheetSnapTarget;
 import drawingkit.SheetSvg;
+import drawingkit.ui.PaperSheetCanvas.PaperSnapReticle;
+import drawingkit.ui.SheetAnnotationDrag;
+import drawingkit.ui.SheetToolController;
+import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.drawing.DrawingCamera;
 import projectkit.drawing.DrawingProjection;

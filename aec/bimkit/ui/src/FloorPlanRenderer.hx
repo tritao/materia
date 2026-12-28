@@ -1,6 +1,7 @@
 package bimkit.ui;
 
 import app.core.drawing.DrawingSurface;
+import drawingkit.ui.DrawingOverlayHelpers;
 import archkit.ElevationMarker;
 import archkit.FloorMeasure.FloorSpan;
 import archkit.PlanNorth;
@@ -175,7 +176,7 @@ class FloorPlanRenderer {
     canvas.fillRoundedRect(background, 6, t.surfaceSunken);
     canvas.save();
     canvas.clip(Rect(0, 0, width, height - 30));
-    if (view.grid) surface.grid(canvas, frame.view, width, height, 100, t.separator);
+    if (view.grid) DrawingOverlayHelpers.grid(canvas, frame.view, width, height, 100, t.separator);
     final site = plan.building.terrain;
     final placing = tool == "Place";
     if (placing && site != null) {
@@ -381,7 +382,7 @@ class FloorPlanRenderer {
       }
       if (mark != null) {
         ink = drag.problem == "" ? t.success : t.danger;
-        surface.guide(canvas, frame.view, mark, drag.horizontal, {
+        DrawingOverlayHelpers.guide(canvas, frame.view, mark, drag.horizontal, {
           width: width,
           height: height - 30,
           color: ink
@@ -428,9 +429,17 @@ class FloorPlanRenderer {
         final gx = creation.guideX;
         final gy = creation.guideY;
         if (gx != null)
-          surface.guide(canvas, frame.view, gx, true, {width: width, height: height - 30, color: t.success});
+          DrawingOverlayHelpers.guide(canvas, frame.view, gx, true, {
+            width: width,
+            height: height - 30,
+            color: t.success
+          });
         if (gy != null)
-          surface.guide(canvas, frame.view, gy, false, {width: width, height: height - 30, color: t.success});
+          DrawingOverlayHelpers.guide(canvas, frame.view, gy, false, {
+            width: width,
+            height: height - 30,
+            color: t.success
+          });
         if (gx != null || gy != null) {
           caption = (if (gx?.kind == Guide || gy?.kind == Guide) "Guide" else if (gx?.kind == Midpoint
             || gy?.kind == Midpoint) "Midpoint" else "Align")
@@ -624,11 +633,13 @@ class FloorPlanRenderer {
       final gx = snap.guideX;
       final gy = snap.guideY;
       if (gx != null) {
-        surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
+        DrawingOverlayHelpers.guide(canvas, frame.view,
+          projectkit.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
           true, {width: width, height: height - 30, color: t.success});
       }
       if (gy != null) {
-        surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
+        DrawingOverlayHelpers.guide(canvas, frame.view,
+          projectkit.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
           false, {width: width, height: height - 30, color: t.success});
       }
       if (gx != null && gy != null
@@ -644,11 +655,13 @@ class FloorPlanRenderer {
       final gx = pick.guideX;
       final gy = pick.guideY;
       if (gx != null) {
-        surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
+        DrawingOverlayHelpers.guide(canvas, frame.view,
+          projectkit.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
           true, {width: width, height: height - 30, color: color});
       }
       if (gy != null) {
-        surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
+        DrawingOverlayHelpers.guide(canvas, frame.view,
+          projectkit.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
           false, {width: width, height: height - 30, color: color});
       }
       annotations.snapMarker(frame.x(pick.x), frame.y(pick.y), pick.label, color);

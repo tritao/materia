@@ -1,5 +1,6 @@
-package app.core.drawing;
+package drawingkit.ui;
 
+import app.core.drawing.DrawingSurface;
 import drawingkit.Sheet;
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.Viewport;

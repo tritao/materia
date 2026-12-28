@@ -1,7 +1,7 @@
 package cadkit.ui;
 
-import app.core.drawing.PaperSheetCanvas;
-import app.core.drawing.PaperSheetCanvas.PaperSheetCanvasConfig;
+import drawingkit.ui.PaperSheetCanvas;
+import drawingkit.ui.PaperSheetCanvas.PaperSheetCanvasConfig;
 import app.core.project.BackgroundExport;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;

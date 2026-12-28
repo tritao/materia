@@ -1,6 +1,7 @@
 package bimkit.ui;
 
 import app.core.drawing.DrawingSurface;
+import drawingkit.ui.DrawingOverlayHelpers;
 import archkit.DimensionLock;
 import archkit.FloorMeasure.FloorSpan;
 import archkit.WallDimensions;
@@ -42,7 +43,7 @@ class FloorPlanAnnotations {
     final frame = ctx.view.frame;
     final pos = line.vertical ? frame.x(line.at) : frame.y(line.at);
     if (pos < 0 || pos > (line.vertical ? frame.width : frame.height)) return;
-    ctx.surface.guide(ctx.canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
+    DrawingOverlayHelpers.guide(ctx.canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
       line.vertical, {
         width: frame.width,
         height: frame.height,

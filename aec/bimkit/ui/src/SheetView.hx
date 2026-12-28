@@ -1,13 +1,13 @@
 package bimkit.ui;
 
-import app.core.drawing.PaperSheetCanvas;
-import app.core.drawing.PaperSheetCanvas.PaperAnnotationHooks;
-import app.core.drawing.PaperSheetCanvas.PaperSheetCanvasState;
-import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
-import app.core.drawing.SheetAnnotationDrag;
-import app.core.drawing.SheetAnnotationDrag.SheetAnnotationHandle;
-import app.core.drawing.SheetToolController;
-import app.core.drawing.SheetToolController.SheetAnnotationTool;
+import drawingkit.ui.PaperSheetCanvas;
+import drawingkit.ui.PaperSheetCanvas.PaperAnnotationHooks;
+import drawingkit.ui.PaperSheetCanvas.PaperSheetCanvasState;
+import drawingkit.ui.PaperSheetCanvas.PaperSnapReticle;
+import drawingkit.ui.SheetAnnotationDrag;
+import drawingkit.ui.SheetAnnotationDrag.SheetAnnotationHandle;
+import drawingkit.ui.SheetToolController;
+import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import app.core.editor.viewport.ViewportOverlayCard;
 import archkit.BuildingInput.SheetInput;
 import archkit.Plan;

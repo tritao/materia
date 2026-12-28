@@ -28,6 +28,7 @@ processkit-session = { workspace = true }
 "componentkit.extensions" = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }
+drawingkit-ui = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 "projectkit.scene" = { workspace = true }

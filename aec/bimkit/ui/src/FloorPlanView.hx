@@ -1,6 +1,7 @@
 package bimkit.ui;
 
 import app.core.drawing.DrawingSurface;
+import drawingkit.ui.DrawingOverlayHelpers;
 import app.core.ui.SceneSurface;
 import archkit.PlanDrawing;
 import bimkit.core.Space;
@@ -1348,7 +1349,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       final mark = projectkit.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
       canvas.save();
       canvas.clip(Rect(0, 0, width, height - 30));
-      surface.guide(canvas, frame.view, mark, !cut.alongX, {
+      DrawingOverlayHelpers.guide(canvas, frame.view, mark, !cut.alongX, {
         width: width,
         height: height - 30,
         color: t.accent

@@ -9,8 +9,6 @@ import haxeon.ui.TextLayout;
 import haxeon.ui.TextStyle;
 import haxeon.ui.TextStyle.ParagraphStyle;
 import haxeon.ui.TextStyle.TextWrap;
-import projectkit.drawing.DrawingCamera.DrawingFrame;
-import projectkit.drawing.DrawingSnap.SnapTarget;
 
 /** Consecutive opaque rectangles share one transient path and paint. */
 class DrawingRects {
@@ -42,15 +40,6 @@ typedef LabelSpec = {
   max:Float,
   color:Color,
   ?size:Float
-}
-
-/** Viewport bounds, color, and optional exclusions for `DrawingSurface.guide`. */
-typedef GuideOptions = {
-  width:Float,
-  height:Float,
-  color:Color,
-  ?marker:Bool,
-  ?labels:Array<Rect>
 }
 
 /** Ink, background fill, and witness options for `DrawingSurface.dimension`. */
@@ -100,59 +89,6 @@ class DrawingSurface implements Disposable {
       metrics = layout.measure();
     }
     if (metrics.width <= max) canvas.drawText(layout, spec.cx - metrics.width / 2, spec.cy - metrics.height / 2);
-  }
-
-  public function grid(canvas:Canvas, frame:DrawingFrame, width:Float, height:Float, interval:Float,
-      color:Color):Void {
-    var pitch = interval * frame.scale;
-    if (pitch <= 0 || !Math.isFinite(pitch)) return;
-    while (pitch < 14) pitch *= 10;
-    final path = PathBuilder();
-    var x = frame.originX % pitch;
-    while (x <= width) {
-      path.moveTo(x, 0).lineTo(x, height);
-      x += pitch;
-    }
-    var y = frame.originY % pitch;
-    while (y <= height) {
-      path.moveTo(0, y).lineTo(width, y);
-      y += pitch;
-    }
-    canvas.strokeTransient(path.build(), color, 1);
-  }
-
-  public function guide(canvas:Canvas, frame:DrawingFrame, mark:SnapTarget, horizontal:Bool,
-      options:GuideOptions):Void {
-    final witness = mark.at + mark.guideOffset;
-    final x = frame.x(horizontal ? witness : mark.across);
-    final y = frame.y(horizontal ? mark.across : witness);
-    final length = horizontal ? options.height : options.width;
-    final path = PathBuilder();
-    // A guide should remain legible across solid walls without striking through room names.
-    final gaps = options.labels?.filter(r -> horizontal
-      ? x >= r.x && x <= r.x + r.width : y >= r.y && y <= r.y + r.height);
-    var i = 0.0;
-    while (i < length) {
-      var skip = false;
-      if (gaps != null) {
-        for (r in gaps) {
-          final start = horizontal ? r.y : r.x;
-          if (i + 5 >= start && i <= start + (horizontal ? r.height : r.width)) {
-            skip = true;
-            break;
-          }
-        }
-      }
-      if (skip) {
-        i += 9;
-        continue;
-      }
-      if (horizontal) path.moveTo(x, i).lineTo(x, i + 5);
-      else path.moveTo(i, y).lineTo(i + 5, y);
-      i += 9;
-    }
-    canvas.strokeTransient(path.build(), options.color, 1.5);
-    if (options.marker ?? true) canvas.drawRectBorder(Rect(x - 5, y - 5, 10, 10), 2, options.color);
   }
 
   /** A horizontal dimension in local coordinates. Rotate the canvas for vertical spans. */

@@ -18,6 +18,7 @@ cadkit = { workspace = true }
 codes-pt = { workspace = true }
 buildingkit = { workspace = true }
 drawingkit = { workspace = true }
+drawingkit-ui = { workspace = true }
 framingkit = { workspace = true }
 "framingkit.authoring" = { workspace = true }
 "framingkit.geometry" = { workspace = true }

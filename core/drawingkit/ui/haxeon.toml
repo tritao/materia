@@ -1,0 +1,17 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "drawingkit.ui"
+
+[package]
+name = "drawingkit-ui"
+
+[dependencies]
+app-core = { workspace = true }
+drawingkit = { workspace = true }
+haxeon-ui = { workspace = true }
+"projectkit.drawing" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

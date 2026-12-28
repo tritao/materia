@@ -1,6 +1,7 @@
 package bimkit.ui;
 
 import archkit.FloorMeasure.FloorSpan;
+import drawingkit.ui.DrawingOverlayHelpers;
 import archkit.PlanDrawing;
 import bimkit.ui.FloorPlanAnnotations.FloorPlanRenderContext;
 import bimkit.ui.FloorPlanRenderer.RoomLabel;
@@ -414,7 +415,7 @@ class FloorPlanGeometryRenderer {
           final cross = wall.vertical ? wall.x : wall.y;
           final at = start + archkit.OpeningAlignment.inset(side, cut.width) + link.offset.amount;
           final mark = projectkit.drawing.DrawingSnap.SnapTarget(at, cross, Alignment);
-          ctx.surface.guide(ctx.canvas, frame.view, mark, !wall.vertical, {
+          DrawingOverlayHelpers.guide(ctx.canvas, frame.view, mark, !wall.vertical, {
             width: width,
             height: height,
             color: ctx.t.success
@@ -438,7 +439,7 @@ class FloorPlanGeometryRenderer {
     final ink = opening.problem == "" ? t.accent : t.danger;
     final mark = opening.mark;
     if (mark != null && view.drag == null) {
-      ctx.surface.guide(ctx.canvas, frame.view, mark, !wall.vertical, {
+      DrawingOverlayHelpers.guide(ctx.canvas, frame.view, mark, !wall.vertical, {
         width: width,
         height: height,
         color: opening.problem == "" ? t.success : t.danger

@@ -1,4 +1,4 @@
-package app.core.drawing;
+package drawingkit.ui;
 
 import drawingkit.Sheet;
 import drawingkit.Sheet.Viewport;

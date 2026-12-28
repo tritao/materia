@@ -1,6 +1,6 @@
-package app.core.drawing;
+package drawingkit.ui;
 
-import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
+import drawingkit.ui.PaperSheetCanvas.PaperSnapReticle;
 import drawingkit.Sheet;
 import drawingkit.SheetSnap;
 import drawingkit.SheetSnap.SheetSnapTarget;

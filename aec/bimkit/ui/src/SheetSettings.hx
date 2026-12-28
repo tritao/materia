@@ -1,8 +1,8 @@
 package bimkit.ui;
 
-import app.core.drawing.SheetAnnotationDrag.SheetAnnotationHandle;
-import app.core.drawing.SheetAnnotationDrag.SheetAnnotationKind;
-import app.core.drawing.SheetToolController.SheetAnnotationTool;
+import drawingkit.ui.SheetAnnotationDrag.SheetAnnotationHandle;
+import drawingkit.ui.SheetAnnotationDrag.SheetAnnotationKind;
+import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import app.core.project.BackgroundExport;
 import app.core.project.SceneFileDialogs;
 import archkit.BuildingInput.SheetInput;

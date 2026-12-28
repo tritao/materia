@@ -617,8 +617,8 @@ class PartCadParityTests {
     check(sheet.views.exists(v -> v.id == "Section A-A"), "Drawing sheet includes Section A-A cut view");
 
     // 3. Shared SheetRenderer dash pattern parsing (space- and comma-separated SVG dash arrays).
-    final hiddenDash = app.core.drawing.SheetRenderer.parseDashPattern("1.5 1.0", 2.0);
-    final centreDash = app.core.drawing.SheetRenderer.parseDashPattern("4.0 1.0 0.8 1.0", 2.0);
+    final hiddenDash = drawingkit.ui.SheetRenderer.parseDashPattern("1.5 1.0", 2.0);
+    final centreDash = drawingkit.ui.SheetRenderer.parseDashPattern("4.0 1.0 0.8 1.0", 2.0);
     check(hiddenDash.length == 2 && centreDash.length == 4,
       'SheetRenderer parses space-separated hidden/centre dash patterns (${hiddenDash.length}, ${centreDash.length})');
 

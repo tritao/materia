@@ -1,7 +1,7 @@
 package tests;
 
 import app.EditorApp;
-import app.core.drawing.SheetToolController.SheetAnnotationTool;
+import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import bimkit.ui.ArchitectureSession;

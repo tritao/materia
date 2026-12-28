@@ -1,6 +1,7 @@
 package bimkit.ui;
 
 import app.core.drawing.DrawingSurface;
+import drawingkit.ui.DrawingOverlayHelpers;
 import app.core.ui.SceneSurface;
 import bimkit.core.Boundary.Face;
 import bimkit.core.Building;
@@ -242,7 +243,7 @@ struct OrthographicView implements Stateful<OrthographicState> {
     canvas.fillRect(Rect(0, 0, width, height), t.surfaceSunken);
     canvas.save();
     canvas.clip(Rect(gutter, 0, width - gutter, h));
-    if (camera.grid) surface.grid(canvas, f, width, h, 100, t.separator);
+    if (camera.grid) DrawingOverlayHelpers.grid(canvas, f, width, h, 100, t.separator);
     for (level in model.storeys) {
       final y = f.y(level.elevation);
       if (y < 0 || y > h) continue;
