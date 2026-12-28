@@ -1,6 +1,7 @@
 package archkit;
 
 import bimkit.core.Boundary.Face;
+import bimkit.core.FootprintPart;
 import bimkit.core.Space;
 import bimkit.core.Storey;
 import std.bytes.Bytes;
@@ -11,12 +12,121 @@ import std.text.StringBuilder;
 
 /** Move one rectangular edge in building coordinates. Every candidate starts from the same plan. */
 class RoomResize {
+  public static inline final MIN_PART_SIZE_MM = 500;
+
   public static function coordinate(s:Space, face:Face):Int {
     return switch face {
       case West: s.x;
       case East: s.east();
       case South: s.y;
       case North: s.north();
+    };
+  }
+
+  public static function partCoordinate(part:FootprintPart, face:Face):Int {
+    return switch face {
+      case West: part.x;
+      case East: part.east();
+      case South: part.y;
+      case North: part.north();
+    };
+  }
+
+  /** Exposed exterior faces of each part of `room`, skipping internal shared seams between sibling parts. */
+  public static function exteriorPartFaces(room:Space):Array<{part:FootprintPart, face:Face}> {
+    final result:Array<{part:FootprintPart, face:Face}> = [];
+    final allFaces:Array<Face> = [East, West, North, South];
+    for (part in room.parts) {
+      for (face in allFaces) {
+        if (!abutsSibling(room, part, face)) result.push({part: part, face: face});
+      }
+    }
+    return result;
+  }
+
+  static function abutsSibling(room:Space, part:FootprintPart, face:Face):Bool {
+    for (other in room.parts) {
+      if (other.id == part.id) continue;
+      final hits = switch face {
+        case West: other.east() == part.x && other.y < part.north() && part.y < other.north();
+        case East: other.x == part.east() && other.y < part.north() && part.y < other.north();
+        case South: other.north() == part.y && other.x < part.east() && part.x < other.east();
+        case North: other.y == part.north() && other.x < part.east() && part.x < other.east();
+      };
+      if (hits) return true;
+    }
+    return false;
+  }
+
+  /** Move one face of a footprint part (`space` primary or `part` child), validating atomically. */
+  public static function movePartFace(plan:Plan, spaceId:String, partId:String, face:Face,
+      target:Int):Result<Plan, String> {
+    var room:Null<Space> = null;
+    for (level in plan.levels) {
+      for (s in level.spaces) {
+        if (s.id == spaceId) {
+          room = s;
+          break;
+        }
+      }
+      if (room != null) break;
+    }
+    if (room == null) return Err('Unknown space #$spaceId');
+    if (plan.followsWalls(room.id)) return Err("Move the walls to resize this room");
+    final part = room.parts.find(p -> p.id == partId);
+    if (part == null) return Err('Unknown footprint part #$partId');
+    final block = plan.binding.document.byId(partId);
+    if (block == null || (partId == spaceId ? block.kind != "space" : block.kind != "part"))
+      return Err('Unknown footprint part #$partId');
+    final horizontal = face == West || face == East;
+    final low = face == West || face == South;
+    final originName = horizontal ? "x" : "y";
+    final sizeName = horizontal ? "width" : "depth";
+    final sizeField = block.field(sizeName);
+    if (sizeField != null) _ = try checkPartLiteral(sizeField);
+    final originField = low ? block.field(originName) : null;
+    if (originField != null) _ = try checkPartLiteral(originField);
+    if (target == partCoordinate(part, face)) return Ok(plan);
+    final fixed = partCoordinate(part, opposite(face));
+    final span = low ? fixed * 1.0 - target : target * 1.0 - fixed;
+    if (span < MIN_PART_SIZE_MM || span > 2147483647.0)
+      return Err('Part $sizeName must be at least ${MIN_PART_SIZE_MM} mm');
+    final newOrigin = low ? target : partCoordinate(part, horizontal ? West : South);
+    if (newOrigin < -2147483648.0 || newOrigin > 2147483647.0 - span)
+      return Err('Part #$partId exceeds the coordinate range');
+    var binding = plan.binding;
+    if ((low && originField == null) || sizeField == null) {
+      var doc = binding.document;
+      if (low && originField == null) {
+        final targetBlock = doc.byId(partId);
+        if (targetBlock == null) return Err('Unknown footprint part #$partId');
+        doc = try doc.setField(targetBlock, originName, "0mm").mapErr(p -> p.message);
+      }
+      if (sizeField == null) {
+        final targetBlock = doc.byId(partId);
+        if (targetBlock == null) return Err('Unknown footprint part #$partId');
+        doc = try doc.setField(targetBlock, sizeName, '${span}mm').mapErr(p -> p.message);
+      }
+      binding = try binding.rebind(doc);
+    }
+    final liveBlock = binding.document.byId(partId);
+    if (liveBlock == null) return Err('Unknown footprint part #$partId');
+    final changes:Array<{field:Field, value:Value}> = [];
+    if (low) {
+      final f = liveBlock.field(originName);
+      if (f == null) return Err('Missing $originName on #$partId');
+      changes.push({field: f, value: Number(target, "length")});
+    }
+    final sf = liveBlock.field(sizeName);
+    if (sf == null) return Err('Missing $sizeName on #$partId');
+    changes.push({field: sf, value: Number(span, "length")});
+    return plan.edited(try binding.edit(changes));
+  }
+
+  static function checkPartLiteral(field:Field):Result<Void, String> {
+    return switch field.expression {
+      case Decimal(_, _), Negative(Decimal(_, _)): Ok();
+      default: Err("Edit the formula in Source");
     };
   }
 

@@ -262,6 +262,9 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     } else if (room.parts.length == 1) {
       final face = PlanHandles.pick(frame, room, x, y);
       if (face != null) return {rect: PlanHandles.handle(frame, room, face), feature: RoomEdge(room, face)};
+    } else {
+      final partHit = PlanHandles.pickPart(frame, room, x, y);
+      if (partHit != null) return {rect: partHit.rect, feature: PartEdge(room, partHit.part, partHit.face)};
     }
     return null;
   }
@@ -363,7 +366,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         case PolygonCorner(_), ServiceNode(_): CursorShape.Move;
         case Cabinets(w, _, _): resizeCursor(!w.vertical);
         case WallBaseline(w, finish): resizeCursor(w.vertical == (finish == null));
-        case RoomEdge(_, face): resizeCursor(face == East || face == West);
+        case RoomEdge(_, face), PartEdge(_, _, face): resizeCursor(face == East || face == West);
         case Aperture(w, _, _): resizeCursor(!w.vertical);
         case StairHandle(stairGrip): resizeCursor(stairGrip.horizontal);
       };
@@ -800,6 +803,8 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
             }
             state.drag = FloorPlanEdit.edge(editor.plan, owner, frame, face, {x: x, y: y, step: step},
               event.modifiers.contains(UiModifier.Shift));
+          case PartEdge(owner, part, face):
+            state.drag = FloorPlanEdit.partEdge(editor.plan, owner, part, frame, face, {x: x, y: y, step: step});
           case Aperture(wall, cut, finish):
             state.drag = FloorPlanEdit.aperture(editor.plan, wall, cut, frame, finish, {x: x, y: y, step: step});
           case Cabinets(wall, run, resize):

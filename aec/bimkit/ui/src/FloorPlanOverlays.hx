@@ -589,4 +589,110 @@ class FloorPlanOverlays {
     canvas.fillRoundedRect(Rect(x - 7, y - 7, 14, 14), 7, t.warning);
     surface.label(canvas, fonts, "!", {cx: x, cy: y, max: 14, color: t.textPrimary, size: 12});
   }
+
+  // Snap guides, lock-reason pills, and live stair HUD
+
+  /** Crisp alignment guide line and provenance / lock-reason pill. */
+  public function drawSnapGuide(guide:PlanSnaps.SnapGuide, width:Float, height:Float):Void {
+    final frame = view.frame;
+    final blocked = guide.kind == LockBlocked;
+    final color = switch guide.kind {
+      case WallFace, RoomEdge, Opening: t.success;
+      case Axis: t.accent;
+      case Grid: t.textSecondary;
+      case LockBlocked: t.danger;
+    };
+    final pos = guide.horizontal ? frame.x(guide.coordinateMm) : frame.y(guide.coordinateMm);
+    final limit = guide.horizontal ? width : height;
+    if (pos >= -4 && pos <= limit + 4) {
+      if (blocked) {
+        final bar = guide.horizontal ? Rect(pos - 1.5, 0, 3, height) : Rect(0, pos - 1.5, width, 3);
+        canvas.fillRect(bar, Color.rgba(color.red, color.green, color.blue, 0.35));
+      }
+      final path = PathBuilder();
+      final span = guide.horizontal ? height : width;
+      var cursor = 0.0;
+      final dash = blocked ? 7.0 : 5.0;
+      final step = blocked ? 11.0 : 9.0;
+      while (cursor < span) {
+        if (guide.horizontal) path.moveTo(pos, cursor).lineTo(pos, Math.min(span, cursor + dash));
+        else path.moveTo(cursor, pos).lineTo(Math.min(span, cursor + dash), pos);
+        cursor += step;
+      }
+      canvas.strokeTransient(path.build(), color, blocked ? 2.0 : 1.5);
+    }
+    if (guide.label == "") return;
+    final iconSpace = blocked ? 16.0 : 0.0;
+    final pillW = Math.min(Math.max(48.0, width - 24), 18.0 + iconSpace + guide.label.codePointCount() * 6.8);
+    final pillH = 22.0;
+    final cx = guide.horizontal
+      ? pos.clamp(pillW / 2 + 8, Math.max(pillW / 2 + 8, width - pillW / 2 - 8))
+      : Math.min(width - pillW / 2 - 10, Math.max(pillW / 2 + 10, width * 0.5));
+    final cy = guide.horizontal ? 18.0
+      : (pos - 18.0).clamp(pillH / 2 + 8, Math.max(pillH / 2 + 8, height - pillH / 2 - 8));
+    final pill = Rect(cx - pillW / 2, cy - pillH / 2, pillW, pillH);
+    canvas.fillRoundedRect(pill, 6, t.surfaceRaised);
+    canvas.drawRectBorder(pill, 1.5, color);
+    if (blocked) {
+      final lx = pill.x + 11.0;
+      final ly = cy;
+      canvas.fillRoundedRect(Rect(lx - 3.5, ly - 5.5, 7, 8), 3.5, color);
+      canvas.fillRoundedRect(Rect(lx - 2, ly - 4, 4, 5), 2, t.surfaceRaised);
+      canvas.fillRoundedRect(Rect(lx - 5, ly - 0.5, 10, 6.5), 1.5, color);
+    }
+    surface.label(canvas, fonts, guide.label, {
+      cx: cx + iconSpace / 2,
+      cy: cy,
+      max: pillW - iconSpace - 10,
+      color: color,
+      size: 11
+    });
+  }
+
+  /** Floating stair drag HUD with live metrics and compliance tint (green compliant, amber warning, red error). */
+  public function drawStairHud(stair:bimkit.core.Stair, metrics:archkit.StairEdit.StairMetrics, headline:String,
+      problem:String, width:Float, height:Float):Void {
+    final frame = view.frame;
+    var left = Math.POSITIVE_INFINITY;
+    var right = Math.NEGATIVE_INFINITY;
+    var top = Math.POSITIVE_INFINITY;
+    var bottom = Math.NEGATIVE_INFINITY;
+    for (p in stair.footprint) {
+      left = Math.min(left, frame.x(p.x));
+      right = Math.max(right, frame.x(p.east()));
+      top = Math.min(top, frame.y(p.north()));
+      bottom = Math.max(bottom, frame.y(p.y));
+    }
+    if (!Math.isFinite(left)) return;
+    final tone = if (problem != "") t.danger else if (metrics.compliant) t.success else t.warning;
+    final sub = if (problem != "") problem else if (!metrics.compliant && metrics.issues.length > 0) metrics.issues[0]
+      else "";
+    final chars = Math.max(headline.codePointCount(), sub.codePointCount());
+    final boxW = Math.min(Math.max(120.0, width - 24), 26.0 + chars * 6.8);
+    final boxH = sub == "" ? 24.0 : 40.0;
+    final cx = ((left + right) / 2).clamp(boxW / 2 + 8, Math.max(boxW / 2 + 8, width - boxW / 2 - 8));
+    final above = top - boxH / 2 - 14;
+    final cy = above >= boxH / 2 + 8 ? above
+      : (bottom + boxH / 2 + 14).clamp(boxH / 2 + 8, Math.max(boxH / 2 + 8, height - boxH / 2 - 8));
+    final box = Rect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+    canvas.fillRoundedRect(box, 6, t.surfaceRaised);
+    canvas.drawRectBorder(box, 1.5, tone);
+    canvas.fillRoundedRect(Rect(box.x + 8, box.y + (sub == "" ? 8 : 7), 8, 8), 4, tone);
+    surface.label(canvas, fonts, headline, {
+      cx: cx + 7,
+      cy: sub == "" ? cy : box.y + 11,
+      max: boxW - 24,
+      color: tone,
+      size: 11
+    });
+    if (sub != "") {
+      surface.label(canvas, fonts, sub, {
+        cx: cx + 7,
+        cy: box.y + 28,
+        max: boxW - 24,
+        color: problem != "" ? t.danger : t.textSecondary,
+        size: 10
+      });
+    }
+  }
 }

@@ -8,6 +8,7 @@ import archkit.ServiceLayout.ServicePoint;
 import archkit.WallMeasure;
 import bimkit.core.Boundary.Face;
 import bimkit.core.CabinetRun;
+import bimkit.core.FootprintPart;
 import bimkit.core.Opening;
 import bimkit.core.Space;
 import bimkit.core.Storey;
@@ -136,6 +137,7 @@ enum PlanFeature {
   PolygonCorner(point:bimkit.core.PolygonRoom.Corner);
   StairHandle(grip:StairGrip);
   RoomEdge(room:Space, face:Face);
+  PartEdge(room:Space, part:FootprintPart, face:Face);
   WallBaseline(wall:Wall, finish:Null<Bool>);
   /** Null slides the whole opening, false and true resize the start and end jambs. */
   Aperture(wall:Wall, opening:Opening, finish:Null<Bool>);
@@ -206,6 +208,7 @@ class FloorPlanEdit implements Observable {
   final snaps:Null<DrawingSnap>;
   var pointerSnap:Null<SnapTarget>;
   public private(set) var snap:Null<SnapTarget>;
+  public private(set) var snapGuide:Null<PlanSnaps.SnapGuide>;
   public private(set) var target:Int;
   public private(set) var preview:Plan;
   public private(set) var problem:String = "";
@@ -228,6 +231,14 @@ class FloorPlanEdit implements Observable {
       horizontal: face == East || face == West,
       origin: RoomResize.coordinate(room, face),
       boundary: !resize && RoomResize.shared(frame.level, room.id, face)
+    });
+
+  public static function partEdge(base:Plan, room:Space, part:FootprintPart, frame:PlanFrame, face:Face,
+      pointer:DragPointer):FloorPlanEdit
+    return FloorPlanEdit(base, frame, PartEdge(room, part, face), pointer, {
+      horizontal: face == East || face == West,
+      origin: RoomResize.partCoordinate(part, face),
+      boundary: false
     });
 
   public static function baseline(base:Plan, wall:Wall, frame:PlanFrame, finish:Null<Bool>,
@@ -280,7 +291,7 @@ class FloorPlanEdit implements Observable {
     origin = axis.origin;
     boundary = axis.boundary;
     roomId = switch feature {
-      case RoomEdge(room, _): room.id;
+      case RoomEdge(room, _), PartEdge(room, _, _): room.id;
       case WallBaseline(_, _): axis.gripRoom;
       default: null;
     };
@@ -445,15 +456,22 @@ class FloorPlanEdit implements Observable {
 
   function propose(delta:Float):Void {
     final next = origin + delta;
-    if (next == target && problem == "") return;
+    if (next == target && problem == "") {
+      refreshSnapGuide();
+      return;
+    }
     preview = base;
     if (!Math.isFinite(next) || next < -2147483648.0 || next > 2147483647.0) {
       problem = "Outside the coordinate range";
+      refreshSnapGuide();
       return;
     }
     target = (next).toInt();
     problem = "";
-    if (target == origin) return;
+    if (target == origin) {
+      refreshSnapGuide();
+      return;
+    }
     final result = switch feature {
       case PolygonCorner(_), ServiceNode(_): return;
       case Cabinets(_, run, false): archkit.CabinetEdit.move(base, run.id, run.along + target - origin);
@@ -463,6 +481,7 @@ class FloorPlanEdit implements Observable {
       case StairHandle(grip): grip.change(base, delta);
       case RoomEdge(room, face): boundary ? RoomResize.moveBoundary(base, room.id, face, target)
         : RoomResize.move(base, room.id, face, target);
+      case PartEdge(room, part, face): RoomResize.movePartFace(base, room.id, part.id, face, target);
       case WallBaseline(wall, finish): finish == null ? archkit.WallEdit.move(base, wall.id, target)
         : archkit.WallEdit.resize(base, wall.id, finish, target);
       case Aperture(_, cut, finish):
@@ -473,6 +492,17 @@ class FloorPlanEdit implements Observable {
     switch result {
       case Ok(candidate): preview = candidate;
       case Err(reason): problem = reason;
+    }
+    refreshSnapGuide();
+  }
+
+  function refreshSnapGuide():Void {
+    if (problem != "") {
+      snapGuide = PlanSnaps.lockGuide(base, horizontal, target, problem, roomId);
+    } else if (snap != null) {
+      snapGuide = PlanSnaps.guideFor(snap, horizontal, frame.level, frame.reference, frame.guides);
+    } else {
+      snapGuide = null;
     }
   }
 }

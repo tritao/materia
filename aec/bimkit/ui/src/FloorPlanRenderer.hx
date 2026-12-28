@@ -299,7 +299,14 @@ class FloorPlanRenderer {
           active) + "  ·  " + active.areaM2().roundTo(2) + " m²  ·  Partition to divide";
       } else if (active.parts.length > 1) {
         caption = "Room extent " + active.width + " × " + active.depth
-          + " mm  ·  Edit parts in Inspector";
+          + " mm  ·  " + (view.editable ? "Drag a part handle to resize" : "Resolve draft first");
+        if (view.editable) {
+          for (part in active.parts) {
+            canvas.drawRectBorder(Rect(frame.x(part.x), frame.y(part.north()), part.width * scale, part.depth * scale),
+              1.5, t.accent);
+          }
+          for (grip in PlanHandles.partHandles(frame, active)) geometry.drawGrip(grip.rect, false);
+        }
       } else if (view.editable) {
         canvas.drawRectBorder(Rect(frame.x(west), frame.y(north), active.width * scale, active.depth * scale),
           2, t.accent);
@@ -307,7 +314,16 @@ class FloorPlanRenderer {
         for (face in PlanHandles.faces) {
           final linked = archkit.Alignment.linked(plan, active.id, face);
           if (linked) caption = "Green handle follows another floor  ·  Ctrl-click to unlink";
-          geometry.drawGrip(PlanHandles.handle(frame, active, face), linked);
+          final rect = PlanHandles.handle(frame, active, face);
+          geometry.drawGrip(rect, linked);
+          final hovered = view.hotHandle;
+          final horizontalFace = face == East || face == West;
+          if (drag == null && entry == null && hovered != null && hovered.x == rect.x && hovered.y == rect.y
+            && archkit.DimensionLock.has(plan, active.id, horizontalFace)) {
+            final axisName = horizontalFace ? "width" : "depth";
+            overlays.drawSnapGuide(PlanSnaps.SnapGuide(horizontalFace, archkit.RoomResize.coordinate(active, face),
+              LockBlocked, 'Room #${active.id} $axisName locked'), width, height - 30);
+          }
         }
       }
     }
@@ -349,12 +365,14 @@ class FloorPlanRenderer {
     if (drag != null) {
       final distance = drag.input == "" ? '${drag.target - drag.origin}' : drag.input;
       final mark = drag.snap;
+      final snapGuide = drag.snapGuide;
       final action = switch drag.feature {
         case PolygonCorner(_): "Move corner";
-        case StairHandle(grip): grip.caption(drag.target - drag.origin);
+        case StairHandle(grip): grip.caption(drag.target - drag.origin, drag.preview);
         case WallBaseline(wall, finish): if (finish == null) "Move wall" else "Length "
           + (wall.length + (if (finish) 1.0 else -1.0) * (drag.target - drag.origin)) + " mm";
         case RoomEdge(_, _): drag.boundary ? "Move boundary" : "Resize room";
+        case PartEdge(_, _, _): "Resize room part";
         case Aperture(_, _, finish): finish == null ? "Move opening" : "Resize opening";
         case Cabinets(_, _, resize): resize ? "Resize cabinets" : "Slide cabinets";
         case ServiceNode(_): "Move service point";
@@ -381,7 +399,13 @@ class FloorPlanRenderer {
           }
         }
       }
-      if (mark != null) {
+      if (snapGuide != null) {
+        overlays.drawSnapGuide(snapGuide, width, height - 30);
+        if (mark != null && drag.problem == "") {
+          ink = snapGuide.kind == Grid ? t.textPrimary : t.success;
+          caption = snapGuide.label + "  ·  " + action + "  ·  Move " + distance + " mm";
+        }
+      } else if (mark != null) {
         ink = drag.problem == "" ? t.success : t.danger;
         DrawingOverlayHelpers.guide(canvas, frame.view, mark, drag.horizontal, {
           width: width,
@@ -393,7 +417,9 @@ class FloorPlanRenderer {
       if (active != null && drag.problem == "") {
         final size = spans ?? FloorSpan(west, eastEdge, south, north);
         final area = measured == null ? active.areaM2() : measured.areaM2;
-        caption = (mark == null ? "" : mark.label() + "  ·  ") + size.width() + " × " + size.depth()
+        final prefix = if (snapGuide != null) snapGuide.label + "  ·  " else if (mark != null) mark.label()
+          + "  ·  " else "";
+        caption = prefix + size.width() + " × " + size.depth()
           + " mm  ·  " + area.roundTo(2) + " m²  ·  " + distance + " mm";
       }
       if (drag.problem != "") {
@@ -401,11 +427,21 @@ class FloorPlanRenderer {
         caption = drag.problem;
         if (corners.length > 0 || drag.feature.match(ServiceNode(_))) {
           canvas.fillRoundedRect(Rect(frame.x(drag.target) - 5, frame.y(drag.targetY) - 5, 10, 10), 5, ink);
-        } else if (opening == null && !drag.feature.match(Cabinets(_, _, _))) {
+        } else if (snapGuide == null && opening == null && !drag.feature.match(Cabinets(_, _, _))) {
           final guide = drag.horizontal
             ? Rect(frame.x(drag.target) - 2, frame.y(north), 4, (north - south) * scale)
             : Rect(frame.x(west), frame.y(drag.target) - 2, (eastEdge - west) * scale, 4);
           canvas.fillRect(guide, ink);
+        }
+      }
+      if (drag.feature is StairHandle(grip)) {
+        final liveStair = grip.liveStair(drag.preview);
+        final metrics = archkit.StairEdit.metrics(liveStair);
+        final headline = grip.caption(drag.target - drag.origin, drag.preview);
+        overlays.drawStairHud(liveStair, metrics, headline, drag.problem, width, height - 30);
+        if (drag.problem == "") {
+          ink = metrics.compliant ? t.success : t.warning;
+          caption = headline;
         }
       }
     }
@@ -477,11 +513,15 @@ class FloorPlanRenderer {
       final grips = StairGrip.list(plan, frame, view.selectedId);
       for (grip in grips) geometry.drawGrip(grip.rect, grip.field == "layout");
       if (grips.length > 0 && drag == null && view.message == "") {
-        caption = "Drag blue handles to resize" + (grips.length > 2 ? "  ·  Drag green across centre to flip" : "");
+        caption = "Drag blue handles to resize or adjust risers"
+          + (grips.exists(g -> g.field == "layout") ? "  ·  Drag green across centre to flip" : "");
         final hovered = view.hotHandle;
         for (grip in grips) {
-          if (hovered != null && hovered.x == grip.rect.x && hovered.y == grip.rect.y)
-            caption = grip.caption(0);
+          if (hovered != null && hovered.x == grip.rect.x && hovered.y == grip.rect.y) {
+            final metrics = archkit.StairEdit.metrics(grip.stair);
+            caption = grip.caption(0, plan);
+            ink = metrics.compliant ? t.success : t.warning;
+          }
         }
       }
     }

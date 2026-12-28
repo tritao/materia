@@ -5,6 +5,7 @@ import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceLayout.ServiceRoutes;
 import archkit.ServiceLayout.ServiceSegment;
 import bimkit.core.Boundary.Face;
+import bimkit.core.FootprintPart;
 import bimkit.core.Space;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 import haxeon.ui.Rect;
@@ -118,6 +119,42 @@ class PlanHandles {
     final cx = vertical ? frame.x(at) : frame.x(room.x + room.width / 2);
     final cy = vertical ? frame.y(room.y + room.depth / 2) : frame.y(at);
     return vertical ? Rect(cx - 6, cy - 12, 12, 24) : Rect(cx - 12, cy - 6, 24, 12);
+  }
+
+  public static function partHandle(frame:PlanFrame, part:FootprintPart, face:Face):Rect {
+    final vertical = face == East || face == West;
+    final at = RoomResize.partCoordinate(part, face);
+    final cx = vertical ? frame.x(at) : frame.x(part.x + part.width / 2);
+    final cy = vertical ? frame.y(part.y + part.depth / 2) : frame.y(at);
+    return vertical ? Rect(cx - 6, cy - 12, 12, 24) : Rect(cx - 12, cy - 6, 24, 12);
+  }
+
+  public static function partHandles(frame:PlanFrame, room:Space):Array<{
+    rect:Rect,
+    part:FootprintPart,
+    face:Face
+  }> {
+    return [for (entry in RoomResize.exteriorPartFaces(room))
+      {rect: partHandle(frame, entry.part, entry.face), part: entry.part, face: entry.face}];
+  }
+
+  public static function pickPart(frame:PlanFrame, room:Space, x:Float, y:Float):Null<{
+    rect:Rect,
+    part:FootprintPart,
+    face:Face
+  }> {
+    var best:Null<{rect:Rect, part:FootprintPart, face:Face}> = null;
+    var distance = Math.POSITIVE_INFINITY;
+    for (grip in partHandles(frame, room)) {
+      final r = grip.rect;
+      final dx = Math.abs(x - r.x - r.width / 2);
+      final dy = Math.abs(y - r.y - r.height / 2);
+      if (dx <= r.width / 2 + 3 && dy <= r.height / 2 + 3 && dx * dx + dy * dy < distance) {
+        best = grip;
+        distance = dx * dx + dy * dy;
+      }
+    }
+    return best;
   }
 
   /** Inset grips leave hosted windows and doors available for picking. */

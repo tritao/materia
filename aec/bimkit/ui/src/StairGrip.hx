@@ -1,6 +1,7 @@
 package bimkit.ui;
 
 import archkit.Plan;
+import archkit.StairEdit;
 import bimkit.core.Stair;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 import haxeon.ui.Rect;
@@ -39,6 +40,7 @@ struct StairGrip {
     }
     add("run", f.run, 0, true, f.sign, f.run);
     add("width", f.run / 2, Math.ceil(w / 2), false, 2, w);
+    add("risers", f.run / 2, -Math.ceil(w / 2), true, f.sign, s.count);
     if (s.strips.length > 1) {
       final d = s.strips[1].run;
       if (s.spec.winders == 0) add("landingDepth", f.run + d, 0, true, f.sign, d);
@@ -57,36 +59,45 @@ struct StairGrip {
   }
 
   public function change(base:Plan, delta:Float):Result<Plan, String> {
-    final size = initial + factor * delta;
-    if (field == "layout" && size >= 0) return Ok(base);
-    if (field != "layout" && (size <= 0 || size > 2147483647.0)) return Err("Choose a positive dimension");
-    final s = stair.spec;
-    final block = base.binding.document.byId(s.id);
-    if (block == null) return Err("Missing stair");
-    final target = block.field(field);
-    if (target == null && field == "landingDepth") {
-      final at = block.fields[block.fields.length - 1].end;
-      final bytes = std.bytes.Bytes.ofString(base.binding.document.source);
-      return Plan.load(bytes.getString(0, at) + ' landingDepth = ${Math.round(size)}mm' + bytes.getString(at,
-        bytes.length - at), base.framing);
-    }
-    if (target == null) return Err("Missing stair field");
-    switch target.expression {
-      case Decimal(_, _), Text(_):
-      default: return Err("Edit the stair formula in Source");
-    }
+    final id = stair.spec.id;
     if (field == "layout") {
-      final first = s.layout.indexAfter(s.layout.startIndex());
-      final second = s.layout.indexAfter(first);
-      final value = s.layout.slice(s.layout.startIndex(), second) + (s.layout.endsWith("left") ? "right" : "left");
-      return base.edited(try base.binding.edit([{field: target, value: Text(value)}]));
+      final size = initial + factor * delta;
+      if (size >= 0) return Ok(base);
+      return StairEdit.flipTurn(base, id);
     }
-    return base.setLength(s.id, field, Math.round(size));
+    if (field == "risers") {
+      final target = initial + Math.round(factor * delta / 100.0);
+      if (target == initial) return Ok(base);
+      return StairEdit.setRisers(base, id, target);
+    }
+    final size = initial + factor * delta;
+    if (size <= 0 || size > 2147483647.0) return Err("Choose a positive dimension");
+    final mm = Math.round(size);
+    return switch field {
+      case "run": StairEdit.setRun(base, id, mm);
+      case "width": StairEdit.setWidth(base, id, mm);
+      case "landingDepth": StairEdit.setLandingDepth(base, id, mm);
+      default: Err("Missing stair field");
+    };
   }
 
-  public function caption(delta:Float):String {
-    if (field == "layout") return "Drag across the centre to reverse the turn";
+  public function liveStair(?preview:Plan):Stair {
+    if (preview == null) return stair;
+    return preview.building.stairs.find(item -> item.spec.id == stair.spec.id) ?? stair;
+  }
+
+  public function caption(delta:Float, ?preview:Plan):String {
+    final live = liveStair(preview);
+    final metrics = StairEdit.metrics(live);
+    if (field == "layout") {
+      return delta == 0 ? 'Drag across centre to flip turn · ${metrics.summary}'
+        : 'Turn ${live.spec.layout} · ${metrics.summary}';
+    }
+    if (field == "risers") {
+      final count = preview != null ? live.count : (initial + Math.round(factor * delta / 100.0));
+      return 'Risers $count · ${metrics.summary}';
+    }
     final name = if (field == "landingDepth") "Landing" else if (field == "width") "Width" else "Run";
-    return name + " " + (initial + factor * delta) + " mm";
+    return '$name ${Math.round(initial + factor * delta)} mm · ${metrics.summary}';
   }
 }
