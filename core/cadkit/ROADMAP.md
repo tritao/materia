@@ -126,3 +126,53 @@ and N3 bounded 1-level neighbour stems):
   cutting tools, and 10k-face hobbed/lattice parts automatically skip OCCT
   history and take the single-pass general fuse while authored/referenced faces
   retain full persistent naming.
+
+---
+
+## Direct Modeling & 3D Spatial Inference UX Wave (`S-1` .. `S-4`) *(Queued)*
+
+Turns Materia's OCCT B-Rep + 60fps Manifold + `.part.hxon` stack into
+Shapr3D / Plasticity-speed direct modeling — **zero destructive mesh soup, zero
+duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
+`.part.hxon` / `.assembly.hxon` AST edits.
+
+### S-1 — Shared 3D Spatial Inference Engine & VCB Shorthand *(Queued)*
+- Build ONE pure-math `SpatialInference3D` engine (`core/spatialkit` /
+  `app/core`) shared across Part Push/Pull, Modeless On-Face Sketching, and
+  Assembly Drag/Patterning:
+  - RGB world/local axis locks (`→`/`←`/`↑`), `Shift` plane/direction lock,
+    magenta parallel/perpendicular reference locks, and **cross-face /
+    cross-body height projection** (hover any vertex, edge midpoint, arc center,
+    or face mid-drag to snap flush to its exact height with dashed guide lines).
+- Extend `DraftInput` with VCB multiplier/divider shorthand (`*5` / `5x` repeat
+  at spacing, `/5` divide dragged span evenly).
+
+### S-2 — 1-Click Face Push/Pull & Direct 3D Face Offset *(Queued)*
+- Add `FaceTopologyQuery` (`core/cadkit/src/cadkit/parametric/`) extracting a
+  picked planar face's workplane, outer/inner boundary loops, and opposite
+  parallel face distance (by persistent `ElementMap` name).
+- **1-Click Push/Pull (`P` or face hover handle):** drag outward → 60fps
+  Manifold `pad` (or smart edit-in-place on the cap of the last extrude); drag
+  inward → `pocket` auto-snapping to a clean `through_all` cut at the opposing
+  face; integrates S-1 flush-height snapping.
+- **Direct 3D Face Offset (`O` or popover `Offset face`):** drag a face's
+  outer/inner perimeter inward/outward directly in 3D to create instant walls
+  and recesses ready for immediate Push/Pull.
+
+### S-3 — Modeless "Draw on Any Face" & Instant Region Pull *(Queued)*
+- Expose `Line (L)`, `Rect (R)`, `Circle (C)`, `Arc (A)`, `Offset (O)` directly
+  in `CadWorkbench` with zero workbench switching.
+- Hovering any 3D planar face auto-locks onto its plane (`Shift` holds it beyond
+  the face), auto-projects its boundary loop (`ExternalProjection.withOutline`),
+  and splits it live via `SketchRegion` so drawing one line across a face
+  immediately creates two pullable regions — committing a clean, lossless
+  `constrained` sketch + `extrude` (`pad`/`pocket`) pair in one undoable edit
+  (with full `SketchWorkbench` still 1 click away).
+
+### S-4 — Move-Copy (`Ctrl`-Drag) & VCB Pattern Gestures (`*N` / `/N`) *(Queued)*
+- **Assemblies:** `Ctrl`-drag any occurrence along an S-1 axis to copy at
+  spacing `d`; typing `*5` promotes it to `block "pattern"` (`linear`,
+  `count = 5`, `spacing = d`), `/5` divides the span (`spacing = d / 4`), and
+  rotational `Ctrl`-drag + `*N`/`/N` creates circular `block "pattern"`.
+- **Parts:** `Ctrl`-drag feature/body handle + `*N`/`/N` emits `linearPattern`
+  / `circularPattern` in `.part.hxon`.
