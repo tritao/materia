@@ -1,6 +1,7 @@
-import { loadConfigurator, loadManifoldEngine } from "./runtime.js";
+import { FEATURE_GRAPH_FLAGS, loadConfigurator, loadManifoldEngine } from "./runtime.js";
 import { PreviewViewport } from "./viewport.js";
 import { buildBinaryStl, computeMeshWorldBounds, matchesOccurrenceId } from "./stl.js";
+import { featureBadgeText } from "./inspect.js";
 import { applyShareState, decodeShareHash, encodeShareHash, extractShareState } from "./share.js";
 
 const state = {
@@ -27,6 +28,11 @@ const state = {
   partPreviewActive: false,
   partMesh: null,
   partEvalTimer: null,
+  partSettleTimer: null,
+  partBuild: null,
+  partBuildError: null,
+  partDirty: false, // edits not yet meshed at quality detail
+  xray: false,
   jobOverlayVisible: true,
   jobProgress: 1.0,
   jobPlaying: false,
@@ -703,6 +709,7 @@ function renderSidebar() {
 function renderHeader() {
   const snap = state.snapshot;
   if (!snap) return;
+  if (state.viewport) updateSectionControls();
   document.getElementById("machine-title").textContent = snap.machine.title;
   document.getElementById("machine-category").textContent = snap.machine.category;
 
@@ -1214,14 +1221,33 @@ function ensurePartPresetsLoaded() {
   }
 }
 
-function evaluatePartPlayground() {
+/**
+ * Lower and mesh the Part Lab source. `interactive` picks the preview level of detail, used while a slider is
+ * dragged or text is typed; either way only the ops from the first changed one are rebuilt.
+ */
+function evaluatePartPlayground({ interactive = false } = {}) {
   if (!state.runtime) return;
   const paramsJson = Object.keys(state.partParams).length > 0 ? JSON.stringify(state.partParams) : null;
   const res = state.runtime.evaluatePartHxon(state.partSource, paramsJson);
   state.partEval = res;
+  state.partMesh = null;
+  state.partBuild = null;
+  state.partBuildError = null;
+  state.partDirty = interactive;
   if (res.ok && res.program && state.manifold) {
+    const lod = interactive ? FEATURE_GRAPH_FLAGS.LOD_PREVIEW : FEATURE_GRAPH_FLAGS.LOD_QUALITY;
     try {
-      const built = state.manifold.executeFeatureGraph(res.program, 32);
+      // 0 circular segments lets the LOD flag choose.
+      const built = state.manifold.executeFeatureGraph(res.program, 0, {
+        flags: FEATURE_GRAPH_FLAGS.FACE_OP_IDS | lod,
+        useCache: true,
+      });
+      state.partBuild = {
+        interactive,
+        compileMs: built.compileMs,
+        reusedOps: built.reusedOps,
+        opCount: res.program.ops.length,
+      };
       state.partMesh = {
         occurrenceId: "playground_part",
         partName: res.name || "Playground Part",
@@ -1230,15 +1256,96 @@ function evaluatePartPlayground() {
         opacity: 1.0,
         pose: { ox: 0, oy: 0, oz: 0, xx: 1, xy: 0, xz: 0, yx: 0, yy: 1, yz: 0, zx: 0, zy: 0, zz: 1 },
         geometry: built.geometry,
+        opFeatures: res.opFeatures,
       };
     } catch (err) {
       console.warn("Part Lab Manifold build failed:", err);
-      state.partMesh = null;
+      state.partBuildError = err.message;
     }
-  } else {
-    state.partMesh = null;
   }
   if (state.partPreviewActive) applyPartPlaygroundToViewport(false);
+}
+
+function partStatus() {
+  const ev = state.partEval;
+  if (!ev) return { tone: "", text: "Ready — edit .part.hxon to preview" };
+  if (!ev.ok) return { tone: "error", text: ev.error || "Invalid .part.hxon" };
+  if (state.partBuildError) return { tone: "error", text: state.partBuildError };
+  return { tone: "ok", text: `✓ ${ev.name} · ${ev.opCount} ops · ${(ev.params || []).length} params` };
+}
+
+function partBuildPillText() {
+  const build = state.partBuild;
+  const g = state.partMesh?.geometry;
+  if (!build || !g) return "";
+  const skipped = g.skippedBrepOps > 0 ? ` · ${g.skippedBrepOps} op(s) skipped` : "";
+  return (
+    `${build.compileMs.toFixed(1)} ms · ${build.reusedOps}/${build.opCount} cached · ` +
+    `${g.watertight ? "watertight" : "not watertight"} · ${g.triangleCount.toLocaleString()} tris · ` +
+    `${build.interactive ? "preview" : "quality"}${skipped}`
+  );
+}
+
+/** Refresh the status line, build pill and STL button without re-rendering the tab under the pointer. */
+function updatePlaygroundStatus() {
+  const statusEl = document.getElementById("part-eval-status");
+  if (statusEl) {
+    const status = partStatus();
+    statusEl.className = `playground-status ${status.tone}`;
+    statusEl.textContent = status.text;
+  }
+  const pill = document.getElementById("part-build-pill");
+  if (pill) {
+    pill.textContent = partBuildPillText();
+    pill.hidden = pill.textContent === "";
+  }
+  const stlBtn = document.getElementById("part-stl-btn");
+  if (stlBtn) stlBtn.disabled = !state.partMesh;
+}
+
+/** Rebuild at preview detail now, or after `delayMs`, and at quality once edits stop. */
+function schedulePartPreview(delayMs = 0) {
+  clearTimeout(state.partEvalTimer);
+  clearTimeout(state.partSettleTimer);
+  state.partDirty = true;
+  const preview = () => {
+    evaluatePartPlayground({ interactive: true });
+    updatePlaygroundStatus();
+  };
+  if (delayMs > 0) state.partEvalTimer = setTimeout(preview, delayMs);
+  else preview();
+  state.partSettleTimer = setTimeout(settlePartPreview, delayMs + 600);
+}
+
+/** Replace a preview-detail mesh with the quality one. */
+function settlePartPreview() {
+  clearTimeout(state.partEvalTimer);
+  clearTimeout(state.partSettleTimer);
+  if (!state.partDirty) return;
+  evaluatePartPlayground();
+  updatePlaygroundStatus();
+}
+
+function handleFeatureHover(info) {
+  const badge = document.getElementById("feature-badge");
+  if (!badge) return;
+  badge.hidden = !info;
+  badge.textContent = info ? `Hovered: ${featureBadgeText(info)}` : "";
+}
+
+/** Select the header line of the clicked feature in the Part Lab editor. */
+function handleFeaturePick(info) {
+  if (!info?.line) return;
+  if (state.activeTab !== "playground") setActiveTab("playground");
+  const editor = document.getElementById("part-source-editor");
+  if (!editor) return;
+  const lines = editor.value.split("\n");
+  const start = lines.slice(0, info.line - 1).reduce((sum, line) => sum + line.length + 1, 0);
+  editor.focus({ preventScroll: true });
+  editor.setSelectionRange(start, start + (lines[info.line - 1] || "").length);
+  const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 16;
+  editor.scrollTop = Math.max(0, (info.line - 3) * lineHeight);
+  showToast(`Picked ${featureBadgeText(info)}`);
 }
 
 function applyPartPlaygroundToViewport(fitCamera = false) {
@@ -1265,12 +1372,8 @@ function renderPlaygroundTab() {
     .join("");
 
   const ev = state.partEval;
-  const statusClass = ev ? (ev.ok ? "ok" : "error") : "";
-  const statusText = !ev
-    ? "Ready — edit .part.hxon to preview"
-    : ev.ok
-      ? `✓ ${ev.name} · ${ev.opCount} ops · ${(ev.params || []).length} params`
-      : ev.error || "Invalid .part.hxon";
+  const status = partStatus();
+  const pillText = partBuildPillText();
 
   const paramsHtml = (ev?.params || [])
     .filter((p) => typeof p.value === "number")
@@ -1304,7 +1407,8 @@ function renderPlaygroundTab() {
       </div>
     </div>
     <textarea id="part-source-editor" class="playground-editor" spellcheck="false">${escapeHtml(state.partSource)}</textarea>
-    <div id="part-eval-status" class="playground-status ${statusClass}">${escapeHtml(statusText)}</div>
+    <div id="part-eval-status" class="playground-status ${status.tone}">${escapeHtml(status.text)}</div>
+    <div id="part-build-pill" class="playground-pill" role="status" ${pillText ? "" : "hidden"}>${escapeHtml(pillText)}</div>
     <div class="playground-params">${paramsHtml}</div>
   `;
 
@@ -1314,6 +1418,7 @@ function renderPlaygroundTab() {
     state.partActivePresetId = chosen.id;
     state.partSource = chosen.source;
     state.partParams = {};
+    state.viewport.clearFeaturePin();
     evaluatePartPlayground();
     renderPlaygroundTab();
     if (state.partPreviewActive) applyPartPlaygroundToViewport(true);
@@ -1333,6 +1438,7 @@ function renderPlaygroundTab() {
   });
 
   panel.querySelector("#part-stl-btn")?.addEventListener("click", () => {
+    settlePartPreview();
     if (!state.partMesh) return;
     const slug = sanitizeFileSlug(state.partEval?.name || "playground-part");
     const stl = buildBinaryStl([state.partMesh], { name: slug, applyPose: false });
@@ -1345,20 +1451,10 @@ function renderPlaygroundTab() {
   editor?.addEventListener("input", () => {
     state.partSource = editor.value;
     state.partParams = {};
-    if (state.partEvalTimer) clearTimeout(state.partEvalTimer);
-    state.partEvalTimer = setTimeout(() => {
-      evaluatePartPlayground();
-      const statusEl = document.getElementById("part-eval-status");
-      if (statusEl && state.partEval) {
-        statusEl.className = `playground-status ${state.partEval.ok ? "ok" : "error"}`;
-        statusEl.textContent = state.partEval.ok
-          ? `✓ ${state.partEval.name} · ${state.partEval.opCount} ops · ${(state.partEval.params || []).length} params`
-          : state.partEval.error || "Invalid .part.hxon";
-      }
-      const stlBtn = document.getElementById("part-stl-btn");
-      if (stlBtn) stlBtn.disabled = !(state.partEval?.ok && state.partMesh);
-    }, 180);
+    state.viewport.clearFeaturePin();
+    schedulePartPreview(90);
   });
+  editor?.addEventListener("change", settlePartPreview);
 
   for (const row of panel.querySelectorAll("[data-part-param]")) {
     const paramName = row.getAttribute("data-part-param");
@@ -1369,9 +1465,64 @@ function renderPlaygroundTab() {
       const nextVal = parseFloat(slider.value);
       state.partParams[paramName] = nextVal;
       if (valEl) valEl.textContent = `${formatNumber(nextVal, 2)}${meta?.unit || ""}`;
-      evaluatePartPlayground();
+      schedulePartPreview();
+    });
+    slider?.addEventListener("change", settlePartPreview);
+  }
+}
+
+/** Sync the section toolbar with the viewport, including the mm readout for the current bounds. */
+function updateSectionControls() {
+  const { axis, percent, flip } = state.viewport.section;
+  for (const btn of document.querySelectorAll("[data-section-axis]")) {
+    btn.classList.toggle("active", (btn.dataset.sectionAxis || null) === axis);
+  }
+  const flipBtn = document.getElementById("section-flip-btn");
+  flipBtn.disabled = !axis;
+  flipBtn.classList.toggle("active", flip);
+  const slider = document.getElementById("section-slider");
+  slider.disabled = !axis;
+  slider.value = String(percent);
+  const offset = state.viewport.getSectionOffsetMm();
+  const sign = offset > 0 ? "+" : "";
+  document.getElementById("section-readout").textContent =
+    offset === null ? "Section off" : `Section ${axis.toUpperCase()} · ${sign}${offset.toFixed(1)} mm`;
+}
+
+function setXray(enabled) {
+  state.xray = Boolean(enabled);
+  document.getElementById("xray-btn").classList.toggle("active", state.xray);
+  state.viewport.setXray(state.xray);
+}
+
+function bindInspectionUI() {
+  // The Canvas 2D fallback has no clip plane or translucency pass.
+  if (state.viewport.backend === "canvas2d") {
+    document.getElementById("section-controls").hidden = true;
+    document.getElementById("xray-btn").hidden = true;
+    return;
+  }
+  for (const btn of document.querySelectorAll("[data-section-axis]")) {
+    btn.addEventListener("click", () => {
+      state.viewport.setSection({ axis: btn.dataset.sectionAxis || null });
+      updateSectionControls();
     });
   }
+  document.getElementById("section-flip-btn").addEventListener("click", () => {
+    state.viewport.setSection({ flip: !state.viewport.section.flip });
+    updateSectionControls();
+  });
+  document.getElementById("section-slider").addEventListener("input", (e) => {
+    state.viewport.setSection({ percent: parseFloat(e.target.value) });
+    updateSectionControls();
+  });
+  document.getElementById("xray-btn").addEventListener("click", () => setXray(!state.xray));
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() !== "k" || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const typing = e.target instanceof HTMLElement && e.target.closest("textarea, select, input:not([type=range])");
+    if (!typing) setXray(!state.xray);
+  });
+  updateSectionControls();
 }
 
 function setDragMode(enabled) {
@@ -1759,8 +1910,11 @@ async function boot() {
       onDragStart: handlePartDragStart,
       onDragMove: handlePartDragMove,
       onDragEnd: handlePartDragEnd,
+      onFeatureHover: handleFeatureHover,
+      onFeaturePick: handleFeaturePick,
     });
     bindUI();
+    bindInspectionUI();
     const [cfg, manifold] = await Promise.all([
       loadConfigurator(fetch("./configurator.wasm")),
       loadManifoldEngine(fetch("./manifold-preview.wasm")).catch((err) => {

@@ -8,6 +8,8 @@
  * - Real depth buffer, transparent enclosure pass, Z=0 engineering floor grid, XYZ axes
  * - Optional crisp wireframe/edge overlay (`setWireframe(bool)`)
  * - Pixel-accurate WebGL FBO occurrence click-picking + hover/selection highlight
+ * - Feature hover/click attribution on meshes built with `FACE_OP_IDS`
+ * - GPU section plane (fragment discard, no remeshing) and X-ray mode
  * - GPU VBO cache keyed by Manifold geometry ID (zero GPU uploads during FK joint drags!)
  * - Automatic seamless fallback to Canvas 2D primitive rendering when WebGL is unavailable
  */
@@ -25,6 +27,18 @@ import {
   vecNorm,
   vecSub,
 } from "../../../tools/web/shared/webgl-core.js";
+import {
+  cameraRay,
+  featureOfTriangle,
+  NO_CLIP_PLANE,
+  opIndexRanges,
+  raycastMeshes,
+  SECTION_AXES,
+  sectionFrameCorners,
+  sectionOffsetMm,
+  sectionPlane,
+} from "./inspect.js";
+import { computeMeshWorldBounds } from "./stl.js";
 
 const CYL_SEGMENTS = 14;
 
@@ -257,7 +271,9 @@ uniform vec3 uColor;
 uniform float uOpacity;
 uniform vec3 uEyePos;
 uniform float uSelected;
+uniform vec4 uClipPlane;
 void main() {
+  if (dot(vWorldPos, uClipPlane.xyz) + uClipPlane.w < 0.0) discard;
   vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
   vec3 V = normalize(uEyePos - vWorldPos);
 
@@ -292,33 +308,32 @@ precision highp float;
 attribute vec3 aPosition;
 uniform mat4 uViewProj;
 uniform mat4 uModel;
+varying vec3 vWorldPos;
 void main() {
-  gl_Position = uViewProj * uModel * vec4(aPosition, 1.0);
+  vec4 wp = uModel * vec4(aPosition, 1.0);
+  vWorldPos = wp.xyz;
+  gl_Position = uViewProj * wp;
 }
 `;
 
 const LINE_FS = `
 precision highp float;
+varying vec3 vWorldPos;
 uniform vec4 uColor;
+uniform vec4 uClipPlane;
 void main() {
+  if (dot(vWorldPos, uClipPlane.xyz) + uClipPlane.w < 0.0) discard;
   gl_FragColor = uColor;
-}
-`;
-
-const PICK_VS = `
-precision highp float;
-attribute vec3 aPosition;
-uniform mat4 uViewProj;
-uniform mat4 uModel;
-void main() {
-  gl_Position = uViewProj * uModel * vec4(aPosition, 1.0);
 }
 `;
 
 const PICK_FS = `
 precision highp float;
+varying vec3 vWorldPos;
 uniform vec4 uPickColor;
+uniform vec4 uClipPlane;
 void main() {
+  if (dot(vWorldPos, uClipPlane.xyz) + uClipPlane.w < 0.0) discard;
   gl_FragColor = uPickColor;
 }
 `;
@@ -444,6 +459,16 @@ export class PreviewViewport {
     this.jobVisuals = null;
     this.jobOverlayVisible = true;
     this.jobProgress = 1.0;
+    this.onFeatureHover = typeof options.onFeatureHover === "function" ? options.onFeatureHover : null;
+    this.onFeaturePick = typeof options.onFeaturePick === "function" ? options.onFeaturePick : null;
+    this.hoveredFeature = null;
+    this.pinnedFeature = null;
+    this.hoverPoint = null;
+    this.hoverFrame = null;
+    this.xray = false;
+    this.section = { axis: null, percent: 0, flip: false };
+    this.sectionBounds = null;
+    this.frameBuf = null;
 
     this.yaw = -0.68;
     this.pitch = 0.46;
@@ -504,6 +529,7 @@ export class PreviewViewport {
           uOpacity: gl.getUniformLocation(this.meshProg, "uOpacity"),
           uEyePos: gl.getUniformLocation(this.meshProg, "uEyePos"),
           uSelected: gl.getUniformLocation(this.meshProg, "uSelected"),
+          uClipPlane: gl.getUniformLocation(this.meshProg, "uClipPlane"),
         };
 
         this.lineProg = linkProgram(gl, LINE_VS, LINE_FS);
@@ -512,14 +538,16 @@ export class PreviewViewport {
           uViewProj: gl.getUniformLocation(this.lineProg, "uViewProj"),
           uModel: gl.getUniformLocation(this.lineProg, "uModel"),
           uColor: gl.getUniformLocation(this.lineProg, "uColor"),
+          uClipPlane: gl.getUniformLocation(this.lineProg, "uClipPlane"),
         };
 
-        this.pickProg = linkProgram(gl, PICK_VS, PICK_FS);
+        this.pickProg = linkProgram(gl, LINE_VS, PICK_FS);
         this.pickLoc = {
           aPosition: gl.getAttribLocation(this.pickProg, "aPosition"),
           uViewProj: gl.getUniformLocation(this.pickProg, "uViewProj"),
           uModel: gl.getUniformLocation(this.pickProg, "uModel"),
           uPickColor: gl.getUniformLocation(this.pickProg, "uPickColor"),
+          uClipPlane: gl.getUniformLocation(this.pickProg, "uClipPlane"),
         };
 
         this.identityMat = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -536,6 +564,7 @@ export class PreviewViewport {
         );
 
         this.jobLineBuf = gl.createBuffer();
+        this.frameBuf = gl.createBuffer();
         const sph = buildUnitSphereGeometry(10, 14);
         const sPos = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, sPos);
@@ -567,6 +596,69 @@ export class PreviewViewport {
   setWireframe(enabled) {
     this.wireframe = Boolean(enabled);
     this.render();
+  }
+
+  setXray(enabled) {
+    this.xray = Boolean(enabled);
+    this.render();
+  }
+
+  /** `axis` is "x", "y", "z" or null (off); `percent` is the offset from the centre, -50..50. */
+  setSection({ axis = this.section.axis, percent = this.section.percent, flip = this.section.flip } = {}) {
+    this.section = {
+      axis: axis in SECTION_AXES ? axis : null,
+      percent: Math.max(-50, Math.min(50, Number(percent) || 0)),
+      flip: Boolean(flip),
+    };
+    this.render();
+  }
+
+  /** Offset in mm of the active section from the bounds centre, or null when there is none. */
+  getSectionOffsetMm() {
+    const { axis, percent } = this.section;
+    return axis && this.sectionBounds ? sectionOffsetMm(this.sectionBounds, axis, percent) : null;
+  }
+
+  _clipPlane() {
+    const { axis, flip } = this.section;
+    const offset = this.getSectionOffsetMm();
+    return offset === null ? NO_CLIP_PLANE : sectionPlane(axis, offset, this.sectionBounds, flip);
+  }
+
+  _hasFeatureMeshes() {
+    return this.meshes.some((m) => m.geometry.faceOpIds);
+  }
+
+  clearFeaturePin() {
+    this.pinnedFeature = null;
+    this.render();
+  }
+
+  _featureAtClientPoint(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const ray = cameraRay(this._cameraFrame(), clientX - rect.left, clientY - rect.top, rect.width, rect.height);
+    const hit = raycastMeshes(this.meshes, ray, this._clipPlane());
+    if (!hit) return null;
+    const mesh = this.meshes[hit.meshIndex];
+    return featureOfTriangle(mesh.geometry, mesh.opFeatures, hit.triangle);
+  }
+
+  _setHoveredFeature(info) {
+    const before = this.hoveredFeature;
+    if (before?.opIdx === info?.opIdx && before?.faceIndex === info?.faceIndex) return;
+    this.hoveredFeature = info;
+    if (this.onFeatureHover) this.onFeatureHover(info);
+    this.render();
+  }
+
+  /** Raycast at most once per frame for the latest pointer position. */
+  _queueFeatureHover(clientX, clientY) {
+    this.hoverPoint = [clientX, clientY];
+    if (this.hoverFrame !== null) return;
+    this.hoverFrame = requestAnimationFrame(() => {
+      this.hoverFrame = null;
+      if (this.hoverPoint && this.gl) this._setHoveredFeature(this._featureAtClientPoint(...this.hoverPoint));
+    });
   }
 
   setDragMode(enabled) {
@@ -632,6 +724,11 @@ export class PreviewViewport {
   setScene(scene, fitCamera = false, manifoldMeshes = null) {
     this.scene = scene;
     this.meshes = Array.isArray(manifoldMeshes) ? manifoldMeshes : [];
+    this.sectionBounds = computeMeshWorldBounds(this.meshes, { applyPose: true }) || scene?.bounds || null;
+    if (!this._hasFeatureMeshes()) this.pinnedFeature = null;
+    // Face numbers change with the mesh; the pointer's next move finds the feature again.
+    this.hoverPoint = null;
+    this._setHoveredFeature(null);
     if (!this.gl || this.meshes.length === 0) {
       this.faces2D = tessellateScene2D(scene);
     }
@@ -714,8 +811,15 @@ export class PreviewViewport {
 
       this.dragging = e.button === 2 || e.shiftKey ? "pan" : "orbit";
     });
+    this.canvas.addEventListener("pointerleave", () => {
+      this.hoverPoint = null;
+      this._setHoveredFeature(null);
+    });
     this.canvas.addEventListener("pointermove", (e) => {
-      if (!this.dragging) return;
+      if (!this.dragging) {
+        if (this.gl && this._hasFeatureMeshes()) this._queueFeatureHover(e.clientX, e.clientY);
+        return;
+      }
       const dx = e.clientX - this.lastX;
       const dy = e.clientY - this.lastY;
       if (Math.hypot(e.clientX - this.downX, e.clientY - this.downY) > 4) {
@@ -762,6 +866,12 @@ export class PreviewViewport {
       const wasClick = this.dragging === "orbit" && !this.dragMoved;
       this.dragging = null;
       if (wasClick && this.gl && this.meshes.length > 0 && e && e.type === "pointerup") {
+        if (this._hasFeatureMeshes()) {
+          this.pinnedFeature = this._featureAtClientPoint(e.clientX, e.clientY);
+          if (this.onFeaturePick) this.onFeaturePick(this.pinnedFeature);
+          this.render();
+          return;
+        }
         const picked = this._pickAtClientPoint(e.clientX, e.clientY);
         this.pinnedOccurrence = picked;
         if (this.onSelectOccurrence) this.onSelectOccurrence(picked);
@@ -911,6 +1021,7 @@ export class PreviewViewport {
 
     gl.useProgram(this.pickProg);
     gl.uniformMatrix4fv(this.pickLoc.uViewProj, false, viewProj);
+    gl.uniform4fv(this.pickLoc.uClipPlane, this._clipPlane());
     gl.enableVertexAttribArray(this.pickLoc.aPosition);
 
     for (let i = 0; i < this.meshes.length; i++) {
@@ -987,9 +1098,12 @@ export class PreviewViewport {
     const view = mat4LookAt(cam.eye, this.target, [0, 0, 1]);
     const viewProj = mat4Mul(proj, view);
 
-    // 1. Floor grid & XYZ origin axes
+    const clip = this._clipPlane();
+
+    // 1. Floor grid & XYZ origin axes (never clipped)
     this._ensureGridBuffer();
     gl.useProgram(this.lineProg);
+    gl.uniform4fv(this.lineLoc.uClipPlane, NO_CLIP_PLANE);
     gl.uniformMatrix4fv(this.lineLoc.uViewProj, false, viewProj);
     gl.uniformMatrix4fv(this.lineLoc.uModel, false, this.identityMat);
     gl.enableVertexAttribArray(this.lineLoc.aPosition);
@@ -1014,12 +1128,13 @@ export class PreviewViewport {
     const opaque = [];
     const translucent = [];
     for (const m of this.meshes) {
-      if (m.opacity < 0.99) translucent.push(m);
+      if (this.xray || m.opacity < 0.99) translucent.push(m);
       else opaque.push(m);
     }
 
     // 2. Solid shaded meshes (opaque first)
     gl.useProgram(this.meshProg);
+    gl.uniform4fv(this.meshLoc.uClipPlane, clip);
     gl.uniformMatrix4fv(this.meshLoc.uViewProj, false, viewProj);
     gl.uniform3f(this.meshLoc.uEyePos, cam.eye[0], cam.eye[1], cam.eye[2]);
     gl.enableVertexAttribArray(this.meshLoc.aPosition);
@@ -1048,7 +1163,7 @@ export class PreviewViewport {
         const selected = this._isOccHighlighted(m.occurrenceId) ? 1.0 : 0.0;
         gl.uniformMatrix4fv(this.meshLoc.uModel, false, poseToMat4(m.pose));
         gl.uniform3f(this.meshLoc.uColor, rgb[0], rgb[1], rgb[2]);
-        gl.uniform1f(this.meshLoc.uOpacity, m.opacity);
+        gl.uniform1f(this.meshLoc.uOpacity, this.xray ? Math.min(m.opacity, 0.24) : m.opacity);
         gl.uniform1f(this.meshLoc.uSelected, selected);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, gpu.posBuf);
@@ -1066,6 +1181,7 @@ export class PreviewViewport {
     // 3. Optional wireframe/edge overlay
     if (this.wireframe) {
       gl.useProgram(this.lineProg);
+      gl.uniform4fv(this.lineLoc.uClipPlane, clip);
       gl.uniformMatrix4fv(this.lineLoc.uViewProj, false, viewProj);
       gl.enableVertexAttribArray(this.lineLoc.aPosition);
       gl.enable(gl.BLEND);
@@ -1091,6 +1207,8 @@ export class PreviewViewport {
     }
 
     drawMeshBatch(translucent, true);
+    this._renderFeatureHighlight();
+    this._renderSectionFrame(viewProj);
 
     // 4. Declarative .job.hxon 3D toolpath / waypoint / bend overlay
     if (this.jobOverlayVisible && this.jobVisuals) {
@@ -1099,6 +1217,68 @@ export class PreviewViewport {
 
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+  }
+
+  /** Tint the triangles of the pinned and hovered ops over the shaded mesh. Expects `meshProg` set up. */
+  _renderFeatureHighlight() {
+    const layers = [
+      [this.pinnedFeature, [0.98, 0.75, 0.14], 0.55],
+      [this.hoveredFeature, [0.2, 0.95, 0.75], 0.62],
+    ].filter(([feature]) => feature);
+    if (layers.length === 0) return;
+
+    const gl = this.gl;
+    gl.useProgram(this.meshProg);
+    gl.enableVertexAttribArray(this.meshLoc.aPosition);
+    gl.enableVertexAttribArray(this.meshLoc.aNormal);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-1.0, -2.0);
+    gl.uniform1f(this.meshLoc.uSelected, 0.0);
+
+    for (const m of this.meshes) {
+      if (!m.geometry.faceOpIds) continue;
+      const gpu = this._ensureGpuBuffers(m.geometry);
+      gl.uniformMatrix4fv(this.meshLoc.uModel, false, poseToMat4(m.pose));
+      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.posBuf);
+      gl.vertexAttribPointer(this.meshLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.normBuf);
+      gl.vertexAttribPointer(this.meshLoc.aNormal, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.idxBuf);
+      for (const [feature, color, alpha] of layers) {
+        gl.uniform3f(this.meshLoc.uColor, color[0], color[1], color[2]);
+        gl.uniform1f(this.meshLoc.uOpacity, alpha);
+        for (const range of opIndexRanges(m.geometry, feature.opIdx)) {
+          gl.drawElements(gl.TRIANGLES, range.indexCount, gl.UNSIGNED_INT, range.firstIndex * 4);
+        }
+      }
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+  }
+
+  /** Translucent quad and outline at the section position. */
+  _renderSectionFrame(viewProj) {
+    const offset = this.getSectionOffsetMm();
+    if (offset === null) return;
+    const gl = this.gl;
+    const corners = sectionFrameCorners(this.section.axis, offset, this.sectionBounds);
+    gl.useProgram(this.lineProg);
+    gl.uniformMatrix4fv(this.lineLoc.uViewProj, false, viewProj);
+    gl.uniformMatrix4fv(this.lineLoc.uModel, false, this.identityMat);
+    gl.uniform4fv(this.lineLoc.uClipPlane, NO_CLIP_PLANE);
+    gl.enableVertexAttribArray(this.lineLoc.aPosition);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.frameBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(corners.flat()), gl.DYNAMIC_DRAW);
+    gl.vertexAttribPointer(this.lineLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(this.lineLoc.uColor, 0.22, 0.74, 0.97, 0.1);
+    gl.drawArrays(gl.TRIANGLE_FAN, 0, 4);
+    gl.uniform4f(this.lineLoc.uColor, 0.49, 0.83, 0.99, 0.95);
+    gl.drawArrays(gl.LINE_LOOP, 0, 4);
   }
 
   _renderJobOverlayWebGL(viewProj, eyePos) {
@@ -1116,6 +1296,7 @@ export class PreviewViewport {
     };
 
     gl.useProgram(this.lineProg);
+    gl.uniform4fv(this.lineLoc.uClipPlane, NO_CLIP_PLANE);
     gl.uniformMatrix4fv(this.lineLoc.uViewProj, false, viewProj);
     gl.uniformMatrix4fv(this.lineLoc.uModel, false, this.identityMat);
     gl.enableVertexAttribArray(this.lineLoc.aPosition);
@@ -1197,6 +1378,7 @@ export class PreviewViewport {
       const col = JOB_SEGMENT_COLORS[sample.kind] || [0.99, 0.72, 0.20, 1.0];
 
       gl.useProgram(this.meshProg);
+      gl.uniform4fv(this.meshLoc.uClipPlane, NO_CLIP_PLANE);
       gl.uniformMatrix4fv(this.meshLoc.uViewProj, false, viewProj);
       gl.uniform3f(this.meshLoc.uEyePos, eyePos[0], eyePos[1], eyePos[2]);
       gl.enableVertexAttribArray(this.meshLoc.aPosition);

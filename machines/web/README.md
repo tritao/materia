@@ -22,6 +22,14 @@ all 20 machines produce watertight triangle meshes, typed unit edits, CSG holes 
 extrude/revolve 2D profile side-tables, formula propagation, 0-recompile kinematic FK joints,
 BOM rollups, lockfile status, and `.assembly.hxon` export.
 
+## Inspecting Parts
+
+- **Part Lab** meshes with a prefix cache: slider drags and typing rebuild only from the first changed op at
+  preview detail, then settle to quality detail. Hovering the mesh names the feature that made the face, and
+  clicking selects its block in the editor.
+- **Section** (X / Y / Z, Flip, offset) clips on the GPU without remeshing; **X-Ray** (`K`) makes solids
+  translucent. Both need WebGL.
+
 ## Run Locally in a Browser
 
 ```bash

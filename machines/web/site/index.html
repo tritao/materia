@@ -53,7 +53,18 @@
           <button id="job-overlay-btn" class="btn active" title="Toggle 3D job toolpath / waypoint / bend overlay" hidden>
             Job Overlay
           </button>
+          <button id="xray-btn" class="btn" title="X-Ray: see internal bores and clearances (K)">X-Ray</button>
+          <div id="section-controls" class="section-controls" role="group" aria-label="Section plane">
+            <button class="btn btn-sm active" data-section-axis="">Off</button>
+            <button class="btn btn-sm" data-section-axis="x">X</button>
+            <button class="btn btn-sm" data-section-axis="y">Y</button>
+            <button class="btn btn-sm" data-section-axis="z">Z</button>
+            <button id="section-flip-btn" class="btn btn-sm" title="Keep the other side" disabled>Flip</button>
+            <input id="section-slider" type="range" min="-50" max="50" step="0.5" value="0" aria-label="Section offset" disabled />
+            <span id="section-readout" class="section-readout">Section off</span>
+          </div>
         </div>
+        <div id="feature-badge" class="feature-badge" role="status" hidden></div>
         <section id="part-inspector" class="part-inspector" aria-label="Selected Part Inspector" hidden></section>
         <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
         <div id="manifold-stats" class="viewport-stats">Manifold WASM: loading…</div>

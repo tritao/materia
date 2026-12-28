@@ -2,6 +2,7 @@ package machines.web;
 
 import cadkit.ir.FeatureGraphLowerer;
 import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.QuantityUnits;
 import std.Int64;
 import std.collections.ReadonlyArray;
@@ -24,6 +25,18 @@ struct PartPresetEntry {
   public final category:String;
   public final description:String;
   public final source:String;
+}
+
+/** The authoring block behind one or more FeatureGraph ops. */
+struct PartOpFeature {
+  public final opIndex:Int;
+  /** Position of the block in document order. */
+  public final order:Int;
+  public final featureId:String;
+  public final label:String;
+  public final kind:String;
+  /** 1-based line of the block header. */
+  public final line:Int;
 }
 
 /**
@@ -208,6 +221,50 @@ class PartPlayground {
     + '  }\n'
     + '}\n';
 
+  /** Fillet, shell, draft and chamfer in an order the browser Manifold backend meshes without skipping any. */
+  static final PRESET_FINISHED_ENCLOSURE =
+    'part "Finished Enclosure Tray" #p104 {\n'
+    + '  length_unit = "mm"\n'
+    + '  output = #out\n'
+    + '\n'
+    + '  param "width" #pw { value = 90mm }\n'
+    + '  param "depth" #pd { value = 64mm }\n'
+    + '  param "height" #ph { value = 28mm }\n'
+    + '  param "corner_radius" #pr { value = 7mm }\n'
+    + '  param "wall" #pwl { value = 3mm }\n'
+    + '  param "chamfer" #pc { value = 1.2mm }\n'
+    + '\n'
+    + '  block "Tray Blank" #blank {\n'
+    + '    x = param.width.value\n'
+    + '    y = param.depth.value\n'
+    + '    z = param.height.value\n'
+    + '  }\n'
+    + '\n'
+    + '  fillet "Corner Rounds" #corners {\n'
+    + '    source = #blank\n'
+    + '    radius = param.corner_radius.value\n'
+    + '    edges = "vertical"\n'
+    + '  }\n'
+    + '\n'
+    + '  shell "Open Cavity" #cavity {\n'
+    + '    source = #corners\n'
+    + '    thickness = param.wall.value\n'
+    + '    open_faces = "top"\n'
+    + '  }\n'
+    + '\n'
+    + '  draft "Mould Draft" #taper {\n'
+    + '    source = #cavity\n'
+    + '    angle = 3deg\n'
+    + '    pull = [0, 0, 1]\n'
+    + '  }\n'
+    + '\n'
+    + '  chamfer "Base Chamfer" #out {\n'
+    + '    source = #taper\n'
+    + '    distance = param.chamfer.value\n'
+    + '    edges = "bottom"\n'
+    + '  }\n'
+    + '}\n';
+
   static final PRESETS:ReadonlyArray<PartPresetEntry> = [
     PartPresetEntry("cbore-bracket",
       "Bracket with CBore Holes",
@@ -223,7 +280,12 @@ class PartPlayground {
       "Stepped Shaft with Thread",
       "Turned",
       "Multi-stepped cylindrical shaft with shoulder flange, through bore, and cosmetic thread.",
-      PRESET_STEPPED_SHAFT)
+      PRESET_STEPPED_SHAFT),
+    PartPresetEntry("finished-enclosure",
+      "Finished Enclosure Tray",
+      "Molded",
+      "Filleted, shelled, drafted and chamfered tray; every op is meshed natively by browser Manifold.",
+      PRESET_FINISHED_ENCLOSURE)
   ];
 
   /** Return all starter `.part.hxon` presets as a JSON payload. */
@@ -316,8 +378,49 @@ class PartPlayground {
       JsonField("params", List(paramListJson)),
       JsonField("bounds", boundsJson),
       JsonField("program", programObj),
+      JsonField("opFeatures", List(opFeaturesJson(sourceText, root, program))),
       JsonField("diagnostics", List([]))
     ]));
+  }
+
+  /**
+   * One entry per op of `program`, naming the block it was lowered from. A block that lowers to several
+   * ops records the index of its last one, so an op belongs to the first block that ends at or after it.
+   */
+  static function opFeaturesJson(sourceText:String, root:Block,
+      program:FeatureGraphProgramData):Array<JsonValue> {
+    final found:Array<PartOpFeature> = [];
+    function visit(node:Block):Void {
+      final featureId = node.id ?? HxonPath.blockPath(node);
+      final opIndex = node.kind == "param" ? null : program.idToOpIndex.get(featureId);
+      if (opIndex != null) {
+        found.push(PartOpFeature(opIndex, found.length, featureId,
+          node.labels.length > 0 ? node.labels[0] : featureId, node.kind,
+          offsetToLineCol(sourceText, node.start).line));
+      }
+      for (child in node.children) visit(child);
+    }
+    for (child in root.children) visit(child);
+    found.sort((a, b) -> a.opIndex == b.opIndex ? a.order - b.order : a.opIndex - b.opIndex);
+
+    final out:Array<JsonValue> = [];
+    var next = 0;
+    for (op in 0...program.ops.length) {
+      while (next < found.length && found[next].opIndex < op) next++;
+      if (next >= found.length) {
+        out.push(Null);
+        continue;
+      }
+      final feature = found[next];
+      out.push(Object(JsonObject.of([
+        JsonField("featureId", Text(feature.featureId)),
+        JsonField("label", Text(feature.label)),
+        JsonField("kind", Text(feature.kind)),
+        JsonField("line", Integer(Int64.ofInt(feature.line))),
+        JsonField("opcode", Integer(Int64.ofInt(program.ops[op].opcode)))
+      ])));
+    }
+    return out;
   }
 
   static function resolveLengthUnit(root:Block):String {

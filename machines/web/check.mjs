@@ -36,6 +36,19 @@ import {
   loadManifoldEngine,
 } from "./site/runtime.js";
 import { buildBinaryStl, computeMeshWorldBounds } from "./site/stl.js";
+import {
+  cameraRay,
+  faceIndexOfTriangle,
+  featureBadgeText,
+  featureOfTriangle,
+  isClipped,
+  NO_CLIP_PLANE,
+  opIndexRanges,
+  raycastMeshes,
+  sectionFrameCorners,
+  sectionOffsetMm,
+  sectionPlane,
+} from "./site/inspect.js";
 import { applyShareState, decodeShareHash, encodeShareHash, extractShareState } from "./site/share.js";
 
 function assert(cond, msg) {
@@ -2373,6 +2386,93 @@ assert(Math.abs(pById.belt_a[0] - 40) < 1e-4, `expected belt_a ox=40, got ${pByI
 assert(Math.abs(pById.belt_b[0] - 20) < 1e-4, `expected belt_b ox=20, got ${pById.belt_b[0]}`);
 assert(Math.abs(pById.z_right[2] - 58) < 1e-4, `expected z_right oz=58, got ${pById.z_right[2]}`);
 console.log("Wasm-GC linear kinematic couplings OK (CoreXY A=X+Y / B=X-Y & Dual-Z sync live)");
+
+// Section-plane equations: X/Y/Z, flip and mm offset about the bounds centre.
+{
+  const bounds = { min: [-10, 0, 0], max: [30, 20, 50] };
+  assert(sectionOffsetMm(bounds, "z", 25) === 12.5, "25% of a 50mm Z span is +12.5mm");
+  assert(sectionOffsetMm(bounds, "x", -50) === -20, "-50% of a 40mm X span is -20mm");
+  for (const [i, axis] of ["x", "y", "z"].entries()) {
+    const centre = (bounds.min[i] + bounds.max[i]) / 2;
+    const above = [0, 0, 0];
+    const below = [0, 0, 0];
+    above[i] = centre + 3 + 1;
+    below[i] = centre + 3 - 1;
+    const plane = sectionPlane(axis, 3, bounds);
+    assert(isClipped(above, plane) && !isClipped(below, plane), `section ${axis} must discard the side above`);
+    const flipped = sectionPlane(axis, 3, bounds, true);
+    assert(!isClipped(above, flipped) && isClipped(below, flipped), `flipped section ${axis} must discard below`);
+    const frame = sectionFrameCorners(axis, 3, bounds);
+    assert(frame.length === 4 && frame.every((c) => c[i] === centre + 3), `section ${axis} frame must lie on the plane`);
+  }
+  assert(sectionPlane(null, 0, bounds).join() === NO_CLIP_PLANE.join(), "no axis must clip nothing");
+
+  // Triangle -> face -> op lookup on a hand-made geometry: faces of 2, 1 and 1 triangles.
+  const geometry = {
+    faceRanges: [
+      { firstIndex: 0, indexCount: 6 },
+      { firstIndex: 6, indexCount: 3 },
+      { firstIndex: 9, indexCount: 3 },
+    ],
+    faceOpIds: [0, 2, 0],
+  };
+  assert([0, 1, 2, 3].map((t) => faceIndexOfTriangle(geometry.faceRanges, t)).join() === "0,0,1,2", "triangle->face");
+  assert(faceIndexOfTriangle(geometry.faceRanges, 4) === -1, "triangle past the last face");
+  assert(featureOfTriangle(geometry, [], 2).opIdx === 2, "triangle 2 belongs to op 2");
+  assert(opIndexRanges(geometry, 0).length === 2, "op 0 owns two separate ranges");
+  assert(opIndexRanges(geometry, 2)[0].firstIndex === 6, "op 2 range start");
+}
+
+// Part Lab: prefix-cached preview builds with FACE_OP_IDS on a filleted, shelled, drafted and chamfered part.
+if (manifold) {
+  const { presets } = cfg.listPartPresets();
+  const tray = presets.find((p) => p.id === "finished-enclosure");
+  assert(tray, "finished-enclosure preset missing");
+  const flags = FEATURE_GRAPH_FLAGS.FACE_OP_IDS | FEATURE_GRAPH_FLAGS.LOD_PREVIEW;
+  const build = (params, buildFlags = flags) => {
+    const ev = cfg.evaluatePartHxon(tray.source, params);
+    assert(ev.ok === true, `tray evaluate failed: ${ev.error}`);
+    assert(ev.opFeatures.length === ev.program.ops.length, "one opFeatures entry per op");
+    const res = manifold.executeFeatureGraph(ev.program, 0, { flags: buildFlags, useCache: true });
+    return { ev, ...res };
+  };
+  manifold.clearPrefixCache();
+  manifold.clearCache();
+  const first = build(null);
+  const tail = build({ chamfer: 2 });
+  assert(tail.reusedOps > 0 && tail.reusedOps === tail.ev.program.ops.length - 1, `tail edit must reuse the prefix, reused ${tail.reusedOps}`);
+  assert(tail.executedOps === 1, `tail edit must execute one op, executed ${tail.executedOps}`);
+  for (const { geometry, ev } of [first, tail, build(null, FEATURE_GRAPH_FLAGS.FACE_OP_IDS | FEATURE_GRAPH_FLAGS.LOD_QUALITY)]) {
+    assert(geometry.watertight === true, "tray must be watertight");
+    assert(geometry.skippedBrepOps === 0, `tray must mesh every op, skipped ${geometry.skippedBrepOps}`);
+    assert(geometry.faceRanges.length > 0 && geometry.faceOpIds.length === geometry.faceRanges.length, "faceOpIds match faceRanges");
+    assert(geometry.faceOpIds.every((op) => op < ev.program.ops.length), "faceOpIds index program.ops");
+    const covered = ev.program.ops.flatMap((_, op) => opIndexRanges(geometry, op));
+    assert(covered.reduce((n, r) => n + r.indexCount, 0) === geometry.indices.length, "every triangle has an op");
+  }
+
+  // A ray straight down into the open tray hits the cavity floor made by the shell.
+  const mesh = { geometry: tail.geometry, pose: null };
+  const down = { origin: [1, 2, 200], direction: [0, 0, -1] };
+  const hit = raycastMeshes([mesh], down);
+  assert(hit, "ray into the tray must hit");
+  const feature = featureOfTriangle(tail.geometry, tail.ev.opFeatures, hit.triangle);
+  assert(feature.featureId === "cavity", `cavity floor must be #cavity, got ${feature.featureId}`);
+  assert(featureBadgeText(feature) === "#cavity · Shell", featureBadgeText(feature));
+  assert(tray.source.split("\n")[feature.line - 1].includes("#cavity"), "feature line must be the block header");
+  // A section below the floor clips it, leaving the outside bottom face.
+  const cut = sectionPlane("z", -12.5, tail.geometry.bounds);
+  const under = raycastMeshes([mesh], down, cut);
+  assert(under && under.point[2] < 1.5, `clipped ray must pass the floor, hit z=${under?.point[2]}`);
+  // The viewport's camera ray through the canvas centre points along the view direction.
+  const ray = cameraRay({ eye: [0, 0, 9], forward: [0, 0, -1], right: [1, 0, 0], up: [0, 1, 0] }, 50, 50, 100, 100);
+  assert(ray.direction.join() === "0,0,-1", `centre ray direction ${ray.direction}`);
+
+  console.log(
+    `Part Lab inspection OK (tail edit reused ${tail.reusedOps}/${tail.ev.program.ops.length} ops in ${tail.compileMs.toFixed(1)}ms, ` +
+      `${tail.geometry.faceRanges.length} attributed faces, 0 skipped ops, ray pick ${featureBadgeText(feature)}, section X/Y/Z math)`
+  );
+}
 
 console.log(
   manifold

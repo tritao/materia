@@ -1433,7 +1433,7 @@ class MachinesWebConfiguratorTests {
     final presetsRes = asObject(ConfiguratorWasm.dispatchJson(cfg, '{"op":"listPartPresets"}'));
     Expect.that(getBool(presetsRes, "ok"));
     final presets = asList(presetsRes.field("presets") ?? Null);
-    Expect.equal(presets.length, 3);
+    Expect.equal(presets.length, 4);
 
     for (pItem in presets) {
       final p = asObject(pItem);
@@ -1443,7 +1443,15 @@ class MachinesWebConfiguratorTests {
       Expect.that(getBool(ev, "ok"), 'Preset $id failed to lower: ${ev.string("error") ?? ""}');
       Expect.that(getInt(ev, "opCount") >= 2, 'Preset $id should emit >=2 FeatureGraph ops');
       final program = asObject(ev.field("program") ?? Null);
-      Expect.that(asList(program.field("ops") ?? Null).length >= 2);
+      final ops = asList(program.field("ops") ?? Null);
+      Expect.that(ops.length >= 2);
+      final opFeatures = asList(ev.field("opFeatures") ?? Null);
+      Expect.equal(opFeatures.length, ops.length);
+      for (entry in opFeatures) {
+        final feature = asObject(entry);
+        Expect.that(getString(feature, "featureId") != "", 'Preset $id has an unattributed op');
+        Expect.that(getInt(feature, "line") > 1);
+      }
       final params = asList(ev.field("params") ?? Null);
       Expect.that(params.length >= 3, 'Preset $id should extract params');
       final bounds = asObject(ev.field("bounds") ?? Null);
