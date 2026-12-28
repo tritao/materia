@@ -204,6 +204,30 @@ import std.rpc.ServiceDispatch;
   public final edgeCount:Int;
 }
 
+/** Parameters of `cad.export`. */
+@:wire struct CadExportRequest {
+  @:pattern("^(step|stl|flat_dxf|svg_views)$") public final format:String;
+  @:minLength(1) public final outputPath:String;
+  /** A `.part.hxon` file to export instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to export instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** A named body of a multi-body part; the part's result when left out. Not for `flat_dxf`. */
+  @:minLength(1) public final body:Null<String> = null;
+  /** `svg_views` only: 800 when left out. */
+  @:min(160) @:max(2400) public final width:Null<Int> = null;
+  /** `svg_views` only: 600 when left out. */
+  @:min(120) @:max(1800) public final height:Null<Int> = null;
+  /** Replace a file that is already there. */
+  public final overwrite:Bool = false;
+}
+
+@:wire struct CadExportResult {
+  public final format:String;
+  public final outputPath:String;
+  public final byteSize:Int;
+}
+
 /**
  * Headless parametric `.part.hxon` CAD command surface (validation, inspection, lossless field edits,
  * geometry/topology/mass/fast-preview verification, visual previews, and STEP/STL/sheet-flat exports).
@@ -264,6 +288,13 @@ interface CadCommandService {
   /** Writes the evaluated solid as a binary STL mesh. */
   @:mutating @:name("cad.export_stl")
   function exportStl(request:ExportStlRequest):Result<ExportedFile, CadCommandError>;
+
+  /**
+   * Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` (sheet-metal flat
+   * pattern) or `svg_views` (4-view orthographic drawing).
+   */
+  @:mutating @:name("cad.export")
+  function export(request:CadExportRequest):Result<CadExportResult, CadCommandError>;
 
   /** Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid. */
   @:readOnly @:name("cad.render_views_svg")

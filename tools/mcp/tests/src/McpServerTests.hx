@@ -78,8 +78,10 @@ private class TextOutput implements Writer {
     "aec.verify",
     "blueprint.check",
     "blueprint.inspect",
+    "blueprint.edit",
     "blueprint.export",
     "cad.open_hxon",
+    "cad.export",
     "cad.validate_hxon",
     "cad.validate_drawing",
     "cnc.open_gcode",
@@ -1091,7 +1093,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   Expect.that(inspPart.field("fastPreview")?.field("lowered")?.asBool() == true);
 
   final inspAsm = Json.parse(MateriaCli.execute(["inspect", asmPath]).unwrap()).unwrap();
-  Expect.that((inspAsm.field("occurrences")?.asList()?.length ?? 0) >= 1);
+  Expect.that((inspAsm.field("poses")?.asList()?.length ?? 0) >= 1);
 
   final inspBldg = Json.parse(MateriaCli.execute(["inspect", buildingPath]).unwrap()).unwrap();
   Expect.that((inspBldg.field("rooms")?.asInteger()?.toInt() ?? 0) > 0);
@@ -1423,14 +1425,14 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   // 4. Direct CLI `inspect` on Picking Station: params, occurrences, joints, bounds, BOM.
   final pickInsp = Json.parse(MateriaCli.execute(["inspect", pickingPath]).unwrap()).unwrap();
   Expect.equal(pickInsp.field("kind")?.asText() ?? "", "component_assembly");
-  Expect.equal(pickInsp.field("id")?.asText() ?? "", "ps_cell");
-  Expect.equal(pickInsp.field("name")?.asText() ?? "", "Robotic Bin-Picking Station");
-  final params = pickInsp.field("parameters")?.asList() ?? [];
+  Expect.equal(pickInsp.field("summary")?.field("id")?.asText() ?? "", "ps_cell");
+  Expect.equal(pickInsp.field("summary")?.field("name")?.asText() ?? "", "Robotic Bin-Picking Station");
+  final params = pickInsp.field("summary")?.field("parameters")?.asList() ?? [];
   Expect.equal(params.length, 2);
   final travelParam = params.find(p -> p.field("name")?.asText() == "shuttle_travel");
-  Expect.near(travelParam?.field("numeric_value")?.asNumber() ?? 0.0, 250.0, 1e-3);
+  Expect.near(travelParam?.field("numericValue")?.asNumber() ?? 0.0, 250.0, 1e-3);
   Expect.equal(travelParam?.field("unit")?.asText() ?? "", "mm");
-  final occs = pickInsp.field("occurrences")?.asList() ?? [];
+  final occs = pickInsp.field("poses")?.asList() ?? [];
   Expect.equal(occs.length, 6);
   final shuttleBefore = occs.find(o -> o.field("id")?.asText() == "shuttle_stage");
   final shuttleSizeXBefore = shuttleBefore?.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
@@ -1442,8 +1444,8 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   Expect.equal(joints[0].field("parent")?.asText() ?? "", "shuttle_stage");
   Expect.equal(joints[0].field("child")?.asText() ?? "", "tote_shuttle");
   Expect.near(joints[0].field("max")?.asNumber() ?? 0.0, 250.0, 1e-3);
-  Expect.that((pickInsp.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0) > 1000.0);
-  final bom = pickInsp.field("bom")?.asList() ?? [];
+  Expect.that((pickInsp.field("summary")?.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0) > 1000.0);
+  final bom = pickInsp.field("bom")?.field("purchasing")?.asList() ?? [];
   Expect.that(bom.length >= 4);
 
   // 5. Parameter overrides update inspected parameters and compiled OCCT bounds.
@@ -1456,10 +1458,11 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
     "shuttle_travel=400mm"
   ]).unwrap()).unwrap();
   final travelAfter =
-    pickOverride.field("parameters")?.asList()?.find(p -> p.field("name")?.asText() == "shuttle_travel");
-  Expect.near(travelAfter?.field("numeric_value")?.asNumber() ?? 0.0, 400.0, 1e-3);
+    pickOverride.field("summary")?.field("parameters")?.asList()?.find(p -> p.field("name")?.asText()
+    == "shuttle_travel");
+  Expect.near(travelAfter?.field("numericValue")?.asNumber() ?? 0.0, 400.0, 1e-3);
   final shuttleAfter =
-    pickOverride.field("occurrences")?.asList()?.find(o -> o.field("id")?.asText() == "shuttle_stage");
+    pickOverride.field("poses")?.asList()?.find(o -> o.field("id")?.asText() == "shuttle_stage");
   final shuttleSizeXAfter = shuttleAfter?.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
   Expect.that(shuttleSizeXAfter > shuttleSizeXBefore + 100.0);
 
@@ -1467,8 +1470,8 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final xyzBase = Json.parse(MateriaCli.execute(["inspect", xyzPath]).unwrap()).unwrap();
   final xyzWide =
     Json.parse(MateriaCli.execute(["inspect", xyzPath, "--param", "frame.width=800mm"]).unwrap()).unwrap();
-  final baseW = xyzBase.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
-  final wideW = xyzWide.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
+  final baseW = xyzBase.field("summary")?.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
+  final wideW = xyzWide.field("summary")?.field("bounds")?.field("size")?.field("x")?.asNumber() ?? 0.0;
   Expect.that(wideW > baseW + 150.0);
 
   final afterCounts = CadKit.resourceCountsGetChecked();
@@ -1497,7 +1500,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final stlRes = Json.parse(MateriaCli.execute(["export", xyzPath, "--format", "stl", "--out", stlOut]).unwrap())
     .unwrap();
   final stlBytes = Files.read(stlOut).unwrap();
-  final expectedTris = stlRes.field("triangle_count")?.asInteger()?.toInt() ?? 0;
+  final expectedTris = stlRes.field("triangleCount")?.asInteger()?.toInt() ?? 0;
   Expect.that(expectedTris > 100);
   Expect.equal(stlBytes.length, 84 + expectedTris * 50);
   Expect.that(!stlBytes.getString(0, 5).toLowerCase().startsWith("solid"));
@@ -1506,7 +1509,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final bomJsonOut = '$dir/xyz.bom.json';
   final bomJsonRes =
     Json.parse(MateriaCli.execute(["export", xyzPath, "--format", "bom-json", "--out", bomJsonOut]).unwrap()).unwrap();
-  Expect.that((bomJsonRes.field("bom_line_count")?.asInteger()?.toInt() ?? 0) >= 3);
+  Expect.that((bomJsonRes.field("bomLineCount")?.asInteger()?.toInt() ?? 0) >= 3);
   final bomDoc = Json.parse(Files.readText(bomJsonOut).unwrap()).unwrap();
   Expect.equal(bomDoc.field("schema")?.asText() ?? "", "machinekit.bom");
   Expect.equal(bomDoc.field("version")?.asInteger()?.toInt() ?? 0, 1);
@@ -1521,8 +1524,8 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final mjcfOut = '$dir/xyz.mjcf.xml';
   final mjcfRes = Json.parse(MateriaCli.execute(["export", xyzPath, "--format", "mjcf", "--out", mjcfOut]).unwrap())
     .unwrap();
-  Expect.that((mjcfRes.field("body_count")?.asInteger()?.toInt() ?? 0) >= 4);
-  Expect.that((mjcfRes.field("joint_count")?.asInteger()?.toInt() ?? 0) >= 2);
+  Expect.that((mjcfRes.field("bodyCount")?.asInteger()?.toInt() ?? 0) >= 4);
+  Expect.that((mjcfRes.field("jointCount")?.asInteger()?.toInt() ?? 0) >= 2);
   final mjcfText = Files.readText(mjcfOut).unwrap();
   Expect.that(mjcfText.contains("<mujoco ") && mjcfText.contains("<worldbody>") && mjcfText.contains("<joint ")
     && mjcfText.contains("</mujoco>"));
@@ -1578,7 +1581,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
     "--param",
     "frame.width=800mm"
   ]).unwrap()).unwrap();
-  Expect.that((wideRes.field("triangle_count")?.asInteger()?.toInt() ?? 0) > 100);
+  Expect.that((wideRes.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 100);
   Expect.that(Files.read(wideStlOut).unwrap().length > 84);
 
   final afterCounts = CadKit.resourceCountsGetChecked();
@@ -1604,7 +1607,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final bpOnly = session.protocol(["blueprint"]);
   final bpListReply = bpOnly.handle('{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}') ?? "";
   final bpTools = Json.parse(bpListReply).unwrap().field("result")?.field("tools")?.asList() ?? [];
-  Expect.equal(bpTools.length, 3);
+  Expect.equal(bpTools.length, 4);
   for (tool in bpTools) {
     Expect.that((tool.field("name")?.asText() ?? "").startsWith("blueprint."));
   }
@@ -1619,24 +1622,25 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   // 3. `blueprint.inspect` with inline `source` + `source_path` + `params` override.
   final pickingSource = Files.readText(pickingPath).unwrap();
   final inspected = call(server, "blueprint.inspect",
-    '{"source":${jsonText(pickingSource)},"source_path":${jsonText(pickingPath)},"params":[{"name":"shuttle_travel","value":"350mm"}]}');
-  Expect.equal(inspected.field("id")?.asText() ?? "", "ps_cell");
-  Expect.equal(inspected.field("occurrences")?.asList()?.length ?? 0, 6);
-  final pTravel = inspected.field("parameters")?.asList()?.find(p -> p.field("name")?.asText() == "shuttle_travel");
-  Expect.near(pTravel?.field("numeric_value")?.asNumber() ?? 0.0, 350.0, 1e-3);
+    '{"source":${jsonText(pickingSource)},"sourcePath":${jsonText(pickingPath)},"params":[{"name":"shuttle_travel","value":"350mm"}]}');
+  Expect.equal(inspected.field("summary")?.field("id")?.asText() ?? "", "ps_cell");
+  Expect.equal(inspected.field("poses")?.asList()?.length ?? 0, 6);
+  final pTravel =
+    inspected.field("summary")?.field("parameters")?.asList()?.find(p -> p.field("name")?.asText() == "shuttle_travel");
+  Expect.near(pTravel?.field("numericValue")?.asNumber() ?? 0.0, 350.0, 1e-3);
 
   // 4. `blueprint.export` over MCP JSON-RPC (MJCF + BOM JSON).
   final mjcfPath = '${directory.path}/picking.mjcf.xml';
   final expMjcf = call(server, "blueprint.export",
-    '{"path":${jsonText(pickingPath)},"format":"mjcf","output_path":${jsonText(mjcfPath)}}');
+    '{"path":${jsonText(pickingPath)},"format":"mjcf","outputPath":${jsonText(mjcfPath)}}');
   Expect.equal(expMjcf.field("format")?.asText() ?? "", "mjcf");
-  Expect.that((expMjcf.field("body_count")?.asInteger()?.toInt() ?? 0) >= 6);
+  Expect.that((expMjcf.field("bodyCount")?.asInteger()?.toInt() ?? 0) >= 6);
   Expect.that(Files.readText(mjcfPath).unwrap().contains("<mujoco "));
 
   final bomPath = '${directory.path}/picking.bom.json';
   final expBom = call(server, "blueprint.export",
-    '{"path":${jsonText(pickingPath)},"format":"bom-json","output_path":${jsonText(bomPath)}}');
-  Expect.that((expBom.field("bom_line_count")?.asInteger()?.toInt() ?? 0) >= 4);
+    '{"path":${jsonText(pickingPath)},"format":"bom_json","outputPath":${jsonText(bomPath)}}');
+  Expect.that((expBom.field("bomLineCount")?.asInteger()?.toInt() ?? 0) >= 4);
   final bomRoot = Json.parse(Files.readText(bomPath).unwrap()).unwrap();
   Expect.equal(bomRoot.field("schema")?.asText() ?? "", "machinekit.bom");
   final firstProcItem = bomRoot.field("procurement")?.at(0)?.field("item");
@@ -1652,7 +1656,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   // 4b. `blueprint.export` over MCP JSON-RPC (SVG + DXF with analytical B-Rep circles/arcs).
   final pickingSvgPath = '${directory.path}/picking.drawing.svg';
   _ = call(server, "blueprint.export",
-    '{"path":${jsonText(pickingPath)},"format":"svg","output_path":${jsonText(pickingSvgPath)}}');
+    '{"path":${jsonText(pickingPath)},"format":"drawing_svg","outputPath":${jsonText(pickingSvgPath)}}');
   final pickingSvg = Files.readText(pickingSvgPath).unwrap();
   final pickSvgCircles = pickingSvg.split("<circle ").length - 1;
   final pickSvgArcs = pickingSvg.split('<path d="M ').length - 1;
@@ -1661,7 +1665,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
 
   final pickingDxfPath = '${directory.path}/picking.drawing.dxf';
   _ = call(server, "blueprint.export",
-    '{"path":${jsonText(pickingPath)},"format":"dxf","output_path":${jsonText(pickingDxfPath)}}');
+    '{"path":${jsonText(pickingPath)},"format":"drawing_dxf","outputPath":${jsonText(pickingDxfPath)}}');
   final pickingDxf = Files.readText(pickingDxfPath).unwrap();
   final pickDxfCircles = pickingDxf.split("\nCIRCLE\n").length - 1;
   final pickDxfArcs = pickingDxf.split("\nARC\n").length - 1;
@@ -1823,7 +1827,8 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.equal(variantsList.length, 1);
   Expect.equal(variantsList[0].field("id")?.asText() ?? "", "mount-plate");
   Expect.equal(inspectJson.field("root")?.field("kind")?.asText() ?? "", "assembly");
-  Expect.equal(inspectJson.field("root")?.field("inspection")?.field("name")?.asText() ?? "", "Desktop CNC Router");
+  Expect.equal(inspectJson.field("root")?.field("inspection")?.field("summary")?.field("name")?.asText() ?? "",
+    "Desktop CNC Router");
   final inspectedAttachments = inspectJson.field("attachments")?.asList() ?? [];
   Expect.equal(inspectedAttachments.length, 1);
   Expect.equal(inspectedAttachments[0].field("kind")?.asText() ?? "", "machining-job");
@@ -1971,7 +1976,8 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
 
     final inspected = Json.parse(MateriaCli.execute(["inspect", entry.path]).unwrap()).unwrap();
     Expect.equal(inspected.field("selectedVariant")?.field("id")?.asText() ?? "", entry.variantId);
-    Expect.equal(inspected.field("root")?.field("inspection")?.field("name")?.asText() ?? "", entry.asmName);
+    Expect.equal(inspected.field("root")?.field("inspection")?.field("summary")?.field("name")?.asText() ?? "",
+      entry.asmName);
     final insAtts = inspected.field("attachments")?.asList() ?? [];
     Expect.equal(insAtts.length, 1);
     Expect.equal(insAtts[0].field("kind")?.asText() ?? "", entry.kind);
@@ -2160,7 +2166,8 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
 
     final inspected = Json.parse(MateriaCli.execute(["inspect", entry.path]).unwrap()).unwrap();
     Expect.equal(inspected.field("selectedVariant")?.field("id")?.asText() ?? "", entry.variantId);
-    Expect.equal(inspected.field("root")?.field("inspection")?.field("name")?.asText() ?? "", entry.asmName);
+    Expect.equal(inspected.field("root")?.field("inspection")?.field("summary")?.field("name")?.asText() ?? "",
+      entry.asmName);
     final insAtts = inspected.field("attachments")?.asList() ?? [];
     Expect.equal(insAtts.length, 1);
     Expect.equal(insAtts[0].field("kind")?.asText() ?? "", entry.kind);
@@ -2337,11 +2344,11 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
     final pdfPath = '${directory.path}/${t.slug}.drawing.pdf';
 
     _ = call(server, "blueprint.export",
-      '{"path":${jsonText(t.path)},"format":"svg","output_path":${jsonText(svgPath)}}');
+      '{"path":${jsonText(t.path)},"format":"drawing_svg","outputPath":${jsonText(svgPath)}}');
     _ = call(server, "blueprint.export",
-      '{"path":${jsonText(t.path)},"format":"dxf","output_path":${jsonText(dxfPath)}}');
+      '{"path":${jsonText(t.path)},"format":"drawing_dxf","outputPath":${jsonText(dxfPath)}}');
     _ = call(server, "blueprint.export",
-      '{"path":${jsonText(t.path)},"format":"pdf","output_path":${jsonText(pdfPath)}}');
+      '{"path":${jsonText(t.path)},"format":"drawing_pdf","outputPath":${jsonText(pdfPath)}}');
 
     final svg = Files.readText(svgPath).unwrap();
     final dxf = Files.readText(dxfPath).unwrap();

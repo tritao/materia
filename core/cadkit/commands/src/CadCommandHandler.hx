@@ -8,6 +8,7 @@ import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartHxonExtension;
+import cadkit.sheetmetal.SheetHxon;
 import materia.project.HxonInput;
 import std.bytes.Bytes;
 import std.fs.Files;
@@ -295,6 +296,70 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       });
     return Ok(ExportedFile(request.path));
   }
+
+  public function export(request:CadExportRequest):Result<CadExportResult, CadCommandError> {
+    final format = request.format;
+    if (format != "svg_views" && (request.width != null || request.height != null))
+      return Err(CadCommandError("invalid_input", 'Format $format does not take width or height'));
+    if (format == "flat_dxf" && request.body != null)
+      return Err(CadCommandError("invalid_input", "Format flat_dxf does not take body"));
+    if (request.path == null && request.source == null) return exportPart(this, request);
+    final part = try detached(try resolveHxonInput(CadHxonInput(request.path, request.source)));
+    defer part.dispose();
+    return exportPart(part, request);
+  }
+
+  static function exportPart(part:CadCommandHandler,
+      request:CadExportRequest):Result<CadExportResult, CadCommandError> {
+    final open = try part.current();
+    final path = request.outputPath;
+    if (!request.overwrite && Files.metadata(path).isOk()) return Err(fileExists(path));
+    final shape = try exportShape(part, request.body);
+    try {
+      switch request.format {
+        case "step":
+          try shape.tryExportStep(path).mapErr(error -> CadCommandError("export_failed", '$error'));
+        case "stl":
+          try writeExport(path, CadExportHelpers.writeBinaryStl(shape.tessellate(0.08, 0.4)));
+        case "svg_views":
+          final rendered = CadExportHelpers.renderOrthoViewsSvg(shape, request.width ?? 800, request.height ?? 600,
+            open.lengthUnit);
+          try writeExport(path, Bytes.ofString(rendered.svg));
+        case "flat_dxf":
+          final doc = part.hxonDocument;
+          if (doc == null || SheetHxon.sheetFeature(doc) == null)
+            return Err(CadCommandError("not_sheet_metal", "The part has no sheet-metal output feature"));
+          try writeExport(path, Bytes.ofString(SheetHxon.exportFlat(doc)));
+        default:
+          return Err(CadCommandError("invalid_input", 'Unknown format "${request.format}"'));
+      }
+    } catch (error:Exception) {
+      return Err(CadCommandError("export_failed", error.message));
+    }
+    final size = switch Files.metadata(path) {
+      case Ok(meta): meta.size.toInt();
+      case Err(_): 0;
+    };
+    return size > 0
+      ? Ok(CadExportResult(request.format, path, size))
+      : Err(CadCommandError("export_failed", 'Nothing was written to "$path"'));
+  }
+
+  @:borrowed static function exportShape(part:CadCommandHandler, body:Null<String>):Result<Shape, CadCommandError> {
+    final open = try part.current();
+    var feature = open.outputFeatureOrNull();
+    if (body != null) {
+      final named = part.hxonDocument?.bodies?.find(item -> item.name == body);
+      if (named == null) return Err(CadCommandError("unknown_body", 'No body is named "$body"'));
+      feature = named.output;
+    }
+    final shape = feature?.currentShape();
+    return shape == null ? Err(CadCommandError("no_shape", "The document has no evaluated shape")) : Ok(shape);
+  }
+
+  static function writeExport(path:String, bytes:Bytes):Result<Void, CadCommandError>
+    return Files.writeAtomic(path, bytes)
+      .mapErr(error -> CadCommandError("export_failed", 'Cannot write $path: $error'));
 
   public function renderViewsSvg(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError> {
     final open = try current();

@@ -6,6 +6,7 @@ name = "cadkit.commands"
 [dependencies]
 cadkit = { workspace = true }
 "cadkit.ir" = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
 haxeon-document = { workspace = true }
 materialkit = { workspace = true }
 spatialkit = { workspace = true }

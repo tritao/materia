@@ -1,16 +1,10 @@
 package componentkit.commands;
 
-import cadkit.Shape;
-import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.parametric.PlacementFrames;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
-import componentkit.QuantityUnits;
 import componentkit.commands.BlueprintCommandService;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
@@ -22,13 +16,18 @@ import projectkit.authoring.BlueprintLockfileController;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentProjectDiscovery;
-import projectkit.drawing.AssemblyDrawingMerge;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.expression.Evaluator;
 import std.expression.Value;
 import std.fs.Files;
 import std.fs.Path;
-import std.text.StringBuilder;
+import std.json.Json;
+
+private typedef BlueprintInput = {
+  final source:String;
+  final filePath:Null<String>;
+}
 
 private typedef LoadedBlueprint = {
   final assembly:EvaluatedAssembly;
@@ -60,6 +59,7 @@ private typedef ComposedSheet = {
  */
 class BlueprintCommandHandler implements BlueprintCommandService {
   static inline final DEFAULT_SWEEP_SAMPLES:Int = 5;
+  static final SECTIONS:ReadonlyArray<String> = ["summary", "poses", "mates", "mass", "bom", "clashes", "joints"];
   final catalog:ExtensionCatalog;
 
   public function new(?catalog:ExtensionCatalog) {
@@ -102,7 +102,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     return Ok(out);
   }
 
-  /** Normalize an export format token or infer it from an output path extension. */
+  /** The `blueprint.export` format a CLI `--format` token or output path extension names. */
   public static function resolveExportFormat(rawFormat:Null<String>,
       outputPath:Null<String>):Result<String, String> {
     if (rawFormat != null && rawFormat.trim() != "") {
@@ -112,15 +112,25 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       final lower = outputPath.trim().toLowerCase();
       if (lower.endsWith(".step") || lower.endsWith(".stp")) return Ok("step");
       if (lower.endsWith(".stl")) return Ok("stl");
-      if (lower.endsWith(".bom.json") || lower.endsWith(".json")) return Ok("bom-json");
-      if (lower.endsWith(".bom.csv") || lower.endsWith(".csv")) return Ok("bom-csv");
+      if (lower.endsWith(".bom.json") || lower.endsWith(".json")) return Ok("bom_json");
+      if (lower.endsWith(".bom.csv") || lower.endsWith(".csv")) return Ok("bom_csv");
       if (lower.endsWith(".mjcf.xml") || lower.endsWith(".mjcf") || lower.endsWith(".xml")) return Ok("mjcf");
-      if (lower.endsWith(".pdf")) return Ok("pdf");
-      if (lower.endsWith(".svg")) return Ok("svg");
-      if (lower.endsWith(".dxf")) return Ok("dxf");
+      if (lower.endsWith(".pdf")) return Ok("drawing_pdf");
+      if (lower.endsWith(".svg")) return Ok("drawing_svg");
+      if (lower.endsWith(".dxf")) return Ok("drawing_dxf");
       return Err('Cannot infer ADR-006 export format from "$outputPath"; pass --format <step|stl|bom-json|bom-csv|mjcf|pdf|svg|dxf|bundle>');
     }
     return Err("Specify --format <step|stl|bom-json|bom-csv|mjcf|pdf|svg|dxf|bundle> or an --out path with extension");
+  }
+
+  /** Where the CLI writes an export without `--out`: beside the assembly file. */
+  public function defaultExportPath(path:String, format:String,
+      ?params:Array<BlueprintParamOverride>):Result<String, CommandError> {
+    final loaded = try loadAssembly(path, null, null, params);
+    final slug = BlueprintAssemblyExport.slugForName(loaded.assembly.name);
+    final parent = Path.of(loaded.filePath ?? path).parent() ?? Path.of(".");
+    return Ok(format == "bundle"
+      ? parent.join("exports").join(slug).toString() : parent.join(slug + defaultSuffixForFormat(format)).toString());
   }
 
   /** Human-readable summary of a `BlueprintCheckResult` for `--human` CLI output. */
@@ -141,18 +151,19 @@ class BlueprintCommandHandler implements BlueprintCommandService {
 
   /** Human-readable summary of a `BlueprintInspectResult` for `--human` CLI output. */
   public static function formatInspectHuman(res:BlueprintInspectResult):String {
-    final lines:Array<String> = [
-      'Assembly: ${res.name} (id=${res.id}, unit=${res.length_unit})',
-      '  parameters: ${res.parameters.length}, occurrences: ${res.occurrences.length}, joints: ${res.joints.length}, bom: ${res.bom.length}'
-    ];
-    if (res.bounds != null) {
-      final s = res.bounds.size;
-      lines.push('  size: ${s.x} x ${s.y} x ${s.z} mm');
+    final lines:Array<String> = [];
+    final summary = res.summary;
+    if (summary != null) {
+      lines.push('Assembly: ${summary.name} (id=${summary.id}, unit=${summary.lengthUnit})');
+      lines.push('  parameters: ${summary.parameters.length}, occurrences: ${summary.resolvedCount}, unresolved: ${summary.unresolvedCount}');
+      final bounds = summary.bounds;
+      if (bounds != null) lines.push('  size: ${bounds.size.x} x ${bounds.size.y} x ${bounds.size.z} mm');
+      for (p in summary.parameters) {
+        lines.push('  param ${p.name} = ${p.value}' + (p.unit != null ? ' (${p.unit})' : ''));
+      }
+      for (problem in summary.diagnostics) lines.push('  error: $problem');
     }
-    for (p in res.parameters) {
-      lines.push('  param ${p.name} = ${p.value}' + (p.unit != null ? ' (${p.unit})' : ''));
-    }
-    for (j in res.joints) {
+    for (j in res.joints ?? []) {
       final lim = (j.min != null && j.max != null) ? ' [${j.min}..${j.max} ${j.unit}]' : '';
       lines.push('  joint ${j.id} (${j.type}): ${j.parent} -> ${j.child} axis=${j.axis} value=${j.value}${lim}');
     }
@@ -233,113 +244,106 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   }
 
   public function inspect(request:BlueprintInspectRequest):Result<BlueprintInspectResult, CommandError> {
-    final loaded = try loadAssembly(request.path, request.source, request.source_path, request.params);
-    final assembly = loaded.assembly;
-    final registry = loaded.registry;
-
-    if (assembly.hasErrors()) {
-      final msgs = [for (d in assembly.diagnostics) if (d.severity == Error) d.describe()];
-      return Err(CommandError("assembly_error", msgs.join("; ")));
+    final include = request.include ?? ["summary", "poses", "mates"];
+    for (section in include) {
+      if (!SECTIONS.contains(section)) {
+        return Err(CommandError("invalid_input", 'Unknown section "$section" (known: ${SECTIONS.join(", ")})'));
+      }
     }
-    if (assembly.unresolved.length > 0) {
-      final missing = [for (u in assembly.unresolved) '#${u.id} (${u.componentId ?? u.alias})'];
-      return Err(CommandError("unresolved_occurrence", 'Unresolved occurrences: ${missing.join(", ")}'));
+    final loaded = try loadAssembly(request.path, request.source, request.sourcePath, request.params,
+      request.variant);
+    final ctx = compileAllOccurrences(loaded.assembly, loaded.registry);
+    defer ctx.cache.close();
+    final problems = ctx.compileErrors;
+    var assembly = loaded.assembly;
+    if (assembly.pendingTopologyMates.length > 0) {
+      final ports = BlueprintAssemblyExport.collectBodyPorts(assembly, id -> ctx.compiledByOcc.get(id));
+      switch assembly.resolveWithPortFrames(ports) {
+        case Ok(solved): assembly = solved;
+        case Err(reason): problems.push('Topology mates could not be solved: $reason');
+      }
     }
+    final report = BlueprintInspection(assembly, loaded.registry, ctx.cache, ctx.compiledByOcc, problems);
+    return Ok(BlueprintInspectResult("component_assembly", request.path ?? request.sourcePath,
+      include.contains("summary") ? report.summary() : null, include.contains("poses") ? report.poses() : null,
+      include.contains("mates") ? report.mates() : null, include.contains("mass") ? report.mass() : null,
+      include.contains("bom") ? report.bom() : null, include.contains("clashes") ? report.clashes() : null,
+      include.contains("joints") ? report.joints() : null));
+  }
 
+  public function edit(request:BlueprintEditRequest):Result<BlueprintEditResult, CommandError> {
+    final path = request.path;
+    if (request.write && path == null) return Err(CommandError("invalid_input", "write needs path"));
+    final input = try readInput(path, request.source, request.sourcePath);
+    final registry = try buildRegistry(input.filePath, input.source)
+      .mapErr(msg -> CommandError("registry_failed", msg));
+    final edited = try BlueprintEditing.apply(input.source, registry, request);
+    // A new `use` may name a local part that the first registry did not load.
+    final nextRegistry = try buildRegistry(input.filePath, edited.source)
+      .mapErr(msg -> CommandError("registry_failed", msg));
+    final assembly = try ComponentAssembly.open(edited.source, nextRegistry)
+      .mapErr(msg -> CommandError("invalid_edit", msg));
+    final diagnostics = validate(assembly, nextRegistry);
+    final ok = diagnostics.length == 0;
+    for (note in warnings(assembly, request, edited.id)) diagnostics.push(note);
+    var wrotePath:Null<String> = null;
+    if (ok && request.write && path != null) {
+      final target = input.filePath ?? path;
+      if (Files.writeAtomicText(target, edited.source) is Err(error)) {
+        return Err(CommandError("io_failed", 'Cannot write "$target": ${error.describe()}'));
+      }
+      wrotePath = target;
+    }
+    return Ok(BlueprintEditResult(ok, request.mode, edited.id, edited.source, wrotePath, assembly.resolved.length,
+      assembly.unresolved.length, diagnostics));
+  }
+
+  /** What a caller should know about an edit that still validates. */
+  static function warnings(assembly:EvaluatedAssembly, request:BlueprintEditRequest,
+      id:Null<String>):Array<String> {
+    final out = [for (d in assembly.diagnostics) if (d.severity != Error) d.describe()];
+    if (request.mode == "set_material" && id != null
+      && assembly.occurrence(id)?.blueprint?.facet("materialkit.material") != null) {
+      out.push('#$id states its own material, which overrides the "material" input');
+    }
+    return out;
+  }
+
+  /** Why `assembly` must not be saved: evaluation errors, parts that do not compile, and mates on absent ports. */
+  static function validate(assembly:EvaluatedAssembly, registry:ComponentRegistry):Array<String> {
+    final out = [for (d in assembly.diagnostics) if (d.severity == Error) d.describe()];
+    for (u in assembly.unresolved) out.push('Unresolved occurrence #${u.id}: ${u.diagnostic.message}');
     final ctx = compileAllOccurrences(assembly, registry);
     defer ctx.cache.close();
-    if (ctx.compileErrors.length > 0) {
-      return Err(CommandError("compile_failed", ctx.compileErrors.join("; ")));
-    }
-
-    // Compute per-occurrence world bounds & overall bounding box.
-    var hasBounds = false;
-    var minX = 0.0;
-    var minY = 0.0;
-    var minZ = 0.0;
-    var maxX = 0.0;
-    var maxY = 0.0;
-    var maxZ = 0.0;
-
-    final occInfos:Array<BlueprintOccurrenceInfo> = [];
-    for (occ in assembly.resolved) {
-      final compiled = ctx.compiledByOcc.get(occ.id);
-      var occBounds:Null<BlueprintBounds> = null;
-      final portNames:Array<String> = [];
-      if (compiled != null) {
-        for (pName in compiled.ports.keys()) portNames.push(pName);
-        portNames.sort((a, b) -> std.Comparison.compare(a, b));
-        occBounds = computeWorldBounds(compiled.part.shape, occ.pose);
-        if (occBounds != null) {
-          if (!hasBounds) {
-            hasBounds = true;
-            minX = occBounds.min.x;
-            minY = occBounds.min.y;
-            minZ = occBounds.min.z;
-            maxX = occBounds.max.x;
-            maxY = occBounds.max.y;
-            maxZ = occBounds.max.z;
-          } else {
-            if (occBounds.min.x < minX) minX = occBounds.min.x;
-            if (occBounds.min.y < minY) minY = occBounds.min.y;
-            if (occBounds.min.z < minZ) minZ = occBounds.min.z;
-            if (occBounds.max.x > maxX) maxX = occBounds.max.x;
-            if (occBounds.max.y > maxY) maxY = occBounds.max.y;
-            if (occBounds.max.z > maxZ) maxZ = occBounds.max.z;
-          }
+    for (problem in ctx.compileErrors) out.push(problem);
+    for (mate in assembly.mates) {
+      for (end in [mate.from, mate.to]) {
+        final split = end.splitOnce(".");
+        if (split == null) continue;
+        final solid = ctx.compiledByOcc.get(split.before.trim());
+        if (solid != null && solid.ports.get(split.after.trim()) == null) {
+          out.push('Mate "${mate.id ?? mate.label}" names a port that "$end" does not have');
         }
       }
-      final p = occ.pose;
-      occInfos.push(BlueprintOccurrenceInfo(occ.id, occ.label, occ.componentId, occ.version,
-        sourceKindLabel(occ.sourceKind),
-        BlueprintPoseSummary(round3(p.ox), round3(p.oy), round3(p.oz), round4(p.xx), round4(p.xy), round4(p.xz),
-        round4(p.yx), round4(p.yy), round4(p.yz), round4(p.zx), round4(p.zy), round4(p.zz)),
-        occBounds, portNames));
     }
-
-    final overallBounds:Null<BlueprintBounds> = hasBounds
-      ? BlueprintBounds(BlueprintVec3(round3(minX), round3(minY), round3(minZ)),
-      BlueprintVec3(round3(maxX), round3(maxY), round3(maxZ)),
-      BlueprintVec3(round3(maxX - minX), round3(maxY - minY), round3(maxZ - minZ)))
-      : null;
-
-    final paramInfos = collectParamInfos(assembly);
-
-    final joints:Array<BlueprintJointInfo> = [];
-    var fixedMates = 0;
-    for (mate in assembly.mates) {
-      if (mate.isKinematic()) {
-        final jId = mate.id ?? (if (mate.label.trim() != "") mate.label.trim() else '${mate.from}->${mate.to}');
-        final parentOcc = parseOccurrenceId(mate.from) ?? mate.from;
-        final childOcc = parseOccurrenceId(mate.to) ?? mate.to;
-        final unit = mate.kind.trim().toLowerCase() == "prismatic" ? "mm" : "deg";
-        joints.push(BlueprintJointInfo(jId, mate.label, mate.kind, parentOcc, mate.from, childOcc, mate.to,
-          mate.axis, [round4(mate.axisX), round4(mate.axisY), round4(mate.axisZ)], mate.min, mate.max,
-          round3(mate.value), round3(mate.home), unit));
-      } else {
-        fixedMates++;
+    if (out.length == 0 && assembly.pendingTopologyMates.length > 0) {
+      final ports = BlueprintAssemblyExport.collectBodyPorts(assembly, id -> ctx.compiledByOcc.get(id));
+      switch assembly.resolveWithPortFrames(ports) {
+        case Ok(solved):
+          for (d in solved.diagnostics) {
+            if (d.severity == Error) out.push(d.describe());
+          }
+        case Err(reason):
+          out.push(reason);
       }
     }
-
-    final bomRows = collectBomRows(assembly);
-    final connections = [
-      for (c in assembly.connections)
-        BlueprintConnectionInfo(c.id, c.label, c.kind, c.from, c.to, c.spec,
-        c.length == null ? null : round3(c.length))
-    ];
-    final promotedPorts = [for (p in assembly.ports) p.name];
-
-    final rootId = assembly.document.roots.length == 1 ? assembly.document.roots[0].id : null;
-    final assemblyId = (rootId != null && rootId.trim() != "") ? rootId.trim() : slugForName(assembly.name);
-
-    return Ok(BlueprintInspectResult("component_assembly", request.path ?? request.source_path, assemblyId,
-      assembly.name, assembly.lengthUnit, paramInfos, occInfos, joints, fixedMates, overallBounds, bomRows,
-      connections, promotedPorts));
+    return out;
   }
 
   public function export(request:BlueprintExportRequest):Result<BlueprintExportResult, CommandError> {
-    final fmt = try normalizeFormat(request.format).mapErr(msg -> CommandError("invalid_format", msg));
-    final loaded = try loadAssembly(request.path, request.source, request.source_path, request.params);
+    final fmt = request.format;
+    final loaded = try loadAssembly(request.path, request.source, request.sourcePath, request.params,
+      request.variant);
     final assembly = loaded.assembly;
     final registry = loaded.registry;
 
@@ -353,7 +357,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     }
 
     final slug = slugForName(assembly.name);
-    final needsOcct = fmt != "bom-json" && fmt != "bom-csv";
+    final needsOcct = fmt != "bom_json" && fmt != "bom_csv";
     final ctx = needsOcct ? compileAllOccurrences(assembly, registry) : null;
     defer {
       ctx?.cache?.close();
@@ -363,7 +367,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     }
 
     if (fmt == "bundle") {
-      final outDir = resolveBundleDir(request.output_dir ?? request.output_path, loaded.filePath, slug);
+      final outDir = request.outputPath;
       _ = try ensureDirectory(outDir).mapErr(msg -> CommandError("io_failed", msg));
       if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing for bundle export"));
       final dir = Path.of(outDir);
@@ -371,7 +375,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       final stepInfo = try exportStepFile(assembly, ctx.compiledByOcc, dir.join(slug + ".step").toString(),
         request.overwrite);
       final stlInfo = try exportStlFile(assembly, ctx.compiledByOcc, dir.join(slug + ".stl").toString(),
-        request.linear_deflection, request.overwrite);
+        request.linearDeflection, request.overwrite);
       final bomJsonInfo = try exportBomJsonFile(assembly, slug, dir.join(slug + ".bom.json").toString(),
         request.overwrite);
       final bomCsvInfo = try exportBomCsvFile(assembly, dir.join(slug + ".bom.csv").toString(), request.overwrite);
@@ -379,11 +383,11 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         dir.join(slug + ".mjcf.xml").toString(), request.overwrite);
       final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
         .mapErr(msg -> CommandError("export_failed", msg));
-      final pdfInfo = try writeDrawingFile(composed, dir.join(slug + ".drawing.pdf").toString(), "pdf",
+      final pdfInfo = try writeDrawingFile(composed, dir.join(slug + ".drawing.pdf").toString(), "drawing_pdf",
         request.overwrite, (sheet, p) -> SheetPdf.write([sheet], p));
-      final svgInfo = try writeDrawingFile(composed, dir.join(slug + ".drawing.svg").toString(), "svg",
+      final svgInfo = try writeDrawingFile(composed, dir.join(slug + ".drawing.svg").toString(), "drawing_svg",
         request.overwrite, SheetSvg.write);
-      final dxfInfo = try writeDrawingFile(composed, dir.join(slug + ".drawing.dxf").toString(), "dxf",
+      final dxfInfo = try writeDrawingFile(composed, dir.join(slug + ".drawing.dxf").toString(), "drawing_dxf",
         request.overwrite, SheetDxf.write);
       files.push(stepInfo);
       files.push(stlInfo);
@@ -394,55 +398,56 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       files.push(svgInfo);
       files.push(dxfInfo);
       var totalBytes = 0;
-      for (f in files) totalBytes += f.byte_size;
-      return Ok(BlueprintExportResult("component_assembly", "bundle", assembly.name, slug, null, outDir,
-        assembly.resolved.length, totalBytes, stlInfo.triangle_count, bomJsonInfo.bom_line_count,
-        mjcfInfo.body_count, mjcfInfo.joint_count, files));
+      for (f in files) totalBytes += f.byteSize;
+      return Ok(BlueprintExportResult("component_assembly", "bundle", assembly.name, slug, outDir,
+        assembly.resolved.length, totalBytes, stlInfo.triangleCount, bomJsonInfo.bomLineCount, mjcfInfo.bodyCount,
+        mjcfInfo.jointCount, files));
     }
 
-    final dest = resolveSingleOutputPath(request.output_path, request.output_dir, loaded.filePath, slug, fmt);
+    final dest = request.outputPath;
     final info = switch fmt {
       case "step":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
         try exportStepFile(assembly, ctx.compiledByOcc, dest, request.overwrite);
       case "stl":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
-        try exportStlFile(assembly, ctx.compiledByOcc, dest, request.linear_deflection, request.overwrite);
-      case "bom-json":
+        try exportStlFile(assembly, ctx.compiledByOcc, dest, request.linearDeflection, request.overwrite);
+      case "bom_json":
         try exportBomJsonFile(assembly, slug, dest, request.overwrite);
-      case "bom-csv":
+      case "bom_csv":
         try exportBomCsvFile(assembly, dest, request.overwrite);
       case "mjcf":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
         try exportMjcfFile(assembly, registry, ctx.compiledByOcc, slug, dest, request.overwrite);
-      case "pdf":
+      case "drawing_pdf":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
         final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
           .mapErr(msg -> CommandError("export_failed", msg));
-        try writeDrawingFile(composed, dest, "pdf", request.overwrite, (sheet, p) -> SheetPdf.write([sheet], p));
-      case "svg":
+        try writeDrawingFile(composed, dest, "drawing_pdf", request.overwrite,
+          (sheet, p) -> SheetPdf.write([sheet], p));
+      case "drawing_svg":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
         final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
           .mapErr(msg -> CommandError("export_failed", msg));
-        try writeDrawingFile(composed, dest, "svg", request.overwrite, SheetSvg.write);
-      case "dxf":
+        try writeDrawingFile(composed, dest, "drawing_svg", request.overwrite, SheetSvg.write);
+      case "drawing_dxf":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
         final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
           .mapErr(msg -> CommandError("export_failed", msg));
-        try writeDrawingFile(composed, dest, "dxf", request.overwrite, SheetDxf.write);
+        try writeDrawingFile(composed, dest, "drawing_dxf", request.overwrite, SheetDxf.write);
       default:
         return Err(CommandError("invalid_format", 'Unsupported format "$fmt"'));
     };
 
-    return Ok(BlueprintExportResult("component_assembly", fmt, assembly.name, slug, info.path, null,
-      assembly.resolved.length, info.byte_size, info.triangle_count, info.bom_line_count, info.body_count,
-      info.joint_count, [info]));
+    return Ok(BlueprintExportResult("component_assembly", fmt, assembly.name, slug, info.path,
+      assembly.resolved.length, info.byteSize, info.triangleCount, info.bomLineCount, info.bodyCount,
+      info.jointCount, [info]));
   }
 
   // ---- Loading, Registry Discovery & Parameter Overrides ----
 
-  function loadAssembly(path:Null<String>, source:Null<String>, sourcePath:Null<String>,
-      params:Null<Array<BlueprintParamOverride>>):Result<LoadedBlueprint, CommandError> {
+  static function readInput(path:Null<String>, source:Null<String>,
+      sourcePath:Null<String>):Result<BlueprintInput, CommandError> {
     if (path == null && source == null) {
       return Err(CommandError("missing_input", 'Provide either "path" or "source"'));
     }
@@ -463,6 +468,46 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       return Err(CommandError("not_blueprint_assembly",
         'Document is not an ADR-006 ComponentAssembly (.assembly.hxon)'));
     }
+    return Ok({source: rawSource, filePath: resolvedPath});
+  }
+
+  /** `source` with the `variant` named by `#id` or label linked on every occurrence of its alias. */
+  static function applyVariant(source:String, variant:String):Result<String, CommandError> {
+    var doc = try Document.parse(source)
+      .mapErr(error -> CommandError("load_failed", error.describe(source)));
+    final blocks = doc.roots.length == 1 ? doc.roots[0].children : [];
+    final preset = blocks.find(block -> block.kind == "variant"
+      && (block.id == variant || (block.labels.length == 1 && block.labels[0] == variant)));
+    final id = preset?.id;
+    final alias = preset == null ? null : blockText(preset, "of");
+    if (id == null || alias == null) return Err(CommandError("unknown_variant", 'Unknown variant "$variant"'));
+    final targets:Array<String> = [];
+    for (block in blocks) {
+      final occurrence = block.id;
+      if (block.kind == "component" && occurrence != null && blockText(block, "of") == alias) targets.push(occurrence);
+    }
+    for (occurrence in targets) {
+      final block = doc.byId(occurrence);
+      if (block == null) continue;
+      doc = switch doc.setField(block, "variant", Json.print(Text(id))) {
+        case Ok(next): next;
+        case Err(problem): return Err(CommandError("load_failed", problem.describe(doc.source)));
+      };
+    }
+    return Ok(doc.source);
+  }
+
+  static function blockText(block:std.document.Block, field:String):Null<String>
+    return switch block.field(field)?.expression {
+      case Text(text): text;
+      default: null;
+    };
+
+  function loadAssembly(path:Null<String>, source:Null<String>, sourcePath:Null<String>,
+      params:Null<Array<BlueprintParamOverride>>, ?variant:String):Result<LoadedBlueprint, CommandError> {
+    final input = try readInput(path, source, sourcePath);
+    final resolvedPath = input.filePath;
+    final rawSource = if (variant == null) input.source else try applyVariant(input.source, variant);
 
     final registry = try buildRegistry(resolvedPath, rawSource)
       .mapErr(msg -> CommandError("registry_failed", msg));
@@ -497,7 +542,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     return Ok(registry);
   }
 
-  static function applyParamOverrides(source:String, registry:ComponentRegistry,
+  internal static function applyParamOverrides(source:String, registry:ComponentRegistry,
       overrides:Array<BlueprintParamOverride>):Result<String, String> {
     final baseline = try ComponentAssembly.open(source, registry);
     var currentSource = source;
@@ -549,7 +594,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     };
   }
 
-  static function parseOverrideValue(raw:String):Result<Value, String> {
+  internal static function parseOverrideValue(raw:String):Result<Value, String> {
     final probe = 'assembly "p" { param "v" { value = $raw } }';
     final doc = switch Document.parse(probe) {
       case Ok(d): d;
@@ -601,25 +646,6 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     };
   }
 
-  static function computeWorldBounds(shape:Shape, pose:BlueprintPose):Null<BlueprintBounds> {
-    if (!pose.isValid()) return null;
-    final frame = BlueprintCompiler.poseToFrame(pose);
-    final placed = PlacementFrames.fromAssemblyFrame(frame).location.apply(shape);
-    defer placed.close();
-    final box = placed.bounds();
-    final low = box.get_min();
-    final high = box.get_max();
-    final minX = low.get_x();
-    final minY = low.get_y();
-    final minZ = low.get_z();
-    final maxX = high.get_x();
-    final maxY = high.get_y();
-    final maxZ = high.get_z();
-    return BlueprintBounds(BlueprintVec3(round3(minX), round3(minY), round3(minZ)),
-      BlueprintVec3(round3(maxX), round3(maxY), round3(maxZ)),
-      BlueprintVec3(round3(maxX - minX), round3(maxY - minY), round3(maxZ - minZ)));
-  }
-
   // ---- Individual Artifact Exporters ----
 
   static function checkOverwrite(path:String, overwrite:Bool):Result<Void, CommandError> {
@@ -655,7 +681,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     _ = try checkOverwrite(outputPath, overwrite);
     final res = try BlueprintAssemblyExport.exportBomJson(assembly, slug, outputPath)
       .mapErr(msg -> CommandError("io_failed", msg));
-    return Ok(BlueprintExportFileInfo("bom-json", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
+    return Ok(BlueprintExportFileInfo("bom_json", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
   }
 
   static function exportBomCsvFile(assembly:EvaluatedAssembly, outputPath:String,
@@ -663,7 +689,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     _ = try checkOverwrite(outputPath, overwrite);
     final res = try BlueprintAssemblyExport.exportBomCsv(assembly, outputPath)
       .mapErr(msg -> CommandError("io_failed", msg));
-    return Ok(BlueprintExportFileInfo("bom-csv", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
+    return Ok(BlueprintExportFileInfo("bom_csv", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
   }
 
   function mjcfExporter():Null<BlueprintAssemblyExport.BlueprintMjcfExportCapability> {
@@ -706,103 +732,18 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     return Ok(BlueprintExportFileInfo(format, outputPath, size, 0, composed.bomLineCount, 0, 0));
   }
 
-  // ---- Inspection Metadata Helpers ----
-
-  static function collectParamInfos(assembly:EvaluatedAssembly):Array<BlueprintParamInfo> {
-    // Gather min/max hints from component inputs that bind directly to an assembly param.
-    final minByParam = Map<String, Float>();
-    final maxByParam = Map<String, Float>();
-    for (occ in assembly.resolved) {
-      final specByName = Map<String, componentkit.ComponentDescriptor.InputSpec>();
-      for (spec in occ.descriptor.inputs) specByName.set(spec.name, spec);
-      for (inputName => assign in occ.authoredInputs) {
-        final expr = assign.expression.trim();
-        final spec = specByName.get(inputName);
-        if (spec == null) continue;
-        final ctrl = occ.interfaceState.controls.get(inputName);
-        final hints = ctrl?.hints ?? spec.hints;
-        if (hints.minimum == null && hints.maximum == null) continue;
-        for (p in assembly.params) {
-          final matchesId = p.id != null && (expr == '#${p.id}.value' || expr == '#${p.id}');
-          final matchesName = expr == 'param.${p.name}.value' || expr == 'param.${p.name}';
-          if (!matchesId && !matchesName) continue;
-          if (hints.minimum != null) {
-            final prev = minByParam.get(p.name);
-            minByParam.set(p.name, prev == null ? hints.minimum : Math.max(prev, hints.minimum));
-          }
-          if (hints.maximum != null) {
-            final prev = maxByParam.get(p.name);
-            maxByParam.set(p.name, prev == null ? hints.maximum : Math.min(prev, hints.maximum));
-          }
-        }
-      }
-    }
-
-    final out:Array<BlueprintParamInfo> = [];
-    for (p in assembly.params) {
-      final described = describeValue(p.value);
-      out.push(BlueprintParamInfo(p.name, p.id, described.display, described.numeric, described.type,
-        described.unit, p.exported, p.formula, p.expression, minByParam.get(p.name), maxByParam.get(p.name), null));
-    }
-    return out;
-  }
-
-  static function describeValue(val:Null<Value>):{
-    display:String,
-    numeric:Null<Float>,
-    type:String,
-    unit:Null<String>
-  } {
-    if (val == null) return {display: "null", numeric: null, type: "null", unit: null};
-    return switch val {
-      case Nil: {display: "null", numeric: null, type: "null", unit: null};
-      case Boolean(b): {display: b ? "true" : "false", numeric: null, type: "bool", unit: null};
-      case Text(s): {display: s, numeric: null, type: "string", unit: null};
-      case Number(n, dim):
-        final unit = if (dim == "") null else if (QuantityUnits.displayUnit(dim) == "") dim
-          else QuantityUnits.displayUnit(dim);
-        final disp = unit != null ? '${formatQuantity(n)}$unit' : formatQuantity(n);
-        {display: disp, numeric: round3(n), type: dim == "" ? "number" : 'quantity:$dim', unit: unit};
-      case List(items):
-        final parts = [for (it in items) describeValue(it).display];
-        {display: '[${parts.join(", ")}]', numeric: null, type: "list", unit: null};
-      case Record(_):
-        {display: "{...}", numeric: null, type: "record", unit: null};
-    };
-  }
-
-  static function collectBomRows(assembly:EvaluatedAssembly):Array<BlueprintBomRowInfo> {
-    final out:Array<BlueprintBomRowInfo> = [];
-    for (line in assembly.billOfMaterials()) {
-      var componentId:Null<String> = null;
-      var componentVersion:Null<String> = null;
-      for (src in line.sources) {
-        final occ = assembly.occurrence(src);
-        if (occ != null) {
-          componentId = occ.componentId;
-          componentVersion = occ.version;
-          break;
-        }
-      }
-      out.push(BlueprintBomRowInfo(line.partNumber, line.description, line.quantity, line.unit,
-        normalizeBomUnit(line.unit), line.category, line.manufacturer, componentId, componentVersion,
-        [for (s in line.sources) s]));
-    }
-    return out;
-  }
-
   // ---- Pure Utility Helpers ----
 
   static function normalizeFormat(raw:String):Result<String, String> {
     return switch raw.trim().toLowerCase() {
       case "step", "stp": Ok("step");
       case "stl": Ok("stl");
-      case "bom-json", "bom_json", "bomjson": Ok("bom-json");
-      case "bom-csv", "bom_csv", "bomcsv": Ok("bom-csv");
+      case "bom-json", "bom_json", "bomjson": Ok("bom_json");
+      case "bom-csv", "bom_csv", "bomcsv": Ok("bom_csv");
       case "mjcf", "mjcf-xml", "xml": Ok("mjcf");
-      case "pdf", "drawing-pdf": Ok("pdf");
-      case "svg", "drawing-svg": Ok("svg");
-      case "dxf", "drawing-dxf": Ok("dxf");
+      case "pdf", "drawing_pdf": Ok("drawing_pdf");
+      case "svg", "drawing_svg": Ok("drawing_svg");
+      case "dxf", "drawing_dxf": Ok("drawing_dxf");
       case "bundle", "all": Ok("bundle");
       default:
         Err('Unsupported ADR-006 export format "$raw" (expected: step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle)');
@@ -813,60 +754,17 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     return switch format {
       case "step": ".step";
       case "stl": ".stl";
-      case "bom-json": ".bom.json";
-      case "bom-csv": ".bom.csv";
+      case "bom_json": ".bom.json";
+      case "bom_csv": ".bom.csv";
       case "mjcf": ".mjcf.xml";
-      case "pdf": ".drawing.pdf";
-      case "svg": ".drawing.svg";
-      case "dxf": ".drawing.dxf";
+      case "drawing_pdf": ".drawing.pdf";
+      case "drawing_svg": ".drawing.svg";
+      case "drawing_dxf": ".drawing.dxf";
       default: "";
     };
   }
 
-  static function resolveSingleOutputPath(outputPath:Null<String>, outputDir:Null<String>,
-      sourceFilePath:Null<String>, slug:String, format:String):String {
-    if (outputPath != null && outputPath.trim() != "") return outputPath.trim();
-    final fileName = slug + defaultSuffixForFormat(format);
-    if (outputDir != null && outputDir.trim() != "") {
-      return Path.of(outputDir.trim()).join(fileName).toString();
-    }
-    if (sourceFilePath != null && sourceFilePath.trim() != "") {
-      final parent = Path.of(sourceFilePath).parent();
-      if (parent != null) return parent.join(fileName).toString();
-    }
-    return fileName;
-  }
-
-  static function resolveBundleDir(explicitDir:Null<String>, sourceFilePath:Null<String>, slug:String):String {
-    if (explicitDir != null && explicitDir.trim() != "") return explicitDir.trim();
-    if (sourceFilePath != null && sourceFilePath.trim() != "") {
-      final parent = Path.of(sourceFilePath).parent();
-      if (parent != null) return parent.join("exports").join(slug).toString();
-    }
-    return Path.of("exports").join(slug).toString();
-  }
-
   static function slugForName(raw:String):String return BlueprintAssemblyExport.slugForName(raw);
-
-  static function sourceKindLabel(kind:ComponentSourceKind):String {
-    return switch kind {
-      case Code: "code";
-      case HxonPart: "hxonPart";
-      case PinnedAsset: "pinnedAsset";
-      case Assembly: "assembly";
-    };
-  }
-
-  static function normalizeBomUnit(unit:String):String return BlueprintAssemblyExport.normalizeBomUnit(unit);
-
-  static function parseOccurrenceId(portRef:String):Null<String> {
-    final split = portRef.splitOnce(".");
-    if (split == null) return null;
-    final occ = split.before.trim();
-    return occ == "" ? null : occ;
-  }
-
-  static function formatQuantity(qty:Float):String return AssemblyDrawingMerge.formatQuantity(qty);
 
   static function ensureDirectory(dirPath:String):Result<Void, String>
     return BlueprintAssemblyExport.ensureDirectory(dirPath);
@@ -878,6 +776,4 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   }
 
   static function round3(v:Float):Float return v.roundTo(3);
-
-  static function round4(v:Float):Float return v.roundTo(4);
 }

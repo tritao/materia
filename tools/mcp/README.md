@@ -7,8 +7,8 @@ Offers the commands of these services to an MCP client over standard input and o
 | `project.*` | `projectkit.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `archkit.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
 | `aec.*` | `buildingkit.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.inspect_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify` |
-| `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.export` |
-| `cad.*` | `cadkit.commands.CadCommandService`, `cadkit.commands.CadDirectCommandService`, `projectkit.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
+| `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export` |
+| `cad.*` | `cadkit.commands.CadCommandService`, `cadkit.commands.CadDirectCommandService`, `projectkit.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
 | `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |
@@ -49,11 +49,26 @@ The `aec.*` commands run headless AEC verification, budgeting, sheet export, and
 - `aec.site_check` (`path` or `source`, optional `source_path`): loads a multi-building `Site` `.hxon` document via `SiteDocument` and runs `SiteCheck` and `SiteBudget`. Returns `buildings` (`id`, `label`, `x`, `y`, `z`, `yaw`), `problems`, `ok`, `coverage_ratio`, `budget_inc_vat`, and `earthworks`.
 - `aec.verify` (`path` or `source`, optional `source_path`, `catalog_path`, `max_cost` in EUR including VAT, `max_steel_kg`, `strict_warnings`): runs the engineering gate of `materia verify` on a building or a `Site`, told apart by the root block or the `.site.hxon` extension. Returns `passed`, `kind` (`"building"` or `"site"`), `target_id`, `target_label`, `checks` (`name`, `status`: `"pass" | "warn" | "fail" | "skip"`, `summary`, `issues`), `metrics`, and `summary`. A failed check is a result with `passed` false; only a document that does not load, or a wrong argument, is an error.
 
-The `blueprint.*` commands run headless verification, inspection, and production artifact export directly on ADR-006 `ComponentAssembly` `.assembly.hxon` machines (auto-discovering sibling `.part.hxon` files, sub-assemblies, and `materia.lock.hxon` lockfiles, with optional `params` overrides):
+The `blueprint.*` commands verify, inspect, edit and export ADR-006 `ComponentAssembly` `.assembly.hxon` machines headlessly. Each call is stateless: it takes a file `path` or inline `source` (with `sourcePath` naming where it would live, so that sibling `.part.hxon` files and sub-assemblies resolve).
 
 - `blueprint.check` (`path` or `source`, optional `source_path`, `params`, `sweep_samples`, `floor_z`): evaluates the `ComponentAssembly`, verifies any sibling `.lock.hxon` lockfile (`pinned` / `missing` / `drifted` / `corrupted`), compiles all occurrences through `BlueprintCompiler`, and runs Layer 2 `BlueprintIntegrity.check` plus full-stroke kinematic `checkSweep` when bounded kinematic joints exist.
-- `blueprint.inspect` (`path` or `source`, optional `source_path`, `params`): returns assembly `id`/`name`, typed `parameters` (with value, unit, and `min`/`max` hints), resolved `occurrences` (component ref, world pose, OCCT world bounds, ports), kinematic `joints`, overall `bounds`, aggregated `bom`, `connections`, and `promoted_ports`.
-- `blueprint.export` (`path` or `source`, `format`: `"step" | "stl" | "bom-json" | "bom-csv" | "mjcf" | "pdf" | "svg" | "dxf" | "bundle"`, optional `output_path`, `output_dir`, `source_path`, `params`, `linear_deflection`, `overwrite`): exports exact OCCT STEP, binary STL, schema-v1 BOM JSON, RFC-4180 BOM CSV, MuJoCo MJCF XML, multi-view HLR 2D drawing sheets (PDF/SVG/DXF), or a full 8-artifact `bundle` directory.
+- `blueprint.inspect` (`path` or `source`, optional `sourcePath`, `params`, `variant`, `include`): returns the asked sections in one answer; `include` defaults to `summary`, `poses`, `mates`.
+  - `summary`: identity, resolved/unresolved counts, diagnostics, `parameters`, `variants`, overall bounds, connections, promoted ports.
+  - `poses`: every occurrence's `id`, `componentId`, `bodyName`, `positionMm`, `quaternion`, world bounds and ports.
+  - `mates`: kind, both ends with their `TopologyAnchor` status (`ResolvedExact`, `ResolvedAlias`, `ResolvedRelative`, `ResolvedGeometric`, `Ambiguous`, `Missing`), and the `dof` the mate leaves.
+  - `mass`: total mass, centre of gravity, principal inertia, and each occurrence's mass and material.
+  - `bom`: `lines` of identical occurrences (`componentId`, `material`, `quantity`, `unitMassKg`, `totalMassKg`) and the `purchasing` lines.
+  - `clashes`: rest interference and fixed-mate contact from `BlueprintIntegrity`.
+  - `joints`: kinematic joints with axes, limits, values and home.
+- `blueprint.edit` (`mode`, `path` or `source`, `write`): edits losslessly, recompiles, and returns `{ ok, mode, id, source, wrotePath, resolvedCount, unresolvedCount, diagnostics }`. With `write`, the file is written only when `ok`. A field of another mode is refused.
+  - `insert`: `componentId`, `id`, `label`, `positionMm`, `inputs` (`[{name, value}]`).
+  - `add_mate`: `kind` (`fixed`, `coaxial`, `planar`, `parallel`, `perpendicular`, `distance`, `angle`, `revolute`, `prismatic`), `fromInstance`, `fromPort`, `toInstance`, `toPort`, `offsetMm`, `angleDeg`, and for joints `mateAxis`, `min`, `max`. A `fixed` mate also clears the moved occurrence's authored pose.
+  - `add_pattern`: `kind` (`linear`, `circular`, `grid`, `mirror`), `sourceOccurrence`, `count`, `spacingMm`, `axis`, `count2`, `spacing2Mm`, `axis2`, `centerMm`, `totalAngleDeg`, `planeOriginMm`, `planeNormal`.
+  - `set_param`: `name`, `value` (HXON expression).
+  - `set_material`: `id`, `material` (a built-in material ID or alias).
+- `blueprint.export` (`path` or `source`, `format`, `outputPath`, optional `sourcePath`, `variant`, `params`, `linearDeflection`, `overwrite`): `format` is `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`, `drawing_pdf`, `drawing_svg`, `drawing_dxf`, or `bundle` (all 8 into the directory `outputPath`).
+
+`cad.export` (`format`, `outputPath`, optional `path` or `source`, `body`, `overwrite`, and `width`/`height` for `svg_views`) writes a part as STEP, binary STL, a sheet-metal flat-pattern DXF, or a 4-view SVG. Without `path` or `source` it exports the open part.
 
 The `cnc.*` and `stock.*` commands check a milling program before it reaches a machine:
 

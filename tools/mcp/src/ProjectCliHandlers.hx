@@ -523,9 +523,12 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
 
   public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     final paramList = args.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(args.params) : null;
-    final res = try session.blueprint.inspect(BlueprintInspectRequest(args.path, null, null, paramList))
+    final res = try session.blueprint.inspect(BlueprintInspectRequest(args.path, null, null, paramList,
+      ["summary", "poses", "mates", "mass", "bom", "clashes", "joints"]))
       .mapErr(e -> e.toString());
-    return Ok(args.flags.exists("human") ? BlueprintCommandHandler.formatInspectHuman(res) : Json.encode(res));
+    final out = args.flags.exists("human") ? BlueprintCommandHandler.formatInspectHuman(res) : Json.encode(res);
+    final summary = res.summary;
+    return summary != null && summary.diagnostics.length == 0 && summary.unresolvedCount == 0 ? Ok(out) : Err(out);
   }
 
   public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {
@@ -540,8 +543,10 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
         default: return Err('Invalid --deflection "$rawDefl" (expected positive number in mm)');
       }
     }
-    final res = try session.blueprint.export(BlueprintExportRequest(args.path, null, null, fmt,
-      fmt == "bundle" ? null : outPath, fmt == "bundle" ? outPath : null, paramList, deflection, true))
+    final destination = outPath ?? try session.blueprint.defaultExportPath(args.path, fmt, paramList)
+      .mapErr(e -> e.toString());
+    final res = try session.blueprint.export(BlueprintExportRequest(fmt, destination, args.path,
+      params: paramList, linearDeflection: deflection))
       .mapErr(e -> e.toString());
     return Ok(Json.encode(res));
   }
