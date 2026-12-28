@@ -76,7 +76,7 @@ class PartMirrorDraft implements std.Observable implements cadkit.ui.PartFeature
       final block = doc.blockById(id);
       final data = findHxonMirror(doc, id);
       if (block == null || data == null) throw Exception("Assign a persistent ID to the mirror feature first");
-      sourceId = data.source;
+      sourceId = data.source ?? data.body ?? "";
       final datumRef = data.datum_plane;
       datumId = datumRef;
       final hasNormal = block.field("normal") != null;
