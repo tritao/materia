@@ -1,3 +1,5 @@
+import CadDirectMcpHandlers.CadDirectMcpHandler;
+import CadDirectMcpService.cadDirectCommands;
 import ProjectCliHandlers.ProjectCamCommandHandler;
 import ProjectCliHandlers.projectCamCommands;
 import archkit.Plan;
@@ -47,6 +49,8 @@ class McpSession implements std.Disposable {
   public final aec = AecCommandHandler();
   /** Owns the open part. */
   public final cad:CadCommandHandler;
+  /** Face-level editing and inspection of the open part. */
+  public final direct:CadDirectMcpHandler;
   /** Sheet-metal extension commands operating on the open part. */
   public final sheet:SheetCommandHandler;
   public final cnc = CncCommandHandler();
@@ -70,6 +74,7 @@ class McpSession implements std.Disposable {
     blueprint = BlueprintCommandHandler(this.catalog);
     verifier = ProjectVerificationGate(this.catalog);
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
+    direct = CadDirectMcpHandler(cad);
     sheet = SheetCommandHandler(() -> cad.hxonDocument);
     arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
       MateriaExtensions.buildingExtensions(this.catalog));
@@ -81,7 +86,9 @@ class McpSession implements std.Disposable {
       .concat(projectCamCommands(ProjectCamCommandHandler(this))));
     registerDomain("arch", () -> archCommands(arch));
     registerDomain("blueprint", () -> blueprintCommands(blueprint));
-    registerDomain("cad", () -> cadCommands(cad).concat(drawingCommands(drawing)));
+    registerDomain("cad", () -> cadCommands(cad)
+      .concat(cadDirectCommands(direct))
+      .concat(drawingCommands(drawing)));
     registerDomain("cnc", () -> cncCommands(cnc));
     registerDomain("stock", () -> stockCommands(stock));
     registerDomain("simulation", () -> simulationCommands(simulation));
@@ -130,6 +137,7 @@ class McpSession implements std.Disposable {
   public function dispose():Void {
     simulation.dispose();
     stock.dispose();
+    direct.dispose();
     cad.dispose();
   }
 }

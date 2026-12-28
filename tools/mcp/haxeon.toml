@@ -11,6 +11,7 @@ haxeon-mcp = { workspace = true }
 archkit = { workspace = true }
 "archkit.commands" = { workspace = true }
 cadkit = { workspace = true }
+"cadkit.ir" = { workspace = true }
 "cadkit.sheetmetal.commands" = { workspace = true }
 "cadkit.commands" = { workspace = true }
 "cnckit.commands" = { workspace = true }
@@ -19,6 +20,7 @@ cadkit = { workspace = true }
 buildingkit = { workspace = true }
 "buildingkit.commands" = { workspace = true }
 materia-extensions = { workspace = true }
+materialkit = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "projectkit.commands" = { workspace = true }
