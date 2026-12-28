@@ -6,6 +6,7 @@ import archkit.commands.ArchCommandService.PlanInput;
 import archkit.commands.ArchCommandService.ValidatePlanRequest;
 import buildingkit.BuildingState;
 import buildingkit.commands.AecCommandService.AecExportIfcRequest;
+import buildingkit.commands.AecCommandService.AecExportMillworkRequest;
 import buildingkit.commands.AecCommandService.AecExportPackageRequest;
 import buildingkit.commands.AecCommandService.AecExportSheetsRequest;
 import buildingkit.commands.AecCommandService.AecSiteCheckRequest;
@@ -152,6 +153,18 @@ class BuildingCliHandler implements CliDocumentHandler {
         : [for (entry in rawFormats.split(",")) if (entry.trim() != "") entry.trim()];
       final res = try session.aec.exportPackage(AecExportPackageRequest(args.path, null, null, dest, catalogPath,
         formats)).mapErr(e -> e.toString());
+      return Ok(Json.encode(res));
+    }
+    final millworkFlag = args.flags.get("millwork");
+    final isMillwork = millworkFlag != null || rawFormat == "millwork";
+    if (isMillwork) {
+      final dest = (millworkFlag != null && millworkFlag != "true") ? millworkFlag : outPath;
+      if (dest == null || dest == "") {
+        return Err("export --millwork requires an output directory (pass --millwork <dir> or --out <dir>)");
+      }
+      final aec = AecCommandHandler();
+      final res = try aec.exportMillwork(AecExportMillworkRequest(args.path, null, null, dest))
+        .mapErr(e -> e.toString());
       return Ok(Json.encode(res));
     }
     final isIfc = rawFormat == "ifc" || (outPath != null && outPath.toLowerCase().endsWith(".ifc"));

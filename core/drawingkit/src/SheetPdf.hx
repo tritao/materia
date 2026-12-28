@@ -1,7 +1,7 @@
 package drawingkit;
 
 import drawingkit.PdfFont.GlyphRun;
-import drawingkit.PdfZip.ZipEntry;
+import drawingkit.ZipArchive.ZipEntry;
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.MarkStyle;
 import std.Comparison;

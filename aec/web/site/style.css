@@ -143,6 +143,76 @@ body {
   border-color: rgba(56, 189, 248, 0.35);
 }
 
+.badge.skip {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.btn-badge {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-badge:hover {
+  filter: brightness(1.15);
+}
+
+.verify-details {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.verify-details summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.verify-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.verify-details-body {
+  padding: 0 10px 9px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.verify-issue-list {
+  margin: 6px 0 0;
+  padding-left: 16px;
+}
+
+.verify-issue-list li {
+  margin-bottom: 3px;
+}
+
+.verify-issue-list li.err {
+  color: #fca5a5;
+}
+
+.verify-issue-list li.warn {
+  color: #fde68a;
+}
+
+.mw-file-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 .btn {
   appearance: none;
   background: var(--panel-alt);

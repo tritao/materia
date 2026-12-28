@@ -139,18 +139,11 @@ function bindUiEvents() {
     btn.addEventListener("click", () => switchStage(btn.dataset.stage));
   }
 
-  // Right inspector tabs (Budget / PT Codes / Framing & MEP)
+  // Right inspector tabs (Verify / Budget / PT Codes / Millwork / Framing)
   for (const btn of document.querySelectorAll(".tab-btn")) {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      for (const b of document.querySelectorAll(".tab-btn")) {
-        b.classList.toggle("active", b.dataset.tab === target);
-      }
-      el("tab-budget").hidden = target !== "budget";
-      el("tab-codes").hidden = target !== "codes";
-      el("tab-engineering").hidden = target !== "engineering";
-    });
+    btn.addEventListener("click", () => switchInspectorTab(btn.dataset.tab));
   }
+  el("status-verify").addEventListener("click", () => switchInspectorTab("verify"));
 
   // 3D Layer checkboxes
   for (const cb of document.querySelectorAll('#layer-toggles input[data-layer]')) {
@@ -255,10 +248,11 @@ function bindUiEvents() {
     }
   });
 
-  // Reset & Download HXON / IFC4
+  // Reset & Download Handover (.zip) / IFC4 / HXON
   el("reset-btn").addEventListener("click", () => {
     if (state.currentPresetId) openPreset(state.currentPresetId);
   });
+  el("download-bundle-btn").addEventListener("click", downloadBundle);
   el("download-ifc-btn").addEventListener("click", downloadIfc);
   el("download-hxon-btn").addEventListener("click", downloadHxon);
 }
@@ -347,14 +341,32 @@ function applyResult(res, elapsedMs, resetCamera, overwriteEditor = true) {
   }
 
   // Header status badges
+  const verify = res.engineering.verification;
+  const verifyBadge = el("status-verify");
+  if (verify) {
+    const passChecks = (verify.checks || []).filter((c) => c.status !== "fail").length;
+    const totalChecks = (verify.checks || []).length;
+    verifyBadge.textContent = verify.passed
+      ? `Verify: PASS ${passChecks}/${totalChecks}`
+      : `Verify: FAIL ${passChecks}/${totalChecks}`;
+    verifyBadge.className = `badge btn-badge ${verify.passed ? "ok" : "err"}`;
+  } else {
+    verifyBadge.textContent = "Verify: —";
+    verifyBadge.className = "badge btn-badge neutral";
+  }
+
   const clashCount = res.engineering.clashes.count;
   const clashBadge = el("status-clashes");
-  clashBadge.textContent = clashCount === 0 ? "0 Clashes" : `${clashCount} Clash${clashCount === 1 ? "" : "es"}`;
+  clashBadge.textContent = res.kind === "site"
+    ? (clashCount === 0 ? "Site OK" : `${clashCount} Site Issue${clashCount === 1 ? "" : "s"}`)
+    : (clashCount === 0 ? "0 Clashes" : `${clashCount} Clash${clashCount === 1 ? "" : "es"}`);
   clashBadge.className = `badge ${clashCount === 0 ? "ok" : "err"}`;
 
   const codes = res.engineering.codesPt;
   const codesBadge = el("status-codes");
-  codesBadge.textContent = !codes.applicable && codes.totalCount === 0
+  codesBadge.textContent = res.kind === "site"
+    ? `Site: ${codes.passCount}/${codes.totalCount} Rules`
+    : !codes.applicable && codes.totalCount === 0
     ? "PT Codes: N/A (Industrial)"
     : codes.failCount === 0
     ? `PT Codes: ${codes.passCount}/${codes.totalCount} Pass`
@@ -364,7 +376,7 @@ function applyResult(res, elapsedMs, resetCamera, overwriteEditor = true) {
   const budget = res.engineering.budget;
   el("status-budget").textContent = `${fmtEur(budget.grandTotalIncVat)} inc. VAT`;
 
-  // Storey filter pills & quick controls
+  // Storey / Building filter pills & quick controls
   renderStoreyFilters(res.storeys || []);
   renderQuickControls(res.quickControls || []);
 
@@ -381,12 +393,14 @@ function applyResult(res, elapsedMs, resetCamera, overwriteEditor = true) {
   el("export-status").textContent = "";
 
   // Right inspector panels
+  renderVerifyPanel(res);
   renderBudgetPanel(res);
   renderCodesPanel(res);
+  renderMillworkPanel(res);
   renderEngineeringPanel(res);
 
   // Keep HXON diagnostics, hover, and #id symbol outline fresh
-  refreshAssist(false);
+  if (res.kind !== "site") refreshAssist(false);
 }
 
 // ---- HxonAssist Language Intelligence ----
@@ -892,6 +906,197 @@ function triggerDownload(content, mimeType, filename, encoding = "utf-8") {
   a.click();
   URL.revokeObjectURL(a.href);
   return blob.size;
+}
+
+function switchInspectorTab(target) {
+  for (const b of document.querySelectorAll(".tab-btn")) {
+    b.classList.toggle("active", b.dataset.tab === target);
+  }
+  el("tab-verify").hidden = target !== "verify";
+  el("tab-budget").hidden = target !== "budget";
+  el("tab-codes").hidden = target !== "codes";
+  el("tab-millwork").hidden = target !== "millwork";
+  el("tab-engineering").hidden = target !== "engineering";
+}
+
+function renderVerifyPanel(res) {
+  const v = res.engineering.verification;
+  const wrap = el("tab-verify");
+  if (!v) {
+    wrap.innerHTML = `<div class="muted">No verification report available.</div>`;
+    return;
+  }
+  const m = v.metrics || {};
+  const checksHtml = (v.checks || [])
+    .map((c) => {
+      const badgeCls =
+        c.status === "fail" ? "err" : c.status === "warn" ? "warn" : c.status === "skip" ? "skip" : "ok";
+      const issuesHtml = (c.issues || []).length
+        ? `<ul class="verify-issue-list">${c.issues
+            .map((line) => `<li class="${line.startsWith("error:") ? "err" : "warn"}">${escapeHtml(line)}</li>`)
+            .join("")}</ul>`
+        : `<div style="margin-top:6px">No findings.</div>`;
+      const openAttr = c.status === "fail" || c.status === "warn" ? " open" : "";
+      return `<details class="verify-details"${openAttr}>
+        <summary>
+          <span>${escapeHtml(c.name)}</span>
+          <span class="badge ${badgeCls}">${escapeHtml(String(c.status).toUpperCase())}</span>
+        </summary>
+        <div class="verify-details-body">
+          <div style="margin-top:6px;color:var(--text)">${escapeHtml(c.summary)}</div>
+          ${issuesHtml}
+        </div>
+      </details>`;
+    })
+    .join("");
+
+  const siteHtml =
+    res.kind === "site" && res.site
+      ? `<div class="card">
+          <div class="card-title">Site Masterplan Summary</div>
+          <table class="data-table">
+            <tbody>
+              <tr><td>Placed buildings</td><td class="num">${res.site.buildingCount}</td></tr>
+              <tr><td>Plot area</td><td class="num">${res.site.plotAreaM2 != null ? fmtNum(res.site.plotAreaM2, 0) + " m²" : "n/a"}</td></tr>
+              <tr><td>Coverage / FAR</td><td class="num">${res.site.coveragePercent != null ? fmtNum(res.site.coveragePercent, 1) + "%" : "n/a"} / ${res.site.floorAreaRatio != null ? fmtNum(res.site.floorAreaRatio, 2) : "n/a"}</td></tr>
+              <tr><td>Earthworks (cut / fill)</td><td class="num">${fmtNum(res.site.earthworks.excavationM3, 1)} / ${fmtNum(res.site.earthworks.fillM3, 1)} m³</td></tr>
+              <tr><td>Truck access routes</td><td class="num">${(res.site.accessChecks || []).filter((a) => a.compliant).length}/${(res.site.accessChecks || []).length} clear</td></tr>
+            </tbody>
+          </table>
+        </div>`
+      : "";
+
+  wrap.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Engineering Gate</div>
+        <div class="kpi-value" style="color:${v.passed ? "#86efac" : "#fca5a5"}">${v.passed ? "PASS" : "FAIL"}</div>
+        <div class="kpi-sub">${escapeHtml(v.summary)}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Measured Totals</div>
+        <div class="kpi-value">${fmtNum(m.floorAreaM2, 1)} m²</div>
+        <div class="kpi-sub">${fmtNum(m.steelKg, 0)} kg steel · ${m.millworkSheets || 0} MW sheets</div>
+      </div>
+    </div>
+    ${siteHtml}
+    ${checksHtml}
+  `;
+}
+
+function renderMillworkPanel(res) {
+  const mw = res.engineering.millwork;
+  const chip = el("millwork-count");
+  const wrap = el("tab-millwork");
+  if (!mw || !mw.hasMillwork) {
+    chip.textContent = "(0)";
+    wrap.innerHTML = `<div class="card"><div class="muted">${escapeHtml((mw && mw.summary) || "No millwork units in this model.")}</div></div>`;
+    return;
+  }
+  chip.textContent = `(${mw.sheetCount})`;
+  const hwRows = (mw.hardware || [])
+    .map(
+      (item) => `<tr>
+        <td>${escapeHtml(item.label)}</td>
+        <td class="num">${item.quantity} ${escapeHtml(item.unit)}</td>
+      </tr>`
+    )
+    .join("");
+  const issueHtml = (mw.mepIssues || []).length
+    ? (mw.mepIssues || [])
+        .map(
+          (i) => `<div class="rule-item ${i.severity === "error" ? "fail" : "review"}">
+            <div class="rule-head"><span>${escapeHtml(i.code)}</span><span class="badge ${i.severity === "error" ? "err" : "warn"}">${escapeHtml(i.severity)}</span></div>
+            <div class="rule-meta">${escapeHtml(i.message)}</div>
+          </div>`
+        )
+        .join("")
+    : `<div class="badge ok">0 millwork MEP clearance issues</div>`;
+
+  const actionsHtml =
+    res.kind === "site"
+      ? `<div class="muted" style="margin-top:8px">Open an individual building preset to download CNC cut lists and DXFs.</div>`
+      : `<div class="mw-file-grid">
+          <button id="mw-export-all-btn" class="btn primary sm">Load &amp; Download Cut List + DXFs</button>
+        </div>
+        <div id="mw-files-list" class="mw-file-grid"></div>`;
+
+  wrap.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Units / Panels</div>
+        <div class="kpi-value">${mw.unitCount} / ${mw.panelCount}</div>
+        <div class="kpi-sub">${fmtNum(mw.totalEdgeBandingM, 1)} m edge banding</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Nested CNC Sheets</div>
+        <div class="kpi-value">${mw.sheetCount}</div>
+        <div class="kpi-sub">${fmtNum(mw.utilizationPercent, 1)}% utilization</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">MEP Clearance Audit</div>
+      ${issueHtml}
+      ${actionsHtml}
+    </div>
+    ${
+      hwRows
+        ? `<div class="card">
+            <div class="card-title">Hardware BOM</div>
+            <table class="data-table"><tbody>${hwRows}</tbody></table>
+          </div>`
+        : ""
+    }
+  `;
+
+  const btn = el("mw-export-all-btn");
+  if (btn) {
+    btn.addEventListener("click", () => loadAndRenderMillworkFiles());
+  }
+}
+
+function loadAndRenderMillworkFiles() {
+  if (!state.snapshot || !state.engine) return;
+  const t0 = performance.now();
+  const res = state.engine.exportMillwork({
+    presetId: state.currentPresetId || "custom",
+    source: state.snapshot.source,
+  });
+  const dt = performance.now() - t0;
+  const list = el("mw-files-list");
+  if (!list) return;
+  if (!res || !res.ok) {
+    list.innerHTML = `<span class="muted">Millwork export failed: ${escapeHtml((res && res.error) || "unknown error")}</span>`;
+    return;
+  }
+  list.innerHTML = "";
+  for (const f of res.files || []) {
+    const b = document.createElement("button");
+    b.className = "btn sm";
+    b.textContent = f.name;
+    b.addEventListener("click", () => {
+      triggerDownload(f.content, f.mimeType, f.name, f.encoding || "utf-8");
+    });
+    list.appendChild(b);
+  }
+  el("eval-timing").textContent = `Prepared ${(res.files || []).length} millwork files (${dt.toFixed(0)} ms)`;
+}
+
+function downloadBundle() {
+  if (!state.snapshot || !state.engine) return;
+  const t0 = performance.now();
+  const res = state.engine.exportBundle({
+    presetId: state.currentPresetId || "custom",
+    source: state.snapshot.source,
+  });
+  const dt = performance.now() - t0;
+  if (!res || !res.ok) {
+    el("eval-timing").textContent = `Handover ZIP failed: ${(res && res.error) || "unknown error"}`;
+    return;
+  }
+  const byteSize = triggerDownload(res.content, res.mimeType, res.filename, res.encoding || "base64");
+  const kb = (byteSize / 1024).toFixed(1);
+  el("eval-timing").textContent = `Exported ${res.filename} (${res.fileCount} files · ${kb} KB · ${dt.toFixed(0)} ms)`;
 }
 
 function downloadHxon() {

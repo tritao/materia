@@ -394,6 +394,37 @@ class BuildingCli {
     return Ok();
   }
 
+  static function exportMillwork(args:Array<String>):Result<Void, String> {
+    if (args.length != 2 && args.length != 3)
+      return Err("Usage: --millwork building.hxon [output-dir]");
+    final plan = try loadHouse(args[1]);
+    final report = BuildingMillwork.analyze(plan);
+    if (args.length == 2) {
+      println(BuildingMillwork.summaryMarkdown(report));
+      if (report.hasMillwork()) {
+        print(BuildingMillwork.cutListCsv(report));
+        print(BuildingMillwork.hardwareBomCsv(report));
+        if (report.mepIssues.length > 0) print(BuildingMillwork.mepAuditCsv(report));
+      }
+      return Ok();
+    }
+    final outDir = Path.of(args[2]);
+    if (!Files.metadata(outDir).isOk())
+      try Files.createDirectory(outDir).mapErr(e -> 'Cannot create ${args[2]}: ${e.describe()}');
+    final files = BuildingMillwork.exportFiles(report);
+    for (file in files) {
+      final dest = outDir.join(file.name);
+      try Files.writeAtomicText(dest, file.content)
+        .mapErr(e -> 'Cannot write ${dest.toString()}: ${e.describe()}');
+    }
+    println(files.length == 0
+      ? "No millwork units found; no files written."
+      : 'Wrote ${files.length} millwork files to ${args[2]} (${report.units.length} units, '
+      + '${report.sheetCount()} nested sheets, ${report.mepErrorCount()} MEP errors, '
+      + '${report.mepWarningCount()} warnings)');
+    return Ok();
+  }
+
   public static function dispatch(rawArgs:Array<String>, defaultSource:String = ""):Result<Void, String> {
     final args = rawArgs.copy();
     if (args.length > 0 && args[0] == "--installation") {
@@ -460,6 +491,9 @@ class BuildingCli {
     }
     if (args.length > 0 && args[0] == "--ifc") {
       return exportIfc(args);
+    }
+    if (args.length > 0 && args[0] == "--millwork") {
+      return exportMillwork(args);
     }
     if (args.length > 0 && args[0] == "--lock-kit") {
       return lockKit(args);

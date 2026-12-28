@@ -2,11 +2,13 @@ package buildingkit.commands;
 
 import archkit.BuildingInput.SheetInput;
 import archkit.DrawingSet;
+import archkit.Plan;
 import archkit.ServiceReview;
 import archkit.Sheets;
 import bimkit.IfcExporter;
 import buildingkit.BuildingBudget;
 import buildingkit.BuildingCheck;
+import buildingkit.BuildingMillwork;
 import buildingkit.BuildingPackage;
 import buildingkit.SiteBudget;
 import buildingkit.SiteCheck;
@@ -273,6 +275,27 @@ class AecCommandHandler implements AecCommandService {
       wallCount, openingCount, ifcText));
   }
 
+  public function exportMillwork(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError> {
+    final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
+    final building = plan.building;
+    final report = try analyzeMillwork(plan).mapErr(msg -> CommandError("millwork_failed", msg));
+    final outDir = HxonInput.absolutePath(request.output_dir);
+    try ensureDir(outDir);
+
+    final written:Array<String> = [];
+    for (entry in BuildingMillwork.exportFiles(report)) {
+      final dest = Path.of(outDir).join(entry.name).toString();
+      try Files.writeAtomicText(dest, entry.content)
+        .mapErr(e -> CommandError("export_failed", 'Cannot save ${entry.name}: ${e.describe()}'));
+      written.push(dest);
+    }
+
+    return Ok(AecExportMillworkResult(building.id, building.label, outDir, report.hasMillwork(),
+      report.units.length, report.panelCount(), report.sheetCount(), round2(report.utilizationPercent()),
+      report.hardware.items.length, round2(report.hardware.totalEdgeBandingM), report.mepErrorCount(),
+      report.mepWarningCount(), written, BuildingMillwork.summaryMarkdown(report)));
+  }
+
   public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError> {
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final catalog = try AecDocumentLoader.catalog(request.catalog_path);
@@ -341,6 +364,14 @@ class AecCommandHandler implements AecCommandService {
 
   public function verify(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>
     return AecVerificationGate.verify(request);
+
+  static function analyzeMillwork(plan:Plan):Result<buildingkit.BuildingMillwork.BuildingMillworkReport, String> {
+    try {
+      return Ok(BuildingMillwork.analyze(plan));
+    } catch (error:Exception) {
+      return Err(error.message);
+    }
+  }
 
   static function resolveManufacturing(framing:ResolvedFraming):Result<ManufacturingAudit, CommandError> {
     try {

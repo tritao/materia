@@ -949,6 +949,23 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final implicitIfcRes = Json.parse(MateriaCli.execute(["export", t2Path, "--out", implicitIfcPath]).unwrap()).unwrap();
   Expect.equal(implicitIfcRes.field("format")?.asText() ?? "", "ifc");
   Expect.equal(Files.readText(implicitIfcPath).unwrap(), cliIfcText);
+
+  // 5. `aec.export_millwork` RPC and `MateriaCli export --millwork <dir>` / `--format millwork`.
+  final mwRpcDir = '${directory.path}/rpc-millwork';
+  final mwRpcRes = call(server, "aec.export_millwork",
+    '{"path":${jsonText(t2Path)},"output_dir":${jsonText(mwRpcDir)}}');
+  Expect.that(mwRpcRes.field("has_millwork")?.asBool() == true);
+  Expect.that((mwRpcRes.field("unit_count")?.asInteger()?.toInt() ?? 0) >= 4);
+  Expect.that((mwRpcRes.field("sheet_count")?.asInteger()?.toInt() ?? 0) >= 3);
+  Expect.that(Files.readText('$mwRpcDir/cut-list.csv').unwrap().contains("panel_id,unit_id,role"));
+  Expect.that(Files.readText('$mwRpcDir/hardware-bom.csv').unwrap().contains("hinge_soft_close_110"));
+  Expect.that(Files.readText('$mwRpcDir/mep-audit.csv').unwrap().startsWith("severity,code,unit_id"));
+
+  final mwCliDir = '${directory.path}/cli-millwork';
+  final mwCliRes =
+    Json.parse(MateriaCli.execute(["export", t2Path, "--format", "millwork", "--out", mwCliDir]).unwrap()).unwrap();
+  Expect.that(mwCliRes.field("has_millwork")?.asBool() == true);
+  Expect.that(Files.readText('$mwCliDir/cut-list.csv').unwrap().contains("sink_base"));
 }
 
 @:test function pathConsistencyAndDirectCliWorkEndToEnd():Void {

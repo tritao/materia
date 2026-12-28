@@ -42,6 +42,9 @@ class AecWebMain {
    * - `{"op": "assist", "presetId": "...", "source": "...", "line": 1, "column": 1}` (1-based line & code-point column)
    * - `{"op": "exportSheet", "presetId": "...", "source": "...", "sheetId": "...", "sheetNumber": "...", "format": "dxf"|"svg"|"pdf"}`
    * - `{"op": "exportIfc", "presetId": "...", "source": "..."}`
+   * - `{"op": "exportMillwork", "presetId": "...", "source": "..."}`
+   * - `{"op": "exportBundle", "presetId": "...", "source": "..."}`
+   * - `{"op": "verify", "presetId": "...", "source": "...", "maxCost": null, "maxMass": null, "strictWarnings": false}`
    *
    * Prints one JSON line to stdout and returns 0 when `ok == true`, else 1.
    */
@@ -110,6 +113,21 @@ class AecWebMain {
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");
         AecWebConfigurator.exportIfc(id, source);
+      case "exportMillwork":
+        final id = obj.string("presetId") ?? "custom";
+        final source = obj.string("source");
+        AecWebConfigurator.exportMillwork(id, source);
+      case "exportBundle":
+        final id = obj.string("presetId") ?? "custom";
+        final source = obj.string("source");
+        AecWebConfigurator.exportBundle(id, source);
+      case "verify":
+        final id = obj.string("presetId") ?? "custom";
+        final source = obj.string("source");
+        final maxCost = obj.number("maxCost");
+        final maxMass = obj.number("maxMass");
+        final strictWarnings = obj.bool("strictWarnings") == true;
+        AecWebConfigurator.verify(id, source, maxCost, maxMass, strictWarnings);
       default:
         AecWebConfigurator.errorJson('Unknown op "$op"');
     };

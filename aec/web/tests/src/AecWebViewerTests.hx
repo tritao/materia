@@ -59,11 +59,13 @@ class AecWebViewerTests {
     final list = asObject(AecWebConfigurator.listPresets());
     Expect.that(getBool(list, "ok"));
     final presets = asList(list.field("presets") ?? Null);
-    Expect.equal(presets.length, 5);
+    Expect.equal(presets.length, 6);
 
     for (entry in presets) {
       final p = asObject(entry);
       final id = getString(p, "id");
+      final kind = getString(p, "kind");
+      if (kind == "site") continue;
       final snap = asObject(AecWebConfigurator.evaluatePreset(id));
       Expect.that(getBool(snap, "ok"), 'Preset $id failed: ${snap.string("error") ?? ""}');
 
@@ -186,7 +188,7 @@ class AecWebViewerTests {
   static function testWasmJsonDispatchProtocol():Void {
     final listRes = asObject(AecWebMain.dispatchJson('{"op":"listPresets"}'));
     Expect.that(getBool(listRes, "ok"));
-    Expect.equal(getInt(listRes, "count"), 5);
+    Expect.equal(getInt(listRes, "count"), 6);
 
     final evalRes = asObject(AecWebMain.dispatchJson('{"op":"evaluatePreset","presetId":"housing-two-storey-hip"}'));
     Expect.that(getBool(evalRes, "ok"));
@@ -362,6 +364,86 @@ class AecWebViewerTests {
     Expect.that(!getBool(badIfc, "ok"));
   }
 
+  static function testVerifySiteMillworkAndHandoverBundle():Void {
+    // 1. Multi-building Site preset evaluates cleanly with 3D scene and BuildingVerify report.
+    final siteEval = asObject(AecWebConfigurator.evaluatePreset("plot-two-houses-warehouse"));
+    Expect.that(getBool(siteEval, "ok"), 'Site eval failed: ${siteEval.string("error") ?? ""}');
+    Expect.equal(getString(siteEval, "kind"), "site");
+    final siteObj = asObject(siteEval.field("site") ?? Null);
+    Expect.equal(getInt(siteObj, "buildingCount"), 3);
+    final siteScene = asObject(siteEval.field("scene") ?? Null);
+    Expect.that(asList(siteScene.field("boxes") ?? Null).length > 100);
+    Expect.that(asList(siteScene.field("meshes") ?? Null).length >= 4);
+
+    final siteVerify = asObject(AecWebMain.dispatchJson('{"op":"verify","presetId":"plot-two-houses-warehouse"}'));
+    Expect.that(getBool(siteVerify, "ok"));
+    Expect.equal(getString(siteVerify, "kind"), "site");
+    Expect.equal(asList(siteVerify.field("checks") ?? Null).length, 3);
+
+    // 2. Building verify op enforces optional maxCost / maxMass thresholds cleanly.
+    final t2Verify = asObject(AecWebMain.dispatchJson('{"op":"verify","presetId":"housing-t2"}'));
+    Expect.that(getBool(t2Verify, "ok"));
+    Expect.equal(getString(t2Verify, "kind"), "building");
+    Expect.that(getBool(t2Verify, "passed"), 'Expected housing-t2 verify pass: ${t2Verify.string("summary") ?? ""}');
+    Expect.equal(asList(t2Verify.field("checks") ?? Null).length, 5);
+
+    final t2OverBudget =
+      asObject(AecWebMain.dispatchJson('{"op":"verify","presetId":"housing-t2","maxCost":1000}'));
+    Expect.that(getBool(t2OverBudget, "ok"));
+    Expect.that(!getBool(t2OverBudget, "passed"), "Expected maxCost=1000 to fail verify");
+
+    final badCeiling =
+      asObject(AecWebMain.dispatchJson('{"op":"verify","presetId":"housing-t2","maxCost":-5}'));
+    Expect.that(!getBool(badCeiling, "ok"));
+
+    // 3. Millwork export op on Casa Pátio T2 produces CSVs and valid nested CNC sheet DXFs.
+    final mwRes = asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2"}'));
+    Expect.that(getBool(mwRes, "ok"), 'exportMillwork failed: ${mwRes.string("error") ?? ""}');
+    Expect.that(getBool(mwRes, "hasMillwork"));
+    Expect.that(getInt(mwRes, "unitCount") >= 4);
+    Expect.that(getInt(mwRes, "panelCount") > 20);
+    Expect.that(getInt(mwRes, "sheetCount") >= 3);
+    final mwFiles = asList(mwRes.field("files") ?? Null);
+    Expect.that(mwFiles.exists(f -> getString(asObject(f), "name") == "cut-list.csv"));
+    Expect.that(mwFiles.exists(f -> getString(asObject(f), "name") == "hardware-bom.csv"));
+    Expect.that(mwFiles.exists(f -> getString(asObject(f), "name") == "mep-audit.csv"));
+    Expect.that(mwFiles.exists(f -> getString(asObject(f), "name").endsWith(".dxf")));
+
+    // 4. Client-side PKZIP handover bundle op for building and site.
+    final bundleRes = asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2"}'));
+    Expect.that(getBool(bundleRes, "ok"), 'exportBundle failed: ${bundleRes.string("error") ?? ""}');
+    Expect.equal(getString(bundleRes, "format"), "zip");
+    Expect.equal(getString(bundleRes, "mimeType"), "application/zip");
+    Expect.equal(getString(bundleRes, "encoding"), "base64");
+    Expect.that(getString(bundleRes, "filename").endsWith(".zip"));
+    final zipNames = [for (n in asList(bundleRes.field("files") ?? Null)) switch n {
+      case Text(t): t;
+      default: "";
+    }];
+    Expect.that(zipNames.contains("README.txt"));
+    Expect.that(zipNames.contains("verify.json"));
+    Expect.that(zipNames.contains("drawings.pdf"));
+    Expect.that(zipNames.contains("model.ifc"));
+    Expect.that(zipNames.contains("budget.csv"));
+    Expect.that(zipNames.contains("check.json"));
+    Expect.that(zipNames.contains("millwork/cut-list.csv"));
+    Expect.that(zipNames.contains("millwork/hardware-bom.csv"));
+    final zipBytes = switch Base64.decode(getString(bundleRes, "content")) {
+      case Ok(bytes): bytes;
+      case Err(e): throw Exception('Bundle base64 decode failed: $e');
+    };
+    Expect.equal(zipBytes.length, getInt(bundleRes, "byteLength"));
+    Expect.equal(zipBytes.get(0), 0x50); // 'P'
+    Expect.equal(zipBytes.get(1), 0x4B); // 'K'
+    Expect.equal(zipBytes.get(2), 0x03);
+    Expect.equal(zipBytes.get(3), 0x04);
+
+    final siteBundle =
+      asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"plot-two-houses-warehouse"}'));
+    Expect.that(getBool(siteBundle, "ok"), 'site exportBundle failed: ${siteBundle.string("error") ?? ""}');
+    Expect.that(getInt(siteBundle, "fileCount") >= 5);
+  }
+
   static function bytesToLatin1(bytes:std.bytes.Bytes):String {
     final buf = std.text.StringBuilder();
     for (i in 0...bytes.length) {
@@ -380,7 +462,8 @@ class AecWebViewerTests {
       TestCase("hxonAssistCompletionsHoverSymbolsAndDiagnostics",
         testHxonAssistCompletionsHoverSymbolsAndDiagnostics),
       TestCase("exportSheetDxfAndSvgAcrossCanonicalBuildings", testExportSheetDxfAndSvgAcrossCanonicalBuildings),
-      TestCase("exportIfcAcrossCanonicalBuildings", testExportIfcAcrossCanonicalBuildings)
+      TestCase("exportIfcAcrossCanonicalBuildings", testExportIfcAcrossCanonicalBuildings),
+      TestCase("verifySiteMillworkAndHandoverBundle", testVerifySiteMillworkAndHandoverBundle)
     ]);
   }
 }

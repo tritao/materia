@@ -225,6 +225,36 @@ import std.rpc.ServiceDispatch;
   public final ifc:Null<String>;
 }
 
+/** Parameters for `aec.export_millwork`. Provide `path` or `source`, plus `output_dir`. */
+@:wire struct AecExportMillworkRequest {
+  /** Path to a building `.hxon` file (or variant). */
+  @:minLength(1) public final path:Null<String> = null;
+  /** Inline building `.hxon` source text. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Optional virtual file path used to resolve `import` directives when `source` is provided. */
+  @:minLength(1) public final source_path:Null<String> = null;
+  /** Destination directory for `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, and nested `sheet-*.dxf` files. */
+  @:minLength(1) public final output_dir:String;
+}
+
+/** Structured result returned by `aec.export_millwork`. */
+@:wire struct AecExportMillworkResult {
+  public final building_id:String;
+  public final building_label:String;
+  public final output_dir:String;
+  public final has_millwork:Bool;
+  public final unit_count:Int;
+  public final panel_count:Int;
+  public final sheet_count:Int;
+  public final utilization_percent:Float;
+  public final hardware_item_count:Int;
+  public final edge_banding_m:Float;
+  public final mep_errors:Int;
+  public final mep_warnings:Int;
+  public final files:Array<String>;
+  public final summary:String;
+}
+
 /** Structured result returned by `aec.export_package`. */
 @:wire struct AecExportPackageResult {
   public final revision:String;
@@ -329,6 +359,13 @@ interface AecCommandService {
    */
   @:name("aec.export_ifc")
   public function exportIfc(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError>;
+
+  /**
+   * Analyze and export cabinetry/millwork CNC artifacts (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`,
+   * and nested AutoCAD R12 `sheet-*.dxf` cutting diagrams) to `output_dir`.
+   */
+  @:name("aec.export_millwork")
+  public function exportMillwork(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError>;
 
   /**
    * Build and save a complete building delivery package (PDF/A-2b, SVG, and DXF R12 sheets, pure-data

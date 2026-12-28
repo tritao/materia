@@ -17,22 +17,26 @@
           <span id="building-category" class="pill"></span>
         </div>
         <div class="toolbar">
+          <button id="status-verify" class="badge neutral btn-badge" title="View engineering verification findings">Verify: —</button>
           <span id="status-clashes" class="badge ok">0 Clashes</span>
           <span id="status-codes" class="badge ok">PT Codes OK</span>
           <span id="status-budget" class="badge neutral">€0</span>
           <button id="reset-btn" class="btn" title="Reset building to canonical preset source">Reset</button>
-          <button id="download-ifc-btn" class="btn primary" title="Download pure-data IFC4 STEP BIM model">
-            Download IFC4
+          <button id="download-bundle-btn" class="btn primary" title="Download complete .zip handover bundle (PDF, DXF, IFC4, verify.json, millwork)">
+            Download Handover (.zip)
           </button>
-          <button id="download-hxon-btn" class="btn primary" title="Download current .hxon source">
-            Download .hxon
+          <button id="download-ifc-btn" class="btn" title="Download pure-data IFC4 STEP BIM model">
+            IFC4
+          </button>
+          <button id="download-hxon-btn" class="btn" title="Download current .hxon source">
+            .hxon
           </button>
         </div>
       </header>
 
       <aside class="sidebar">
         <div class="sidebar-section">
-          <div class="section-title">Canonical Buildings (5)</div>
+          <div class="section-title">Canonical Models (6)</div>
           <div id="preset-list" class="preset-list"></div>
         </div>
 
@@ -162,12 +166,16 @@
 
       <aside class="inspector">
         <div class="tabs">
-          <button class="tab-btn active" data-tab="budget">Budget</button>
+          <button class="tab-btn active" data-tab="verify">Verify</button>
+          <button class="tab-btn" data-tab="budget">Budget</button>
           <button class="tab-btn" data-tab="codes">PT Codes <span id="codes-count" class="count-chip"></span></button>
-          <button class="tab-btn" data-tab="engineering">Framing &amp; MEP</button>
+          <button class="tab-btn" data-tab="millwork">Millwork <span id="millwork-count" class="count-chip"></span></button>
+          <button class="tab-btn" data-tab="engineering">Framing</button>
         </div>
-        <div id="tab-budget" class="tab-panel"></div>
+        <div id="tab-verify" class="tab-panel"></div>
+        <div id="tab-budget" class="tab-panel" hidden></div>
         <div id="tab-codes" class="tab-panel" hidden></div>
+        <div id="tab-millwork" class="tab-panel" hidden></div>
         <div id="tab-engineering" class="tab-panel" hidden></div>
       </aside>
     </div>

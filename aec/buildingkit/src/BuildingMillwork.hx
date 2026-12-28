@@ -56,6 +56,22 @@ struct MillworkSheetDxf {
   public final dxf:String;
 }
 
+/** One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, or `sheet-*.dxf`). */
+struct MillworkExportFile {
+  public final name:String;
+  public final mimeType:String;
+  public final content:String;
+}
+
+/** Package-friendly summary of one cabinetry-vs-MEP coordination finding. */
+struct MillworkIssueSummary {
+  public final severity:String;
+  public final code:String;
+  public final unitId:String;
+  public final serviceId:String;
+  public final message:String;
+}
+
 /** Complete pure-data millwork report for a building: units, hardware BOM, 2D CNC nesting, and MEP clearance audit. */
 struct BuildingMillworkReport {
   public final units:Array<MillworkUnit>;
@@ -86,6 +102,19 @@ struct BuildingMillworkReport {
     var total = 0.0;
     for (unit in units) total += unit.boardAreaM2();
     return CabinetModel.round3(total);
+  }
+
+  /** Total panel piece count across all millwork units. */
+  public function panelCount():Int {
+    var total = 0;
+    for (unit in units) total += unit.panels.length;
+    return total;
+  }
+
+  /** Plain-string summaries of every cabinetry-vs-MEP finding (no `cabinetrykit` import needed by callers). */
+  public function issueSummaries():Array<MillworkIssueSummary> {
+    return [for (i in mepIssues) MillworkIssueSummary(i.severity == MepIssueSeverity.Error ? "error" : "warning",
+      i.code, i.unitId, i.serviceId, i.message)];
   }
 }
 
@@ -236,6 +265,35 @@ class BuildingMillwork {
         PanelNesting.toDxf(sheet)));
     }
     return out;
+  }
+
+  /** Deterministic cabinetry-vs-MEP coordination audit CSV across every finding in `report`. */
+  public static function mepAuditCsv(report:BuildingMillworkReport):String {
+    final out = StringBuilder();
+    out.append("severity,code,unit_id,service_id,message\n");
+    for (issue in report.mepIssues) {
+      final sev = issue.severity == MepIssueSeverity.Error ? "error" : "warning";
+      out.append('$sev,${csvCell(issue.code)},${csvCell(issue.unitId)},${csvCell(issue.serviceId)},'
+        + '${csvCell(issue.message)}\n');
+    }
+    return out.toString();
+  }
+
+  /**
+   * Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,
+   * `mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download.
+   */
+  public static function exportFiles(report:BuildingMillworkReport):Array<MillworkExportFile> {
+    if (!report.hasMillwork()) return [];
+    final files:Array<MillworkExportFile> = [
+      MillworkExportFile("cut-list.csv", "text/csv", cutListCsv(report)),
+      MillworkExportFile("hardware-bom.csv", "text/csv", hardwareBomCsv(report)),
+      MillworkExportFile("mep-audit.csv", "text/csv", mepAuditCsv(report))
+    ];
+    for (sheet in sheetDxfs(report)) {
+      files.push(MillworkExportFile(sheet.name.removePrefix("millwork/"), "application/dxf", sheet.dxf));
+    }
+    return files;
   }
 
   /** Concise Markdown summary of units, nested sheet counts, utilization %, edge banding, hardware, and MEP status. */

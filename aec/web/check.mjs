@@ -21,7 +21,7 @@ const engine = await loadAecEngine(wasmBytes);
 
 const listRes = engine.listPresets();
 assert.equal(listRes.ok, true, "listPresets should succeed");
-assert.equal(listRes.count, 5, "Expected 5 canonical AEC buildings");
+assert.equal(listRes.count, 6, "Expected 5 canonical AEC buildings + 1 multi-building site");
 
 const expectedIds = [
   "housing-t1",
@@ -29,6 +29,7 @@ const expectedIds = [
   "housing-t3",
   "housing-two-storey-hip",
   "warehouse-500",
+  "plot-two-houses-warehouse",
 ];
 assert.deepEqual(
   listRes.presets.map((p) => p.id),
@@ -39,6 +40,21 @@ assert.deepEqual(
 console.log(`Loaded ${wasmPath} (${wasmBytes.length} bytes)`);
 
 for (const preset of listRes.presets) {
+  if (preset.kind === "site") {
+    const t0 = performance.now();
+    const res = engine.evaluatePreset(preset.id);
+    const ms = performance.now() - t0;
+    assert.equal(res.ok, true, `Site preset ${preset.id} failed: ${res.error || ""}`);
+    assert.equal(res.kind, "site");
+    assert.equal(res.site.buildingCount, 3);
+    assert.ok(res.scene.boxes.length > 100, "site boxes");
+    assert.ok(res.engineering.verification, "site verification summary");
+    console.log(
+      `  [OK] ${preset.id.padEnd(24)} SITE 3 bldgs | ${res.site.totalFloorAreaM2.toFixed(1)} m² | ` +
+        `verify=${res.engineering.verification.passed ? "PASS" : "FAIL"} | ${ms.toFixed(0)} ms`
+    );
+    continue;
+  }
   const t0 = performance.now();
   const res = engine.evaluatePreset(preset.id);
   const ms = performance.now() - t0;
@@ -235,4 +251,32 @@ for (const presetId of ["housing-t2", "housing-two-storey-hip"]) {
   );
 }
 
-console.log("All 5 canonical buildings + live HXON edits + HxonAssist + SVG/DXF/PDF-A/IFC4 exports verified in Wasm-GC.");
+const t2Verify = engine.verify({ presetId: "housing-t2" });
+assert.equal(t2Verify.ok, true);
+assert.equal(t2Verify.passed, true, `Expected housing-t2 verify pass: ${t2Verify.summary}`);
+assert.equal(t2Verify.checks.length, 5);
+
+const t2Mw = engine.exportMillwork({ presetId: "housing-t2" });
+assert.equal(t2Mw.ok, true);
+assert.equal(t2Mw.hasMillwork, true);
+assert.ok(t2Mw.sheetCount >= 3);
+assert.ok(t2Mw.files.some((f) => f.name === "cut-list.csv"));
+assert.ok(t2Mw.files.some((f) => f.name === "hardware-bom.csv"));
+assert.ok(t2Mw.files.some((f) => f.name === "mep-audit.csv"));
+assert.ok(t2Mw.files.some((f) => f.name.endsWith(".dxf")));
+
+const t2Bundle = engine.exportBundle({ presetId: "housing-t2" });
+assert.equal(t2Bundle.ok, true, `exportBundle failed: ${t2Bundle.error || ""}`);
+const bundleBuf = Buffer.from(t2Bundle.content, "base64");
+assert.equal(bundleBuf[0], 0x50);
+assert.equal(bundleBuf[1], 0x4b);
+assert.ok(t2Bundle.files.includes("drawings.pdf"));
+assert.ok(t2Bundle.files.includes("model.ifc"));
+assert.ok(t2Bundle.files.includes("verify.json"));
+assert.ok(t2Bundle.files.includes("millwork/cut-list.csv"));
+console.log(
+  `  [OK] millwork+verify+zip      ${t2Mw.unitCount} units / ${t2Mw.sheetCount} sheets | ` +
+    `${t2Bundle.filename} (${t2Bundle.fileCount} files, ${(bundleBuf.length / 1024).toFixed(1)} KB ZIP)`
+);
+
+console.log("All 5 canonical buildings + multi-building site + live HXON edits + HxonAssist + SVG/DXF/PDF-A/IFC4/Millwork/Verify/ZIP verified in Wasm-GC.");
