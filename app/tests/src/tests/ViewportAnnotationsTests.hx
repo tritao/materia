@@ -1,3 +1,5 @@
+package tests;
+
 import app.core.ui.ViewportAnnotations;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;

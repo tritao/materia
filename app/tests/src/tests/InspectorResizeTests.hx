@@ -1,3 +1,5 @@
+package tests;
+
 import app.Main.ReferenceEditorApp;
 import app.core.ui.ReadScope;
 import app.editor.InspectorPanel;

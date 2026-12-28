@@ -76,9 +76,9 @@ and informational hints wait for a pause. The hover regression reports timings a
 checks that sweeping between rows reuses the submitted UI without layout:
 
 ```sh
-./haxeon/scripts/haxeon run --project=app/tests/tree-hover/haxeon.json
+./haxeon/scripts/haxeon run --project=app/tests -- --only SceneTreeHoverTests
 # Exercise the complete editor with an existing generated scene:
-./haxeon/scripts/haxeon run --project=app/tests/tree-hover/haxeon.json -- --artifact=/path/to/scene.mtrg
+./haxeon/scripts/haxeon run --project=app/tests -- --only SceneTreeHoverTests -- --artifact=/path/to/scene.mtrg
 ```
 
 Perspective rendering uses the displayed viewport dimensions for the camera,
@@ -127,7 +127,7 @@ tabs and **Ctrl+W** closes one when more than one is open. Closing a modified
 document asks whether to save its changes. Closing the window checks inactive
 tabs too.
 
-- [Buildings](ARCHKIT.md) open in the 2D plan and 3D viewport. The Code panel
+- [Buildings](../aec/ARCHKIT.md) open in the 2D plan and 3D viewport. The Code panel
   edits the same document. If an edit is invalid, the last accepted building
   stays visible and Save leaves the file untouched.
 - [MachineKit assemblies](../manufacturing/machinekit/tests/authoring/motor-mount.hxon) open
@@ -1150,7 +1150,7 @@ Hover or focus a choice for playback instructions; choosing the current scenario
 run intact. Scenario changes stay disabled during playback. Layout and keyboard coverage:
 
 ```sh
-./haxeon/scripts/haxeon run --project=app/tests/scenario-selector/haxeon.json
+./haxeon/scripts/haxeon run --project=app/tests -- --only HobberScenarioTests
 ```
 
 The hobber's CNC pane shows cycle metrics and inspection qualification before profile and
@@ -1335,7 +1335,7 @@ Check both browser backends by building with `MATERIA_WEB_TARGET=wasm-gc` or
 `app/web/test.sh --artifact /path/to/fixture.mtrg`. This checks actual rendering,
 warm-cache reuse, File > Open, OPFS persistence after reload, corrupt-cache repair,
 and failed replacement preserving the current scene. Measurements and native fixture
-instructions are in [the project loading checks](tests/project-loading/README.md).
+instructions are in [the project loading checks](tests/PROJECT_LOADING.md).
 
 The application and robotd CMake aggregates declare their required libraries with
 `native.cmake.libraries`; build completion is checked against those real files,
@@ -1449,7 +1449,7 @@ Show annotations through geometry reveals otherwise occluded inspection aids. Vi
 visibility switch. Authored mounts are inspectable before Play, without fabricated
 readings; live inspection follows measured robot poses. These aids do not change
 machine geometry or document state. Regression coverage:
-`./haxeon/scripts/haxeon run --project=app/tests/viewport-annotations/haxeon.json`.
+`./haxeon/scripts/haxeon run --project=app/tests -- --only ViewportAnnotationsTests`.
 New/Open stops and detaches the previous document's simulated
 robots but leaves independently attached remote robots untouched.
 

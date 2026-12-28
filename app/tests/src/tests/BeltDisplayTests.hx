@@ -1,3 +1,5 @@
+package tests;
+
 import app.GantryPickerSceneFixture;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;

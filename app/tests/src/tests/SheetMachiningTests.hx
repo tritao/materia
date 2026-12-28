@@ -1,3 +1,5 @@
+package tests;
+
 import app.Present;
 import app.headless.ProjectArtifactLoader;
 import materia.assembly.AssemblyDefinitionCodec;

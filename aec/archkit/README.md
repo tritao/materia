@@ -8,7 +8,7 @@ ArchKit is a headless, experimental Haxeon package for resolving HXON buildings 
 
 The [wall enclosure](examples/enclosure.hxon) shows six independent walls with a door and two windows. The [garden studio](examples/studio.hxon) shows an [L-shaped room](examples/studio.svg) with an expression-driven reading nook.
 
-Open the [Materia HXON editor](../app/ARCHKIT.md) to select these elements in 3D and edit source or properties.
+Open the [Materia HXON editor](../ARCHKIT.md) to select these elements in 3D and edit source or properties.
 
 ## Local development
 

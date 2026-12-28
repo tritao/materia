@@ -41,7 +41,7 @@ are proposed pages; the [site map](#site-map) lists them.
 | docs/project-ui-extension.md | merge | Protocol `materia.project-ui.v1` → `docs/reference/project-ui-extension.md`, how-to → `docs/guides/project-ui-extensions.md`. |
 | tests/enclosure-guard/README.md | internal | Test fixture notes. |
 | tests/performance/README.md | internal | 2,030-line measurement log titled "Editor performance gate". Gate commands → `docs/contributing/performance-gates.md`; rest stays. |
-| tests/project-loading/README.md | internal | Fixture + dated timings. |
+| tests/PROJECT_LOADING.md | internal | Fixture + dated timings. |
 | tools/responsiveness-benchmark-2026-09-23.md | internal | One dated benchmark. |
 | web/README.md | merge | Build/run → `docs/guides/web-build.md`; architecture (guest/host, memory contract) → `concepts/platform/web-and-native.md`. |
 

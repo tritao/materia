@@ -1,3 +1,5 @@
+package tests;
+
 import app.Present;
 import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;

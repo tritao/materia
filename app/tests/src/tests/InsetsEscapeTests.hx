@@ -1,3 +1,5 @@
+package tests;
+
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutStyle;
 class InsetsEscapeTests {

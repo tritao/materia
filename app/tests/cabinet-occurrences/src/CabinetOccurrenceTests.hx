@@ -8,7 +8,7 @@ import materia.assembly.AssemblyFrames;
 import std.encoding.Url;
 import std.test.Expect;
 
-final KITCHEN = Embed.text("../../../../../aec/cabinetrykit/examples/kitchen.hxon");
+final KITCHEN = Embed.text("../../../../aec/cabinetrykit/examples/kitchen.hxon");
 
 function swap(source:String, from:String, to:String):String {
   Expect.that(source.contains(from));

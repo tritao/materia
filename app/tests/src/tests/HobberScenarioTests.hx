@@ -1,3 +1,5 @@
+package tests;
+
 import app.core.ui.EditorStyles;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;

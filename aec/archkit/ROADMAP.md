@@ -7,7 +7,7 @@ them and how BIMKit turns them into geometry, drawings and quantities.
 and polygon rafts. Independent IFC validation and construction detailing
 remain open.
 
-[Editor guide](../app/ARCHKIT.md) · [HXON language](LANGUAGE.md) · [Architecture](ARCHITECTURE.md) · [Materia product roadmap](../docs/product/roadmap.md)
+[Editor guide](../ARCHKIT.md) · [HXON language](LANGUAGE.md) · [Architecture](ARCHITECTURE.md) · [Materia product roadmap](../docs/product/roadmap.md)
 
 ## Completed workflows
 
@@ -130,4 +130,4 @@ elevations, schedules and exported sheets after editing, undo and reopening.
 
 When a workflow moves to **Completed**, link a reproducible example or test and
 record any remaining limitation under **Partially implemented**. Keep the
-[editor guide](../app/ARCHKIT.md) current with the controls users will see.
+[editor guide](../ARCHKIT.md) current with the controls users will see.

@@ -1,3 +1,5 @@
+package tests;
+
 import app.project.SceneAssemblyDrag;
 import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import std.collections.ReadonlyArray;

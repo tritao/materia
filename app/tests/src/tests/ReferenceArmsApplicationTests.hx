@@ -1,3 +1,5 @@
+package tests;
+
 import app.Main.ReferenceEditorApp;
 import app.Present;
 import app.editor.chrome.ExampleCatalog;

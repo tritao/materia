@@ -1,3 +1,5 @@
+package tests;
+
 import app.editor.SceneTreeRow;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;

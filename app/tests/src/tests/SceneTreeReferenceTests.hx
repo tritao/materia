@@ -1,3 +1,5 @@
+package tests;
+
 import app.editor.SceneTreeReference;
 import app.ui.EditorScene;
 import app.ui.EditorSceneTree;
