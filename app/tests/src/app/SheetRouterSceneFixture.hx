@@ -1,8 +1,8 @@
 package app;
 
 import SheetRouterPreview;
-import app.project.GeneratedAssemblyScene;
-import app.project.ProjectArtifactLoader;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectArtifactLoader;
 import projectkit.scene.PreparedSceneCaches;
 
 /** In-process full-sheet CNC router scene fixtures for app/MuJoCo tests. */

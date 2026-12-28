@@ -2,8 +2,8 @@ package app;
 
 import TendingCell;
 import TendingControllers;
-import app.project.GeneratedAssemblyScene;
-import app.project.ProjectArtifactLoader;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectArtifactLoader;
 import projectkit.scene.PreparedSceneCaches;
 import projectkit.scene.ProjectLoadControl;
 import std.bytes.Bytes;

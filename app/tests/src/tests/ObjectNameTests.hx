@@ -1,7 +1,7 @@
 package tests;
 
+import app.headless.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectDocumentSession;
-import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.ui.EditorSceneTree;
 
 /** Generated names and explicit document overrides have one visible value. */
@@ -44,7 +44,7 @@ import app.ui.EditorSceneTree;
       };
       final bytes = materia.project.SceneArtifact.encode(artifact);
       std.fs.Files.write(fixture, bytes).unwrap();
-      final generated = app.project.ProjectArtifactLoader().load(bytes);
+      final generated = app.headless.ProjectArtifactLoader().load(bytes);
       session.openGeneratedProject(generated, fixture);
       editor.documentChanged();
       final source = session.scene.records()[0];
@@ -113,7 +113,7 @@ import app.ui.EditorSceneTree;
           groupPath: role == "third/bolt" ? "separate" : "hardware"
         }], joints: []
       };
-      final shared = app.project.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
+      final shared = app.headless.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
       function roleLabel(role:String):String {
         for (record in shared.objects) {
           if (record.id == "project:" + role) return record.label;
@@ -126,7 +126,7 @@ import app.ui.EditorSceneTree;
       check(roleLabel("machine/rightHanger1") == "Right hanger 1", "Reused definitions still name the role");
       final sharedState = shared.assemblyState;
       if (sharedState == null) throw "Missing shared assembly state";
-      final moved = app.project.MateriaProjectRunner.evaluateAssemblyState(shared, sharedState);
+      final moved = app.headless.MateriaProjectRunner.evaluateAssemblyState(shared, sharedState);
       check(moved.partNumbers != null && moved.partNumbers.get("project:left/bolt") == "Source steel frame",
         "Assembly reevaluation retains source identity");
       session.openGeneratedProject(shared, fixture);

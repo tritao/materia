@@ -43,7 +43,7 @@ import materia.project.SceneArtifact;
     };
     final bytes = SceneArtifact.encode(artifact);
     final session = app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(app.project.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
+    session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
     final scene = session.scene;
     final tree = EditorSceneTree(scene, session.projectAssemblyDefinition);
     final before = materia.project.CanonicalJson.write(scene.records());

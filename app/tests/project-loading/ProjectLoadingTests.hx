@@ -1,5 +1,5 @@
 import app.Present;
-import app.project.MateriaProjectRunner;
+import app.headless.MateriaProjectRunner;
 import cadkit.cache.DiskStore;
 import cadkit.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -134,7 +134,7 @@ class ProjectLoadingTests {
     try {
       std.fs.Files.createDirectory(root + "/fixture").unwrap();
       kernelFixture(root + "/fixture", installation);
-      final plan = app.project.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"),
+      final plan = app.headless.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"),
         "Could not build the kernel fixture");
       final planned = plan.environment.get("LD_LIBRARY_PATH");
       check(planned != null, "the launch plan names a library path");
@@ -559,7 +559,7 @@ class ProjectLoadingTests {
         store: memory,
         buildIdentity: "fixture-build-a"
       };
-      final loader = app.project.ProjectArtifactLoader(context);
+      final loader = app.headless.ProjectArtifactLoader(context);
       check(loader.tryLoadCached(artifactBytes) == null && memory.writes == 0,
         "cache-only lookup never computes or publishes missing preparation");
       loader.load(artifactBytes);
@@ -577,7 +577,7 @@ class ProjectLoadingTests {
       check(loader.load(artifactBytes).objects.length == coldScene.objects.length,
         "unavailable cache remains optional");
       final workerStore = MemoryPreparedStore();
-      final workerLoader = app.project.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
+      final workerLoader = app.headless.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
       final packed = projectkit.scene.PreparedSceneCodec.encode(Present.of(portable));
       final workerControl = ProjectLoadControl();
       final workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
@@ -591,11 +591,11 @@ class ProjectLoadingTests {
       check(workerRejected && workerStore.writes == 1, "invalid worker data fails without cache publication");
       final exported = root + "/Standalone.mtrg";
       std.fs.Files.write(exported, artifactBytes).unwrap();
-      check(app.project.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
+      check(app.headless.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
         "artifact requires no source execution");
       check(app.editor.ProjectUiExtension.open(exported) == null,
         "binary artifacts are never parsed as project UI manifests");
-      check(app.project.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
+      check(app.headless.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
         "standalone artifact opens without generator");
       check(std.fs.Files.readText(counter).unwrap() == "x", "artifact opens never execute source");
       final standalone = SceneArtifact.decode(artifactBytes);

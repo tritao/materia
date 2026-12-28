@@ -8,7 +8,7 @@ import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.ProjectSourceTestSupport.rotateVector;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.WelderProjectTests.checkWholeWeldment;
-import app.project.GeneratedAssemblyScene;
+import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.ui.EditorSceneTree;

@@ -1,6 +1,6 @@
 package tests;
 
-import app.project.GeneratedAssemblyScene;
+import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyModel;

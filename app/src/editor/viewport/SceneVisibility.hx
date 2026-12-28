@@ -1,5 +1,6 @@
 package app.editor.viewport;
 
+import app.headless.HiddenByMasks;
 import app.ui.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 
@@ -11,18 +12,10 @@ typedef VisibilityState = {
 
 /** Authored object visibility and inherited tree masks are independent. Changes publish atomically. */
 class SceneVisibility {
-  public static function masks(value:Null<Array<String>>):Array<String> return value?.copy() ?? [];
+  public static function masks(value:Null<Array<String>>):Array<String> return HiddenByMasks.copy(value);
   public static function shown(visible:Bool,
       hiddenBy:Null<Array<String>>):Bool return visible && (hiddenBy == null || hiddenBy.length == 0);
-  public static function same(a:Null<Array<String>>, b:Null<Array<String>>):Bool {
-    final first = masks(a);
-    final second = masks(b);
-    if (first.length != second.length) return false;
-    for (i in 0...first.length) {
-      if (!second.contains(first[i])) return false;
-    }
-    return true;
-  }
+  public static function same(a:Null<Array<String>>, b:Null<Array<String>>):Bool return HiddenByMasks.same(a, b);
   public static function snapshot(scene:EditorScene):Array<VisibilityState> return [for (item in scene.items()) {
     id: item.id, visible: item.visible, hiddenBy: masks(item.hiddenBy)
   }];

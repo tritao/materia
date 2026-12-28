@@ -1,10 +1,5 @@
-package app.project;
+package app.headless;
 
-import app.core.workbench.ExtensionSlots.ExtensionKey;
-import machinekit.component.ComponentRegistry;
-import machinekit.component.ComponentType;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
-import machinekit.recipe.ui.RecipeProject;
 import materia.project.FileAccess;
 import projectkit.authoring.ProjectEdit;
 import projectkit.authoring.ProjectFiles;
@@ -13,15 +8,10 @@ import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import projectkit.authoring.ProjectModel.ProjectVariant;
 import std.Observable;
-import std.fs.Files;
 import std.fs.Path;
 
 /** The shared navigation context for design tabs. Live edits belong to the tabs. */
-class DesignProject implements RecipeDesignSurface implements Observable {
-  /** Document session extension slot key storing the shared design project context. */
-  public static final DOC_KEY = ExtensionKey<DesignProject>("project.design-project",
-    raw -> raw as? DesignProject);
-
+class DesignProject implements Observable {
   public final path:String;
   public final name:String;
   final directory:Path;
@@ -98,7 +88,7 @@ class DesignProject implements RecipeDesignSurface implements Observable {
   };
 
   /** The source of the building template `name`. */
-  internal static function buildingTemplate(name:String):String return switch archkit.Authoring.template(name) {
+  public static function buildingTemplate(name:String):String return switch archkit.Authoring.template(name) {
     case Ok(plan): plan.binding.document.source;
     case Err(reason): throw Exception('Could not make the "$name" building: $reason');
   };
@@ -124,7 +114,7 @@ class DesignProject implements RecipeDesignSurface implements Observable {
     return path.startsWith(prefix) ? path.slice(prefix.endIndex()) : null;
   }
 
-  internal function edit(change:ProjectEdit):Null<DesignSelection> {
+  public function edit(change:ProjectEdit):Null<DesignSelection> {
     final edited = files(ProjectFiles.edit(Path.of(path), source, change), 'Could not edit $path');
     switch edited.model.content {
       case Documents(root, updated):
@@ -147,20 +137,15 @@ class DesignProject implements RecipeDesignSurface implements Observable {
   }
 
   /** Extra files behind the current linked variants. History only needs their paths to detect a save. */
-  internal static function variantFiles(item:LinkedDocument):Array<String> return RecipeProject.layerFiles(item);
-
-  public function readLinked(id:String, ?revision:std.document.Document):LinkedDocument return read(id, revision).item;
-
-  public function publishesFamily(link:ProjectLink):Bool return ProjectFamilies.isLinkPublished(this, link);
-
-  public function familyType(link:ProjectLink, source:String):Result<Null<ComponentType>, String> {
-    final family = try ProjectFamilies.resolveFamily(source, link.family);
-    if (family == null) return Ok(null);
-    return Ok(try ProjectFamilies.bind(this, link.id, source, family));
+  public static function variantFiles(item:LinkedDocument):Array<String> {
+    final files:Array<String> = [];
+    for (variant in item.partLayers) {
+      for (layer in variant.layers) {
+        if (!files.contains(layer.path)) files.push(layer.path);
+      }
+    }
+    return files;
   }
-
-  public function familyRegistry(document:std.document.Document, parts:Map<String, String>):Null<ComponentRegistry>
-    return ProjectFamilies.registry(this, document, parts);
 
   /** Reopen closed designs from bounded reads. Never replace a live tab with this disk copy. */
   public function read(id:String, ?revision:std.document.Document):DesignSelection {

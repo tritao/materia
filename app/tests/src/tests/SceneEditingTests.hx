@@ -7,8 +7,8 @@ import haxeon.ui.widgets.text.Text;
 
 import app.Main.ReferenceEditorApp;
 import app.core.ui.PerspectiveCamera;
+import app.headless.SceneCodec;
 import app.project.ProjectDocumentSession;
-import app.project.SceneCodec;
 import app.simulation.ApplicationSimulation;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;

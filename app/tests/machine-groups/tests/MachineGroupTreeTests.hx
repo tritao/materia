@@ -4,7 +4,7 @@ import BenchMill;
 import BenchMillFrame;
 import FlexsplineHobber;
 import MillFramePreview;
-import app.project.SceneCodec;
+import app.headless.SceneCodec;
 import app.ui.EditorScene;
 import app.ui.EditorSceneTree;
 import machinekit.assembly.MachineAssembly;

@@ -1,6 +1,6 @@
 package tests;
 
-import app.project.SceneCodec;
+import app.headless.SceneCodec;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;

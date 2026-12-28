@@ -9,7 +9,7 @@ import materia.project.CanonicalJson;
   /** Checks the artifact at `path` on the caller's event runtime. */
   public static function run(path:String, events:haxeon.platform.event.EventPump):Void {
     final session = app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(app.project.ProjectArtifactLoader().load(std.fs.Files.read(path).unwrap()), path);
+    session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(std.fs.Files.read(path).unwrap()), path);
     final definition = session.projectAssemblyDefinition;
     final state = session.projectAssemblyState;
     final record = session.presentation;

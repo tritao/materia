@@ -1,13 +1,15 @@
 package app.project;
 
-import app.Main.ReferenceEditorApp;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorMode;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.editor.chrome.DocumentTabBar.DocumentTab;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
-import app.project.DesignProject.DesignSelection;
-import app.project.DesignProject.ProjectStart;
+import app.headless.DesignProject;
+import app.headless.DesignProject.DesignSelection;
+import app.headless.DesignProject.ProjectStart;
+import app.headless.ProjectArtifactLoader;
+import app.Main.ReferenceEditorApp;
 import app.simulation.SimulationSessionController;
 import app.ui.EditorSessionManager;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;

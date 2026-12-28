@@ -5,8 +5,9 @@ import haxeon.ui.ResolvedLayoutItem;
 
 import app.Main.ReferenceEditorApp;
 import app.examples.TwoRobotSetupScript;
+import app.headless.SceneCodec;
+import app.headless.ScriptOverrides;
 import app.project.ProjectDocumentSession;
-import app.project.SceneCodec;
 import app.project.ScriptOwnership;
 import app.project.ScriptedSetup;
 import app.project.SetupScript;
@@ -82,8 +83,8 @@ class ScriptedSetupTests {
     ownership.setOverride("materia/robot", "position", "vector", [-2.0, 0.5, 0.0]);
     ownership.setOverride("moving-obstacle", "dimensions", "vector", [1.0, 1.5, 2.0]);
     ownership.setOverride("moving-obstacle", "collisionEnabled", "boolean", false);
-    ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "timestep", "number", 0.02);
-    ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "backend", "integer", ApplicationSimulation.DETERMINISTIC);
+    ownership.setOverride(ScriptOverrides.SIMULATION_TARGET, "timestep", "number", 0.02);
+    ownership.setOverride(ScriptOverrides.SIMULATION_TARGET, "backend", "integer", ApplicationSimulation.DETERMINISTIC);
     final retainedScene = session.scene;
     final retainedGeneration = session.generation;
     overridden = session.refreshScriptOverrides();
@@ -159,14 +160,14 @@ class ScriptedSetupTests {
       + '"reference":"${TwoRobotSetupScript.REFERENCE}","version":1,"overridesEnabled":true,'
       + '"overrides":[{"targetId":"$sensorTarget","property":"updateRate","value":44.0}]}}';
     final migrated:projectkit.scene.ScriptOwnershipRecord = Present.of(SceneCodec.decodeScript(legacy));
-    check(migrated.overrideVersion == ScriptOwnership.OVERRIDE_VERSION && migrated.overrides[0].kind == "number",
+    check(migrated.overrideVersion == ScriptOverrides.VERSION && migrated.overrides[0].kind == "number",
       "legacy numeric overrides migrate to the versioned typed contract");
 
     final stale = ScriptOwnership(TwoRobotSetupScript.REFERENCE,
       {
         reference: TwoRobotSetupScript.REFERENCE,
         version: 1,
-        overrideVersion: ScriptOwnership.OVERRIDE_VERSION,
+        overrideVersion: ScriptOverrides.VERSION,
         overridesEnabled: true,
         overrides: [{
           targetId: "materia/robot/deleted-sensor",
@@ -186,7 +187,7 @@ class ScriptedSetupTests {
 
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world);
-    ownership.revertTarget(ScriptOwnership.SIMULATION_TARGET);
+    ownership.revertTarget(ScriptOverrides.SIMULATION_TARGET);
     session.refreshScriptOverrides();
     simulation.setBackend(ownership.backend());
     simulation.setTimestep(ownership.timestep());

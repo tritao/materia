@@ -1,7 +1,7 @@
 package app;
 
-import app.project.GeneratedAssemblyScene;
-import app.project.MateriaProjectRunner;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.parametric.DocumentCodec;

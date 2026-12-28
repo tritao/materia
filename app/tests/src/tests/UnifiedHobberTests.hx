@@ -1,7 +1,7 @@
 package tests;
 
 import app.Present;
-import app.project.ProjectArtifactLoader;
+import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.project.CanonicalJson;

@@ -1,4 +1,4 @@
-package app.project;
+package app.headless;
 
 import projectkit.scene.ProjectLoadControl;
 #if !wasm

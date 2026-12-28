@@ -15,6 +15,7 @@ platforms = ["linux"]
 
 [dependencies]
 app-core = { workspace = true }
+app-headless = { workspace = true }
 "bimkit.ui" = { workspace = true }
 "framingkit.ui" = { workspace = true }
 "processkit.moonraker" = { workspace = true }

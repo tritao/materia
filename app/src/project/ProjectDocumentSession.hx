@@ -2,17 +2,27 @@ package app.project;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
+import app.headless.DesignFiles;
+import app.headless.DesignProject;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectDeltas;
+import app.headless.ProjectFamilies;
+import app.headless.ProjectManifestSnapshot;
+import app.headless.ProjectMaterializer;
+import app.headless.ProjectSceneRecord;
+import app.headless.ScenePaths;
 
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.project.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
+import app.headless.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
-import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
@@ -41,6 +51,8 @@ import componentkit.extensions.ExtensionCapability;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
+import machinekit.component.ComponentRegistry;
+import machinekit.component.ComponentType;
 import machinekit.extrusion.ExtrusionFrameBuilder;
 import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
@@ -73,6 +85,7 @@ import processkit.session.SessionProvider;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
+import projectkit.authoring.ProjectModel.ProjectLink;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
@@ -97,6 +110,9 @@ import toolpathkit.motion.CncJob;
 class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements RecipeSessionSurface implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
+
+  /** Document session extension slot storing the shared design project context. */
+  static final DESIGN_PROJECT_KEY = ExtensionKey<DesignProject>("project.design-project", raw -> raw as? DesignProject);
 
   public final extensions = ExtensionMap();
   public var sceneSurface:SceneSurface {
@@ -240,7 +256,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     extensions.set(ArchitectureSession.DOC_KEY, value);
   internal function setSite(value:Null<SiteSession>):Void extensions.set(SiteSession.DOC_KEY, value);
   internal function setMechanical(value:Null<RecipeProject>):Void extensions.set(RecipeProject.DOC_KEY, value);
-  internal function setDesignProject(value:Null<DesignProject>):Void extensions.set(DesignProject.DOC_KEY, value);
+  internal function setDesignProject(value:Null<DesignProject>):Void extensions.set(DESIGN_PROJECT_KEY, value);
+  internal function setAssemblyRefreshError(value:Null<String>):Void assemblyRefreshError = value;
+  internal function setPlacementReport(value:Null<InterferenceReport>):Void placementReport = value;
+  internal function bumpInterferenceRevision():Void interferenceRevision++;
   internal function setLoadedMaterialsAndMotions(materials:Array<MaterialDef>, motions:Array<RobotMotionTrack>):Void {
     customMaterials = materials;
     robotMotions = motions;
@@ -298,10 +317,9 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** Explicit host allowlists remain closed to editor additions. */
   public function familyDraft():Null<FamilyDraft> return ProjectSessionLifecycle.familyDraft(this);
 
-  public final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
+  public final recipeRegistry:Null<ComponentRegistry>;
 
-  public function new(internal final demoContent:Bool = true,
-      ?recipeRegistry:machinekit.component.ComponentRegistry) {
+  public function new(internal final demoContent:Bool = true, ?recipeRegistry:ComponentRegistry) {
     this.recipeRegistry = recipeRegistry;
     document = createDocument();
     edits = ProjectEditCoordinator(document);
@@ -369,7 +387,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
 
   /** Reads a design with the files it builds on. Null for a complete document. */
   internal static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String>
-    return ProjectDocumentLoader.loadVariantSafe(absolute);
+    return DesignFiles.loadVariant(absolute);
 
   /** Opens a design file or, for a variant, the document that its files make together. */
   function openLayers(absolute:String, source:String, layers:Null<DocumentVariant>,
@@ -427,8 +445,11 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     get return scene;
   }
   public var recipeDesign:Null<RecipeDesignSurface> {
-    get return designProject;
+    get return adaptRecipeDesign(designProject);
   }
+
+  internal static function adaptRecipeDesign(project:Null<DesignProject>):Null<RecipeDesignSurface>
+    return project == null ? null : DesignProjectRecipeAdapter(project);
   public var recipeHistoryBytes:Int {
     get return MAX_HISTORY_ESTIMATED_BYTES;
   }
@@ -512,13 +533,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
 
   internal function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
       background:Bool = false, ?owner:DesignProject):Void
-    ProjectRecipeController.openMechanical(this, absolute, parsed, parts, background, owner);
+    ProjectRecipeController.openMechanical(this, absolute, parsed, parts, background, adaptRecipeDesign(owner));
 
   internal function openPart(absolute:Null<String>, source:String):Void
     ProjectDocumentLoader.openPart(this, absolute, source);
 
   public var designProject:Null<DesignProject> {
-    get return extensions.get(DesignProject.DOC_KEY);
+    get return extensions.get(DESIGN_PROJECT_KEY);
   }
 
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
@@ -584,7 +605,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     ProjectPersistence.openGeneratedScene(this, data, options);
 
   public static function projectFile(absolute:String, reference:String):String
-    return ProjectDocumentLoader.projectFile(absolute, reference);
+    return ScenePaths.referenced(absolute, reference);
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
   public function extrusionTarget(sceneId:String):Null<ExtrusionTarget>
@@ -769,31 +790,42 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
 
   static function addDeltas(result:Array<ProjectFieldOverride>, id:String, item:SceneObjectData,
       source:SceneObjectData, includePose:Bool):Void
-    ProjectPersistence.addDeltas(result, id, item, source, includePose);
+    ProjectDeltas.addDeltas(result, id, item, source, includePose);
 
   static function applyDeltas(source:SceneObjectData, id:String, edits:Null<Array<ProjectFieldOverride>>,
       diagnostics:Array<String>, materials:Array<MaterialDef>):SceneObjectData
-    return ProjectPersistence.applyDeltas(source, id, edits, diagnostics, materials);
+    return ProjectMaterializer.applyDeltas(source, id, edits, diagnostics, materials);
 
-  internal static function materializeProject(baseline:Array<SceneObjectData>, project:ProjectSceneRecord,
-      authored:Array<SceneObjectData>, diagnostics:Array<String>, materials:Array<MaterialDef>):Array<SceneObjectData>
-    return ProjectPersistence.materializeProject(baseline, project, authored, diagnostics, materials);
-
-  internal static function checkedPath(value:String):String return ProjectDocumentLoader.checkedPath(value);
+  internal static function checkedPath(value:String):String return ScenePaths.checked(value);
 
   public function dispose():Void ProjectSessionLifecycle.dispose(this);
 
-  internal static function encodeRecipe(recipe:Null<cadkit.parametric.Document>):Null<String>
-    return ExtrusionFrameEditing.encodeRecipe(recipe);
-
-  internal static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document>
-    return ExtrusionFrameEditing.decodeRecipe(text);
-
-  internal static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
-    text:String,
-    changed:Bool
-  } return ExtrusionFrameEditing.reconcileRecipe(freshText, savedText, diagnostics);
-
   internal static function createDocument():EditorDocument return EditorDocument("project",
     EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));
+}
+
+private class DesignProjectRecipeAdapter implements RecipeDesignSurface {
+  public final path:String;
+  public private(set) var links:Array<ProjectLink>;
+
+  public function new(final project:DesignProject) {
+    this.path = project.path;
+    this.links = project.links;
+  }
+
+  public function location(link:ProjectLink):String return project.location(link);
+
+  public function readLinked(id:String, ?revision:std.document.Document):LinkedDocument
+    return project.read(id, revision).item;
+
+  public function publishesFamily(link:ProjectLink):Bool return ProjectFamilies.isLinkPublished(project, link);
+
+  public function familyType(link:ProjectLink, source:String):Result<Null<ComponentType>, String> {
+    final family = try ProjectFamilies.resolveFamily(source, link.family);
+    if (family == null) return Ok(null);
+    return Ok(try ProjectFamilies.bind(project, link.id, source, family));
+  }
+
+  public function familyRegistry(document:std.document.Document, parts:Map<String, String>):Null<ComponentRegistry>
+    return ProjectFamilies.registry(project, document, parts);
 }

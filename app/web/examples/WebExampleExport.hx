@@ -1,5 +1,5 @@
 import app.editor.chrome.ExampleCatalog;
-import app.project.MateriaProjectRunner;
+import app.headless.MateriaProjectRunner;
 import machinekit.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;

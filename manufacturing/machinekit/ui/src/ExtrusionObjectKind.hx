@@ -7,12 +7,13 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import machinekit.extrusion.ExtrusionComponents;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import projectkit.scene.SceneObjectData;
 
 /** Authored library parts retain their recipe and use scene-level history. */
 class ExtrusionObjectKind implements CadObjectKindProvider {
-  public static inline final KIND = "cad-extrusion-library";
+  public static inline final KIND = ExtrusionComponents.SCENE_KIND;
 
   public function new() {}
   public function id():String return KIND;

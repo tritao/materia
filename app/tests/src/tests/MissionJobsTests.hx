@@ -2,9 +2,9 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.project.GeneratedAssemblyScene;
-import app.project.ProjectSourceLoader;
-import app.project.SceneCodec;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectSourceLoader;
+import app.headless.SceneCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;

@@ -1,7 +1,7 @@
 package app;
 
-import app.project.GeneratedAssemblyScene;
-import app.project.ProjectArtifactLoader;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectArtifactLoader;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.CobotArm;

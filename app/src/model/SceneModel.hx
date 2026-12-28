@@ -2,7 +2,7 @@ package app.model;
 
 import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.SceneVisibility;
-import app.project.SceneCodec;
+import app.headless.SceneCodec;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorSceneRenderBridge;

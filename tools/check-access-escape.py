@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KITS = ('core', 'aec', 'manufacturing', 'robotics', 'sim', 'app/src', 'machines', 'tools')
+KITS = ('core', 'aec', 'manufacturing', 'robotics', 'sim', 'app/src', 'app/core/src', 'app/headless/src', 'machines', 'tools')
 EXCLUDED_PARTS = {'tests', 'examples', 'build', 'out', 'vendor', 'third_party', 'node_modules', '.git'}
 COMMENTS_AND_STRINGS = re.compile(
     r'//[^\n]*'

@@ -1,7 +1,7 @@
 import app.Main.ReferenceEditorApp;
 import app.Present;
 import app.editor.chrome.ExampleCatalog;
-import app.project.ProjectSourceLoader;
+import app.headless.ProjectSourceLoader;
 import materia.project.CanonicalJson;
 import std.text.StringBuilder;
 

@@ -197,7 +197,7 @@ class MatesAndPressBrakeProjectTests {
   }
 
   /** The generated CAD hulls, hydraulic circuit and passive contacts run at the normal app tick. */
-  static function checkPressBrakePhysics(generated:app.project.GeneratedAssemblyScene):Void {
+  static function checkPressBrakePhysics(generated:app.headless.GeneratedAssemblyScene):Void {
     final definition = generated.assemblyDefinition;
     final physical = generated.physical;
     if (definition == null || physical == null) throw "Press simulation lost its assembly or physical data";

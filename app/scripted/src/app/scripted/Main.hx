@@ -1,6 +1,7 @@
 package app.scripted;
 
 import app.examples.TwoRobotSetupScript;
+import app.headless.ScriptOverrides;
 import app.project.ScriptOwnership;
 import app.simulation.ApplicationSimulation;
 import robotkit.world.RobotWorld;
@@ -37,7 +38,7 @@ class Main {
         ownership.setOverride(target, "noiseStddev", "number", 0.03125);
         ownership.setOverride(target, "mount.position", "vector", [0.5, 0.0, 0.25]);
         ownership.setOverride("moving-obstacle", "dimensions", "vector", [1.0, 1.5, 2.0]);
-        ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "timestep", "number", 0.02);
+        ownership.setOverride(ScriptOverrides.SIMULATION_TARGET, "timestep", "number", 0.02);
         setup.scene.dispose();
         setup.sensors.dispose();
         setup = ownership.materialize();

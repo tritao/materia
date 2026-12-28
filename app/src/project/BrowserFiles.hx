@@ -1,5 +1,6 @@
 package app.project;
 
+import app.headless.ProjectSourceLoader;
 import projectkit.scene.DocumentSet;
 import projectkit.scene.PreparedProjectCache;
 #if wasm

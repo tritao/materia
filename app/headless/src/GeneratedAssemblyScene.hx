@@ -1,4 +1,4 @@
-package app.project;
+package app.headless;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;

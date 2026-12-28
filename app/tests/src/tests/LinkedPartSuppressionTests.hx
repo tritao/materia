@@ -13,7 +13,7 @@ class LinkedPartSuppressionTests {
   static function options():Void {
     final session = app.project.ProjectDocumentSession();
     defer session.dispose();
-    session.openLinked(app.project.DesignProject.inspect(TestPaths.of("lug-options.project.hxon"))
+    session.openLinked(app.headless.DesignProject.inspect(TestPaths.of("lug-options.project.hxon"))
       ?? throw Exception("Missing options project"));
     final project = session.mechanical ?? throw Exception("Missing options assembly");
     final initial = project.current.source;
@@ -82,7 +82,7 @@ class LinkedPartSuppressionTests {
 
     final reopened = app.project.ProjectDocumentSession();
     defer reopened.dispose();
-    reopened.openLinked(app.project.DesignProject.inspect(manifest) ?? throw Exception("Missing project"));
+    reopened.openLinked(app.headless.DesignProject.inspect(manifest) ?? throw Exception("Missing project"));
     check(reopened.scene.items().length == 1 && (reopened.mechanical
       ?? throw Exception("Missing reopened project")).current.source.document.source == suppressed,
       "Saved suppression lost on reopen");

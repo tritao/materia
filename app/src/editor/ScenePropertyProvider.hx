@@ -2,8 +2,8 @@ package app.editor;
 
 import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.ViewportPresentation;
+import app.headless.SceneCodec;
 import app.model.ScenePropertyFields;
-import app.project.SceneCodec;
 import app.ui.EditorScene;
 import app.ui.EditorSceneRenderBridge;
 import haxeon.ui.properties.PropertyDescriptor;

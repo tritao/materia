@@ -35,7 +35,7 @@ import nativekit.scene.GeometryData;
   }
   public static function run():Void {
     final bytes = SceneArtifact.encode(machinekit.pendant.PendantScene.build());
-    final generated = app.project.ProjectArtifactLoader().load(bytes);
+    final generated = app.headless.ProjectArtifactLoader().load(bytes);
     final centre = generated.localCentersByDefinition.get("case/plate");
     if (centre == null) throw "The plate has no local centre";
     final session = app.project.ProjectDocumentSession(false);

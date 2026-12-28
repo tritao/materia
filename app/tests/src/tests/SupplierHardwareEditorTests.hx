@@ -2,7 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.project.SceneCodec;
+import app.headless.SceneCodec;
 import app.ui.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

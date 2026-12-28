@@ -1,8 +1,7 @@
-package app.project;
+package app.headless;
 
 import cadkit.cache.DiskStore;
 import cadkit.modeling.AssemblyState;
-import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
 import materia.project.CanonicalJson;
@@ -20,7 +19,6 @@ import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
-import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
 #if !wasm
@@ -32,7 +30,6 @@ import std.toml.Toml;
 import std.toml.TomlField;
 import std.toml.TomlTable;
 import std.toml.TomlValue;
-import toolpathkit.tool.Tool;
 
 /* A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
 

@@ -8,3 +8,4 @@ name = "materia-web-examples"
 
 [dependencies]
 app = { workspace = true }
+app-headless = { workspace = true }

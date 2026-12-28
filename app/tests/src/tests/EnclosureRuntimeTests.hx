@@ -3,7 +3,7 @@ package tests;
 import app.Present;
 import haxeon.ui.core.UiEvent.UiEventPhase;
 
-import app.project.ProjectArtifactLoader;
+import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;

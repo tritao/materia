@@ -1,5 +1,6 @@
 package app.project;
 
+import app.headless.DesignProject;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.extensions.ExtensionCapability;

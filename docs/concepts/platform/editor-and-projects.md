@@ -148,7 +148,7 @@ is code in the app itself, which depends on the kits directly.
 
 | Piece | Where |
 |---|---|
-| Project manifest reading, compile and run | `app/src/MateriaProjectRunner.hx` |
+| Project manifest reading, compile and run | `MateriaProjectRunner` in `app/headless` (`app-headless`, no UI dependencies) |
 | Variants | `ProjectVariants`, `ProjectVariantController` |
 | Source vs. prebuilt `.mtrg` | `ProjectSourceLoader` |
 | Generator projects and how haxeon runs them | `MateriaProjectRunner.buildGenerator`, `HaxeonLaunchPlan` |
@@ -156,7 +156,8 @@ is code in the app itself, which depends on the kits directly.
 | Assembly definition and state | `materia.assembly.AssemblyDefinition`, `AssemblyStateRecord` |
 | Loading and preparation | `ProjectArtifactLoader`, `ProjectScenePreparation`, `PreparedProjectCache` |
 | Background open | `ProjectLoadJob`, `ExampleLoadJob` |
-| Overrides saved over a generated scene | `ProjectSceneRecord`, `ProjectDocumentSession` |
+| Overrides saved over a generated scene | `ProjectSceneRecord`, `ProjectDeltas`, `ProjectMaterializer`; installed by `ProjectSceneInstaller` |
+| Scene and design files | `SceneCodec`, `DesignFiles`, `ProjectPersistence` |
 | Modes | `EditorMode`, `EditorWorkspaceLayout` |
 | Play and its players | `ApplicationSimulation`, `editor/SimulationCommands`, `MissionPlayer`, `CncProgramPlayer`, `PrintProgramPlayer` |
 | Example catalog and Start page | `editor/ExampleCatalog`, `editor/StartPanel` |

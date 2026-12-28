@@ -2,6 +2,7 @@ package app.project;
 
 import app.core.project.SceneFileDialogs;
 import app.core.workbench.Workbench.WorkbenchContext;
+import app.headless.DesignProject;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;

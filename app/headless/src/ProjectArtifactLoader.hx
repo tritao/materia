@@ -1,4 +1,4 @@
-package app.project;
+package app.headless;
 
 import processkit.session.PrintedPatternTextures;
 import processkit.session.PrintedPatternTextures.PatternTexture;

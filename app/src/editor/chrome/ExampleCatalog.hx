@@ -1,14 +1,14 @@
 package app.editor.chrome;
 
+import app.headless.GeneratedAssemblyScene;
+import app.headless.MateriaProjectRunner;
 import app.project.ExampleLoadJob;
-import app.project.GeneratedAssemblyScene;
-import app.project.MateriaProjectRunner;
 import projectkit.scene.RepositoryFiles;
 #if wasm
 import app.project.BrowserExamples;
 #end
 import app.Main.ReferenceEditorApp;
-import app.project.ProjectSourceLoader;
+import app.headless.ProjectSourceLoader;
 import app.project.SetupScriptRegistry;
 import projectkit.authoring.ProjectReader;
 
@@ -437,7 +437,7 @@ class ExampleCatalog {
         return;
       case DocumentProject(path):
         final resolved = RepositoryFiles.resolve(path);
-        final selection = app.project.DesignProject.inspect(resolved);
+        final selection = app.headless.DesignProject.inspect(resolved);
         if (selection == null) throw 'Not a design project: $resolved';
         app.session.openLinked(selection);
         app.documentChanged();

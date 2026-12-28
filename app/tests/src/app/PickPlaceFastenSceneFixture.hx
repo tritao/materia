@@ -1,6 +1,6 @@
 package app;
 
-import app.project.GeneratedAssemblyScene;
+import app.headless.GeneratedAssemblyScene;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.control.DigitalSensor;

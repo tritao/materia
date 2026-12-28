@@ -1,6 +1,6 @@
 package app;
 
-import app.project.ProjectArtifactLoader;
+import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;

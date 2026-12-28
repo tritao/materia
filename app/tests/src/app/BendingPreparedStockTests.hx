@@ -1,7 +1,7 @@
 package app;
 
-import app.project.GeneratedAssemblyScene;
-import app.project.ProjectArtifactLoader;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SimulationBuildJob;

@@ -10,6 +10,7 @@ name = "project-source-tests"
 "projectkit.scene" = { workspace = true }
 "cadkit.scene" = { workspace = true }
 app = { workspace = true }
+app-headless = { workspace = true }
 app-tests = { path = ".." }
 casting-shop = { workspace = true }
 flexspline-hobber = { workspace = true }

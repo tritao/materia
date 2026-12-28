@@ -1,5 +1,6 @@
 package app.project;
 
+import app.headless.DesignProject;
 import machinekit.recipe.ui.ProjectRecipeController;
 import app.ui.EditorScene;
 import bimkit.ui.ArchitectureSession;
@@ -252,5 +253,5 @@ private class MechanicalRecipeDocumentOpener implements HxonDocumentOpener {
     return context.rootKind == "assembly" || context.rootKind == "components";
   public function open(context:HxonOpenContext):Void
     ProjectRecipeController.openMechanical(context.session, context.absolute, context.document, context.parts,
-      owner: context.owner);
+      owner: ProjectDocumentSession.adaptRecipeDesign(context.owner));
 }

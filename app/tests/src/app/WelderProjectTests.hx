@@ -337,7 +337,7 @@ class WelderProjectTests {
   /** A welder cell open in the simulation on MuJoCo, from one of the example's manifests. */
   static function openWelder(_root:String,
       manifestName:String,
-      ?adjust:(app.project.GeneratedAssemblyScene) -> Void,
+      ?adjust:(app.headless.GeneratedAssemblyScene) -> Void,
       ?backend:Int,
       example:String = "robot-welder"):{
         session:ProjectDocumentSession,

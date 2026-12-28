@@ -1,5 +1,6 @@
 package app.project;
 
+import app.headless.AssemblyDependencies;
 import app.ui.EditorScene;
 import bimkit.ui.BimInspectorDescriptors;
 import cadkit.modeling.AssemblyDrag;
@@ -74,7 +75,7 @@ class ProjectAssemblyController {
     }
     // Without a saved choice, the joints the definition's driven inputs leave dependent; a saved list overrides.
     final dependencies = dependentJointIds ?? state.dependentJoints();
-    validateAssemblyDependentJoints(definition, dependencies);
+    AssemblyDependencies.validate(definition, dependencies);
     for (id in dependencies) session.assemblyDependentJoints.set(id, true);
     for (occurrence in definition.occurrences) {
       session.assemblyOccurrenceIds.set(session.assemblySceneId(occurrence.id),
@@ -501,7 +502,7 @@ class ProjectAssemblyController {
     final afterIds = beforeIds.copy();
     if (dependent) afterIds.push(jointId);
     else afterIds.remove(jointId);
-    validateAssemblyDependentJoints(session.projectAssemblyDefinition, afterIds);
+    AssemblyDependencies.validate(session.projectAssemblyDefinition, afterIds);
     final label = dependent ? "Make joint " + jointId + " dependent" : "Make joint " + jointId + " driven";
     return session.document.apply(EditOperation(label,
       () -> applyAssemblyDependentJoints(session, afterIds),
@@ -550,7 +551,7 @@ class ProjectAssemblyController {
       dependentJointIds:Array<String>):Void {
     final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
-    validateAssemblyDependentJoints(definition, dependentJointIds);
+    AssemblyDependencies.validate(definition, dependentJointIds);
     session.assemblyDependentJoints.clear();
     for (id in dependentJointIds) session.assemblyDependentJoints.set(id, true);
     session.scene.refreshAssemblyProperties();
@@ -605,38 +606,6 @@ class ProjectAssemblyController {
       if (session.assemblyDependentJoints.exists(joint.id)) result.push(joint.id);
     }
     return result;
-  }
-
-  public static function validateAssemblyDependentJoints(definition:Null<AssemblyDefinition>,
-      dependentJointIds:Array<String>):Void {
-    if (dependentJointIds == null) throw "Assembly dependent-joint list is required";
-    if (dependentJointIds.length == 0) return;
-    if (definition == null) throw "Assembly dependent joints need a matching assembly definition";
-    validateDependencies(definition.joints, dependentJointIds);
-  }
-
-  internal static function validateDependencies(available:Array<KinematicJoint>,
-      dependentJointIds:Array<String>):Void {
-    if (dependentJointIds.length == 0) return;
-    if (dependentJointIds.length > available.length)
-      throw "Assembly dependent joints need a matching assembly definition";
-    final joints = Map<String, KinematicJoint>();
-    var hasClosure = false;
-    for (joint in available) {
-      joints.set(joint.id, joint);
-      if (joint.role == AssemblyJointRole.Closure) hasClosure = true;
-    }
-    if (!hasClosure) throw "Assembly dependent joints require at least one closure";
-    final seen = Map<String, Bool>();
-    for (id in dependentJointIds) {
-      final joint = joints.get(id);
-      if (joint == null
-        || seen.exists(id) || joint.role != AssemblyJointRole.Tree
-        || !AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
-        throw 'Assembly dependent joint "$id" is missing, duplicated, or not a movable tree joint';
-      }
-      seen.set(id, true);
-    }
   }
 
   static function assemblyClosuresSatisfied(state:AssemblyState):Bool {

@@ -1,8 +1,10 @@
-package app.project;
+package app.headless;
 
-import app.ui.EditorScene;
+import app.headless.ProjectSceneRecord.ProjectFieldOverride;
+import app.headless.ProjectSceneRecord.ProjectSceneInstance;
 import cadkit.scene.SketchDraftCodec;
 import humankit.job.HumanJobSpec;
+import machinekit.extrusion.ExtrusionComponents;
 import machinekit.process.cnc.StockSimulationSession;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
@@ -16,13 +18,22 @@ import projectkit.scene.ScriptOverrideRecord;
 import projectkit.scene.ScriptOwnershipRecord;
 import projectkit.scene.Sha256Digest;
 import projectkit.scene.WorkerObjectData;
-import simkit.ui.SensorConfiguration;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
+
+/** A scene that can be saved: the editor's live one, or records a tool holds. */
+typedef SceneRecordSource = {
+  function recordsForSave():Array<SceneObjectData>;
+}
+
+/** The robots and sensors configured beside a scene, as they are saved. */
+typedef SensorRecordSource = {
+  function records():JsonValue;
+}
 
 /** Optional ownership, materials, recipe, and motion data serialized alongside a scene. */
 typedef SceneEncodeOptions = {
@@ -38,8 +49,8 @@ class SceneCodec {
   public static inline final FORMAT:String = "materia.scene";
   public static inline final VERSION:Int = 2;
 
-  public static function encode(scene:EditorScene,
-      ?sensors:SensorConfiguration,
+  public static function encode(scene:SceneRecordSource,
+      ?sensors:SensorRecordSource,
       ?options:SceneEncodeOptions):String {
     final script = options?.script;
     final project = options?.project;
@@ -228,7 +239,7 @@ class SceneCodec {
       throw "Generated project has too many edits";
     }
     final seen = Map<String, Bool>();
-    final overrideRecords:Array<app.project.ProjectSceneRecord.ProjectFieldOverride> = [];
+    final overrideRecords:Array<ProjectFieldOverride> = [];
     for (entry in overrideValues) {
       final item = requireObject(entry, "overrides");
       final id = stringField(item, "targetId");
@@ -260,7 +271,7 @@ class SceneCodec {
       seen.set(id, true);
       removedIds.push(id);
     }
-    final instanceRecords:Array<app.project.ProjectSceneRecord.ProjectSceneInstance> = [];
+    final instanceRecords:Array<ProjectSceneInstance> = [];
     for (entry in instanceValues) {
       final item = requireObject(entry, "instances");
       final sourceId = stringField(item, "sourceId");
@@ -268,7 +279,7 @@ class SceneCodec {
       final rawEdits = field(item, "overrides").asList();
       if (rawEdits == null || seen.exists(id)) throw "Invalid generated project instance";
       seen.set(id, true);
-      final instanceEdits:Array<app.project.ProjectSceneRecord.ProjectFieldOverride> = [];
+      final instanceEdits:Array<ProjectFieldOverride> = [];
       for (rawEdit in rawEdits) {
         final edit = requireObject(rawEdit, "overrides");
         final editKind = stringField(edit, "kind");
@@ -319,7 +330,7 @@ class SceneCodec {
     if (items == null) throw "Invalid script overrides";
     final overrideVersion = value.has("overrideVersion") ? numberField(value, "overrideVersion").toInt() : 1;
     if (overrideVersion < 1
-      || overrideVersion > ScriptOwnership.OVERRIDE_VERSION) {
+      || overrideVersion > ScriptOverrides.VERSION) {
       throw "Unsupported script override version";
     }
     final overrides:Array<ScriptOverrideRecord> = [];
@@ -336,7 +347,7 @@ class SceneCodec {
           throw "Invalid encoded script override";
       }
       validateOverrideValue(kind, overrideValue);
-      overrides.push(ScriptOwnership.overrideRecord(stringField(item, "targetId"),
+      overrides.push(ScriptOverrides.record(stringField(item, "targetId"),
         stringField(item, "property"),
         kind,
         overrideValue));
@@ -372,7 +383,7 @@ class SceneCodec {
       packageVersion: packageVersion,
       sourceSha256: sourceSha256,
       configurationSha256: configurationSha256,
-      overrideVersion: ScriptOwnership.OVERRIDE_VERSION,
+      overrideVersion: ScriptOverrides.VERSION,
       overridesEnabled: overridesEnabled,
       overrides: overrides
     };
@@ -447,7 +458,7 @@ class SceneCodec {
       final kind = stringField(value, "type");
       if (kind != "rectangle" && kind != "cad-plate" && kind != "cad-bracket"
         && kind != "cad-step" && kind != "cad-part" && kind != "cad-preview" && kind != StockSimulationSession.KIND
-        && kind != "human-worker" && kind != machinekit.ui.ExtrusionObjectKind.KIND) {
+        && kind != "human-worker" && kind != ExtrusionComponents.SCENE_KIND) {
         throw "Unsupported scene object type: " + kind;
       }
       final materialId = stringField(value, "materialId");
@@ -511,11 +522,11 @@ class SceneCodec {
           throw "Worker data belongs only to human-worker objects";
       }
       if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part"
-        || kind == machinekit.ui.ExtrusionObjectKind.KIND)
+        || kind == ExtrusionComponents.SCENE_KIND)
         && cadGraph != null && cadGraph.byteLength() > 10000000) {
         throw "CAD feature graph is too large";
       }
-      if (kind == machinekit.ui.ExtrusionObjectKind.KIND && cadGraph == null)
+      if (kind == ExtrusionComponents.SCENE_KIND && cadGraph == null)
         throw "Library part requires a recipe graph";
       if (kind == "cad-preview" && (meshSnapshot == null
         || meshSnapshot.byteLength() > 50000000)) {

@@ -1,8 +1,8 @@
 package app;
 
 import app.Main.ReferenceEditorApp;
-import app.project.MateriaProjectRunner;
-import app.project.ProjectArtifactLoader;
+import app.headless.MateriaProjectRunner;
+import app.headless.ProjectArtifactLoader;
 import app.simulation.ApplicationPresentationSnapshot;
 import app.simulation.ApplicationSimulation;
 import haxeon.platform.app.Runtime;

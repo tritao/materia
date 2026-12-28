@@ -101,7 +101,7 @@ string and never interprets it.
 | Assembly description and state | `AssemblyDefinition`, `AssemblyStateRecord`, `AssemblyDefinitionCodec` (`VERSION`) |
 | Flattening | `AssemblyDefinitionFlattener.flatten`, `flattenView`, `flattenState` |
 | Units and materials | `LengthUnit`, `MaterialLibrary`, `MaterialDef`, `Appearance` |
-| Running a project, loading its artifact | `MateriaProjectRunner`, `ProjectArtifactLoader`, `PreparedProjectCache` (`app`) |
+| Running a project, loading its artifact | `MateriaProjectRunner`, `ProjectArtifactLoader` (`app-headless`), `PreparedProjectCache` (`projectkit.scene`) |
 | Compiled models | `cadkit.modeling.CompiledAssembly`; `cadbridge.AssemblySimulationBridge.toRobotModel`; `robotkit.model.RobotModel`; `RobotRuntimeCompiler.compile` → `RobotRuntimeBlueprint` |
 | Robot model format | `RobotModelCodec` (`robotkit`), version `RobotModel.CURRENT_VERSION` |
 | Manufacturing records | `manufacturing/manufacturingkit/` (depends only on ProjectKit): `SheetProjectCodec`, `ToolingCodec`, `BoxMoldCodec` |

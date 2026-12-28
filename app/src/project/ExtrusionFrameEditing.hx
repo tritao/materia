@@ -1,5 +1,11 @@
 package app.project;
 
+import app.headless.GeneratedAssemblyScene;
+import app.headless.MateriaProjectRunner;
+import app.headless.ProjectArtifactLoader;
+import app.headless.ProjectMaterializer;
+import app.headless.ProjectSceneRecord;
+import app.headless.RecipeDocuments;
 import cadkit.parametric.InstanceElement;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -107,12 +113,12 @@ class ExtrusionFrameEditing {
       localCentersByDefinition = centers,
       metresPerUnit = session.assemblyMetresPerUnit,
       physical,
-      recipeDocument = encodeRecipe(recipeBefore),
+      recipeDocument = RecipeDocuments.encode(recipeBefore),
       faceDescriptorsByDefinition = session.assemblyFaceDescriptors
     };
     final afterPrepared = generated(proposed);
     final after = afterPrepared.scene;
-    final recipeAfter = decodeRecipe(after.recipeDocument);
+    final recipeAfter = RecipeDocuments.decode(after.recipeDocument);
     if (recipeAfter == null) throw "Frame regeneration has no recipe document";
     // Keep the frame's world origin and rotation when a profile change alters the root's grid offset.
     final beforeState = before.assemblyState;
@@ -156,7 +162,7 @@ class ExtrusionFrameEditing {
       final state = cadkit.modeling.AssemblyState(definition, stateRecord);
       final evaluated = MateriaProjectRunner.evaluateAssemblyState(value, state.record());
       final diagnostics:Array<String> = [];
-      final data = ProjectDocumentSession.materializeProject(evaluated.objects, record, authored, diagnostics,
+      final data = ProjectMaterializer.materializeProject(evaluated.objects, record, authored, diagnostics,
         materials);
       if (diagnostics.length > 0) throw "Could not preserve frame edits: " + diagnostics.join("; ");
       final oldRecipe = session.recipeDocument;
@@ -279,23 +285,6 @@ class ExtrusionFrameEditing {
       MachineKitRecipes.forget(recipe);
       recipe.close();
     }
-  }
-
-  public static function encodeRecipe(recipe:Null<cadkit.parametric.Document>):Null<String>
-    return recipe == null ? null : MachineKitRecipes.encode(recipe);
-
-  public static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {
-    if (text == null) return null;
-    machinekit.extrusion.ExtrusionComponents.registerDefault();
-    return MachineKitRecipes.decode(text);
-  }
-
-  public static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
-    text:String,
-    changed:Bool
-  } {
-    machinekit.extrusion.ExtrusionComponents.registerDefault();
-    return MachineKitRecipes.reconcile(freshText, savedText, diagnostics);
   }
 
   static function generated(frame:ExtrusionFrameBuilder):{scene:GeneratedAssemblyScene, bytes:Int} {

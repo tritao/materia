@@ -1,9 +1,9 @@
 package app;
 
-import app.ProjectSourceTestSupport.check;
-import app.project.MateriaProjectRunner;
-import app.project.ProjectArtifactLoader;
+import app.headless.MateriaProjectRunner;
+import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
+import app.ProjectSourceTestSupport.check;
 import app.simulation.ApplicationSimulation;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import machinekit.ui.PrinterMirror;

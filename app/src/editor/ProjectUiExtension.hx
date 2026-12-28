@@ -4,14 +4,14 @@ import app.editor.viewport.ViewportPresentation;
 import haxeon.ui.Path;
 
 #if !wasm
-import app.project.HaxeonLaunchPlan;
+import app.headless.HaxeonLaunchPlan;
 import materia.project.CanonicalJson;
 import materia.project.JsonText;
 import std.process.Environment;
 #end
 import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorStyles;
-import app.project.ProjectSourceLoader;
+import app.headless.ProjectSourceLoader;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;

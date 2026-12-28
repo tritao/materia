@@ -1,5 +1,10 @@
 package app.project;
 
+import app.headless.DesignProject;
+import app.headless.MateriaProjectRunner;
+import app.headless.ProjectManifestSnapshot;
+import app.headless.ProjectSourceLoader;
+import app.headless.SceneCodec;
 import materia.project.FileAccess;
 import std.Observable;
 

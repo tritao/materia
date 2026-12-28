@@ -7,6 +7,9 @@ import machinekit.component.MachineKitComponents;
 
 /** The extrusion package's component recipes and catalogue classification. */
 class ExtrusionComponents {
+  /** Scene object type of an authored library part, as scene documents store it. */
+  public static inline final SCENE_KIND = "cad-extrusion-library";
+
   public static function register(registry:ComponentRegistry):Void {
     add(registry, ExtrusionMember.recipeType(), "Profiles and frames", ComponentKind.Generic);
     add(registry, ExtrusionAccessory.nutType(), "Brackets and fixings", ComponentKind.Generic);

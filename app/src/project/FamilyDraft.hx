@@ -1,5 +1,7 @@
 package app.project;
 
+import app.headless.DesignProject;
+import app.headless.ProjectFamilies;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PartComponent;
 import projectkit.authoring.ProjectReader;

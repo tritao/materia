@@ -1,7 +1,7 @@
 package tests;
 
 import app.Present;
-import app.project.MateriaProjectRunner;
+import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.parametric.InstanceElement;

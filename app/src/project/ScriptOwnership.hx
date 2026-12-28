@@ -1,6 +1,8 @@
 package app.project;
 
-import app.simulation.ApplicationSimulation;
+import app.headless.SceneCodec;
+import app.headless.ScriptOverrides;
+import app.headless.ScriptOverrides.ScriptSettings;
 import app.ui.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
@@ -20,15 +22,9 @@ typedef ScriptMaterialization = {
   var backend:Int;
   var timestep:Float;
 }
-private class ScriptSettings {
-
-  public function new(public var backend:Int, public var timestep:Float) {}
-}
 
 /** Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe. */
 class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposable {
-  public static inline final OVERRIDE_VERSION:Int = 2;
-  public static inline final SIMULATION_TARGET:String = "simulation";
   public final document:EditorDocument;
   public private(set) var configurationVersion:Int;
   public private(set) var configurationSha256:String;
@@ -50,7 +46,8 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
       final loaded:ScriptOwnershipRecord = record;
       overridesEnabled = loaded.overridesEnabled;
       savedVersion = loaded.version;
-      for (item in loaded.overrides) overrides.set(key(item.targetId, item.property), copyOverride(item));
+      for (item in loaded.overrides)
+        overrides.set(ScriptOverrides.key(item.targetId, item.property), ScriptOverrides.copy(item));
     }
     baseline = ScriptedSetup();
     final provider = SetupScriptRegistry.provider(reference);
@@ -111,8 +108,7 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
       final settings = ScriptSettings(baseline.backend, baseline.timestep);
       applyOverrides(sensors, objects, settings);
       validateSensors(sensors);
-      if ((settings.backend != ApplicationSimulation.DETERMINISTIC && settings.backend != ApplicationSimulation.MUJOCO)
-        || !Math.isFinite(settings.timestep) || settings.timestep <= 0) {
+      if (!settings.valid()) {
         throw "Invalid overridden simulation settings";
       }
       final scene = EditorScene(objects, document);
@@ -140,9 +136,9 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
     "updateRate");
   public function setOverride(targetId:String, property:String, kind:String, value:Null<Any>):Bool {
     if (!overridesEnabled) throw "Enable overrides before changing script-owned values";
-    final next = overrideRecord(targetId, property, kind, value);
-    validateOverride(next);
-    final k = key(targetId, property);
+    final next = ScriptOverrides.record(targetId, property, kind, value);
+    ScriptOverrides.validate(next);
+    final k = ScriptOverrides.key(targetId, property);
     final before = overrides.get(k);
     if (before != null && before.kind == next.kind && before.encodedValue == next.encodedValue) return false;
     overrides.set(k, next);
@@ -162,7 +158,7 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
     return true;
   }
   public function revertOverride(targetId:String, property:String):Bool {
-    final k = key(targetId, property);
+    final k = ScriptOverrides.key(targetId, property);
     final before = overrides.get(k);
     if (before == null) return false;
     document.apply(EditOperation("Revert " + property,
@@ -172,7 +168,7 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
     return true;
   }
   public function origin(targetId:String, property:String):String return (overridesEnabled
-    && overrides.exists(key(targetId,
+    && overrides.exists(ScriptOverrides.key(targetId,
     property))) ? "override" : "script";
   public function propertyOrigins(targetId:String,
       properties:Array<String>):Array<String> return [for (property in properties) property + ": " + origin(targetId,
@@ -185,9 +181,9 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
     }
     if (removed.length == 0) return false;
     document.apply(EditOperation("Revert script overrides for " + targetId, () -> {
-      for (item in removed) overrides.remove(key(item.targetId, item.property));
+      for (item in removed) overrides.remove(ScriptOverrides.key(item.targetId, item.property));
     }, () -> {
-      for (item in removed) overrides.set(key(item.targetId, item.property), item);
+      for (item in removed) overrides.set(ScriptOverrides.key(item.targetId, item.property), item);
     }));
     refreshDiagnostics();
     return true;
@@ -200,20 +196,21 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
       if (item != null) removed.push(item);
     }
     document.apply(EditOperation("Remove stale script overrides", () -> {
-      for (item in removed) overrides.remove(key(item.targetId, item.property));
+      for (item in removed) overrides.remove(ScriptOverrides.key(item.targetId, item.property));
     }, () -> {
-      for (item in removed) overrides.set(key(item.targetId, item.property), item);
+      for (item in removed) overrides.set(ScriptOverrides.key(item.targetId, item.property), item);
     }));
     refreshDiagnostics();
     return true;
   }
   public function backend():Int {
-    final item = overrides.get(key(SIMULATION_TARGET, "backend"));
-    return overridesEnabled && item != null ? intValue(overrideValue(item)) : baseline.backend;
+    final item = overrides.get(ScriptOverrides.key(ScriptOverrides.SIMULATION_TARGET, "backend"));
+    return overridesEnabled && item != null ? ScriptOverrides.intValue(ScriptOverrides.value(item)) : baseline.backend;
   }
   public function timestep():Float {
-    final item = overrides.get(key(SIMULATION_TARGET, "timestep"));
-    return overridesEnabled && item != null ? numberValue(overrideValue(item)) : baseline.timestep;
+    final item = overrides.get(ScriptOverrides.key(ScriptOverrides.SIMULATION_TARGET, "timestep"));
+    return overridesEnabled && item != null
+      ? ScriptOverrides.numberValue(ScriptOverrides.value(item)) : baseline.timestep;
   }
   public function markSaved():Void {
     savedVersion = configurationVersion;
@@ -223,7 +220,7 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
   public function record():ScriptOwnershipRecord {
     final packageIdentity = SetupScriptRegistry.identity(reference);
     final values:Array<ScriptOverrideRecord> = [];
-    for (value in overrides) values.push(copyOverride(value));
+    for (value in overrides) values.push(ScriptOverrides.copy(value));
     values.sort((a, b) -> std.Comparison.compare(a.targetId + "/" + a.property, b.targetId + "/" + b.property));
     return {
       reference: reference,
@@ -233,7 +230,7 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
       packageVersion: packageIdentity.packageVersion,
       sourceSha256: packageIdentity.sourceSha256,
       configurationSha256: configurationSha256,
-      overrideVersion: OVERRIDE_VERSION,
+      overrideVersion: ScriptOverrides.VERSION,
       overridesEnabled: overridesEnabled,
       overrides: values
     };
@@ -274,22 +271,21 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
     for (k in orderedKeys) {
       final item = overrides.get(k) ?? throw "Missing script override: " + k;
       var applied = false;
-      if (item.targetId == SIMULATION_TARGET) applied = applySimulation(item, settings);
+      if (item.targetId == ScriptOverrides.SIMULATION_TARGET)
+        applied = ScriptOverrides.applySimulation(item, settings, overridesEnabled);
       if (!applied) {
         for (robot in sensors.robotModels()) {
           if (item.targetId == robot.id) applied = applyRobot(item, robot.position, robot.rotation, sensors, robot.id);
           for (sensor in robot.model.sensors) {
             if (item.targetId == robot.id + "/" + sensor.id) {
-              applied = applySensor(item,
-                sensor,
-                robot.model);
+              applied = ScriptOverrides.applySensor(item, sensor, robot.model, overridesEnabled);
             }
           }
         }
       }
       if (!applied) {
         for (object in objects) {
-          if (item.targetId == object.id) applied = applyObject(item, object);
+          if (item.targetId == object.id) applied = ScriptOverrides.applyObject(item, object, overridesEnabled);
         }
       }
       if (applied) found.set(k, true);
@@ -332,8 +328,7 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
     applyOverrides(sensors, objects, settings);
     validateSensors(sensors);
     if (staleOverrides.contains(changedKey)) throw "Unknown override target or property: " + changedKey;
-    if ((settings.backend != ApplicationSimulation.DETERMINISTIC && settings.backend != ApplicationSimulation.MUJOCO)
-      || !Math.isFinite(settings.timestep) || settings.timestep <= 0) {
+    if (!settings.valid()) {
       throw "Invalid overridden simulation settings";
     }
     for (object in objects) {
@@ -359,29 +354,14 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
     })));
   }
   static function validateSetup(value:ScriptedSetup, expectedReference:String):Void {
+    final sensors = value.sensors;
     if (value.reference != expectedReference || value.reference.trim() == ""
-      || value.version < 1 || value.sensors == null || value.objects == null
+      || value.version < 1 || sensors == null || value.objects == null
       || !Math.isFinite(value.timestep) || value.timestep <= 0) {
       throw "Invalid setup script result";
     }
-    if (value.backend != ApplicationSimulation.DETERMINISTIC
-      && value.backend != ApplicationSimulation.MUJOCO) {
-      throw "Unsupported setup physics backend";
-    }
-    final sensors:SensorConfiguration = value.sensors;
+    if (!ScriptOverrides.supportedBackend(value.backend)) throw "Unsupported setup physics backend";
     validateSensors(sensors);
-  }
-  function applySimulation(item:ScriptOverrideRecord, settings:ScriptSettings):Bool switch item.property {
-    case "backend":
-      if (item.kind != "integer") return false;
-      if (overridesEnabled) settings.backend = intValue(overrideValue(item));
-      return true;
-    case "timestep":
-      if (item.kind != "number") return false;
-      if (overridesEnabled) settings.timestep = numberValue(overrideValue(item));
-      return true;
-    default:
-      return false;
   }
   function applyRobot(item:ScriptOverrideRecord,
       _position:Array<Float>,
@@ -390,216 +370,16 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
       robotId:String):Bool switch item.property {
     case "position":
       if (item.kind != "vector") return false;
-      if (overridesEnabled) sensors.setRobotPose(robotId, vectorValue(item), sensors.robotRotation(robotId));
+      if (overridesEnabled)
+        sensors.setRobotPose(robotId, ScriptOverrides.vectorValue(item), sensors.robotRotation(robotId));
       return true;
     case "rotation":
       if (item.kind != "vector") return false;
-      if (overridesEnabled) sensors.setRobotPose(robotId, sensors.robotPosition(robotId), vectorValue(item));
+      if (overridesEnabled)
+        sensors.setRobotPose(robotId, sensors.robotPosition(robotId), ScriptOverrides.vectorValue(item));
       return true;
     default:
       return false;
   }
-  function applySensor(item:ScriptOverrideRecord, sensor:robotkit.model.Sensor, model:robotkit.model.RobotModel):Bool {
-    final frame = sensor.frame;
-    switch item.property {
-      case "updateRate":
-        if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.updateRate = numberValue(overrideValue(item));
-      case "rayCount":
-        if (item.kind != "integer") return false;
-        if (overridesEnabled) sensor.rayCount = intValue(overrideValue(item));
-      case "maxRange":
-        if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.maxRange = numberValue(overrideValue(item));
-      case "startAngleRadians":
-        if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.startAngleRadians = numberValue(overrideValue(item));
-      case "fieldOfViewRadians":
-        if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.fieldOfViewRadians = numberValue(overrideValue(item));
-      case "noiseStddev":
-        if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.noiseStddev = numberValue(overrideValue(item));
-      case "noiseSeed":
-        if (item.kind != "integer") return false;
-        if (overridesEnabled) sensor.noiseSeed = intValue(overrideValue(item));
-      case "mount.position":
-        if (item.kind != "vector" || frame == null) return false;
-        if (overridesEnabled) frame.position = vectorValue(item);
-      case "mount.rotation":
-        if (item.kind != "vector" || frame == null) return false;
-        if (overridesEnabled) frame.rotation = vectorValue(item);
-      case "mount.frameId":
-        if (item.kind != "text") return false;
-        var next:Null<robotkit.model.Frame> = null;
-        for (candidate in model.frames) {
-          if (candidate.id == overrideValue(item)) next = candidate;
-        }
-        if (next == null) return false;
-        if (overridesEnabled) sensor.frame = next;
-      default:
-        return false;
-    }
-    return true;
-  }
-  function applyObject(item:ScriptOverrideRecord, object:SceneObjectData):Bool {
-    if (!overridesEnabled) return objectPropertyExists(item.property, item.kind);
-    switch item.property {
-      case "position":
-        if (item.kind != "vector") return false;
-        final value = vectorValue(item);
-        object.x = value[0];
-        object.y = value[1];
-        object.z = value[2];
-      case "dimensions":
-        if (item.kind != "vector") return false;
-        final value = vectorValue(item);
-        object.width = value[0];
-        object.height = value[1];
-        object.depth = value[2];
-      case "mass":
-        if (item.kind != "number") return false;
-        object.mass = numberValue(overrideValue(item));
-      case "collisionEnabled":
-        if (item.kind != "boolean") return false;
-        object.collisionEnabled = boolValue(overrideValue(item));
-      case "dynamicBody":
-        if (item.kind != "boolean") return false;
-        object.dynamicBody = boolValue(overrideValue(item));
-      case "visible":
-        if (item.kind != "boolean") return false;
-        object.visible = boolValue(overrideValue(item));
-      default:
-        return false;
-    }
-    return objectPropertyExists(item.property, item.kind);
-  }
-  static function objectPropertyExists(property:String, kind:String):Bool return switch property {
-    case "position" | "dimensions":
-      kind == "vector";
-    case "mass":
-      kind == "number";
-    case "collisionEnabled" | "dynamicBody" | "visible":
-      kind == "boolean";
-    default:
-      false;
-  }
-  static function validateOverride(item:ScriptOverrideRecord):Void {
-    if (item.targetId == null || item.targetId.trim() == "" || item.property == null
-      || item.property.trim() == "") {
-      throw "Override target and property are required";
-    }
-    switch item.kind {
-      case "number":
-        final raw = overrideValue(item);
-        if (!(raw is Float)) throw "Override must be numeric";
-        if (!Math.isFinite(numberValue(raw))) throw "Override must be finite";
-      case "integer":
-        if (!(overrideValue(item) is Int)) throw "Override must be an integer";
-      case "boolean":
-        if (!(overrideValue(item) is Bool)) throw "Override must be boolean";
-      case "text":
-        if (!(overrideValue(item) is String)) throw "Override must be text";
-      case "vector":
-        final raw = overrideValue(item);
-        final value = raw as? Array;
-        if (value == null || value.length < 2
-          || value.length > 4) {
-          throw "Override vector must contain two to four values";
-        }
-        for (component in value) {
-          final number = Float.parse('$component'.trim()).unwrapOr(Math.NaN);
-          if ((component is Bool) || (component is String)
-            || !Math.isFinite(number)) {
-            throw "Override vector must be finite";
-          }
-        }
-      default:
-        throw "Unsupported override type";
-    }
-    final numeric:Float = (item.kind == "number" || item.kind == "integer") ? numberValue(overrideValue(item)) : 0.0;
-    switch item.property {
-      case "backend":
-        if (item.kind != "integer" || (numeric != ApplicationSimulation.DETERMINISTIC
-          && numeric != ApplicationSimulation.MUJOCO)) {
-          throw "Unsupported setup physics backend";
-        }
-      case "timestep":
-        if (item.kind != "number" || numeric <= 0) throw "Simulation timestep must be positive";
-      case "updateRate":
-        if (numeric < 0 || numeric > 10000) throw "Invalid sensor update rate";
-      case "rayCount":
-        if (item.kind != "integer" || numeric < 1 || numeric > 360) throw "Invalid LiDAR ray count";
-      case "maxRange" | "mass":
-        if (numeric <= 0) throw "Override value must be positive";
-      case "fieldOfViewRadians":
-        if (numeric <= 0 || numeric > Math.PI * 2.0) throw "Invalid LiDAR field of view";
-      case "startAngleRadians":
-        // Any finite bearing is valid; it is interpreted in the sensor frame.
-        if (item.kind != "number") throw "LiDAR start angle must be numeric";
-      case "noiseStddev" | "noiseSeed":
-        if (numeric < 0) throw "Override value cannot be negative";
-      case "position":
-        requireVector(item, 3);
-      case "dimensions":
-        requireVector(item, 3);
-        final dimensions = vectorValue(item);
-        for (component in dimensions) {
-          if (component <= 0) throw "Object dimensions must be positive";
-        }
-      case "rotation" | "mount.rotation":
-        requireVector(item, 4);
-        var norm = 0.0;
-        final rotation = vectorValue(item);
-        for (component in rotation) norm += component * component;
-        if (Math.abs(norm - 1.0) > 0.000001) throw "Override rotation must be a unit quaternion";
-      case "mount.position":
-        requireVector(item, 3);
-      default:
-    }
-  }
-  static function requireVector(item:ScriptOverrideRecord, length:Int):Void {
-    final value = overrideValue(item) as? Array;
-    if (item.kind != "vector" || value == null || value.length != length)
-      throw 'Override ${item.property} requires $length values';
-  }
-  static function intValue(value:Any):Int {
-    if (value is Int) return value;
-    throw Exception("Override must be an integer");
-  }
-  static function boolValue(value:Any):Bool {
-    if (value is Bool) return value;
-    throw Exception("Override must be boolean");
-  }
-  static function numberValue(value:Any):Float {
-    if (value is Float) return value;
-    if (value is Int) return value;
-    throw Exception("Override must be numeric");
-  }
-  static function vectorValue(item:ScriptOverrideRecord):Array<Float> {
-    final value = overrideValue(item) as? Array;
-    if (value == null) throw 'Override ${item.property} requires vector values';
-    return [for (component in value) numberValue(component)];
-  }
-  public static function overrideRecord(targetId:String,
-      property:String, kind:String, value:Null<Any>):ScriptOverrideRecord {
-    return {
-      targetId: targetId,
-      property: property,
-      kind: kind,
-      encodedValue: Json.print(CanonicalJson.toJsonValue(value))
-    };
-  }
-  static function overrideValue(item:ScriptOverrideRecord):Any {
-    try {
-      return CanonicalJson.parseJson(item.encodedValue) ?? throw "the value is null";
-    } catch (error:Exception) {
-      throw 'Invalid ${item.property} override value: ' + '$error';
-    }
-  }
-  static function copyOverride(parsed:ScriptOverrideRecord):ScriptOverrideRecord {
-    return {targetId: parsed.targetId, property: parsed.property, kind: parsed.kind, encodedValue: parsed.encodedValue};
-  }
-  static inline function key(target:String, property:String):String return target + "|" + property;
   public function dispose():Void baseline.dispose();
 }

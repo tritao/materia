@@ -1,5 +1,5 @@
 import app.Present;
-import app.project.ProjectArtifactLoader;
+import app.headless.ProjectArtifactLoader;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;

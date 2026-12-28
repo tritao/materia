@@ -1,5 +1,12 @@
 package app.project;
 
+import app.headless.DesignFiles;
+import app.headless.DesignProject;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectManifestSnapshot;
+import app.headless.ProjectSourceLoader;
+import app.headless.SceneCodec;
+import app.headless.ScenePaths;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.HxonDocumentOpener.HxonOpenContext;
 import app.project.ScriptOwnership.ScriptMaterialization;
@@ -18,22 +25,8 @@ import std.document.DocumentVariant;
  */
 class ProjectDocumentLoader {
   /** Reads a design with the files it builds on. Null for a complete document. */
-  public static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String> {
-    return DocumentVariant.load(absolute, path -> std.fs.Files.readText(path).mapErr(error -> {
-      final reason = 'Could not read $path: ${error.describe()}';
-      if (path == absolute) return reason;
-      #if wasm
-      // The page has no access to the files beside a picked one.
-      return reason + ". Drop " + std.fs.Path.of(path).name() + " together with this variant, or open their folder";
-      #else
-      return reason;
-      #end
-    }));
-  }
-
-  /** Reads a design with the files it builds on. Null for a complete document. */
   public static function loadVariant(absolute:String):Null<DocumentVariant> {
-    return switch loadVariantSafe(absolute) {
+    return switch DesignFiles.loadVariant(absolute) {
       case Ok(found): found;
       case Err(reason): throw Exception(reason);
     };
@@ -193,7 +186,7 @@ class ProjectDocumentLoader {
   }
 
   public static function open(session:ProjectDocumentSession, file:String):Void {
-    final absolute = checkedPath(file);
+    final absolute = ScenePaths.checked(file);
     if (absolute.endsWith(".project.hxon")) {
       if (!openDesignVariant(session, absolute)) throw Exception('Could not open project "$absolute"');
       return;
@@ -221,7 +214,7 @@ class ProjectDocumentLoader {
       session.savedSource = null;
       return;
     }
-    final absolute = checkedPath(file);
+    final absolute = ScenePaths.checked(file);
     if (openArtifact(session, absolute)) return;
     final text = switch std.fs.Files.readText(absolute) {
       case Ok(content): content;
@@ -298,17 +291,5 @@ class ProjectDocumentLoader {
     }
     session.replace(materialized.scene, materialized.sensors, null, ownership, nextDocument);
     return materialized;
-  }
-
-  public static function projectFile(absolute:String, reference:String):String {
-    if (std.fs.Path.of(reference).isAbsolute()) return reference;
-    final parent = std.fs.Path.of(absolute).parent();
-    return parent == null ? reference : parent.join(reference).toString();
-  }
-
-  public static function checkedPath(value:String):String {
-    if (value.trim() == "" || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
-    // fullPath/realpath requires an existing destination; Save As does not.
-    return std.fs.Path.of(value).isAbsolute() ? value : std.fs.Files.workingDirectory().toString() + "/" + value;
   }
 }

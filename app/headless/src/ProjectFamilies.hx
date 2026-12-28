@@ -1,4 +1,4 @@
-package app.project;
+package app.headless;
 
 import cadkit.parametric.PartComponent;
 import machinekit.authoring.ProjectPartFamily;

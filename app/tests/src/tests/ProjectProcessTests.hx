@@ -1,6 +1,6 @@
 package tests;
 
-import app.project.MateriaProjectRunner;
+import app.headless.MateriaProjectRunner;
 
 /** Real child exit statuses must retain diagnostics and distinguish a signal from a compiler error. */
 class ProjectProcessTests {

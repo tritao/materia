@@ -1,5 +1,6 @@
 package app.project;
 
+import app.headless.DesignProject;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssetStore;

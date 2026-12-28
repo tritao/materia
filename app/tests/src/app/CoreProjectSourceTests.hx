@@ -4,7 +4,7 @@ import RobotKitRuntime;
 import app.Main.ReferenceEditorApp;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.rotateVector;
-import app.project.MateriaProjectRunner;
+import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;

@@ -1,8 +1,8 @@
 package app;
 
-import app.project.GeneratedAssemblyScene;
-import app.project.MateriaProjectRunner;
-import app.project.ProjectArtifactLoader;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.MateriaProjectRunner;
+import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import machinekit.process.foam.WireCutSessionProvider;

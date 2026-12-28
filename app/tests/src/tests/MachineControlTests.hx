@@ -507,7 +507,7 @@ import simkit.ui.MachineControlPanel;
     check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");
   }
   static function responsiveness(path:String):Void {
-    final generated = app.project.ProjectSourceLoader.load(path);
+    final generated = app.headless.ProjectSourceLoader.load(path);
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
@@ -603,7 +603,7 @@ import simkit.ui.MachineControlPanel;
     final frame = haxeon.ui.LayoutFrame(360,
       2000);
     try {
-      session.openGeneratedProject(app.project.ProjectSourceLoader.load(path), path);
+      session.openGeneratedProject(app.headless.ProjectSourceLoader.load(path), path);
       editor.documentChanged();
       final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
       final viewport = app.ui.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);

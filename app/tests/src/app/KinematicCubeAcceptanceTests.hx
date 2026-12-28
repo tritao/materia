@@ -1,7 +1,7 @@
 package app;
 
-import app.project.MateriaProjectRunner;
-import app.project.ProjectArtifactLoader;
+import app.headless.MateriaProjectRunner;
+import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;

@@ -1,5 +1,6 @@
 package app.project;
 
+import app.headless.ProjectSourceLoader;
 import app.project.ProjectLoadJob.WakingLoadControl;
 import app.simulation.ApplicationSimulation;
 import haxeon.platform.event.EventPump;

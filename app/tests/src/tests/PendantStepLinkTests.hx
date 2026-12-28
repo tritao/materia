@@ -17,7 +17,7 @@ import materia.project.SceneArtifact;
   public static function run():Void {
     final bytes = SceneArtifact.encode(machinekit.pendant.PendantScene.build());
     final session = app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(app.project.ProjectArtifactLoader().load(bytes), "/tmp/pendant-steps.mtrg");
+    session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), "/tmp/pendant-steps.mtrg");
     final scene = session.scene;
     final tree = EditorSceneTree(scene, session.projectAssemblyDefinition);
     final map = scene.sourceMap;

@@ -1,6 +1,6 @@
 package tests;
 
-import app.project.SceneCodec;
+import app.headless.SceneCodec;
 import app.ui.EditorScene;
 import cadkit.sheetmetal.BendDimensions;
 import cadkit.sheetmetal.SheetMaterial;

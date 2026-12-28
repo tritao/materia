@@ -5,7 +5,7 @@ import app.core.editor.ProjectBrowserTypes.ProjectBrowserSection;
 import app.core.editor.chrome.StyledBox;
 
 import app.editor.chrome.DocumentTabBar.DocumentTab;
-import app.project.DesignProject;
+import app.headless.DesignProject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

@@ -3,8 +3,8 @@ package tests;
 import app.Present;
 import app.editor.HierarchyTreeView;
 import app.editor.viewport.SceneVisibility;
+import app.headless.SceneCodec;
 import app.project.ProjectDocumentSession;
-import app.project.SceneCodec;
 import app.ui.EditorScene;
 import app.ui.EditorSceneTree;
 import cadkit.modeling.AssemblyModel;
@@ -676,7 +676,7 @@ import projectkit.scene.SceneObjectData;
       std.fs.Files.delete(folder).unwrap();
     }
     defer cleanup();
-    session.openGeneratedProject(app.project.ProjectSourceLoader.load(artifact), artifact);
+    session.openGeneratedProject(app.headless.ProjectSourceLoader.load(artifact), artifact);
     final tree = EditorSceneTree(session.scene, session.projectAssemblyDefinition);
     tree.toggleVisibility("project:cover");
     tree.toggleVisibility(tree.assemblyKey());
