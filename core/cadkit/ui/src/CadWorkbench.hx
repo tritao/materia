@@ -15,6 +15,7 @@ import cadkit.ui.CadObjectKinds.StepPropertyContributor;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.PartMaterialDropper.MaterialSwatch;
+import cadkit.ui.PartProtractorTool.PartProtractorOverlayLayer;
 import cadkit.ui.PartTapeMeasureTool.PartTapeOverlayLayer;
 import cadkit.ui.SectionPlaneViewport.SectionPlaneOverlayLayer;
 import cadkit.ui.SectionPlaneViewport.SectionPlaneStrip;
@@ -38,6 +39,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
+import haxeon.ui.widgets.text.TextField;
 
 /** Contributions to `CadWorkbench` from kits above CadKit. Host services come from `WorkbenchHost.extensions`. */
 typedef CadWorkbenchOptions = {
@@ -115,7 +117,10 @@ class CadWorkbench {
       final scene = context.scene;
       final layers:Array<ViewportOverlayLayer> = [];
       if (scene is SheetBendOverlaySource) layers.push(SheetBendOverlayLayer(scene));
-      if (scene is CadPartSceneSurface) layers.push(PartTapeOverlayLayer(scene));
+      if (scene is CadPartSceneSurface) {
+        layers.push(PartTapeOverlayLayer(scene));
+        layers.push(PartProtractorOverlayLayer(scene));
+      }
       if (scene != null) layers.push(SectionPlaneOverlayLayer(scene));
       return layers;
     },
@@ -185,6 +190,7 @@ class CadWorkbench {
     return switch tools.activeId() {
       case CadViewportTools.FACE_SKETCH: drawingStrip(host, scene, status);
       case CadViewportTools.TAPE: tapeStrip(host, scene, status);
+      case CadViewportTools.PROTRACTOR: protractorStrip(host, scene, status);
       case CadViewportTools.PAINT: materialStrip(host, scene, status);
       default: null;
     };
@@ -232,6 +238,42 @@ class CadWorkbench {
         variant: ButtonVariant.Secondary, displayLabel: "Clear Guides")));
     }
     return stripRow(items);
+  }
+
+  /** The protractor's angle and what can be done with it. */
+  static function protractorStrip(host:WorkbenchHost, scene:CadPartSceneSurface, status:String):Null<View> {
+    final tool = PartProtractorTool.existing(scene);
+    if (tool == null || !tool.engaged) return null;
+    final tokens = host.themeTokens();
+    final items = [
+      Keyed("protractor-reading", Text(status, null, tool.message == "" ? tokens.textPrimary : tokens.danger))
+    ];
+    if (tool.canCommitDatumPlane()) {
+      items.push(Keyed("protractor-datum", CommandButton("cad.tool.protractor-datum-plane", host.commands,
+        variant: ButtonVariant.Primary, displayLabel: "Angled Datum Plane")));
+    }
+    if (tool.guides.length > 0) {
+      items.push(Keyed("protractor-clear", CommandButton("cad.tool.clear-guides", host.commands,
+        variant: ButtonVariant.Secondary, displayLabel: "Clear Guides")));
+    }
+    return stripRow(items);
+  }
+
+  /** The label, sizes and depth of open face lettering. */
+  static function embossFields(part:HxonPartProject, emboss:PartEmbossDraft, style:LayoutStyle):View {
+    final fieldStyle = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
+    function field(key:String, name:String, value:String, write:(String) -> Void):Keyed
+      return Keyed("emboss-" + key, TextField(value, text -> {
+        write(text);
+        if (part.previewFeatureFast()) part.featureDraft?.queue(0.0);
+      }, fieldStyle, label: name));
+    return Column([
+      Keyed("emboss-status", Text(PartContextPopover.liveStatus(part) ?? "")),
+      field("text", "Label text", emboss.label, text -> emboss.label = text),
+      field("height", "Font height", emboss.heightText, text -> emboss.heightText = text),
+      field("depth", "Depth (negative engraves)", emboss.depthText, text -> emboss.depthText = text),
+      field("stroke", "Stroke width", emboss.strokeText, text -> emboss.strokeText = text)
+    ], style);
   }
 
   /** The paint bucket's categories and swatches. */
@@ -316,6 +358,8 @@ class CadWorkbench {
       return Text(draft?.validSource == null ? "Partial preview • continue repairs" : "Previewing rebuilt part",
         style);
     }
+    final emboss = draft?.emboss;
+    if (emboss != null) return embossFields(part, emboss, style);
     if (draft != null) {
       final split = draft.split;
       final thread = draft.thread;

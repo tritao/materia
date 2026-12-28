@@ -49,6 +49,9 @@ class PartFeatureDraft implements std.Observable {
   public var pushPull:Null<PartPushPullDraft> {
     get return input as? PartPushPullDraft;
   }
+  public var emboss:Null<PartEmbossDraft> {
+    get return input as? PartEmbossDraft;
+  }
   public var faceOffset:Null<PartFaceOffsetDraft> {
     get return input as? PartFaceOffsetDraft;
   }
@@ -58,9 +61,9 @@ class PartFeatureDraft implements std.Observable {
   public var replacement:Null<PartReferenceDraft> {
     get return input as? PartReferenceDraft;
   }
-  /** The feature the draft writes now. Only a push/pull can switch, between the extrusion it deepens and a new one. */
+  /** The feature the draft writes now. Push/pull and lettering can switch, such as between a pad and a pocket. */
   public var featureId:String {
-    get return pushPull?.targetId ?? input.id;
+    get return pushPull?.targetId ?? emboss?.targetId ?? input.id;
   }
   public var validSource:Null<String>;
   public private(set) var pending:Bool = false;

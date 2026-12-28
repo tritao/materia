@@ -174,6 +174,9 @@ class HxonPartProject implements std.Observable {
   public var pushPullDraft:Null<PartPushPullDraft> {
     get return featureDraft?.pushPull;
   }
+  public var embossDraft:Null<PartEmbossDraft> {
+    get return featureDraft?.emboss;
+  }
   public var faceOffsetDraft:Null<PartFaceOffsetDraft> {
     get return featureDraft?.faceOffset;
   }
@@ -717,6 +720,10 @@ class HxonPartProject implements std.Observable {
   /** Open a live `PartPushPullDraft` on the picked planar face. */
   public function beginPushPull():Bool
     return HxonPartAuthoring.beginPushPull(this);
+
+  /** Open live emboss or engrave lettering on the picked planar face. */
+  public function beginEmbossText():Bool
+    return HxonPartAuthoring.beginEmbossText(this);
 
   /** Open a live `PartFaceOffsetDraft` on the picked planar face. */
   public function beginFaceOffset():Bool

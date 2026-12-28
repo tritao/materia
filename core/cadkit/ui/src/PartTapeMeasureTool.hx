@@ -174,7 +174,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
   public function resolve(rayOrigin:Vec3, rayDir:Vec3, faceIndex:Int, tolMm:Float):Null<SnapReference> {
     final found = geometry.index()?.pickReference(rayOrigin, rayDir, tolMm, {
       faceIndex: faceIndex,
-      extra: guideInferenceTargets()
+      extra: guideInferenceTargets().concat(PartProtractorTool.targetsOf(part.scene))
     });
     inference = found?.cue;
     return found?.reference;
@@ -328,6 +328,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
     if (live == null || !guiding || typed != "") return false;
     final targets = geometry.index()?.featuresNear(faceIndex) ?? [];
     for (target in guideInferenceTargets()) targets.push(target);
+    for (target in PartProtractorTool.targetsOf(part.scene)) targets.push(target);
     final origin = live.reference.point;
     final drag = SpatialInference3D.projectDragAlongAxis(origin, live.axis, rayOrigin, rayDir,
       ShapeSnapIndex.flush(targets, origin, live.axis), tolMm, gridStepMm);
@@ -430,9 +431,11 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
     return result;
   }
 
-  /** The snap targets of the guides on `scene`'s part; empty when it has none. */
-  public static function targetsOf(scene:CadPartSceneSurface, unitsPerMm:Float = 1.0):Array<SnapFeature>
-    return existing(scene)?.guideInferenceTargets(unitsPerMm) ?? [];
+  /** The snap targets of the tape's and the protractor's guides on `scene`'s part; empty when it has none. */
+  public static function targetsOf(scene:CadPartSceneSurface, unitsPerMm:Float = 1.0):Array<SnapFeature> {
+    final tape = existing(scene)?.guideInferenceTargets(unitsPerMm) ?? [];
+    return tape.concat(PartProtractorTool.targetsOf(scene, unitsPerMm));
+  }
 
   function intersections():Array<Vec3> {
     final known = crossings;
@@ -453,7 +456,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
   }
 
   /** Where two segments meet, or null when they are parallel or pass each other by. */
-  static function crossing(a0:Vec3, a1:Vec3, b0:Vec3, b1:Vec3):Null<Vec3> {
+  internal static function crossing(a0:Vec3, a1:Vec3, b0:Vec3, b1:Vec3):Null<Vec3> {
     final a = a1.sub(a0);
     final b = b1.sub(b0);
     final lengthA = a.length();

@@ -50,6 +50,27 @@ private class TapeHandle implements ViewportToolHandle {
   }
 }
 
+/** The protractor, as `ActiveViewportTool` sees it. Its guides outlast it. */
+private class ProtractorHandle implements ViewportToolHandle {
+  public function new(final scene:CadPartSceneSurface) {}
+
+  public function id():String return CadViewportTools.PROTRACTOR;
+
+  public function isActive():Bool return PartProtractorTool.existing(scene)?.active == true;
+
+  public function deactivate(_commit:Bool):Void PartProtractorTool.existing(scene)?.end();
+
+  public function statusSummary():Null<String> {
+    final tool = PartProtractorTool.existing(scene);
+    if (tool == null) return null;
+    if (tool.message != "") return tool.message;
+    final reading = tool.readout();
+    if (reading != "") return reading;
+    return tool.pivot == null ? "Click to place the pivot. Arrows lock its axis, Shift holds its plane"
+      : "Click to set the 0° arm";
+  }
+}
+
 /** The paint bucket, as `ActiveViewportTool` sees it. */
 private class PaintHandle implements ViewportToolHandle {
   public function new(final scene:CadPartSceneSurface) {}
@@ -72,6 +93,7 @@ private class PaintHandle implements ViewportToolHandle {
 class CadViewportTools {
   public static inline final FACE_SKETCH:String = "cadkit.face-sketch";
   public static inline final TAPE:String = "cadkit.tape-measure";
+  public static inline final PROTRACTOR:String = "cadkit.protractor";
   public static inline final PAINT:String = "cadkit.paint-bucket";
   public static inline final SECTION:String = "cadkit.section-plane";
 
@@ -81,6 +103,9 @@ class CadViewportTools {
 
   public static function claimTape(scene:CadPartSceneSurface):Void
     ActiveViewportTool.of(scene).activate(TapeHandle(scene));
+
+  public static function claimProtractor(scene:CadPartSceneSurface):Void
+    ActiveViewportTool.of(scene).activate(ProtractorHandle(scene));
 
   public static function claimPaint(scene:CadPartSceneSurface):Void
     ActiveViewportTool.of(scene).activate(PaintHandle(scene));

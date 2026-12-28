@@ -45,7 +45,10 @@ class CadCommands {
 
   static inline final FRAME:String = "scene.frame-selected";
 
-  /** Direct-modeling commands: P push/pull, F face offset, T tape measure, B paint bucket, and clearing the guides. */
+  /**
+   * Direct-modeling commands: P push/pull, F face offset, T tape measure, Q protractor, B paint bucket, face lettering,
+   * and clearing the guides.
+   */
   public static function directIds():Array<String> return [
     "cad.direct.push-pull",
     "cad.direct.face-offset",
@@ -53,6 +56,9 @@ class CadCommands {
     "cad.direct.delete-face",
     "cad.direct.full-round-fillet",
     "cad.tool.tape-measure",
+    "cad.tool.protractor",
+    "cad.tool.protractor-datum-plane",
+    "cad.direct.emboss-text",
     "cad.tool.paint-bucket",
     "cad.tool.drop-datum-plane",
     "cad.tool.clear-guides"
@@ -65,6 +71,10 @@ class CadCommands {
     function tape():Null<PartTapeMeasureTool> {
       final target = scene();
       return target == null ? null : PartTapeMeasureTool.existing(target);
+    }
+    function protractor():Null<PartProtractorTool> {
+      final target = scene();
+      return target == null ? null : PartProtractorTool.existing(target);
     }
     function dropper():Null<PartMaterialDropper> {
       final target = scene();
@@ -119,6 +129,22 @@ class CadCommands {
       host.invalidateView();
     }, Shortcut(UiKey.T), () -> canUseTool() && scene()?.activePart()?.sheetFlatView == false,
       () -> tape()?.active == true));
+    faceEdit("cad.direct.emboss-text", "Emboss / engrave text", part -> part.beginEmbossText(),
+      part -> part.flatFacePicked && part.hasSolid);
+    commands.register(Command("cad.tool.protractor", "Protractor", () -> {
+      final target = scene();
+      if (target == null) return;
+      if (!ActiveViewportTool.of(target).deactivateIf(CadViewportTools.PROTRACTOR)) {
+        CadViewportTools.claimProtractor(target);
+        _ = PartProtractorTool.of(target)?.begin();
+      }
+      host.invalidateView();
+    }, Shortcut(UiKey.Q), () -> canUseTool() && scene()?.activePart()?.sheetFlatView == false,
+      () -> protractor()?.active == true));
+    commands.register(Command("cad.tool.protractor-datum-plane", "Angled datum plane", () -> {
+      if (protractor()?.commitDatumPlane() is Err(reason)) host.reportFailure(reason);
+      host.invalidateView();
+    }, null, () -> editable() && protractor()?.canCommitDatumPlane() == true));
     commands.register(Command("cad.tool.paint-bucket", "Paint material", () -> {
       final target = scene();
       if (target == null) return;
@@ -134,8 +160,9 @@ class CadCommands {
     }, null, () -> editable() && tape()?.canCommitDatumPlane() == true));
     commands.register(Command("cad.tool.clear-guides", "Clear guides", () -> {
       tape()?.clearGuides();
+      protractor()?.clearGuides();
       host.invalidateView();
-    }, null, () -> (tape()?.guides?.length ?? 0) > 0));
+    }, null, () -> (tape()?.guides?.length ?? 0) + (protractor()?.guides?.length ?? 0) > 0));
   }
 
   /** Section plane and X-ray: how the scene is shown, for parts and assemblies alike. */

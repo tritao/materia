@@ -1,6 +1,8 @@
+import app.core.ui.DraftInput.VcbCommand;
 import app.core.ui.PerspectiveCamera;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PreparedManifoldGraph;
 import cadkit.parametric.ShapeSnapIndex;
 import cadkit.parametric.ShapeSnapIndex.SnapReference;
@@ -11,6 +13,7 @@ import cadkit.ui.PartHandles;
 import cadkit.ui.PartHandles.PartDragRay;
 import cadkit.ui.PartHandles.PartHandleSpec;
 import cadkit.ui.PartMaterialDropper;
+import cadkit.ui.PartProtractorTool;
 import cadkit.ui.PartTapeMeasureTool;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
@@ -418,6 +421,89 @@ class TapeAndPaintSmoke {
     near(value(graph.execute(), "full").volume, prism(64), "64 segments otherwise", 0.1);
   }
 
+  static inline final BLOCK:String = 'part "Tag" #tag {\n  length_unit = "mm"\n'
+    + '  block "Base" #b1 { x = 60mm y = 40mm z = 10mm align = ["min", "min", "min"] }\n}\n';
+
+  static function protractorMath():Void withPart(BLOCK, (part, scene, owner) -> {
+    near(PartProtractorTool.parseAngle("45"), 45.0, "degrees");
+    near(PartProtractorTool.parseAngle("-30deg"), -30.0, "negative degrees");
+    near(PartProtractorTool.parseAngle("-15.5"), -15.5, "a decimal");
+    near(PartProtractorTool.parseAngle("1:2"), 26.565051, "a 1:2 slope", 1e-5);
+    near(PartProtractorTool.parseAngle("3:4"), 36.869898, "a 3:4 slope", 1e-5);
+    near(PartProtractorTool.parseAngle("1:1"), 45.0, "a 1:1 slope");
+    for (bad in ["25mm", "soon", "1:", "0:0", "1:2:3"]) check(PartProtractorTool.parseAngle(bad) == null, 'no "$bad"');
+    same(PartProtractorTool.format(30.0), "30.0° · 1:1.73", "angle and slope");
+    same(PartProtractorTool.format(45.0), "45.0°", "45 degrees");
+    final repeated = PartProtractorTool.arrayAngles(VcbRepeat(5), 10.0);
+    check(repeated.length == 5 && Math.abs(repeated[4] - 40.0) < 1e-9, "*5 repeats the angle");
+    final divided = PartProtractorTool.arrayAngles(VcbDivide(5), 40.0);
+    check(divided.length == 5 && Math.abs(divided[1] - 10.0) < 1e-9 && Math.abs(divided[4] - 40.0) < 1e-9,
+      "/5 divides the angle");
+
+    final tool = PartProtractorTool.of(scene) ?? throw Exception("No protractor");
+    check(tool.begin() && tool.engaged, "the protractor starts");
+    tool.hoverPlane(faceTo(part, Vector.Z()));
+    tool.placePivot(Vec3(0.0, 0.0, 10.0));
+    check(tool.setArm(Vec3(1.0, 0.0, 0.0)), "the arm is set");
+    near(tool.angleTo(Vec3(5.0, 5.0, 10.0)), 45.0, "the swept angle");
+    for (key in [UiKey.Value4, UiKey.Value5, UiKey.Enter]) check(tool.key(key, UiModifier.empty()), "typing");
+    near(tool.angleDeg, 45.0, "the typed angle");
+    check(tool.guides.length == 1, "one guide");
+    check(tool.guideInferenceTargets().exists(target -> switch target {
+      case Vertex(p): p.distanceTo(Vec3(40.0, 40.0, 10.0)) < 1e-6;
+      default: false;
+    }), "the guide ray crosses the far edge");
+    check(PartTapeMeasureTool.targetsOf(scene).length == tool.guideInferenceTargets().length, "other tools see it");
+    check(tool.typeValue("10") && tool.typeValue("/5"), "an angle, divided");
+    check(tool.guides.length == 4 && Math.abs(tool.guides[0].angleDeg - 2.5) < 1e-9, "four guides past the arm");
+    check(tool.typeValue("*5") && tool.guides.length == 4, "a count replaces the guides");
+    check(tool.typeValue("30"), "back to one angle");
+
+    final before = part.current.source;
+    check(tool.key(UiKey.Enter, UiModifier.empty()), "Enter writes the plane");
+    check(part.current.source.contains("datumPlane") && part.current.source.contains("threePoint"),
+      'an angled plane:\n${part.current.source}');
+    final plane = part.current.partDocument?.datumPlane("dp1") ?? throw Exception("No plane");
+    near(Math.abs(plane.normal.x), 0.5, "tilted by the angle", 1e-5);
+    near(Math.abs(plane.normal.y), Math.sqrt(3.0) / 2.0, "tilted by the angle", 1e-5);
+    near(plane.origin.z, 10.0, "through the pivot");
+    check(owner.undo() && part.current.source == before && !owner.canUndo, "one undo takes the plane away");
+
+    final volume = solid(part).volume();
+    tool.placePivot(Vec3(0.0, 0.0, 10.0));
+    check(tool.setArm(Vec3(1.0, 0.0, 0.0)) && tool.setAngle(90.0), "a sweep");
+    check(tool.commitPattern(VcbRepeat(3)).isOk(), "a circular pattern: " + tool.message);
+    check(part.current.source.contains("circularPattern") && part.current.source.contains("datumAxis"),
+      "the pattern is written");
+    near(solid(part).volume(), 3.0 * volume, "three copies", 1e-3);
+    check(owner.undo() && part.current.source == before && !owner.canUndo, "one undo takes the pattern away");
+  });
+
+  /** Writes lettering `depthMm` deep on the top face and checks the solid it leaves. */
+  static function letter(label:String, depthMm:Float):Void withPart(BLOCK, (part, scene, owner) -> {
+    final before = part.current.source;
+    final volume = solid(part).volume();
+    scene.pick(faceTo(part, Vector.Z()));
+    check(part.beginEmbossText(), "lettering opens");
+    final draft = part.embossDraft ?? throw Exception("No lettering draft");
+    draft.label = label;
+    draft.setDepth(depthMm);
+    check(part.previewFeature() && part.applyFeature().isOk(), 'lettering applies: ${part.sketchMessage}');
+    final shape = solid(part);
+    final changed = shape.volume() - volume;
+    check(changed * depthMm > 0.0 && Math.abs(changed) > 1.0, '$label changes the volume by $changed');
+    check(shape.subshapeCount(CadKit.ShapeKind.Solid) == 1, "one solid");
+    check(CadKit.shapeValidChecked(shape.borrowHandle()) != 0, "a watertight solid");
+    final reopened = value(DocumentHxon.parse(part.current.source), "reopen");
+    defer reopened.close();
+    near(reopened.result().volume(), shape.volume(), "the same solid after a round trip", 1e-3);
+    check(owner.undo() && part.current.source == before && !owner.canUndo, "one undo takes the lettering away");
+  });
+
+  static function emboss():Void letter("REV A", 1.0);
+
+  static function engrave():Void letter("M6", -0.8);
+
   public static function run():Void {
     final failures:Array<String> = [];
     for (label => body in [
@@ -429,7 +515,10 @@ class TapeAndPaintSmoke {
       "push/pull handle" => pushPullHandle,
       "flush drag" => flushDrag,
       "face offset handle" => faceOffsetHandle,
-      "LOD preview" => lodPreview
+      "LOD preview" => lodPreview,
+      "protractor" => protractorMath,
+      "emboss" => emboss,
+      "engrave" => engrave
     ]) {
       try group(label, body) catch (failure:Exception) failures.push('$label: ${failure.message}');
     }

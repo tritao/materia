@@ -25,6 +25,7 @@ import cadkit.sketch.edit.DimensionInput;
 import cadkit.threads.Threads;
 import cadkit.ui.HxonDocumentSession.HxonSceneNode;
 import cadkit.ui.SheetCornerReliefDraft.SheetCornerFrame;
+import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
 import std.expression.Value;
@@ -113,6 +114,55 @@ internal class HxonPartAuthoring {
         .lengthMm("offset", offsetMm).build(true);
       final staged = try doc.hxon.restructure([StructureEdit.Insert(doc.hxon.document.roots[0], block)]);
       return part.publishEdit("Add offset datum plane", staged.source, null, alloc.id);
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return Err(problem.message);
+    }
+  }
+
+  /** A plane through `pivot` holding the measured ray and the protractor's normal. */
+  internal static function addAngleDatumPlane(part:HxonPartProject, pivot:Vec3, ray:Vec3,
+      normal:Vec3):Result<Bool, String> {
+    final doc = part.current.partDocument;
+    if (doc == null || part.editingFeature || part.rolledBack) return Err("Part is not ready for a datum plane");
+    function list(point:Vec3):String
+      return '[${point.x.roundTo(6) + 0.0}, ${point.y.roundTo(6) + 0.0}, ${point.z.roundTo(6) + 0.0}]';
+    try {
+      final alloc = HxonBlockWriter.nextId(doc, "dp", part.current.sceneTree().map(n -> n.label), "Plane");
+      final block = HxonBlockWriter.block("datumPlane", 'Plane ${alloc.number}', alloc.id).text("mode", "threePoint")
+        .rawFields('origin = ${list(pivot)} x_point = ${list(pivot.add(ray.scale(10.0)))} '
+        + 'y_point = ${list(pivot.add(normal.scale(10.0)))}').build(true);
+      final staged = try doc.hxon.restructure([StructureEdit.Insert(doc.hxon.document.roots[0], block)]);
+      return part.publishEdit("Add angled datum plane", staged.source, null, alloc.id);
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return Err(problem.message);
+    }
+  }
+
+  /** `count` copies of the output solid over `spanDeg` about an axis at `pivot`, written as one edit. */
+  internal static function addPivotPattern(part:HxonPartProject, pivot:Vec3, axis:Vec3, count:Int,
+      spanDeg:Float):Result<Bool, String> {
+    final doc = part.current.partDocument;
+    if (doc == null || part.editingFeature || part.rolledBack) return Err("Part is not ready for a pattern");
+    try {
+      final nodes = part.current.sceneTree();
+      final output = doc.document.outputFeature();
+      final source = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
+      if (source == null) return Err("Give the solid a persistent ID first");
+      final labels = nodes.map(n -> n.label);
+      final line = HxonBlockWriter.nextId(doc, "da", labels, "Pivot axis");
+      final alloc = HxonBlockWriter.nextId(doc, "b", labels, "Circular pattern");
+      final datum = HxonBlockWriter.block("datumAxis", 'Pivot axis ${line.number}', line.id)
+        .lengthMm("origin_x", pivot.x.roundTo(6) + 0.0).lengthMm("origin_y", pivot.y.roundTo(6) + 0.0)
+        .lengthMm("origin_z", pivot.z.roundTo(6) + 0.0)
+        .rawFields('direction = [${axis.x}, ${axis.y}, ${axis.z}]').build(true);
+      final staged = try doc.hxon.restructure([StructureEdit.Insert(doc.hxon.document.roots[0], datum)]);
+      final pattern = HxonBlockWriter.block("circularPattern", 'Circular pattern ${alloc.number}', alloc.id)
+        .ref("source", source.id).ref("datum_axis", line.id)
+        .rawFields('count = $count radius = 0mm span = ${spanDeg.roundTo(6)}deg').build();
+      final next = appendOutputTo(staged, alloc.id, pattern)?;
+      return part.publishEdit("Add circular pattern", next, null, alloc.id);
     } catch (problem:Exception) {
       part.report(problem.message);
       return Err(problem.message);
@@ -1448,6 +1498,17 @@ internal class HxonPartAuthoring {
   internal static function beginFaceOffset(part:HxonPartProject):Bool {
     if (!part.flatFacePicked) return false;
     return openResting(part, PartFaceOffsetDraft.open(part.current, part.scene.pickedFaceInfo()?.index ?? -1));
+  }
+
+  /** Open live lettering on the picked planar face, previewed at its default depth. */
+  internal static function beginEmbossText(part:HxonPartProject):Bool {
+    if (!part.flatFacePicked || !canModelSolid(part)) return false;
+    return switch PartEmbossDraft.open(part.current, part.scene.pickedFaceInfo()?.index ?? -1) {
+      case Ok(input): openDraft(part, input);
+      case Err(reason):
+        part.report(reason);
+        false;
+    };
   }
 
   static function openResting<T:PartFeatureDraft.PartFeatureInput>(part:HxonPartProject,

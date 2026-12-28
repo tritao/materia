@@ -559,6 +559,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (draft == null || part.editingSketch || part.pickingReference || part.pickingEdges) return [];
     final pull = draft.pushPull;
     if (pull != null) return [pushPullHandle(pull)];
+    final emboss = draft.emboss;
+    if (emboss != null) return [embossHandle(emboss)];
     final offset = draft.faceOffset;
     if (offset != null) return [faceOffsetHandle(offset)];
     final brep = draft.brep;
@@ -855,6 +857,28 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (corner != null) return cornerHandles(corner, unit);
 
     return [];
+  }
+
+  /** Raises the lettering out of its face, or sinks it in. */
+  function embossHandle(emboss:PartEmbossDraft):PartHandleSpec {
+    final profile = emboss.face.profile;
+    final rest = profile.toWorld(centroid(profile.outer.points));
+    final value = emboss.signedDepthMm;
+    return {id: "emboss:" + emboss.id,
+      label: "Depth",
+      origin: rest.add(profile.normal.scale(value)).scale(0.001).toArray(),
+      axis: profile.normal.toArray(),
+      value: value,
+      unit: "mm",
+      minValue: -1000.0,
+      maxValue: 1000.0,
+      canFlip: Math.abs(value) >= AT_REST_MM,
+      flipped: false,
+      apply: (val, flip, fast) -> {
+        emboss.setDepth(flip ? -val : val);
+        return previewMoved(emboss.signedDepthMm, fast);
+      }
+    };
   }
 
   /** Pulls the face along its normal from the middle of its outline. */

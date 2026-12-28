@@ -38,7 +38,7 @@ typedef PartContextAction = {
  *   Sweep edge
  * - Cylindrical face also -> Delete Face
  * - Datum plane -> Sketch on plane / Split body / Mirror body
- * - Open push/pull, face offset, face stretch or variable fillet -> its distance, 1 mm steps, Flip, Through cut, Apply and Cancel
+ * - Open push/pull, face offset, face stretch, variable fillet or face lettering -> its distance, 1 mm steps, Flip, Through cut, Apply and Cancel
  */
 class PartContextPopover {
   /** Compute the contextual actions applicable to the current face, edge, or datum-plane selection on `scene`. */
@@ -105,6 +105,7 @@ class PartContextPopover {
         actions.push({id: "offset-face", label: "Offset face", primary: false, shortcut: "F"});
       }
       if (canPull) actions.push({id: "stretch-face", label: "Stretch Face", primary: false});
+      if (canPull) actions.push({id: "emboss-text", label: "Emboss / Engrave Text", primary: false});
       if (part.solidFacePicked) actions.push({id: "delete-face", label: "Delete Face", primary: false});
       if (part.fullRoundPicked) actions.push({id: "full-round", label: "Full-Round Fillet", primary: false});
       if (canSketch) actions.push({id: "sketch-on-face", label: "Sketch on face", primary: !canPull});
@@ -149,10 +150,12 @@ class PartContextPopover {
     final pull = part.pushPullDraft;
     final offset = part.faceOffsetDraft;
     final brep = part.featureDraft?.brep;
-    if (pull == null && offset == null && brep == null) return null;
+    final emboss = part.embossDraft;
+    if (pull == null && offset == null && brep == null && emboss == null) return null;
+    final step = emboss == null ? "1 mm" : "0.1 mm";
     final actions:Array<PartContextAction> = [
-      {id: "live-decrease", label: "−1 mm", primary: false},
-      {id: "live-increase", label: "+1 mm", primary: false}
+      {id: "live-decrease", label: "−" + step, primary: false},
+      {id: "live-increase", label: "+" + step, primary: false}
     ];
     if (brep == null || brep.signed) actions.push({id: "live-flip", label: "Flip", primary: false});
     if (pull != null && pull.face.profile.oppositeFaceDistanceMm != null)
@@ -171,6 +174,11 @@ class PartContextPopover {
       final flush = pull.snapCue == null || pull.throughAll ? "" : ", " + pull.snapCue;
       return "Push/Pull " + PartDraftFields.signedText(mm) + (does == "" ? "" : ' ($does$flush)');
     }
+    final emboss = part.embossDraft;
+    if (emboss != null) {
+      final depth = emboss.signedDepthMm;
+      return (depth < 0.0 ? "Engrave " : "Emboss ") + PartDraftFields.signedText(depth);
+    }
     final brep = part.featureDraft?.brep;
     if (brep != null) return brep.status();
     final offset = part.faceOffsetDraft;
@@ -183,6 +191,7 @@ class PartContextPopover {
     part.pushPullDraft?.setDistance((part.pushPullDraft?.signedDistanceMm ?? 0.0) + deltaMm);
     _ = part.faceOffsetDraft?.setOffset((part.faceOffsetDraft?.signedOffsetMm ?? 0.0) + deltaMm);
     part.featureDraft?.brep?.step(deltaMm);
+    part.embossDraft?.setDepth((part.embossDraft?.signedDepthMm ?? 0.0) + deltaMm * 0.1);
     return previewOnce(part);
   }
 
@@ -209,6 +218,8 @@ class PartContextPopover {
         part.beginStretchFace();
       case "delete-face":
         part.deleteFace();
+      case "emboss-text":
+        part.beginEmbossText();
       case "full-round":
         part.fullRoundFillet();
       case "variable-fillet":
@@ -221,6 +232,7 @@ class PartContextPopover {
         part.pushPullDraft?.flip();
         part.faceOffsetDraft?.flip();
         part.featureDraft?.brep?.flip();
+        part.embossDraft?.flip();
         previewOnce(part);
       case "live-through":
         part.pushPullDraft?.cutThrough() == true && previewOnce(part);

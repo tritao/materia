@@ -118,13 +118,13 @@ internal class HxonPartFastPreview {
 
   /** Whether the lowered source would not show the drag: an outline, a relief at its seam, a hole on any face. */
   static function drawnOnParent(draft:PartFeatureDraft):Bool
-    return draft.pushPull != null || draft.faceOffset != null || draft.sheetCorner != null
+    return draft.pushPull != null || draft.faceOffset != null || draft.sheetCorner != null || draft.emboss != null
       || draft.hole?.placementPlane != null;
 
   /** The solid that `draft` works on, or null when it cannot be previewed on a mesh of it. */
   @:borrowed static function parentShape(doc:DocumentHxon, draft:PartFeatureDraft,
       sketch:Null<ConstrainedSketchFeature>):Null<Shape> {
-    if (draft.pushPull != null || draft.faceOffset != null) return doc.result();
+    if (draft.pushPull != null || draft.faceOffset != null || draft.emboss != null) return doc.result();
     if (draft.length != null) return sketch?.support?.currentShape();
     final target = draft.sheetCorner?.sourceId ?? draft.hole?.targetId ?? draft.split?.targetId
       ?? draft.mirror?.sourceId ?? draft.rib?.targetId;
@@ -204,6 +204,13 @@ internal class HxonPartFastPreview {
       // The sketch it commits leaves the solid as it is, so the outline is only marked.
       return contour == null ? null
         : facePrism(offset.face.profile, [contour], offset.signedOffsetMm < 0.0 ? -IMPRINT_DEPTH_MM : IMPRINT_DEPTH_MM);
+    }
+    final emboss = draft.emboss;
+    if (emboss != null) {
+      return switch emboss.loops() {
+        case Ok(loops): facePrism(emboss.face.profile, loops, emboss.signedDepthMm);
+        case Err(_): null;
+      };
     }
     final corner = draft.sheetCorner;
     if (corner != null) return reliefPrism(corner);

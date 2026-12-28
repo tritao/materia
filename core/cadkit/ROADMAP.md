@@ -110,7 +110,7 @@ handle concepts:
 
 ---
 
-## C-4 — Selective Topological Naming: N1 & N2 *(In Progress)*
+## C-4 — Selective Topological Naming: N1 & N2 *(Done — `3eed00fcc`)*
 
 Builds on [plans/TOPOLOGICAL_NAMING.md](plans/TOPOLOGICAL_NAMING.md) (TN1–TN9
 and N3 bounded 1-level neighbour stems):
@@ -184,7 +184,7 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 
 ---
 
-## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(`S-5`..`S-9` Done, `S-10` Backlog)*
+## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(`S-5`..`S-10` Done)*
 
 Builds directly on `S-1` (`SpatialInference3D` + VCB), `S-2..S-4`, `C-2`
 (multi-body), `M-Mat` (`materials.hxon` via `Embed.hxon<T>`), and Drawings
@@ -233,7 +233,7 @@ Wave 3 without adding any destructive mesh editing:
   click-to-mating, or snapping so hidden internal bores and rear faces can be
   picked and flush-snapped without orbiting around.
 
-### S-10 — Protractor (`Q` Key) & 1-Click 3D Emboss / Engrave Text *(Backlog)*
+### S-10 — Protractor (`Q` Key) & 1-Click 3D Emboss / Engrave Text *(Done)*
 - **Protractor (`Q`):** click pivot (auto-aligns to hovered 3D face or RGB
   axis) → reference arm → drag angle (or type degrees / slope) + `Ctrl`-drag
   `*N` / `/N` to author angled `datumPlane`s or circular patterns.

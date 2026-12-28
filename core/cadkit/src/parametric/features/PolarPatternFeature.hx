@@ -55,7 +55,8 @@ class PolarPatternFeature extends Feature {
     this.radialDirection = normalized(projected, "polar pattern radial direction");
     this.orientInstances = axis.orientInstances ?? true;
     Parameter(this, "polar.count", countValue, 0, true, 10000, ParameterKind.Count);
-    Parameter(this, "polar.radius", radiusValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    // Minimums are exclusive: a radius of 0, which turns the source about the axis where it stands, must pass.
+    Parameter(this, "polar.radius", radiusValue, -1e-12, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "polar.startAngle", axis.startAngle ?? 0.0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
     Parameter(this, "polar.angularSpan", angularSpanValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
