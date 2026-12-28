@@ -1,6 +1,7 @@
 package app.ui;
 
 import app.Main.ReferenceEditorApp;
+import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorToolbarLayout;
 import app.project.ExampleLoadController;
@@ -15,7 +16,6 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import machinekit.component.ComponentRegistry;
 
 /** Optional startup parameters for `ReferenceEditorApp`. */
 typedef EditorAppOptions = {
@@ -26,7 +26,7 @@ typedef EditorAppOptions = {
   ?demo:Bool,
   ?files:SceneFileDialogs,
   ?projectVariant:String,
-  ?recipeRegistry:ComponentRegistry
+  ?configureSession:(DocumentSessionSurface) -> Void
 }
 
 /** Frame submit/tick loop, viewport/edit helpers, script reload, and disposal for `ReferenceEditorApp`. */

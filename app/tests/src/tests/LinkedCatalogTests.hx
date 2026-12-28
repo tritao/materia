@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.MachineKitComponents;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import std.fs.Files;
 import std.fs.TempDir;
 
@@ -55,7 +56,7 @@ class LinkedCatalogTests {
     defer fonts.dispose();
     fonts.add(TestPaths.font());
     function host():ReferenceEditorApp return ReferenceEditorApp(fonts, directory + "/workspace.json", null,
-      {recipeRegistry: registry});
+      {configureSession: session -> RecipeSessionState.setRegistry(session, registry)});
 
     final editor = host();
     defer editor.dispose();

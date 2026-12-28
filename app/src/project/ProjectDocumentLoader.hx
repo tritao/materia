@@ -15,13 +15,12 @@ import app.headless.ScenePaths;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
-import machinekit.component.ComponentRegistry;
-import machinekit.component.ComponentType;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import processkit.session.RobotMotionTrack;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
+import projectkit.authoring.ProjectModel.ProjectFamily;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import simkit.blueprint.ui.ProjectSessionVariants;
 import simkit.ui.SensorConfiguration;
@@ -364,12 +363,8 @@ internal class DesignProjectRecipeAdapter implements RecipeDesignSurface {
 
   public function publishesFamily(link:ProjectLink):Bool return ProjectFamilies.isLinkPublished(project, link);
 
-  public function familyType(link:ProjectLink, source:String):Result<Null<ComponentType>, String> {
-    final family = try ProjectFamilies.resolveFamily(source, link.family);
-    if (family == null) return Ok(null);
-    return Ok(try ProjectFamilies.bind(project, link.id, source, family));
+  public function resolveFamily(id:String, source:String):Result<Null<ProjectFamily>, String> {
+    final legacy = project.links.find(link -> link.id == id)?.family;
+    return ProjectFamilies.resolveFamily(source, legacy);
   }
-
-  public function familyRegistry(document:std.document.Document, parts:Map<String, String>):Null<ComponentRegistry>
-    return ProjectFamilies.registry(project, document, parts);
 }

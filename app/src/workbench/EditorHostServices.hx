@@ -9,6 +9,7 @@ import app.core.workbench.HostServices.ProjectBrowserService;
 import app.core.workbench.HostServices.ViewportHostService;
 import app.editor.chrome.ProjectBrowserPanel;
 import app.simulation.SimulationSessionController;
+import app.ui.EditorPerspectiveViewport;
 import cadkit.ui.CadHostService;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
@@ -19,10 +20,12 @@ import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import humankit.ui.HumanLaunchContributor;
 import humankit.ui.HumanLaunchContributor.HumanSimulationHost;
+import machinekit.recipe.ui.MatePickTool;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeHostService;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeHostServices;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
+import machinekit.recipe.ui.RecipeMateViewportHandler;
 import machinekit.ui.CncHostService;
 import machinekit.ui.CncHostService.CncHostServices;
 import materialkit.MaterialDef;
@@ -67,6 +70,11 @@ class EditorHostServices {
     slots.set<SimulationTransportHost>(SimulationHostServices.TRANSPORT, simulation);
     slots.set<HumanSimulationHost>(HumanLaunchContributor.SIMULATION_KEY, simulation);
   }
+
+  /** Returns the cached `RecipeViewportSurface` adapter stored on `viewport.extensions`. */
+  @:borrowed public static function recipeViewportFor(viewport:EditorPerspectiveViewport):RecipeViewportSurface
+    return viewport.extensions.getOrCreate(RecipeMateViewportHandler.SURFACE_KEY,
+      () -> PerspectiveRecipeViewport(viewport));
 }
 
 /** Panels, project browser, Escape routing, viewport gestures, and inspector state. */
@@ -97,7 +105,10 @@ private class DocumentServices implements CadHostService implements BlueprintHos
     get return app.session;
   }
   @:borrowed public var recipeViewport:Null<RecipeViewportSurface> {
-    get return app.perspectiveViewport;
+    get {
+      final viewport = app.perspectiveViewport;
+      return viewport == null ? null : EditorHostServices.recipeViewportFor(viewport);
+    }
   }
 
   public function new(final app:ReferenceEditorApp) {}
@@ -173,4 +184,23 @@ private class SimulationServices implements SimulationHostService implements Sim
   public function members():SessionMembers return app.simulation;
   public function addParticipant(participant:SessionParticipant):Void app.simulation.addParticipant(participant);
   public function removeParticipant(participant:SessionParticipant):Void app.simulation.removeParticipant(participant);
+}
+
+/** Narrow `RecipeViewportSurface` adapter keeping `machinekit.recipe.ui` out of `EditorPerspectiveViewport`. */
+private class PerspectiveRecipeViewport implements RecipeViewportSurface {
+  public function new(final viewport:EditorPerspectiveViewport) {}
+
+  public function dragging():Bool return viewport.dragging();
+
+  public function previewPlacement(poses:Null<Array<simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual>>):Void
+    viewport.previewPlacement(poses);
+
+  public function beginMatePick(tool:MatePickTool):Void {
+    viewport.cancelExtrusionPick();
+    RecipeMateViewportHandler.begin(viewport.inputHost, tool);
+  }
+
+  public function activeMatePick():Null<MatePickTool> return RecipeMateViewportHandler.active(viewport.inputHost);
+
+  public function cancelGesture():Void viewport.cancelGesture();
 }

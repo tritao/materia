@@ -1,7 +1,9 @@
 package machinekit.recipe.ui;
 
 import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeProjectFamilies;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
@@ -129,8 +131,8 @@ class ProjectRecipeController {
   public static function openMechanical(session:RecipeSessionSurface, absolute:Null<String>, parsed:Document,
       parts:Null<Map<String, String>>, background:Bool = false, ?owner:RecipeDesignSurface):Void {
     validateRecipeDocument(parsed);
-    final registry = session.recipeRegistry
-      ?? (if (owner != null && parts != null) owner.familyRegistry(parsed, parts) else null);
+    final registry = RecipeSessionState.registry(session)
+      ?? (if (owner != null && parts != null) RecipeProjectFamilies.registry(owner, parsed, parts) else null);
     final recipe = switch RecipeDocument.loadRegistered(parsed, parts, registry, owner?.path) {
       case Ok(value): value;
       case Err(reason): throw Exception(reason);
@@ -151,7 +153,7 @@ class ProjectRecipeController {
           }
         }
         target.replaceGeneratedGeometry(update.records, update.meshes);
-        session.placementReport = null;
+        RecipeSessionState.clearPlacementReport(session);
         session.insertion = null;
         invalidateInterference(session);
         session.placementError = null;

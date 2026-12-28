@@ -2,6 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectDocumentSession;
+import app.workbench.EditorHostServices;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -11,6 +12,8 @@ import haxeon.ui.host.UiHostContext;
 import machinekit.authoring.LinkedAssemblyEdit;
 import machinekit.authoring.RecipeDocument;
 import machinekit.recipe.ui.AssemblyLinkInspector;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
+import machinekit.recipe.ui.RecipeMateViewportHandler;
 import machinekit.recipe.ui.RecipeScene;
 import machinekit.recipe.ui.SubassemblyEdit;
 import std.document.Document;
@@ -257,7 +260,7 @@ class SubassemblyEditorTests {
       final shape = project.current.occurrenceInstance(id).shape();
       for (i in 0...shape.faces().count()) {
         if (machinekit.authoring.OuterFaces.at(shape, i, 2)?.sign != sign) continue;
-        machinekit.recipe.ui.RecipeMateViewportHandler.pickFace(viewport.inputHost, RecipeScene.objectId(id), i);
+        RecipeMateViewportHandler.pickFace(viewport.inputHost, RecipeScene.objectId(id), i);
         return;
       }
       throw Exception("Missing support plane on " + id);
@@ -266,23 +269,27 @@ class SubassemblyEditorTests {
     shows("Free under mates (5) · X, Y, RX, RY, RZ");
     check(session.mechanical != null && session.canSaveAssembly(), "Expected a recipe assembly");
     for (command in ["planar", "parallel", "perpendicular"]) {
-      check(!editor.commands.execute("assembly.mate-" + command) && viewport.activeMatePick() == null,
+      check(!editor.commands.execute("assembly.mate-" + command)
+        && RecipeMateViewportHandler.active(viewport.inputHost) == null,
         "Started a retired mate command on a recipe");
     }
-    check(editor.commands.execute("assembly.mate-coaxial") && viewport.activeMatePick() != null,
+    check(editor.commands.execute("assembly.mate-coaxial")
+      && RecipeMateViewportHandler.active(viewport.inputHost) != null,
       "Linked assembly lost the concentric tool");
     viewport.cancelDrag();
     click("Pick parent face");
-    check(viewport.activeMatePick() != null, "Missing parent face picker");
+    check(RecipeMateViewportHandler.active(viewport.inputHost) != null, "Missing parent face picker");
     viewport.cancelDrag();
-    check(viewport.activeMatePick() == null && !session.document.canUndo, "Cancel changed the mate");
+    check(RecipeMateViewportHandler.active(viewport.inputHost) == null && !session.document.canUndo,
+      "Cancel changed the mate");
     click("Pick parent face");
     pickPlane("c3", 1);
     pickPlane("c1", -1);
-    check(viewport.activeMatePick() != null && !session.document.canUndo && project.current.source == initial,
+    check(RecipeMateViewportHandler.active(viewport.inputHost) != null && !session.document.canUndo
+      && project.current.source == initial,
       "Self or wrong side accepted as a parent");
     pickPlane("c1", 1);
-    check(viewport.activeMatePick() == null && project.current.source.document.source
+    check(RecipeMateViewportHandler.active(viewport.inputHost) == null && project.current.source.document.source
       == text.replace('parent = "c2" child = "c3"', 'parent = "c1" child = "c3"'),
       "Parent pick changed unrelated fields");
     heights(14, 13, "Retargeted top");
@@ -393,6 +400,7 @@ class SubassemblyEditorTests {
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
     final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    _ = EditorHostServices.recipeViewportFor(viewport);
     app.core.workbench.DocumentDomain.WorkbenchDomains.active(session.workbenches(), session)
       ?.attachViewportHandles(session, viewport, session.scene);
     editor.setPerspectiveViewport(viewport);
@@ -428,7 +436,7 @@ class SubassemblyEditorTests {
     viewport.preparePresentationFrame();
     check(session.scene.insertionPreview.node != null && abandoned.geometry.triangleCount() > 12,
       "Missing solid insertion preview");
-    final overlap = session.placementReport ?? throw Exception("Missing insertion advisory");
+    final overlap = RecipeSessionState.placementReport(session) ?? throw Exception("Missing insertion advisory");
     check(overlap.complete() && overlap.interfering.length > 0 && overlap.checkedPairs == 4,
       "Expected only new part against four existing occurrences");
     for (pair in overlap.interfering) {
@@ -440,13 +448,14 @@ class SubassemblyEditorTests {
     check(tintCount() >= 2 && viewport.pickView(null).diagnosticTintValues().length == 0,
       "Expected red part and preview in the render view only");
     viewport.preparePresentationFrame();
-    check(session.placementReport == overlap, "Rechecked an unchanged pose");
+    check(RecipeSessionState.placementReport(session) == overlap, "Rechecked an unchanged pose");
     abandoned.place(2, 12);
     viewport.preparePresentationFrame();
-    check(session.placementReport?.clear() == true && tintCount() == 0, "Surface contact counted as penetration");
+    check(RecipeSessionState.placementReport(session)?.clear() == true && tintCount() == 0,
+      "Surface contact counted as penetration");
     abandoned.place(2, 11);
     viewport.preparePresentationFrame();
-    final penetrating = session.placementReport ?? throw Exception("No report at 1 mm");
+    final penetrating = RecipeSessionState.placementReport(session) ?? throw Exception("No report at 1 mm");
     check(penetrating.interfering.length > 0 && tintCount() >= 2, "Missed 1 mm of penetration");
     Files.writeText(directory + "/thick.part.hxon", lug).unwrap();
     click("Place part");
@@ -454,7 +463,7 @@ class SubassemblyEditorTests {
     Files.writeText(directory + "/thick.part.hxon", lug.replace("amount = 12mm", "amount = 20mm")).unwrap();
     click("Cancel placement");
     viewport.preparePresentationFrame();
-    check(session.scene.insertionPreview.node == null && session.placementReport == null,
+    check(session.scene.insertionPreview.node == null && RecipeSessionState.placementReport(session) == null,
       "Cancelled preview retained its node");
     check(abandoned.commit(session).isErr() && session.activeInsertion() == null && !session.document.canUndo
       && !session.isDirty() && session.scene.items().length == 4, "Cancelled preview leaked into history");
@@ -509,10 +518,11 @@ class SubassemblyEditorTests {
     check(draft.cylinders.length > 0, "No cylindrical faces on the lug");
     click("Mate cylinder");
     click(draft.cylinders[0].label);
-    check(viewport.activeMatePick() != null, "Inspector did not start a cylinder pick");
+    check(RecipeMateViewportHandler.active(viewport.inputHost) != null, "Inspector did not start a cylinder pick");
     check(previewCount() == 0, "Preview obscures the parent during picking");
     click("Cancel cylinder pick");
-    check(viewport.activeMatePick() == null && session.activeInsertion() == draft && draft.concentric == null,
+    check(RecipeMateViewportHandler.active(viewport.inputHost) == null && session.activeInsertion() == draft
+      && draft.concentric == null,
       "Cancelling a cylinder pick dropped the insertion");
     final before = draft.corners()[0][0];
     check(handles.begin(camera, 800, 600, grip.x, grip.y) && handles.typeValue(UiKey.Value7),
@@ -535,7 +545,7 @@ class SubassemblyEditorTests {
       && session.scene.items().length == 4, "Insertion preview changed the assembly");
     click("Place part");
     viewport.preparePresentationFrame();
-    check(session.scene.insertionPreview.node == null && session.placementReport == null,
+    check(session.scene.insertionPreview.node == null && RecipeSessionState.placementReport(session) == null,
       "Placed part retained its preview");
     final inserted = project.current.source;
     final object = session.scene.selectedId;
@@ -556,11 +566,12 @@ class SubassemblyEditorTests {
     final staleDraft = session.activeInsertion() ?? throw Exception("Missing preview before undo");
     click("Mate cylinder");
     click(staleDraft.cylinders[0].label);
-    final stalePick = viewport.activeMatePick() ?? throw Exception("No pending pick");
+    final stalePick = RecipeMateViewportHandler.active(viewport.inputHost) ?? throw Exception("No pending pick");
     check(session.document.undo() && session.document.redo() && session.activeInsertion() == null
       && staleDraft.commit(session).isErr() && project.current.source == inserted, "Redo revived a stale insertion");
 
-    check(viewport.activeMatePick() == null && !stalePick.current(), "Stale picker captured the viewport");
+    check(RecipeMateViewportHandler.active(viewport.inputHost) == null && !stalePick.current(),
+      "Stale picker captured the viewport");
     // The same part again is another occurrence with its own ID.
     insert("b2");
     click("Place part");

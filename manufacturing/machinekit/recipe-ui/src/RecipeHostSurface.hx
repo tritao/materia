@@ -3,23 +3,28 @@ package machinekit.recipe.ui;
 import app.core.project.DocumentSessionSurface;
 import app.core.ui.PerspectiveCamera.PerspectiveRay;
 import app.core.ui.SceneSurface;
-import app.core.ui.ViewportSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.authoring.AssemblyView;
 import machinekit.authoring.CoaxialMate;
+import machinekit.authoring.ProjectPartFamily;
 import machinekit.authoring.RecipeDocument;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentType;
+import machinekit.component.Connector;
+import machinekit.component.MachineKitComponents;
 import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
+import materia.assembly.AssemblyFrames;
 import nativekit.scene.Material;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.SceneView;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
+import projectkit.authoring.ProjectModel.ProjectFamily;
 import projectkit.authoring.ProjectModel.ProjectLink;
+import projectkit.authoring.ProjectReader;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.ui.JointHandles.JointHandlesHost;
 import std.document.Document;
@@ -38,11 +43,8 @@ interface RecipeDesignSurface {
   /** Whether the part `link` can be inserted as a component family. */
   public function publishesFamily(link:ProjectLink):Bool;
 
-  /** The component type that the text `source` of part `link` publishes, or null when it publishes none. */
-  public function familyType(link:ProjectLink, source:String):Result<Null<ComponentType>, String>;
-
-  /** The built-in types and the project families `document` uses, or null when it uses no family. */
-  public function familyRegistry(document:Document, parts:Map<String, String>):Null<ComponentRegistry>;
+  /** The family interface published by part `id`'s text `source` (or its legacy manifest entry), or null. */
+  public function resolveFamily(id:String, source:String):Result<Null<ProjectFamily>, String>;
 }
 
 /** The scene that shows a recipe assembly, with what a pending insertion draws into it. */
@@ -74,7 +76,10 @@ interface RecipeSceneSurface extends SceneSurface {
 }
 
 /** The 3D viewport in which recipe placements and mates are edited. */
-interface RecipeViewportSurface extends ViewportSurface {
+interface RecipeViewportSurface {
+  /** Whether a viewport drag or modal pick is currently active. */
+  public function dragging():Bool;
+
   /** Shows objects at other poses until the next call. Null shows them where the document has them. */
   public function previewPlacement(poses:Null<Array<SimulationPoseVisual>>):Void;
 
@@ -110,8 +115,6 @@ interface RecipeSessionSurface extends DocumentSessionSurface, JointHandlesHost 
   public var recipeDesign:Null<RecipeDesignSurface> {
     get;
   }
-  /** The host's fixed set of component types, which closes the document to project families. Null allows them. */
-  public final recipeRegistry:Null<ComponentRegistry>;
   /** The most memory, estimated, that the undo history of a recipe may retain. */
   public var recipeHistoryBytes:Int {
     get;
@@ -124,8 +127,6 @@ interface RecipeSessionSurface extends DocumentSessionSurface, JointHandlesHost 
   public var placementError:Null<String>;
   /** Resets optimistic inspector controls, even when the same error repeats. */
   public var mateRejectionRevision:Int;
-  /** Transient pairs for the current placement gesture, independent of the accepted assembly check. */
-  public var placementReport:Null<InterferenceReport>;
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
   public var interference:Null<RecipeInterference>;
   /** Changes whenever the result or its highlighted pair does. */
@@ -161,7 +162,7 @@ interface RecipeSessionSurface extends DocumentSessionSurface, JointHandlesHost 
     mateRejectionRevision++;
   }
 
-  public function allowsProjectFamilies():Bool return recipeRegistry == null;
+  public function allowsProjectFamilies():Bool return RecipeSessionState.registry(this) == null;
 
   public function canCheckInterference():Bool return mechanical?.current?.assembly != null;
 
@@ -257,4 +258,70 @@ interface RecipeHostService {
 /** Slot of `WorkbenchHost.extensions` holding the host's `RecipeHostService`. */
 class RecipeHostServices {
   public static final HOST = ExtensionKey<RecipeHostService>("recipe.host-service", raw -> raw as? RecipeHostService);
+}
+
+/**
+ * Typed `DocumentSessionSurface.extensions` slots owned by `machinekit.recipe.ui` so host apps do
+ * not need a direct dependency on `machinekit` core types (`ComponentRegistry`, `InterferenceReport`).
+ */
+class RecipeSessionState {
+  public static final REGISTRY = ExtensionKey<ComponentRegistry>("machinekit.recipe.registry",
+    raw -> raw as? ComponentRegistry);
+  public static final PLACEMENT_REPORT = ExtensionKey<InterferenceReport>("machinekit.recipe.placement-report",
+    raw -> raw as? InterferenceReport);
+
+  public static function setRegistry(session:DocumentSessionSurface, registry:Null<ComponentRegistry>):Void
+    session.extensions.set(REGISTRY, registry);
+
+  @:borrowed public static function registry(session:DocumentSessionSurface):Null<ComponentRegistry>
+    return session.extensions.get(REGISTRY);
+
+  @:borrowed public static function placementReport(session:DocumentSessionSurface):Null<InterferenceReport>
+    return session.extensions.get(PLACEMENT_REPORT);
+
+  public static function setPlacementReport(session:DocumentSessionSurface, report:Null<InterferenceReport>):Void
+    session.extensions.set(PLACEMENT_REPORT, report);
+
+  public static function clearPlacementReport(session:DocumentSessionSurface):Void
+    _ = session.extensions.remove(PLACEMENT_REPORT);
+}
+
+/** Binds `ProjectFamily` metadata from a `RecipeDesignSurface` into `ComponentType` / `ComponentRegistry`. */
+class RecipeProjectFamilies {
+  public static function type(design:RecipeDesignSurface, link:ProjectLink,
+      source:String):Result<Null<ComponentType>, String> {
+    final family = try design.resolveFamily(link.id, source);
+    if (family == null) return Ok(null);
+    final frames:Array<Connector> = family.base
+      ? [{name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}] : [];
+    return ProjectPartFamily.bind(link.id, source, family.inputs, frames, design.path).map<Null<ComponentType>>(t -> t);
+  }
+
+  public static function registry(design:RecipeDesignSurface, document:Document,
+      parts:Map<String, String>):Null<ComponentRegistry> {
+    var result:Null<ComponentRegistry> = null;
+    for (block in document.roots[0].children) {
+      final id = ProjectReader.projectPartId(block);
+      if (id == null) continue;
+      if (result == null) {
+        result = ComponentRegistry();
+        for (builtin in MachineKitComponents.defaultRegistry().all()) result.register(builtin);
+      }
+      if (result.has(ProjectReader.PROJECT_PART + id)) continue;
+      final source = parts.get(id) ?? throw Exception('Missing project part #$id');
+      final family = switch design.resolveFamily(id, source) {
+        case Ok(found):
+          if (found == null) throw Exception('Publish part #$id as a family before opening this assembly.');
+          found;
+        case Err(reason): throw Exception(reason);
+      };
+      final frames:Array<Connector> = family.base
+        ? [{name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}] : [];
+      switch ProjectPartFamily.bind(id, source, family.inputs, frames, design.path) {
+        case Ok(bound): result.register(bound);
+        case Err(reason): throw Exception(reason);
+      }
+    }
+    return result;
+  }
 }

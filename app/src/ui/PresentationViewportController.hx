@@ -187,6 +187,7 @@ class PresentationViewportController {
     final viewport = app.perspectiveViewport;
     if (viewport == null) return;
     final activeViewport = viewport;
+    _ = app.workbench.EditorHostServices.recipeViewportFor(activeViewport);
     app.activeDomain()?.attachViewportHandles(app.session, activeViewport, app.scene);
     final wbContext = app.session.workbenchContext(app.files);
     activeViewport.overlayLayers.clear();

@@ -2,6 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.ui.EditorPerspectiveViewport;
+import app.workbench.EditorHostServices;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
 import haxeon.ui.FontCollection;
@@ -15,6 +16,7 @@ import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.authoring.JointControls;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import machinekit.recipe.ui.RecipeProject;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import simkit.ui.JointHandles;
@@ -288,6 +290,7 @@ import tests.PrismaticJointTests.rejects;
         UiHostContext.detached(fonts, events, () -> {}), style);
       defer viewport.dispose();
       // The same attachment the editor shell makes for its viewport.
+      _ = EditorHostServices.recipeViewportFor(viewport);
       app.core.workbench.DocumentDomain.WorkbenchDomains.active(session.workbenches(), session)
         ?.attachViewportHandles(session, viewport, session.scene);
       final ui = UiContext(null, fonts);
@@ -347,11 +350,12 @@ import tests.PrismaticJointTests.rejects;
         // Dependents are solved only once the drag pauses.
         if (patterned) std.time.Clock.sleep(0.12);
         viewport.preparePresentationFrame();
-        final report = session.placementReport ?? throw Exception("No live joint interference report");
+        final report = RecipeSessionState.placementReport(session)
+          ?? throw Exception("No live joint interference report");
         check(report.complete() && report.checkedPairs == (patterned ? 9 : 2)
           && report.interfering.exists(pair -> pair.a == "c1" && pair.b == "c3"), "Missing joint overlap");
         viewport.preparePresentationFrame();
-        check(session.placementReport == report, "Repeated an unchanged joint check");
+        check(RecipeSessionState.placementReport(session) == report, "Repeated an unchanged joint check");
         for (id in moving) preview(id);
         return report;
       }
@@ -367,7 +371,7 @@ import tests.PrismaticJointTests.rejects;
       previewReport();
       ui.key(UiEventKind.KeyDown, UiKey.Escape);
       ui.pointerUp(target.x, target.y, 0);
-      check(session.placementReport == null && viewport.editPoses == null && !viewport.dragging()
+      check(RecipeSessionState.placementReport(session) == null && viewport.editPoses == null && !viewport.dragging()
         && project.current.source == initial
         && session.document.history.undoCount == history, "Cancel left an edit");
 
@@ -390,7 +394,7 @@ import tests.PrismaticJointTests.rejects;
         spatialkit.Transform3.fromArrays(visual.position, visual.rotation).transformPointVec(offsets[i]);
       }];
       ui.pointerUp(target.x, target.y, 0);
-      check(session.placementReport == null, "Commit left preview interference");
+      check(RecipeSessionState.placementReport(session) == null, "Commit left preview interference");
       final accepted = session.checkInterference();
       final expected = accepted.interfering.filter(pair -> relevant(pair.a, pair.b));
       check(accepted.complete() && expected.length == live.interfering.length,

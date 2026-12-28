@@ -9,6 +9,7 @@ import cadkit.parametric.PartComponent;
 import machinekit.authoring.ProjectPartFamily;
 import machinekit.authoring.RecipeDocument;
 import machinekit.component.ComponentRegistry;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import machinekit.component.ComponentType;
 import machinekit.component.Connector;
 import materia.assembly.AssemblyFrames;
@@ -141,7 +142,8 @@ class ProjectFamilyTests {
     check(!Files.readText(copiedManifest).unwrap().contains("family"),
       "Copied manifest should not need a family block");
 
-    final restricted = ProjectDocumentSession(false, ComponentRegistry());
+    final restricted = ProjectDocumentSession(false);
+    RecipeSessionState.setRegistry(restricted, ComponentRegistry());
     defer restricted.dispose();
     restricted.openLinked(manifest.read("b1"));
     check(restricted.familyDraft() == null, "Explicit host allowed publishing");
@@ -193,7 +195,8 @@ class ProjectFamilyTests {
       "Shared an approval across manifests");
     check(RecipeDocument.loadRegistered(parsed, ["b1" => part.replace("y = 20mm", "y = 23mm")],
       approve(part), path).isErr(), "Rebound a frozen family without approval");
-    final session = ProjectDocumentSession(false, registry);
+    final session = ProjectDocumentSession(false);
+    RecipeSessionState.setRegistry(session, registry);
     defer session.dispose();
     check(session.tryOpenDesign(path), "Manifest did not open");
     final project = session.mechanical ?? throw Exception("Missing assembly");
@@ -230,7 +233,7 @@ class ProjectFamilyTests {
     check(Files.readText(directory + "/spacer.part.hxon").unwrap() == publishedPart, "Edited the part template");
     check(Files.readText(directory + "/spacer-pair.assembly.hxon").unwrap() == saved, "Lost assembly edits");
     final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json", null,
-      {projectPath: path, recipeRegistry: selection()});
+      {projectPath: path, configureSession: s -> RecipeSessionState.setRegistry(s, selection())});
     defer editor.dispose();
     final next = editor.session;
     final reopened = next.mechanical ?? throw Exception("Missing reopened assembly");

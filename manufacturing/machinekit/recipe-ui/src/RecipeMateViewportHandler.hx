@@ -6,6 +6,7 @@ import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiKey;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 
 /**
  * Modal face/cylinder mate picking handler for linked recipe assemblies, plugged into
@@ -13,6 +14,10 @@ import haxeon.ui.core.UiKey;
  */
 class RecipeMateViewportHandler implements ViewportInputHandler {
   public static inline final ID:String = "machinekit.recipe.mate-pick";
+
+  /** Extension slot on `ViewportSurface.extensions` holding a host-provided `RecipeViewportSurface` adapter. */
+  public static final SURFACE_KEY:ExtensionKey<RecipeViewportSurface> =
+    ExtensionKey("machinekit.recipe.viewport-surface", raw -> raw as? RecipeViewportSurface);
 
   static final TOOL_KEY:ExtensionKey<MatePickTool> = ExtensionKey("machinekit.recipe.mate-pick-tool",
     raw -> raw as? MatePickTool);

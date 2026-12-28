@@ -7,6 +7,7 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import projectkit.authoring.ProjectFiles;
 import std.expression.Units;
 import std.fs.Files;
@@ -460,7 +461,7 @@ class DesignProjectTests {
         final pose = preview ?? throw Exception("Missing placed travel preview");
         near(pose.position[0] - item.x, 0.005 / Math.sqrt(3), "Placed transverse preview");
         handles.preparePreview();
-        check(session.placementReport?.clear() == true, "Inclined slide did not clear the bore");
+        check(RecipeSessionState.placementReport(session)?.clear() == true, "Inclined slide did not clear the bore");
         handles.finish(true);
         near(project.current.placementOrigin(id)[0], 50 + 15 / Math.sqrt(3), "Placed transverse motion");
         check(session.document.undo(), "Could not undo travel");
@@ -669,7 +670,7 @@ class DesignProjectTests {
     for (key in [UiKey.Minus, UiKey.Value5, UiKey.Value0]) groupHandles.typeValue(key);
     std.time.Clock.sleep(0.12);
     groupHandles.preparePreview();
-    final group = session.placementReport ?? throw Exception("No settled placement report");
+    final group = RecipeSessionState.placementReport(session) ?? throw Exception("No settled placement report");
     check(group.complete() && group.checkedPairs == 1 && group.interfering.length == 1
       && Math.abs(group.interfering[0].volume - volume) < 0.01, "Missing moving pair overlap");
     for (id in ["c1", "c2"]) {
@@ -679,10 +680,10 @@ class DesignProjectTests {
         && first.current.placementOrigin(id)[0] > 49.99, "Group preview moved the accepted assembly");
     }
     groupHandles.preparePreview();
-    check(session.placementReport == group, "Repeated a settled group solve");
+    check(RecipeSessionState.placementReport(session) == group, "Repeated a settled group solve");
     groupHandles.finish(false);
     groupHandles.dispose();
-    check(shown.length == 0 && session.placementReport == null && first.current.source == coax,
+    check(shown.length == 0 && RecipeSessionState.placementReport(session) == null && first.current.source == coax,
       "Cancelling left a group preview or changed the recipe");
     session.scene.select("recipe:c1");
     twistMates(coax, lug);
@@ -794,11 +795,12 @@ class DesignProjectTests {
     handles.typeValue(UiKey.Value5);
     handles.typeValue(UiKey.Value0);
     handles.preparePreview();
-    final live = session.placementReport ?? throw Exception("Missing motion interference");
+    final live = RecipeSessionState.placementReport(session) ?? throw Exception("Missing motion interference");
     check(live.complete() && live.interfering.length == 1 && Math.abs(live.interfering[0].volume - volume) < 0.01,
       "Moving a part onto its twin did not show the full common volume");
     handles.finish(false);
-    check(session.placementReport == null && !session.document.canUndo, "Cancelled move left interference or history");
+    check(RecipeSessionState.placementReport(session) == null && !session.document.canUndo,
+      "Cancelled move left interference or history");
     check(handles.begin(camera, 800, 600, at.x, at.y), "Missing X arrow");
     handles.move(to.x - at.x, to.y - at.y);
     final moved = preview ?? throw Exception("Missing translation preview");
@@ -864,7 +866,7 @@ class DesignProjectTests {
     check(handles.begin(camera, 800, 600, start.x, start.y), "Missing yaw ring after cancel");
     for (key in [UiKey.Value1, UiKey.Value8, UiKey.Value0]) check(handles.typeValue(key), "Yaw entry");
     handles.preparePreview();
-    final yawReport = session.placementReport ?? throw Exception("Missing yaw interference");
+    final yawReport = RecipeSessionState.placementReport(session) ?? throw Exception("Missing yaw interference");
     check(yawReport.complete() && yawReport.interfering.length == 1, "Missed off-centre rotation");
     handles.finish(true);
     final committed = session.checkInterference();

@@ -29,7 +29,6 @@ haxeon-document = { workspace = true }
 haxeon-platform = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit-ui = { workspace = true }
-machinekit = { workspace = true }
 machinekit-recipe-ui = { workspace = true }
 machinekit-ui = { workspace = true }
 processkit-session = { workspace = true }

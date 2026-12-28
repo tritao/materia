@@ -38,8 +38,6 @@ import cadkit.parametric.GeometricConnectors;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
-import machinekit.assembly.InterferenceCheck.InterferenceReport;
-import machinekit.component.ComponentRegistry;
 import machinekit.recipe.ui.PartInsertion;
 import machinekit.recipe.ui.PatternDraft;
 import machinekit.recipe.ui.ProjectRecipeController;
@@ -47,6 +45,7 @@ import machinekit.recipe.ui.RecipeDocumentOpeners.RecipeOpenHost;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeInterference;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import machinekit.recipe.ui.RecipeInspector;
 import machinekit.recipe.ui.RecipeProject;
@@ -296,10 +295,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   /** Explicit host allowlists remain closed to editor additions. */
   public function familyDraft():Null<FamilyDraft> return ProjectSessionLifecycle.familyDraft(this);
 
-  public final recipeRegistry:Null<ComponentRegistry>;
-
-  public function new(internal final demoContent:Bool = true, ?recipeRegistry:ComponentRegistry) {
-    this.recipeRegistry = recipeRegistry;
+  public function new(internal final demoContent:Bool = true) {
     document = createDocument();
     edits = ProjectEditCoordinator(document);
     ObjectKindRegistry.contribute(WorkbenchObjectKinds.collect(standardWorkbenches));
@@ -389,8 +385,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   public var placementError:Null<String>;
   /** Reset optimistic inspector controls even when the same error repeats. */
   public var mateRejectionRevision:Int = 0;
-  /** Transient pairs for the current placement gesture, independent of the accepted assembly check. */
-  public var placementReport:Null<InterferenceReport>;
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
   public var interference:Null<RecipeInterference>;
   /** Changes whenever the result or its highlighted pair does. */
@@ -720,7 +714,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     assemblyOccurrenceIds.clear();
     assemblyDependentJoints.clear();
     path = replacement.file;
-    placementReport = null;
+    RecipeSessionState.clearPlacementReport(this);
     insertion = null;
     generation++;
   }

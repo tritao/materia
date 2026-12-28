@@ -330,10 +330,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return simState.currentFramePresentation(simulation.isActive());
 
   public private(set) var session:ProjectDocumentSession;
-  final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
+  final configureSession:Null<(DocumentSessionSurface) -> Void>;
 
-  /** Every tab, including a staged or restored one, uses this editor host's recipes. */
-  internal function createSession():ProjectDocumentSession return ProjectDocumentSession(false, recipeRegistry);
+  /** Every tab, including a staged or restored one, uses this editor host's session configuration. */
+  internal function createSession():ProjectDocumentSession {
+    final created = ProjectDocumentSession(false);
+    if (configureSession != null) configureSession(created);
+    return created;
+  }
 
   internal final tabs = TabDeck();
   internal var openTabs:Array<DocumentTab> {
@@ -519,8 +523,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     final demo = options?.demo ?? false;
     final files = options?.files;
     final projectVariant = options?.projectVariant;
-    final recipeRegistry = options?.recipeRegistry;
-    this.recipeRegistry = recipeRegistry;
+    final configureSession = options?.configureSession;
+    this.configureSession = configureSession;
     this.hostContext = hostContext;
     var renderRoot:() -> View = () -> Text("");
     root = TrackedScope("editor", () -> renderRoot());
@@ -542,7 +546,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     commands = ui.commands;
     simulation = ApplicationSimulation(SimulationRuntime.createDefaultWorld(), ApplicationSimulation.MUJOCO);
     simulation.backgroundPacing = hostContext != null;
-    session = ProjectDocumentSession(demo, recipeRegistry);
+    session = ProjectDocumentSession(demo);
+    if (configureSession != null) configureSession(session);
     storage = FileDockWorkspacePersistence(workspacePath);
     workspaceSaves = WorkspaceSaveWorker(storage, WORKSPACE_KEY);
     antialiasing = preferences.antialiasing;

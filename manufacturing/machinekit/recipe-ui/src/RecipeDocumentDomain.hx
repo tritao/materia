@@ -2,6 +2,7 @@ package machinekit.recipe.ui;
 
 import machinekit.recipe.ui.RecipeHostSurface.RecipeHostService;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeHostServices;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 import app.core.editor.SceneHierarchyProvider;
@@ -74,11 +75,13 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
   public function attachViewportHandles(session:DocumentSessionSurface, viewport:ViewportSurface,
       scene:SceneSurface):Void {
     _ = scene;
-    if (!(session is RecipeSessionSurface) || !(viewport is RecipeViewportSurface)) return;
+    final recipeViewport = viewport as? RecipeViewportSurface
+      ?? viewport.extensions.get(RecipeMateViewportHandler.SURFACE_KEY);
+    if (!(session is RecipeSessionSurface) || recipeViewport == null) return;
     final project = session.mechanical;
     if (viewport.parameters == null && project != null
       && (project.current.source.hasLinkedParts() || session.canSaveRecipeAssembly())) {
-      viewport.parameters = RecipeHandles(session, project, viewport.previewPlacement);
+      viewport.parameters = RecipeHandles(session, project, recipeViewport.previewPlacement);
     }
   }
 
@@ -181,7 +184,7 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
     warning("refresh-warning", session.assemblyRefreshError);
     warning("placement-warning", session.placementError);
     final insertion = session.activeInsertion();
-    final advisory = session.placementReport;
+    final advisory = RecipeSessionState.placementReport(session);
     if (advisory != null) {
       InterferenceResults.appendPreview(rows, session, advisory, insertion,
         tokens.danger);

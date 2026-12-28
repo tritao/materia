@@ -1,5 +1,6 @@
 package machinekit.recipe.ui;
 
+import machinekit.recipe.ui.RecipeHostSurface.RecipeProjectFamilies;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import machinekit.authoring.LinkedAssemblyEdit;
 import machinekit.authoring.LinkedAssemblyEdit.LinkedAssemblyProposal;
@@ -52,7 +53,7 @@ class SubassemblyEdit {
     if (link == null || link.kind != Part) return Err('Unpublished part #$id');
     try {
       final source = design.readLinked(id).document.source;
-      final type = try design.familyType(link, source);
+      final type = try RecipeProjectFamilies.type(design, link, source);
       if (type == null) return Err('Unpublished part #$id');
       final next = try base.insertFamily(type, link.label);
       final item = design.readLinked(own, next.source.document);

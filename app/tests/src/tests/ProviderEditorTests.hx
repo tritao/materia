@@ -10,6 +10,7 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.MachineKitComponents;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import projectkit.authoring.ProjectFiles;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -48,7 +49,7 @@ class ProviderEditorTests {
     final frame = LayoutFrame(1320, 1400);
     function host(?startup:String):ReferenceEditorApp return ReferenceEditorApp(fonts, directory + "/workspace.json",
       null,
-      {projectPath: startup, recipeRegistry: registry});
+      {projectPath: startup, configureSession: session -> RecipeSessionState.setRegistry(session, registry)});
 
     final editor = host(manifest);
     defer editor.dispose();

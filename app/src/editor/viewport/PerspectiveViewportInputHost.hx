@@ -10,9 +10,7 @@ import haxeon.ui.core.UiEvent;
 
 /** Domain-free `ViewportInputHost` adapter backed by an `EditorPerspectiveViewport`. */
 class PerspectiveViewportInputHost implements ViewportInputHost {
-  public final extensions:ExtensionMap = ExtensionMap();
-
-  public function new(final viewport:EditorPerspectiveViewport) {}
+  public function new(final viewport:EditorPerspectiveViewport, public final extensions:ExtensionMap) {}
 
   @:borrowed public function sceneSurface():SceneSurface return viewport.scene;
 

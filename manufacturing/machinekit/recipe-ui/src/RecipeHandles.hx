@@ -1,6 +1,7 @@
 package machinekit.recipe.ui;
 
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import app.core.drawing.DrawingSurface;
 import app.core.ui.DraftInput;
@@ -370,8 +371,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     checkedDraft = null;
     checkedPose = "";
     nextCheck = 0;
-    if (session.placementReport != null) {
-      session.placementReport = null;
+    if (RecipeSessionState.placementReport(session) != null) {
+      RecipeSessionState.clearPlacementReport(session);
       checkRevision++;
     }
   }
@@ -408,12 +409,12 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   function sample(draft:Null<PartInsertion>, id:String, pose:String,
       evaluate:(PlacementInterference) -> InterferenceReport):Bool {
     final same = checker?.current == project.current && checkedDraft == draft;
-    if (same && checkedPose == pose && session.placementReport != null) return false;
+    if (same && checkedPose == pose && RecipeSessionState.placementReport(session) != null) return false;
     final now = PlatformClock.now();
     if (same && (drag != null || joints.dragging()) && now < nextCheck) {
       // Never show a result for the previous position while waiting for the next sample.
-      if (session.placementReport != null) {
-        session.placementReport = null;
+      if (RecipeSessionState.placementReport(session) != null) {
+        RecipeSessionState.clearPlacementReport(session);
         checkRevision++;
       }
       return true;
@@ -423,11 +424,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     checkedDraft = draft;
     checkedPose = pose;
     try {
-      session.placementReport = evaluate(check);
+      RecipeSessionState.setPlacementReport(session, evaluate(check));
     } catch (error:Exception) {
       final failed = InterferenceReport();
       failed.missing.push({id: id, reason: error.message});
-      session.placementReport = failed;
+      RecipeSessionState.setPlacementReport(session, failed);
     }
     checkRevision++;
     nextCheck = now + 0.075;
@@ -436,13 +437,14 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
 
   public function previewKey():String {
     final draft = session.activeInsertion();
-    return draft == null && session.placementReport == null ? "" : (draft?.key() ?? "") + ":" + checkRevision;
+    return draft == null && RecipeSessionState.placementReport(session) == null
+      ? "" : (draft?.key() ?? "") + ":" + checkRevision;
   }
 
   public function applyPreview(view:nativekit.scene.SceneView):Void {
     final draft = session.activeInsertion();
     if (draft != null) scene.insertionPreview.apply(view, draft);
-    final report = session.placementReport;
+    final report = RecipeSessionState.placementReport(session);
     if (report != null && report.interfering.length > 0) scene.insertionPreview.highlight(scene, view, report, draft);
   }
 

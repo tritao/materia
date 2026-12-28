@@ -73,7 +73,7 @@ internal class ProjectSessionLifecycle {
   public static function familyDraft(session:ProjectDocumentSession):Null<FamilyDraft> {
     final project = session.designProject;
     final part = session.scene.part?.current?.partDocument;
-    if (session.recipeRegistry != null || project == null || part == null) return null;
+    if (!session.allowsProjectFamilies() || project == null || part == null) return null;
     final link = project.links.find(item -> item.kind == Part && project.location(item) == session.path);
     if (link == null) return null;
     if (session.publication == null || !session.publication.matches(project.path, link.id, part.source)) {

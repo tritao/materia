@@ -7,6 +7,8 @@ import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportAnnotations;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.ViewportDraft;
+import app.core.ui.ViewportSurface;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.editor.viewport.PerspectiveViewportInputHost;
 import app.editor.viewport.PresentationController;
 import app.editor.viewport.ViewportCameraController;
@@ -36,8 +38,6 @@ import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.style.StyleType;
-import machinekit.recipe.ui.MatePickTool;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
@@ -60,7 +60,7 @@ import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
-class EditorPerspectiveViewport implements RecipeViewportSurface implements Observable implements std.Disposable {
+class EditorPerspectiveViewport implements ViewportSurface implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
   public static final Kind = StyleType("editor-perspective-viewport");
 
@@ -93,6 +93,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   internal final sketchOverlay:ViewportSketchOverlay;
   internal final orientationCube:ViewportOrientationCube = ViewportOrientationCube();
   public final sectionClip:SectionClipState = SectionClipState();
+  public final extensions:ExtensionMap = ExtensionMap();
   public final overlayLayers:ViewportOverlayStack = ViewportOverlayStack();
   public final inputHandlers:ViewportInputHandlers = ViewportInputHandlers.createWithDefaults();
   @:unobservable var inputHostSlot:Null<PerspectiveViewportInputHost> = null;
@@ -100,7 +101,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     get {
       final existing = inputHostSlot;
       if (existing != null) return existing;
-      final created = PerspectiveViewportInputHost(this);
+      final created = PerspectiveViewportInputHost(this, extensions);
       inputHostSlot = created;
       return created;
     }
@@ -555,13 +556,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     || offsetOriginal != null || inputHandlers.isDragging(inputHost);
 
   /** Clears any active modal input tool (such as mate picking). */
-  internal function clearModalInput():Void machinekit.recipe.ui.RecipeMateViewportHandler.clear(inputHost);
-
-  /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
-  public function beginMatePick(tool:MatePickTool):Void {
-    cancelExtrusionPick();
-    machinekit.recipe.ui.RecipeMateViewportHandler.begin(inputHost, tool);
-  }
+  internal function clearModalInput():Void _ = inputHandlers.dispatchCancel(inputHost, false);
 
   /** Generic single-point surface pick mode usable by any workbench tool (e.g. extrusion mounting). */
   public function beginPointPick(prompt:String, escaping pick:(String, Array<Float>) -> Bool,
@@ -575,10 +570,6 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     beginPointPick("Pick a profile mounting surface (Esc cancels)", pick, cancelled);
 
   public function cancelExtrusionPick():Void cancelPointPick();
-
-  /** The face mate being picked, or null. */
-  public function activeMatePick():Null<MatePickTool>
-    return machinekit.recipe.ui.RecipeMateViewportHandler.active(inputHost);
 
   /** What the active modal pick tool asks for, or what it did; null when none is active. */
   public function matePickMessage():Null<String> return extrusionPick != null
@@ -666,7 +657,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   public function dispose():Void {
     cancelExtrusionPick();
     inputHandlers.disposeAll(inputHost);
-    inputHost.extensions.clear();
+    extensions.clear();
     orientationCube.dispose();
     parameters?.dispose();
     parameters = null;
