@@ -61,14 +61,7 @@ jobs:
         run: python3 -B tools/check-made-parts.py
       - name: Check immediate geometry calls against the baseline
         run: python3 -B tools/check-immediate-geometry.py
-      - name: Check that production code does not unwrap
-        run: python3 -B tools/check-library-unwrap.py
-      - name: Check that production code does not add cast(...) calls
-        run: python3 -B tools/check-production-cast.py
-      - name: Check that production code does not use @:privateAccess
-        run: python3 -B tools/check-private-access.py
-      - name: Check that production code does not use @:access(...)
-        run: python3 -B tools/check-access-escape.py
+      # .unwrap(), cast(...), @:privateAccess, and @:access(...) are enforced natively by `haxeon lint` in format.yml.
       - name: Check that production code does not add @:allow(...)
         run: python3 -B tools/check-allow-escape.py
       - name: Check that every Haxeon manifest is covered by CI
@@ -83,10 +76,6 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest tools/test_check_immediate_geometry.py
           python3 -B -m unittest tools/test_check_made_parts.py
-          python3 -B -m unittest tools/test_check_library_unwrap.py
-          python3 -B -m unittest tools/test_check_production_cast.py
-          python3 -B -m unittest tools/test_check_private_access.py
-          python3 -B -m unittest tools/test_check_access_escape.py
           python3 -B -m unittest tools/test_check_allow_escape.py
           python3 -B -m unittest tools/test_check_manifest_coverage.py
           python3 -B -m unittest tools/test_check_robotkit_packages.py
