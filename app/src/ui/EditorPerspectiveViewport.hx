@@ -1,16 +1,13 @@
 package app.ui;
 
-import app.core.editor.viewport.ViewportInputHandler;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
-import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
 import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneCollisionPair;
-import app.core.ui.SceneSurface;
 import app.core.ui.ViewportAnnotations;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.ViewportDraft;
-import app.core.workbench.ExtensionSlots.ExtensionMap;
+import app.editor.viewport.PerspectiveViewportInputHost;
 import app.editor.viewport.PresentationController;
 import app.editor.viewport.ViewportCameraController;
 import app.editor.viewport.ViewportClipPlane;
@@ -18,6 +15,7 @@ import app.editor.viewport.ViewportClipPlane.SectionClipState;
 import app.editor.viewport.ViewportDepth;
 import app.editor.viewport.ViewportFraming;
 import app.editor.viewport.ViewportInputController;
+import app.editor.viewport.ViewportNavigationController.BenchmarkInput;
 import app.editor.viewport.ViewportOrientationCube;
 import app.editor.viewport.ViewportOverlays;
 import app.editor.viewport.ViewportPresentation;
@@ -28,20 +26,15 @@ import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.ui.ViewportSketchOverlay;
 import haxeon.ui.Canvas;
-import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.ResolvedLayoutItem;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
-import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.RenderNode.LayoutVisualKind;
-import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.NodeId;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.host.UiHostContext;
-import haxeon.ui.semantics.Semantics;
-import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import machinekit.recipe.ui.MatePickTool;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
@@ -60,7 +53,6 @@ import projectkit.presentation.PresentationEvaluator.PresentationFrame;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import simkit.ui.MissionOverlayView;
-import simkit.ui.ViewportRobotAnnotations;
 import simkit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import std.Observable;
 import std.bytes.Bytes;
@@ -117,15 +109,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   @:unobservable internal var benchmarkDragging = false;
   @:unobservable internal var benchmarkX = 0.0;
   @:unobservable internal var benchmarkY = 0.0;
-  @:unobservable internal var benchmarkInputs:Array<{
-    startedAtSeconds:Float,
-    inputMilliseconds:Float,
-    yaw:Float,
-    pitch:Float,
-    orbiting:Bool,
-    viewSetupMilliseconds:Float,
-    planPrepareMilliseconds:Float
-  }> = [];
+  @:unobservable internal var benchmarkInputs:Array<BenchmarkInput> = [];
 
   /** Route one degree of captured middle-drag through the same UI handlers as desktop input. */
   public function benchmarkOrbitStep(context:haxeon.ui.core.UiContext):Void
@@ -270,7 +254,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   internal static inline final PARAMETER_DRAG = 10;
   internal static inline final HANDLER_DRAG = 11;
   internal var parameterRevision = 0;
-  function parameterKey():String return parameterRevision + ":" + (parameters?.key() ?? "");
+  internal function parameterKey():String return parameterRevision + ":" + (parameters?.key() ?? "");
   internal var navigationPointer:Null<Int> = null;
   internal var navigationMode:Int = 0;
   internal var activeHandlerId:Null<String> = null;
@@ -329,12 +313,11 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   // Resolve each displayed pose once per simulation presentation, shared by clipping and framing.
   internal var simulationPoseById:Map<String, SimulationPoseVisual> = Map();
   @:unobservable internal var pendingViewState:Null<ViewportState> = null;
-  var robotVisuals:Array<SimulationRobotVisual> = [];
-  var annotationRobots:Array<ViewportRobotAnnotation> = [];
+  internal var annotationRobots:Array<ViewportRobotAnnotation> = [];
   internal final missionOverlay = MissionOverlayView();
   internal var overlaysVisible:Bool = true;
-  var annotations = ViewportAnnotations();
-  var annotationSourceRevision:String = "";
+  internal var annotations = ViewportAnnotations();
+  internal var annotationSourceRevision:String = "";
 
   public function setCosmeticThreads(visible:Bool):Void {
     if (visible == cosmeticThreadsVisible) return;
@@ -348,7 +331,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
       ?style:LayoutStyle, final accessibleName:String = "Scene perspective GPU view") {
     overlays = ViewportOverlays(scene, camera);
     sketchOverlay = ViewportSketchOverlay(scene, camera, host);
-    this.style = style ?? defaultStyle();
+    this.style = style ?? ViewportRenderSurface.defaultStyle();
     inputHost.extensions.set(cadkit.ui.SketchViewportInputHandler.OVERLAY_KEY, sketchOverlay);
   }
 
@@ -367,16 +350,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   public function supportsSamples(samples:Int):Bool return renderSurface.supportsSamples(samples);
 
   /** Revision key for state that changes the retained viewport presentation. */
-  public function presentationKey():String {
-    return scene.visualRevision + ":" + parameterKey() + ":" + camera.revision + ":" + lightingRevision + ":"
-      + sliceRevision + ":" + sectionClip.revision + ":"
-      + sketchDragRevision + ":" + scene.sketchRevision() + ":" + scene.sketchPreviewRevision() + ":"
-      + assemblyDragRevision + ":" + matePickRevision + ":"
-      + presentationRevision + ":" + hoverRevision + ":" + orientationCube.revision + ":" + overlayLayers.key()
-      + ":orbit:" + orbiting() + ":"
-      + gridVisible
-      + ":" + gridStep + ":" + sampleCountRequested + ":" + collisionRevision;
-  }
+  public function presentationKey():String return renderSurface.presentationKey(this);
 
   public function setLightingPreset(preset:Int):Void {
     if (preset < 0 || preset > 2 || preset == lightingPreset) return;
@@ -384,42 +358,17 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     lightingRevision++;
   }
 
-  @:unobservable var paintNodeId:Null<haxeon.ui.core.NodeId>;
-  @:unobservable var paintNode:Null<RenderNode>;
-  @:unobservable var submittedPaintKey:Null<String>;
-
-  /** Invalidate only the display list; an unmounted binding needs the owner's ordinary UI rebuild. */
-  public function updateRetainedPaint():Bool {
-    final nextKey = paintKey();
-    // With a dedicated render thread the first UI paint can precede GPU creation.
-    // Invalidate that retained background once the renderer can be borrowed.
-    final ready = renderer == null && host.gpuRendererId != 0;
-    if (renderSurface.renderedMoving) host.requestFrame();
-    if (!ready && submittedPaintKey == nextKey && !renderSurface.restImageDue(this)
-      && !renderSurface.renderedImageArrived(this)) {
-      return true;
-    }
-    final built = paintNode;
-    if (built == null) return false;
-    final current = RenderNode.latest(built);
-    // A node no longer in the tree is not drawn: the owner's rebuild has to make a new one.
-    if (current.parent == null) return false;
-    current.invalidatePaint();
-    submittedPaintKey = nextKey;
-    return true;
+  internal var paintNodeId:Null<NodeId> {
+    get return renderSurface.paintNodeId;
+  }
+  internal var submittedPaintKey:Null<String> {
+    get return renderSurface.submittedPaintKey;
   }
 
-  function paintKey():String return "perspective:" + scene.visualRevision + ":" + parameterKey() + ":" + runtimeRevision
-    + ":"
-    + presentationRevision + ":" + scene.part?.overlaySketch?.id
-    + ":cosmetic:" + cosmeticThreadsVisible + ":overlays:" + overlaysVisible + ":annotations:" + annotations.key() + ":"
-    + annotationSourceRevision
-    + ":" + sliceRevision + ":" + sectionClip.revision + ":" + sketchDragRevision + ":" + scene.sketchRevision() + ":"
-    + scene.sketchPreviewRevision()
-    + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + orientationCube.revision + ":"
-    + overlayLayers.key() + ":" + camera.revision
-    + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
-    + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
+  /** Invalidate only the display list; an unmounted binding needs the owner's ordinary UI rebuild. */
+  public function updateRetainedPaint():Bool return renderSurface.updateRetainedPaint(this);
+
+  internal function paintKey():String return renderSurface.paintKey(this);
 
   /**
    * Places the viewport at its key, as a component kept while this same viewport describes it again: what it draws
@@ -431,45 +380,8 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     return context.buildKeyed(Key(key), PerspectiveViewportComponent(this));
 
   /** The viewport's node, built in its component's scope. */
-  internal function render(context:BuildContext):ViewRoot {
-    final id = context.rootId("perspective");
-    final node = context.createNode(id, LayoutVisualKind.Custom, style);
-    node.onResolved(geometry -> {
-      // One viewport can be shown in more than one place over time (a dock and an overlay), and a place that keeps its
-      // node shows it again without building: the image laid out last is the one paint patches, and it repaints, since
-      // what it drew last is from before it was hidden.
-      if (paintNode != node) {
-        paintNodeId = id;
-        paintNode = node;
-        submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);
-        node.invalidatePaint();
-      }
-      benchmarkGeometry = geometry;
-      updateViewportSize(geometry.width, geometry.height);
-    });
-    node.hitTestSelf = true;
-    node.focusable = true;
-    node.semantics = Semantics(AccessibilityRole.Image, accessibleName);
-    // The owner reconciles paint every frame before building; reading the key here would rebuild the panel holding the
-    // viewport for every camera move, hover or collision change.
-    submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);
-    paintNodeId = id;
-    paintNode = node;
-    final fonts = context.fonts;
-    node.onPaint((canvas, bounds) -> {
-      renderSurface.paint(this, canvas, bounds);
-      if (!renderSurface.gpuExhausted && !inputHandlers.blocksParameterDrag(inputHost) && editingEnabled()
-        && offsetOriginal == null && parameters != null) {
-        parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
-      }
-      if (!renderSurface.gpuExhausted && !simulationActive)
-        overlayLayers.paint(canvas, fonts, camera, bounds.width, bounds.height);
-      if (!renderSurface.gpuExhausted && !readOnly && !simulationActive)
-        orientationCube.paint(canvas, fonts, camera, bounds.width, bounds.height);
-    });
-    ViewportInputController.installNavigation(this, node);
-    return node;
-  }
+  internal function render(context:BuildContext):ViewRoot
+    return renderSurface.renderNode(this, context, style, accessibleName);
 
   internal function updateViewportSize(width:Float, height:Float):Void {
     viewportWidth = Math.max(1.0, width);
@@ -601,23 +513,8 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   public function setSimulationState(active:Bool,
       poses:Array<SimulationPoseVisual>,
       revision:Int,
-      ?robots:Array<SimulationRobotVisual>):Void {
-    if (active && offsetOriginal != null) cancelPresentationOffsetEdit();
-    simulationActive = active;
-    simulationPoses = poses == null ? [] : poses.copy();
-    runtimeRevision = revision;
-    simulationPoseById.clear();
-    cameraController.clearTransformCache();
-    if (active) {
-      for (pose in simulationPoses) {
-        if (!simulationPoseById.exists(pose.id)) {
-          simulationPoseById.set(pose.id, pose);
-        }
-      }
-    }
-    robotVisuals = robots == null ? [] : robots.copy();
-    annotationRobots = ViewportRobotAnnotations.measured(robotVisuals);
-  }
+      ?robots:Array<SimulationRobotVisual>):Void
+    renderSurface.setSimulationState(this, active, poses, revision, robots);
 
   /** Master visibility for inspection annotations and live mission overlays. */
   public function setSimulationOverlays(visible:Bool):Void overlaysVisible = visible;
@@ -647,12 +544,8 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
 
   public function collisionPairCount():Int return collisionPairs.length;
 
-  internal function paintCollisions(canvas:Canvas, width:Float, height:Float):Void {
-    if (!overlaysVisible || !annotations.enabled || collisionPairs.length == 0) return;
-    final selected = selectionTree == null ? [scene.selectedId] : selectionTree.selectedObjects();
-    final projection = camera.viewProjection(width / Math.max(1.0, height));
-    overlays.paintCollisions(canvas, collisionPairs, annotations, selected, occlusionView(projection), width, height);
-  }
+  internal function paintCollisions(canvas:Canvas, width:Float, height:Float):Void
+    renderSurface.paintCollisions(this, canvas, width, height);
 
   public function setMissionOverlay(overlay:Null<MissionOverlay>):Void missionOverlay.set(overlay);
 
@@ -675,7 +568,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
       escaping cancelled:() -> Void):Void
     ViewportInputController.beginPointPick(this, prompt, pick, cancelled);
 
-  public function cancelPointPick():Void ViewportInputController.cancelExtrusionPick(this);
+  public function cancelPointPick():Void ViewportInputController.cancelPointPick(this);
 
   public function beginExtrusionPick(escaping pick:(String, Array<Float>) -> Bool,
       escaping cancelled:() -> Void):Void
@@ -778,22 +671,12 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     parameters?.dispose();
     parameters = null;
     cameraController.dispose();
-    paintNodeId = null;
-    paintNode = null;
-    submittedPaintKey = null;
     ViewportInputController.clearFlyKeys(this);
     renderSurface.dispose(this);
   }
 
-  internal function paintSensors(canvas:Canvas, width:Float, height:Float):Void {
-    if (!overlaysVisible || !annotations.any() || annotationRobots.length == 0) return;
-    final projection = camera.viewProjection(width / Math.max(1.0, height));
-    overlays.paintRobots(canvas, projection, annotationRobots, annotations, occlusionView(projection), width, height);
-  }
-
-  /** The displayed scene to test annotations against, or null when they show through geometry. */
-  function occlusionView(projection:Transform):Null<SceneView>
-    return annotations.throughGeometry ? null : pickView(displayPoses(), projection);
+  internal function paintSensors(canvas:Canvas, width:Float, height:Float):Void
+    renderSurface.paintSensors(this, canvas, width, height);
 
   /** The posed, visible, sectioned scene picking tests, without any hover or collision highlight. */
   internal function pickView(poses:Null<Array<SimulationPoseVisual>>, ?projection:Transform):SceneView
@@ -819,11 +702,6 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
    * zoom. False outside sketch edit.
    */
   public function lookAtSketch(fit:Bool = false):Bool return cameraController.lookAtSketch(this, fit);
-
-  static function defaultStyle():LayoutStyle {
-    final result = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
-    return result;
-  }
 }
 
 class PerspectivePointer {
@@ -856,68 +734,4 @@ private struct PerspectiveViewportView implements View {
 
   public function build(context:BuildContext):ViewRoot
     return viewport.build(context);
-}
-
-/** Domain-free `ViewportInputHost` adapter backed by an `EditorPerspectiveViewport`. */
-private class PerspectiveViewportInputHost implements ViewportInputHost {
-  public final extensions:ExtensionMap = ExtensionMap();
-
-  public function new(final viewport:EditorPerspectiveViewport) {}
-
-  @:borrowed public function sceneSurface():SceneSurface return viewport.scene;
-
-  @:borrowed public function camera():PerspectiveCamera return viewport.camera;
-
-  @:borrowed public function activeParameters():Null<ViewportParameters> return viewport.parameters;
-
-  public function width():Float return viewport.viewportWidth;
-
-  public function height():Float return viewport.viewportHeight;
-
-  public function editingEnabled():Bool return viewport.editingEnabled();
-
-  public function readOnly():Bool return viewport.readOnly;
-
-  public function gridSnapEnabled():Bool return viewport.gridSnapEnabled;
-
-  public function gridStep():Float return viewport.gridStep;
-
-  public function hoveredObjectId():Null<String> return viewport.hoveredObjectId;
-
-  public function hoveredFaceIndex():Int return viewport.hoveredFaceIndex;
-
-  public function pointerCaptured():Bool return viewport.navigationPointer != null;
-
-  public function pointerLocalX():Float return viewport.sketchPointerX;
-
-  public function pointerLocalY():Float return viewport.sketchPointerY;
-
-  public function updatePointerLocal(localX:Float, localY:Float):Void {
-    viewport.sketchPointerX = localX;
-    viewport.sketchPointerY = localY;
-  }
-
-  public function capturePointer(handlerId:String, event:UiEvent):Void {
-    viewport.activeHandlerId = handlerId;
-    viewport.navigationPointer = event.pointerId;
-    viewport.navigationMode = EditorPerspectiveViewport.HANDLER_DRAG;
-    viewport.pointerX = event.x;
-    viewport.pointerY = event.y;
-    event.capturePointer();
-  }
-
-  public function releasePointer(event:UiEvent):Void event.releasePointer();
-
-  public function clearHandlerCapture():Void {
-    viewport.activeHandlerId = null;
-    viewport.navigationPointer = null;
-    viewport.navigationMode = 0;
-  }
-
-  public function requestFrame():Void viewport.host.requestFrame();
-
-  public function markInteractionDirty():Void {
-    viewport.sketchDragRevision++;
-    viewport.matePickRevision++;
-  }
 }

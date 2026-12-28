@@ -38,7 +38,7 @@ class ViewportInputController {
 
   public static function beginPointPick(vp:EditorPerspectiveViewport, prompt:String,
       escaping pick:(String, Array<Float>) -> Bool, escaping cancelled:() -> Void):Void {
-    cancelExtrusionPick(vp);
+    cancelPointPick(vp);
     vp.clearModalInput();
     vp.pointPickPrompt = prompt;
     vp.extrusionPick = pick;
@@ -47,11 +47,7 @@ class ViewportInputController {
     vp.host.requestFrame();
   }
 
-  public static function beginExtrusionPick(vp:EditorPerspectiveViewport,
-      escaping pick:(String, Array<Float>) -> Bool, escaping cancelled:() -> Void):Void
-    beginPointPick(vp, "Pick a profile mounting surface (Esc cancels)", pick, cancelled);
-
-  public static function cancelExtrusionPick(vp:EditorPerspectiveViewport):Void {
+  public static function cancelPointPick(vp:EditorPerspectiveViewport):Void {
     final cancelled = vp.extrusionPickCancelled;
     vp.extrusionPick = null;
     vp.extrusionPickCancelled = null;
@@ -96,7 +92,7 @@ class ViewportInputController {
       return ViewportNavigationController.releaseNavigation(vp);
     }
     if (vp.extrusionPick != null) {
-      cancelExtrusionPick(vp);
+      cancelPointPick(vp);
       return null;
     }
     if (vp.offsetOriginal != null) {
@@ -474,7 +470,7 @@ class ViewportInputController {
         Math.max(1.0, vp.viewportHeight));
       final view = vp.pickView(null);
       final hit = vp.scene.pickHitRayWithView(view, ray);
-      if (slotPick(hit.id, [hit.x, hit.y, hit.z])) cancelExtrusionPick(vp);
+      if (slotPick(hit.id, [hit.x, hit.y, hit.z])) cancelPointPick(vp);
       vp.host.requestFrame();
       event.preventDefault();
       event.stopPropagation();
@@ -620,7 +616,7 @@ class ViewportInputController {
 
   static function handleKeyDown(vp:EditorPerspectiveViewport, event:UiEvent):Void {
     if (event.key == UiKey.Escape && vp.extrusionPick != null) {
-      cancelExtrusionPick(vp);
+      cancelPointPick(vp);
       event.preventDefault();
       event.stopPropagation();
       return;

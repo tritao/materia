@@ -7,15 +7,27 @@ import haxeon.platform.window.SurfaceFrameStep;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.GraphicsSurface;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.Paint.GradientStop;
 import haxeon.ui.Rect;
 import haxeon.ui.ResolvedLayoutItem;
 import haxeon.ui.TextLayout;
 import haxeon.ui.TextStyle;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.NodeId;
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.semantics.Semantics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import simkit.ui.ViewportRobotAnnotations;
 import std.bytes.Bytes;
 import std.json.JsonValue;
 import std.time.Clock;
@@ -60,8 +72,133 @@ class ViewportRenderSurface {
   internal var gpuExhausted:Bool = false;
   var budgetMessage:Null<TextLayout>;
   var renderedSampleCount:Int = 0;
+  internal var paintNodeId:Null<NodeId>;
+  var paintNode:Null<RenderNode>;
+  internal var submittedPaintKey:Null<String>;
 
   public function new() {}
+
+  public static function defaultStyle():LayoutStyle
+    return LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
+
+  /** Revision key for state that changes the retained viewport presentation. */
+  public function presentationKey(vp:EditorPerspectiveViewport):String {
+    return vp.scene.visualRevision + ":" + vp.parameterKey() + ":" + vp.camera.revision + ":" + vp.lightingRevision
+      + ":" + vp.sliceRevision + ":" + vp.sectionClip.revision + ":" + vp.sketchDragRevision + ":"
+      + vp.scene.sketchRevision() + ":" + vp.scene.sketchPreviewRevision() + ":" + vp.assemblyDragRevision + ":"
+      + vp.matePickRevision + ":" + vp.presentationRevision + ":" + vp.hoverRevision + ":" + vp.orientationCube.revision
+      + ":" + vp.overlayLayers.key() + ":orbit:" + vp.orbiting() + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
+      + vp.sampleCountRequested + ":" + vp.collisionRevision;
+  }
+
+  /** Invalidate only the display list; an unmounted binding needs the owner's ordinary UI rebuild. */
+  public function updateRetainedPaint(vp:EditorPerspectiveViewport):Bool {
+    final nextKey = paintKey(vp);
+    // With a dedicated render thread the first UI paint can precede GPU creation.
+    // Invalidate that retained background once the renderer can be borrowed.
+    final ready = vp.renderer == null && vp.host.gpuRendererId != 0;
+    if (renderedMoving) vp.host.requestFrame();
+    if (!ready && submittedPaintKey == nextKey && !restImageDue(vp) && !renderedImageArrived(vp)) {
+      return true;
+    }
+    final built = paintNode;
+    if (built == null) return false;
+    final current = RenderNode.latest(built);
+    // A node no longer in the tree is not drawn: the owner's rebuild has to make a new one.
+    if (current.parent == null) return false;
+    current.invalidatePaint();
+    submittedPaintKey = nextKey;
+    return true;
+  }
+
+  internal function paintKey(vp:EditorPerspectiveViewport):String return "perspective:" + vp.scene.visualRevision + ":"
+    + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision + ":"
+    + vp.scene.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible + ":overlays:" + vp.overlaysVisible
+    + ":annotations:" + vp.annotations.key() + ":" + vp.annotationSourceRevision + ":" + vp.sliceRevision + ":"
+    + vp.sectionClip.revision + ":" + vp.sketchDragRevision + ":" + vp.scene.sketchRevision() + ":"
+    + vp.scene.sketchPreviewRevision() + ":" + vp.assemblyDragRevision + ":hover:" + vp.hoverRevision + ":"
+    + vp.orientationCube.revision + ":" + vp.overlayLayers.key() + ":" + vp.camera.revision + ":orbit:" + vp.orbiting()
+    + ":light:" + vp.lightingRevision + ":aa:" + vp.sampleCountRequested + ":" + vp.renderedWidth + "x"
+    + vp.renderedHeight + ":grid:" + vp.gridVisible + ":" + vp.gridStep + ":collisions:" + vp.collisionRevision;
+
+  /** Build and bind the viewport's custom UI node inside its component scope. */
+  public function renderNode(vp:EditorPerspectiveViewport, context:BuildContext, style:LayoutStyle,
+      accessibleName:String):ViewRoot {
+    final id = context.rootId("perspective");
+    final node = context.createNode(id, LayoutVisualKind.Custom, style);
+    node.onResolved(geometry -> {
+      // One viewport can be shown in more than one place over time (a dock and an overlay), and a place that keeps its
+      // node shows it again without building: the image laid out last is the one paint patches, and it repaints, since
+      // what it drew last is from before it was hidden.
+      if (paintNode != node) {
+        paintNodeId = id;
+        paintNode = node;
+        submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(() -> paintKey(vp));
+        node.invalidatePaint();
+      }
+      vp.benchmarkGeometry = geometry;
+      vp.updateViewportSize(geometry.width, geometry.height);
+    });
+    node.hitTestSelf = true;
+    node.focusable = true;
+    node.semantics = Semantics(AccessibilityRole.Image, accessibleName);
+    // The owner reconciles paint every frame before building; reading the key here would rebuild the panel holding the
+    // viewport for every camera move, hover or collision change.
+    submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(() -> paintKey(vp));
+    paintNodeId = id;
+    paintNode = node;
+    final fonts = context.fonts;
+    node.onPaint((canvas, bounds) -> {
+      paint(vp, canvas, bounds);
+      if (!gpuExhausted && !vp.inputHandlers.blocksParameterDrag(vp.inputHost) && vp.editingEnabled()
+        && vp.offsetOriginal == null && vp.parameters != null) {
+        vp.parameters.paint(canvas, fonts, vp.camera, bounds.width, bounds.height);
+      }
+      if (!gpuExhausted && !vp.simulationActive)
+        vp.overlayLayers.paint(canvas, fonts, vp.camera, bounds.width, bounds.height);
+      if (!gpuExhausted && !vp.readOnly && !vp.simulationActive)
+        vp.orientationCube.paint(canvas, fonts, vp.camera, bounds.width, bounds.height);
+    });
+    ViewportInputController.installNavigation(vp, node);
+    return node;
+  }
+
+  public function setSimulationState(vp:EditorPerspectiveViewport, active:Bool,
+      poses:Array<SimulationPoseVisual>, revision:Int, ?robots:Array<SimulationRobotVisual>):Void {
+    if (active && vp.offsetOriginal != null) vp.cancelPresentationOffsetEdit();
+    vp.simulationActive = active;
+    vp.simulationPoses = poses == null ? [] : poses.copy();
+    vp.runtimeRevision = revision;
+    vp.simulationPoseById.clear();
+    vp.cameraController.clearTransformCache();
+    if (active) {
+      for (pose in vp.simulationPoses) {
+        if (!vp.simulationPoseById.exists(pose.id)) {
+          vp.simulationPoseById.set(pose.id, pose);
+        }
+      }
+    }
+    vp.annotationRobots = ViewportRobotAnnotations.measured(robots ?? []);
+  }
+
+  public function paintCollisions(vp:EditorPerspectiveViewport, canvas:Canvas, width:Float, height:Float):Void {
+    if (!vp.overlaysVisible || !vp.annotations.enabled || vp.collisionPairs.length == 0) return;
+    final selected = vp.selectionTree == null ? [vp.scene.selectedId] : vp.selectionTree.selectedObjects();
+    final projection = vp.camera.viewProjection(width / Math.max(1.0, height));
+    vp.overlays.paintCollisions(canvas, vp.collisionPairs, vp.annotations, selected,
+      occlusionView(vp, projection), width, height);
+  }
+
+  public function paintSensors(vp:EditorPerspectiveViewport, canvas:Canvas, width:Float, height:Float):Void {
+    if (!vp.overlaysVisible || !vp.annotations.any() || vp.annotationRobots.length == 0) return;
+    final projection = vp.camera.viewProjection(width / Math.max(1.0, height));
+    vp.overlays.paintRobots(canvas, projection, vp.annotationRobots, vp.annotations,
+      occlusionView(vp, projection), width, height);
+  }
+
+  /** The displayed scene to test annotations against, or null when they show through geometry. */
+  function occlusionView(vp:EditorPerspectiveViewport, projection:Transform):Null<SceneView>
+    return vp.annotations.throughGeometry ? null : vp.pickView(vp.displayPoses(), projection);
 
   public function sampleCount():Int return sampleCountEffective;
 
@@ -160,11 +297,11 @@ class ViewportRenderSurface {
       vp.overlays.paintWorkplane(canvas, vp.gridStep, geometry.width, geometry.height);
     }
     if (surface != null) canvas.drawSurface(surface, Rect(0, 0, geometry.width, geometry.height));
-    vp.paintSensors(canvas, geometry.width, geometry.height);
+    paintSensors(vp, canvas, geometry.width, geometry.height);
     if (vp.simulationActive && vp.overlaysVisible) {
       vp.missionOverlay.paint(canvas, vp.camera, geometry.width, geometry.height);
     }
-    vp.paintCollisions(canvas, geometry.width, geometry.height);
+    paintCollisions(vp, canvas, geometry.width, geometry.height);
     final drag = vp.assemblyDrag;
     if (drag != null) vp.overlays.paintAssemblyDrag(canvas, drag, geometry.width, geometry.height);
     vp.paintPresentationOffset(canvas, geometry.width, geometry.height);
@@ -408,6 +545,9 @@ class ViewportRenderSurface {
     gpuExhausted = false;
     budgetMessage?.dispose();
     budgetMessage = null;
+    paintNodeId = null;
+    paintNode = null;
+    submittedPaintKey = null;
     vp.renderer?.dispose();
     vp.renderer = null;
   }

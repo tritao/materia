@@ -8,6 +8,17 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import nativekit.ffi.NativeKitTypes.ScrollSource;
 
+/** Timing and camera snapshot captured for each synthetic orbit benchmark step. */
+typedef BenchmarkInput = {
+  startedAtSeconds:Float,
+  inputMilliseconds:Float,
+  yaw:Float,
+  pitch:Float,
+  orbiting:Bool,
+  viewSetupMilliseconds:Float,
+  planPrepareMilliseconds:Float
+}
+
 /**
  * Camera navigation, fly-mode movement, orbit/pan/zoom gestures, ViewCube hover, and keyboard
  * navigation for `EditorPerspectiveViewport`.
