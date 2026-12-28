@@ -22,6 +22,7 @@ import std.schema.meta.Default;
 import std.schema.meta.Doc;
 import std.schema.meta.Quantity;
 import std.schema.meta.Reference;
+import std.thread.Once;
 import terrainkit.ChannelCut.ChannelProfile;
 import terrainkit.Drainage.DrainSpec;
 import terrainkit.Grading;
@@ -260,14 +261,15 @@ struct SiteAccessRoute {
 
 /** Authored multi-building site document resolved into a validated bimkit.core.Site. */
 class SiteDocument {
-  @:processWide("immutable compiled schema constant, never mutated")
-  static final contract = Schema.fromStruct(typeInfo<SiteInput>(), "Site");
+  @:processWide("immutable compiled schema constant; std.schema.Schema stores internal rules in a Map")
+  static final contract = Once<Schema>();
 
   function new(public final site:Site, public final input:SiteInput, public final sourcePath:String,
       public final plans:Map<String, Plan>,
       public final accessRoutes:Array<SiteAccessRoute>) {}
 
-  public static function schema():Result<Schema, String> return contract;
+  public static function schema():Result<Schema, String>
+    return contract.getOrTry(() -> Schema.fromStruct(typeInfo<SiteInput>(), "Site"));
 
   /** Load a site HXON document from disk, resolving relative building paths beside it. */
   public static function load(path:String):Result<SiteDocument, String> {
@@ -278,8 +280,8 @@ class SiteDocument {
   /** Load a site HXON document from text, resolving referenced building files through `loader`. */
   public static function loadText(source:String, loader:(String) -> Result<String, String>,
       sourcePath:String = ""):Result<SiteDocument, String> {
-    final schema = try contract;
-    final bound = try Hxon.bind<SiteInput>(source, schema, units(), blockPath);
+    final docSchema = try schema();
+    final bound = try Hxon.bind<SiteInput>(source, docSchema, units(), blockPath);
     final input = bound.value;
     final siteId = blockId(input.header, "site");
     final siteLabel = resolveSiteLabel(input, siteId);

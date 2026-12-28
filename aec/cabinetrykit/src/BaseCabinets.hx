@@ -9,6 +9,7 @@ import bimkit.core.WallContribution.WallComponent;
 import cabinetrykit.CabinetModel;
 import cabinetrykit.KitchenCabinetBlueprint.KitchenCabinetBlueprintParams;
 import std.text.StringBuilder;
+import std.thread.Once;
 
 struct CabinetPart {
   public final component:WallComponent;
@@ -46,8 +47,10 @@ private typedef CabinetPlacement = {
 
 /** Straight base-cabinet runs and CNC panel-blank extraction powered by `CabinetModel`. */
 class BaseCabinets implements WallContribution {
-  @:processWide("immutable standard base cabinet plan constant, never mutated")
-  static final STANDARD_PLAN = CabinetModel.plan(CabinetModel.standardBaseSpec());
+  static final STANDARD_PLAN = Once<CabinetPlan>();
+
+  static function standardPlan():CabinetPlan
+    return STANDARD_PLAN.get(() -> CabinetModel.plan(CabinetModel.standardBaseSpec()));
 
   public function new() {}
 
@@ -70,9 +73,10 @@ class BaseCabinets implements WallContribution {
         throw Exception('${name(run)} intersects opening #${opening.id}');
     }
     final sign = run.positiveSide ? 1 : -1;
+    final plan = standardPlan();
     for (i in 0...run.count) {
       final id = run.id + "/cabinet/" + (i + 1);
-      appendPlan(result, STANDARD_PLAN, {
+      appendPlan(result, plan, {
         cabinet: i + 1,
         id: id,
         labelPrefix: run.label + " / " + (i + 1),
@@ -89,7 +93,7 @@ class BaseCabinets implements WallContribution {
 
   /** A single standard cabinet in local coordinates for independent cut schedules. */
   public static function standardParts(id:String, label:String):Array<CabinetPart>
-    return fromPlan(STANDARD_PLAN, id, label);
+    return fromPlan(standardPlan(), id, label);
 
   /** Project any canonical `CabinetPlan` into CNC `CabinetPart` panel blanks in wall-local or cabinet-local space. */
   public static function fromPlan(plan:CabinetPlan, id:String, label:String, cabinet:Int = 1, along:Float = 0.0,

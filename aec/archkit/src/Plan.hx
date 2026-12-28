@@ -22,6 +22,7 @@ import std.schema.BlockHeader;
 import std.schema.Hxon;
 import std.schema.Quantity;
 import std.schema.Schema;
+import std.thread.Once;
 
 /** A validated spatial snapshot. Keep the prior plan until a replacement succeeds. */
 class Plan {
@@ -206,10 +207,11 @@ class Plan {
     return id == null ? "missing_" + block.start : block.kind + ".id_" + id;
   }
 
-  @:processWide("immutable compiled schema constant, never mutated")
-  static final contract = OpeningTypes.contract(BuildingInput.buildingSchema());
+  @:processWide("immutable compiled schema constant; std.schema.Schema stores internal rules in a Map")
+  static final contract = Once<Schema>();
 
-  public static function schema():Result<Schema, String> return contract;
+  public static function schema():Result<Schema, String>
+    return contract.getOrTry(() -> OpeningTypes.contract(BuildingInput.buildingSchema()));
 
   /** Whether a field of a block names another block. Such a field has no empty value, so clearing it writes `null`. */
   internal static function refers(kind:String, name:String):Bool
@@ -285,7 +287,7 @@ class Plan {
   }
 
   internal static function bindDocument(doc:Document):Result<Binding<BuildingInput>, String> {
-    final base = try contract;
+    final base = try schema();
     final kitDefaults = importedDefaults(doc);
     final schema = kitDefaults.keys().hasNext() ? OpeningTypes.contractWithDefaults(base, kitDefaults) : base;
     return Hxon.bindDocument<BuildingInput>(doc, schema, expressionContext(), path);

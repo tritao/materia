@@ -1,6 +1,7 @@
 package cabinetrykit;
 
 import cabinetrykit.KitchenCabinetBlueprint.KitchenCabinetBlueprintParams;
+import std.collections.ReadonlyArray;
 
 /** Canonical specification for a kitchen cabinet carcass and its optional fronts, shelves, and cutouts. */
 struct CabinetSpec {
@@ -60,7 +61,7 @@ struct CabinetPlan {
   public final effectivePlinthHeightMm:Float;
   public final overallHeightMm:Float;
   public final insideWidthMm:Float;
-  public final panels:Array<CabinetPanel>;
+  public final panels:ReadonlyArray<CabinetPanel>;
   public final cutout:Null<CabinetCutout>;
   public final doorCount:Int;
   public final hingeCount:Int;
