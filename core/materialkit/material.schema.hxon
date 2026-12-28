@@ -1,0 +1,86 @@
+schema "materials" {
+  block "materials" { labels = 0 children = ["material"] }
+  block "material" {
+    labels = 1
+    field "name" { type = "String" }
+    field "aliases" {
+      type = "Null<List<String>>"
+      required = false
+      description = "Other names the built-in library finds the material by, in lower case with dashes. Not for project catalogs."
+    }
+    field "spec" { type = "String" description = "The specification a bill of materials prints." }
+    field "density" {
+      type = "quantity:density"
+      min = 0
+      description = "Bulk density, such as 7850kg/m3."
+    }
+    field "friction" {
+      type = "Null<Float>"
+      required = false
+      min = 0
+      max = 10
+      description = "Dry static friction coefficient against steel."
+    }
+    field "conductive" {
+      type = "Null<Bool>"
+      required = false
+      description = "Whether the material carries current in bulk. Unstated counts as conducting."
+    }
+    field "baseColor" {
+      type = "List<Float>"
+      min = 0
+      max = 1
+      description = "Red, green and blue in sRGB."
+    }
+    field "metallic" { type = "Float" min = 0 max = 1 }
+    field "roughness" { type = "Float" min = 0 max = 1 }
+    field "emissive" {
+      type = "Null<List<Float>>"
+      required = false
+      min = 0
+      max = 1
+      description = "Red, green and blue of emitted light in sRGB."
+    }
+    field "alpha" {
+      type = "Null<Float>"
+      required = false
+      min = 0
+      max = 1
+      description = "Visual opacity."
+    }
+    field "youngsModulus" {
+      type = "Null<quantity:pressure>"
+      required = false
+      min = 0
+      description = "Bulk elastic modulus, such as 35GPa."
+    }
+    field "dampingLossFactor" { type = "Null<Float>" required = false }
+    field "thermalExpansionPerK" { type = "Null<Float>" required = false }
+    field "thermalConductivityWPerMK" { type = "Null<Float>" required = false }
+    field "propertiesAssumed" {
+      type = "Null<Bool>"
+      required = false
+      description = "Whether the physical values are planning assumptions rather than data of a product."
+    }
+    field "mechanical" {
+      type = "Null<Record>"
+      required = false
+      description = "Strengths and elastic modulus: {uts = 400MPa, yield = 250MPa, youngs = 205GPa}."
+    }
+    field "sheet" {
+      type = "Null<Record>"
+      required = false
+      description = "Sheet development: {kFactorTable = [{ratio = 0, k = 0.3}], defaultRadiusRatio, minRadiusRatio, grain}."
+    }
+    field "routerCutting" {
+      type = "Null<Record>"
+      required = false
+      description = "Router ranges: {assumed, specificEnergyJPerMm3, chipLoads = [{minDiameterMm, maxDiameterMm, minChipMm, ...}]}."
+    }
+    field "machining" {
+      type = "Null<Record>"
+      required = false
+      description = "Cutting data: {specificCuttingForce = 800MPa}."
+    }
+  }
+}

@@ -7,3 +7,4 @@ name = "materialkit-tests"
 
 [dependencies]
 "materialkit" = { workspace = true }
+"haxeon-schema" = { workspace = true }

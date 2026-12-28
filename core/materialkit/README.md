@@ -1,6 +1,6 @@
 # MaterialKit
 
-MaterialKit owns Materia’s portable [material records](src/materialkit/MaterialDef.hx), [built-in catalog](src/materialkit/MaterialLibrary.hx) and [property conversions](src/materialkit/MaterialProperties.hx). It has no native dependencies or dependencies on other Materia kits.
+MaterialKit owns Materia’s portable [material records](src/materialkit/MaterialDef.hx), [built-in catalog](materials.hxon) and [property conversions](src/materialkit/MaterialProperties.hx). It has no native dependencies or dependencies on other Materia kits; it reads HXON through `haxeon-schema`.
 
 ```haxe
 import materialkit.MaterialLibrary;
@@ -9,6 +9,35 @@ import materialkit.MaterialProperties;
 final plywood = MaterialLibrary.require("plywood-birch");
 final mass = MaterialProperties.massKg(plywood, 1.0 * 1200 * 600 * 18);
 ```
+
+## Catalogs
+
+[materials.hxon](materials.hxon) holds every built-in material. [MaterialLibrary](src/materialkit/MaterialLibrary.hx) embeds it with `Embed.hxon`, so a mistake in it is a compile error and nothing is parsed at run time. Each lookup returns a new record that its caller may change.
+
+A project can supply its own `materials.hxon` of the same shape, without recompiling:
+
+```hxon
+materials {
+  material "al-5052-h32" {
+    name = "5052-H32, supplier lot"
+    spec = "EN AW-5052 H32"
+    density = 2680kg/m3
+    baseColor = [0.88, 0.89, 0.9]
+    metallic = 1
+    roughness = 0.38
+  }
+}
+```
+
+```haxe
+final custom = try MaterialLibrary.parseOverlay(source);
+final materials = MaterialLibrary.merge(MaterialLibrary.all(), custom);
+final material = MaterialLibrary.requireIn("al-5052-h32", materials);
+```
+
+A material with a built-in ID replaces that one completely, so copy the fields to keep. `aliases` are only for the built-in catalog. `get`, `require` and `resolve` search the built-in catalog alone. [material.schema.hxon](material.schema.hxon) is the contract, exported from [MaterialCatalog](src/materialkit/MaterialCatalog.hx); a test keeps the two equal.
+
+## Records
 
 [MaterialRef](src/materialkit/MaterialRef.hx) combines a source with a stable ID. ArchKit writes explicit links such as `project:f7` and `catalog:plywood-birch`. Existing bare IDs still resolve against the project first and then the catalog. A qualified reference only searches its declared source. Consumers own their project materials and treat resolved definitions as read-only within a snapshot.
 

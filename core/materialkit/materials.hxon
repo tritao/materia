@@ -1,0 +1,921 @@
+// Materia's built-in materials. `MaterialLibrary` embeds this file at compile time; a project's own `materials.hxon` has the
+// same shape (see material.schema.hxon) and can add materials or replace these by ID.
+//
+// Colours are sRGB from 0 to 1. Friction values are assumed handbook figures for dry contact against steel (steel and
+// aluminium 0.6, cast iron 0.4, copper alloys and plastics 0.35, wood 0.45, polyurethane 0.8, rubber 1.0), not measured lots.
+materials {
+  // Bare metals: metallic 1, and the base colour is the reflectance at normal incidence (steel about 0.56 linear, sRGB
+  // 0.78; aluminium about 0.91 linear). Coatings that hide the metal (black oxide, paint) are dark or dielectric instead.
+  material "neutral" {
+    name = "Neutral"
+    spec = "unspecified"
+    density = 1000kg/m3
+    friction = 0.5
+    baseColor = [0.7, 0.7, 0.7]
+    metallic = 0
+    roughness = 0.65
+  }
+
+  material "painted" {
+    name = "Painted steel"
+    spec = "painted steel"
+    density = 7850kg/m3
+    friction = 0.5
+    conductive = true
+    baseColor = [0.24, 0.34, 0.43]
+    metallic = 0
+    roughness = 0.48
+  }
+
+  material "machined-steel" {
+    name = "Machined steel"
+    spec = "steel"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "steel-c45" {
+    name = "C45 steel"
+    spec = "steel C45"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "steel-8" {
+    name = "Class 8 steel"
+    spec = "steel 8"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "steel-8-8" {
+    name = "Class 8.8 steel"
+    spec = "steel 8.8"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "steel-10-9" {
+    name = "Class 10.9 steel"
+    spec = "steel 10.9"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "stainless-a2-70" {
+    name = "A2-70 stainless steel"
+    spec = "stainless A2-70"
+    density = 7900kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.79, 0.79, 0.78]
+    metallic = 1
+    roughness = 0.32
+  }
+
+  material "steel-12-9" {
+    name = "Class 12.9 steel"
+    spec = "steel 12.9"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.18, 0.19, 0.2]
+    metallic = 0.55
+    roughness = 0.52
+  }
+
+  material "black-oxide" {
+    name = "Black oxide steel"
+    spec = "steel 12.9"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.18, 0.19, 0.2]
+    metallic = 0.55
+    roughness = 0.52
+  }
+
+  material "bearing-steel" {
+    name = "Bearing steel"
+    aliases = ["52100", "steel-52100"]
+    spec = "bearing steel"
+    density = 7810kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.79, 0.8, 0.81]
+    metallic = 1
+    roughness = 0.3
+  }
+
+  // The cutting force is assumed at the high end of published 600-800 N/mm² values for 6061-T6.
+  material "aluminium" {
+    name = "Anodized aluminium 6061"
+    aliases = ["aluminium-6061", "aluminium-6061-t6", "6061", "6061-t6"]
+    spec = "aluminium 6061"
+    density = 2700kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.86, 0.87, 0.88]
+    metallic = 1
+    roughness = 0.42
+    machining = {specificCuttingForce = 800MPa}
+  }
+
+  material "rubber" {
+    name = "Rubber"
+    spec = "rubber"
+    density = 1100kg/m3
+    friction = 1
+    conductive = false
+    baseColor = [0.1, 0.1, 0.11]
+    metallic = 0
+    roughness = 0.9
+  }
+
+  material "nitrile-rubber" {
+    name = "Nitrile rubber"
+    aliases = ["nbr", "nbr-rubber"]
+    spec = "nitrile rubber NBR"
+    density = 1100kg/m3
+    friction = 1
+    conductive = false
+    baseColor = [0.1, 0.1, 0.11]
+    metallic = 0
+    roughness = 0.9
+  }
+
+  // Nominal planning density; print-lot properties must be supplied for production validation.
+  material "pa12-nylon" {
+    name = "PA12 nylon (nominal)"
+    aliases = ["nylon", "pa12"]
+    spec = "PA12 nylon"
+    density = 1000kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.68, 0.69, 0.71]
+    metallic = 0
+    roughness = 0.85
+  }
+
+  material "plastic" {
+    name = "Engineering plastic"
+    spec = "plastic"
+    density = 1200kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.28, 0.3, 0.32]
+    metallic = 0
+    roughness = 0.55
+  }
+
+  // Moulded operator controls (buttons, knobs, caps): the colour a panel shows. Nominal ABS density.
+  material "abs-black" {
+    name = "ABS, black"
+    aliases = ["abs", "abs-esd-black"]
+    spec = "ABS black"
+    density = 1050kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.07, 0.07, 0.08]
+    metallic = 0
+    roughness = 0.45
+  }
+
+  material "abs-white" {
+    name = "ABS, white"
+    spec = "ABS white"
+    density = 1050kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.86, 0.86, 0.84]
+    metallic = 0
+    roughness = 0.4
+  }
+
+  material "abs-red" {
+    name = "ABS, signal red"
+    spec = "ABS red"
+    density = 1050kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.78, 0.07, 0.06]
+    metallic = 0
+    roughness = 0.32
+  }
+
+  material "abs-green" {
+    name = "ABS, signal green"
+    spec = "ABS green"
+    density = 1050kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.07, 0.52, 0.2]
+    metallic = 0
+    roughness = 0.35
+  }
+
+  material "abs-yellow" {
+    name = "ABS, signal yellow"
+    spec = "ABS yellow"
+    density = 1050kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.95, 0.74, 0.06]
+    metallic = 0
+    roughness = 0.35
+  }
+
+  material "abs-blue" {
+    name = "ABS, signal blue"
+    spec = "ABS blue"
+    density = 1050kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.1, 0.28, 0.68]
+    metallic = 0
+    roughness = 0.35
+  }
+
+  material "abs-grey" {
+    name = "ABS, mid grey"
+    spec = "ABS grey"
+    density = 1050kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.38, 0.39, 0.41]
+    metallic = 0
+    roughness = 0.45
+  }
+
+  material "pcb-blue" {
+    name = "FR-4 circuit board, blue"
+    spec = "FR4 PCB blue"
+    density = 1850kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.06, 0.22, 0.56]
+    metallic = 0
+    roughness = 0.42
+  }
+
+  material "polyimide" {
+    name = "Polyimide film (flex circuit)"
+    spec = "polyimide film"
+    density = 1420kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.8, 0.46, 0.08]
+    metallic = 0
+    roughness = 0.35
+  }
+
+  material "fr4-pcb" {
+    name = "FR-4 circuit board, green"
+    spec = "FR4 PCB"
+    density = 1850kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.04, 0.33, 0.17]
+    metallic = 0
+    roughness = 0.42
+  }
+
+  // Housings of purchased electrical devices (DIN-rail modules, drives, controller cabinets): what is seen and what the BOM
+  // names. Their mass comes from an assumed effective density, not this density (machinekit EffectiveDensities).
+  material "device-housing" {
+    name = "Device housing, light grey"
+    spec = "device housing"
+    density = 1200kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.8, 0.8, 0.78]
+    metallic = 0
+    roughness = 0.55
+  }
+
+  material "device-housing-dark" {
+    name = "Device housing, dark grey"
+    spec = "device housing dark"
+    density = 1200kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.2, 0.21, 0.22]
+    metallic = 0
+    roughness = 0.5
+  }
+
+  // Clear viewing sheet; visual opacity does not change physical material properties.
+  material "polycarbonate" {
+    name = "Polycarbonate"
+    aliases = ["polycarbonate-clear"]
+    spec = "polycarbonate"
+    density = 1200kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.58, 0.74, 0.79]
+    metallic = 0
+    roughness = 0.2
+    alpha = 0.18
+  }
+
+  material "polyurethane" {
+    name = "Polyurethane"
+    spec = "polyurethane PU"
+    density = 1200kg/m3
+    friction = 0.8
+    conductive = false
+    baseColor = [0.26, 0.34, 0.37]
+    metallic = 0
+    roughness = 0.65
+  }
+
+  // Router stock. The chip loads of the 6-12 mm band are 1.5 times those of the 3-6 mm band.
+  material "plywood-birch" {
+    name = "Birch plywood"
+    spec = "birch plywood"
+    density = 680kg/m3
+    friction = 0.45
+    conductive = false
+    baseColor = [0.7, 0.55, 0.34]
+    metallic = 0
+    roughness = 0.72
+    routerCutting = {
+      assumed = true,
+      specificEnergyJPerMm3 = 0.12,
+      chipLoads = [
+        {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.08, nominalChipMm = 0.15, maxChipMm = 0.25},
+        {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.08 * 1.5, nominalChipMm = 0.15 * 1.5, maxChipMm = 0.25 * 1.5}
+      ]
+    }
+  }
+
+  // Assumed layout density; lot-specific permeability is supplied by the spoilboard recipe.
+  material "mdf" {
+    name = "MDF (nominal)"
+    spec = "MDF"
+    density = 750kg/m3
+    friction = 0.45
+    conductive = false
+    baseColor = [0.7, 0.55, 0.34]
+    metallic = 0
+    roughness = 0.72
+    routerCutting = {
+      assumed = true,
+      specificEnergyJPerMm3 = 0.1,
+      chipLoads = [
+        {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.08, nominalChipMm = 0.15, maxChipMm = 0.25},
+        {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.08 * 1.5, nominalChipMm = 0.15 * 1.5, maxChipMm = 0.25 * 1.5}
+      ]
+    }
+  }
+
+  material "acrylic" {
+    name = "PMMA acrylic (assumed)"
+    spec = "PMMA acrylic"
+    density = 1180kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.7, 0.55, 0.34]
+    metallic = 0
+    roughness = 0.72
+    routerCutting = {
+      assumed = true,
+      specificEnergyJPerMm3 = 0.3,
+      chipLoads = [
+        {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.05, nominalChipMm = 0.1, maxChipMm = 0.18},
+        {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.05 * 1.5, nominalChipMm = 0.1 * 1.5, maxChipMm = 0.18 * 1.5}
+      ]
+    }
+  }
+
+  // Display/BOM assumptions only; supplier lot data belongs in tooling stock records.
+  material "tooling-eps" {
+    name = "EPS tooling (nominal)"
+    spec = "EPS tooling"
+    density = 20kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.93, 0.94, 0.95]
+    metallic = 0
+    roughness = 0.95
+    propertiesAssumed = true
+  }
+
+  material "tooling-coated-board" {
+    name = "Coated particleboard (nominal)"
+    spec = "coated particleboard"
+    density = 650kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.85, 0.83, 0.73]
+    metallic = 0
+    roughness = 0.65
+    propertiesAssumed = true
+  }
+
+  // Assumed epoxy-granite bulk inputs, for checks that explicitly consume them. The loss factor uses an assumed cast-iron
+  // reference of 0.0025 (8x); it is not a modal result.
+  material "mineral-cast" {
+    name = "Mineral cast"
+    aliases = ["epoxy-granite"]
+    spec = "mineral cast"
+    density = 2400kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.16, 0.17, 0.18]
+    metallic = 0
+    roughness = 0.95
+    youngsModulus = 35GPa
+    dampingLossFactor = 0.02
+    thermalExpansionPerK = 14e-6
+    thermalConductivityWPerMK = 2
+    propertiesAssumed = true
+  }
+
+  // Sensitivity input only, not a selected product or qualified creep limit.
+  material "replication-compound-assumed" {
+    name = "Replication compound (assumed)"
+    spec = "replication compound (assumed)"
+    density = 1800kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.45, 0.47, 0.39]
+    metallic = 0
+    roughness = 0.9
+    youngsModulus = 4GPa
+    propertiesAssumed = true
+  }
+
+  material "carbide" {
+    name = "Cemented carbide"
+    spec = "carbide"
+    density = 14500kg/m3
+    friction = 0.5
+    conductive = true
+    baseColor = [0.7, 0.71, 0.72]
+    metallic = 1
+    roughness = 0.35
+  }
+
+  material "cast-iron" {
+    name = "Cast iron"
+    aliases = ["gg25", "cast-iron-gg25"]
+    spec = "cast iron"
+    density = 7200kg/m3
+    friction = 0.4
+    conductive = true
+    baseColor = [0.58, 0.59, 0.6]
+    metallic = 1
+    roughness = 0.55
+  }
+
+  material "bronze" {
+    name = "Bronze"
+    spec = "bronze"
+    density = 8800kg/m3
+    friction = 0.35
+    conductive = true
+    baseColor = [0.8, 0.6, 0.38]
+    metallic = 1
+    roughness = 0.38
+  }
+
+  material "brass" {
+    name = "Brass"
+    aliases = ["c360", "brass-c360"]
+    spec = "brass"
+    density = 8500kg/m3
+    friction = 0.35
+    conductive = true
+    baseColor = [0.92, 0.82, 0.55]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "copper" {
+    name = "Copper"
+    aliases = ["c110", "copper-c110"]
+    spec = "copper"
+    density = 8960kg/m3
+    friction = 0.35
+    conductive = true
+    baseColor = [0.88, 0.56, 0.38]
+    metallic = 1
+    roughness = 0.32
+  }
+
+  material "spring-steel" {
+    name = "Spring steel"
+    spec = "spring steel"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.72, 0.73, 0.75]
+    metallic = 1
+    roughness = 0.38
+  }
+
+  // Insulators that keep a live part off a machine's frame (a hot wire's comb): densities are typical, assumed.
+  material "phenolic" {
+    name = "Phenolic laminate"
+    spec = "phenolic laminate"
+    density = 1350kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.45, 0.3, 0.18]
+    metallic = 0
+    roughness = 0.6
+  }
+
+  material "ptfe" {
+    name = "PTFE"
+    spec = "PTFE"
+    density = 2200kg/m3
+    friction = 0.1
+    conductive = false
+    baseColor = [0.93, 0.93, 0.91]
+    metallic = 0
+    roughness = 0.5
+  }
+
+  // Foams a hot wire cuts: nominal densities of common grades, assumed; their melt properties come with the kerf model.
+  material "eps" {
+    name = "Expanded polystyrene (EPS)"
+    aliases = ["eps-foam", "eps-foam-20"]
+    spec = "EPS"
+    density = 20kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.95, 0.95, 0.93]
+    metallic = 0
+    roughness = 0.95
+  }
+
+  material "xps" {
+    name = "Extruded polystyrene (XPS)"
+    spec = "XPS"
+    density = 35kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.55, 0.75, 0.92]
+    metallic = 0
+    roughness = 0.85
+  }
+
+  // Sheet grades. Mechanical values and development defaults are assumed, not lot certificates.
+  material "mild-steel" {
+    name = "Mild steel sheet"
+    aliases = ["steel-mild", "steel-sheet", "steel-galvanized"]
+    spec = "mild steel sheet"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+    mechanical = {uts = 400MPa, yield = 250MPa, youngs = 205GPa}
+    sheet = {
+      kFactorTable = [{ratio = 0, k = 0.3}, {ratio = 1, k = 0.38}, {ratio = 3, k = 0.45}],
+      defaultRadiusRatio = 1,
+      minRadiusRatio = 0.5,
+      grain = true
+    }
+  }
+
+  material "aluminium-5052-h32" {
+    name = "5052-H32 aluminium sheet"
+    spec = "aluminium 5052-H32 sheet"
+    density = 2680kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.88, 0.89, 0.9]
+    metallic = 1
+    roughness = 0.38
+    mechanical = {uts = 228MPa, yield = 193MPa, youngs = 70GPa}
+    sheet = {
+      kFactorTable = [{ratio = 0, k = 0.33}, {ratio = 1, k = 0.4}, {ratio = 3, k = 0.45}],
+      defaultRadiusRatio = 1,
+      minRadiusRatio = 1,
+      grain = true
+    }
+  }
+
+  // Enclosure panels: planning densities only. IDs imply no chemical, fire or impact qualification.
+  material "compact-laminate" {
+    name = "Compact laminate (assumed)"
+    spec = "Compact laminate"
+    density = 1400kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "grp" {
+    name = "Glass reinforced plastic (assumed)"
+    spec = "Glass reinforced plastic"
+    density = 1800kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "pp" {
+    name = "Polypropylene (assumed)"
+    spec = "Polypropylene"
+    density = 900kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "hdpe" {
+    name = "HDPE (assumed)"
+    spec = "HDPE"
+    density = 950kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "uhmw-pe" {
+    name = "UHMW polyethylene (assumed)"
+    spec = "UHMW polyethylene"
+    density = 930kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "fr-acm" {
+    name = "FR aluminium composite panel (assumed)"
+    spec = "FR aluminium composite panel"
+    density = 1800kg/m3
+    friction = 0.5
+    conductive = true
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "al-honeycomb" {
+    name = "Aluminium honeycomb panel (assumed)"
+    spec = "Aluminium honeycomb panel"
+    density = 200kg/m3
+    friction = 0.5
+    conductive = true
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "insulated-sandwich" {
+    name = "Insulated sandwich panel (assumed)"
+    spec = "Insulated sandwich panel"
+    density = 100kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "stainless-sheet" {
+    name = "Stainless sheet (assumed)"
+    spec = "Stainless sheet"
+    density = 7900kg/m3
+    friction = 0.5
+    conductive = true
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "panel-adhesive" {
+    name = "Panel adhesive (assumed)"
+    spec = "Panel adhesive"
+    density = 1200kg/m3
+    friction = 0.5
+    conductive = false
+    baseColor = [0.65, 0.68, 0.7]
+    metallic = 0
+    roughness = 0.6
+    propertiesAssumed = true
+  }
+
+  material "aluminium-6063" {
+    name = "Aluminium 6063"
+    aliases = ["aluminium-6063-t5", "aluminium-6063-t6", "6063", "6063-t5", "6063-t6"]
+    spec = "aluminium 6063"
+    density = 2700kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.88, 0.89, 0.9]
+    metallic = 1
+    roughness = 0.38
+  }
+
+  material "aluminium-7075" {
+    name = "Aluminium 7075"
+    aliases = ["aluminium-7075-t6", "7075", "7075-t6"]
+    spec = "aluminium 7075"
+    density = 2810kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.88, 0.89, 0.9]
+    metallic = 1
+    roughness = 0.38
+  }
+
+  material "aluminium-a356" {
+    name = "Cast aluminium A356"
+    aliases = ["cast-aluminium-a356", "a356"]
+    spec = "cast aluminium a356"
+    density = 2680kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.88, 0.89, 0.9]
+    metallic = 1
+    roughness = 0.38
+  }
+
+  material "steel-1018" {
+    name = "Steel 1018"
+    aliases = ["1018", "aisi-1018"]
+    spec = "steel 1018"
+    density = 7870kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "steel-a36" {
+    name = "Steel A36"
+    aliases = ["a36", "astm-a36"]
+    spec = "steel a36"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "steel-s355" {
+    name = "Steel S355"
+    aliases = ["s355", "s355jr", "s355j2"]
+    spec = "steel s355"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "steel-4130" {
+    name = "Steel 4130"
+    aliases = ["4130", "aisi-4130"]
+    spec = "steel 4130"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "steel-4140" {
+    name = "Steel 4140"
+    aliases = ["4140", "aisi-4140", "42crmo4", "steel-42crmo4"]
+    spec = "steel 4140"
+    density = 7850kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "stainless-304" {
+    name = "Stainless steel 304"
+    aliases = ["304", "aisi-304", "steel-304", "stainless", "stainless-steel"]
+    spec = "stainless steel 304"
+    density = 8000kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "stainless-316" {
+    name = "Stainless steel 316"
+    aliases = ["316", "316l", "aisi-316", "steel-316", "stainless-316l"]
+    spec = "stainless steel 316"
+    density = 8000kg/m3
+    friction = 0.6
+    conductive = true
+    baseColor = [0.77, 0.78, 0.79]
+    metallic = 1
+    roughness = 0.34
+  }
+
+  material "titanium-6al4v" {
+    name = "Titanium 6Al-4V"
+    aliases = ["titanium", "ti-6al-4v", "ti6al4v", "titanium-grade-5"]
+    spec = "titanium 6Al-4V"
+    density = 4430kg/m3
+    friction = 0.4
+    conductive = true
+    baseColor = [0.76, 0.74, 0.71]
+    metallic = 1
+    roughness = 0.4
+  }
+
+  material "carbon-fiber" {
+    name = "Carbon fibre laminate"
+    aliases = ["carbon-fibre", "cfrp"]
+    spec = "carbon fibre laminate"
+    density = 1600kg/m3
+    friction = 0.35
+    conductive = true
+    baseColor = [0.09, 0.09, 0.1]
+    metallic = 0
+    roughness = 0.38
+  }
+
+  material "delrin-pom" {
+    name = "Delrin (POM)"
+    aliases = ["delrin", "pom", "acetal"]
+    spec = "Delrin (POM)"
+    density = 1410kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.92, 0.92, 0.9]
+    metallic = 0
+    roughness = 0.55
+  }
+
+  material "pla" {
+    name = "PLA"
+    spec = "PLA"
+    density = 1240kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.82, 0.83, 0.84]
+    metallic = 0
+    roughness = 0.55
+  }
+
+  material "petg" {
+    name = "PETG"
+    spec = "PETG"
+    density = 1270kg/m3
+    friction = 0.35
+    conductive = false
+    baseColor = [0.74, 0.79, 0.82]
+    metallic = 0
+    roughness = 0.55
+  }
+}
