@@ -6,6 +6,5 @@ name = "cadbridge-process"
 
 [dependencies]
 cadkit = { workspace = true }
-haxeon-platform = { workspace = true }
 processkit = { workspace = true }
 spatialkit = { workspace = true }

@@ -7,7 +7,6 @@ friends = ["machinekit-tests", "machinekit-core-tests", "flexspline-hobber-tests
 
 [dependencies]
 cadkit = { workspace = true }
-collisionkit-native = { workspace = true }
 componentkit = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }

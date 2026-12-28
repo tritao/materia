@@ -21,7 +21,6 @@ motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
-toolpathkit = { workspace = true }
 machinekit-control = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }

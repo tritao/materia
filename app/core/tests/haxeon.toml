@@ -10,8 +10,6 @@ name = "app-core-tests"
 app-core = { workspace = true }
 haxeon-ui = { workspace = true }
 spatialkit = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
 
 [format]
 indent = "spaces"

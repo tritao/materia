@@ -7,7 +7,6 @@ name = "project-authoring-tests"
 
 [dependencies]
 "projectkit.authoring" = { workspace = true }
-"projectkit" = { workspace = true }
 "componentkit" = { workspace = true }
 "haxeon-expression" = { workspace = true }
 "kinematicskit" = { workspace = true }

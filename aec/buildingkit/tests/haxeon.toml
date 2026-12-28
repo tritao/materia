@@ -8,7 +8,6 @@ name = "buildingkit-tests"
 [dependencies]
 haxeon-document = { workspace = true }
 "archkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
 "buildingkit" = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "codes-pt" = { workspace = true }

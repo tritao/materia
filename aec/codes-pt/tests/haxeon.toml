@@ -8,10 +8,7 @@ name = "codes-pt-tests"
 [dependencies]
 haxeon-document = { workspace = true }
 "archkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
 "codes-pt" = { workspace = true }
-"drawingkit" = { workspace = true }
-"projectkit.authoring" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

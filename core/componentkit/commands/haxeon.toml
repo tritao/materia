@@ -9,7 +9,6 @@ name = "componentkit.commands"
 haxeon-mcp = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.commands" = { workspace = true }
-"cadkit.scene" = { workspace = true }
 componentkit = { workspace = true }
 "componentkit.extensions" = { workspace = true }
 drawingkit = { workspace = true }
@@ -17,8 +16,4 @@ haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
-"projectkit.commands" = { workspace = true }
 "projectkit.drawing" = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
-spatialkit = { workspace = true }

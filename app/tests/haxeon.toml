@@ -40,14 +40,12 @@ app-headless = { workspace = true }
 "framingkit.ui" = { workspace = true }
 machinekit-tooling = { workspace = true }
 provider-fixture = { path = "provider-fixture" }
-casting-shop = { workspace = true }
 flexspline-hobber = { workspace = true }
 flexspline-hobber-ui = { workspace = true }
 machinekit-bench-mill-testing = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-machine-tending-testing = { workspace = true }
 machinekit-milling = { workspace = true }
-machinekit-motion = { workspace = true }
 machinekit-pendant = { workspace = true }
 machinekit-press-brake-testing = { workspace = true }
 machinekit-pressbrake = { workspace = true }

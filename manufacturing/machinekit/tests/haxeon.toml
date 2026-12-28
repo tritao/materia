@@ -8,13 +8,10 @@ outputDir = "build"
 name = "machinekit-tests"
 
 [dependencies]
-drawingkit = { workspace = true }
-"projectkit.presentation" = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 camkit = { workspace = true }
-casting-shop = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 flexspline-hobber = { workspace = true }
@@ -34,7 +31,6 @@ machinekit-routing = { workspace = true }
 machinekit-bench-mill-testing = { workspace = true }
 machinekit-box-mold-example = { workspace = true }
 machinekit-machine-tending-testing = { workspace = true }
-machinekit-motion = { workspace = true }
 machinekit-motor-shaft-example = { workspace = true }
 machinekit-press-brake-testing = { workspace = true }
 machinekit-process = { workspace = true }
@@ -50,7 +46,6 @@ processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
-"sensorkit.laser" = { workspace = true }
 simkit = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit = { workspace = true }
@@ -64,6 +59,52 @@ machinekit-robotics = { workspace = true }
 machinekit-screwdriving = { workspace = true }
 machinekit-vision = { workspace = true }
 machinekit-catalog = { workspace = true }
-machinekit-design = { workspace = true }
 machinekit-drive = { workspace = true }
 machinekit-structural = { workspace = true }
+
+[lint]
+# Shares src/, mounting/src/ and tooling/src/ with machinekit-core-tests (haxeon.core.toml),
+# so unused-dependencies attributes those shared test files' imports to machinekit-core-tests.
+allowUnusedDependencies = [
+  "cadkit.sheetmetal",
+  "camkit",
+  "cnckit",
+  "collisionkit-native",
+  "flexspline-hobber",
+  "machinekit-bench-mill-testing",
+  "machinekit-box-mold-example",
+  "machinekit-control",
+  "machinekit-cover",
+  "machinekit-document",
+  "machinekit-drive",
+  "machinekit-enclosure",
+  "machinekit-extrusion",
+  "machinekit-foam",
+  "machinekit-gantry",
+  "machinekit-hmi",
+  "machinekit-hobbing",
+  "machinekit-hydraulic",
+  "machinekit-machine-tending-testing",
+  "machinekit-milling",
+  "machinekit-motor-shaft-example",
+  "machinekit-operator",
+  "machinekit-pendant",
+  "machinekit-pneumatic",
+  "machinekit-press-brake-testing",
+  "machinekit-pressbrake",
+  "machinekit-printing",
+  "machinekit-process",
+  "machinekit-routing",
+  "machinekit-screwdriving",
+  "machinekit-sheet-router-testing",
+  "machinekit-structural",
+  "machinekit-tooling",
+  "machinekit-vision",
+  "manufacturingkit",
+  "materialkit",
+  "motionkit-robot",
+  "simkit",
+  "stockkit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]

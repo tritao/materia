@@ -41,3 +41,8 @@ excludeHeaders = [
   "${workspace}/haxeon/vendor/nativekit/modules/gpu/include/nativekit_gpu.h",
 ]
 sourceLabel = "sensor_sim/bindings/nativekit_sensor_sim_import.h"
+
+[lint]
+# haxeon-gpu: referenced by [[ffi.audit]] dependencyHxi (nativekit-gpu.hxi)
+# haxeon-platform: provides nativekit.* via haxeon-nativekit and nativekit.hxi for [[ffi.audit]]
+allowUnusedDependencies = ["haxeon-gpu", "haxeon-platform"]

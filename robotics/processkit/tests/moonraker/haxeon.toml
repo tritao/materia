@@ -8,8 +8,6 @@ name = "processkit-moonraker-tests"
 
 [dependencies]
 "processkit.moonraker" = { workspace = true }
-collisionkit-native = { workspace = true }
-processkit = { workspace = true }
 processkit-testing = { workspace = true }
 
 [native]

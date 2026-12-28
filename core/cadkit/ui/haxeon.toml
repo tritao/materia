@@ -20,7 +20,6 @@ haxeon-schema = { workspace = true }
 haxeon-ui = { workspace = true }
 materialkit = { workspace = true }
 projectkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
 "projectkit.drawing" = { workspace = true }
 "projectkit.scene" = { workspace = true }
 scenekit = { workspace = true }

@@ -7,7 +7,6 @@ name = "cadbridge"
 [dependencies]
 cadkit = { workspace = true }
 collisionkit = { workspace = true }
-haxeon-platform = { workspace = true }
 kinematicskit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-robot = { workspace = true }

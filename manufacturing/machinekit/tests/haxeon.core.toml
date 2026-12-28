@@ -54,7 +54,6 @@ cadbridge = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 camkit = { workspace = true }
-casting-shop = { workspace = true }
 cnckit = { workspace = true }
 flexspline-hobber = { workspace = true }
 machinekit = { workspace = true }
@@ -70,10 +69,6 @@ machinekit-pendant = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }
-machinekit-bench-mill-testing = { workspace = true }
-machinekit-box-mold-example = { workspace = true }
-machinekit-enclosure-kit-example = { workspace = true }
-machinekit-extrusion-frame-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-testing = { workspace = true }
 machinekit-tooling = { workspace = true }
@@ -95,3 +90,22 @@ machinekit-catalog = { workspace = true }
 machinekit-design = { workspace = true }
 machinekit-drive = { workspace = true }
 machinekit-structural = { workspace = true }
+machinekit-bench-mill-testing = { workspace = true }
+machinekit-box-mold-example = { workspace = true }
+machinekit-enclosure-kit-example = { workspace = true }
+machinekit-extrusion-frame-example = { workspace = true }
+
+casting-shop = { workspace = true }
+[lint]
+# machinekit-bench-mill-testing: provides root-level BenchMill* modules without rootPackage
+# machinekit-box-mold-example: provides root-level SinglePocketSetup module without rootPackage
+# machinekit-enclosure-kit-example: provides root-level EnclosureKitPreview module without rootPackage
+# machinekit-extrusion-frame-example: provides root-level ExtrusionFrame* modules without rootPackage
+# casting-shop: tooling/src calls root-level CastingShopRecipe (no package declaration)
+allowUnusedDependencies = [
+  "machinekit-bench-mill-testing",
+  "machinekit-box-mold-example",
+  "machinekit-enclosure-kit-example",
+  "machinekit-extrusion-frame-example",
+  "casting-shop",
+]

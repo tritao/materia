@@ -5,7 +5,6 @@ name = "framingkit-tests"
 
 [dependencies]
 haxeon-document = { workspace = true }
-"projectkit.authoring" = { workspace = true }
 "archkit" = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "codes-pt" = { workspace = true }

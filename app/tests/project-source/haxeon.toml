@@ -7,16 +7,6 @@ outputDir = "build"
 name = "project-source-tests"
 
 [dependencies]
-"projectkit.scene" = { workspace = true }
-"cadkit.scene" = { workspace = true }
 app = { workspace = true }
-app-headless = { workspace = true }
 app-tests = { path = ".." }
-casting-shop = { workspace = true }
-flexspline-hobber = { workspace = true }
 machinekit-machine-tending-testing = { workspace = true }
-machinekit-motion = { workspace = true }
-processkit = { workspace = true }
-processkit-testing = { workspace = true }
-"sensorkit.laser" = { workspace = true }
-"sensorkit.render" = { workspace = true }

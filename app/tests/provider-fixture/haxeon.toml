@@ -6,7 +6,6 @@ rootPackage = "supplier"
 name = "provider-fixture"
 
 [dependencies]
-machinekit = { workspace = true }
 cadkit = { workspace = true }
 projectkit = { workspace = true }
 machinekit-component = { workspace = true }

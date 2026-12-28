@@ -72,18 +72,20 @@ machinekit = { workspace = true }
 machinekit-hydraulic = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-pressbrake = { workspace = true }
-machinekit-machine-tending-testing = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-welding = { workspace = true }
 materialkit = { workspace = true }
 motionkit-robot = { workspace = true }
-processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
-toolpathkit = { workspace = true }
 machinekit-control = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-drive = { workspace = true }
+machinekit-machine-tending-testing = { workspace = true }
+
+[lint]
+# machinekit-machine-tending-testing: provides root-level TendingCellRiser module without rootPackage
+allowUnusedDependencies = ["machinekit-machine-tending-testing"]

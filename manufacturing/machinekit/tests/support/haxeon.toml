@@ -32,7 +32,6 @@ machinekit-standard = { workspace = true }
 machinekit-structural = { workspace = true }
 machinekit-transmission = { workspace = true }
 machinekit-welding = { workspace = true }
-manufacturingkit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }

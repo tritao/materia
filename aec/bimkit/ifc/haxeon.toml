@@ -8,7 +8,6 @@ name = "bimkit.ifc"
 
 [dependencies]
 haxeon-document = { workspace = true }
-"projectkit.authoring" = { workspace = true }
 "framingkit.authoring" = { workspace = true }
 "framingkit.geometry" = { workspace = true }
 "archkit" = { workspace = true }

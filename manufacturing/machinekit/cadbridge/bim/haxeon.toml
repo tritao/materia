@@ -5,7 +5,6 @@ rootPackage = "cadbridge.bim"
 name = "cadbridge-bim"
 
 [dependencies]
-bimkit = { workspace = true }
 "bimkit.core" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 cadbridge-process = { workspace = true }

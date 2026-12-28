@@ -6,7 +6,6 @@ name = "processkit"
 
 [dependencies]
 collisionkit = { workspace = true }
-kinematicskit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
 projectkit = { workspace = true }

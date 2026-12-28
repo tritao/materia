@@ -8,7 +8,6 @@ name = "manufacturingkit"
 "manufacturingkit.sheet" = { workspace = true }
 materialkit = { workspace = true }
 projectkit = { workspace = true }
-spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

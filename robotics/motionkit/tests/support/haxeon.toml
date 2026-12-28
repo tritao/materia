@@ -5,7 +5,6 @@ rootPackage = "motionkit.testing"
 name = "motionkit-testing"
 
 [dependencies]
-machinekit = { workspace = true }
 machinekit-motion = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }

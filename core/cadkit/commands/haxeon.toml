@@ -10,4 +10,3 @@ cadkit = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.commands" = { workspace = true }
 "projectkit.drawing" = { workspace = true }
-spatialkit = { workspace = true }

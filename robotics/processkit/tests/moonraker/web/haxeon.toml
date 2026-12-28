@@ -9,4 +9,3 @@ name = "processkit-moonraker-web"
 [dependencies]
 "processkit.moonraker" = { workspace = true }
 haxeon-platform = { workspace = true }
-processkit = { workspace = true }

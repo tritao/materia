@@ -10,7 +10,6 @@ cadkit = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.scene" = { workspace = true }
 scenekit = { workspace = true }
-spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

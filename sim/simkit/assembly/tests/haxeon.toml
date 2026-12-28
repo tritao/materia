@@ -17,3 +17,7 @@ spatialkit = { workspace = true }
 
 [native]
 cmake = { target = "simkit_assembly_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/core/scenekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "nativekit_sim_mujoco"], source = "native" }
+
+[lint]
+# scenekit: provides nativekit_scene native CMake library for [native] build
+allowUnusedDependencies = ["scenekit"]

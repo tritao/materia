@@ -23,3 +23,7 @@ interface = "RobotKitRuntime"
 profile = "portable"
 includes = ["../runtime/include"]
 sourceLabel = "runtime/bindings/robotkit_runtime_import.h"
+
+[lint]
+# haxeon-platform: provides nativekit.ffi via haxeon-nativekit; asserted by tools/check-robotkit-packages.py
+allowUnusedDependencies = ["haxeon-platform"]

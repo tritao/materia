@@ -7,7 +7,6 @@ outputDir = "build"
 name = "robotkit-sensorkit-camera-spike"
 
 [dependencies]
-haxeon-platform = { workspace = true }
 robotkit = { workspace = true }
 robotkit-inference = { workspace = true }
 "sensorkit.wire" = { workspace = true }

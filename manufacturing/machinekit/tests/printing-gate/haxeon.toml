@@ -11,11 +11,8 @@ cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
-haxeon-platform = { workspace = true }
-machinekit = { workspace = true }
 machinekit-testing = { workspace = true }
 motionkit-robot = { workspace = true }
-processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
 toolpathkit-motion = { workspace = true }

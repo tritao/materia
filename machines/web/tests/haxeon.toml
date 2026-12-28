@@ -9,6 +9,5 @@ name = "machines-web-tests"
 [dependencies]
 "cadkit.ir" = { workspace = true }
 componentkit = { workspace = true }
-machinekit-core = { workspace = true }
 machines-web = { workspace = true }
 "projectkit.authoring" = { workspace = true }

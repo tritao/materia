@@ -6,7 +6,6 @@ rootPackage = "bimkit.examples"
 name = "bimkit-examples"
 
 [dependencies]
-bimkit = { workspace = true }
 "bimkit.core" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 cadkit = { workspace = true }

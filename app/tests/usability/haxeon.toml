@@ -8,16 +8,12 @@ name = "app-usability-tests"
 
 [dependencies]
 "projectkit.scene" = { workspace = true }
-"cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
-simkit-blueprint-ui = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 app = { workspace = true }
 app-core = { workspace = true }
 "bimkit.ui" = { workspace = true }
-"framingkit.ui" = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-tooling = { workspace = true }
 machinekit-robotics = { workspace = true }
-humankit-ui = { workspace = true }
 machinekit-ui = { workspace = true }

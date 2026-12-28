@@ -8,20 +8,11 @@ outputDir = "build"
 name = "machinekit-recipe-adapter-tests"
 
 [dependencies]
-"cadkit" = { workspace = true }
-"collisionkit" = { workspace = true }
 "componentkit" = { workspace = true }
-"gearkit" = { workspace = true }
 "machinekit" = { workspace = true }
-"machinekit-actuator" = { workspace = true }
 "machinekit-core" = { workspace = true }
-"machinekit-panels" = { workspace = true }
 "machinekit.authoring" = { workspace = true }
-"manufacturingkit" = { workspace = true }
-"materialkit" = { workspace = true }
-"projectkit" = { workspace = true }
 "projectkit.authoring" = { workspace = true }
-"spatialkit" = { workspace = true }
 
 [format]
 indent = "spaces"

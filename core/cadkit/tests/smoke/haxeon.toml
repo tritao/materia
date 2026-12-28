@@ -24,6 +24,10 @@ scenekit = { workspace = true }
 componentkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
 materialkit = { workspace = true }
-procedural-excavator-example = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.drawing" = { workspace = true }
+procedural-excavator-example = { workspace = true }
+
+[lint]
+# procedural-excavator-example: provides root-level example modules (ProceduralExcavatorAssembly, MountingPlate, etc.) without rootPackage
+allowUnusedDependencies = ["procedural-excavator-example"]

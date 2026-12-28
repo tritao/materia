@@ -7,7 +7,6 @@ name = "machinekit-motion"
 [dependencies]
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
-haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }

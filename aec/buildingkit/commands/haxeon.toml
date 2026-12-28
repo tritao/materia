@@ -16,8 +16,6 @@ drawingkit = { workspace = true }
 framingkit = { workspace = true }
 "framingkit.authoring" = { workspace = true }
 projectkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-"projectkit.commands" = { workspace = true }
 supplykit = { workspace = true }
 
 [compatibility]

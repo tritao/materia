@@ -7,7 +7,6 @@ name = "materia-docs-components"
 [dependencies]
 materialkit = { workspace = true }
 haxeon-editor = { workspace = true }
-machinekit = { workspace = true }
 machinekit-enclosure = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-foam = { workspace = true }

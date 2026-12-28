@@ -7,21 +7,16 @@ outputDir = "build"
 name = "cadbridge-tests"
 
 [dependencies]
-bimkit = { workspace = true }
 "bimkit.core" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 cadbridge = { workspace = true }
 cadbridge-bim = { workspace = true }
 cadbridge-process = { workspace = true }
 cadkit = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
-haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
 machinekit-eoat-example = { workspace = true }
 machinekit-gantry = { workspace = true }
-machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-testing = { workspace = true }
 machinekit-welding = { workspace = true }
