@@ -1096,9 +1096,125 @@ table.data-table th.num {
   color: var(--muted);
 }
 
+/* Inspect IFC */
+.ifc-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.ifc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.ifc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ifc-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ifc-dropzone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 20px 18px;
+  text-align: center;
+  background: rgba(17, 24, 39, 0.7);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.ifc-dropzone:hover,
+.ifc-dropzone.dragover {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.ifc-drop-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ifc-drop-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.ifc-report {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ifc-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ifc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ifc-tree {
+  list-style: none;
+  margin: 0;
+  padding-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.ifc-tree-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.ifc-tree-kind {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-right: 6px;
+}
+
 @media (max-width: 1120px) {
   .layout {
     grid-template-columns: 220px 1fr 310px;
+  }
+  .ifc-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ifc-grid {
+    grid-template-columns: 1fr;
   }
 }
 

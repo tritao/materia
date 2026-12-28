@@ -6,6 +6,9 @@ import archkit.Plan;
 import archkit.ServiceReview;
 import archkit.Sheets;
 import bimkit.IfcExporter;
+import bimkit.IfcReader;
+import bimkit.IfcReader.IfcIssueKind;
+import bimkit.IfcReader.IfcIssueSeverity;
 import buildingkit.BuildingBudget;
 import buildingkit.BuildingCheck;
 import buildingkit.BuildingMillwork;
@@ -274,6 +277,69 @@ class AecCommandHandler implements AecCommandService {
     return Ok(AecExportIfcResult(building.id, building.label, null, byteLength, building.storeys.length,
       wallCount, openingCount, ifcText));
   }
+
+  public function inspectIfc(request:AecInspectIfcRequest):Result<AecInspectIfcResult, CommandError> {
+    final choice = try HxonInput.choose(request.path, request.source).mapErr(AecDocumentLoader.inputError);
+    final source = switch choice {
+      case FromPath(p):
+        try AecDocumentLoader.readFile(HxonInput.absolutePath(p))
+          .mapErr(msg -> CommandError("load_failed", msg));
+      case FromSource(text):
+        text;
+    };
+
+    final doc = switch IfcReader.parse(source) {
+      case Ok(parsed): parsed;
+      case Err(err):
+        final diag = AecIfcDiagnostic("error", "parse_error", null, err.message);
+        return Ok(AecInspectIfcResult(false, "", "", "", "", "", 0, null, 0, 0, 0, [], 0, [], 0, 0, 1, 0, [diag]));
+    };
+
+    final issues = doc.validate();
+    var errorCount = 0;
+    var warningCount = 0;
+    final diagnostics:Array<AecIfcDiagnostic> = [];
+    for (issue in issues) {
+      final sev = switch issue.severity {
+        case Error:
+          errorCount++;
+          "error";
+        case Warning:
+          warningCount++;
+          "warning";
+      };
+      diagnostics.push(AecIfcDiagnostic(sev, ifcIssueKindName(issue.kind), issue.entityId, issue.message));
+    }
+
+    final typeCounts = Map<String, Int>();
+    for (el in doc.elements) {
+      typeCounts.set(el.entityType, (typeCounts.get(el.entityType) ?? 0) + 1);
+    }
+    final elementCounts:Array<AecIfcElementCount> = [
+      for (entityType => count in typeCounts) AecIfcElementCount(entityType, count)
+    ];
+    elementCounts.sort((a, b) -> std.Comparison.compare(a.entity_type, b.entity_type));
+
+    final storeyNames = [for (s in doc.storeys) s.name];
+    final psetCount = doc.entitiesOfType("IFCPROPERTYSET").length;
+    final qtoCount = doc.entitiesOfType("IFCELEMENTQUANTITY").length;
+    final ok = errorCount == 0 && (!request.strict_warnings || warningCount == 0);
+
+    return Ok(AecInspectIfcResult(ok, doc.schema(), doc.header.fileName, doc.header.authors.join(", "),
+      doc.header.organizations.join(", "), doc.header.originatingSystem, doc.entityCount(),
+      doc.project == null ? null : doc.project.name, doc.sites.length, doc.buildings.length, doc.storeys.length,
+      storeyNames, doc.elements.length, elementCounts, psetCount, qtoCount, errorCount, warningCount, diagnostics));
+  }
+
+  static function ifcIssueKindName(kind:IfcIssueKind):String return switch kind {
+    case MissingHeader: "missing_header";
+    case MissingSchema: "missing_schema";
+    case DuplicateEntityId: "duplicate_entity_id";
+    case DanglingReference: "dangling_reference";
+    case DuplicateGlobalId: "duplicate_global_id";
+    case UncontainedElement: "uncontained_element";
+    case InvalidHierarchy: "invalid_hierarchy";
+  };
 
   public function exportMillwork(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError> {
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);

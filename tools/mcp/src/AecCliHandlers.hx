@@ -9,6 +9,8 @@ import buildingkit.commands.AecCommandService.AecExportIfcRequest;
 import buildingkit.commands.AecCommandService.AecExportMillworkRequest;
 import buildingkit.commands.AecCommandService.AecExportPackageRequest;
 import buildingkit.commands.AecCommandService.AecExportSheetsRequest;
+import buildingkit.commands.AecCommandService.AecInspectIfcRequest;
+import buildingkit.commands.AecCommandService.AecInspectIfcResult;
 import buildingkit.commands.AecCommandService.AecSiteCheckRequest;
 import buildingkit.commands.AecCommandService.AecSiteCheckResult;
 import std.fs.Files;
@@ -97,6 +99,98 @@ class SiteCliHandler implements CliDocumentHandler {
     if (res.problems.length > 0) {
       lines.push('  problems (${res.problems.length}):');
       for (p in res.problems) lines.push('    * $p');
+    }
+    return lines.join("\n");
+  }
+}
+
+/** Handles pure-data IFC4 STEP (`.ifc`) documents via `aec.inspect_ifc`. */
+class IfcCliHandler implements CliDocumentHandler {
+  public function new() {}
+
+  public function id():String return "ifc";
+
+  public function priority():Int return CliHandlerPriority.BUILTIN;
+
+  public function matches(path:String):Bool return path.toLowerCase().endsWith(".ifc");
+
+  public function check(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    final strict = args.flags.exists("strict-warnings") && args.flags.get("strict-warnings") != "false";
+    final res = try session.aec.inspectIfc(AecInspectIfcRequest(args.path, null, strict))
+      .mapErr(e -> e.toString());
+    final out = args.flags.exists("human") ? formatIfcHuman(args.path, res) : ifcJson(args.path, res);
+    return res.ok ? Ok(out) : Err(out);
+  }
+
+  public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    final strict = args.flags.exists("strict-warnings") && args.flags.get("strict-warnings") != "false";
+    final res = try session.aec.inspectIfc(AecInspectIfcRequest(args.path, null, strict))
+      .mapErr(e -> e.toString());
+    return Ok(args.flags.exists("human") ? formatIfcHuman(args.path, res) : ifcJson(args.path, res));
+  }
+
+  public static function ifcJson(path:String, res:AecInspectIfcResult):String {
+    return Json.print(CliJson.obj([
+      JsonField("kind", Text("ifc")),
+      JsonField("path", Text(path)),
+      JsonField("valid", Bool(res.ok)),
+      JsonField("ok", Bool(res.ok)),
+      JsonField("schema", Text(res.schema)),
+      JsonField("file_name", Text(res.file_name)),
+      JsonField("author", Text(res.author)),
+      JsonField("organization", Text(res.organization)),
+      JsonField("originating_system", Text(res.originating_system)),
+      JsonField("entity_count", Integer(res.entity_count)),
+      JsonField("project_name", res.project_name == null ? Null : Text(res.project_name)),
+      JsonField("site_count", Integer(res.site_count)),
+      JsonField("building_count", Integer(res.building_count)),
+      JsonField("storey_count", Integer(res.storey_count)),
+      JsonField("storey_names", List([for (s in res.storey_names) Text(s)])),
+      JsonField("element_count", Integer(res.element_count)),
+      JsonField("element_counts", List([for (c in res.element_counts) CliJson.obj([
+        JsonField("entity_type", Text(c.entity_type)),
+        JsonField("count", Integer(c.count))
+      ])])),
+      JsonField("property_set_count", Integer(res.property_set_count)),
+      JsonField("quantity_set_count", Integer(res.quantity_set_count)),
+      JsonField("error_count", Integer(res.error_count)),
+      JsonField("warning_count", Integer(res.warning_count)),
+      JsonField("diagnostics", List([for (d in res.diagnostics) CliJson.obj([
+        JsonField("severity", Text(d.severity)),
+        JsonField("kind", Text(d.kind)),
+        JsonField("entity_id", d.entity_id == null ? Null : Integer(d.entity_id)),
+        JsonField("message", Text(d.message))
+      ])]))
+    ]));
+  }
+
+  public static function formatIfcHuman(path:String, res:AecInspectIfcResult):String {
+    final status = res.ok ? "PASS" : "FAIL";
+    final schemaLabel = res.schema != "" ? res.schema : "unknown schema";
+    final lines = [
+      '$status $path · $schemaLabel · ${res.entity_count} entit${res.entity_count == 1 ? "y" : "ies"} · '
+        + '${res.storey_count} storey${res.storey_count == 1 ? "" : "s"} · '
+        + '${res.element_count} element${res.element_count == 1 ? "" : "s"}',
+      '  spatial: project=${res.project_name ?? "n/a"} · sites=${res.site_count} · buildings=${res.building_count} '
+        + '· storeys=${res.storey_count}'
+        + (res.storey_names.length > 0 ? ' (${res.storey_names.join(", ")})' : ""),
+      '  header: file=${res.file_name != "" ? res.file_name : "n/a"} · '
+        + 'author=${res.author != "" ? res.author : "n/a"} · '
+        + 'org=${res.organization != "" ? res.organization : "n/a"} · '
+        + 'system=${res.originating_system != "" ? res.originating_system : "n/a"}'
+    ];
+    if (res.element_counts.length > 0) {
+      final pairs = [for (c in res.element_counts) '${c.entity_type}: ${c.count}'];
+      lines.push('  elements: ${pairs.join(", ")}');
+    }
+    lines.push('  metadata: ${res.property_set_count} property set(s) · ${res.quantity_set_count} quantity set(s) '
+      + '· ${res.error_count} error(s) · ${res.warning_count} warning(s)');
+    if (res.diagnostics.length > 0) {
+      lines.push('  diagnostics (${res.diagnostics.length}):');
+      for (d in res.diagnostics) {
+        final ref = d.entity_id == null ? "" : ' #${d.entity_id}';
+        lines.push('    * ${d.severity} [${d.kind}]$ref: ${d.message}');
+      }
     }
     return lines.join("\n");
   }

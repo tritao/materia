@@ -1,3 +1,5 @@
+import AecCliHandlers.IfcCliHandler;
+import buildingkit.commands.AecCommandService.AecInspectIfcRequest;
 import buildingkit.commands.AecVerificationGate;
 import buildingkit.commands.AecVerificationGate.AecVerifyRequest;
 import componentkit.commands.BlueprintCommandHandler;
@@ -23,6 +25,8 @@ private typedef VerifyArgs = {
  *   runs `ProjectVerificationGate` (5 checks).
  * - `<building|site> [--catalog <path>] [--max-mass <steel kg>] [--max-cost <eur>] [--strict-warnings] [--human]`
  *   runs `AecVerificationGate` (5 checks on a building, 3 on a site).
+ * - `<model.ifc> [--strict-warnings] [--human]`
+ *   validates an IFC4 STEP file via `aec.inspect_ifc` (`bimkit.IfcReader`).
  *
  * Returns `Ok(output)` (exit 0) when every check passes, and `Err(output)` (exit 1) carrying the structured
  * JSON report when any check or budget gate fails.
@@ -30,19 +34,47 @@ private typedef VerifyArgs = {
 class ProjectVerifyCliHandler {
   /** Flags that only the project gate can honour. Ignoring one would pass a limit that was never checked. */
   static final projectOnlyFlags = ["variant", "sweep-samples", "floor-z", "max-cycle-time"];
+  /** Flags that do not apply to pure-data `.ifc` validation. */
+  static final ifcRejectedFlags = [
+    "variant",
+    "sweep-samples",
+    "floor-z",
+    "max-cycle-time",
+    "max-mass",
+    "max-cost",
+    "catalog",
+    "skip-geometry"
+  ];
 
   public static function execute(rawArgs:Array<String>, ?catalog:ExtensionCatalog):Result<String, String> {
     final parsed = parseArgs(rawArgs);
     if (parsed.positional.length == 0) {
-      return Err("verify requires a .project.hxon, .assembly.hxon, .site.hxon, or building .hxon path");
+      return Err("verify requires a .project.hxon, .assembly.hxon, .ifc, .site.hxon, or building .hxon path");
     }
     final path = parsed.positional[0];
     final lower = path.toLowerCase();
     if (lower.endsWith(".project.hxon") || lower.endsWith(".assembly.hxon"))
       return verifyProject(path, parsed, catalog);
+    if (lower.endsWith(".ifc")) return verifyIfc(path, parsed, catalog);
     if (isAecDocument(path)) return verifyAec(path, parsed, catalog);
     return Err('Unsupported file type for verify: "$path" '
-      + '(expected .project.hxon, .assembly.hxon, .site.hxon, or building .hxon)');
+      + '(expected .project.hxon, .assembly.hxon, .ifc, .site.hxon, or building .hxon)');
+  }
+
+  static function verifyIfc(path:String, parsed:VerifyArgs, ?catalog:ExtensionCatalog):Result<String, String> {
+    final flags = parsed.flags;
+    for (name in ifcRejectedFlags) {
+      if (flags.exists(name)) return Err('--$name does not apply to an IFC file');
+    }
+    if (parsed.params.length > 0) return Err("--param does not apply to an IFC file");
+    final strict = flags.exists("strict-warnings") && flags.get("strict-warnings") != "false";
+
+    final session = McpSession(catalog:);
+    defer session.dispose();
+
+    final res = try session.aec.inspectIfc(AecInspectIfcRequest(path, null, strict)).mapErr(e -> e.toString());
+    final out = flags.exists("human") ? IfcCliHandler.formatIfcHuman(path, res) : IfcCliHandler.ifcJson(path, res);
+    return res.ok ? Ok(out) : Err(out);
   }
 
   /**

@@ -69,6 +69,7 @@
             <button class="stage-tab active" data-stage="3d">3D Viewport</button>
             <button class="stage-tab" data-stage="2d">2D Drawings <span id="drawings-count" class="count-chip"></span></button>
             <button class="stage-tab" data-stage="hxon">Live HXON Editor</button>
+            <button class="stage-tab" data-stage="ifc">Inspect IFC</button>
           </div>
           <div id="eval-timing" class="timing-label"></div>
         </div>
@@ -160,6 +161,29 @@
                 <div id="editor-symbols" class="drawer-list symbol-list"></div>
               </div>
             </aside>
+          </div>
+        </section>
+
+        <section id="stage-ifc" class="stage-pane ifc-wrap" hidden>
+          <div class="ifc-toolbar">
+            <div class="ifc-actions">
+              <input id="ifc-file-input" type="file" accept=".ifc,.stp,.step,text/plain" hidden />
+              <button id="ifc-upload-btn" class="btn primary">Open .ifc File</button>
+              <button id="ifc-current-btn" class="btn" title="Export current building to IFC4 and inspect it offline in Wasm-GC">
+                Inspect Current Building
+              </button>
+              <label class="toggle-inline" title="Treat validation warnings as failures">
+                <input type="checkbox" id="ifc-strict-toggle" /> Strict warnings
+              </label>
+            </div>
+            <span id="ifc-status" class="export-status mono muted">Offline Wasm-GC STEP / IFC4 Reader</span>
+          </div>
+          <div class="ifc-body">
+            <div id="ifc-dropzone" class="ifc-dropzone" role="button" tabindex="0">
+              <div class="ifc-drop-title">Drop an <code>.ifc</code> file here, or click to browse</div>
+              <div class="ifc-drop-sub">Parsed &amp; validated locally in Wasm-GC via pure-data <code>bimkit.IfcReader</code> — zero uploads.</div>
+            </div>
+            <div id="ifc-report" class="ifc-report"></div>
           </div>
         </section>
       </main>

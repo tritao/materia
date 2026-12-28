@@ -364,6 +364,41 @@ class AecWebViewerTests {
     Expect.that(!getBool(badIfc, "ok"));
   }
 
+  static function testInspectIfcRoundTripAndInvalidInput():Void {
+    // Export Casa Pátio T2 to IFC4, then inspect it offline via `inspectIfc` op.
+    final exported = asObject(AecWebMain.dispatchJson('{"op":"exportIfc","presetId":"housing-t2"}'));
+    Expect.that(getBool(exported, "ok"));
+    final ifcText = getString(exported, "content");
+    final reqJson = Json.print(Object(JsonObject.of([
+      JsonField("op", Text("inspectIfc")),
+      JsonField("source", Text(ifcText)),
+      JsonField("fileName", Text("housing-t2.ifc"))
+    ])));
+    final inspected = asObject(AecWebMain.dispatchJson(reqJson));
+    Expect.that(getBool(inspected, "ok"), 'inspectIfc failed on housing-t2.ifc');
+    Expect.that(getBool(inspected, "parsed"));
+    Expect.equal(getString(inspected, "schema"), "IFC4");
+    Expect.equal(getInt(inspected, "errorCount"), 0);
+    Expect.that(getInt(inspected, "entityCount") > 20);
+    Expect.that(getInt(inspected, "elementCount") > 10);
+    Expect.equal(asList(inspected.field("storeyNames") ?? Null).length, 1);
+    final counts = asList(inspected.field("elementCounts") ?? Null);
+    Expect.that(counts.exists(entry -> {
+      final obj = asObject(entry);
+      return getString(obj, "entityType") == "IFCWALL" && getInt(obj, "count") > 0;
+    }), "Expected IFCWALL count > 0");
+
+    // Negative test: missing source returns ok=false.
+    final missing = asObject(AecWebMain.dispatchJson('{"op":"inspectIfc"}'));
+    Expect.that(!getBool(missing, "ok"));
+
+    // Negative test: invalid STEP text fails validation with error diagnostics.
+    final invalid = asObject(AecWebMain.dispatchJson('{"op":"inspectIfc","source":"NOT A STEP FILE"}'));
+    Expect.that(!getBool(invalid, "ok"));
+    Expect.that(getInt(invalid, "errorCount") >= 1);
+    Expect.that(asList(invalid.field("diagnostics") ?? Null).length >= 1);
+  }
+
   static function testVerifySiteMillworkAndHandoverBundle():Void {
     // 1. Multi-building Site preset evaluates cleanly with 3D scene and BuildingVerify report.
     final siteEval = asObject(AecWebConfigurator.evaluatePreset("plot-two-houses-warehouse"));
@@ -428,6 +463,10 @@ class AecWebViewerTests {
     Expect.that(zipNames.contains("check.json"));
     Expect.that(zipNames.contains("millwork/cut-list.csv"));
     Expect.that(zipNames.contains("millwork/hardware-bom.csv"));
+    final ifcSelfCheck = asObject(bundleRes.field("ifcValidation") ?? Null);
+    Expect.that(getBool(ifcSelfCheck, "ok"), "Expected handover bundle IFC self-check to pass");
+    Expect.equal(getString(ifcSelfCheck, "schema"), "IFC4");
+    Expect.equal(getInt(ifcSelfCheck, "errorCount"), 0);
     final zipBytes = switch Base64.decode(getString(bundleRes, "content")) {
       case Ok(bytes): bytes;
       case Err(e): throw Exception('Bundle base64 decode failed: $e');
@@ -463,6 +502,7 @@ class AecWebViewerTests {
         testHxonAssistCompletionsHoverSymbolsAndDiagnostics),
       TestCase("exportSheetDxfAndSvgAcrossCanonicalBuildings", testExportSheetDxfAndSvgAcrossCanonicalBuildings),
       TestCase("exportIfcAcrossCanonicalBuildings", testExportIfcAcrossCanonicalBuildings),
+      TestCase("inspectIfcRoundTripAndInvalidInput", testInspectIfcRoundTripAndInvalidInput),
       TestCase("verifySiteMillworkAndHandoverBundle", testVerifySiteMillworkAndHandoverBundle)
     ]);
   }

@@ -42,6 +42,7 @@ class AecWebMain {
    * - `{"op": "assist", "presetId": "...", "source": "...", "line": 1, "column": 1}` (1-based line & code-point column)
    * - `{"op": "exportSheet", "presetId": "...", "source": "...", "sheetId": "...", "sheetNumber": "...", "format": "dxf"|"svg"|"pdf"}`
    * - `{"op": "exportIfc", "presetId": "...", "source": "..."}`
+   * - `{"op": "inspectIfc", "source": "...", "fileName": "...", "strictWarnings": false}`
    * - `{"op": "exportMillwork", "presetId": "...", "source": "..."}`
    * - `{"op": "exportBundle", "presetId": "...", "source": "..."}`
    * - `{"op": "verify", "presetId": "...", "source": "...", "maxCost": null, "maxMass": null, "strictWarnings": false}`
@@ -113,6 +114,13 @@ class AecWebMain {
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");
         AecWebConfigurator.exportIfc(id, source);
+      case "inspectIfc":
+        final source = obj.string("source");
+        final fileName = obj.string("fileName");
+        final strictWarnings = obj.bool("strictWarnings") == true;
+        source == null
+          ? AecWebConfigurator.errorJson('inspectIfc requires "source"')
+          : AecWebConfigurator.inspectIfc(source, fileName, strictWarnings);
       case "exportMillwork":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");

@@ -1,4 +1,5 @@
 import AecCliHandlers.BuildingCliHandler;
+import AecCliHandlers.IfcCliHandler;
 import AecCliHandlers.SiteCliHandler;
 import CadCliHandlers.DrawingCliHandler;
 import CadCliHandlers.PartCliHandler;
@@ -25,6 +26,7 @@ class MateriaCli {
     BlueprintAssemblyCliHandler(),
     DrawingCliHandler(),
     SceneCliHandler(),
+    IfcCliHandler(),
     SiteCliHandler(),
     BuildingCliHandler()
   ];
@@ -81,10 +83,10 @@ class MateriaCli {
       "Usage: materia-mcp <command> [args]",
       "",
       "Direct CLI commands (file-first, JSON output, no MCP daemon):",
-      "  check   <file> [--param k=v ...] [--sweep-samples 5] [--floor-z <mm>] [--json|--human]",
-      "                                       Validate .part.hxon, .assembly.hxon, .drawing.hxon, or building .hxon",
+      "  check   <file> [--param k=v ...] [--sweep-samples 5] [--floor-z <mm>] [--strict-warnings] [--json|--human]",
+      "                                       Validate .part.hxon, .assembly.hxon, .drawing.hxon, .ifc, .site.hxon, or building .hxon",
       "  inspect <file> [--param k=v ...] [--topology] [--mass] [--density 7850] [--fast-preview] [--json|--human]",
-      "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, or rooms",
+      "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, .ifc, or rooms",
       "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",
       "                                       Render headless 4-view orthographic SVG preview",
       "  export  <file> [--format <fmt>] [-o|--out <dest>] [--variant <id>] [--param k=v ...] [--source <part|scene>]",
@@ -100,6 +102,8 @@ class MateriaCli {
       "          [--json|--human]",
       "                                       Run the same gate on a building .hxon (architecture, Portuguese codes, framing,",
       "                                       millwork/MEP, budget) or a .site.hxon / Site .hxon (urbanism, buildings, budget)",
+      "  verify  <model.ifc> [--strict-warnings] [--json|--human]",
+      "                                       Parse and validate an IFC4 STEP file using the pure-data IfcReader",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");
@@ -114,7 +118,7 @@ class MateriaCli {
     final rest = args.slice(1);
     return switch cmd {
       case "check": dispatch("check",
-        "check requires a file path (.part.hxon, .assembly.hxon, .drawing.hxon, .site.hxon, or .hxon)",
+        "check requires a file path (.part.hxon, .assembly.hxon, .drawing.hxon, .ifc, .site.hxon, or .hxon)",
         rest, (h, a, s) -> h.check(a, s), catalog);
       case "inspect": dispatch("inspect", "inspect requires a file path", rest, (h, a, s) -> h.inspect(a, s), catalog);
       case "render": dispatch("render", "render requires a .part.hxon path", rest, (h, a, s) -> h.render(a, s),
@@ -156,7 +160,7 @@ class MateriaCli {
     final path = parsed.positional[0];
     final handler = findHandler(path, catalog);
     if (handler == null) {
-      return Err('Unsupported file type for $verb: "$path" (expected .part.hxon, .assembly.hxon, .drawing.hxon, .site.hxon, or .hxon)');
+      return Err('Unsupported file type for $verb: "$path" (expected .part.hxon, .assembly.hxon, .drawing.hxon, .ifc, .site.hxon, or .hxon)');
     }
     final session = McpSession(catalog:);
     defer session.dispose();

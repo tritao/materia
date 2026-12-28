@@ -225,6 +225,51 @@ import std.rpc.ServiceDispatch;
   public final ifc:Null<String>;
 }
 
+/** Parameters for `aec.inspect_ifc`. Provide either `path` or `source`. */
+@:wire struct AecInspectIfcRequest {
+  /** Path to an IFC4 STEP (`.ifc`) file. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** Inline IFC4 STEP source text. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Fail `ok` when validation reports warnings in addition to errors. */
+  public final strict_warnings:Bool = false;
+}
+
+@:wire struct AecIfcElementCount {
+  public final entity_type:String;
+  public final count:Int;
+}
+
+@:wire struct AecIfcDiagnostic {
+  public final severity:String;
+  public final kind:String;
+  public final entity_id:Null<Int>;
+  public final message:String;
+}
+
+/** Structured result returned by `aec.inspect_ifc`. */
+@:wire struct AecInspectIfcResult {
+  public final ok:Bool;
+  public final schema:String;
+  public final file_name:String;
+  public final author:String;
+  public final organization:String;
+  public final originating_system:String;
+  public final entity_count:Int;
+  public final project_name:Null<String>;
+  public final site_count:Int;
+  public final building_count:Int;
+  public final storey_count:Int;
+  public final storey_names:Array<String>;
+  public final element_count:Int;
+  public final element_counts:Array<AecIfcElementCount>;
+  public final property_set_count:Int;
+  public final quantity_set_count:Int;
+  public final error_count:Int;
+  public final warning_count:Int;
+  public final diagnostics:Array<AecIfcDiagnostic>;
+}
+
 /** Parameters for `aec.export_millwork`. Provide `path` or `source`, plus `output_dir`. */
 @:wire struct AecExportMillworkRequest {
   /** Path to a building `.hxon` file (or variant). */
@@ -359,6 +404,15 @@ interface AecCommandService {
    */
   @:name("aec.export_ifc")
   public function exportIfc(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError>;
+
+  /**
+   * Parse and validate an IFC4 STEP (`.ifc`) file or inline source using the pure-data `bimkit.IfcReader`
+   * (zero OCCT, Wasm-safe). Returns header metadata, spatial hierarchy counts, element counts by IFC type,
+   * property/quantity set counts, and structured validation diagnostics.
+   */
+  @:readOnly
+  @:name("aec.inspect_ifc")
+  public function inspectIfc(request:AecInspectIfcRequest):Result<AecInspectIfcResult, CommandError>;
 
   /**
    * Analyze and export cabinetry/millwork CNC artifacts (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`,

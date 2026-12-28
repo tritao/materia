@@ -72,6 +72,7 @@ private class TextOutput implements Writer {
     "aec.budget",
     "aec.export_sheets",
     "aec.export_ifc",
+    "aec.inspect_ifc",
     "aec.export_package",
     "aec.site_check",
     "aec.verify",
@@ -949,6 +950,77 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final implicitIfcRes = Json.parse(MateriaCli.execute(["export", t2Path, "--out", implicitIfcPath]).unwrap()).unwrap();
   Expect.equal(implicitIfcRes.field("format")?.asText() ?? "", "ifc");
   Expect.equal(Files.readText(implicitIfcPath).unwrap(), cliIfcText);
+
+  // 4b. `aec.inspect_ifc` RPC (inline, file, malformed) and `MateriaCli inspect/check/verify <.ifc>`.
+  Expect.equal(refusal(server, "aec.inspect_ifc", "{}"), "missing_input");
+
+  final inspectInlineRes = call(server, "aec.inspect_ifc", '{"source":${jsonText(inlineIfc)}}');
+  Expect.that(inspectInlineRes.field("ok")?.asBool() == true);
+  Expect.equal(inspectInlineRes.field("schema")?.asText() ?? "", "IFC4");
+  Expect.equal(inspectInlineRes.field("storey_count")?.asInteger()?.toInt() ?? 0, 2);
+  Expect.equal((inspectInlineRes.field("storey_names")?.asList() ?? []).length, 2);
+  Expect.that((inspectInlineRes.field("entity_count")?.asInteger()?.toInt() ?? 0) > 20);
+  Expect.that((inspectInlineRes.field("element_count")?.asInteger()?.toInt() ?? 0) > 10);
+  Expect.equal(inspectInlineRes.field("error_count")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.that((inspectInlineRes.field("project_name")?.asText() ?? "") != "");
+  final inlineCounts = inspectInlineRes.field("element_counts")?.asList() ?? [];
+  Expect.that(inlineCounts.any(entry -> (entry.field("entity_type")?.asText() ?? "") == "IFCWALL"
+    && (entry.field("count")?.asInteger()?.toInt() ?? 0) > 0));
+
+  final inspectFileRes = call(server, "aec.inspect_ifc", '{"path":${jsonText(rpcIfcPath)}}');
+  Expect.that(inspectFileRes.field("ok")?.asBool() == true);
+  Expect.equal(inspectFileRes.field("entity_count")?.asInteger()?.toInt() ?? 0,
+    inspectInlineRes.field("entity_count")?.asInteger()?.toInt() ?? -1);
+  Expect.equal(inspectFileRes.field("element_count")?.asInteger()?.toInt() ?? 0,
+    inspectInlineRes.field("element_count")?.asInteger()?.toInt() ?? -1);
+
+  final invalidIfcText = "NOT A STEP FILE";
+  final badInspectRes = call(server, "aec.inspect_ifc", '{"source":${jsonText(invalidIfcText)}}');
+  Expect.that(badInspectRes.field("ok")?.asBool() == false);
+  Expect.that((badInspectRes.field("error_count")?.asInteger()?.toInt() ?? 0) >= 1);
+  Expect.that((badInspectRes.field("diagnostics")?.asList() ?? []).length >= 1);
+
+  final cliInspectIfc = Json.parse(MateriaCli.execute(["inspect", cliIfcPath]).unwrap()).unwrap();
+  Expect.equal(cliInspectIfc.field("kind")?.asText() ?? "", "ifc");
+  Expect.that(cliInspectIfc.field("ok")?.asBool() == true);
+  Expect.equal(cliInspectIfc.field("schema")?.asText() ?? "", "IFC4");
+  Expect.equal(cliInspectIfc.field("storey_count")?.asInteger()?.toInt() ?? 0, 1);
+  Expect.equal(cliInspectIfc.field("error_count")?.asInteger()?.toInt() ?? -1, 0);
+
+  final cliInspectHuman = MateriaCli.execute(["inspect", cliIfcPath, "--human"]).unwrap();
+  Expect.that(cliInspectHuman.contains("PASS") && cliInspectHuman.contains("IFC4"));
+
+  final cliCheckIfc = Json.parse(MateriaCli.execute(["check", cliIfcPath]).unwrap()).unwrap();
+  Expect.that(cliCheckIfc.field("ok")?.asBool() == true);
+
+  final cliVerifyIfc = Json.parse(MateriaCli.execute(["verify", cliIfcPath]).unwrap()).unwrap();
+  Expect.equal(cliVerifyIfc.field("kind")?.asText() ?? "", "ifc");
+  Expect.that(cliVerifyIfc.field("ok")?.asBool() == true);
+  Expect.equal(cliVerifyIfc.field("schema")?.asText() ?? "", "IFC4");
+  final cliVerifyHuman = MateriaCli.execute(["verify", cliIfcPath, "--human"]).unwrap();
+  Expect.that(cliVerifyHuman.contains("PASS") && cliVerifyHuman.contains("IFC4"));
+
+  // Negative CLI test: malformed IFC fails `check` and `verify` with non-zero error result.
+  final brokenIfcPath = '${directory.path}/broken.ifc';
+  _ = Files.writeText(brokenIfcPath,
+    "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=IFCWALL('dup',$,'W1',$,$,$,$,$,$);\n#2=IFCWALL('dup',$,'W2',$,$,$,$,$,#999);\nENDSEC;\nEND-ISO-10303-21;\n")
+    .unwrap();
+  switch MateriaCli.execute(["check", brokenIfcPath]) {
+    case Ok(out): Expect.that(false, 'Expected check on broken.ifc to fail, got: $out');
+    case Err(out):
+      final parsed = Json.parse(out).unwrap();
+      Expect.that(parsed.field("ok")?.asBool() == false);
+      Expect.that((parsed.field("error_count")?.asInteger()?.toInt() ?? 0) >= 1);
+  }
+  switch MateriaCli.execute(["verify", brokenIfcPath]) {
+    case Ok(out): Expect.that(false, 'Expected verify on broken.ifc to fail, got: $out');
+    case Err(out):
+      final parsed = Json.parse(out).unwrap();
+      Expect.that(parsed.field("ok")?.asBool() == false);
+      Expect.that((parsed.field("error_count")?.asInteger()?.toInt() ?? 0) >= 1);
+  }
+  Expect.that(MateriaCli.execute(["verify", cliIfcPath, "--max-cost", "1000"]).isErr());
+  Expect.that(MateriaCli.execute(["verify", cliIfcPath, "--param", "x=1"]).isErr());
 
   // 5. `aec.export_millwork` RPC and `MateriaCli export --millwork <dir>` / `--format millwork`.
   final mwRpcDir = '${directory.path}/rpc-millwork';

@@ -249,6 +249,26 @@ for (const presetId of ["housing-t2", "housing-two-storey-hip"]) {
   console.log(
     `  [OK] export-ifc               ${presetId.padEnd(24)} ${ifcRes.filename} (${(ifcRes.content.length / 1024).toFixed(1)} KB IFC4 STEP)`
   );
+
+  if (presetId === "housing-t2") {
+    const inspected = engine.inspectIfc({ source: ifcRes.content, fileName: ifcRes.filename });
+    assert.equal(inspected.ok, true, "inspectIfc should validate housing-t2.ifc");
+    assert.equal(inspected.parsed, true, "inspectIfc parsed should be true");
+    assert.equal(inspected.schema, "IFC4", "inspectIfc schema should be IFC4");
+    assert.equal(inspected.errorCount, 0, "inspectIfc errorCount should be 0");
+    assert.equal(inspected.storeyNames.length, 1, "housing-t2 should have 1 storey");
+    assert.ok(
+      inspected.elementCounts.some((c) => c.entityType === "IFCWALL" && c.count > 0),
+      "housing-t2 IFC should contain IFCWALL elements"
+    );
+    const badIfc = engine.inspectIfc({ source: "NOT A STEP FILE", fileName: "broken.ifc" });
+    assert.equal(badIfc.ok, false, "invalid STEP should fail inspectIfc");
+    assert.ok(badIfc.errorCount >= 1, "invalid STEP should report >= 1 error");
+    console.log(
+      `  [OK] inspect-ifc              ${ifcRes.filename.padEnd(24)} ${inspected.schema} | ` +
+        `${inspected.entityCount} entities | ${inspected.elementCount} elements | ${inspected.errorCount} err`
+    );
+  }
 }
 
 const t2Verify = engine.verify({ presetId: "housing-t2" });
@@ -267,6 +287,9 @@ assert.ok(t2Mw.files.some((f) => f.name.endsWith(".dxf")));
 
 const t2Bundle = engine.exportBundle({ presetId: "housing-t2" });
 assert.equal(t2Bundle.ok, true, `exportBundle failed: ${t2Bundle.error || ""}`);
+assert.equal(t2Bundle.ifcValidation?.ok, true, "exportBundle ifcValidation should pass");
+assert.equal(t2Bundle.ifcValidation?.schema, "IFC4", "exportBundle ifcValidation schema should be IFC4");
+assert.equal(t2Bundle.ifcValidation?.errorCount, 0, "exportBundle ifcValidation errorCount should be 0");
 const bundleBuf = Buffer.from(t2Bundle.content, "base64");
 assert.equal(bundleBuf[0], 0x50);
 assert.equal(bundleBuf[1], 0x4b);

@@ -6,7 +6,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | --- | --- | --- |
 | `project.*` | `projectkit.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `archkit.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
-| `aec.*` | `buildingkit.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify` |
+| `aec.*` | `buildingkit.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.inspect_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify` |
 | `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.export` |
 | `cad.*` | `cadkit.commands.CadCommandService`, `projectkit.commands.DrawingCommandService` | `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
@@ -43,6 +43,7 @@ The `aec.*` commands run headless AEC verification, budgeting, sheet export, and
 - `aec.budget` (`path` or `source`, optional `source_path`, optional `catalog_path`): computes the reconciled `BuildingBudget` (and residential team-vs-hired rate-sheet totals when present, plus optional `SupplyCatalog` / `SupplyPlan` pricing). Returns `grand_total_ex_vat`, `grand_total_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `accounted_count`, `unresolved_count`, `reconciled`, and per-chapter `chapters`.
 - `aec.export_sheets` (`path` or `source`, `output_path` or `output_dir`, `format`: `"pdf" | "svg" | "dxf"`, optional `sheet_id`, optional `source_path`): auto-generates delivery sheets via `DrawingSet.createDeliverySet` when the building has no authored sheets, composes them with `Sheets.compose`, and writes a single sheet (`sheet_id` → `output_path`) or full set (multi-page PDF or per-sheet `.svg`/`.dxf` files in `output_dir`). Returns `format`, `sheet_count`, `sheet_ids`, `sheet_numbers`, and `files`.
 - `aec.export_ifc` (`path` or `source`, optional `output_path`, optional `source_path`): exports a building to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe) via `bimkit.IfcExporter`. Writes atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`. Returns `building_id`, `building_label`, `output_path`, `byte_length`, `storey_count`, `wall_count`, `opening_count`, and `ifc`.
+- `aec.inspect_ifc` (`path` or `source`, optional `strict_warnings`): parses and validates an IFC4 STEP (`.ifc`) file or inline source using the pure-data `bimkit.IfcReader` (zero OCCT, Wasm-safe). Returns `ok`, `schema`, `file_name`, `author`, `organization`, `originating_system`, `entity_count`, `project_name`, `site_count`, `building_count`, `storey_count`, `storey_names`, `element_count`, `element_counts`, `property_set_count`, `quantity_set_count`, `error_count`, `warning_count`, and `diagnostics`.
 - `aec.export_millwork` (`path` or `source`, `output_dir`, optional `source_path`): analyzes cabinetry/millwork and writes `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, and nested AutoCAD R12 CNC `sheet-*.dxf` cutting diagrams to `output_dir`. Returns counts (`unit_count`, `panel_count`, `sheet_count`, `utilization_percent`, `hardware_item_count`, `edge_banding_m`, `mep_errors`, `mep_warnings`), `files`, and `summary`.
 - `aec.export_package` (`path` or `source`, `output_dir`, optional `source_path`, optional `catalog_path`, optional `formats`: subset of `"pdf" | "svg" | "dxf" | "ifc"`): builds and saves a full `BuildingPackage` delivery folder (`drawings.pdf`, per-sheet `.pdf` PDF/A-2b, `.svg`, and `.dxf` drawings, pure-data IFC4 STEP `model.ifc`, BOQ/budgets, steel cut lists, House Assembly Manual, schedules, `rules-pt.csv`, and `index.md`). Returns `revision`, `output_dir`, `sheet_count`, `files`, `total_cost_ex_vat`, `total_cost_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `ok`, `problems`, and `summary`.
 - `aec.site_check` (`path` or `source`, optional `source_path`): loads a multi-building `Site` `.hxon` document via `SiteDocument` and runs `SiteCheck` and `SiteBudget`. Returns `buildings` (`id`, `label`, `x`, `y`, `z`, `yaw`), `problems`, `ok`, `coverage_ratio`, `budget_inc_vat`, and `earthworks`.
@@ -92,16 +93,18 @@ the files the server can open at the start. Use `--domains cad,project` (or `aec
 The same binary also runs file-first headless commands directly (printing JSON and exiting without starting an MCP server):
 
 ```sh
-# Validate any .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, .site.hxon, or building .hxon
+# Validate any .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, .ifc, .site.hxon, or building .hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check bracket.part.hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check machines/xyz-stage/xyz-stage.assembly.hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check bracket.drawing.hxon
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check house.ifc --strict-warnings
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check estate.site.hxon
 
-# Inspect dimensions, topology, mass, fast-preview, ADR-006 parameters/occurrences/joints/bounds/BOM, drawing sheets, sites, or rooms
+# Inspect dimensions, topology, mass, fast-preview, ADR-006 parameters/occurrences/joints/bounds/BOM, drawing sheets, IFC4 models, sites, or rooms
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.part.hxon --topology --mass --fast-preview
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect machines/picking-station/picking-station.assembly.hxon --param rack_shelves=4
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.drawing.hxon
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect house.ifc --human
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect estate.site.hxon
 
 # Render a 4-view orthographic SVG preview
@@ -127,11 +130,13 @@ haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export house.hxon --package e
 | `.project.hxon`, `.assembly.hxon` | `lockfile`, `geometry`, `jobs`, `cycle_time`, `bom` | `--max-cycle-time` (s), `--max-mass` (kg), `--max-cost` (USD) |
 | building `.hxon` | `architecture`, `codes_pt`, `framing`, `millwork_mep`, `budget` | `--max-mass` (kg of steel), `--max-cost` (EUR with VAT) |
 | `.site.hxon`, or a `.hxon` with a `Site` root | `site_urbanism`, `buildings`, `site_budget` | the same, over all buildings |
+| `.ifc` | pure-data IFC4 STEP parse, header, references, GlobalIds, spatial hierarchy, containment | `--strict-warnings` |
 
 ```sh
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl verify machines/cnc-router/materia.project.hxon --max-cycle-time 600
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl verify house.hxon --max-cost 130000 --max-mass 3000 --human
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl verify estate.site.hxon --catalog supplies.hxon --strict-warnings
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl verify house.ifc --strict-warnings --human
 ```
 
 On buildings and sites, warnings do not fail a check unless `--strict-warnings` is given. Rules that the model cannot
