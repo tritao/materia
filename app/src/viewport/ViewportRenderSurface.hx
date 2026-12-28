@@ -1,5 +1,6 @@
 package app.viewport;
 
+import app.core.editor.viewport.ViewportSectionState;
 import haxeon.editor.ViewportLook;
 import haxeon.platform.window.SurfaceFrameStep;
 import haxeon.ui.Canvas;
@@ -57,6 +58,7 @@ class ViewportRenderSurface {
   var renderedLightingRevision:Int = -1;
   var renderedSliceRevision:Int = -1;
   var renderedSectionClipRevision:Int = -1;
+  var renderedSectionStateRevision:Int = -1;
   var renderedHoverRevision:Int = -1;
   var renderedCollisionRevision:Int = -1;
   var renderCount:Int = 0;
@@ -79,11 +81,16 @@ class ViewportRenderSurface {
   public static function defaultStyle():LayoutStyle
     return LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
 
+  /** Changes of the scene's section plane and X-ray. */
+  static function sectionRevision(vp:EditorPerspectiveViewport):Int
+    return ViewportSectionState.existing(vp.scene)?.revision ?? 0;
+
   /** Revision key for state that changes the retained viewport presentation. */
   public function presentationKey(vp:EditorPerspectiveViewport):String {
     return vp.scene.visualRevision + ":" + vp.parameterKey() + ":" + vp.camera.revision + ":" + vp.lightingRevision
-      + ":" + vp.sliceRevision + ":" + vp.sectionClip.revision + ":" + vp.sketchDragRevision + ":"
-      + vp.scene.sketchRevision() + ":" + vp.scene.sketchPreviewRevision() + ":" + vp.assemblyDragRevision + ":"
+      + ":" + vp.sliceRevision + ":" + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":"
+      + vp.sketchDragRevision + ":" + vp.scene.sketchRevision() + ":" + vp.scene.sketchPreviewRevision() + ":"
+      + vp.assemblyDragRevision + ":"
       + vp.matePickRevision + ":" + vp.presentationRevision + ":" + vp.hoverRevision + ":" + vp.orientationCube.revision
       + ":" + vp.overlayLayers.key() + ":orbit:" + vp.orbiting() + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
       + vp.sampleCountRequested + ":" + vp.collisionRevision;
@@ -113,8 +120,9 @@ class ViewportRenderSurface {
     + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision + ":"
     + vp.scene.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible + ":overlays:" + vp.overlaysVisible
     + ":annotations:" + vp.annotations.key() + ":" + vp.annotationSourceRevision + ":" + vp.sliceRevision + ":"
-    + vp.sectionClip.revision + ":" + vp.sketchDragRevision + ":" + vp.scene.sketchRevision() + ":"
-    + vp.scene.sketchPreviewRevision() + ":" + vp.assemblyDragRevision + ":hover:" + vp.hoverRevision + ":"
+    + vp.sectionClip.revision + ":section:" + sectionRevision(vp) + ":" + vp.sketchDragRevision + ":"
+    + vp.scene.sketchRevision() + ":" + vp.scene.sketchPreviewRevision() + ":" + vp.assemblyDragRevision + ":hover:"
+    + vp.hoverRevision + ":"
     + vp.orientationCube.revision + ":" + vp.overlayLayers.key() + ":" + vp.camera.revision + ":orbit:" + vp.orbiting()
     + ":light:" + vp.lightingRevision + ":aa:" + vp.sampleCountRequested + ":" + vp.renderedWidth + "x"
     + vp.renderedHeight + ":grid:" + vp.gridVisible + ":" + vp.gridStep + ":collisions:" + vp.collisionRevision;
@@ -231,6 +239,7 @@ class ViewportRenderSurface {
       || renderedCameraRevision != vp.camera.revision || restImageDue(vp)
       || renderedLightingRevision != vp.lightingRevision
       || renderedSliceRevision != vp.sliceRevision || renderedSectionClipRevision != vp.sectionClip.revision
+      || renderedSectionStateRevision != sectionRevision(vp)
       || renderedSampleCount != vp.sampleCountRequested || renderedHoverRevision != vp.hoverRevision
       || renderedCollisionRevision != vp.collisionRevision || width != vp.renderedWidth || height != vp.renderedHeight
       || vp.viewportWidth != renderedViewportWidth || vp.viewportHeight != renderedViewportHeight;
@@ -261,6 +270,7 @@ class ViewportRenderSurface {
       renderedLightingRevision = vp.lightingRevision;
       renderedSliceRevision = vp.sliceRevision;
       renderedSectionClipRevision = vp.sectionClip.revision;
+      renderedSectionStateRevision = sectionRevision(vp);
       renderedSampleCount = vp.sampleCountRequested;
       renderedHoverRevision = vp.hoverRevision;
       renderedCollisionRevision = vp.collisionRevision;
@@ -365,7 +375,7 @@ class ViewportRenderSurface {
     return vp.editPoseRevision + ":" + vp.scene.visualRevision + ":" + vp.scene.selectionRevision + ":"
       + vp.runtimeRevision + ":" + vp.simulationActive
       + ":" + vp.presentationRevision + ":" + vp.lightingRevision + ":" + vp.sliceRevision + ":"
-      + vp.sectionClip.revision + ":" + vp.camera.orthographic + ":"
+      + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":" + vp.camera.orthographic + ":"
       + vp.scene.hasActiveSketchEdit() + ":" + vp.hoverRevision + ":" + vp.collisionRevision
       + ":" + vp.cosmeticThreadsVisible + ":" + vp.readOnly + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
       + vp.previewKey();

@@ -32,6 +32,7 @@ class MoveCopyTests {
     testTurn();
     MoveCopyGestureTests.run(check);
     InContextEditTests.run(check);
+    SectionPlaneTests.run(check);
     println('Move-Copy tests passed ($assertions assertions)');
   }
 

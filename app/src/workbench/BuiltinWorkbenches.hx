@@ -2,6 +2,7 @@ package app.workbench;
 
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
+import app.core.editor.viewport.ViewportXrayInput;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench;
@@ -16,6 +17,7 @@ import cadkit.ui.CadWorkbench;
 import cadkit.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
 import cadkit.ui.PartMaterialDropper.PartMaterialDropperInput;
 import cadkit.ui.PartTapeMeasureTool.PartTapeMeasureInput;
+import cadkit.ui.SectionPlaneViewport.SectionPlaneInput;
 import cadkit.ui.SketchLaunchContributor;
 import cadkit.ui.SketchViewportInputHandler;
 import cadkit.ui.SketchWorkbench;
@@ -87,6 +89,8 @@ class BuiltinWorkbenches {
       .withLaunchContributor(RobotLaunchContributor())
       .withLaunchContributor(HumanLaunchContributor())
       .withSettingsContributor(MachiningCommands.defineSettings)
+      .withViewportInputHandler(() -> ViewportXrayInput())
+      .withViewportInputHandler(() -> SectionPlaneInput())
       .withViewportInputHandler(() -> RecipeMateViewportHandler())
       .withViewportInputHandler(() -> SketchViewportInputHandler())
       .withViewportInputHandler(() -> ModelessFaceSketchInput())

@@ -16,6 +16,8 @@ import cadkit.ui.HxonDocumentSession;
 import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import cadkit.ui.MechanicalDrawingSession.DrawingDetailPartInput;
 import cadkit.ui.MechanicalDrawingSession.DrawingSourceSnapshot;
+import cadkit.ui.SectionPlaneTool;
+import cadkit.ui.SectionPlaneTool.SectionFaceSource;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
@@ -538,6 +540,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public function bindViewportTools(scene:SceneSurface):ActiveViewportTool {
     final tools = ActiveViewportTool.of(scene);
     viewportTools = tools;
+    final faces:SectionFaceSource = BlueprintSectionFaces(this);
+    scene.extensions.set(SectionPlaneTool.FACES_KEY, faces);
     if (mateTool.active && tools.activeId() == null) tools.activate(mateTool);
     return tools;
   }

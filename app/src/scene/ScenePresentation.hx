@@ -1,6 +1,7 @@
 package app.scene;
 
 import CadKit;
+import app.core.editor.viewport.ViewportSectionState;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
 import cadkit.Shape;
@@ -230,6 +231,20 @@ class ScenePresentation {
     final collisions = options?.collisions;
     final cosmeticThreads = options?.cosmeticThreads ?? true;
     view.setViewProjection(viewProjection);
+    final section = ViewportSectionState.existing(owner);
+    view.clearClipPlanes();
+    final plane = section?.clipPlaneEquation();
+    if (plane != null) view.addClipPlane(plane.nx, plane.ny, plane.nz, plane.d);
+    if (section != null && section.xrayEnabled) {
+      final translucent = owner.translucentViewMaterial();
+      for (item in owner.objects) {
+        final runtime = bridge.runtime(item.id);
+        if (runtime == null || section.xrayExcludeIds.contains(item.id)) continue;
+        view.setMaterial(runtime.node, translucent);
+        for (node in owner.runtimeNodesForSource(item.id)) view.setMaterial(node, translucent);
+        for (node in owner.runtimePartNodes(item.id)) view.setMaterial(node, translucent);
+      }
+    }
     view.clearDiagnosticTints();
     final diagnosticHighlights = owner.diagnosticHighlights;
     if (diagnosticHighlights != null) {

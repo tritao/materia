@@ -1,7 +1,9 @@
 package cadkit.ui;
 
 import app.core.editor.viewport.ActiveViewportTool;
+import app.core.editor.viewport.ViewportSectionState;
 import app.core.project.BackgroundExport;
+import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.ui.CadFeatureEditing.CadFeatureSceneSurface;
 import cadkit.ui.CadHostService.CadHostServices;
@@ -116,6 +118,43 @@ class CadCommands {
     }, null, () -> (tape()?.guides?.length ?? 0) > 0));
   }
 
+  /** Section plane and X-ray: how the scene is shown, for parts and assemblies alike. */
+  public static function viewIds():Array<String> return [
+    "view.toggle-section-plane",
+    "view.flip-section-plane",
+    "view.create-drawing-section",
+    "view.toggle-xray"
+  ];
+
+  static function registerView(commands:CommandRegistry, host:WorkbenchHost):Void {
+    function section():Null<ViewportSectionState> return ViewportSectionState.existing(host.sceneSurface);
+    function cutting():Bool return section()?.sectionActive == true;
+    commands.register(Command("view.toggle-section-plane", "Section plane", () -> {
+      final tool = SectionPlaneTool.of(host.sceneSurface);
+      if (!tool.toggle()) host.reportFailure(tool.message);
+      host.invalidateView();
+    }, null, () -> !host.isDocumentBlocked(), cutting));
+    commands.register(Command("view.flip-section-plane", "Flip section side", () -> {
+      SectionPlaneTool.of(host.sceneSurface).flip();
+      host.invalidateView();
+    }, null, cutting));
+    commands.register(Command("view.create-drawing-section", "Create drawing section view", () -> {
+      final state = ViewportSectionState.of(host.sceneSurface);
+      switch SectionPlaneTool.toDrawingSectionViewInput(state) {
+        case Ok(input):
+          MechanicalDrawingSession.of(host).addLiveSectionView(input);
+          EditorWorkspaceLayout.showPanel(host.workspace, "drawing");
+        case Err(reason):
+          host.reportFailure(reason);
+      }
+      host.invalidateView();
+    }, null, () -> cutting() && !host.isDocumentBlocked()));
+    commands.register(Command("view.toggle-xray", "X-Ray", () -> {
+      _ = ViewportSectionState.of(host.sceneSurface).toggleXray();
+      host.invalidateView();
+    }, Shortcut(UiKey.K), null, () -> section()?.xrayEnabled == true));
+  }
+
   static function registerDrawing(commands:CommandRegistry, host:WorkbenchHost):Void {
     // Reading does not make a controller: enabled states are asked for in every frame, for every scene.
     function scene():Null<CadPartSceneSurface> return host.sceneSurface as? CadPartSceneSurface;
@@ -148,6 +187,7 @@ class CadCommands {
     if (cadScene() == null) return;
     registerDrawing(commands, host);
     registerDirect(commands, host);
+    registerView(commands, host);
     /** Whether `scene` is still the open one: its document may be replaced while a file is being chosen. */
     function stillOpen(scene:CadFeatureSceneSurface):Bool {
       if (cadScene() == scene) return true;

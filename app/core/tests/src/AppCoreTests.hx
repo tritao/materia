@@ -29,6 +29,7 @@ class AppCoreTests {
     testOverlayProjection();
     testOverlayDashes();
     ActiveViewportToolTests.run(check);
+    ViewportSectionTests.run(check);
     println('AppCore tests passed ($assertions assertions)');
   }
 

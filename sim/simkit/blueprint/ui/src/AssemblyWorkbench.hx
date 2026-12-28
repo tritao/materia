@@ -1,6 +1,7 @@
 package simkit.blueprint.ui;
 
 import app.core.editor.ObjectKindProvider;
+import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.CatalogBrowser.CatalogSource;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
@@ -10,7 +11,10 @@ import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
+import cadkit.ui.CadCommands;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
+import cadkit.ui.SectionPlaneViewport.SectionPlaneOverlayLayer;
+import cadkit.ui.SectionPlaneViewport.SectionPlaneStrip;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
@@ -89,7 +93,7 @@ class AssemblyWorkbench {
         "motedis.browse",
         "project.switchVariant",
         "view.toggleProjectVariants"
-      ]), (commands, host) -> {
+      ].concat(CadCommands.viewIds())), (commands, host) -> {
         if (registerExtraCommands != null) registerExtraCommands(commands, host);
         BlueprintAssemblyCommands.register(commands, host);
       }, {kinds: options?.extraKinds ?? [],
@@ -120,14 +124,26 @@ class AssemblyWorkbench {
       if (blueprint != null || fallbackInspectorView == null) return blueprint;
       return fallbackInspectorView(host, context);
     },
-      viewportHudLayers: (host, _width) -> {
+      viewportOverlays: context -> {
+      final scene = context.scene;
+      final layers:Array<ViewportOverlayLayer> = [];
+      if (scene != null) layers.push(SectionPlaneOverlayLayer(scene));
+      return layers;
+    },
+      viewportHudLayers: (host, width) -> {
+      final section = SectionPlaneStrip.build(host);
+      final shown:Array<StackChild> = section == null ? [] : [
+        StackChild("section-plane-hud", section, 10.0, 96.0, 2, LayoutAxis.fixed(Math.max(320.0, width * 0.7)))
+      ];
       final scene = host.sceneSurface;
-      if (scene is CadPartSceneSurface && scene.activePart() != null) return [];
+      if (scene is CadPartSceneSurface && scene.activePart() != null) return shown;
       final contextBar = BlueprintContextBar.buildLayer(host,
         host.documentSession.extensions.get(BlueprintAssemblySession.DOC_KEY));
-      return contextBar == null ? [] : [
-        StackChild("blueprint-context-bar", contextBar, 0.0, 0.0, 3, LayoutAxis.grow(), LayoutAxis.grow(), false)
-      ];
+      if (contextBar != null) {
+        shown.push(StackChild("blueprint-context-bar", contextBar, 0.0, 0.0, 3, LayoutAxis.grow(), LayoutAxis.grow(),
+          false));
+      }
+      return shown;
     },
       onWorkspaceChanged: (workspace, host) -> {
       if (!workspace.isOpen("extrusions")) host.extensions.get(HostServices.VIEWPORT)?.cancelViewportPointPick();

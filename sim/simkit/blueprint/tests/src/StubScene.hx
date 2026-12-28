@@ -37,6 +37,7 @@ class StubItem implements SceneItemView {
     width = data.width;
     height = data.height;
     depth = data.depth;
+    rotation = data.rotation;
   }
 }
 
@@ -58,6 +59,8 @@ class StubScene implements CadPartSceneSurface {
 
   final sketches = SketchEditController(() -> {});
   var part:Null<HxonPartProject> = null;
+  /** What the scene shows as a whole, for tools that size themselves to it. */
+  public var shownItems:Array<SceneItemView> = [];
 
   public function new(var item:Null<SceneObjectData> = null) {}
 
@@ -73,7 +76,7 @@ class StubScene implements CadPartSceneSurface {
     return shown == null || shown.id != id ? null : StubItem(shown);
   }
 
-  public function sceneItems():Array<SceneItemView> return [];
+  public function sceneItems():Array<SceneItemView> return shownItems;
   public function records():Array<SceneObjectData> return [];
   public function highlightObjects(ids:Null<Array<String>>):Void highlightedObjects = ids;
   public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void diagnosticHighlights = highlights;

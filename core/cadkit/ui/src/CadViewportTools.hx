@@ -2,6 +2,7 @@ package cadkit.ui;
 
 import app.core.editor.viewport.ActiveViewportTool;
 import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
+import app.core.ui.SceneSurface;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 
 /** Quick drawing on a part's faces, as `ActiveViewportTool` sees it. */
@@ -72,6 +73,7 @@ class CadViewportTools {
   public static inline final FACE_SKETCH:String = "cadkit.face-sketch";
   public static inline final TAPE:String = "cadkit.tape-measure";
   public static inline final PAINT:String = "cadkit.paint-bucket";
+  public static inline final SECTION:String = "cadkit.section-plane";
 
   /** Give the pointer to quick drawing. The caller then starts it. */
   public static function claimFaceSketch(scene:CadPartSceneSurface):Void
@@ -82,4 +84,8 @@ class CadViewportTools {
 
   public static function claimPaint(scene:CadPartSceneSurface):Void
     ActiveViewportTool.of(scene).activate(PaintHandle(scene));
+
+  /** The section gizmo is its own handle, and works on any scene. */
+  public static function claimSection(scene:SceneSurface, tool:SectionPlaneTool):Void
+    ActiveViewportTool.of(scene).activate(tool);
 }

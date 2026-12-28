@@ -191,6 +191,10 @@ class BlueprintContextBar {
       blueprint.setExplodeFactor(1.0);
       host.invalidateView();
     }, true, info.explodePercent == 100 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      Keyed("bp-section", Button("Section", null, () -> {
+      _ = host.commands.execute("view.toggle-section-plane");
+      host.invalidateView();
+    }, true, ButtonVariant.Secondary)),
       Keyed("bp-drawing", Button("2D Drawing", null, () -> {
       _ = host.commands.execute("workspace.show.drawing");
       host.invalidateView();

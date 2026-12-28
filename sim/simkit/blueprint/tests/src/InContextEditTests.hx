@@ -75,7 +75,7 @@ class InContextEditTests {
     case Err(reason): throw '$what: $reason';
   };
 
-  static function open():BlueprintAssemblySession {
+  public static function open():BlueprintAssemblySession {
     final registry = ComponentRegistry();
     for (id => source in [BLOCK => blockSource, "t.tower" => towerSource])
       _ = value(registry.register(value(PurePartComponent.describe(id, source), id)).mapErr(e -> '$e'), id);

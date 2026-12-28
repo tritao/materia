@@ -16,6 +16,8 @@ import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.PartMaterialDropper.MaterialSwatch;
 import cadkit.ui.PartTapeMeasureTool.PartTapeOverlayLayer;
+import cadkit.ui.SectionPlaneViewport.SectionPlaneOverlayLayer;
+import cadkit.ui.SectionPlaneViewport.SectionPlaneStrip;
 import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
@@ -93,7 +95,8 @@ class CadWorkbench {
         "sheet.create-plan",
         "scene.roll-back-to-feature",
         "scene.roll-forward"
-      ].concat(CadCommands.drawIds()).concat(CadCommands.directIds())), (commands, host) -> {
+      ].concat(CadCommands.drawIds()).concat(CadCommands.directIds()).concat(CadCommands.viewIds())),
+      (commands, host) -> {
         CadCommands.register(commands, host,
           {createCuttingPlan: createCuttingPlan == null ? null : () -> createCuttingPlan(host)});
       }, {kinds: CadObjectKinds.all(options?.stepPropertyContributors),
@@ -113,6 +116,7 @@ class CadWorkbench {
       final layers:Array<ViewportOverlayLayer> = [];
       if (scene is SheetBendOverlaySource) layers.push(SheetBendOverlayLayer(scene));
       if (scene is CadPartSceneSurface) layers.push(PartTapeOverlayLayer(scene));
+      if (scene != null) layers.push(SectionPlaneOverlayLayer(scene));
       return layers;
     },
       viewportFooter: host -> {
@@ -127,23 +131,24 @@ class CadWorkbench {
     },
       viewportHudLayers: (host, width) -> {
       final scene = host.sceneSurface;
+      final section = SectionPlaneStrip.build(host);
+      final shown:Array<StackChild> = section == null ? [] : [
+        StackChild("section-plane-hud", section, 10.0, 96.0, 2, LayoutAxis.fixed(Math.max(320.0, width * 0.7)))
+      ];
       if (scene is CadPartSceneSurface) {
         final strip = toolStrip(host, scene);
         if (strip != null) {
-          return [
-            StackChild("face-tool-hud", strip, 10.0, 52.0, 2,
-              LayoutAxis.fixed(Math.max(200.0, width * 0.5)))
-          ];
+          shown.push(StackChild("face-tool-hud", strip, 10.0, 52.0, 2,
+            LayoutAxis.fixed(Math.max(200.0, width * 0.5))));
+          return shown;
         }
         final partContext = PartContextPopover.buildLayer(host, scene);
         if (partContext != null) {
-          return [
-            StackChild("part-context-popover", partContext, 0.0, 0.0, 3,
-              LayoutAxis.grow(), LayoutAxis.grow(), false)
-          ];
+          shown.push(StackChild("part-context-popover", partContext, 0.0, 0.0, 3,
+            LayoutAxis.grow(), LayoutAxis.grow(), false));
         }
       }
-      return [];
+      return shown;
     },
       inspectorView: (host, context) -> {
       final scene = host.sceneSurface;
