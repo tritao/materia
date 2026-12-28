@@ -6,6 +6,7 @@ dependencies = [
   "cadkit",
   "cadkit.scene",
   "cadkit.ui",
+  "camkit-commands",
   "componentkit.extensions",
   "haxeon-platform-core",
   "haxeon-ui",

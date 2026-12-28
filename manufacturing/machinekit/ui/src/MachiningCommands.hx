@@ -1,19 +1,26 @@
 package machinekit.ui;
 
 import app.core.workbench.Workbench.WorkbenchHost;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
+import camkit.commands.CamJobAuthoring;
+import camkit.commands.CamJobVerifier;
+import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
 import machinekit.printing.KlipperConfig;
+import machinekit.process.cnc.StockSimulationSession;
 import machinekit.ui.CncWorkbench.PrinterHostState;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.project.FileAccess;
+import std.bytes.Bytes;
+import std.fs.Path;
 
 /**
- * The CNC workbench's commands: stock to cut, and a printer running Klipper behind Moonraker, to connect to, send the
+ * The CNC workbench's commands: stock to cut, the project's machining job to simulate and add to, and a printer running Klipper behind Moonraker, to connect to, send the
  * project's print or a Klipper config, and steer. What starts heaters, restarts the firmware or ends a print is only asked
  * for by its command (`PrinterLink.confirmation`), and done when the user agrees.
  */
@@ -47,8 +54,92 @@ class MachiningCommands {
       }, null, () -> host.canEditObjects() && stockScene()?.canCreate() == true));
     }
     final printer = CncWorkbench.printerOf(host);
-    if (printer != null) registerPrinterCommands(commands, host, printer);
+    if (printer != null) {
+      registerPrinterCommands(commands, host, printer);
+      if (stockScene() != null) registerJobCommands(commands, host, printer);
+    }
   }
+
+  /**
+   * Cutting the project's machining job in a stock simulation, and adding an operation on the picked face to its file.
+   * The job's file is read each time, so both follow what was last written to it.
+   */
+  static function registerJobCommands(commands:CommandRegistry, host:WorkbenchHost,
+      printer:PrinterHostState):Void {
+    function jobPath():Null<String> {
+      for (payload in printer.document.attachedPayloads()) {
+        final job = payload as? MachiningJobAttachment;
+        if (job != null) return job.path;
+      }
+      return null;
+    }
+    function pickedFace():Null<String> {
+      final scene = host.sceneSurface as? CadPartSceneSurface;
+      final index = scene?.pickedFaceInfo()?.index;
+      return index == null ? null : scene?.activePart()?.faceName(index);
+    }
+    commands.register(Command("cam.load-job-simulation", "CAM: Simulate the machining job", () -> {
+      final path = jobPath();
+      final scene = host.sceneSurface as? StockSimulationSceneSurface;
+      if (path == null || scene == null) return;
+      host.runSceneEdit("Could not simulate the job", () -> {
+        final session = switch StockSimulationSession.fromAttachment(readJob(path, FileAccess.readText(path)),
+          {baseDir: directoryOf(path)}) {
+            case Ok(loaded): loaded;
+            case Err(reason): throw reason;
+          };
+        if (!scene.createStockSimulation()) {
+          session.dispose();
+          return false;
+        }
+        StockSimulationRenderContributor.attach(scene, scene.selectedId, session);
+        return true;
+      });
+      host.invalidateView();
+    }, null, () -> jobPath() != null && host.canEditObjects()
+      && (host.sceneSurface as? StockSimulationSceneSurface)?.canCreate() == true));
+
+    commands.register(Command("cam.add-face-operation", "CAM: Add a pocket on the picked face to the job", () -> {
+      final path = jobPath();
+      final face = pickedFace();
+      if (path == null || face == null) return;
+      try {
+        host.log(addPocket(path, face));
+      } catch (error:Exception) {
+        host.reportFailure("CAM: " + error.message);
+      }
+      host.invalidateView();
+    }, null, () -> !host.isDocumentBlocked() && jobPath() != null && pickedFace() != null));
+  }
+
+  /**
+   * Appends a pocket on `face` to the job file at `path`, cut with the first tool no drilling uses, and says what was
+   * added. The file is left alone when the job would no longer compile.
+   */
+  static function addPocket(path:String, face:String):String {
+    final source = FileAccess.readText(path);
+    final job = readJob(path, source);
+    final tool = job.tools.find(t -> !job.operations.exists(op -> op.kind == "drill" && op.toolId == t.id));
+    if (tool == null) throw "The job has no milling tool for a pocket";
+    var number = 1;
+    while (job.operations.exists(op -> op.id == 'op_face_$number')) number++;
+    final added = switch CamJobAuthoring.appendFaceOperation(source,
+      {id: 'op_face_$number', label: 'Face $number', kind: "pocket", toolId: tool.id, faceName: face}) {
+        case Ok(text): text;
+        case Err(reason): throw reason;
+      };
+    if (CamJobVerifier.plan(readJob(path, added), {baseDir: directoryOf(path)}) is Err(reason)) throw reason;
+    FileAccess.writeAtomic(path, Bytes.ofString(added));
+    return 'Added operation "Face $number" on $face with tool #${tool.id} to $path';
+  }
+
+  static function readJob(path:String, source:String):MachiningJobAttachment return switch CamJobVerifier.parseJob(path,
+    source) {
+      case Ok(job): job;
+      case Err(reason): throw reason;
+    };
+
+  static function directoryOf(path:String):String return Path.of(path).parent()?.toString() ?? ".";
 
   static function registerPrinterCommands(commands:CommandRegistry, host:WorkbenchHost,
       printer:PrinterHostState):Void {

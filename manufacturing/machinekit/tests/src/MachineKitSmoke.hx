@@ -43,6 +43,10 @@ class MachineKitSmoke {
       run: ProcurementTests.run,
       weight: 0.01
     }, {
+      name: "StockSimulationJobTests",
+      run: StockSimulationJobTests.run,
+      weight: 0.05
+    }, {
       name: "ControllerWiringTests",
       run: ControllerWiringTests.run,
       weight: 0.01

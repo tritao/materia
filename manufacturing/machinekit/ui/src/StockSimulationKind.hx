@@ -37,10 +37,18 @@ class StockSimulationStore implements std.Disposable {
     sessions.clear();
   }
 
+  /** Makes `session` object `id`'s simulation and takes it over; a job's stays whatever the object's size. */
+  public function attach(id:String, session:StockSimulationSession):Void {
+    final previous = sessions.get(id);
+    if (previous != session) previous?.dispose();
+    sessions.set(id, session);
+  }
+
   @:borrowed public function getOrCreate(id:String, width:Float, height:Float,
       depth:Float):StockSimulationSession {
     final existing = sessions.get(id);
-    if (existing != null && existing.width == width && existing.height == height && existing.depth == depth) {
+    if (existing != null && (existing.job != null
+      || (existing.width == width && existing.height == height && existing.depth == depth))) {
       return existing;
     }
     final created = StockSimulationSession(width, height, depth);

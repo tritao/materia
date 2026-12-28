@@ -2,6 +2,7 @@ import DirectModelingMcpTests.ok;
 import McpServerTests.call;
 import McpServerTests.jsonText;
 import McpServerTests.refusal;
+import camkit.commands.CamJobAuthoring;
 import haxeon.mcp.McpProtocol;
 import std.fs.Files;
 import std.fs.Path;
@@ -51,6 +52,8 @@ function withCam(body:(McpProtocol) -> Void):Void {
 function camNumber(value:Null<JsonValue>):Float return value?.asNumber() ?? Math.NaN;
 
 function camText(value:Null<JsonValue>):String return value?.asText() ?? "";
+
+function camPassed(answer:JsonValue):Bool return answer.field("passed")?.asBool() ?? throw Exception("no passed");
 
 function camList(value:Null<JsonValue>):Array<JsonValue> return value?.asList() ?? [];
 
@@ -108,6 +111,63 @@ function toolNamed(answer:JsonValue, id:String):JsonValue {
     Expect.equal(refusal(server, "cam.compile_job", args), "compile_failed");
     final message = McpServerTests.problem(server, "cam.compile_job", args);
     Expect.that(message.contains("Clamp L") && message.contains("op_outline"));
+  });
+}
+
+@:test function camVerifiesAJobByCuttingItsStock():Void {
+  final job = jsonText(camFixture("cam-mount-plate.job.hxon"));
+  withCam(server -> {
+    final done = call(server, "cam.verify_job", '{"path":$job}');
+    Expect.equal(camPassed(done), true);
+    Expect.equal(camNumber(done.field("contactCount")), 0.0);
+    Expect.equal(camList(done.field("gougingLines")).length, 0);
+    Expect.equal(camList(done.field("operations")).length, 3);
+    Expect.that(camNumber(done.field("removedVolumeMm3")) > 0.0);
+    Expect.that(camNumber(done.field("totalCycleTimeSeconds")) > 0.0);
+    Expect.that(camNumber(done.field("peakForceN")) > 0.0);
+    Expect.that(camNumber(done.field("moveCount")) > 0.0);
+    final grbl = call(server, "cam.verify_job", '{"path":$job,"dialect":"grbl"}');
+    Expect.equal(camPassed(grbl), true);
+    Expect.equal(refusal(server, "cam.verify_job", '{"path":$job,"resolutionMm":0.02}'), "verify_failed");
+  });
+}
+
+@:test function camVerifyFindsAPocketCutTooDeep():Void {
+  final source = ok(Files.readText(camFixture("cam-mount-plate.job.hxon")))
+    .replace('face = "hxon-p1:end" }', 'face = "hxon-p1:end" depth = 6mm }');
+  final part = ok(Files.readText(camFixture("cam-mount-plate.part.hxon")));
+  withCam(server -> {
+    final done = call(server, "cam.verify_job", '{"source":${jsonText(source)},"partSource":${jsonText(part)}}');
+    Expect.equal(camPassed(done), false);
+    // The 38.3 mm pocket, 2 mm below its floor.
+    Expect.near(camNumber(done.field("gougeVolumeMm3")), 38.3 * 38.3 * 2, 150);
+    Expect.that(camList(done.field("gougingLines")).length > 0);
+  });
+}
+
+@:test function camAuthorsAFaceOperationThatVerifies():Void {
+  final source = ok(Files.readText(camFixture("cam-mount-plate.job.hxon")));
+  final part = ok(Files.readText(camFixture("cam-mount-plate.part.hxon")));
+  final op = {
+    id: "op_again",
+    label: "Pilot \"again\"",
+    kind: "pocket",
+    toolId: "t1",
+    faceName: "hxon-p1:end",
+    stepdownMm: 2.0
+  };
+  final authored = ok(CamJobAuthoring.appendFaceOperation(source, op));
+  Expect.that(CamJobAuthoring.appendFaceOperation(authored, op).isErr());
+  Expect.that(CamJobAuthoring.appendFaceOperation(source,
+    {id: "op_x", label: "X", kind: "pocket", toolId: "t9", faceName: "hxon-p1:end"}).isErr());
+  withCam(server -> {
+    final args = '{"source":${jsonText(authored)},"partSource":${jsonText(part)}}';
+    final compiled = call(server, "cam.compile_job", args);
+    final operations = camList(compiled.field("operations"));
+    Expect.equal(operations.length, 4);
+    Expect.equal(camText(operations[3].field("id")), "op_again");
+    Expect.near(camNumber(operations[3].field("stepdownMm")), 2.0, 1e-9);
+    Expect.equal(camPassed(call(server, "cam.verify_job", args)), true);
   });
 }
 

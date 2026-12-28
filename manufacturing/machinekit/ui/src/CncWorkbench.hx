@@ -186,6 +186,8 @@ class CncWorkbench {
     return DeclaredWorkbench(WorkbenchDescriptor("cnc", "CNC", Machining,
       "Run machining programs and prints, and cut stock", true, [
         "scene.create-stock-simulation",
+        "cam.load-job-simulation",
+        "cam.add-face-operation",
         "printer.connect",
         "printer.settings",
         "printer.reconnect",

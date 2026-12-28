@@ -4,10 +4,14 @@ dependencies = [
   "camkit",
   "cnckit",
   "componentkit.extensions",
+  "haxeon-document",
   "haxeon-mcp",
   "manufacturingkit.sheet",
   "materialkit",
   "projectkit",
+  "spatialkit",
+  "stockkit",
+  "stockkit-cad",
   "toolpathkit",
 ]
 

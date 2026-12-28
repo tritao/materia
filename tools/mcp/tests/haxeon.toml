@@ -3,6 +3,7 @@ dependencies = [
   "archkit",
   "cadkit",
   "cadkit.commands",
+  "camkit-commands",
   "cnckit.commands",
   "componentkit",
   "componentkit.extensions",

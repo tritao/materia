@@ -31,6 +31,12 @@ class StockSimulationRenderContributor implements SceneRenderContributor {
     return sessionForDimensions(host, id, item.width, item.height, item.depth);
   }
 
+  /** Shows `session`, which the scene takes over, as stock-simulation object `id`. It is not saved with the scene. */
+  public static function attach(host:SceneRenderHost, id:String, session:StockSimulationSession):Void {
+    host.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore()).attach(id, session);
+    refresh(host, id, session);
+  }
+
   public static function setPosition(host:SceneRenderHost, id:String, position:Int):Void {
     final session = sessionFor(host, id);
     if (position == session.position()) return;

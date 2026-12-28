@@ -10,7 +10,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export` |
 | `cad.*` | `cadkit.commands.CadCommandService`, `cadkit.commands.CadDirectCommandService`, `projectkit.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`, `png_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
-| `cam.*` | `camkit.commands.CamCommandService` | `cam.list_tools`, `cam.compile_job`, `cam.export_gcode`, `cam.nest_sheet` |
+| `cam.*` | `camkit.commands.CamCommandService` | `cam.list_tools`, `cam.compile_job`, `cam.verify_job`, `cam.export_gcode`, `cam.nest_sheet` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
 | `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |
 | `simulation.*` | `nativekit.sim.commands.SimulationCommandService` | `simulation.list_bodies` |
@@ -75,7 +75,8 @@ The `cam.*` commands are stateless: each reads the documents it names (`path` or
 
 - `cam.list_tools` (optional `kind`, `material`): the built-in cutting tools, with recommended `rpm`, feeds (mm/min) and stepdown for `material`.
 - `cam.compile_job` (`path` or `source`, optional `partSource`, `dialect`: `linuxcnc` | `grbl`, `includeGcode`): compiles a `.job.hxon` against its `.part.hxon`, checking fixtures and stock bounds. Returns per-operation speeds, depths, times, forces and powers, warnings, and move and G-code line counts.
-- `cam.export_gcode` (the same inputs, `outputPath`, `overwrite`): writes the G-code atomically. GRBL output pauses with `M0` for each tool change and has no `G64`.
+- `cam.verify_job` (`path` or `source`, optional `partSource`, `dialect`, `resolutionMm` = 0.5, `toleranceMm` = 0.05): cuts the compiled program from the job's declared stock in 3D and compares what is left with the job's part. Returns `passed`, removed, leftover and gouged volumes, the `gougingLines` of the G-code, and `rapid`, `shank` and `holder` contacts (`contactCount`, the first 100 in `contacts`), with the times and loads of `cam.compile_job`. It passes when there is no contact and no gouging line. A job without a `part` is checked for contacts only.
+- `cam.export_gcode` (the inputs of `cam.compile_job`, `outputPath`, `overwrite`): writes the G-code atomically. GRBL output pauses with `M0` for each tool change and has no `G64`.
 - `cam.nest_sheet` (`parts`: `[{path | source, body, quantity}]`, `sheetWidthMm`, `sheetHeightMm`, `kerfMm` = 2, `marginMm` = 5, `outputDxfPath`, `overwrite`): nests sheet-metal flat patterns and flat XY plates. Parts of different materials or thicknesses go on separate sheets. A placement gives the lower-left corner of the turned blank; a blank too large for the sheet counts in `unplacedCount`. The DXF holds the sheets side by side, with arcs as 0.1 mm chords and without bend lines.
 
 The `cnc.*` and `stock.*` commands check a milling program before it reaches a machine:

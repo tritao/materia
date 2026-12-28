@@ -2,6 +2,7 @@ package camkit.commands;
 
 import cadkit.parametric.PartHxonExtension;
 import camkit.CamJobCompiler;
+import camkit.CamJobCompiler.CamCompiledJob;
 import camkit.CamNestBlank;
 import camkit.CamNestDxf;
 import camkit.CamSheetNester;
@@ -10,7 +11,6 @@ import camkit.commands.CamCommandService;
 import cnckit.CncController;
 import cnckit.CncGrblWriter;
 import cnckit.CncWriter;
-import componentkit.extensions.MachiningJobExtension;
 import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
 import haxeon.mcp.CommandError;
 import materia.project.HxonInput;
@@ -73,9 +73,6 @@ class CamCommandHandler implements CamCommandService {
   public function compileJob(request:CamCompileRequest):Result<CamCompileResult, CommandError> {
     final posted = try post(request);
     final job = posted.job;
-    final operations = [for (op in job.operations) CamOperationResult(op.id, op.label, op.kind, op.toolId, op.rpm,
-      op.feedMmPerMin, op.depthMm, op.stepdownMm, op.cycleTimeSeconds, op.peakForceN, op.peakPowerW,
-      op.holes.length)];
     var moves = 0;
     for (op in job.program.ops) {
       switch op {
@@ -85,7 +82,23 @@ class CamCommandHandler implements CamCommandService {
       }
     }
     return Ok(CamCompileResult(true, posted.label, job.materialId, job.totalCycleTimeSeconds, job.peakForceN,
-      job.peakPowerW, operations, job.warnings, moves, posted.lineCount, request.includeGcode ? posted.gcode : null));
+      job.peakPowerW, operationResults(job), job.warnings, moves, posted.lineCount,
+      request.includeGcode ? posted.gcode : null));
+  }
+
+  public function verifyJob(request:CamVerifyRequest):Result<CamVerifyResult, CommandError> {
+    final source = try resolve(request.path, request.source);
+    final path = request.path;
+    final job = try attachment(path == null ? null : HxonInput.absolutePath(path), source);
+    final found = try CamJobVerifier.verify(job, {partSourceOverride: request.partSource, extensions: partExtensions},
+      request.dialect, request.resolutionMm, request.toleranceMm)
+      .mapErr(reason -> CommandError("verify_failed", reason));
+    final compiled = found.plan.compiled;
+    return Ok(CamVerifyResult(found.passed(), compiled.materialId, found.removedVolumeMm3, found.leftoverVolumeMm3,
+      found.gougeVolumeMm3, found.gougingLines, found.contactCount,
+      [for (c in found.contacts) CamContactResult(c.kind, c.line, c.toolId, c.volumeMm3)],
+      compiled.totalCycleTimeSeconds, compiled.peakForceN, compiled.peakPowerW, found.plan.moves.length,
+      operationResults(compiled), found.warnings));
   }
 
   public function exportGcode(request:CamExportRequest):Result<CamExportResult, CommandError> {
@@ -210,6 +223,11 @@ class CamCommandHandler implements CamCommandService {
       unplaced, warnings, dxfPath));
   }
 
+  static function operationResults(job:CamCompiledJob):Array<CamOperationResult>
+    return [for (op in job.operations) CamOperationResult(op.id, op.label, op.kind, op.toolId, op.rpm,
+      op.feedMmPerMin, op.depthMm, op.stepdownMm, op.cycleTimeSeconds, op.peakForceN, op.peakPowerW,
+      op.holes.length)];
+
   static function holds(hole:Array<SheetPoint>, size:Float):Bool {
     final box = SheetPolygon.bounds([hole]);
     return Math.min(box.maxX - box.minX, box.maxY - box.minY) >= size;
@@ -231,16 +249,8 @@ class CamCommandHandler implements CamCommandService {
     return Ok(CamPostedJob(job.label, compiled, gcode, gcode.split("\n").count(line -> line != "")));
   }
 
-  static function attachment(path:Null<String>, source:String):Result<MachiningJobAttachment, CommandError> {
-    try {
-      final payload = try MachiningJobExtension.documentKind().buildAttachmentPayload(path, source, null)
-        .mapErr(reason -> CommandError("invalid_job", reason));
-      final job = payload as? MachiningJobAttachment;
-      return job == null ? Err(CommandError("invalid_job", "The document is not a machining job")) : Ok(job);
-    } catch (error:Exception) {
-      return Err(CommandError("invalid_job", error.message));
-    }
-  }
+  static function attachment(path:Null<String>, source:String):Result<MachiningJobAttachment, CommandError>
+    return CamJobVerifier.parseJob(path, source).mapErr(reason -> CommandError("invalid_job", reason));
 
   static function resolve(path:Null<String>, source:Null<String>):Result<String, CommandError>
     return HxonInput.resolveText(path, source).mapErr(error -> switch error {

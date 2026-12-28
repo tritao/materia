@@ -7,10 +7,13 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import camkit.CamJob;
+import camkit.CamJobCompiler.CamJobCompileOptions;
+import camkit.commands.CamJobVerifier;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDialect;
 import cnckit.CncWriter;
+import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
 import nativekit.scene.GeometryData;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
@@ -20,6 +23,7 @@ import stockkit.Stock;
 import stockkit.StockColoring;
 import stockkit.StockLattice;
 import stockkit.StockTimeline;
+import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
@@ -27,16 +31,43 @@ import toolpathkit.setup.SetupStock;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
 
+/** A move's straight piece in the object's frame, in metres. */
+struct StockPathSegment {
+  public final from:Vec3;
+  public final to:Vec3;
+  public final rapid:Bool;
+}
+
+/** A job's clamp in the object's frame, in metres. */
+struct StockFixtureBox {
+  public final name:String;
+  public final min:Vec3;
+  public final max:Vec3;
+}
+
+/** What a session simulates, in the object's frame. The session takes over `target`. */
+struct StockSimulationProgram {
+  public final gcode:Array<String>;
+  public final moves:Array<CutMove>;
+  /** The operation, counted from one, by `CutMove.opIndex`. */
+  public final operations:Array<Int>;
+  public final lattice:StockLattice;
+  /** The finished part; null when there is none to compare with. */
+  public final target:Null<Stock>;
+  public final fixtures:Array<StockFixtureBox>;
+  public final job:Null<MachiningJobAttachment>;
+}
+
 /**
   A machining program cut from a block of stock by StockKit, for the editor's
-  stock-simulation objects. The app has no CAM workspace yet, so the program
-  is a built-in demo sized to the block: an island pocket and four drilled
-  holes, written to G-code by CamKit and compiled back by CncKit, so every
-  simulated surface leads to a real G-code line.
+  stock-simulation objects. It is either a `.job.hxon` (`fromMachiningJob`)
+  or, without one, a built-in demo sized to the block: an island pocket and
+  four drilled holes, written to G-code by CamKit. Both are compiled back by
+  CncKit, so every simulated surface leads to a real G-code line.
 
   The block spans the object's width, height and depth, centred on its
-  origin; the program's work origin is the block's top corner at minimum x
-  and y.
+  origin; the demo's work origin is the block's top corner at minimum x
+  and y, and a job's is where the job puts it.
  **/
 class StockSimulationSession implements std.Disposable {
   public static inline final KIND = "stock-simulation";
@@ -54,18 +85,74 @@ class StockSimulationSession implements std.Disposable {
   public final gcode:Array<String>;
   public final moves:Array<CutMove>;
   public final timeline:StockTimeline;
+  public final toolpathSegments:Array<StockPathSegment>;
+  public final fixtureBoxes:Array<StockFixtureBox>;
+  /** The job being simulated; null for the demo. */
+  public final job:Null<MachiningJobAttachment>;
   /** "operation" or "deviation". */
   public private(set) var colorBy:String = "operation";
   public private(set) var picked:Null<CutMove> = null;
   final operations:Array<Int>;
-  final target:Stock;
+  final target:Null<Stock>;
   var disposed = false;
 
-  public function new(public final width:Float, public final height:Float, public final depth:Float) {
-    if (!(width > 0.01) || !(height > 0.01) || !(depth > 0.003) || width > 0.5 || height > 0.5
-      || depth > 0.2) {
+  public function new(public final width:Float, public final height:Float, public final depth:Float,
+      ?program:StockSimulationProgram) {
+    if (program == null && (!(width > 0.01) || !(height > 0.01) || !(depth > 0.003) || width > 0.5 || height > 0.5
+      || depth > 0.2)) {
       throw "Stock simulation needs a block between 10 × 10 × 3 mm and 500 × 500 × 200 mm";
     }
+    final input = program ?? demoInput(width, height, depth);
+    gcode = input.gcode;
+    moves = input.moves;
+    operations = input.operations;
+    target = input.target;
+    job = input.job;
+    fixtureBoxes = input.fixtures;
+    toolpathSegments = segmentsOf(moves);
+    timeline = StockTimeline(Stock.box(input.lattice, -width / 2, -height / 2, -depth / 2, width / 2, height / 2,
+      depth / 2),
+      moves,
+      250);
+  }
+
+  /**
+    The simulation of a `.job.hxon`, its block the job's stock. A relative
+    `part` needs `options.baseDir`. Without `spacing` the rays are `SPACING`
+    apart, or farther for a stock too large for that.
+   **/
+  public static function fromMachiningJob(jobSource:String, ?options:CamJobCompileOptions,
+      ?spacing:Float):Result<StockSimulationSession, String> {
+    final job = try CamJobVerifier.parseJob(null, jobSource);
+    return fromAttachment(job, options, spacing);
+  }
+
+  /** The simulation of an attached job; see `fromMachiningJob`. */
+  public static function fromAttachment(job:MachiningJobAttachment, ?options:CamJobCompileOptions,
+      ?spacing:Float):Result<StockSimulationSession, String> {
+    final plan = try CamJobVerifier.plan(job, options, null, true);
+    final low = plan.low.sub(plan.frame);
+    final high = plan.high.sub(plan.frame);
+    final width = high.x - low.x;
+    final height = high.y - low.y;
+    final depth = high.z - low.z;
+    final faces = width * height + height * depth + depth * width;
+    final lattice = try CamJobVerifier.lattice(plan, spacing ?? Math.max(SPACING, Math.sqrt(faces / 1900000.0)));
+    final target = try CamJobVerifier.targetStock(plan, lattice, options);
+    final fixtures = [for (fixture in plan.compiled.setup.stock?.fixtures ?? [])
+      StockFixtureBox(fixture.name, Vec3(fixture.minX, fixture.minY, fixture.minZ).sub(plan.frame),
+      Vec3(fixture.maxX, fixture.maxY, fixture.maxZ).sub(plan.frame))];
+    try {
+      return Ok(StockSimulationSession(width, height, depth,
+        StockSimulationProgram(plan.gcode, plan.moves, plan.operationNumbers, lattice, target, fixtures, job)));
+    } catch (error:Exception) {
+      target?.dispose();
+      return Err(error.message);
+    }
+  }
+
+  /** The built-in program and the part it should leave. */
+  static function demoInput(width:Float, height:Float, depth:Float):StockSimulationProgram {
     final program = demoProgram(width, height, depth);
     final controller = CncController(LinuxCnc, program.program.tools);
     final setup = Setup("1", Vec3(0, 0, 0), SetupStock({
@@ -73,7 +160,6 @@ class StockSimulationSession implements std.Disposable {
     }));
     final authored = ToolpathProgram(program.program.ops, program.program.tools, [setup]);
     final text = CncWriter.write(authored, controller);
-    gcode = text.split("\n");
     final compiled = CncCompiler.compileDetailed(text, controller);
     if (compiled.diagnostics.length > 0) throw "Stock simulation program does not compile: " + compiled.diagnostics[0];
     if (compiled.program.ops.length
@@ -81,33 +167,51 @@ class StockSimulationSession implements std.Disposable {
       throw "Stock simulation G-code does not match its CAM operations";
     }
     // Compiled ops follow the CAM ops one for one; each CAM op records its operation number.
-    operations = [for (op in program.program.ops) {
+    final operations = [for (op in program.program.ops) {
       final index = provenanceOf(op).operationIndex;
       index ?? 0;
     }];
     // Work coordinates put the block's top corner at the origin; the object centres the
     // block, so object = work - (width / 2, height / 2, -depth / 2).
-    moves = CutMoves.fromProgram(compiled.program, Vec3(width / 2, height / 2, -depth / 2));
+    final moves = CutMoves.fromProgram(compiled.program, Vec3(width / 2, height / 2, -depth / 2));
     // Rays at cell centres, so none lies exactly on the program's millimetre-round walls,
     // where cut stock and the finished part's mesh could disagree about which side it is on.
     final lattice = StockLattice.covering(-width / 2, -height / 2, -depth / 2, width / 2, height / 2, depth / 2,
       SPACING);
-    timeline = StockTimeline(Stock.box(lattice, -width / 2, -height / 2, -depth / 2, width / 2, height / 2,
-      depth / 2),
-      moves,
-      250);
     final part = finishedPart(width, height, depth, program);
-    var builtTarget:Stock;
-    try {
-      builtTarget = stockkit.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
-    } catch (error:Exception) {
-      part.close();
-      timeline.stock.dispose();
-      throw error;
-    }
-    target = builtTarget;
-    part.close();
+    defer part.close();
+    final target = stockkit.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
+    return StockSimulationProgram(text.split("\n"), moves, operations, lattice, target, [], null);
   }
+
+  /** The moves as straight pieces, arcs in half-millimetre chords. */
+  static function segmentsOf(moves:Array<CutMove>):Array<StockPathSegment> {
+    final segments:Array<StockPathSegment> = [];
+    for (move in moves) {
+      if (move.motion is Path(geometry)) {
+        final length = GeometryTools.length(geometry);
+        final count = switch geometry {
+          case Line(_, _):
+            1;
+          case _:
+            Math.max(1, Math.ceil(length / 0.0005)).toInt();
+        };
+        var previous = GeometryTools.pointAt(geometry, 0.0);
+        for (index in 1...count + 1) {
+          final next = GeometryTools.pointAt(geometry, index == count ? length : length * index / count);
+          segments.push(StockPathSegment(previous, next, move.rapid));
+          previous = next;
+        }
+      }
+    }
+    return segments;
+  }
+
+  /** The toolpath as thin ribbons, cuts and rapids in their own colours; null without moves. */
+  public function toolpathOverlayGeometry():Null<GeometryData> return CamJobToolpathOverlay.toolpath(toolpathSegments);
+
+  /** The job's clamps as boxes; null without any. */
+  public function fixtureOverlayGeometry():Null<GeometryData> return CamJobToolpathOverlay.fixtures(fixtureBoxes);
 
   public function moveCount():Int return moves.length;
 
@@ -120,21 +224,17 @@ class StockSimulationSession implements std.Disposable {
 
   public function setColorBy(mode:String):Void {
     if (mode != "operation" && mode != "deviation") throw 'Unknown stock colouring "$mode"';
+    if (mode == "deviation" && target == null) throw "There is no finished part to compare the stock with";
     colorBy = mode;
   }
 
   /** The stock as it is now, in the object's frame, coloured by the current mode. */
   public function geometry():GeometryData {
     final stock = timeline.stock;
-    final mesh = colorBy == "operation" ? stock.contour(0,
-      0,
-      stock.tilesX(),
-      stock.tilesY(),
-      BySource(operationColour, UNTOUCHED)) : stock.contour(0,
-      0,
-      stock.tilesX(),
-      stock.tilesY(),
-      ByDeviation(target, TOLERANCE, ON_TARGET, LEFTOVER, GOUGE));
+    final part = target;
+    final coloring:StockColoring = colorBy == "deviation" && part != null
+      ? ByDeviation(part, TOLERANCE, ON_TARGET, LEFTOVER, GOUGE) : BySource(operationColour, UNTOUCHED);
+    final mesh = stock.contour(0, 0, stock.tilesX(), stock.tilesY(), coloring);
     final geometry = GeometryData();
     geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions, mesh.vertexCount,
       12);
@@ -188,7 +288,9 @@ class StockSimulationSession implements std.Disposable {
   /** Deepest gouge into the finished part at the current position, in metres. */
   public function deepestGouge():Float {
     var deepest = 0.0;
-    for (comparison in timeline.stock.compareAll(target)) deepest = Math.max(deepest, comparison.deepestGouge());
+    final part = target;
+    if (part == null) return deepest;
+    for (comparison in timeline.stock.compareAll(part)) deepest = Math.max(deepest, comparison.deepestGouge());
     return deepest;
   }
 
@@ -197,7 +299,7 @@ class StockSimulationSession implements std.Disposable {
     disposed = true;
     timeline.dispose();
     timeline.stock.dispose();
-    target.dispose();
+    target?.dispose();
   }
 
   static function provenanceOf(op:ToolpathOp):toolpathkit.path.Provenance return switch op {
