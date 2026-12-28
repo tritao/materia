@@ -1,8 +1,5 @@
 entry = "MechanismBlueprintsTests"
+dependencies = ["componentkit", "machinekit-core"]
 
 [package]
 name = "machinekit-mechanisms-tests"
-
-[dependencies]
-"componentkit" = { workspace = true }
-"machinekit-core" = { workspace = true }

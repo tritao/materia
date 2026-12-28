@@ -1,7 +1,5 @@
 rootPackage = "cnckit"
+dependencies = ["spatialkit", "toolpathkit"]
+
 [package]
 name = "cnckit"
-
-[dependencies]
-spatialkit = { workspace = true }
-toolpathkit = { workspace = true }

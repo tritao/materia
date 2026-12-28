@@ -1,7 +1,5 @@
 entry = "ToothStudy"
+dependencies = ["gearkit"]
 
 [package]
 name = "gearkit-tooth-design-study"
-
-[dependencies]
-gearkit = { workspace = true }

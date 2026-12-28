@@ -1,29 +1,29 @@
 rootPackage = "simkit.blueprint.ui"
+dependencies = [
+  "app-core",
+  "cadkit",
+  "cadkit.scene",
+  "cadkit.ui",
+  "componentkit",
+  "componentkit.commands",
+  "componentkit.extensions",
+  "drawingkit",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "kinematicskit",
+  "materia-extensions",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "scenekit",
+  "simkit-assembly",
+  "simkit-blueprint",
+  "spatialkit",
+]
 
 [package]
 name = "simkit-blueprint-ui"
-
-[dependencies]
-app-core = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.scene" = { workspace = true }
-"cadkit.ui" = { workspace = true }
-componentkit = { workspace = true }
-"componentkit.commands" = { workspace = true }
-"componentkit.extensions" = { workspace = true }
-drawingkit = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-schema = { workspace = true }
-haxeon-ui = { workspace = true }
-haxeon-ui-hxon = { workspace = true }
-kinematicskit = { workspace = true }
-materia-extensions = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-"projectkit.drawing" = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
-simkit-assembly = { workspace = true }
-simkit-blueprint = { workspace = true }
-spatialkit = { workspace = true }

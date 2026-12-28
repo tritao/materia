@@ -1,9 +1,5 @@
 rootPackage = "materia.sheet"
+dependencies = ["materialkit", "projectkit", "spatialkit"]
 
 [package]
 name = "manufacturingkit.sheet"
-
-[dependencies]
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }

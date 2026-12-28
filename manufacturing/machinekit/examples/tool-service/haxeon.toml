@@ -1,12 +1,6 @@
 entry = "ToolServiceRunner"
 sourceRoots = ["."]
+dependencies = ["cadkit", "machinekit", "machinekit-drive", "machinekit-robotics", "projectkit"]
 
 [package]
 name = "machinekit-tool-service"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-drive = { workspace = true }

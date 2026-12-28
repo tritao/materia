@@ -1,30 +1,30 @@
 entry = "MateriaMcpMain"
+dependencies = [
+  "archkit",
+  "archkit.commands",
+  "buildingkit",
+  "buildingkit.commands",
+  "cadkit",
+  "cadkit.commands",
+  "cadkit.sheetmetal.commands",
+  "cnckit.commands",
+  "componentkit.commands",
+  "componentkit.extensions",
+  "haxeon-document",
+  "haxeon-mcp",
+  "materia-extensions",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.commands",
+  "projectkit.drawing",
+  "simkit.commands",
+  "spatialkit",
+  "stockkit.commands",
+  "toolpathkit",
+]
 
 [package]
 name = "materia-mcp"
-
-[dependencies]
-haxeon-document = { workspace = true }
-haxeon-mcp = { workspace = true }
-archkit = { workspace = true }
-"archkit.commands" = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.sheetmetal.commands" = { workspace = true }
-"cadkit.commands" = { workspace = true }
-"cnckit.commands" = { workspace = true }
-"componentkit.commands" = { workspace = true }
-"componentkit.extensions" = { workspace = true }
-buildingkit = { workspace = true }
-"buildingkit.commands" = { workspace = true }
-materia-extensions = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-"projectkit.commands" = { workspace = true }
-"projectkit.drawing" = { workspace = true }
-"simkit.commands" = { workspace = true }
-spatialkit = { workspace = true }
-"stockkit.commands" = { workspace = true }
-toolpathkit = { workspace = true }
 
 [native]
 cmake = { target = "materia_mcp_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/core/scenekit/scene", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/sim/simkit/sim_core/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core"], source = "native" }

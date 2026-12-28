@@ -1,13 +1,13 @@
 entry = "machinekit.document.RecipeBlueprintAdapterTests"
 rootPackage = "machinekit.document"
+dependencies = [
+  "cadkit",
+  "componentkit",
+  "machinekit",
+  "machinekit-core",
+  "machinekit-document",
+  "projectkit.authoring",
+]
 
 [package]
 name = "machinekit-recipe-adapter-tests"
-
-[dependencies]
-"cadkit" = { workspace = true }
-"componentkit" = { workspace = true }
-"machinekit" = { workspace = true }
-"machinekit-core" = { workspace = true }
-"machinekit-document" = { workspace = true }
-"projectkit.authoring" = { workspace = true }

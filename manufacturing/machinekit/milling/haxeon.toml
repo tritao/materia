@@ -1,22 +1,22 @@
 rootPackage = "machinekit.milling"
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-control",
+  "machinekit-design",
+  "machinekit-drive",
+  "machinekit-fluid",
+  "machinekit-pneumatic",
+  "machinekit-power",
+  "machinekit-standard",
+  "machinekit-structural",
+  "machinekit-transmission",
+  "manufacturingkit",
+  "materialkit",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-milling"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-manufacturingkit = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-fluid = { workspace = true }
-machinekit-power = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-transmission = { workspace = true }
-machinekit-design = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

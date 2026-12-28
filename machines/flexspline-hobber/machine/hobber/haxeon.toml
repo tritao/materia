@@ -1,24 +1,24 @@
 sourceRoots = ["."]
 rootPackage = "hobber"
+dependencies = [
+  "cadkit",
+  "cadkit.sheetmetal",
+  "gearkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-cover",
+  "machinekit-design",
+  "machinekit-drive",
+  "machinekit-enclosure",
+  "machinekit-hobbing",
+  "machinekit-standard",
+  "machinekit-structural",
+  "manufacturingkit",
+  "materialkit",
+  "projectkit",
+  "spatialkit",
+]
 
 [package]
 name = "flexspline-hobber-parts"
-
-[dependencies]
-materialkit = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-gearkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-cover = { workspace = true }
-machinekit-enclosure = { workspace = true }
-machinekit-hobbing = { workspace = true }
-machinekit-standard = { workspace = true }
-manufacturingkit = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }
-machinekit-design = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

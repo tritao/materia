@@ -1,7 +1,5 @@
 entry = "GearChecks"
+dependencies = ["toolpathkit-motion"]
 
 [package]
 name = "hobber-gearing-checks"
-
-[dependencies]
-toolpathkit-motion = { workspace = true }

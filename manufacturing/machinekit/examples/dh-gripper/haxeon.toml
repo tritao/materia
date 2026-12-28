@@ -1,13 +1,7 @@
 entry = "DhGripperPreview"
 sources = ["DhGripperPreview.hx", "DhGripperJaws.hx", "DhGripperPresentation.hx", "DhCustomFingers.hx", "ManufacturingVariantChecks.hx", "DhDualToolPreview.hx", "DhExpertToolPreview.hx", "DhExpertRouteAudit.hx"]
 sourceRoots = ["."]
+dependencies = ["cadkit", "machinekit", "machinekit-robotics", "projectkit", "projectkit.presentation"]
 
 [package]
 name = "machinekit-dh-gripper-example"
-
-[dependencies]
-"projectkit.presentation" = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-robotics = { workspace = true }

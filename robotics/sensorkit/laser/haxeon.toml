@@ -1,3 +1,4 @@
 rootPackage = "sensorkit"
+
 [package]
 name = "sensorkit.laser"

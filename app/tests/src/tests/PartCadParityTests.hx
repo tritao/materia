@@ -44,6 +44,7 @@ import std.fs.Files;
 import std.fs.TempDir;
 import std.thread.Mutex;
 import std.time.Clock;
+import app.scene.GeneratedMeshes;
 
 /**
  * End-to-end verification for the four interactive CAD parity tracks:
@@ -59,7 +60,7 @@ class PartCadParityTests {
 
   static function openPart(source:String, owner:EditorDocument):HxonPartProject
     return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.scene.EditorScene([item], doc, null,
-      meshes)).part;
+      GeneratedMeshes(meshes))).part;
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartCadParityTests failed: " + message;
   }

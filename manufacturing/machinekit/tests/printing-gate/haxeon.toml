@@ -1,15 +1,15 @@
 entry = "PrintingBenchmark"
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "camkit",
+  "cnckit",
+  "machinekit-testing",
+  "motionkit-robot",
+  "projectkit",
+  "robotkit",
+  "toolpathkit-motion",
+]
 
 [package]
 name = "printing-benchmark"
-
-[dependencies]
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-machinekit-testing = { workspace = true }
-motionkit-robot = { workspace = true }
-projectkit = { workspace = true }
-robotkit = { workspace = true }
-toolpathkit-motion = { workspace = true }

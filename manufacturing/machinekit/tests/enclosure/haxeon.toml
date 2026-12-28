@@ -1,10 +1,6 @@
 entry = "PanelCatalogueChecks"
 sources = ["src/EnclosureRuleChecks.hx", "src/PanelCatalogueChecks.hx"]
+dependencies = ["machinekit-panels", "materialkit", "projectkit"]
 
 [package]
 name = "machinekit-enclosure-catalogue-checks"
-
-[dependencies]
-machinekit-panels = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }

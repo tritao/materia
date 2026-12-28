@@ -1,6 +1,5 @@
 package app.project;
 
-import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.headless.GeneratedAssemblyScene;
 import app.persistence.DesignFiles;
 import app.persistence.DesignFiles.DesignFileState;
@@ -28,8 +27,6 @@ import materialkit.MaterialDef;
 import nativekit.scene.GeometryData;
 import projectkit.presentation.PresentationEdits;
 import projectkit.scene.SceneObjectData;
-import simkit.blueprint.ui.BlueprintAssemblyController;
-import simkit.blueprint.ui.BlueprintAssemblySession;
 import std.document.DocumentVariant;
 import std.json.Json;
 import std.json.JsonField;

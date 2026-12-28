@@ -1,18 +1,18 @@
 rootPackage = "archkit"
+dependencies = [
+  "bimkit.core",
+  "componentkit",
+  "drawingkit",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "materialkit",
+  "terrainkit",
+]
 
 [package]
 name = "archkit"
 friends = ["archkit.commands"]
-
-[dependencies]
-"terrainkit" = { workspace = true }
-"componentkit" = { workspace = true }
-"materialkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
-"drawingkit" = { workspace = true }
-"haxeon-expression" = { workspace = true }
-"haxeon-document" = { workspace = true }
-"haxeon-schema" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

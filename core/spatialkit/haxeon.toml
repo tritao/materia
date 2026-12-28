@@ -1,3 +1,4 @@
 rootPackage = "spatialkit"
+
 [package]
 name = "spatialkit"

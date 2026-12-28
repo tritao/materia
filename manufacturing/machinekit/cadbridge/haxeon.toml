@@ -1,20 +1,21 @@
 rootPackage = "cadbridge"
+dependencies = [
+  "cadkit",
+  "collisionkit",
+  "kinematicskit",
+  "machinekit",
+  "machinekit-component",
+  "machinekit-drive",
+  "machinekit-pneumatic",
+  "machinekit-robot",
+  "machinekit-robotics",
+  "machinekit-transmission",
+  "projectkit",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-sim",
+  "spatialkit",
+]
+
 [package]
 name = "cadbridge"
-
-[dependencies]
-cadkit = { workspace = true }
-collisionkit = { workspace = true }
-kinematicskit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-robot = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-sim = { workspace = true }
-spatialkit = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-transmission = { workspace = true }
-machinekit-drive = { workspace = true }

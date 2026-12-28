@@ -1,7 +1,5 @@
 entry = "ToolpathKitTests"
+dependencies = ["toolpathkit"]
 
 [package]
 name = "toolpathkit-tests"
-
-[dependencies]
-toolpathkit = { workspace = true }

@@ -1,21 +1,22 @@
 rootPackage = "toolpathkit.motion"
+dependencies = [
+  "cnckit",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit-session",
+  "processkit.foam",
+  "projectkit",
+  "robotkit-core",
+  "robotkit-serial",
+  "robotkit-sim",
+  "scenekit",
+  "simkit",
+  "spatialkit",
+  "stockkit",
+  "toolpathkit",
+]
+
 [package]
 name = "toolpathkit-motion"
 friends = ["app-tests", "editor-performance", "project-source-tests"]
-
-[dependencies]
-cnckit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-"processkit.foam" = { workspace = true }
-processkit-session = { workspace = true }
-projectkit = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-serial = { workspace = true }
-robotkit-sim = { workspace = true }
-scenekit = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }
-stockkit = { workspace = true }
-toolpathkit = { workspace = true }

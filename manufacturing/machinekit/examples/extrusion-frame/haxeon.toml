@@ -1,12 +1,6 @@
 entry = "ExtrusionFramePreview"
 sourceRoots = ["."]
+dependencies = ["cadkit", "machinekit", "machinekit-document", "machinekit-extrusion", "projectkit"]
 
 [package]
 name = "machinekit-extrusion-frame-example"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-extrusion = { workspace = true }
-projectkit = { workspace = true }
-machinekit-document = { workspace = true }

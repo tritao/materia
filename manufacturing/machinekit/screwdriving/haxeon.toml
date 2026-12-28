@@ -1,15 +1,15 @@
 rootPackage = "machinekit.screwdriving"
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-component",
+  "machinekit-control",
+  "machinekit-drive",
+  "machinekit-pneumatic",
+  "machinekit-robotics",
+  "machinekit-standard",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-screwdriving"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-projectkit = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-drive = { workspace = true }

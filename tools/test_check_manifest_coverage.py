@@ -37,9 +37,10 @@ class ManifestCoverageGuardrailTests(unittest.TestCase):
     def _base_files(self) -> dict[str, str]:
         return {
             'materia.workspace.toml': (
+                'members = ["core/*"]\n\n'
                 '[dependencies]\n'
                 'rootpkg = { path = "." }\n'
-                'corekit = { path = "core/corekit" }\n\n'
+                '\n'
                 '[[projects]]\n'
                 'path = "app/haxeon.toml"\n'
             ),
@@ -53,10 +54,10 @@ class ManifestCoverageGuardrailTests(unittest.TestCase):
                 '            app/haxeon.live.toml\n'
                 '          )\n'
             ),
-            'haxeon.toml': 'version = 1\n[package]\nname = "rootpkg"\n',
+            'haxeon.toml': 'name = "rootpkg"\n',
             'core/corekit/haxeon.toml': '[package]\nname = "corekit"\n',
             'app/haxeon.toml': 'version = 1\nentry = "app.Main"\n',
-            'app/haxeon.live.toml': 'version = 1\nentry = "app.DevEntry"\n',
+            'app/haxeon.live.toml': 'entry = "app.DevEntry"\n',
             'app/tests/fixture/haxeon.toml': 'version = 1\nentry = "Fixture"\n',
             # Ignored prefixes and non-manifest / invalid TOML should be skipped.
             'haxeon/packages/demo/haxeon.toml': 'version = 1\n[package]\nname = "sub"\n',

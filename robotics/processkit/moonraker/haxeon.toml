@@ -1,9 +1,5 @@
 rootPackage = "processkit.moonraker"
+dependencies = ["haxeon-http", "haxeon-platform-core", "projectkit"]
 
 [package]
 name = "processkit.moonraker"
-
-[dependencies]
-haxeon-http = { workspace = true }
-haxeon-platform-core = { workspace = true }
-projectkit = { workspace = true }

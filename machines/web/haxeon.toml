@@ -1,16 +1,16 @@
 entry = "machines.web.ConfiguratorWasm"
 rootPackage = "machines.web"
+dependencies = [
+  "cadkit.ir",
+  "componentkit",
+  "componentkit.extensions",
+  "drawingkit",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "machinekit-core",
+  "projectkit.authoring",
+]
 
 [package]
 name = "machines-web"
-
-[dependencies]
-"cadkit.ir" = { workspace = true }
-componentkit = { workspace = true }
-"componentkit.extensions" = { workspace = true }
-drawingkit = { workspace = true }
-"haxeon-document" = { workspace = true }
-"haxeon-expression" = { workspace = true }
-"haxeon-schema" = { workspace = true }
-machinekit-core = { workspace = true }
-"projectkit.authoring" = { workspace = true }

@@ -1,9 +1,5 @@
 entry = "GantryWelderSplitTests"
+dependencies = ["componentkit", "machinekit-core", "projectkit.authoring"]
 
 [package]
 name = "machinekit-gantry-welder-split-tests"
-
-[dependencies]
-"componentkit" = { workspace = true }
-"machinekit-core" = { workspace = true }
-"projectkit.authoring" = { workspace = true }

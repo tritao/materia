@@ -1,48 +1,48 @@
 sourceRoots = ["."]
 rootPackage = "machinekit.testing"
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "camkit",
+  "cnckit",
+  "collisionkit-native",
+  "kinematicskit",
+  "machinekit",
+  "machinekit-component",
+  "machinekit-control",
+  "machinekit-drive",
+  "machinekit-foam",
+  "machinekit-gantry",
+  "machinekit-hmi",
+  "machinekit-milling",
+  "machinekit-motion",
+  "machinekit-pneumatic",
+  "machinekit-power",
+  "machinekit-printing",
+  "machinekit-process",
+  "machinekit-process-screwdriving",
+  "machinekit-robot",
+  "machinekit-robotics",
+  "machinekit-screwdriving",
+  "machinekit-standard",
+  "machinekit-structural",
+  "machinekit-transmission",
+  "machinekit-welding",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit.foam",
+  "projectkit",
+  "projectkit.drawing",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-serial",
+  "robotkit-sim",
+  "sensorkit.laser",
+  "spatialkit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
 
 [package]
 name = "machinekit-testing"
-
-[dependencies]
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-collisionkit-native = { workspace = true }
-kinematicskit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-foam = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-hmi = { workspace = true }
-machinekit-milling = { workspace = true }
-machinekit-motion = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-power = { workspace = true }
-machinekit-printing = { workspace = true }
-machinekit-process = { workspace = true }
-machinekit-process-screwdriving = { workspace = true }
-machinekit-robot = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-screwdriving = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-structural = { workspace = true }
-machinekit-transmission = { workspace = true }
-machinekit-welding = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-"processkit.foam" = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.drawing" = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-serial = { workspace = true }
-robotkit-sim = { workspace = true }
-"sensorkit.laser" = { workspace = true }
-spatialkit = { workspace = true }
-toolpathkit = { workspace = true }
-toolpathkit-motion = { workspace = true }

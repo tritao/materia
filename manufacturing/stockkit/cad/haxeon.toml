@@ -1,8 +1,5 @@
 rootPackage = "stockkit.cad"
+dependencies = ["cadkit", "stockkit"]
 
 [package]
 name = "stockkit-cad"
-
-[dependencies]
-cadkit = { workspace = true }
-stockkit = { workspace = true }

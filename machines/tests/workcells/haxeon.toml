@@ -1,9 +1,5 @@
 entry = "WorkcellMachinesTests"
+dependencies = ["machinekit-core", "machines-tests-configurator", "projectkit.authoring"]
 
 [package]
 name = "workcell-machines-tests"
-
-[dependencies]
-machinekit-core = { workspace = true }
-machines-tests-configurator = { workspace = true }
-"projectkit.authoring" = { workspace = true }

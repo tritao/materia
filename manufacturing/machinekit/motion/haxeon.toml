@@ -1,16 +1,17 @@
 rootPackage = "machinekit.motionbridge"
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "machinekit",
+  "machinekit-drive",
+  "machinekit-gantry",
+  "machinekit-structural",
+  "motionkit",
+  "motionkit-robot",
+  "projectkit",
+  "robotkit-core",
+  "robotkit-serial",
+]
+
 [package]
 name = "machinekit-motion"
-
-[dependencies]
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-projectkit = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-serial = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

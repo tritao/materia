@@ -1,19 +1,19 @@
 rootPackage = "app.headless"
+dependencies = [
+  "app-persistence",
+  "cadkit",
+  "cadkit.scene",
+  "materialkit",
+  "processkit-session",
+  "processkit.foam",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.presentation",
+  "projectkit.scene",
+  "scenekit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
 
 [package]
 name = "app-headless"
-
-[dependencies]
-app-persistence = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.scene" = { workspace = true }
-materialkit = { workspace = true }
-"processkit.foam" = { workspace = true }
-processkit-session = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
-toolpathkit = { workspace = true }
-toolpathkit-motion = { workspace = true }

@@ -1,9 +1,5 @@
 entry = "AppCoreTests"
+dependencies = ["app-core", "haxeon-ui", "spatialkit"]
 
 [package]
 name = "app-core-tests"
-
-[dependencies]
-app-core = { workspace = true }
-haxeon-ui = { workspace = true }
-spatialkit = { workspace = true }

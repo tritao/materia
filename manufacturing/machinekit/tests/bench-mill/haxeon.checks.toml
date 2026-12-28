@@ -1,30 +1,30 @@
 entry = "BenchMillChecksRunner"
 sourceRoots = ["."]
+dependencies = [
+  "cadkit",
+  "camkit",
+  "casting-shop",
+  "cnckit",
+  "machinekit",
+  "machinekit-control",
+  "machinekit-cover",
+  "machinekit-design",
+  "machinekit-document",
+  "machinekit-drive",
+  "machinekit-enclosure",
+  "machinekit-milling",
+  "machinekit-pneumatic",
+  "machinekit-structural",
+  "machinekit-testing",
+  "machinekit-tooling",
+  "manufacturingkit",
+  "materialkit",
+  "projectkit",
+  "robotkit-autonomy",
+  "stockkit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
 
 [package]
 name = "machinekit-bench-mill-checks"
-
-[dependencies]
-materialkit = { workspace = true }
-cadkit = { workspace = true }
-camkit = { workspace = true }
-casting-shop = { workspace = true }
-cnckit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-enclosure = { workspace = true }
-machinekit-milling = { workspace = true }
-machinekit-testing = { workspace = true }
-machinekit-tooling = { workspace = true }
-manufacturingkit = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-stockkit = { workspace = true }
-toolpathkit = { workspace = true }
-toolpathkit-motion = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-cover = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-design = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

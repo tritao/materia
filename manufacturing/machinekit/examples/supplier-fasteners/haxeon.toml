@@ -1,16 +1,16 @@
 entry = "SupplierFastenersChecks"
 sourceRoots = ["."]
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-document",
+  "machinekit-drive",
+  "machinekit-screwdriving",
+  "machinekit-structural",
+  "materia-sourcing",
+  "projectkit.presentation",
+]
 
 [package]
 name = "machinekit-supplier-fasteners"
-
-[dependencies]
-"projectkit.presentation" = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-materia-sourcing = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-screwdriving = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

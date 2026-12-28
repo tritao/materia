@@ -1,10 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "machines.testing.configurator"
+dependencies = ["componentkit", "machinekit-core", "projectkit.authoring"]
 
 [package]
 name = "machines-tests-configurator"
-
-[dependencies]
-componentkit = { workspace = true }
-machinekit-core = { workspace = true }
-"projectkit.authoring" = { workspace = true }

@@ -1,14 +1,14 @@
 rootPackage = "machinekit.pendant"
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-component",
+  "machinekit-document",
+  "machinekit-hmi",
+  "machinekit-operator",
+  "projectkit",
+  "projectkit.presentation",
+]
 
 [package]
 name = "machinekit-pendant"
-
-[dependencies]
-"projectkit.presentation" = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-hmi = { workspace = true }
-machinekit-operator = { workspace = true }
-projectkit = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-component = { workspace = true }

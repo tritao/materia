@@ -5,7 +5,6 @@ import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.core.ui.SceneSurface;
 import cadkit.scene.CadSceneGeometry;
-import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import simkit.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D;

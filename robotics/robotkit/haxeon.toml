@@ -1,11 +1,12 @@
 rootPackage = "robotkit"
+dependencies = [
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-recording",
+  "robotkit-remote",
+  "robotkit-serial",
+  "robotkit-sim",
+]
+
 [package]
 name = "robotkit"
-
-[dependencies]
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-recording = { workspace = true }
-robotkit-remote = { workspace = true }
-robotkit-serial = { workspace = true }
-robotkit-sim = { workspace = true }

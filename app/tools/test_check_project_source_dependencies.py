@@ -32,6 +32,10 @@ class ProjectSourceDependenciesTests(unittest.TestCase):
     def test_passes_when_project_source_inherits_app_via_workspace(self):
         checker.check_all(self.app_dir)
 
+    def test_passes_when_project_source_uses_the_short_form(self):
+        (self.app_dir / "tests/project-source/haxeon.toml").write_text('dependencies = ["app"]\n', encoding="utf-8")
+        checker.check_all(self.app_dir)
+
     def test_passes_when_project_source_inherits_app_via_path(self):
         (self.app_dir / "tests/project-source/haxeon.toml").write_text(
             '[dependencies]\napp = { path = "../.." }\n',

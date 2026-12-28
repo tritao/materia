@@ -1,16 +1,17 @@
 rootPackage = "framingkit.tests"
+dependencies = [
+  "archkit",
+  "buildingkit",
+  "cabinetrykit",
+  "codes-pt",
+  "framingkit",
+  "framingkit.authoring",
+  "haxeon-document",
+  "supplykit",
+]
+
 [package]
 name = "framingkit-tests"
-
-[dependencies]
-haxeon-document = { workspace = true }
-"archkit" = { workspace = true }
-"cabinetrykit" = { workspace = true }
-"codes-pt" = { workspace = true }
-"buildingkit" = { workspace = true }
-"framingkit" = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-"supplykit" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

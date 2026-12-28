@@ -1,11 +1,6 @@
 entry = "SketchBenchmarks"
 sourceRoots = ["benchmarks", "examples/modeling"]
+dependencies = ["cadkit", "drawingkit", "materialkit", "projectkit"]
 
 [package]
 name = "cadkit-benchmarks"
-
-[dependencies]
-drawingkit = { workspace = true }
-materialkit = { workspace = true }
-cadkit = { workspace = true }
-projectkit = { workspace = true }

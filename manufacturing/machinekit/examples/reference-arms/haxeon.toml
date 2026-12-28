@@ -1,13 +1,14 @@
 entry = "ReferenceArmsPreview"
 sourceRoots = [".", "build/assets"]
+dependencies = [
+  "cadbridge",
+  "collisionkit-native",
+  "machinekit-control",
+  "machinekit-pneumatic",
+  "machinekit-robotics",
+  "motionkit-robot",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-reference-arms"
-
-[dependencies]
-cadbridge = { workspace = true }
-motionkit-robot = { workspace = true }
-projectkit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }

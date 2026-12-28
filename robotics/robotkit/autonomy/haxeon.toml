@@ -1,12 +1,13 @@
 rootPackage = "robotkit"
+dependencies = [
+  "collisionkit",
+  "kinematicskit",
+  "robotkit-core",
+  "robotkit-remote",
+  "robotkit-serial",
+  "spatialkit",
+  "visionkit",
+]
+
 [package]
 name = "robotkit-autonomy"
-
-[dependencies]
-collisionkit = { workspace = true }
-kinematicskit = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-remote = { workspace = true }
-robotkit-serial = { workspace = true }
-spatialkit = { workspace = true }
-visionkit = { workspace = true }

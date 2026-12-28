@@ -1,10 +1,5 @@
 entry = "VirtualPendantTests"
+dependencies = ["machinekit-hmi", "machinekit-operator", "machinekit-pendant", "machinekit-pendant-native"]
 
 [package]
 name = "machinekit-pendant-native-tests"
-
-[dependencies]
-machinekit-hmi = { workspace = true }
-machinekit-operator = { workspace = true }
-machinekit-pendant = { workspace = true }
-machinekit-pendant-native = { workspace = true }

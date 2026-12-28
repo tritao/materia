@@ -1,9 +1,5 @@
 rootPackage = "supplier"
+dependencies = ["cadkit", "machinekit-component", "projectkit"]
 
 [package]
 name = "provider-fixture"
-
-[dependencies]
-cadkit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-component = { workspace = true }

@@ -11,7 +11,9 @@ class Catalog<T> implements CatalogIndex {
 
   public function new(public final kind:String, designation:(T) -> String, rows:ReadonlyArray<T>,
       metadata:(T) -> CatalogMetadata) {
-    final byDesignation:Map<String, T> = [], provenance:Map<String, CatalogMetadata> = [], listed:Array<String> = [];
+    final byDesignation:Map<String, T> = [];
+    final provenance:Map<String, CatalogMetadata> = [];
+    final listed:Array<String> = [];
     for (row in rows) {
       final key = designation(row);
       if (byDesignation.exists(key)) throw 'Duplicate $kind "$key"';

@@ -1,30 +1,30 @@
 entry = "tests.CadBridgeTests"
 sourceRoots = ["src", "collision/src"]
+dependencies = [
+  "bimkit.core",
+  "bimkit.geometry",
+  "cadbridge",
+  "cadbridge-bim",
+  "cadbridge-process",
+  "cadkit",
+  "collisionkit-native",
+  "machinekit",
+  "machinekit-drive",
+  "machinekit-eoat-example",
+  "machinekit-gantry",
+  "machinekit-pneumatic",
+  "machinekit-robot",
+  "machinekit-robotics",
+  "machinekit-testing",
+  "machinekit-welding",
+  "processkit",
+  "processkit-testing",
+  "projectkit",
+  "robotkit",
+]
 
 [package]
 name = "cadbridge-tests"
-
-[dependencies]
-"bimkit.core" = { workspace = true }
-"bimkit.geometry" = { workspace = true }
-cadbridge = { workspace = true }
-cadbridge-bim = { workspace = true }
-cadbridge-process = { workspace = true }
-cadkit = { workspace = true }
-collisionkit-native = { workspace = true }
-machinekit = { workspace = true }
-machinekit-eoat-example = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-robot = { workspace = true }
-machinekit-testing = { workspace = true }
-machinekit-welding = { workspace = true }
-processkit = { workspace = true }
-processkit-testing = { workspace = true }
-projectkit = { workspace = true }
-robotkit = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-drive = { workspace = true }
 
 [native]
 cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robotkit/robotd/native/CMakeLists.txt", "${workspace}/robotics/robotkit/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robotkit/runtime/include/robotkit_simkit.h", "${workspace}/robotics/trajectorykit/native/src/trajectory.cpp", "${workspace}/robotics/trajectorykit/native/src/validation.cpp", "${workspace}/robotics/trajectorykit/native/CMakeLists.txt", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.h", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.hpp", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/robotics/robotkit/inference/CMakeLists.txt", "${workspace}/robotics/robotkit/inference/src/inference.cpp", "${workspace}/robotics/robotkit/inference/include/robotkit_inference.h", "${workspace}/robotics/robotkit/policy/CMakeLists.txt", "${workspace}/robotics/robotkit/policy/src/policy.cpp", "${workspace}/robotics/robotkit/policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "${workspace}/robotics/robotkit/robotd/native" }

@@ -1,5 +1,19 @@
-version = 1
 buildDir = "build/workspace"
+# Each library these find is a workspace package under its own name; programs and test support that others depend on are
+# listed in [dependencies]. The test projects are the [[projects]] below.
+members = ["aec/**", "app/*", "core/**", "haxeon/packages/*", "machines/**", "manufacturing/**", "robotics/**", "sim/**", "tools/*"]
+exclude = [
+  "**/benchmarks/**",
+  "**/examples/**",
+  "**/studies/**",
+  "**/tests/**",
+  "**/vendor/**",
+  "manufacturing/pcbkit/**",
+  # Programs that no package depends on.
+  "app/scripted",
+  "robotics/robotkit/worldd",
+  "sim/animkit/viewer",
+]
 
 [defaults]
 warningsAsErrors = true
@@ -32,193 +46,33 @@ disable = [
 
 [dependencies]
 aec-web = { path = "aec/web" }
-animkit = { path = "sim/animkit" }
 app = { path = "app" }
-app-core = { path = "app/core" }
-app-headless = { path = "app/headless" }
-app-persistence = { path = "app/persistence" }
-archkit = { path = "aec/archkit" }
-"archkit.commands" = { path = "aec/archkit/commands" }
-codes-pt = { path = "aec/codes-pt" }
-bimkit = { path = "aec/bimkit" }
 bimkit-examples = { path = "aec/bimkit/examples" }
-"bimkit.core" = { path = "aec/bimkit/core" }
-"bimkit.geometry" = { path = "aec/bimkit/geometry" }
 "bimkit.ifc" = { path = "aec/bimkit/ifc" }
-"bimkit.ui" = { path = "aec/bimkit/ui" }
-buildingkit = { path = "aec/buildingkit" }
-"buildingkit.commands" = { path = "aec/buildingkit/commands" }
-cabinetrykit = { path = "aec/cabinetrykit" }
-cadbridge = { path = "manufacturing/machinekit/cadbridge" }
-cadbridge-bim = { path = "manufacturing/machinekit/cadbridge/bim" }
-cadbridge-process = { path = "manufacturing/machinekit/cadbridge/process" }
-cadkit = { path = "core/cadkit" }
-"cadkit.commands" = { path = "core/cadkit/commands" }
-"cadkit.ir" = { path = "core/cadkit/ir" }
-"cadkit.scene" = { path = "core/cadkit/scene" }
-"cadkit.sheetmetal" = { path = "core/cadkit/sheetmetal" }
-"cadkit.sheetmetal.commands" = { path = "core/cadkit/sheetmetal/commands" }
-"cadkit.ui" = { path = "core/cadkit/ui" }
-camkit = { path = "manufacturing/camkit" }
-casting-shop = { path = "machines/casting-shop" }
-cnckit = { path = "manufacturing/cnckit" }
-"cnckit.commands" = { path = "manufacturing/cnckit/commands" }
-collisionkit = { path = "core/collisionkit" }
-collisionkit-native = { path = "core/collisionkit/native" }
-componentkit = { path = "core/componentkit" }
-"componentkit.commands" = { path = "core/componentkit/commands" }
-"componentkit.extensions" = { path = "core/componentkit/extensions" }
-drawingkit = { path = "core/drawingkit" }
-drawingkit-ui = { path = "core/drawingkit/ui" }
 flexspline-hobber = { path = "machines/flexspline-hobber" }
-flexspline-hobber-parts = { path = "machines/flexspline-hobber/machine/hobber" }
-flexspline-hobber-session = { path = "machines/flexspline-hobber/session" }
-flexspline-hobber-ui = { path = "machines/flexspline-hobber/ui" }
-framingkit = { path = "aec/framingkit" }
-"framingkit.authoring" = { path = "aec/framingkit/authoring" }
-"framingkit.geometry" = { path = "aec/framingkit/geometry" }
-"framingkit.ui" = { path = "aec/framingkit/ui" }
-gearkit = { path = "manufacturing/gearkit" }
 gearkit-tests = { path = "manufacturing/gearkit/tests" }
-haxeon-animation = { path = "haxeon/packages/animation" }
-haxeon-canvas = { path = "haxeon/packages/canvas" }
-haxeon-document = { path = "haxeon/packages/document" }
-haxeon-editor = { path = "haxeon/packages/editor" }
-haxeon-expression = { path = "haxeon/packages/expression" }
-haxeon-gpu = { path = "haxeon/packages/gpu" }
-haxeon-http = { path = "haxeon/packages/http" }
-haxeon-mcp = { path = "haxeon/packages/mcp" }
-haxeon-platform = { path = "haxeon/packages/platform" }
-haxeon-platform-core = { path = "haxeon/packages/platform-core" }
-haxeon-schema = { path = "haxeon/packages/schema" }
-haxeon-ui = { path = "haxeon/packages/ui" }
-haxeon-ui-hxon = { path = "haxeon/packages/ui-hxon" }
-humankit = { path = "sim/humankit" }
-humankit-facility = { path = "sim/humankit/facility" }
-humankit-sim = { path = "sim/humankit/sim" }
-humankit-ui = { path = "sim/humankit/ui" }
-kinematicskit = { path = "core/kinematicskit" }
-kinematicskit-native = { path = "core/kinematicskit/native" }
-machinekit = { path = "manufacturing/machinekit" }
-machinekit-actuator = { path = "manufacturing/machinekit/actuator/core" }
 machinekit-bench-mill-testing = { path = "manufacturing/machinekit/tests/bench-mill" }
 machinekit-box-mold-example = { path = "manufacturing/machinekit/examples/box-mold" }
-machinekit-catalog = { path = "manufacturing/machinekit/catalog" }
-machinekit-component = { path = "manufacturing/machinekit/component" }
-machinekit-control = { path = "manufacturing/machinekit/control" }
-machinekit-core = { path = "manufacturing/machinekit/core" }
-machinekit-cover = { path = "manufacturing/machinekit/cover" }
-machinekit-design = { path = "manufacturing/machinekit/design" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
-machinekit-document = { path = "manufacturing/machinekit/document" }
-machinekit-drive = { path = "manufacturing/machinekit/drive" }
-machinekit-enclosure = { path = "manufacturing/machinekit/enclosure" }
 machinekit-enclosure-kit-example = { path = "manufacturing/machinekit/examples/enclosure-kit" }
 machinekit-eoat-example = { path = "manufacturing/machinekit/examples/eoat" }
-machinekit-extrusion = { path = "manufacturing/machinekit/extrusion" }
 machinekit-extrusion-frame-example = { path = "manufacturing/machinekit/examples/extrusion-frame" }
-machinekit-fluid = { path = "manufacturing/machinekit/fluid" }
-machinekit-foam = { path = "manufacturing/machinekit/foam" }
-machinekit-gantry = { path = "manufacturing/machinekit/gantry" }
-machinekit-hmi = { path = "manufacturing/machinekit/hmi" }
-machinekit-hobbing = { path = "manufacturing/machinekit/hobbing" }
-machinekit-hydraulic = { path = "manufacturing/machinekit/hydraulic" }
 machinekit-machine-tending-testing = { path = "manufacturing/machinekit/tests/machine-tending" }
-machinekit-milling = { path = "manufacturing/machinekit/milling" }
-machinekit-motion = { path = "manufacturing/machinekit/motion" }
 machinekit-motor-shaft-example = { path = "manufacturing/machinekit/examples" }
-machinekit-operator = { path = "manufacturing/machinekit/operator" }
-machinekit-panels = { path = "manufacturing/machinekit/panels" }
-machinekit-pendant = { path = "manufacturing/machinekit/pendant" }
-machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
-machinekit-pneumatic = { path = "manufacturing/machinekit/pneumatic" }
-machinekit-power = { path = "manufacturing/machinekit/power" }
 machinekit-press-brake-testing = { path = "manufacturing/machinekit/tests/press-brake" }
-machinekit-pressbrake = { path = "manufacturing/machinekit/pressbrake" }
-machinekit-printing = { path = "manufacturing/machinekit/printing" }
-machinekit-process = { path = "manufacturing/machinekit/process" }
-machinekit-process-assembly = { path = "manufacturing/machinekit/process/assembly" }
-machinekit-process-foam = { path = "manufacturing/machinekit/process/foam" }
-machinekit-process-pressbrake = { path = "manufacturing/machinekit/process/pressbrake" }
-machinekit-process-screwdriving = { path = "manufacturing/machinekit/process/screwdriving" }
-machinekit-process-session = { path = "manufacturing/machinekit/process/session" }
-machinekit-robot = { path = "manufacturing/machinekit/robot" }
-machinekit-robotics = { path = "manufacturing/machinekit/robotics" }
-machinekit-routing = { path = "manufacturing/machinekit/routing" }
-machinekit-screwdriving = { path = "manufacturing/machinekit/screwdriving" }
 machinekit-sheet-router-testing = { path = "manufacturing/machinekit/tests/sheet-router" }
-machinekit-standard = { path = "manufacturing/machinekit/standard" }
-machinekit-structural = { path = "manufacturing/machinekit/structural" }
 machinekit-testing = { path = "manufacturing/machinekit/tests/support" }
-machinekit-tooling = { path = "manufacturing/machinekit/tooling" }
-machinekit-transmission = { path = "manufacturing/machinekit/transmission" }
-machinekit-ui = { path = "manufacturing/machinekit/ui" }
-machinekit-vision = { path = "manufacturing/machinekit/vision" }
-machinekit-welding = { path = "manufacturing/machinekit/welding" }
 machines-tests-configurator = { path = "machines/tests/support/configurator" }
 machines-tests-integrity = { path = "machines/tests/support/integrity" }
 machines-web = { path = "machines/web" }
-manufacturingkit = { path = "manufacturing/manufacturingkit" }
-"manufacturingkit.sheet" = { path = "manufacturing/manufacturingkit/sheet" }
 manufacturingkit-testing = { path = "manufacturing/manufacturingkit/tests/support" }
-materia-automation = { path = "robotics/automationkit" }
-materia-extensions = { path = "tools/extensions" }
 materia-mcp = { path = "tools/mcp" }
-materia-sourcing = { path = "tools/suppliers" }
-materialkit = { path = "core/materialkit" }
-motionkit = { path = "robotics/motionkit" }
-motionkit-robot = { path = "robotics/motionkit/robot" }
 motionkit-testing = { path = "robotics/motionkit/tests/support" }
 procedural-excavator-example = { path = "core/cadkit/examples/modeling" }
-processkit = { path = "robotics/processkit" }
-"processkit.foam" = { path = "robotics/processkit/foam" }
-"processkit.modbus" = { path = "robotics/processkit/modbus" }
-"processkit.moonraker" = { path = "robotics/processkit/moonraker" }
-"processkit.pressbrake" = { path = "robotics/processkit/pressbrake" }
-"processkit.screwdriving" = { path = "robotics/processkit/screwdriving" }
-processkit-session = { path = "robotics/processkit/session" }
 processkit-testing = { path = "robotics/processkit/tests/modbus/processkit/testing" }
-projectkit = { path = "core/projectkit" }
-"projectkit.authoring" = { path = "core/projectkit/authoring" }
-"projectkit.commands" = { path = "core/projectkit/commands" }
-"projectkit.drawing" = { path = "core/projectkit/drawing" }
-"projectkit.presentation" = { path = "core/projectkit/presentation" }
-"projectkit.scene" = { path = "core/projectkit/scene" }
 robotd = { path = "robotics/robotkit/robotd" }
-robotkit = { path = "robotics/robotkit" }
-robotkit-autonomy = { path = "robotics/robotkit/autonomy" }
-robotkit-core = { path = "robotics/robotkit/core" }
-robotkit-inference = { path = "robotics/robotkit/inference" }
-robotkit-policy = { path = "robotics/robotkit/policy" }
-robotkit-recording = { path = "robotics/robotkit/recording" }
-robotkit-remote = { path = "robotics/robotkit/remote" }
 robotkit-scenarios = { path = "robotics/robotkit/tests/scenarios" }
-robotkit-serial = { path = "robotics/robotkit/serial" }
-robotkit-sim = { path = "robotics/robotkit/sim" }
 robotkit-testing = { path = "robotics/robotkit/tests/support" }
-scenekit = { path = "core/scenekit" }
-"scenekit.gizmo" = { path = "core/scenekit/scene_interaction/gizmo" }
-sensorkit = { path = "robotics/sensorkit" }
-"sensorkit.laser" = { path = "robotics/sensorkit/laser" }
-"sensorkit.render" = { path = "robotics/sensorkit/render" }
-"sensorkit.wire" = { path = "robotics/sensorkit/sensor_io" }
-simkit = { path = "sim/simkit" }
-simkit-assembly = { path = "sim/simkit/assembly" }
-simkit-blueprint = { path = "sim/simkit/blueprint" }
-simkit-blueprint-ui = { path = "sim/simkit/blueprint/ui" }
-"simkit.commands" = { path = "sim/simkit/commands" }
-simkit-runtime = { path = "sim/simkit/runtime" }
-simkit-ui = { path = "sim/simkit/ui" }
-spatialkit = { path = "core/spatialkit" }
-stockkit = { path = "manufacturing/stockkit" }
-stockkit-cad = { path = "manufacturing/stockkit/cad" }
-"stockkit.commands" = { path = "manufacturing/stockkit/commands" }
-supplykit = { path = "core/supplykit" }
-terrainkit = { path = "aec/terrainkit" }
-toolpathkit = { path = "manufacturing/toolpathkit" }
-toolpathkit-motion = { path = "manufacturing/toolpathkit/motion" }
-trajectorykit = { path = "robotics/trajectorykit" }
-visionkit = { path = "robotics/visionkit" }
 
 [format]
 indent = "spaces"
@@ -382,6 +236,8 @@ kebab-case-package-names = true
 redundant-defaults = true
 
 [lint.allow]
+# These run with the Haxeon of the revisions they audit, which has no short forms.
+redundant-defaults = ["app/plans/assembly-audit"]
 # Intentionally mixed-layout packages.
 redundant-package-dirs = [
   "robotics/trajectorykit",
@@ -460,6 +316,18 @@ no-checked-cast = [
 shared-mutable-static = [
   "**/tests/**",
   "**/examples/**",
+  # Sources no [[projects]] entry reaches: the rule types a workspace's projects, and these alone, without their packages.
+  "**/benchmarks/**",
+  "**/studies/**",
+  "app/plans/**",
+  "app/scripted/**",
+  "core/scenekit/scene_interaction/bindings/**",
+  "core/scenekit/scene_interaction/gizmo/uikit/**",
+  "machines/flexspline-hobber/fem/**",
+  "machines/flexspline-hobber/supplier-packages/**",
+  "machines/flexspline-hobber/tools/**",
+  "manufacturing/machinekit/scripts/**",
+  "sim/animkit/viewer/**",
 ]
 
 [[projects]]

@@ -1,12 +1,8 @@
 rootPackage = "supplykit"
+dependencies = ["haxeon-document", "haxeon-expression", "haxeon-schema"]
 
 [package]
 name = "supplykit"
-
-[dependencies]
-"haxeon-document" = { workspace = true }
-"haxeon-expression" = { workspace = true }
-"haxeon-schema" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

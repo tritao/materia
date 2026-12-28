@@ -1,15 +1,8 @@
 rootPackage = "framingkit.authoring"
+dependencies = ["archkit", "bimkit.core", "drawingkit", "framingkit", "haxeon-document", "haxeon-schema"]
 
 [package]
 name = "framingkit.authoring"
-
-[dependencies]
-"archkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
-"drawingkit" = { workspace = true }
-"framingkit" = { workspace = true }
-"haxeon-document" = { workspace = true }
-"haxeon-schema" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

@@ -1,66 +1,66 @@
 entry = "MachineKitSmoke"
 sources = ["src/AssemblyIntegrityTests.hx", "src/MachineKitSmoke.hx", "src/MachineKitReferenceTests.hx", "src/BomDocumentTests.hx", "src/BomExampleTests.hx", "src/PartNumberKeyTests.hx", "src/ProcurementTests.hx"]
 sourceRoots = ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations"]
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "cadkit.sheetmetal",
+  "camkit",
+  "cnckit",
+  "collisionkit-native",
+  "flexspline-hobber",
+  "machinekit",
+  "machinekit-bench-mill-testing",
+  "machinekit-box-mold-example",
+  "machinekit-catalog",
+  "machinekit-control",
+  "machinekit-cover",
+  "machinekit-document",
+  "machinekit-drive",
+  "machinekit-enclosure",
+  "machinekit-extrusion",
+  "machinekit-foam",
+  "machinekit-gantry",
+  "machinekit-hmi",
+  "machinekit-hobbing",
+  "machinekit-hydraulic",
+  "machinekit-machine-tending-testing",
+  "machinekit-milling",
+  "machinekit-motor-shaft-example",
+  "machinekit-operator",
+  "machinekit-pendant",
+  "machinekit-pneumatic",
+  "machinekit-press-brake-testing",
+  "machinekit-pressbrake",
+  "machinekit-printing",
+  "machinekit-process-assembly",
+  "machinekit-process-pressbrake",
+  "machinekit-process-screwdriving",
+  "machinekit-robot",
+  "machinekit-robotics",
+  "machinekit-routing",
+  "machinekit-screwdriving",
+  "machinekit-sheet-router-testing",
+  "machinekit-structural",
+  "machinekit-testing",
+  "machinekit-tooling",
+  "machinekit-vision",
+  "machinekit-welding",
+  "manufacturingkit",
+  "materialkit",
+  "motionkit-robot",
+  "processkit",
+  "projectkit",
+  "robotkit",
+  "robotkit-autonomy",
+  "simkit",
+  "stockkit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
 
 [package]
 name = "machinekit-tests"
-
-[dependencies]
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-collisionkit-native = { workspace = true }
-flexspline-hobber = { workspace = true }
-machinekit = { workspace = true }
-machinekit-enclosure = { workspace = true }
-machinekit-extrusion = { workspace = true }
-machinekit-foam = { workspace = true }
-machinekit-hmi = { workspace = true }
-machinekit-hobbing = { workspace = true }
-machinekit-hydraulic = { workspace = true }
-machinekit-milling = { workspace = true }
-machinekit-operator = { workspace = true }
-machinekit-pendant = { workspace = true }
-machinekit-pressbrake = { workspace = true }
-machinekit-printing = { workspace = true }
-machinekit-routing = { workspace = true }
-machinekit-bench-mill-testing = { workspace = true }
-machinekit-box-mold-example = { workspace = true }
-machinekit-machine-tending-testing = { workspace = true }
-machinekit-motor-shaft-example = { workspace = true }
-machinekit-press-brake-testing = { workspace = true }
-machinekit-process-assembly = { workspace = true }
-machinekit-process-pressbrake = { workspace = true }
-machinekit-process-screwdriving = { workspace = true }
-machinekit-robot = { workspace = true }
-machinekit-sheet-router-testing = { workspace = true }
-machinekit-testing = { workspace = true }
-machinekit-tooling = { workspace = true }
-machinekit-welding = { workspace = true }
-manufacturingkit = { workspace = true }
-materialkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-projectkit = { workspace = true }
-robotkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-simkit = { workspace = true }
-stockkit = { workspace = true }
-toolpathkit = { workspace = true }
-toolpathkit-motion = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-cover = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-screwdriving = { workspace = true }
-machinekit-vision = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }
 
 [lint]
 # Shares src/, mounting/src/ and tooling/src/ with machinekit-core-tests (haxeon.core.toml),

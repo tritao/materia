@@ -1,19 +1,20 @@
 entry = "aec.web.AecWebMain"
 rootPackage = "aec.web"
+dependencies = [
+  "archkit",
+  "bimkit",
+  "buildingkit",
+  "codes-pt",
+  "drawingkit",
+  "framingkit",
+  "framingkit.authoring",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+]
 
 [package]
 name = "aec-web"
 
-[dependencies]
-archkit = { workspace = true }
-bimkit = { workspace = true }
-codes-pt = { workspace = true }
-buildingkit = { workspace = true }
-drawingkit = { workspace = true }
-framingkit = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-"haxeon-document" = { workspace = true }
-"haxeon-expression" = { workspace = true }
-"haxeon-schema" = { workspace = true }
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

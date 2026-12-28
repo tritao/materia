@@ -1,10 +1,7 @@
 entry = "PinPlatePreview"
 sources = ["PinPlatePreview.hx"]
 sourceRoots = ["."]
+dependencies = ["cadkit", "projectkit"]
 
 [package]
 name = "pin-plate-fixture"
-
-[dependencies]
-cadkit = { workspace = true }
-projectkit = { workspace = true }

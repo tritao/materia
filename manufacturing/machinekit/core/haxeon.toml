@@ -1,8 +1,5 @@
 rootPackage = "machinekit"
+dependencies = ["componentkit", "haxeon-expression"]
 
 [package]
 name = "machinekit-core"
-
-[dependencies]
-"componentkit" = { workspace = true }
-haxeon-expression = { workspace = true }

@@ -1,9 +1,5 @@
 rootPackage = "robotkit"
+dependencies = ["haxeon-platform", "haxeon-platform-core", "robotkit-core", "trajectorykit"]
+
 [package]
 name = "robotkit-remote"
-
-[dependencies]
-haxeon-platform = { workspace = true }
-haxeon-platform-core = { workspace = true }
-robotkit-core = { workspace = true }
-trajectorykit = { workspace = true }

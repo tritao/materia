@@ -192,12 +192,15 @@ internal class DrawingSectionProjection {
     }
     final points:Array<Point3> = [];
     for (edge in [{a: a, b: b}, {a: b, b: c}, {a: c, b: a}]) {
-      final da = signedSection(edge.a, section), db = signedSection(edge.b, section);
+      final da = signedSection(edge.a, section);
+      final db = signedSection(edge.b, section);
       if (Math.abs(da) < 1e-10) addUnique(points, edge.a, 1e-9);
       if (da * db < -1e-20) addUnique(points, lerp(edge.a, edge.b, da / (da - db)), 1e-9);
     }
     if (points.length < 2) return null;
-    var first = points[0], second = points[1], farthest = distanceSquared(first, second);
+    var first = points[0];
+    var second = points[1];
+    var farthest = distanceSquared(first, second);
     for (i in 0...points.length) {
       for (j in i + 1...points.length) {
         final distance = distanceSquared(points[i], points[j]);
@@ -213,11 +216,15 @@ internal class DrawingSectionProjection {
 
   public static function clipTriangle(a:Point3,
       b:Point3, c:Point3, section:SectionPlane):Array<Point3> {
-    final input = [a, b, c], output:Array<Point3> = [];
+    final input = [a, b, c];
+    final output:Array<Point3> = [];
     for (index in 0...input.length) {
-      final current = input[index], next = input[(index + 1) % input.length];
-      final currentDistance = signedSection(current, section), nextDistance = signedSection(next, section);
-      final currentInside = currentDistance >= -1e-10, nextInside = nextDistance >= -1e-10;
+      final current = input[index];
+      final next = input[(index + 1) % input.length];
+      final currentDistance = signedSection(current, section);
+      final nextDistance = signedSection(next, section);
+      final currentInside = currentDistance >= -1e-10;
+      final nextInside = nextDistance >= -1e-10;
       if (currentInside && nextInside) output.push(next);
       else if (currentInside && !nextInside) {
         output.push(lerp(current,
@@ -233,8 +240,10 @@ internal class DrawingSectionProjection {
   }
 
   public static function clipEdge(a:Point3, b:Point3, section:SectionPlane):Null<Segment3> {
-    final da = signedSection(a, section), db = signedSection(b, section);
-    final insideA = da >= -1e-10, insideB = db >= -1e-10;
+    final da = signedSection(a, section);
+    final db = signedSection(b, section);
+    final insideA = da >= -1e-10;
+    final insideB = db >= -1e-10;
     if (!insideA && !insideB) return null;
     if (insideA && insideB) return {a: a, b: b};
     final crossing = lerp(a, b, da / (da - db));

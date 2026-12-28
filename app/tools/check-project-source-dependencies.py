@@ -1,29 +1,20 @@
 #!/usr/bin/env python3
 """Keep the project-source test target inheriting the app package."""
 
-import json
-import tomllib
+import sys
 from pathlib import Path
 
-
-def _load_manifest(path: Path) -> dict:
-    text = path.read_text(encoding="utf-8")
-    if path.suffix == ".toml":
-        return tomllib.loads(text)
-    return json.loads(text)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from haxeon_manifest import load_manifest, workspace_packages  # noqa: E402
 
 
 def check_project_source_dependencies(app_dir: Path) -> None:
-    toml_path = app_dir / "tests/project-source/haxeon.toml"
-    source_path = toml_path if toml_path.is_file() else app_dir / "tests/project-source/haxeon.json"
-    source = _load_manifest(source_path)
-    app_dependency = source.get("dependencies", {}).get("app", {})
+    source_dir = app_dir / "tests/project-source"
+    app_dependency = load_manifest(source_dir)["dependencies"].get("app", {})
     if app_dependency.get("workspace"):
-        workspace_path = app_dir.parent / "materia.workspace.toml"
-        workspace = tomllib.loads(workspace_path.read_text(encoding="utf-8"))
-        inherited = workspace_path.parent / workspace["dependencies"]["app"]["path"]
+        inherited = workspace_packages(app_dir.parent / "materia.workspace.toml")["app"]
     else:
-        inherited = source_path.parent / app_dependency.get("path", "")
+        inherited = source_dir / app_dependency.get("path", "")
     if inherited.resolve() != app_dir.resolve():
         raise SystemExit("Project-source tests must inherit the app package")
 

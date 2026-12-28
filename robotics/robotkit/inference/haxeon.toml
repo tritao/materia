@@ -1,14 +1,9 @@
 sourceRoots = ["bindings/src"]
 rootPackage = "robotkit"
+dependencies = ["robotkit-autonomy", "robotkit-core", "robotkit-remote", "robotkit-sim", "visionkit"]
+
 [package]
 name = "robotkit-inference"
-
-[dependencies]
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-remote = { workspace = true }
-robotkit-sim = { workspace = true }
-visionkit = { workspace = true }
 
 [ffi]
 interfaces = ["bindings/robotkit-inference.hxi"]
@@ -19,7 +14,6 @@ header = "bindings/robotkit_inference_import.h"
 output = "bindings/robotkit-inference.hxi"
 library = "robotkit_inference"
 interface = "RobotKitInference"
-profile = "portable"
 depends = ["RobotKitRuntime"]
 dependencyHxi = ["../runtime/bindings/robotkit-runtime.hxi"]
 includes = ["include", "../runtime/include"]

@@ -1,7 +1,5 @@
 rootPackage = "animkit"
+dependencies = ["haxeon-animation", "scenekit"]
+
 [package]
 name = "animkit"
-
-[dependencies]
-haxeon-animation = { workspace = true }
-scenekit = { workspace = true }

@@ -1,7 +1,5 @@
 entry = "DocsFigures"
+dependencies = ["motionkit", "projectkit"]
+
 [package]
 name = "materia-docs-figures"
-
-[dependencies]
-motionkit = { workspace = true }
-projectkit = { workspace = true }

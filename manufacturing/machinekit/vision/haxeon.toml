@@ -1,9 +1,5 @@
 rootPackage = "machinekit.vision"
+dependencies = ["cadkit", "machinekit-component", "projectkit"]
 
 [package]
 name = "machinekit-vision"
-
-[dependencies]
-cadkit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-component = { workspace = true }

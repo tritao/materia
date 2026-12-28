@@ -1,13 +1,8 @@
 rootPackage = "robotkit"
+dependencies = ["collisionkit", "haxeon-platform", "projectkit", "spatialkit", "trajectorykit"]
+
 [package]
 name = "robotkit-core"
-
-[dependencies]
-collisionkit = { workspace = true }
-haxeon-platform = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }
-trajectorykit = { workspace = true }
 
 [ffi]
 interfaces = ["../runtime/bindings/robotkit-runtime.hxi"]
@@ -18,7 +13,6 @@ header = "../runtime/bindings/robotkit_runtime_import.h"
 output = "../runtime/bindings/robotkit-runtime.hxi"
 library = "robotkit_runtime"
 interface = "RobotKitRuntime"
-profile = "portable"
 includes = ["../runtime/include"]
 sourceLabel = "runtime/bindings/robotkit_runtime_import.h"
 

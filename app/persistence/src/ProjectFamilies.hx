@@ -2,7 +2,6 @@ package app.persistence;
 
 import cadkit.parametric.PartComponent;
 import projectkit.authoring.ProjectModel.ProjectFamily;
-import projectkit.authoring.ProjectModel.ProjectLink;
 
 /**
  * Discovers published project part interfaces from their self-describing `.part.hxon` declarations

@@ -1,14 +1,15 @@
 rootPackage = "processkit"
+dependencies = [
+  "collisionkit",
+  "motionkit",
+  "motionkit-robot",
+  "projectkit",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-sim",
+  "sensorkit.laser",
+  "spatialkit",
+]
+
 [package]
 name = "processkit"
-
-[dependencies]
-collisionkit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-sim = { workspace = true }
-"sensorkit.laser" = { workspace = true }
-spatialkit = { workspace = true }

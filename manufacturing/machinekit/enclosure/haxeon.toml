@@ -1,15 +1,15 @@
 rootPackage = "machinekit.enclosure"
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-component",
+  "machinekit-drive",
+  "machinekit-panels",
+  "machinekit-standard",
+  "machinekit-structural",
+  "materialkit",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-enclosure"
-
-[dependencies]
-materialkit = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-panels = { workspace = true }
-projectkit = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

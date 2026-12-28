@@ -1,7 +1,5 @@
 rootPackage = "nativekit.scene.gizmo"
+dependencies = ["spatialkit"]
 
 [package]
 name = "scenekit.gizmo"
-
-[dependencies]
-spatialkit = { workspace = true }

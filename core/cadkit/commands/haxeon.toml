@@ -1,16 +1,16 @@
 rootPackage = "cadkit.commands"
+dependencies = [
+  "cadkit",
+  "cadkit.ir",
+  "cadkit.sheetmetal",
+  "haxeon-document",
+  "haxeon-schema",
+  "materialkit",
+  "projectkit",
+  "projectkit.commands",
+  "projectkit.drawing",
+  "spatialkit",
+]
 
 [package]
 name = "cadkit.commands"
-
-[dependencies]
-cadkit = { workspace = true }
-"cadkit.ir" = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-haxeon-document = { workspace = true }
-materialkit = { workspace = true }
-spatialkit = { workspace = true }
-haxeon-schema = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.commands" = { workspace = true }
-"projectkit.drawing" = { workspace = true }

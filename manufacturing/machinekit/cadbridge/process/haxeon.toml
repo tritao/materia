@@ -1,8 +1,5 @@
 rootPackage = "cadbridge.process"
+dependencies = ["cadkit", "processkit", "spatialkit"]
+
 [package]
 name = "cadbridge-process"
-
-[dependencies]
-cadkit = { workspace = true }
-processkit = { workspace = true }
-spatialkit = { workspace = true }

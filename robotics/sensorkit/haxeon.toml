@@ -1,12 +1,9 @@
 sourceRoots = ["sensor_sim/bindings/src"]
 rootPackage = "nativekit.sensor"
+dependencies = ["haxeon-gpu", "haxeon-platform", "scenekit"]
+
 [package]
 name = "sensorkit"
-
-[dependencies]
-haxeon-gpu = { workspace = true }
-haxeon-platform = { workspace = true }
-scenekit = { workspace = true }
 
 [ffi]
 interfaces = ["sensor_sim/bindings/nativekit-sensor-sim.hxi"]
@@ -17,7 +14,6 @@ header = "sensor_sim/bindings/nativekit_sensor_sim_import.h"
 output = "sensor_sim/bindings/nativekit-sensor-sim.hxi"
 library = "nativekit_sensor_sim"
 interface = "NativeKitSensorSim"
-profile = "portable"
 depends = ["NativeKitScene", "NativeKitSceneRender", "NativeKitGpu"]
 dependencyHxi = [
   "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
@@ -40,7 +36,6 @@ excludeHeaders = [
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
   "${workspace}/haxeon/vendor/nativekit/modules/gpu/include/nativekit_gpu.h",
 ]
-sourceLabel = "sensor_sim/bindings/nativekit_sensor_sim_import.h"
 
 [lint]
 # haxeon-gpu: referenced by [[ffi.audit]] dependencyHxi (nativekit-gpu.hxi)

@@ -4,10 +4,10 @@ entry = "tests.HeadlessEditorProfile"
 name = "editor-performance"
 
 [dependencies]
-"projectkit.presentation" = { workspace = true }
-app = { workspace = true }
+app = "workspace"
 app-tests = { path = ".." }
-humankit-ui = { workspace = true }
-machinekit-ui = { workspace = true }
-simkit-runtime = { workspace = true }
-simkit-ui = { workspace = true }
+humankit-ui = "workspace"
+machinekit-ui = "workspace"
+"projectkit.presentation" = "workspace"
+simkit-runtime = "workspace"
+simkit-ui = "workspace"

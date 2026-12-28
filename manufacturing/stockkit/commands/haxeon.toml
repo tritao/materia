@@ -1,9 +1,5 @@
 rootPackage = "stockkit.commands"
+dependencies = ["spatialkit", "stockkit", "toolpathkit"]
 
 [package]
 name = "stockkit.commands"
-
-[dependencies]
-spatialkit = { workspace = true }
-stockkit = { workspace = true }
-toolpathkit = { workspace = true }

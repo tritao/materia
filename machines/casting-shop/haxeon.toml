@@ -1,16 +1,16 @@
 sourceRoots = ["."]
 rootPackage = "castingshop"
+dependencies = [
+  "cadkit",
+  "camkit",
+  "cnckit",
+  "machinekit-structural",
+  "machinekit-tooling",
+  "manufacturingkit",
+  "projectkit",
+  "spatialkit",
+  "toolpathkit",
+]
 
 [package]
 name = "casting-shop"
-
-[dependencies]
-cadkit = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-machinekit-tooling = { workspace = true }
-manufacturingkit = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }
-toolpathkit = { workspace = true }
-machinekit-structural = { workspace = true }

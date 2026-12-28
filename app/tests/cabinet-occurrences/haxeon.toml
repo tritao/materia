@@ -1,11 +1,5 @@
 rootPackage = "app.cabinets.tests"
+dependencies = ["archkit", "bimkit.core", "bimkit.ui", "cabinetrykit", "projectkit"]
 
 [package]
 name = "cabinet-occurrence-tests"
-
-[dependencies]
-archkit = { workspace = true }
-"bimkit.core" = { workspace = true }
-"bimkit.ui" = { workspace = true }
-cabinetrykit = { workspace = true }
-projectkit = { workspace = true }

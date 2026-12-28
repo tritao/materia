@@ -1,13 +1,9 @@
 entry = "SceneBindingRuntime"
 sourceRoots = ["scene_render/tests/haxeon", "scene_interaction/bindings/src"]
+dependencies = ["haxeon-gpu", "haxeon-platform", "scenekit"]
 
 [package]
 name = "scene-binding-tests"
-
-[dependencies]
-haxeon-gpu = { workspace = true }
-haxeon-platform = { workspace = true }
-scenekit = { workspace = true }
 
 [ffi]
 interfaces = ["scene_interaction/bindings/nativekit-scene-interaction.hxi"]

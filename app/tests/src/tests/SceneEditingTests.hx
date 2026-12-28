@@ -54,6 +54,7 @@ import simkit.runtime.SimulationRuntime;
 import simkit.ui.SensorConfiguration;
 import std.bytes.Bytes;
 import tests.UiQuery.PaintMark;
+import app.scene.GeneratedMeshes;
 
 @:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(app.EditorApp) @:access(haxeon.ui
   .core.RenderNode) class SceneEditingTests {
@@ -1688,7 +1689,7 @@ import tests.UiQuery.PaintMark;
       visible = true,
       meshSnapshot = "preview-mesh"
     }];
-    return EditorScene(data, null, null, generated);
+    return EditorScene(data, null, null, GeneratedMeshes(generated));
   }
 
   static function cadPreviewFaceHoverPresentation():Void {

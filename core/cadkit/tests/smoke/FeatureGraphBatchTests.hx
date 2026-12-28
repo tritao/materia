@@ -14,7 +14,6 @@ import cadkit.parametric.FeatureGraph.ManifoldPreviewSession;
 import cadkit.parametric.FeatureGraphCheckpoints;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartComponent;
-import cadkit.parametric.PreparedManifoldGraph;
 import cadkit.sheetmetal.SheetHxon;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFeature;

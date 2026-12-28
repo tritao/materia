@@ -1,10 +1,5 @@
 rootPackage = "cadkit.scene"
+dependencies = ["cadkit", "projectkit", "projectkit.scene", "scenekit"]
 
 [package]
 name = "cadkit.scene"
-
-[dependencies]
-cadkit = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }

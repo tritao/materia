@@ -1,9 +1,6 @@
 entry = "TranslationGizmoTests"
 sourceRoots = ["."]
+dependencies = ["scenekit.gizmo", "spatialkit"]
 
 [package]
 name = "scenekit-translation-gizmo-tests"
-
-[dependencies]
-"scenekit.gizmo" = { workspace = true }
-spatialkit = { workspace = true }

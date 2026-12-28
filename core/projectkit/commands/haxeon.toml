@@ -1,10 +1,5 @@
 rootPackage = "projectkit.commands"
+dependencies = ["haxeon-mcp", "projectkit", "projectkit.drawing", "projectkit.presentation"]
 
 [package]
 name = "projectkit.commands"
-
-[dependencies]
-haxeon-mcp = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.drawing" = { workspace = true }

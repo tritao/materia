@@ -1,11 +1,11 @@
 package tests;
 
 import app.EditorApp;
-import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.MaterialPanel;
+import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;

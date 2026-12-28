@@ -1,20 +1,20 @@
 rootPackage = "buildingkit.commands"
+dependencies = [
+  "archkit",
+  "bimkit",
+  "buildingkit",
+  "codes-pt",
+  "drawingkit",
+  "framingkit",
+  "framingkit.authoring",
+  "haxeon-document",
+  "haxeon-mcp",
+  "projectkit",
+  "supplykit",
+]
 
 [package]
 name = "buildingkit.commands"
-
-[dependencies]
-haxeon-document = { workspace = true }
-haxeon-mcp = { workspace = true }
-archkit = { workspace = true }
-bimkit = { workspace = true }
-buildingkit = { workspace = true }
-codes-pt = { workspace = true }
-drawingkit = { workspace = true }
-framingkit = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-projectkit = { workspace = true }
-supplykit = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

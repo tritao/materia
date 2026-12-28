@@ -1,7 +1,5 @@
 entry = "SpatialKitTests"
+dependencies = ["spatialkit"]
 
 [package]
 name = "spatialkit-tests"
-
-[dependencies]
-spatialkit = { workspace = true }

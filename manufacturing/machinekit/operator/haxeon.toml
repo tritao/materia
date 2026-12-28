@@ -1,7 +1,5 @@
 rootPackage = "machinekit.operator"
+dependencies = ["projectkit"]
 
 [package]
 name = "machinekit-operator"
-
-[dependencies]
-projectkit = { workspace = true }

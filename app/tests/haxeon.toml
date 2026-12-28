@@ -4,87 +4,87 @@ entry = "tests.AppTests"
 name = "app-tests"
 
 [dependencies]
-machinekit-process = { workspace = true }
-machinekit-process-foam = { workspace = true }
-machinekit-process-pressbrake = { workspace = true }
-machinekit-process-session = { workspace = true }
-humankit-ui = { workspace = true }
-machinekit-ui = { workspace = true }
-materia-extensions = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-schema = { workspace = true }
-haxeon-ui-hxon = { workspace = true }
-"processkit.moonraker" = { workspace = true }
-"processkit.foam" = { workspace = true }
-"processkit.modbus" = { workspace = true }
-"processkit.pressbrake" = { workspace = true }
-"processkit.screwdriving" = { workspace = true }
-processkit-session = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-"cadkit.scene" = { workspace = true }
-"cadkit.ui" = { workspace = true }
-"componentkit.commands" = { workspace = true }
-"componentkit.extensions" = { workspace = true }
-"manufacturingkit.sheet" = { workspace = true }
-drawingkit = { workspace = true }
-drawingkit-ui = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-"projectkit.scene" = { workspace = true }
-kinematicskit = { workspace = true }
-spatialkit = { workspace = true }
-app = { workspace = true }
-app-core = { workspace = true }
-app-headless = { workspace = true }
-app-persistence = { workspace = true }
-"bimkit.ui" = { workspace = true }
-"framingkit.ui" = { workspace = true }
-machinekit-tooling = { workspace = true }
+app = "workspace"
+app-core = "workspace"
+app-headless = "workspace"
+app-persistence = "workspace"
+archkit = "workspace"
+"bimkit.geometry" = "workspace"
+"bimkit.ifc" = "workspace"
+"bimkit.ui" = "workspace"
+buildingkit = "workspace"
+cabinetrykit = "workspace"
+cadbridge = "workspace"
+"cadkit.scene" = "workspace"
+"cadkit.sheetmetal" = "workspace"
+"cadkit.ui" = "workspace"
+cnckit = "workspace"
+codes-pt = "workspace"
+"componentkit.commands" = "workspace"
+"componentkit.extensions" = "workspace"
+drawingkit = "workspace"
+drawingkit-ui = "workspace"
+flexspline-hobber = "workspace"
+flexspline-hobber-session = "workspace"
+flexspline-hobber-ui = "workspace"
+"framingkit.authoring" = "workspace"
+"framingkit.ui" = "workspace"
+haxeon-document = "workspace"
+haxeon-expression = "workspace"
+haxeon-schema = "workspace"
+haxeon-ui-hxon = "workspace"
+humankit-ui = "workspace"
+kinematicskit = "workspace"
+machinekit-bench-mill-testing = "workspace"
+machinekit-catalog = "workspace"
+machinekit-control = "workspace"
+machinekit-document = "workspace"
+machinekit-drive = "workspace"
+machinekit-extrusion = "workspace"
+machinekit-gantry = "workspace"
+machinekit-machine-tending-testing = "workspace"
+machinekit-milling = "workspace"
+machinekit-pendant = "workspace"
+machinekit-pneumatic = "workspace"
+machinekit-press-brake-testing = "workspace"
+machinekit-pressbrake = "workspace"
+machinekit-printing = "workspace"
+machinekit-process = "workspace"
+machinekit-process-foam = "workspace"
+machinekit-process-pressbrake = "workspace"
+machinekit-process-session = "workspace"
+machinekit-robot = "workspace"
+machinekit-robotics = "workspace"
+machinekit-screwdriving = "workspace"
+machinekit-sheet-router-testing = "workspace"
+machinekit-standard = "workspace"
+machinekit-testing = "workspace"
+machinekit-tooling = "workspace"
+machinekit-ui = "workspace"
+machinekit-welding = "workspace"
+"manufacturingkit.sheet" = "workspace"
+materia-extensions = "workspace"
+materialkit = "workspace"
+processkit = "workspace"
+processkit-session = "workspace"
+processkit-testing = "workspace"
+"processkit.foam" = "workspace"
+"processkit.modbus" = "workspace"
+"processkit.moonraker" = "workspace"
+"processkit.pressbrake" = "workspace"
+"processkit.screwdriving" = "workspace"
+"projectkit.authoring" = "workspace"
+"projectkit.drawing" = "workspace"
+"projectkit.presentation" = "workspace"
+"projectkit.scene" = "workspace"
 provider-fixture = { path = "provider-fixture" }
-flexspline-hobber = { workspace = true }
-flexspline-hobber-ui = { workspace = true }
-machinekit-bench-mill-testing = { workspace = true }
-machinekit-extrusion = { workspace = true }
-machinekit-machine-tending-testing = { workspace = true }
-machinekit-milling = { workspace = true }
-machinekit-pendant = { workspace = true }
-machinekit-press-brake-testing = { workspace = true }
-machinekit-pressbrake = { workspace = true }
-machinekit-printing = { workspace = true }
-machinekit-screwdriving = { workspace = true }
-machinekit-sheet-router-testing = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-testing = { workspace = true }
-machinekit-welding = { workspace = true }
-materialkit = { workspace = true }
-processkit = { workspace = true }
-processkit-testing = { workspace = true }
-robotkit-autonomy = { workspace = true }
-simkit-assembly = { workspace = true }
-simkit-blueprint-ui = { workspace = true }
-simkit-runtime = { workspace = true }
-simkit-ui = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robot = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-drive = { workspace = true }
-archkit = { workspace = true }
-"bimkit.geometry" = { workspace = true }
-"bimkit.ifc" = { workspace = true }
-buildingkit = { workspace = true }
-cabinetrykit = { workspace = true }
-cadbridge = { workspace = true }
-cnckit = { workspace = true }
-codes-pt = { workspace = true }
-flexspline-hobber-session = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-"projectkit.drawing" = { workspace = true }
-"sensorkit.laser" = { workspace = true }
-"sensorkit.render" = { workspace = true }
-stockkit = { workspace = true }
-supplykit = { workspace = true }
+robotkit-autonomy = "workspace"
+"sensorkit.laser" = "workspace"
+"sensorkit.render" = "workspace"
+simkit-assembly = "workspace"
+simkit-blueprint-ui = "workspace"
+simkit-runtime = "workspace"
+simkit-ui = "workspace"
+spatialkit = "workspace"
+stockkit = "workspace"
+supplykit = "workspace"

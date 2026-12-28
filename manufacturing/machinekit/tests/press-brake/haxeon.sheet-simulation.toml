@@ -1,30 +1,30 @@
 entry = "SheetSimulationChecks"
 sourceRoots = ["."]
 outputDir = "../../../../robotics/robotkit/tests/mujoco/build"
+dependencies = [
+  "cadkit.sheetmetal",
+  "drawingkit",
+  "haxeon-platform",
+  "machinekit-control",
+  "machinekit-drive",
+  "machinekit-hydraulic",
+  "machinekit-milling",
+  "machinekit-pneumatic",
+  "machinekit-pressbrake",
+  "machinekit-process-pressbrake",
+  "machinekit-robotics",
+  "machinekit-welding",
+  "materialkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit.pressbrake",
+  "projectkit.presentation",
+  "robotkit",
+  "robotkit-inference",
+]
 
 [package]
 name = "sheet-physical-adapter-focus"
-
-[dependencies]
-"processkit.pressbrake" = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-drawingkit = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-materialkit = { workspace = true }
-haxeon-platform = { workspace = true }
-machinekit-hydraulic = { workspace = true }
-machinekit-milling = { workspace = true }
-machinekit-pressbrake = { workspace = true }
-machinekit-process-pressbrake = { workspace = true }
-machinekit-welding = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-robotkit = { workspace = true }
-robotkit-inference = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-drive = { workspace = true }
 
 [native]
 cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robotkit/robotd/native-mujoco/CMakeLists.txt", "${workspace}/robotics/robotkit/robotd/native/CMakeLists.txt", "${workspace}/robotics/robotkit/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robotkit/runtime/include/robotkit_simkit.h", "${workspace}/robotics/trajectorykit/native/src/trajectory.cpp", "${workspace}/robotics/trajectorykit/native/src/validation.cpp", "${workspace}/robotics/trajectorykit/native/CMakeLists.txt", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.h", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.hpp", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/robotics/robotkit/inference/CMakeLists.txt", "${workspace}/robotics/robotkit/inference/src/inference.cpp", "${workspace}/robotics/robotkit/inference/include/robotkit_inference.h", "${workspace}/robotics/robotkit/policy/CMakeLists.txt", "${workspace}/robotics/robotkit/policy/src/policy.cpp", "${workspace}/robotics/robotkit/policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference", "nativekit_sim_mujoco", "robotkit_policy"], source = "${workspace}/robotics/robotkit/robotd/native-mujoco" }

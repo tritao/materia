@@ -1,12 +1,8 @@
 rootPackage = "codes.pt"
+dependencies = ["archkit", "bimkit.core", "drawingkit"]
 
 [package]
 name = "codes-pt"
-
-[dependencies]
-"archkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
-"drawingkit" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

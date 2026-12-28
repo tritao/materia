@@ -1,8 +1,6 @@
 entry = "KinematicsKitTests"
 sourceRoots = ["src", "step-limits"]
+dependencies = ["kinematicskit"]
 
 [package]
 name = "kinematicskit-tests"
-
-[dependencies]
-kinematicskit = { workspace = true }

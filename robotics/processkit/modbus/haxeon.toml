@@ -1,8 +1,5 @@
 rootPackage = "processkit.modbus"
+dependencies = ["haxeon-platform-core", "processkit"]
 
 [package]
 name = "processkit.modbus"
-
-[dependencies]
-haxeon-platform-core = { workspace = true }
-processkit = { workspace = true }

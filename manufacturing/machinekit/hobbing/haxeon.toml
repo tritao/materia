@@ -1,16 +1,16 @@
 rootPackage = "machinekit.hobbing"
+dependencies = [
+  "cadkit",
+  "gearkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-drive",
+  "machinekit-standard",
+  "machinekit-transmission",
+  "projectkit",
+  "spatialkit",
+]
 
 [package]
 name = "machinekit-hobbing"
-
-[dependencies]
-cadkit = { workspace = true }
-gearkit = { workspace = true }
-machinekit = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-transmission = { workspace = true }
-machinekit-drive = { workspace = true }

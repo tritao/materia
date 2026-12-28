@@ -1,20 +1,20 @@
 rootPackage = "machinekit.process"
+dependencies = [
+  "kinematicskit",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit-session",
+  "projectkit",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-sim",
+  "scenekit",
+  "sensorkit.laser",
+  "sensorkit.render",
+  "simkit",
+  "spatialkit",
+]
 
 [package]
 name = "machinekit-process-session"
-
-[dependencies]
-kinematicskit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-processkit-session = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-sim = { workspace = true }
-scenekit = { workspace = true }
-"sensorkit.laser" = { workspace = true }
-"sensorkit.render" = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }

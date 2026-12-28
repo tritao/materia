@@ -110,7 +110,8 @@ private class RecipeSource {
       for (name => value in baseline) values.set(name, value);
       material = naturalBuild(values).materialSpec();
     }
-    final all = declared.copy(), named = all.findIndex(input -> input.name == "material");
+    final all = declared.copy();
+    final named = all.findIndex(input -> input.name == "material");
     if (materialEditable
       && named < 0) {
       all.push(ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
@@ -354,7 +355,8 @@ final class ComponentType implements MustUse {
 
   /** BOM identity omits recipe inputs that only place or route a physical part. */
   public function bomKey(values:ComponentValues):String {
-    final named = identity(values), purchased = terms.purchaseKeyFor;
+    final named = identity(values);
+    final purchased = terms.purchaseKeyFor;
     return purchased == null ? keyFor(named, true) : id + "|" + purchased(resolve(named));
   }
 

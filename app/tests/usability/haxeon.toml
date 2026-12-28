@@ -1,16 +1,16 @@
 entry = "usability.UsabilitySuite"
+dependencies = [
+  "app",
+  "app-core",
+  "bimkit.ui",
+  "cadkit.ui",
+  "machinekit-extrusion",
+  "machinekit-robotics",
+  "machinekit-tooling",
+  "machinekit-ui",
+  "projectkit.presentation",
+  "projectkit.scene",
+]
 
 [package]
 name = "app-usability-tests"
-
-[dependencies]
-"projectkit.scene" = { workspace = true }
-"cadkit.ui" = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-app = { workspace = true }
-app-core = { workspace = true }
-"bimkit.ui" = { workspace = true }
-machinekit-extrusion = { workspace = true }
-machinekit-tooling = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-ui = { workspace = true }

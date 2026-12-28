@@ -1,17 +1,17 @@
 rootPackage = "machinekit.motion"
+dependencies = [
+  "cadkit",
+  "haxeon-schema",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-design",
+  "machinekit-power",
+  "machinekit-standard",
+  "machinekit-transmission",
+  "materialkit",
+  "projectkit",
+  "spatialkit",
+]
 
 [package]
 name = "machinekit-drive"
-
-[dependencies]
-"haxeon-schema" = { workspace = true }
-cadkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-design = { workspace = true }
-machinekit-power = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-transmission = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }

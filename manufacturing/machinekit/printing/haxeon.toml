@@ -1,10 +1,5 @@
 rootPackage = "machinekit.printing"
+dependencies = ["cadkit", "machinekit-catalog", "machinekit-component", "projectkit"]
 
 [package]
 name = "machinekit-printing"
-
-[dependencies]
-cadkit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }

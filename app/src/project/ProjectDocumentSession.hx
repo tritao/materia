@@ -2,12 +2,12 @@ package app.project;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectMaterializer;
 import app.persistence.DesignFiles;
 import app.persistence.DesignProject;
-import app.headless.GeneratedAssemblyScene;
 import app.persistence.ProjectDeltas;
 import app.persistence.ProjectManifestSnapshot;
-import app.headless.ProjectMaterializer;
 import app.persistence.ProjectSceneRecord;
 import app.persistence.ScenePaths;
 
@@ -281,7 +281,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     objectKinds = this.plugins.createObjectKinds(standardWorkbenches);
     document = createDocument();
     edits = ProjectEditCoordinator(document);
-    scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds: objectKinds);
+    scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds:);
     sensors = SensorConfiguration(null, document);
   }
 

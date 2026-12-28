@@ -24,6 +24,7 @@ import nativekit.scene.Transform;
 import projectkit.scene.SceneObjectData;
 import std.bytes.Bytes;
 import std.reactive.Effect;
+import app.scene.GeneratedMeshes;
 
 /** Thread intervals use the published mesh, and their runtime children follow the owning object. */
 @:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(nativekit.scene.GeometryData) class CosmeticThreadTests {
@@ -242,7 +243,7 @@ import std.reactive.Effect;
       }],
         null,
         null,
-        generated);
+        GeneratedMeshes(generated));
       defer scene.dispose();
       scene.prepareFrame();
       check(scene.presentation.threads.nodesFor("ball").length == 1, "ball race creates runtime visual child");
@@ -367,9 +368,10 @@ import std.reactive.Effect;
       visible = true,
       meshSnapshot = "thread-mesh"
     }];
-    TestEventRuntime.withEvents(events -> paintsWithoutPublishing(EditorScene(objects, null, null, generated),
+    TestEventRuntime.withEvents(events -> paintsWithoutPublishing(EditorScene(objects, null, null,
+      GeneratedMeshes(generated)),
       events));
-    final scene = EditorScene(objects, null, null, generated);
+    final scene = EditorScene(objects, null, null, GeneratedMeshes(generated));
     defer scene.dispose();
     final pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
       id: "thread",

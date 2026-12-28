@@ -2,6 +2,7 @@ package tests;
 
 import CadKit;
 import app.core.ui.PerspectiveCamera;
+import app.scene.GeneratedMeshes;
 import app.scene.SelectionReference.PickedFace;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.PartContextPopover;
@@ -21,7 +22,7 @@ class PartDirectModelingWave2Tests {
 
   static function openPart(source:String, owner:EditorDocument):HxonPartProject
     return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.scene.EditorScene([item], doc, null,
-      meshes)).part;
+      GeneratedMeshes(meshes))).part;
 
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartDirectModelingWave2Tests failed: " + message;

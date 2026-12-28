@@ -1,31 +1,31 @@
 entry = "HaxeonSmoke"
 sourceRoots = [".", "dxf-import"]
 outputDir = "build/smoke"
+dependencies = [
+  "app-core",
+  "cadkit",
+  "cadkit.commands",
+  "cadkit.ir",
+  "cadkit.sheetmetal",
+  "cadkit.ui",
+  "componentkit",
+  "componentkit.commands",
+  "drawingkit",
+  "haxeon-document",
+  "haxeon-ui",
+  "kinematicskit",
+  "materialkit",
+  "procedural-excavator-example",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "scenekit",
+  "spatialkit",
+]
 
 [package]
 name = "cadkit-smoke"
-
-[dependencies]
-haxeon-document = { workspace = true }
-drawingkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-cadkit = { workspace = true }
-kinematicskit = { workspace = true }
-spatialkit = { workspace = true }
-"cadkit.ir" = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-"cadkit.commands" = { workspace = true }
-"cadkit.ui" = { workspace = true }
-app-core = { workspace = true }
-haxeon-ui = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
-componentkit = { workspace = true }
-"componentkit.commands" = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.drawing" = { workspace = true }
-procedural-excavator-example = { workspace = true }
 
 [lint]
 # procedural-excavator-example: provides root-level example modules (ProceduralExcavatorAssembly, MountingPlate, etc.) without rootPackage

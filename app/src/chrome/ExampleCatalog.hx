@@ -1,9 +1,9 @@
 package app.chrome;
 
+import app.headless.GeneratedAssemblyScene;
 import app.persistence.ExampleCatalogData;
 import app.persistence.ExampleCatalogData.ExampleCategory;
 import app.persistence.ExampleCatalogData.ExampleEntry;
-import app.headless.GeneratedAssemblyScene;
 import app.project.ExampleLoadJob;
 import projectkit.scene.RepositoryFiles;
 #if wasm

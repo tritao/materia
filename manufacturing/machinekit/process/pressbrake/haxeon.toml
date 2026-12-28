@@ -1,24 +1,24 @@
 rootPackage = "machinekit.process.pressbrake"
+dependencies = [
+  "cadkit",
+  "cadkit.sheetmetal",
+  "machinekit-pressbrake",
+  "machinekit-process-session",
+  "materialkit",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit-session",
+  "processkit.pressbrake",
+  "projectkit",
+  "projectkit.scene",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-sim",
+  "scenekit",
+  "simkit",
+  "spatialkit",
+]
 
 [package]
 name = "machinekit-process-pressbrake"
-
-[dependencies]
-cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-machinekit-pressbrake = { workspace = true }
-machinekit-process-session = { workspace = true }
-materialkit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-processkit-session = { workspace = true }
-"processkit.pressbrake" = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.scene" = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-sim = { workspace = true }
-scenekit = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }

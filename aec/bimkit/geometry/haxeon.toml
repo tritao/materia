@@ -1,12 +1,5 @@
 rootPackage = "bimkit.geometry"
+dependencies = ["archkit", "bimkit", "bimkit.core", "cadkit", "componentkit", "haxeon-expression"]
 
 [package]
 name = "bimkit.geometry"
-
-[dependencies]
-"archkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
-"bimkit" = { workspace = true }
-"cadkit" = { workspace = true }
-"componentkit" = { workspace = true }
-haxeon-expression = { workspace = true }

@@ -1,9 +1,7 @@
 entry = "WorkcellMachinesIntegrityTests"
 sourceRoots = ["integrity/src"]
 outputDir = "integrity/build"
+dependencies = ["machines-tests-integrity"]
 
 [package]
 name = "workcell-machines-integrity-tests"
-
-[dependencies]
-machines-tests-integrity = { workspace = true }

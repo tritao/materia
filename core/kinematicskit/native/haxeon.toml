@@ -1,10 +1,9 @@
 sourceRoots = ["bindings/src"]
 rootPackage = "kinematicskit.native"
+dependencies = ["kinematicskit"]
+
 [package]
 name = "kinematicskit-native"
-
-[dependencies]
-kinematicskit = { workspace = true }
 
 [native]
 cmake = { target = "kinematicskit_core", inputs = ["CMakeLists.txt", "include/kinematicskit.h", "src/api.cpp", "src/model.cpp", "src/model.hpp", "src/handles.hpp", "src/qp.cpp", "src/qp.hpp", "src/proxsuite_config/proxsuite/config.hpp"], library = "kinematicskit_core", source = "." }
@@ -17,6 +16,5 @@ header = "bindings/kinematicskit_import.h"
 output = "bindings/kinematicskit.hxi"
 library = "kinematicskit_core"
 interface = "KinematicsKitNative"
-profile = "portable"
 includes = ["include"]
 sourceLabel = "native/bindings/kinematicskit_import.h"

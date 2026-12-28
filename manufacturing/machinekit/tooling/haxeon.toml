@@ -1,19 +1,19 @@
 rootPackage = "machinekit.tooling"
+dependencies = [
+  "cadkit",
+  "drawingkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-design",
+  "machinekit-standard",
+  "machinekit-structural",
+  "manufacturingkit",
+  "materialkit",
+  "projectkit",
+  "projectkit.presentation",
+  "spatialkit",
+]
 
 [package]
 name = "machinekit-tooling"
-
-[dependencies]
-drawingkit = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-materialkit = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-manufacturingkit = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-design = { workspace = true }
-machinekit-structural = { workspace = true }

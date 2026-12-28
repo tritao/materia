@@ -1,11 +1,5 @@
 rootPackage = "projectkit.drawing"
+dependencies = ["drawingkit", "haxeon-document", "haxeon-expression", "haxeon-schema", "projectkit"]
 
 [package]
 name = "projectkit.drawing"
-
-[dependencies]
-drawingkit = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-schema = { workspace = true }
-projectkit = { workspace = true }

@@ -1,9 +1,5 @@
 entry = "Main"
+dependencies = ["archkit", "buildingkit", "cabinetrykit"]
 
 [package]
 name = "cabinetrykit-examples"
-
-[dependencies]
-"archkit" = { workspace = true }
-"cabinetrykit" = { workspace = true }
-"buildingkit" = { workspace = true }

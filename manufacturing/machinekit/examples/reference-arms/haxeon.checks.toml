@@ -1,24 +1,24 @@
 entry = "ReferenceArmsChecksRunner"
 sourceRoots = [".", "build/assets"]
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "camkit",
+  "cnckit",
+  "collisionkit-native",
+  "machinekit",
+  "machinekit-bench-mill-testing",
+  "machinekit-control",
+  "machinekit-machine-tending-testing",
+  "machinekit-pneumatic",
+  "machinekit-robotics",
+  "machinekit-testing",
+  "manufacturingkit",
+  "motionkit-robot",
+  "projectkit",
+  "robotkit-autonomy",
+  "toolpathkit",
+]
 
 [package]
 name = "machinekit-reference-arms-checks"
-
-[dependencies]
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-collisionkit-native = { workspace = true }
-machinekit = { workspace = true }
-machinekit-bench-mill-testing = { workspace = true }
-machinekit-testing = { workspace = true }
-machinekit-machine-tending-testing = { workspace = true }
-manufacturingkit = { workspace = true }
-motionkit-robot = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-toolpathkit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }

@@ -1,11 +1,7 @@
 entry = "StockKitCoreTests"
 sourceRoots = ["core/src", "components/src", "hobbing-errors/src", "hobbing-stream/src", "hobbing/src", "metrology/src", "ring/src", "sheet-scale/src"]
 outputDir = "core/build"
+dependencies = ["gearkit", "gearkit-tests", "stockkit"]
 
 [package]
 name = "stockkit-core-tests"
-
-[dependencies]
-gearkit = { workspace = true }
-gearkit-tests = { workspace = true }
-stockkit = { workspace = true }

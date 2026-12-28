@@ -22,16 +22,9 @@ import os
 import re
 import subprocess
 import sys
-import tomllib
 
-
-def load_manifest(directory: str) -> dict:
-    toml_path = os.path.join(directory, "haxeon.toml")
-    if os.path.isfile(toml_path):
-        with open(toml_path, "rb") as handle:
-            return tomllib.load(handle)
-    with open(os.path.join(directory, "haxeon.json"), encoding="utf-8") as handle:
-        return json.load(handle)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from haxeon_manifest import load_manifest, workspace_packages  # noqa: E402
 
 
 def find_workspace_root(start_dir: str) -> str | None:
@@ -43,23 +36,6 @@ def find_workspace_root(start_dir: str) -> str | None:
             return None
         current = parent
     return current
-
-
-def package_name(manifest: dict) -> str:
-    """A package's name: a top-level `name` is short for `[package]` with a name alone."""
-    return manifest["name"] if "name" in manifest else manifest["package"]["name"]
-
-
-def workspace_defaults(directory: str) -> dict:
-    """The `[defaults]` a manifest in `directory` inherits: those of the nearest `*.workspace.toml` at or above it."""
-    current = os.path.abspath(directory)
-    while not (found := sorted(glob.glob(os.path.join(glob.escape(current), "*.workspace.toml")))):
-        parent = os.path.dirname(current)
-        if parent == current:
-            return {}
-        current = parent
-    with open(found[0], "rb") as handle:
-        return tomllib.load(handle).get("defaults", {})
 
 
 def manifest_path(directory: str, path: str) -> str:
@@ -116,13 +92,8 @@ def load_workspace_deps(start_dir: str) -> dict[str, str]:
     root = find_workspace_root(start_dir)
     if root is None:
         return {}
-    with open(os.path.join(root, "materia.workspace.toml"), "rb") as handle:
-        ws = tomllib.load(handle)
-    return {
-        name: os.path.normpath(os.path.join(root, entry["path"]))
-        for name, entry in ws.get("dependencies", {}).items()
-        if isinstance(entry, dict) and "path" in entry
-    }
+    packages = workspace_packages(os.path.join(root, "materia.workspace.toml"))
+    return {name: str(directory) for name, directory in packages.items()}
 
 
 def main() -> int:
@@ -148,8 +119,7 @@ def main() -> int:
             return
         visited.add(directory)
         manifest = load_manifest(directory)
-        inherited = workspace_defaults(directory)
-        name = package_name(manifest)
+        name = manifest["package"]["name"]
         if name in omitted:
             unused_omissions.discard(name)
             return
@@ -175,10 +145,10 @@ def main() -> int:
                     arguments.append(f"--package-root={name}={root}")
         # Like the build's package rules: the package's null-safety mode on its own modules (strict, the
         # compiler's default, needs none) and escaping closure parameters unless it borrows them.
-        mode = manifest.get("nullSafety", inherited.get("nullSafety", "strict"))
+        mode = manifest.get("nullSafety", "strict")
         if mode != "strict":
             arguments.extend(f"--null-safety={mode}:{path}" for path in own_paths(below))
-        if manifest.get("closureParameters", inherited.get("closureParameters", "escaping")) == "escaping":
+        if manifest.get("closureParameters", "escaping") == "escaping":
             arguments.extend("--escaping-closures=" + root for root in roots)
         entries = manifest.get("generate", [])
         if entries:

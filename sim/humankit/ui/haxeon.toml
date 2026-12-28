@@ -1,17 +1,17 @@
 rootPackage = "humankit.ui"
+dependencies = [
+  "app-core",
+  "haxeon-animation",
+  "haxeon-ui",
+  "humankit",
+  "humankit-facility",
+  "humankit-sim",
+  "processkit-session",
+  "projectkit",
+  "projectkit.scene",
+  "scenekit",
+  "simkit-runtime",
+]
 
 [package]
 name = "humankit-ui"
-
-[dependencies]
-app-core = { workspace = true }
-haxeon-animation = { workspace = true }
-haxeon-ui = { workspace = true }
-humankit = { workspace = true }
-humankit-facility = { workspace = true }
-humankit-sim = { workspace = true }
-processkit-session = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
-simkit-runtime = { workspace = true }

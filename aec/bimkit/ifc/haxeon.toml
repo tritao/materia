@@ -1,17 +1,17 @@
 rootPackage = "bimkit.ifc"
 entry = "bimkit.ifc.Main"
+dependencies = [
+  "archkit",
+  "bimkit",
+  "bimkit.core",
+  "bimkit.geometry",
+  "cadkit",
+  "drawingkit",
+  "framingkit",
+  "framingkit.authoring",
+  "framingkit.geometry",
+  "haxeon-document",
+]
 
 [package]
 name = "bimkit.ifc"
-
-[dependencies]
-"archkit" = { workspace = true }
-"bimkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
-"bimkit.geometry" = { workspace = true }
-"cadkit" = { workspace = true }
-"drawingkit" = { workspace = true }
-"framingkit" = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-"framingkit.geometry" = { workspace = true }
-haxeon-document = { workspace = true }

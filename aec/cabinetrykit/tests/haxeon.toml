@@ -1,14 +1,8 @@
 rootPackage = "cabinetrykit.tests"
+dependencies = ["archkit", "bimkit.core", "cabinetrykit", "componentkit", "drawingkit", "haxeon-expression"]
+
 [package]
 name = "cabinetrykit-tests"
-
-[dependencies]
-"archkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
-"cabinetrykit" = { workspace = true }
-"componentkit" = { workspace = true }
-"drawingkit" = { workspace = true }
-"haxeon-expression" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

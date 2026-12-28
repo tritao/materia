@@ -1,9 +1,5 @@
 rootPackage = "machinekit.fluid"
+dependencies = ["cadkit", "machinekit-component", "projectkit"]
 
 [package]
 name = "machinekit-fluid"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit-component = { workspace = true }
-projectkit = { workspace = true }

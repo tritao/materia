@@ -1,20 +1,21 @@
 rootPackage = "hobber.session"
+dependencies = [
+  "camkit",
+  "gearkit",
+  "machinekit-process-session",
+  "motionkit",
+  "motionkit-robot",
+  "processkit-session",
+  "projectkit",
+  "robotkit-core",
+  "robotkit-sim",
+  "scenekit",
+  "simkit",
+  "spatialkit",
+  "stockkit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
+
 [package]
 name = "flexspline-hobber-session"
-
-[dependencies]
-camkit = { workspace = true }
-gearkit = { workspace = true }
-machinekit-process-session = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit-session = { workspace = true }
-projectkit = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-sim = { workspace = true }
-scenekit = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }
-stockkit = { workspace = true }
-toolpathkit = { workspace = true }
-toolpathkit-motion = { workspace = true }

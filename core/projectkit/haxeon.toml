@@ -1,7 +1,5 @@
 rootPackage = "materia"
+dependencies = ["materialkit", "spatialkit"]
+
 [package]
 name = "projectkit"
-
-[dependencies]
-materialkit = { workspace = true }
-spatialkit = { workspace = true }

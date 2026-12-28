@@ -1,6 +1,5 @@
 rootPackage = "gearkit"
+dependencies = ["spatialkit"]
+
 [package]
 name = "gearkit"
-
-[dependencies]
-spatialkit = { workspace = true }

@@ -1,11 +1,5 @@
 rootPackage = "projectkit.scene"
+dependencies = ["haxeon-document", "materialkit", "projectkit", "projectkit.authoring", "spatialkit"]
 
 [package]
 name = "projectkit.scene"
-
-[dependencies]
-haxeon-document = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-spatialkit = { workspace = true }

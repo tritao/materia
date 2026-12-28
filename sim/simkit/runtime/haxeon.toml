@@ -1,37 +1,37 @@
 rootPackage = "simkit.runtime"
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "collisionkit",
+  "collisionkit-native",
+  "componentkit.extensions",
+  "humankit-sim",
+  "machinekit-process",
+  "machinekit-process-foam",
+  "machinekit-process-pressbrake",
+  "machinekit-process-session",
+  "materialkit",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit-session",
+  "processkit.foam",
+  "processkit.screwdriving",
+  "projectkit",
+  "projectkit.scene",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-serial",
+  "robotkit-sim",
+  "scenekit",
+  "sensorkit",
+  "simkit",
+  "simkit-blueprint",
+  "spatialkit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
 
 [package]
 name = "simkit-runtime"
 friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]
-
-[dependencies]
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-collisionkit = { workspace = true }
-collisionkit-native = { workspace = true }
-"componentkit.extensions" = { workspace = true }
-humankit-sim = { workspace = true }
-machinekit-process = { workspace = true }
-machinekit-process-foam = { workspace = true }
-machinekit-process-pressbrake = { workspace = true }
-machinekit-process-session = { workspace = true }
-materialkit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-"processkit.foam" = { workspace = true }
-"processkit.screwdriving" = { workspace = true }
-processkit-session = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.scene" = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-serial = { workspace = true }
-robotkit-sim = { workspace = true }
-scenekit = { workspace = true }
-sensorkit = { workspace = true }
-simkit = { workspace = true }
-simkit-blueprint = { workspace = true }
-spatialkit = { workspace = true }
-toolpathkit = { workspace = true }
-toolpathkit-motion = { workspace = true }

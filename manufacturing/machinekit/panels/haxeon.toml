@@ -1,6 +1,5 @@
 rootPackage = "machinekit.panels"
+dependencies = ["materialkit"]
+
 [package]
 name = "machinekit-panels"
-
-[dependencies]
-materialkit = { workspace = true }

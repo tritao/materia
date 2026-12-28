@@ -25,25 +25,12 @@ import os
 import subprocess
 import sys
 import tempfile
-import tomllib
-
-
-def load_manifest(directory):
-    toml_path = os.path.join(directory, "haxeon.toml")
-    if os.path.isfile(toml_path):
-        with open(toml_path, "rb") as handle:
-            return tomllib.load(handle)
-    with open(os.path.join(directory, "haxeon.json"), encoding="utf-8") as handle:
-        return json.load(handle)
-
-
-def package_name(manifest):
-    """A package's name: a top-level `name` is short for `[package]` with a name alone."""
-    return manifest["name"] if "name" in manifest else manifest["package"]["name"]
-
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(REPO, "tools"))
+from haxeon_manifest import load_manifest, workspace_packages  # noqa: E402
+
 DATA = os.path.join(HERE, "data")
 HAXEON = os.environ.get("HAXEON", os.path.join(REPO, "haxeon/scripts/haxeon"))
 # The kit sources to read; defaults to this checkout. Point it at a clean checkout of a commit to generate
@@ -60,13 +47,7 @@ def load_workspace_deps(source_root):
     ws_path = os.path.join(source_root, "materia.workspace.toml")
     if not os.path.isfile(ws_path):
         return {}
-    with open(ws_path, "rb") as handle:
-        ws = tomllib.load(handle)
-    return {
-        name: os.path.normpath(os.path.join(source_root, entry["path"]))
-        for name, entry in ws.get("dependencies", {}).items()
-        if isinstance(entry, dict) and "path" in entry
-    }
+    return {name: str(directory) for name, directory in workspace_packages(ws_path).items()}
 
 
 def packages():
@@ -97,7 +78,7 @@ DOMAIN_DIRS = {"core", "aec", "robotics", "sim", "manufacturing"}
 def kit_of(directory, manifest):
     relative = os.path.relpath(directory, SOURCE).split(os.sep)
     if relative[0] == "haxeon":
-        return package_name(manifest)
+        return manifest["package"]["name"]
     if relative[0] in DOMAIN_DIRS and len(relative) > 1:
         return relative[1]
     return relative[0]
@@ -268,7 +249,7 @@ def describe(directories):
         models = {}
         for directory in directories:
             # `haxeon doc` names each file after its package, a "/" in the name written "-".
-            name = package_name(load_manifest(directory)).replace("/", "-")
+            name = load_manifest(directory)["package"]["name"].replace("/", "-")
             with open(os.path.join(output, name + ".json"), encoding="utf-8") as handle:
                 models[directory] = json.load(handle)
         return models

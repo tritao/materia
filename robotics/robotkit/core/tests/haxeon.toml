@@ -1,10 +1,8 @@
 entry = "CorePackageTests"
+dependencies = ["robotkit-core"]
 
 [package]
 name = "robotkit-core-tests"
-
-[dependencies]
-robotkit-core = { workspace = true }
 
 [native]
 cmake = { target = "robotkit_core_consumer_native", inputs = ["../../CMakeLists.txt", "../../runtime/CMakeLists.txt", "../../runtime/include/robotkit_runtime.h", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "native/CMakeLists.txt"], library = "robotkit_runtime", source = "native" }

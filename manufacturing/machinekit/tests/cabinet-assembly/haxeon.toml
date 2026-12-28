@@ -2,31 +2,31 @@ entry = "CabinetPlanningChecksRunner"
 sources = ["checks/CabinetPlanningChecksRunner.hx", "checks/BackplateAssemblyTests.hx", "checks/BackplateEndpointTests.hx", "checks/BackplateFasteningFaultTests.hx", "checks/BackplateGuardTests.hx", "checks/BackplateLayoutTests.hx", "checks/BackplatePerceptionTests.hx", "checks/BackplateSceneTests.hx", "checks/CabinetClosurePreflightTests.hx", "checks/CabinetContinuousTests.hx", "checks/CabinetProcessExecutionTests.hx", "checks/CabinetProcessTests.hx", "checks/CabinetScrewToolChecks.hx", "checks/ClosureDesignTests.hx", "checks/ClosureSceneTests.hx", "checks/ContinuousControllerFaultTests.hx", "checks/ContinuousControllerTests.hx", "checks/ControllerPlanningTests.hx", "checks/ControllerSequenceTests.hx", "checks/FasteningFixtureFollowTests.hx", "checks/FasteningPhaseTests.hx", "checks/HarnessExecutionTests.hx", "checks/HarnessPlanningTests.hx", "checks/LifterToolTests.hx", "checks/PanelTransferTests.hx", "checks/TerminalPresentationTests.hx", "checks/ToolExchangeTests.hx", "checks/ToolSetPlanningTests.hx", "CabinetAssembly.hx", "CabinetBackplateAssembly.hx", "CabinetBackplateCell.hx", "CabinetBackplateLayout.hx", "CabinetChecks.hx", "CabinetClosureCell.hx", "CabinetClosureExecution.hx", "CabinetCollisionProxies.hx", "CabinetControllerSequence.hx", "CabinetHarnessExecution.hx", "CabinetHarnessPlan.hx", "CabinetLifterTool.hx", "CabinetPanelTransfer.hx", "CabinetParts.hx", "CabinetPathPlanner.hx", "CabinetPlacementCell.hx", "CabinetPlanningRobot.hx", "CabinetPoseInput.hx", "CabinetProcessExecution.hx", "CabinetProcessProgram.hx", "CabinetProduct.hx", "CabinetRecipeExecution.hx", "CabinetScrewdrivingCell.hx", "CabinetTappedSupport.hx", "CabinetToolDock.hx", "CabinetToolExchange.hx", "CabinetToolSet.hx", "CabinetUiExtension.hx"]
 sourceRoots = [".", "checks"]
 outputDir = "build/checks"
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "collisionkit",
+  "collisionkit-native",
+  "machinekit",
+  "machinekit-control",
+  "machinekit-machine-tending-testing",
+  "machinekit-pneumatic",
+  "machinekit-process-assembly",
+  "machinekit-process-screwdriving",
+  "machinekit-robot",
+  "machinekit-robotics",
+  "machinekit-screwdriving",
+  "materialkit",
+  "motionkit-robot",
+  "processkit.screwdriving",
+  "projectkit",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "spatialkit",
+]
 
 [package]
 name = "machinekit-cabinet-assembly-checks"
-
-[dependencies]
-"processkit.screwdriving" = { workspace = true }
-materialkit = { workspace = true }
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-collisionkit = { workspace = true }
-collisionkit-native = { workspace = true }
-machinekit = { workspace = true }
-machinekit-process-assembly = { workspace = true }
-machinekit-process-screwdriving = { workspace = true }
-machinekit-robot = { workspace = true }
-motionkit-robot = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-spatialkit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-screwdriving = { workspace = true }
-machinekit-machine-tending-testing = { workspace = true }
 
 [lint]
 # machinekit-machine-tending-testing: provides root-level PartTray module without rootPackage

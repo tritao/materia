@@ -1,7 +1,5 @@
 entry = "IndustrialMachinesTests"
+dependencies = ["machines-tests-configurator"]
 
 [package]
 name = "industrial-machines-tests"
-
-[dependencies]
-machines-tests-configurator = { workspace = true }

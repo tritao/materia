@@ -1,10 +1,5 @@
 rootPackage = "drawingkit.ui"
+dependencies = ["app-core", "drawingkit", "haxeon-ui", "projectkit.drawing"]
 
 [package]
 name = "drawingkit-ui"
-
-[dependencies]
-app-core = { workspace = true }
-drawingkit = { workspace = true }
-haxeon-ui = { workspace = true }
-"projectkit.drawing" = { workspace = true }

@@ -1,7 +1,5 @@
 rootPackage = "drawingkit"
+dependencies = ["spatialkit"]
 
 [package]
 name = "drawingkit"
-
-[dependencies]
-spatialkit = { workspace = true }

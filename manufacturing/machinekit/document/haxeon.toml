@@ -1,14 +1,14 @@
 rootPackage = "machinekit.document"
+dependencies = [
+  "cadkit",
+  "componentkit",
+  "haxeon-expression",
+  "machinekit",
+  "machinekit-component",
+  "machinekit-robotics",
+  "machinekit-structural",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-document"
-
-[dependencies]
-cadkit = { workspace = true }
-componentkit = { workspace = true }
-haxeon-expression = { workspace = true }
-machinekit = { workspace = true }
-machinekit-robotics = { workspace = true }
-projectkit = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-structural = { workspace = true }

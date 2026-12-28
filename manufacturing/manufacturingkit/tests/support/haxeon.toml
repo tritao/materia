@@ -1,8 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "manufacturingkit.testing"
+dependencies = ["manufacturingkit", "projectkit"]
+
 [package]
 name = "manufacturingkit-testing"
-
-[dependencies]
-manufacturingkit = { workspace = true }
-projectkit = { workspace = true }

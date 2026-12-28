@@ -1,11 +1,7 @@
 entry = "LinearModulePreview"
 sources = ["LinearModulePreview.hx"]
 sourceRoots = ["."]
+dependencies = ["flexspline-hobber-parts", "machinekit", "machinekit-drive"]
 
 [package]
 name = "machinekit-linear-module-example"
-
-[dependencies]
-flexspline-hobber-parts = { workspace = true }
-machinekit = { workspace = true }
-machinekit-drive = { workspace = true }

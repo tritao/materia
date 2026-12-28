@@ -1,54 +1,54 @@
 entry = "MachineKitScripts"
 sourceRoots = ["scripts", "tests/src"]
 outputDir = "scripts/build"
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "cadkit.sheetmetal",
+  "camkit",
+  "casting-shop",
+  "cnckit",
+  "flexspline-hobber",
+  "machinekit",
+  "machinekit-bench-mill-testing",
+  "machinekit-catalog",
+  "machinekit-control",
+  "machinekit-cover",
+  "machinekit-design",
+  "machinekit-document",
+  "machinekit-drive",
+  "machinekit-enclosure",
+  "machinekit-extrusion",
+  "machinekit-foam",
+  "machinekit-gantry",
+  "machinekit-hmi",
+  "machinekit-hobbing",
+  "machinekit-hydraulic",
+  "machinekit-milling",
+  "machinekit-operator",
+  "machinekit-pendant",
+  "machinekit-pneumatic",
+  "machinekit-press-brake-testing",
+  "machinekit-pressbrake",
+  "machinekit-printing",
+  "machinekit-process",
+  "machinekit-robot",
+  "machinekit-robotics",
+  "machinekit-routing",
+  "machinekit-screwdriving",
+  "machinekit-structural",
+  "machinekit-testing",
+  "machinekit-tooling",
+  "machinekit-welding",
+  "manufacturingkit",
+  "materialkit",
+  "processkit",
+  "processkit.pressbrake",
+  "processkit.screwdriving",
+  "projectkit",
+  "robotkit-autonomy",
+  "toolpathkit",
+]
 
 [package]
 name = "machinekit-scripts"
-
-[dependencies]
-"processkit.pressbrake" = { workspace = true }
-"processkit.screwdriving" = { workspace = true }
-materialkit = { workspace = true }
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-camkit = { workspace = true }
-casting-shop = { workspace = true }
-cnckit = { workspace = true }
-flexspline-hobber = { workspace = true }
-machinekit = { workspace = true }
-machinekit-enclosure = { workspace = true }
-machinekit-extrusion = { workspace = true }
-machinekit-foam = { workspace = true }
-machinekit-hmi = { workspace = true }
-machinekit-hobbing = { workspace = true }
-machinekit-hydraulic = { workspace = true }
-machinekit-milling = { workspace = true }
-machinekit-operator = { workspace = true }
-machinekit-pendant = { workspace = true }
-machinekit-pressbrake = { workspace = true }
-machinekit-printing = { workspace = true }
-machinekit-routing = { workspace = true }
-machinekit-bench-mill-testing = { workspace = true }
-machinekit-press-brake-testing = { workspace = true }
-machinekit-process = { workspace = true }
-machinekit-robot = { workspace = true }
-machinekit-testing = { workspace = true }
-machinekit-tooling = { workspace = true }
-machinekit-welding = { workspace = true }
-manufacturingkit = { workspace = true }
-processkit = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-toolpathkit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-cover = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-screwdriving = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-design = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

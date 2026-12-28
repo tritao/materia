@@ -1,13 +1,13 @@
 rootPackage = "simkit.assembly"
+dependencies = [
+  "componentkit",
+  "haxeon-expression",
+  "kinematicskit",
+  "projectkit.authoring",
+  "scenekit",
+  "simkit",
+  "spatialkit",
+]
 
 [package]
 name = "simkit-assembly"
-
-[dependencies]
-componentkit = { workspace = true }
-haxeon-expression = { workspace = true }
-kinematicskit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-scenekit = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }

@@ -1,7 +1,5 @@
 entry = "LaserProfileTests"
+dependencies = ["sensorkit.laser"]
 
 [package]
 name = "sensorkit-tests"
-
-[dependencies]
-"sensorkit.laser" = { workspace = true }

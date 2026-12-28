@@ -2,7 +2,7 @@
 """Ensure every tracked Haxeon manifest is type-checked by CI.
 
 Every `haxeon*.toml` manifest outside submodules/vendor must be listed in:
-  * `materia.workspace.toml` (as a library package or `[[projects]]` entry), or
+  * `materia.workspace.toml` (as a package its `members` find or its `[dependencies]` name, or a `[[projects]]` entry), or
   * `.github/workflows/checks.yml` (under `Type-check secondary manifests`), or
   * `EXEMPT` below (only for test fixtures loaded dynamically by tests or archival design probes).
 
@@ -15,6 +15,9 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from haxeon_manifest import is_project, workspace_packages  # noqa: E402
+
 IGNORED_PREFIXES = ('haxeon/', 'exosuit/', 'third_party/', 'vendor/')
 MANIFEST_NAME = re.compile(r'(?:^|/)haxeon(?:\.[^/]+)?\.toml$')
 
@@ -36,18 +39,16 @@ def tracked_manifests(root: Path = ROOT):
             data = tomllib.loads((root / path).read_text(encoding='utf-8'))
         except (OSError, tomllib.TOMLDecodeError):
             continue
-        if 'entry' in data or 'package' in data:
+        if is_project(data):
             found.append(path)
     return sorted(found)
 
 
 def workspace_covered(root: Path = ROOT):
-    data = tomllib.loads((root / 'materia.workspace.toml').read_text(encoding='utf-8'))
-    covered = set()
-    for dep in data.get('dependencies', {}).values():
-        if isinstance(dep, dict) and 'path' in dep:
-            base = dep['path'].rstrip('/')
-            covered.add(f'{base}/haxeon.toml' if base != '.' else 'haxeon.toml')
+    root = root.resolve()
+    path = root / 'materia.workspace.toml'
+    data = tomllib.loads(path.read_text(encoding='utf-8'))
+    covered = {(directory / 'haxeon.toml').relative_to(root).as_posix() for directory in workspace_packages(path).values()}
     for project in data.get('projects', []):
         if isinstance(project, dict) and 'path' in project:
             covered.add(project['path'])

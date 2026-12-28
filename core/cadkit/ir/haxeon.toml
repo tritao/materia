@@ -1,10 +1,5 @@
 rootPackage = "cadkit.ir"
+dependencies = ["componentkit", "haxeon-document", "haxeon-expression", "haxeon-schema"]
 
 [package]
 name = "cadkit.ir"
-
-[dependencies]
-componentkit = { workspace = true }
-"haxeon-document" = { workspace = true }
-"haxeon-expression" = { workspace = true }
-"haxeon-schema" = { workspace = true }

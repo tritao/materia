@@ -1,7 +1,5 @@
 entry = "Main"
+dependencies = ["archkit"]
 
 [package]
 name = "archkit-examples"
-
-[dependencies]
-"archkit" = { workspace = true }

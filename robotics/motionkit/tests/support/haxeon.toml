@@ -1,16 +1,17 @@
 sourceRoots = ["."]
 rootPackage = "motionkit.testing"
+dependencies = [
+  "machinekit-gantry",
+  "machinekit-motion",
+  "machinekit-structural",
+  "motionkit",
+  "motionkit-robot",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-recording",
+  "robotkit-sim",
+  "spatialkit",
+]
+
 [package]
 name = "motionkit-testing"
-
-[dependencies]
-machinekit-motion = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-recording = { workspace = true }
-robotkit-sim = { workspace = true }
-spatialkit = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-structural = { workspace = true }

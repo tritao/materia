@@ -829,25 +829,6 @@
      "doc": "Meshes of a document and their bounds in metres. The bounds are zero when there are no meshes.",
      "fields": [
       {
-       "name": "meshes",
-       "kind": "var",
-       "signature": ":Array<IfcTriangleMesh>",
-       "final": true
-      },
-      {
-       "name": "totalTriangles",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "skippedEntityCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Products with a shape of which nothing could be extracted. Openings and spaces are not counted."
-      },
-      {
        "name": "minX",
        "kind": "var",
        "signature": ":Float",
@@ -884,9 +865,28 @@
        "final": true
       },
       {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Array<IfcTriangleMesh>",
+       "final": true
+      },
+      {
+       "name": "totalTriangles",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "skippedEntityCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Products with a shape of which nothing could be extracted. Openings and spaces are not counted."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(meshes:Array<IfcTriangleMesh>, totalTriangles:Int, skippedEntityCount:Int, minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)"
+       "signature": "(meshes:Array<IfcTriangleMesh>, totalTriangles:Int, skippedEntityCount:Int, low:IfcPoint3, high:IfcPoint3)"
       }
      ]
     },

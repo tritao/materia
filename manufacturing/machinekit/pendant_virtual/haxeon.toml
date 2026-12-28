@@ -1,11 +1,9 @@
 sourceRoots = ["bindings/src"]
 rootPackage = "machinekit.pendant.device"
+dependencies = ["machinekit-operator", "projectkit"]
+
 [package]
 name = "machinekit-pendant-native"
-
-[dependencies]
-machinekit-operator = { workspace = true }
-projectkit = { workspace = true }
 
 [native]
 cmake = { target = "machinekit_pendant", inputs = ["CMakeLists.txt", "Cargo.toml", "include/pendant_virtual.h", "src", "../pendant_core/Cargo.toml", "../pendant_core/src", "../operator_link/Cargo.toml", "../operator_link/src"], library = "machinekit_pendant", source = "." }
@@ -18,5 +16,4 @@ header = "include/pendant_virtual.h"
 output = "bindings/machinekit-pendant.hxi"
 library = "machinekit_pendant"
 interface = "MachineKitPendant"
-profile = "portable"
 sourceLabel = "pendant_virtual/include/pendant_virtual.h"

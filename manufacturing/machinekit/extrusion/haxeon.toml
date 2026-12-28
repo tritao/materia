@@ -1,15 +1,15 @@
 rootPackage = "machinekit.extrusion"
+dependencies = [
+  "cadkit",
+  "haxeon-schema",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-document",
+  "machinekit-standard",
+  "machinekit-structural",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-extrusion"
-
-[dependencies]
-"haxeon-schema" = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-structural = { workspace = true }

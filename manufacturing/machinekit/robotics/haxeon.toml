@@ -1,19 +1,19 @@
 rootPackage = "machinekit.robotics"
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-drive",
+  "machinekit-fluid",
+  "machinekit-pneumatic",
+  "machinekit-power",
+  "machinekit-standard",
+  "machinekit-structural",
+  "machinekit-vision",
+  "projectkit",
+  "spatialkit",
+]
 
 [package]
 name = "machinekit-robotics"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-vision = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-fluid = { workspace = true }
-machinekit-power = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

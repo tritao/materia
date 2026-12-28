@@ -1,10 +1,5 @@
 rootPackage = "humankit.facility"
+dependencies = ["humankit", "materia-automation", "robotkit-autonomy", "robotkit-core", "spatialkit"]
+
 [package]
 name = "humankit-facility"
-
-[dependencies]
-humankit = { workspace = true }
-materia-automation = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-spatialkit = { workspace = true }

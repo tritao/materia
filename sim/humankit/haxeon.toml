@@ -1,9 +1,5 @@
 rootPackage = "humankit"
+dependencies = ["animkit", "haxeon-animation", "scenekit", "spatialkit"]
+
 [package]
 name = "humankit"
-
-[dependencies]
-animkit = { workspace = true }
-haxeon-animation = { workspace = true }
-scenekit = { workspace = true }
-spatialkit = { workspace = true }

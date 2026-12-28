@@ -1,11 +1,5 @@
 rootPackage = "machinekit.welding"
+dependencies = ["cadkit", "machinekit", "machinekit-component", "machinekit-structural", "projectkit"]
 
 [package]
 name = "machinekit-welding"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-structural = { workspace = true }

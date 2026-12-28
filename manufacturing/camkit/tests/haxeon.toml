@@ -1,17 +1,17 @@
 entry = "CamKitTests"
 sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
+dependencies = [
+  "cadkit",
+  "cadkit.sheetmetal",
+  "camkit",
+  "cnckit",
+  "componentkit.extensions",
+  "drawingkit",
+  "manufacturingkit.sheet",
+  "stockkit",
+  "stockkit-cad",
+  "toolpathkit-motion",
+]
 
 [package]
 name = "camkit-tests"
-
-[dependencies]
-"cadkit.sheetmetal" = { workspace = true }
-"manufacturingkit.sheet" = { workspace = true }
-drawingkit = { workspace = true }
-camkit = { workspace = true }
-cadkit = { workspace = true }
-"componentkit.extensions" = { workspace = true }
-cnckit = { workspace = true }
-stockkit = { workspace = true }
-stockkit-cad = { workspace = true }
-toolpathkit-motion = { workspace = true }

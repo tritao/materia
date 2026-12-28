@@ -5,7 +5,6 @@ import archkit.ServiceEdit;
 import archkit.ServiceLayout;
 import archkit.ServiceLayout.ServicePoint;
 import bimkit.core.CabinetRun;
-import std.expression.Value;
 import std.test.Expect;
 
 /** One standalone wall, 5000 mm long, on the empty level "10". */

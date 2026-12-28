@@ -1,12 +1,9 @@
 sourceRoots = ["sim_core/bindings/src", "sim_mujoco/bindings/src"]
 rootPackage = "nativekit.sim"
+dependencies = ["haxeon-platform", "scenekit", "spatialkit"]
+
 [package]
 name = "simkit"
-
-[dependencies]
-haxeon-platform = { workspace = true }
-scenekit = { workspace = true }
-spatialkit = { workspace = true }
 
 [ffi]
 interfaces = ["sim_core/bindings/nativekit-sim.hxi", "sim_mujoco/bindings/nativekit-sim-mujoco.hxi"]
@@ -17,7 +14,6 @@ header = "sim_core/bindings/nativekit_sim_import.h"
 output = "sim_core/bindings/nativekit-sim.hxi"
 library = "nativekit_sim_core"
 interface = "NativeKitSim"
-profile = "portable"
 depends = ["NativeKitScene"]
 dependencyHxi = [
   "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
@@ -32,14 +28,12 @@ excludeHeaders = [
   "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
-sourceLabel = "sim_core/bindings/nativekit_sim_import.h"
 
 [[ffi.audit]]
 header = "sim_mujoco/bindings/nativekit_sim_mujoco_import.h"
 output = "sim_mujoco/bindings/nativekit-sim-mujoco.hxi"
 library = "nativekit_sim_mujoco"
 interface = "NativeKitSimMujoco"
-profile = "portable"
 depends = ["NativeKitSim"]
 dependencyHxi = [
   "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
@@ -57,7 +51,6 @@ excludeHeaders = [
   "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
-sourceLabel = "sim_mujoco/bindings/nativekit_sim_mujoco_import.h"
 
 [lint]
 # haxeon-platform: provides nativekit.* via haxeon-nativekit and nativekit.hxi for [[ffi.audit]]

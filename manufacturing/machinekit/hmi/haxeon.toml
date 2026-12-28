@@ -1,13 +1,13 @@
 rootPackage = "machinekit.hmi"
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-standard",
+  "materialkit",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-hmi"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-standard = { workspace = true }

@@ -1,17 +1,17 @@
 rootPackage = "framingkit.ui"
+dependencies = [
+  "app-core",
+  "archkit",
+  "bimkit.core",
+  "bimkit.ui",
+  "framingkit",
+  "framingkit.authoring",
+  "framingkit.geometry",
+  "haxeon-document",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "projectkit.scene",
+]
 
 [package]
 name = "framingkit.ui"
-
-[dependencies]
-app-core = { workspace = true }
-archkit = { workspace = true }
-"bimkit.core" = { workspace = true }
-"bimkit.ui" = { workspace = true }
-framingkit = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-"framingkit.geometry" = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-ui = { workspace = true }
-haxeon-ui-hxon = { workspace = true }
-"projectkit.scene" = { workspace = true }

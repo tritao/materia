@@ -9,6 +9,7 @@ import haxeon.platform.window.WindowOptions;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitGpu;
 import nativekit.ffi.NativeKitTypes;
+import nativekit.ffi.NativeKitWindowTypes.WindowFlags;
 import nativekit.scene.CameraData;
 import nativekit.scene.GeometryData;
 import nativekit.scene.ImageData;

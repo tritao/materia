@@ -1,9 +1,6 @@
 entry = "app.scripted.Main"
 outputDir = "../build/scripted"
+dependencies = ["app", "simkit-ui"]
 
 [package]
 name = "materia-scripted-setup"
-
-[dependencies]
-app = { workspace = true }
-simkit-ui = { workspace = true }

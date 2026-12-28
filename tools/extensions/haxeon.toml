@@ -1,19 +1,19 @@
 rootPackage = "materia.extensions"
+dependencies = [
+  "archkit",
+  "buildingkit",
+  "buildingkit.commands",
+  "cadkit",
+  "cadkit.sheetmetal",
+  "cadkit.sheetmetal.commands",
+  "componentkit",
+  "componentkit.commands",
+  "componentkit.extensions",
+  "framingkit.authoring",
+  "haxeon-document",
+  "machinekit-core",
+  "simkit-blueprint",
+]
 
 [package]
 name = "materia-extensions"
-
-[dependencies]
-archkit = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-"cadkit.sheetmetal.commands" = { workspace = true }
-componentkit = { workspace = true }
-"componentkit.commands" = { workspace = true }
-"componentkit.extensions" = { workspace = true }
-buildingkit = { workspace = true }
-"buildingkit.commands" = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-haxeon-document = { workspace = true }
-machinekit-core = { workspace = true }
-simkit-blueprint = { workspace = true }

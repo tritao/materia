@@ -1,22 +1,22 @@
 entry = "SheetRouterPreview"
 sources = ["SheetRouter.hx", "SheetRouterSpec.hx", "SheetRouterPreview.hx", "SheetRouterAtcCover.hx", "SheetRouterServiceTable.hx", "SheetValveServiceStand.hx"]
 sourceRoots = ["."]
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-control",
+  "machinekit-drive",
+  "machinekit-gantry",
+  "machinekit-hmi",
+  "machinekit-pneumatic",
+  "machinekit-routing",
+  "machinekit-structural",
+  "machinekit-welding",
+  "materialkit",
+  "motionkit-robot",
+  "projectkit",
+  "toolpathkit",
+]
 
 [package]
 name = "machinekit-sheet-router-testing"
-
-[dependencies]
-materialkit = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-hmi = { workspace = true }
-machinekit-routing = { workspace = true }
-machinekit-welding = { workspace = true }
-motionkit-robot = { workspace = true }
-projectkit = { workspace = true }
-toolpathkit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

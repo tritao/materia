@@ -1,10 +1,8 @@
 rootPackage = "drawingkit.tests"
+dependencies = ["drawingkit"]
 
 [package]
 name = "drawingkit-tests"
-
-[dependencies]
-drawingkit = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

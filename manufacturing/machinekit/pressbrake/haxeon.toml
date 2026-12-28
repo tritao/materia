@@ -1,18 +1,18 @@
 rootPackage = "machinekit.pressbrake"
+dependencies = [
+  "cadkit",
+  "cadkit.sheetmetal",
+  "collisionkit",
+  "collisionkit-native",
+  "drawingkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-fluid",
+  "materialkit",
+  "projectkit",
+  "spatialkit",
+]
 
 [package]
 name = "machinekit-pressbrake"
-
-[dependencies]
-drawingkit = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-collisionkit = { workspace = true }
-collisionkit-native = { workspace = true }
-machinekit = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-spatialkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-fluid = { workspace = true }

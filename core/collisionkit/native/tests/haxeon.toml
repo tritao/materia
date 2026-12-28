@@ -1,8 +1,5 @@
 entry = "NativeCollisionTests"
+dependencies = ["collisionkit-native", "kinematicskit-native"]
 
 [package]
 name = "collisionkit-native-tests"
-
-[dependencies]
-collisionkit-native = { workspace = true }
-kinematicskit-native = { workspace = true }

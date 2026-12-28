@@ -1,13 +1,10 @@
 sourceRoots = ["scene/bindings/src", "scene_render/bindings/src"]
 rootPackage = "nativekit.scene"
+dependencies = ["haxeon-gpu", "haxeon-platform", "spatialkit"]
+
 [package]
 name = "scenekit"
 friends = ["scene-binding-tests", "app-tests"]
-
-[dependencies]
-haxeon-gpu = { workspace = true }
-haxeon-platform = { workspace = true }
-spatialkit = { workspace = true }
 
 [ffi]
 interfaces = ["scene/bindings/nativekit-scene.hxi", "scene_render/bindings/nativekit-scene-render.hxi"]
@@ -18,17 +15,14 @@ header = "scene/bindings/nativekit_scene_import.h"
 output = "scene/bindings/nativekit-scene.hxi"
 library = "nativekit_scene"
 interface = "NativeKitScene"
-profile = "portable"
 includes = ["scene/include", "${workspace}/haxeon/vendor/nativekit/include"]
 excludeHeaders = ["${workspace}/haxeon/vendor/nativekit/include/nativekit.h"]
-sourceLabel = "scene/bindings/nativekit_scene_import.h"
 
 [[ffi.audit]]
 header = "scene_render/bindings/nativekit_scene_render_import.h"
 output = "scene_render/bindings/nativekit-scene-render.hxi"
 library = "nativekit_scene_render"
 interface = "NativeKitSceneRender"
-profile = "portable"
 depends = ["NativeKit", "NativeKitWindow", "NativeKitScene", "NativeKitGpu"]
 dependencyHxi = [
   "scene/bindings/nativekit-scene.hxi",
@@ -48,14 +42,12 @@ excludeHeaders = [
   "${workspace}/haxeon/vendor/nativekit/include/nativekit_graphics.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
-sourceLabel = "scene_render/bindings/nativekit_scene_render_import.h"
 
 [[ffi.audit]]
 header = "scene_interaction/bindings/nativekit_scene_interaction_import.h"
 output = "scene_interaction/bindings/nativekit-scene-interaction.hxi"
 library = "nativekit_scene_interaction"
 interface = "NativeKitSceneInteraction"
-profile = "portable"
 depends = ["NativeKitSceneRender", "NativeKitScene", "NativeKitGpu"]
 dependencyHxi = [
   "scene/bindings/nativekit-scene.hxi",
@@ -78,4 +70,3 @@ excludeHeaders = [
   "${workspace}/haxeon/vendor/nativekit/include/nativekit_graphics.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
-sourceLabel = "scene_interaction/bindings/nativekit_scene_interaction_import.h"

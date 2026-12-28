@@ -4,6 +4,6 @@ entry = "app.ProjectSourceTests"
 name = "project-source-tests"
 
 [dependencies]
-app = { workspace = true }
+app = "workspace"
 app-tests = { path = ".." }
-machinekit-machine-tending-testing = { workspace = true }
+machinekit-machine-tending-testing = "workspace"

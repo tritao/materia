@@ -1,12 +1,8 @@
 entry = "AnimKitTests"
+dependencies = ["animkit", "haxeon-platform", "scenekit"]
 
 [package]
 name = "animkit-tests"
-
-[dependencies]
-animkit = { workspace = true }
-haxeon-platform = { workspace = true }
-scenekit = { workspace = true }
 
 [native]
 cmake = { target = "animkit_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/include/animkit.h", "${workspace}/haxeon/packages/animation/native/src/api.cpp", "${workspace}/haxeon/packages/animation/native/src/import.cpp", "${workspace}/haxeon/packages/animation/native/src/runtime.cpp", "${workspace}/core/scenekit/scene", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "animkit_core"], source = "native" }

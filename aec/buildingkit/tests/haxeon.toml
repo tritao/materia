@@ -1,21 +1,21 @@
 rootPackage = "buildingkit.tests"
+dependencies = [
+  "archkit",
+  "buildingkit",
+  "cabinetrykit",
+  "codes-pt",
+  "componentkit",
+  "drawingkit",
+  "framingkit",
+  "framingkit.authoring",
+  "haxeon-document",
+  "projectkit.authoring",
+  "supplykit",
+  "terrainkit",
+]
 
 [package]
 name = "buildingkit-tests"
-
-[dependencies]
-haxeon-document = { workspace = true }
-"archkit" = { workspace = true }
-"buildingkit" = { workspace = true }
-"cabinetrykit" = { workspace = true }
-"codes-pt" = { workspace = true }
-"componentkit" = { workspace = true }
-"drawingkit" = { workspace = true }
-"framingkit" = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-"supplykit" = { workspace = true }
-"terrainkit" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

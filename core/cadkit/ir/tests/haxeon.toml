@@ -1,8 +1,5 @@
 rootPackage = "cadkit.ir.tests"
+dependencies = ["cadkit.ir", "componentkit"]
 
 [package]
 name = "cadkit-ir-tests"
-
-[dependencies]
-"cadkit.ir" = { workspace = true }
-componentkit = { workspace = true }

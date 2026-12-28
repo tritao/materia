@@ -1,31 +1,169 @@
 // Standard metric cutting tools, embedded at compile time by `CamToolCatalog`. `fluteLength` is the usable cutting length.
 tools {
   // Flat carbide endmills
-  tool "endmill-2mm-2fl-carbide" { name = "2mm 2FL carbide endmill" type = "flat" diameter = 2mm flutes = 2 fluteLength = 6mm }
-  tool "endmill-3mm-2fl-carbide" { name = "3mm 2FL carbide endmill" type = "flat" diameter = 3mm flutes = 2 fluteLength = 9mm }
-  tool "endmill-3mm-3fl-carbide" { name = "3mm 3FL carbide endmill" type = "flat" diameter = 3mm flutes = 3 fluteLength = 9mm }
-  tool "endmill-4mm-2fl-carbide" { name = "4mm 2FL carbide endmill" type = "flat" diameter = 4mm flutes = 2 fluteLength = 12mm }
-  tool "endmill-4mm-3fl-carbide" { name = "4mm 3FL carbide endmill" type = "flat" diameter = 4mm flutes = 3 fluteLength = 12mm }
-  tool "endmill-6mm-2fl-carbide" { name = "6mm 2FL carbide endmill" type = "flat" diameter = 6mm flutes = 2 fluteLength = 20mm }
-  tool "endmill-6mm-3fl-carbide" { name = "6mm 3FL carbide endmill" type = "flat" diameter = 6mm flutes = 3 fluteLength = 20mm }
-  tool "endmill-8mm-3fl-carbide" { name = "8mm 3FL carbide endmill" type = "flat" diameter = 8mm flutes = 3 fluteLength = 25mm }
-  tool "endmill-10mm-3fl-carbide" { name = "10mm 3FL carbide endmill" type = "flat" diameter = 10mm flutes = 3 fluteLength = 30mm }
-  tool "endmill-12mm-3fl-carbide" { name = "12mm 3FL carbide endmill" type = "flat" diameter = 12mm flutes = 3 fluteLength = 32mm }
+  tool "endmill-2mm-2fl-carbide" {
+    name = "2mm 2FL carbide endmill"
+    type = "flat"
+    diameter = 2mm
+    flutes = 2
+    fluteLength = 6mm
+  }
+  tool "endmill-3mm-2fl-carbide" {
+    name = "3mm 2FL carbide endmill"
+    type = "flat"
+    diameter = 3mm
+    flutes = 2
+    fluteLength = 9mm
+  }
+  tool "endmill-3mm-3fl-carbide" {
+    name = "3mm 3FL carbide endmill"
+    type = "flat"
+    diameter = 3mm
+    flutes = 3
+    fluteLength = 9mm
+  }
+  tool "endmill-4mm-2fl-carbide" {
+    name = "4mm 2FL carbide endmill"
+    type = "flat"
+    diameter = 4mm
+    flutes = 2
+    fluteLength = 12mm
+  }
+  tool "endmill-4mm-3fl-carbide" {
+    name = "4mm 3FL carbide endmill"
+    type = "flat"
+    diameter = 4mm
+    flutes = 3
+    fluteLength = 12mm
+  }
+  tool "endmill-6mm-2fl-carbide" {
+    name = "6mm 2FL carbide endmill"
+    type = "flat"
+    diameter = 6mm
+    flutes = 2
+    fluteLength = 20mm
+  }
+  tool "endmill-6mm-3fl-carbide" {
+    name = "6mm 3FL carbide endmill"
+    type = "flat"
+    diameter = 6mm
+    flutes = 3
+    fluteLength = 20mm
+  }
+  tool "endmill-8mm-3fl-carbide" {
+    name = "8mm 3FL carbide endmill"
+    type = "flat"
+    diameter = 8mm
+    flutes = 3
+    fluteLength = 25mm
+  }
+  tool "endmill-10mm-3fl-carbide" {
+    name = "10mm 3FL carbide endmill"
+    type = "flat"
+    diameter = 10mm
+    flutes = 3
+    fluteLength = 30mm
+  }
+  tool "endmill-12mm-3fl-carbide" {
+    name = "12mm 3FL carbide endmill"
+    type = "flat"
+    diameter = 12mm
+    flutes = 3
+    fluteLength = 32mm
+  }
   // Ball-nose endmills
-  tool "ballnose-3mm-2fl-carbide" { name = "3mm 2FL carbide ball-nose" type = "ball" diameter = 3mm flutes = 2 fluteLength = 9mm }
-  tool "ballnose-6mm-2fl-carbide" { name = "6mm 2FL carbide ball-nose" type = "ball" diameter = 6mm flutes = 2 fluteLength = 20mm }
+  tool "ballnose-3mm-2fl-carbide" {
+    name = "3mm 2FL carbide ball-nose"
+    type = "ball"
+    diameter = 3mm
+    flutes = 2
+    fluteLength = 9mm
+  }
+  tool "ballnose-6mm-2fl-carbide" {
+    name = "6mm 2FL carbide ball-nose"
+    type = "ball"
+    diameter = 6mm
+    flutes = 2
+    fluteLength = 20mm
+  }
   // Carbide twist drills: M3-M8 tapping and clearance sizes
-  tool "drill-2.5mm-carbide" { name = "2.5mm carbide twist drill" type = "drill" diameter = 2.5mm flutes = 2 fluteLength = 18mm }
-  tool "drill-3.2mm-carbide" { name = "3.2mm carbide twist drill" type = "drill" diameter = 3.2mm flutes = 2 fluteLength = 22mm }
-  tool "drill-4.2mm-carbide" { name = "4.2mm carbide twist drill" type = "drill" diameter = 4.2mm flutes = 2 fluteLength = 28mm }
-  tool "drill-5.0mm-carbide" { name = "5.0mm carbide twist drill" type = "drill" diameter = 5.0mm flutes = 2 fluteLength = 30mm }
-  tool "drill-5.5mm-carbide" { name = "5.5mm carbide twist drill" type = "drill" diameter = 5.5mm flutes = 2 fluteLength = 32mm }
-  tool "drill-6.8mm-carbide" { name = "6.8mm carbide twist drill" type = "drill" diameter = 6.8mm flutes = 2 fluteLength = 38mm }
-  tool "drill-8.5mm-carbide" { name = "8.5mm carbide twist drill" type = "drill" diameter = 8.5mm flutes = 2 fluteLength = 43mm }
+  tool "drill-2.5mm-carbide" {
+    name = "2.5mm carbide twist drill"
+    type = "drill"
+    diameter = 2.5mm
+    flutes = 2
+    fluteLength = 18mm
+  }
+  tool "drill-3.2mm-carbide" {
+    name = "3.2mm carbide twist drill"
+    type = "drill"
+    diameter = 3.2mm
+    flutes = 2
+    fluteLength = 22mm
+  }
+  tool "drill-4.2mm-carbide" {
+    name = "4.2mm carbide twist drill"
+    type = "drill"
+    diameter = 4.2mm
+    flutes = 2
+    fluteLength = 28mm
+  }
+  tool "drill-5.0mm-carbide" {
+    name = "5.0mm carbide twist drill"
+    type = "drill"
+    diameter = 5.0mm
+    flutes = 2
+    fluteLength = 30mm
+  }
+  tool "drill-5.5mm-carbide" {
+    name = "5.5mm carbide twist drill"
+    type = "drill"
+    diameter = 5.5mm
+    flutes = 2
+    fluteLength = 32mm
+  }
+  tool "drill-6.8mm-carbide" {
+    name = "6.8mm carbide twist drill"
+    type = "drill"
+    diameter = 6.8mm
+    flutes = 2
+    fluteLength = 38mm
+  }
+  tool "drill-8.5mm-carbide" {
+    name = "8.5mm carbide twist drill"
+    type = "drill"
+    diameter = 8.5mm
+    flutes = 2
+    fluteLength = 43mm
+  }
   // 90 degree chamfer / spot drills
-  tool "chamfer-6mm-90deg-carbide" { name = "6mm 90 degree chamfer and spot drill" type = "chamfer" diameter = 6mm flutes = 2 fluteLength = 3mm }
-  tool "chamfer-10mm-90deg-carbide" { name = "10mm 90 degree chamfer and spot drill" type = "chamfer" diameter = 10mm flutes = 2 fluteLength = 5mm }
+  tool "chamfer-6mm-90deg-carbide" {
+    name = "6mm 90 degree chamfer and spot drill"
+    type = "chamfer"
+    diameter = 6mm
+    flutes = 2
+    fluteLength = 3mm
+  }
+  tool "chamfer-10mm-90deg-carbide" {
+    name = "10mm 90 degree chamfer and spot drill"
+    type = "chamfer"
+    diameter = 10mm
+    flutes = 2
+    fluteLength = 5mm
+  }
   // Indexable face mills
-  tool "facemill-25mm" { name = "25mm indexable face mill" type = "face_mill" diameter = 25mm flutes = 3 fluteLength = 8mm }
-  tool "facemill-50mm" { name = "50mm indexable face mill" type = "face_mill" diameter = 50mm flutes = 4 fluteLength = 8mm }
+  tool "facemill-25mm" {
+    name = "25mm indexable face mill"
+    type = "face_mill"
+    diameter = 25mm
+    flutes = 3
+    fluteLength = 8mm
+  }
+  tool "facemill-50mm" {
+    name = "50mm indexable face mill"
+    type = "face_mill"
+    diameter = 50mm
+    flutes = 4
+    fluteLength = 8mm
+  }
 }

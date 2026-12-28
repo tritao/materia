@@ -1,10 +1,5 @@
 rootPackage = "cadkit.sheetmetal.commands"
+dependencies = ["cadkit", "cadkit.sheetmetal", "haxeon-mcp", "spatialkit"]
 
 [package]
 name = "cadkit.sheetmetal.commands"
-
-[dependencies]
-cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-haxeon-mcp = { workspace = true }
-spatialkit = { workspace = true }

@@ -1,22 +1,22 @@
 entry = "FlexsplineHobberTests"
 sourceRoots = ["src", "hobber/src", "hobbing/src"]
+dependencies = [
+  "cadbridge",
+  "flexspline-hobber",
+  "gearkit",
+  "machinekit",
+  "machinekit-catalog",
+  "machinekit-cover",
+  "machinekit-design",
+  "machinekit-drive",
+  "machinekit-enclosure",
+  "machinekit-hobbing",
+  "machinekit-structural",
+  "materialkit",
+  "processkit",
+  "projectkit.presentation",
+  "stockkit",
+]
 
 [package]
 name = "flexspline-hobber-tests"
-
-[dependencies]
-"projectkit.presentation" = { workspace = true }
-materialkit = { workspace = true }
-cadbridge = { workspace = true }
-flexspline-hobber = { workspace = true }
-gearkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-enclosure = { workspace = true }
-machinekit-hobbing = { workspace = true }
-processkit = { workspace = true }
-stockkit = { workspace = true }
-machinekit-cover = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-design = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

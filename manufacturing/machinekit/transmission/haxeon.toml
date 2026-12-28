@@ -1,12 +1,12 @@
 rootPackage = "machinekit.transmission"
+dependencies = [
+  "cadkit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-standard",
+  "materialkit",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-transmission"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-standard = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }

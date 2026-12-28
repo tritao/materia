@@ -1,11 +1,5 @@
 entry = "PrototypeGateTests"
+dependencies = ["archkit", "cadkit", "componentkit", "machinekit-core", "projectkit.authoring"]
 
 [package]
 name = "componentkit-prototype-gate"
-
-[dependencies]
-"componentkit" = { workspace = true }
-"machinekit-core" = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-"cadkit" = { workspace = true }
-"archkit" = { workspace = true }

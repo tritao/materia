@@ -1,34 +1,34 @@
 rootPackage = "bimkit.ui"
+dependencies = [
+  "app-core",
+  "archkit",
+  "bimkit",
+  "bimkit.core",
+  "bimkit.geometry",
+  "bimkit.ifc",
+  "buildingkit",
+  "cabinetrykit",
+  "cadkit",
+  "cadkit.scene",
+  "codes-pt",
+  "drawingkit",
+  "drawingkit-ui",
+  "framingkit",
+  "framingkit.authoring",
+  "framingkit.geometry",
+  "haxeon-canvas",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "materialkit",
+  "projectkit",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "scenekit",
+  "terrainkit",
+]
 
 [package]
 name = "bimkit.ui"
-
-[dependencies]
-app-core = { workspace = true }
-archkit = { workspace = true }
-bimkit = { workspace = true }
-"bimkit.core" = { workspace = true }
-"bimkit.geometry" = { workspace = true }
-"bimkit.ifc" = { workspace = true }
-cabinetrykit = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.scene" = { workspace = true }
-codes-pt = { workspace = true }
-buildingkit = { workspace = true }
-drawingkit = { workspace = true }
-drawingkit-ui = { workspace = true }
-framingkit = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-"framingkit.geometry" = { workspace = true }
-haxeon-canvas = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-schema = { workspace = true }
-haxeon-ui = { workspace = true }
-haxeon-ui-hxon = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.drawing" = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
-terrainkit = { workspace = true }

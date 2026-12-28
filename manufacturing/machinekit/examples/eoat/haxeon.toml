@@ -1,13 +1,7 @@
 entry = "eoat.EndEffectorExampleChecks"
 sourceRoots = ["."]
 rootPackage = "eoat"
+dependencies = ["cadkit", "machinekit", "machinekit-pneumatic", "machinekit-robotics", "projectkit"]
 
 [package]
 name = "machinekit-eoat-example"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }

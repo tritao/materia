@@ -1,9 +1,5 @@
 rootPackage = "nativekit.sim.commands"
+dependencies = ["scenekit", "simkit", "spatialkit"]
 
 [package]
 name = "simkit.commands"
-
-[dependencies]
-scenekit = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }

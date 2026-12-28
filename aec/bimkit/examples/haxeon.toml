@@ -1,10 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "bimkit.examples"
+dependencies = ["bimkit.core", "bimkit.geometry", "cadkit"]
 
 [package]
 name = "bimkit-examples"
-
-[dependencies]
-"bimkit.core" = { workspace = true }
-"bimkit.geometry" = { workspace = true }
-cadkit = { workspace = true }

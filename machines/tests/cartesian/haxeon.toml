@@ -1,8 +1,5 @@
 entry = "CartesianConfiguratorTests"
+dependencies = ["machinekit-core", "machines-tests-configurator"]
 
 [package]
 name = "machines-cartesian-configurator-tests"
-
-[dependencies]
-machinekit-core = { workspace = true }
-machines-tests-configurator = { workspace = true }

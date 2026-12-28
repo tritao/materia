@@ -19,6 +19,7 @@ import simkit.blueprint.ui.BlueprintPatternDraft.PatternKindOption;
 import simkit.blueprint.ui.BlueprintViewportHandles;
 import std.expression.Value;
 import std.fs.Files;
+import app.scene.GeneratedMeshes;
 
 /** The scene box of the shown part, in mm. */
 private typedef ShownBox = {
@@ -36,7 +37,7 @@ private class PartBench implements std.Disposable {
   public function new(source:String) {
     owner = EditorDocument("wave8-direct-ui");
     final opened = HxonPartProject.openWith(source, owner, (item, doc, meshes) -> EditorScene([item], doc, null,
-      meshes));
+      GeneratedMeshes(meshes)));
     part = opened.part;
     scene = opened.scene;
     handles = PartHandles(part, scene);

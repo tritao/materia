@@ -1,12 +1,12 @@
 rootPackage = "machinekit.pneumatic"
+dependencies = [
+  "cadkit",
+  "machinekit-catalog",
+  "machinekit-component",
+  "machinekit-fluid",
+  "machinekit-power",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-pneumatic"
-
-[dependencies]
-cadkit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-fluid = { workspace = true }
-machinekit-power = { workspace = true }

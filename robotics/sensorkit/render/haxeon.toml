@@ -1,7 +1,5 @@
 rootPackage = "sensorkit.render"
+dependencies = ["scenekit", "sensorkit.laser"]
+
 [package]
 name = "sensorkit.render"
-
-[dependencies]
-scenekit = { workspace = true }
-"sensorkit.laser" = { workspace = true }

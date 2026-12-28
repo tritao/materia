@@ -1,10 +1,5 @@
 entry = "MachinesWebConfiguratorTests"
+dependencies = ["cadkit.ir", "componentkit", "machines-web", "projectkit.authoring"]
 
 [package]
 name = "machines-web-tests"
-
-[dependencies]
-"cadkit.ir" = { workspace = true }
-componentkit = { workspace = true }
-machines-web = { workspace = true }
-"projectkit.authoring" = { workspace = true }

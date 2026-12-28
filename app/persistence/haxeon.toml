@@ -1,14 +1,14 @@
 rootPackage = "app.persistence"
+dependencies = [
+  "cadkit",
+  "cadkit.scene",
+  "haxeon-document",
+  "materialkit",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.presentation",
+  "projectkit.scene",
+]
 
 [package]
 name = "app-persistence"
-
-[dependencies]
-cadkit = { workspace = true }
-"cadkit.scene" = { workspace = true }
-haxeon-document = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-"projectkit.scene" = { workspace = true }

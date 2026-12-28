@@ -1,10 +1,7 @@
 entry = "GearRackChecks"
 sourceRoots = ["."]
 outputDir = "../../../../build/sheet-router-work/rack-proposal-build"
+dependencies = ["machinekit", "projectkit"]
 
 [package]
 name = "gear-rack-checks"
-
-[dependencies]
-machinekit = { workspace = true }
-projectkit = { workspace = true }

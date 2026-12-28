@@ -1,13 +1,8 @@
 rootPackage = "archkit.tests"
+dependencies = ["archkit", "archkit.commands", "cabinetrykit", "materialkit"]
 
 [package]
 name = "archkit-tests"
-
-[dependencies]
-"archkit" = { workspace = true }
-"archkit.commands" = { workspace = true }
-"cabinetrykit" = { workspace = true }
-"materialkit" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

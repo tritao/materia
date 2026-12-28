@@ -1,9 +1,6 @@
 entry = "PendantPreview"
 sourceRoots = ["."]
+dependencies = ["machinekit", "machinekit-pendant"]
 
 [package]
 name = "machinekit-pendant-example"
-
-[dependencies]
-machinekit = { workspace = true }
-machinekit-pendant = { workspace = true }

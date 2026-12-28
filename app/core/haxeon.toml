@@ -1,18 +1,18 @@
 rootPackage = "app.core"
+dependencies = [
+  "componentkit",
+  "haxeon-canvas",
+  "haxeon-document",
+  "haxeon-editor",
+  "haxeon-expression",
+  "haxeon-platform",
+  "haxeon-platform-core",
+  "haxeon-ui",
+  "projectkit",
+  "projectkit.scene",
+  "scenekit",
+  "spatialkit",
+]
 
 [package]
 name = "app-core"
-
-[dependencies]
-componentkit = { workspace = true }
-haxeon-canvas = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-editor = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-platform = { workspace = true }
-haxeon-platform-core = { workspace = true }
-haxeon-ui = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
-spatialkit = { workspace = true }

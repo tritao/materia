@@ -1,8 +1,5 @@
 rootPackage = "sourcing"
+dependencies = ["machinekit-catalog", "projectkit"]
 
 [package]
 name = "materia-sourcing"
-
-[dependencies]
-projectkit = { workspace = true }
-machinekit-catalog = { workspace = true }

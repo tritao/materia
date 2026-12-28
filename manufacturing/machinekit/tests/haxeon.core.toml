@@ -42,62 +42,62 @@ sources = [
 ]
 sourceRoots = ["core/src", "src", "belt-mesh", "casting/src", "enclosure/src", "extrusion/src", "feet/src", "linear-module/src", "mounting/src", "power/src", "tooling/src", "welding-recipe/src"]
 outputDir = "core/build"
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "cadkit.sheetmetal",
+  "camkit",
+  "casting-shop",
+  "cnckit",
+  "drawingkit",
+  "flexspline-hobber",
+  "machinekit",
+  "machinekit-bench-mill-testing",
+  "machinekit-box-mold-example",
+  "machinekit-catalog",
+  "machinekit-control",
+  "machinekit-cover",
+  "machinekit-design",
+  "machinekit-document",
+  "machinekit-drive",
+  "machinekit-enclosure",
+  "machinekit-enclosure-kit-example",
+  "machinekit-extrusion",
+  "machinekit-extrusion-frame-example",
+  "machinekit-foam",
+  "machinekit-gantry",
+  "machinekit-hmi",
+  "machinekit-hobbing",
+  "machinekit-hydraulic",
+  "machinekit-milling",
+  "machinekit-operator",
+  "machinekit-pendant",
+  "machinekit-pneumatic",
+  "machinekit-pressbrake",
+  "machinekit-printing",
+  "machinekit-process-assembly",
+  "machinekit-process-pressbrake",
+  "machinekit-process-screwdriving",
+  "machinekit-robotics",
+  "machinekit-routing",
+  "machinekit-screwdriving",
+  "machinekit-structural",
+  "machinekit-testing",
+  "machinekit-tooling",
+  "machinekit-vision",
+  "machinekit-welding",
+  "manufacturingkit",
+  "manufacturingkit-testing",
+  "materialkit",
+  "projectkit",
+  "projectkit.presentation",
+  "robotkit-autonomy",
+  "toolpathkit",
+]
 
 [package]
 name = "machinekit-core-tests"
 
-[dependencies]
-drawingkit = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-materialkit = { workspace = true }
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-flexspline-hobber = { workspace = true }
-machinekit = { workspace = true }
-machinekit-enclosure = { workspace = true }
-machinekit-extrusion = { workspace = true }
-machinekit-foam = { workspace = true }
-machinekit-hmi = { workspace = true }
-machinekit-hobbing = { workspace = true }
-machinekit-hydraulic = { workspace = true }
-machinekit-milling = { workspace = true }
-machinekit-operator = { workspace = true }
-machinekit-pendant = { workspace = true }
-machinekit-pressbrake = { workspace = true }
-machinekit-printing = { workspace = true }
-machinekit-routing = { workspace = true }
-machinekit-process-assembly = { workspace = true }
-machinekit-process-pressbrake = { workspace = true }
-machinekit-process-screwdriving = { workspace = true }
-machinekit-testing = { workspace = true }
-machinekit-tooling = { workspace = true }
-machinekit-welding = { workspace = true }
-manufacturingkit = { workspace = true }
-manufacturingkit-testing = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-toolpathkit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-cover = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-gantry = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-screwdriving = { workspace = true }
-machinekit-vision = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-design = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }
-machinekit-bench-mill-testing = { workspace = true }
-machinekit-box-mold-example = { workspace = true }
-machinekit-enclosure-kit-example = { workspace = true }
-machinekit-extrusion-frame-example = { workspace = true }
-
-casting-shop = { workspace = true }
 [lint]
 # machinekit-bench-mill-testing: provides root-level BenchMill* modules without rootPackage
 # machinekit-box-mold-example: provides root-level SinglePocketSetup module without rootPackage

@@ -1,12 +1,8 @@
 rootPackage = "robotkit"
+dependencies = ["haxeon-document", "haxeon-expression", "haxeon-schema", "robotkit-core"]
+
 [package]
 name = "robotkit-serial"
-
-[dependencies]
-haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-schema = { workspace = true }
-robotkit-core = { workspace = true }
 
 [[generate]]
 kind = "hxon-schema"

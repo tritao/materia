@@ -1,8 +1,5 @@
 rootPackage = "materialkit.tests"
+dependencies = ["haxeon-schema", "materialkit"]
 
 [package]
 name = "materialkit-tests"
-
-[dependencies]
-"materialkit" = { workspace = true }
-"haxeon-schema" = { workspace = true }

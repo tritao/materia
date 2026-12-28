@@ -1,27 +1,27 @@
 rootPackage = "cadkit.ui"
+dependencies = [
+  "app-core",
+  "cadkit",
+  "cadkit.commands",
+  "cadkit.ir",
+  "cadkit.scene",
+  "cadkit.sheetmetal",
+  "componentkit.commands",
+  "drawingkit",
+  "drawingkit-ui",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-platform-core",
+  "haxeon-schema",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "materialkit",
+  "projectkit",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "scenekit",
+  "spatialkit",
+]
 
 [package]
 name = "cadkit.ui"
-
-[dependencies]
-app-core = { workspace = true }
-cadkit = { workspace = true }
-"cadkit.commands" = { workspace = true }
-"cadkit.ir" = { workspace = true }
-"cadkit.scene" = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
-"componentkit.commands" = { workspace = true }
-drawingkit = { workspace = true }
-drawingkit-ui = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-platform-core = { workspace = true }
-haxeon-schema = { workspace = true }
-haxeon-ui = { workspace = true }
-haxeon-ui-hxon = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.drawing" = { workspace = true }
-"projectkit.scene" = { workspace = true }
-scenekit = { workspace = true }
-spatialkit = { workspace = true }

@@ -27,18 +27,28 @@ struct IfcTriangleMesh {
 
 /** Meshes of a document and their bounds in metres. The bounds are zero when there are no meshes. */
 class IfcGeometrySummary {
+  public final minX:Float;
+  public final minY:Float;
+  public final minZ:Float;
+  public final maxX:Float;
+  public final maxY:Float;
+  public final maxZ:Float;
+
   public function new(
     public final meshes:Array<IfcTriangleMesh>,
     public final totalTriangles:Int,
     /** Products with a shape of which nothing could be extracted. Openings and spaces are not counted. */
     public final skippedEntityCount:Int,
-    public final minX:Float,
-    public final minY:Float,
-    public final minZ:Float,
-    public final maxX:Float,
-    public final maxY:Float,
-    public final maxZ:Float
-  ) {}
+    low:IfcPoint3,
+    high:IfcPoint3
+  ) {
+    minX = low.x;
+    minY = low.y;
+    minZ = low.z;
+    maxX = high.x;
+    maxY = high.y;
+    maxZ = high.z;
+  }
 }
 
 /** Geometry backend boundary: turns a parsed document into display meshes. */
@@ -437,7 +447,7 @@ private class IfcGeometryBuilder {
       low = IfcPoint3.zero();
       high = IfcPoint3.zero();
     }
-    return IfcGeometrySummary(meshes, totalTriangles, skipped, low.x, low.y, low.z, high.x, high.y, high.z);
+    return IfcGeometrySummary(meshes, totalTriangles, skipped, low, high);
   }
 
   function elementMesh(element:IfcElementInfo, entity:IfcStepEntity, world:Frame):Null<IfcTriangleMesh> {

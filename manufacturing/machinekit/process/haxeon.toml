@@ -1,32 +1,32 @@
 rootPackage = "machinekit.process"
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "camkit",
+  "cnckit",
+  "kinematicskit",
+  "machinekit-component",
+  "machinekit-drive",
+  "machinekit-power",
+  "machinekit-transmission",
+  "machinekit-welding",
+  "materialkit",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit-session",
+  "projectkit",
+  "projectkit.scene",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-sim",
+  "scenekit",
+  "simkit",
+  "spatialkit",
+  "stockkit",
+  "stockkit-cad",
+  "toolpathkit",
+]
 
 [package]
 name = "machinekit-process"
-
-[dependencies]
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-kinematicskit = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-power = { workspace = true }
-machinekit-transmission = { workspace = true }
-machinekit-welding = { workspace = true }
-materialkit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-processkit-session = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.scene" = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-sim = { workspace = true }
-scenekit = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }
-stockkit = { workspace = true }
-stockkit-cad = { workspace = true }
-toolpathkit = { workspace = true }

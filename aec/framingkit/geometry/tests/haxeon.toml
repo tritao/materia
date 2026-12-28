@@ -1,9 +1,5 @@
 rootPackage = "framingkit.geometry.tests"
+dependencies = ["archkit", "cadkit", "framingkit.authoring", "framingkit.geometry"]
+
 [package]
 name = "framingkit-geometry-tests"
-
-[dependencies]
-"framingkit.authoring" = { workspace = true }
-"framingkit.geometry" = { workspace = true }
-"archkit" = { workspace = true }
-"cadkit" = { workspace = true }

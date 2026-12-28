@@ -1,7 +1,5 @@
 rootPackage = "projectkit.presentation"
+dependencies = ["projectkit"]
 
 [package]
 name = "projectkit.presentation"
-
-[dependencies]
-projectkit = { workspace = true }

@@ -308,16 +308,15 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   public final objectKinds:ObjectKindRegistry;
 
   public function new(?data:Array<SceneObjectData>, ?sharedDocument:EditorDocument,
-      ?loadProfilePhases:Map<String, Float>, ?generatedGeometry:Map<String, GeometryData>,
-      ?generatedTextures:Map<String, PatternTexture>, viewOnly:Bool = false, ?plugins:EditorPluginBundle,
-      ?objectKinds:ObjectKindRegistry) {
+      ?loadProfilePhases:Map<String, Float>, ?generated:GeneratedMeshes, viewOnly:Bool = false,
+      ?plugins:EditorPluginBundle, ?objectKinds:ObjectKindRegistry) {
     final resolvedPlugins = plugins ?? app.workbench.BuiltinWorkbenches.defaultBundle();
     renderContributors = resolvedPlugins.createRenderContributors();
     this.objectKinds = objectKinds ?? resolvedPlugins.createObjectKinds();
     this.viewOnly = viewOnly;
     this.loadProfilePhases = loadProfilePhases;
-    this.generatedGeometry = generatedGeometry ?? Map();
-    this.generatedTextures = generatedTextures ?? Map();
+    this.generatedGeometry = generated?.geometry ?? Map();
+    this.generatedTextures = generated?.textures ?? Map();
     nextRevision++;
     revision = nextRevision;
     nextVisualRevision++;

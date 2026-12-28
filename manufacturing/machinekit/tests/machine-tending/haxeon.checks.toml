@@ -1,28 +1,28 @@
 entry = "MachineTendingChecksRunner"
 sourceRoots = ["."]
+dependencies = [
+  "cadbridge",
+  "cadkit",
+  "camkit",
+  "cnckit",
+  "collisionkit-native",
+  "machinekit",
+  "machinekit-bench-mill-testing",
+  "machinekit-control",
+  "machinekit-dh-gripper-example",
+  "machinekit-milling",
+  "machinekit-pneumatic",
+  "machinekit-robotics",
+  "machinekit-structural",
+  "machinekit-testing",
+  "machinekit-vision",
+  "motionkit-robot",
+  "processkit",
+  "projectkit",
+  "projectkit.presentation",
+  "robotkit",
+  "toolpathkit",
+]
 
 [package]
 name = "machinekit-machine-tending-checks"
-
-[dependencies]
-"projectkit.presentation" = { workspace = true }
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-collisionkit-native = { workspace = true }
-machinekit = { workspace = true }
-machinekit-milling = { workspace = true }
-machinekit-bench-mill-testing = { workspace = true }
-machinekit-testing = { workspace = true }
-machinekit-dh-gripper-example = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-projectkit = { workspace = true }
-robotkit = { workspace = true }
-toolpathkit = { workspace = true }
-machinekit-control = { workspace = true }
-machinekit-pneumatic = { workspace = true }
-machinekit-robotics = { workspace = true }
-machinekit-vision = { workspace = true }
-machinekit-structural = { workspace = true }

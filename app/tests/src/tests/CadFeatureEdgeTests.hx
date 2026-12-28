@@ -1,6 +1,7 @@
 package tests;
 
 import app.scene.EditorScene;
+import app.scene.GeneratedMeshes;
 import cadkit.modeling.Part;
 import cadkit.scene.CadEdgeMode;
 import cadkit.scene.CadGeometryData;
@@ -96,7 +97,7 @@ import std.bytes.Bytes;
       collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.7, green = 0.7, blue = 0.7, visible = true,
       meshSnapshot = "profile"
     }];
-    final loaded = EditorScene(members, null, null, generated);
+    final loaded = EditorScene(members, null, null, GeneratedMeshes(generated));
     check(data.strokeSegments.length == features, "Batch loading applies the initial Feature mode");
     CadRenderContributor.setEdgeMode(loaded, Shaded);
     check(data.strokeSegments.length == 0, "Shaded reaches shared batch-loaded assembly geometry");

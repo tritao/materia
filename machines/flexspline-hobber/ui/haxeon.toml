@@ -1,12 +1,5 @@
 rootPackage = "hobber.ui"
+dependencies = ["app-core", "flexspline-hobber-session", "gearkit", "haxeon-ui", "processkit-session", "simkit-ui"]
 
 [package]
 name = "flexspline-hobber-ui"
-
-[dependencies]
-app-core = { workspace = true }
-flexspline-hobber-session = { workspace = true }
-gearkit = { workspace = true }
-haxeon-ui = { workspace = true }
-processkit-session = { workspace = true }
-simkit-ui = { workspace = true }

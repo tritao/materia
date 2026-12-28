@@ -1,9 +1,6 @@
 entry = "LeadshineServos"
 sourceRoots = ["."]
+dependencies = ["machinekit", "machinekit-drive"]
 
 [package]
 name = "machinekit-leadshine-servos"
-
-[dependencies]
-machinekit = { workspace = true }
-machinekit-drive = { workspace = true }

@@ -5,7 +5,6 @@ import haxeon.ui.ResolvedLayoutItem;
 
 import app.EditorApp;
 import app.persistence.SceneCodec;
-import simkit.ui.ScriptOverrides;
 import app.project.ProjectDocumentSession;
 import app.project.ScriptOwnership;
 import app.project.SetupScriptRegistry;
@@ -21,6 +20,7 @@ import robotkit.recording.McapRecordingReader;
 import robotkit.recording.McapRobotRecording;
 import robotkit.recording.ReplayRobot;
 import robotkit.world.RobotWorld;
+import simkit.ui.ScriptOverrides;
 import simkit.ui.ScriptedSetup;
 import simkit.ui.SetupScript;
 import simkit.ui.TwoRobotSetupScript;

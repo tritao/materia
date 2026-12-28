@@ -1,8 +1,5 @@
 rootPackage = "componentkit.tests"
+dependencies = ["componentkit", "spatialkit"]
 
 [package]
 name = "componentkit-tests"
-
-[dependencies]
-"componentkit" = { workspace = true }
-"spatialkit" = { workspace = true }

@@ -1,11 +1,5 @@
 rootPackage = "projectkit.authoring.tests"
+dependencies = ["componentkit", "haxeon-expression", "kinematicskit", "projectkit.authoring", "spatialkit"]
 
 [package]
 name = "project-authoring-tests"
-
-[dependencies]
-"projectkit.authoring" = { workspace = true }
-"componentkit" = { workspace = true }
-"haxeon-expression" = { workspace = true }
-"kinematicskit" = { workspace = true }
-"spatialkit" = { workspace = true }

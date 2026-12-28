@@ -1,9 +1,8 @@
 rootPackage = "visionkit"
+dependencies = ["spatialkit"]
+
 [package]
 name = "visionkit"
-
-[dependencies]
-spatialkit = { workspace = true }
 
 [ffi]
 interfaces = ["native/bindings/visionkit.hxi"]
@@ -13,6 +12,4 @@ header = "native/bindings/visionkit_import.h"
 output = "native/bindings/visionkit.hxi"
 library = "visionkit_core"
 interface = "VisionKitNative"
-profile = "portable"
 includes = ["native/include"]
-sourceLabel = "native/bindings/visionkit_import.h"

@@ -1,10 +1,5 @@
 rootPackage = "machinekit.power"
+dependencies = ["cadkit", "machinekit-catalog", "machinekit-component", "projectkit"]
 
 [package]
 name = "machinekit-power"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-projectkit = { workspace = true }

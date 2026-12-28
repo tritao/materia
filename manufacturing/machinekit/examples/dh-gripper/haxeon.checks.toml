@@ -1,12 +1,6 @@
 entry = "DhGripperChecksRunner"
 sourceRoots = ["."]
+dependencies = ["cadkit", "machinekit", "machinekit-robotics", "projectkit", "projectkit.presentation"]
 
 [package]
 name = "machinekit-dh-gripper-checks"
-
-[dependencies]
-"projectkit.presentation" = { workspace = true }
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-robotics = { workspace = true }

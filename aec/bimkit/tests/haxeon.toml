@@ -1,11 +1,8 @@
 rootPackage = "bimkit.tests"
+dependencies = ["bimkit", "bimkit.core"]
 
 [package]
 name = "bimkit-tests"
-
-[dependencies]
-"bimkit" = { workspace = true }
-"bimkit.core" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

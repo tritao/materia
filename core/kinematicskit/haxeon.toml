@@ -1,6 +1,5 @@
 rootPackage = "kinematicskit"
+dependencies = ["spatialkit"]
+
 [package]
 name = "kinematicskit"
-
-[dependencies]
-spatialkit = { workspace = true }

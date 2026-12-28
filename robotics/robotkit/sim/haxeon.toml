@@ -1,15 +1,16 @@
 rootPackage = "robotkit.simulation"
+dependencies = [
+  "collisionkit",
+  "kinematicskit",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "scenekit",
+  "simkit",
+  "spatialkit",
+]
+
 [package]
 name = "robotkit-sim"
-
-[dependencies]
-collisionkit = { workspace = true }
-kinematicskit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-scenekit = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }
 
 [ffi]
 interfaces = ["../runtime/bindings/robotkit-simkit.hxi"]
@@ -20,7 +21,6 @@ header = "../runtime/bindings/robotkit_simkit_import.h"
 output = "../runtime/bindings/robotkit-simkit.hxi"
 library = "robotkit_runtime"
 interface = "RobotKitSimKit"
-profile = "portable"
 depends = ["RobotKitRuntime", "NativeKitSim"]
 dependencyHxi = [
   "../runtime/bindings/robotkit-runtime.hxi",

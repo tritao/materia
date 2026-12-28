@@ -1,9 +1,5 @@
 entry = "ServoBlueprintTests"
+dependencies = ["componentkit", "machinekit-core", "projectkit.authoring"]
 
 [package]
 name = "machinekit-blueprint-tests"
-
-[dependencies]
-"componentkit" = { workspace = true }
-"machinekit-core" = { workspace = true }
-"projectkit.authoring" = { workspace = true }

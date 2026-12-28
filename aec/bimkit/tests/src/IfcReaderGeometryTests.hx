@@ -1,5 +1,6 @@
 import bimkit.IfcExporter;
 import bimkit.IfcReader;
+import bimkit.IfcGeometry.IfcPoint3;
 import bimkit.IfcReader.IfcDocument;
 import bimkit.IfcReaderGeometry;
 import bimkit.IfcReaderGeometry.IfcGeometrySummary;
@@ -288,5 +289,5 @@ function volume(mesh:IfcTriangleMesh):Float {
 private class FixedProvider implements IfcMeshProvider {
   public function new() {}
   public function extract(_doc:IfcDocument):IfcGeometrySummary
-    return IfcGeometrySummary([], 0, 42, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    return IfcGeometrySummary([], 0, 42, IfcPoint3.zero(), IfcPoint3.zero());
 }

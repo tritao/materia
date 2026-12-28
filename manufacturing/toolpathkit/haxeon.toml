@@ -1,6 +1,5 @@
 rootPackage = "toolpathkit"
+dependencies = ["spatialkit"]
+
 [package]
 name = "toolpathkit"
-
-[dependencies]
-spatialkit = { workspace = true }

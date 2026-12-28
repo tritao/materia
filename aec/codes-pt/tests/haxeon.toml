@@ -1,12 +1,8 @@
 rootPackage = "codes.pt.tests"
+dependencies = ["archkit", "codes-pt", "haxeon-document"]
 
 [package]
 name = "codes-pt-tests"
-
-[dependencies]
-haxeon-document = { workspace = true }
-"archkit" = { workspace = true }
-"codes-pt" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

@@ -69,6 +69,7 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest tools/test_check_immediate_geometry.py
           python3 -B -m unittest tools/test_check_made_parts.py
+          python3 -B -m unittest tools/test_haxeon_manifest.py
           python3 -B -m unittest tools/test_check_manifest_coverage.py
           python3 -B -m unittest tools/test_check_determinism.py
       - name: Check project-source dependencies

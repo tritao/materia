@@ -7,7 +7,6 @@ import cadkit.commands.CadDirectCommandHandler;
 import cadkit.commands.CadDirectCommandService.EditFaceRequest;
 import cadkit.commands.CadDirectCommandService.InspectFacesRequest;
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.Feature;
 import cadkit.parametric.PartHxonExtension;

@@ -1,7 +1,5 @@
 rootPackage = "collisionkit"
+dependencies = ["kinematicskit", "spatialkit"]
+
 [package]
 name = "collisionkit"
-
-[dependencies]
-kinematicskit = { workspace = true }
-spatialkit = { workspace = true }

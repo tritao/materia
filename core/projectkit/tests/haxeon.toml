@@ -1,13 +1,13 @@
 entry = "ProjectKitTests"
+dependencies = [
+  "drawingkit",
+  "haxeon-mcp",
+  "materialkit",
+  "projectkit",
+  "projectkit.commands",
+  "projectkit.drawing",
+  "projectkit.presentation",
+]
 
 [package]
 name = "projectkit-tests"
-
-[dependencies]
-haxeon-mcp = { workspace = true }
-"projectkit.presentation" = { workspace = true }
-drawingkit = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.commands" = { workspace = true }
-"projectkit.drawing" = { workspace = true }

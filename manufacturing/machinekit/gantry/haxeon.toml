@@ -1,17 +1,17 @@
 rootPackage = "machinekit.gantry"
+dependencies = [
+  "cadkit",
+  "machinekit",
+  "machinekit-component",
+  "machinekit-drive",
+  "machinekit-power",
+  "machinekit-robotics",
+  "machinekit-standard",
+  "machinekit-structural",
+  "machinekit-transmission",
+  "materialkit",
+  "projectkit",
+]
 
 [package]
 name = "machinekit-gantry"
-
-[dependencies]
-cadkit = { workspace = true }
-machinekit = { workspace = true }
-machinekit-robotics = { workspace = true }
-materialkit = { workspace = true }
-projectkit = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-power = { workspace = true }
-machinekit-standard = { workspace = true }
-machinekit-transmission = { workspace = true }
-machinekit-drive = { workspace = true }
-machinekit-structural = { workspace = true }

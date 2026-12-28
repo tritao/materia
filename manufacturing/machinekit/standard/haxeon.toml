@@ -1,11 +1,5 @@
 rootPackage = "machinekit.standard"
+dependencies = ["cadkit", "haxeon-schema", "machinekit-catalog", "machinekit-component", "projectkit"]
 
 [package]
 name = "machinekit-standard"
-
-[dependencies]
-"haxeon-schema" = { workspace = true }
-cadkit = { workspace = true }
-machinekit-catalog = { workspace = true }
-machinekit-component = { workspace = true }
-projectkit = { workspace = true }

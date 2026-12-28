@@ -1,23 +1,24 @@
 rootPackage = "processkit.session"
+dependencies = [
+  "cnckit",
+  "collisionkit",
+  "collisionkit-native",
+  "kinematicskit",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "processkit.pressbrake",
+  "processkit.screwdriving",
+  "projectkit",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-sim",
+  "scenekit",
+  "simkit",
+  "spatialkit",
+  "visionkit",
+]
+
 [package]
 name = "processkit-session"
 friends = ["app-tests", "editor-performance", "project-source-tests"]
-
-[dependencies]
-"processkit.pressbrake" = { workspace = true }
-"processkit.screwdriving" = { workspace = true }
-cnckit = { workspace = true }
-collisionkit = { workspace = true }
-collisionkit-native = { workspace = true }
-kinematicskit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-sim = { workspace = true }
-scenekit = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }
-visionkit = { workspace = true }

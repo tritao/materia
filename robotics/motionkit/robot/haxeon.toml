@@ -1,15 +1,16 @@
 rootPackage = "motionkit.robot"
+dependencies = [
+  "collisionkit",
+  "kinematicskit",
+  "kinematicskit-native",
+  "motionkit",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-policy",
+  "simkit",
+  "spatialkit",
+]
+
 [package]
 name = "motionkit-robot"
 friends = ["motionkit-tests"]
-
-[dependencies]
-collisionkit = { workspace = true }
-kinematicskit = { workspace = true }
-kinematicskit-native = { workspace = true }
-motionkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-policy = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }

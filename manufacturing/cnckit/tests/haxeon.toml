@@ -1,9 +1,5 @@
 entry = "CncKitTests"
+dependencies = ["cnckit", "spatialkit", "toolpathkit-motion"]
 
 [package]
 name = "cnckit-tests"
-
-[dependencies]
-cnckit = { workspace = true }
-spatialkit = { workspace = true }
-toolpathkit-motion = { workspace = true }

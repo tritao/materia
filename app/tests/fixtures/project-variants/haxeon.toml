@@ -1,10 +1,7 @@
 entry = "VariantPreview"
 sources = ["VariantPreview.hx"]
 sourceRoots = ["."]
+dependencies = ["cadkit", "projectkit"]
 
 [package]
 name = "project-variant-fixture"
-
-[dependencies]
-cadkit = { workspace = true }
-projectkit = { workspace = true }

@@ -1,11 +1,5 @@
 rootPackage = "bimkit.ifc.tests"
+dependencies = ["archkit", "bimkit", "bimkit.geometry", "bimkit.ifc", "framingkit.authoring"]
 
 [package]
 name = "bimkit-ifc-tests"
-
-[dependencies]
-"bimkit.ifc" = { workspace = true }
-"archkit" = { workspace = true }
-"bimkit" = { workspace = true }
-"bimkit.geometry" = { workspace = true }
-"framingkit.authoring" = { workspace = true }

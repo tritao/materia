@@ -5,15 +5,16 @@ import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import app.core.project.HxonDocumentOpener.HxonProjectOwner;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectSourceLoader;
 import app.persistence.DesignFiles;
 import app.persistence.DesignProject;
-import app.headless.GeneratedAssemblyScene;
 import app.persistence.ProjectManifestSnapshot;
-import app.headless.ProjectSourceLoader;
 import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
+import app.scene.GeneratedMeshes;
 import cadkit.ui.HxonPartProject;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
@@ -65,7 +66,7 @@ class ProjectDocumentLoader {
   public static function openPart(session:ProjectDocumentSession, absolute:Null<String>, source:String):Void {
     final owner = ProjectDocumentSession.createDocument();
     final opened = HxonPartProject.openWith(source, owner,
-      (item, doc, meshes) -> EditorScene([item], doc, null, meshes, plugins: session.plugins,
+      (item, doc, meshes) -> EditorScene([item], doc, null, GeneratedMeshes(meshes), plugins: session.plugins,
       objectKinds: session.objectKinds));
     try session.replace(opened.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
     catch (failure:Exception) {

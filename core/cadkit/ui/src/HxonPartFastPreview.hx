@@ -11,7 +11,6 @@ import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.ir.PartFeatureSemantics;
-import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.parametric.DocumentHxon;

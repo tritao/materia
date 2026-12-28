@@ -1,18 +1,18 @@
 rootPackage = "processkit.screwdriving"
+dependencies = [
+  "collisionkit",
+  "haxeon-platform-core",
+  "kinematicskit",
+  "motionkit",
+  "motionkit-robot",
+  "processkit",
+  "projectkit",
+  "robotkit-autonomy",
+  "robotkit-core",
+  "robotkit-sim",
+  "simkit",
+  "spatialkit",
+]
 
 [package]
 name = "processkit.screwdriving"
-
-[dependencies]
-collisionkit = { workspace = true }
-haxeon-platform-core = { workspace = true }
-kinematicskit = { workspace = true }
-motionkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
-projectkit = { workspace = true }
-robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
-robotkit-sim = { workspace = true }
-simkit = { workspace = true }
-spatialkit = { workspace = true }
