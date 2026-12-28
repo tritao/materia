@@ -3,6 +3,7 @@ package simkit.blueprint.ui;
 import app.core.drawing.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
+import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.core.ui.SceneSurface;
@@ -12,11 +13,13 @@ import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import cadkit.scene.CadSceneGeometry;
 import cadkit.ui.FastPreviewController;
+import componentkit.Blueprint.BlueprintPose;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
+import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
@@ -38,6 +41,7 @@ import spatialkit.SpatialInference3D;
 import spatialkit.SpatialInference3D.SnapFeature;
 import spatialkit.Vec3;
 import std.expression.Value;
+import std.time.Clock;
 
 /** 3D visual and interaction descriptor for one parametric dimension drag handle (world metres). */
 typedef DimensionHandle3D = {
@@ -58,6 +62,15 @@ typedef DimensionHandle3D = {
   final formattedValue:String;
   final isHovered:Bool;
   final isActive:Bool;
+}
+
+private typedef BoundsMm = {
+  final minX:Float;
+  final minY:Float;
+  final minZ:Float;
+  final maxX:Float;
+  final maxY:Float;
+  final maxZ:Float;
 }
 
 private typedef DimensionCandidate = {
@@ -185,13 +198,23 @@ private enum BlueprintDragMode {
   /** A press on a component that cannot move by itself, which only Ctrl gives a meaning. */
   CopyPress;
   CopySlide(copy:ActiveCopy);
+  /** A face of the part edited in context being pushed or pulled. */
+  PartPull(press:PointerPress);
+}
+
+/** Where and when the last press on a component was, to recognise a double-click. */
+private typedef ComponentPress = {
+  final x:Float;
+  final y:Float;
+  final time:Float;
 }
 
 /**
  * Live 3D viewport overlay & pointer adapter bridging `BlueprintMateTool`,
  * `BlueprintJointGizmo` (explicit + inferred DOFs), live 60fps constrained assembly drag,
  * `BlueprintIntegrityOverlay` (clashes, inferred DOFs, coupling arcs, implied/conflicting mates),
- * 3D parametric dimension drag handles, and Move-Copy (`Ctrl`-drag) into `EditorPerspectiveViewport`.
+ * 3D parametric dimension drag handles, Move-Copy (`Ctrl`-drag), and in-context part editing (double-click)
+ * into `EditorPerspectiveViewport`.
  */
 class BlueprintViewportHandles implements ViewportParameters implements ViewportDraft implements PrecisionDrag implements InlineNumericEdit implements std.Disposable {
   public static inline final FAST_PREVIEW_BADGE:String = ViewportHandleGizmo.FAST_PREVIEW_BADGE;
@@ -209,9 +232,13 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   var press:Null<PointerPress> = null;
   var copy:Null<ActiveCopy> = null;
   var copyRevision:Int = 0;
+  var lastPress:Null<ComponentPress> = null;
+  /** Snap step of the current drag in metres; 0 leaves it free. */
+  var snapStep:Float = 0.0;
 
+  /** `clock` gives the time in seconds that double-clicks are measured with. */
   public function new(final blueprint:BlueprintAssemblySession, final scene:SceneSurface,
-      final isCurrent:() -> Bool) {}
+      final isCurrent:() -> Bool, final clock:() -> Float = Clock.unixTime) {}
 
   public function key():String {
     return scene.selectedId + ":" + blueprint.revision + ":" + blueprint.jointPreviewRevision + ":"
@@ -219,7 +246,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       + (blueprint.liveJointClashCheck ? "1" : "0") + ":" + blueprint.parameterPreviewRevision + ":"
       + (blueprint.fastPreviewActive ? "1" : "0") + ":" + blueprint.integrityRevision + ":"
       + blueprint.authoringToolRevision + ":" + BlueprintQuantityInput.systemLabel(blueprint.displayUnitSystem) + ":"
-      + blueprint.mateTool.revision + ":" + blueprint.jointGizmo.revision + ":"
+      + blueprint.inContextEdit.revision + ":" + blueprint.mateTool.revision + ":" + blueprint.jointGizmo.revision + ":"
       + blueprint.integrityOverlay.revision + ":" + patternKey() + ":" + (hoveredDimensionKey
       ?? "") + ":" + dimensionDragRevision + ":" + copyRevision;
   }
@@ -412,7 +439,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   /** Update hovered 3D dimension handle for viewport highlight feedback; returns the hovered handle or null. */
   public function hoverAt(camera:PerspectiveCamera, width:Float, height:Float, x:Float,
       y:Float):Null<DimensionHandle3D> {
-    if (patternDraft() != null) {
+    if (patternDraft() != null || blueprint.inContextEdit.active) {
       clearHover();
       return null;
     }
@@ -447,6 +474,10 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       height:Float):Void {
     if (!isCurrent() || blueprint.closed) return;
     surface.beginPaint();
+    if (blueprint.inContextEdit.active) {
+      paintInContextEdit(canvas, fonts, camera, width, height);
+      return;
+    }
     paintIntegrityOverlay(canvas, fonts, camera, width, height);
     paintJointGizmos(canvas, fonts, camera, width, height);
     final pattern = patternDraft();
@@ -465,6 +496,14 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
     // A drag would move the source out from under its previewed copies.
     if (!isCurrent() || blueprint.closed || patternDraft() != null) return false;
+    if (blueprint.inContextEdit.active) {
+      final at:PointerPress = {camera: camera, width: width, height: height, x: x, y: y, joint: null};
+      if (!blueprint.inContextEdit.beginPull(pointerRay(at, 0.0, 0.0))) return false;
+      dragMode = PartPull(at);
+      return true;
+    }
+    final prior = lastPress;
+    lastPress = null;
     final ray = camera.screenRay(x, y, width, height);
     final origin = [ray.originX, ray.originY, ray.originZ];
     final dir = [ray.directionX, ray.directionY, ray.directionZ];
@@ -522,6 +561,15 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       return true;
     }
 
+    final now = clock();
+    if (prior != null && now - prior.time <= ViewportInputHandlers.DOUBLE_CLICK_SECONDS
+      && Math.abs(x - prior.x) <= ViewportInputHandlers.DOUBLE_CLICK_PIXELS
+      && Math.abs(y - prior.y) <= ViewportInputHandlers.DOUBLE_CLICK_PIXELS && editUnder(origin, dir)) {
+      dragMode = PortClick;
+      return true;
+    }
+    lastPress = {x: x, y: y, time: now};
+
     final pickedOcc = pickOccurrenceAtRay(origin, dir);
     if (pickedOcc != null
       && startConstrainedSlide(pickedOcc.occurrenceId, pickedOcc.hitWorldM, camera, width, height, x, y)) {
@@ -532,6 +580,41 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     if (fixed == null || fixed.occurrenceId != BlueprintScene.targetId(blueprint, scene.selectedId)) return false;
     dragMode = CopyPress;
     return true;
+  }
+
+  /** Double-click: edit the part of the component under the ray in context. */
+  function editUnder(rayOrigin:Array<Float>, rayDir:Array<Float>):Bool {
+    // The first click selected the component the scene shows there; bounding boxes alone could name one behind it.
+    final selected = BlueprintScene.targetId(blueprint, scene.selectedId);
+    final chosen = selected == null ? null : blueprint.occurrence(selected);
+    final id = chosen != null && intersectOccurrenceRay(chosen, rayOrigin, rayDir) != null ? chosen.id
+      : pickOccurrenceAtRay(rayOrigin, rayDir, true)?.occurrenceId;
+    return id != null && blueprint.inContextEdit.enter(id, scene).isOk();
+  }
+
+  /**
+   * Keys of the part edited in context: `Esc` keeps the edit and returns to the assembly, `Shift+Esc` drops it, and
+   * `Ctrl+Z` / `Ctrl+Shift+Z` step through its own history. False leaves the key to the viewport.
+   */
+  public function inContextKey(key:UiKey, modifiers:UiModifier):Bool {
+    final edit = blueprint.inContextEdit;
+    if (!edit.active || !isCurrent()) return false;
+    final shift = modifiers.contains(UiModifier.Shift);
+    if (key == UiKey.Escape) {
+      _ = edit.exit(!shift);
+      return true;
+    }
+    if (key != UiKey.Z || !(modifiers.contains(UiModifier.Control) || modifiers.contains(UiModifier.Super)))
+      return false;
+    _ = shift ? edit.redoInContext() : edit.undoInContext();
+    return true;
+  }
+
+  static function pointerRay(at:PointerPress, dx:Float, dy:Float):MoveCopyRay {
+    final ray = at.camera.screenRay(at.x + dx, at.y + dy, at.width, at.height);
+    final pixel = at.camera.pixelSizeAt(at.camera.distance, Math.max(1.0, at.height));
+    return MoveCopyRay(Vec3(ray.originX, ray.originY, ray.originZ),
+      Vec3(ray.directionX, ray.directionY, ray.directionZ).normalized(), pixel * COPY_SNAP_RADIUS_PX);
   }
 
   /** Replace whatever the current press started with a copy of the component under it. */
@@ -627,11 +710,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   }
 
   function updateCopy(active:ActiveCopy, dx:Float, dy:Float):Void {
-    final at = active.press;
-    final ray = at.camera.screenRay(at.x + dx, at.y + dy, at.width, at.height);
-    final pixel = at.camera.pixelSizeAt(at.camera.distance, Math.max(1.0, at.height));
-    active.controller.drag(MoveCopyRay(Vec3(ray.originX, ray.originY, ray.originZ),
-      Vec3(ray.directionX, ray.directionY, ray.directionZ).normalized(), pixel * COPY_SNAP_RADIUS_PX));
+    active.controller.drag(pointerRay(active.press, dx, dy));
     showCopy(active);
   }
 
@@ -680,7 +759,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
 
   /** Adopt the snap step. Ctrl (`geometry`) turns the current drag into a copy, which stays one when it is released. */
   public function snapTo(stepMetres:Float, geometry:Bool = false):Void {
-    if (geometry && !dragMode.match(CopySlide(_) | DimensionSlide(_))) _ = beginCopy();
+    snapStep = stepMetres;
+    if (geometry && !dragMode.match(CopySlide(_) | DimensionSlide(_) | PartPull(_))) _ = beginCopy();
     if (dragMode is CopySlide(active)) active.controller.snapTo(stepMetres);
   }
 
@@ -755,7 +835,10 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   }
 
   public function move(dx:Float, dy:Float):Void {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > ViewportInputHandlers.DOUBLE_CLICK_PIXELS) lastPress = null;
     switch dragMode {
+      case PartPull(at):
+        blueprint.inContextEdit.updatePull(pointerRay(at, dx, dy), snapStep);
       case JointSlide(camera, width, height, startX, startY):
         final ray = camera.screenRay(startX + dx, startY + dy, width, height);
         _ = blueprint.jointGizmo.updateDrag([ray.originX, ray.originY, ray.originZ],
@@ -773,6 +856,10 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   public function finish(commit:Bool):Void {
     press = null;
     switch dragMode {
+      case PartPull(_):
+        dragMode = None;
+        _ = blueprint.inContextEdit.finishPull(commit);
+        return;
       case JointSlide(_, _, _, _, _):
         if (commit) blueprint.jointGizmo.endDrag();
         else _ = blueprint.jointGizmo.cancelDrag();
@@ -816,6 +903,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   public function previewBounds():Null<Array<Float>> return null;
 
   public function cancelDraft():Bool {
+    // Esc and Shift+Esc end an in-context edit differently, so `inContextKey` decides once the modifiers are known.
+    if (blueprint.inContextEdit.active) return false;
     if (patternDraft() != null) {
       copy = null;
       if (dragMode.match(CopySlide(_))) dragMode = None;
@@ -851,6 +940,38 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     surface.dispose();
   }
 
+  /** The edited part's bounds and axes in its place, with the inference of a face being pulled. */
+  function paintInContextEdit(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float):Void {
+    final edit = blueprint.inContextEdit;
+    final id = edit.occurrenceId;
+    if (id == null) return;
+    final bounds = resolveOccurrenceBoundsMm(id);
+    final size = Vec3(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, bounds.maxZ - bounds.minZ).length();
+    final frame = PathBuilder();
+    addBoxEdges(frame, BlueprintPose.fromTransform3(edit.worldPose), bounds, camera, width, height);
+    canvas.strokeTransient(frame.build(), Color.rgba(0.24, 0.78, 0.98, 0.45), 1.2);
+    final from = edit.worldMetres(Vec3.zero());
+    for (axis in 0...3) {
+      final to = edit.worldMetres(SpatialInference3D.worldAxis(axis).scale(size * 0.3));
+      final seg = camera.projectSegment({
+        x0: from.x,
+        y0: from.y,
+        z0: from.z,
+        x1: to.x,
+        y1: to.y,
+        z1: to.z
+      }, width, height);
+      if (seg == null) continue;
+      canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
+        axisColor(axis, false), 2.0);
+    }
+    if (!edit.isPulling()) return;
+    final cue = edit.pullInference();
+    if (cue != null) ViewportInferenceOverlay.paintDrag(canvas, surface, fonts, camera, width, height, cue);
+    ViewportHandleGizmo.paintFastPreviewHud(canvas, surface, fonts, width, height, edit.pullText());
+  }
+
   /** Each instance's bounding box as wire edges, joined to the source's own frame and bounds. */
   function paintPatternGhosts(draft:BlueprintPatternDraft, canvas:Canvas, fonts:Null<FontCollection>,
       camera:PerspectiveCamera, width:Float, height:Float):Void {
@@ -860,29 +981,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
     final color = Color.rgba(0.24, 0.78, 0.98, 0.90);
     final path = PathBuilder();
-    for (ghost in ghosts) {
-      // Corner `i` takes the maximum along X, Y and Z for bits 1, 2 and 4.
-      final corners = [
-        for (i in 0...8) ghost.pose.transformPoint(i & 1 != 0 ? bounds.maxX : bounds.minX,
-          i & 2 != 0 ? bounds.maxY : bounds.minY, i & 4 != 0 ? bounds.maxZ : bounds.minZ)
-      ];
-      for (i in 0...8) {
-        for (bit in [1, 2, 4]) {
-          if (i & bit != 0) continue;
-          final a = corners[i];
-          final b = corners[i | bit];
-          final seg = camera.projectSegment({
-            x0: a.x * scale,
-            y0: a.y * scale,
-            z0: a.z * scale,
-            x1: b.x * scale,
-            y1: b.y * scale,
-            z1: b.z * scale
-          }, width, height);
-          if (seg != null) path.moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y);
-        }
-      }
-    }
+    for (ghost in ghosts) addBoxEdges(path, ghost.pose, bounds, camera, width, height);
     canvas.strokeTransient(path.build(), color, 1.8);
     final last = ghosts[ghosts.length - 1].pose;
     final at = camera.project(last.ox * scale, last.oy * scale, last.oz * scale, width, height);
@@ -896,6 +995,33 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       bgColor: Color.rgba(0.12, 0.15, 0.20, 0.86),
       borderColor: color
     });
+  }
+
+  /** Append the twelve projected edges of `bounds` (mm) placed at `pose`. */
+  static function addBoxEdges(path:PathBuilder, pose:BlueprintPose, bounds:BoundsMm, camera:PerspectiveCamera,
+      width:Float, height:Float):Void {
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    // Corner `i` takes the maximum along X, Y and Z for bits 1, 2 and 4.
+    final corners = [
+      for (i in 0...8) pose.transformPoint(i & 1 != 0 ? bounds.maxX : bounds.minX,
+        i & 2 != 0 ? bounds.maxY : bounds.minY, i & 4 != 0 ? bounds.maxZ : bounds.minZ)
+    ];
+    for (i in 0...8) {
+      for (bit in [1, 2, 4]) {
+        if (i & bit != 0) continue;
+        final a = corners[i];
+        final b = corners[i | bit];
+        final seg = camera.projectSegment({
+          x0: a.x * scale,
+          y0: a.y * scale,
+          z0: a.z * scale,
+          x1: b.x * scale,
+          y1: b.y * scale,
+          z1: b.z * scale
+        }, width, height);
+        if (seg != null) path.moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y);
+      }
+    }
   }
 
   function updateDimensionDrag(drag:ActiveDimensionDrag, dx:Float, dy:Float):Void {
@@ -1002,14 +1128,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     return '${drag.paramName}: $valText ($sign$absDeltaText)';
   }
 
-  function resolveOccurrenceBoundsMm(occId:String):{
-    minX:Float,
-    minY:Float,
-    minZ:Float,
-    maxX:Float,
-    maxY:Float,
-    maxZ:Float
-  } {
+  function resolveOccurrenceBoundsMm(occId:String):BoundsMm {
     final preview = blueprint.previewMesh(occId);
     if (preview != null) {
       final b = preview.bounds;

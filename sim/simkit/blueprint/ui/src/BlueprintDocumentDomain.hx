@@ -45,7 +45,8 @@ class BlueprintDocumentDomain implements DocumentDomainHandler {
   public function statusSummary(session:DocumentSessionSurface):Null<String> {
     final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
     final assembly = bp?.assembly;
-    if (assembly == null) return null;
+    if (bp == null || assembly == null) return null;
+    if (bp.inContextEdit.active) return '${assembly.name} · ${bp.inContextEdit.summary()}';
     final total = assembly.resolved.length + assembly.unresolved.length;
     final unresolvedNote = assembly.unresolved.length > 0 ? ' · ${assembly.unresolved.length} unresolved' : "";
     return '${assembly.name} · $total components$unresolvedNote';

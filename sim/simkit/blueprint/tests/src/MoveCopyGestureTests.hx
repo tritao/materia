@@ -1,6 +1,6 @@
-import app.core.ui.PerspectiveCamera;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.ui.DraftInput;
+import app.core.ui.PerspectiveCamera;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.PartHandles;
 import componentkit.Blueprint;
@@ -21,7 +21,7 @@ import std.expression.Value;
 
 /** Move-Copy driven through the real viewport handles, sessions and kernel, as a pointer and keyboard would. */
 class MoveCopyGestureTests {
-  static function box(id:String, height:Float):ComponentDescriptor
+  public static function box(id:String, height:Float):ComponentDescriptor
     return ComponentDescriptor({id: id, label: id, version: "1.0.0", sourceKind: Code}, [], [],
       (_, _) -> Ok(Blueprint(id, "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [

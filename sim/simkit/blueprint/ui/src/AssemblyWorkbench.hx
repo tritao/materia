@@ -69,6 +69,8 @@ class AssemblyWorkbench {
         "assembly.mate-coaxial",
         "assembly.mate-parallel",
         "assembly.mate-perpendicular",
+        BlueprintAssemblyCommands.EDIT_IN_CONTEXT,
+        BlueprintAssemblyCommands.EXIT_IN_CONTEXT,
         "assembly.check-interference",
         "assembly.convert-to-joint",
         "assembly.export-step",

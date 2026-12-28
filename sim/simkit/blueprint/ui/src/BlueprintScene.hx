@@ -10,6 +10,8 @@ class BlueprintScene {
   public static inline final OBJECT_PREFIX = "blueprint:";
   public static inline final VARIANT_PREFIX = "blueprint-variant:";
   public static inline final UNRESOLVED_PREFIX = "blueprint-unresolved:";
+  /** Diagnostic highlight kind that `ScenePresentation` draws with the translucent view material. */
+  static inline final GHOST = "ghost";
 
   public static function objectId(occurrenceId:String):String return OBJECT_PREFIX + occurrenceId;
   public static function variantKey(variantId:String):String return VARIANT_PREFIX + variantId;
@@ -40,6 +42,27 @@ class BlueprintScene {
     final prepared = BlueprintSimulationBridge.prepare(session, generation);
     return {records: prepared.records, meshes: prepared.meshes};
   }
+
+  /** Show what the session highlights now: ghosts around a part edited in context, or else integrity findings. */
+  public static function applySessionHighlights(scene:SceneSurface, session:BlueprintAssemblySession):Void {
+    final edited = session.inContextEdit.occurrenceId;
+    if (edited != null) applyInContextGhostHighlights(scene, session, edited);
+    else applyIntegrityHighlights(scene, session.integrityOverlay);
+  }
+
+  /** Draw every resolved occurrence but `activeOccurrenceId` as a translucent ghost. */
+  public static function applyInContextGhostHighlights(scene:SceneSurface, session:BlueprintAssemblySession,
+      activeOccurrenceId:String):Void {
+    final ghosts = [
+      for (occ in session.evaluated()?.resolved ?? []) if (occ.id != activeOccurrenceId) objectId(occ.id) => GHOST
+    ];
+    scene.setDiagnosticHighlights(ghosts);
+    scene.highlightObjects(null);
+  }
+
+  /** Remove the ghosts, bringing back integrity highlights when they are enabled. */
+  public static function clearInContextGhostHighlights(scene:SceneSurface, session:BlueprintAssemblySession):Void
+    applyIntegrityHighlights(scene, session.integrityOverlay);
 
   /**
    * Synchronize `BlueprintIntegrityOverlay` clash (red) and floating-mate (amber) tint & outline

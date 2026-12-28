@@ -118,7 +118,7 @@ class BlueprintAssemblyController {
       bpSession.onChanged = () -> syncBlueprintScene(host, bpSession, target);
       bpSession.onIntegrityOverlayChanged = () -> {
         if (host.extensions.get(BlueprintAssemblySession.DOC_KEY) == bpSession && !bpSession.closed) {
-          BlueprintScene.applyIntegrityHighlights(target.sceneSurface, bpSession.integrityOverlay);
+          BlueprintScene.applySessionHighlights(target.sceneSurface, bpSession);
         }
       };
     } catch (error:Exception) {
@@ -149,7 +149,7 @@ class BlueprintAssemblyController {
       && bpSession.parameterPreviewRevision == resources.syncedParameterPreviewRevision
       && tryApplyJointPreviewTransforms(host, bpSession, target)) {
       geomCache?.recordPoseOnlySync();
-      BlueprintScene.applyIntegrityHighlights(target.sceneSurface, bpSession.integrityOverlay);
+      BlueprintScene.applySessionHighlights(target.sceneSurface, bpSession);
       return;
     }
 
@@ -171,7 +171,7 @@ class BlueprintAssemblyController {
         host.applyBlueprintAssembly(null, null, null, prepared.metresPerUnit, null);
       }
     }
-    BlueprintScene.applyIntegrityHighlights(target.sceneSurface, bpSession.integrityOverlay);
+    BlueprintScene.applySessionHighlights(target.sceneSurface, bpSession);
   }
 
   static function tryApplyJointPreviewTransforms(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession,

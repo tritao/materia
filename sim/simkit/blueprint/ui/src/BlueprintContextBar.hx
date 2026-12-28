@@ -54,6 +54,10 @@ typedef BlueprintContextBarSummary = {
   final copyMode:Bool;
   /** What the current copy gesture shows and accepts, or `""` when there is none. */
   final copyCue:String;
+  /** Whether the selected occurrence's part can be edited in context. */
+  final canEditInContext:Bool;
+  /** Banner of the in-context part edit, or null when none is open. */
+  final inContextBanner:Null<String>;
 }
 
 /**
@@ -62,6 +66,7 @@ typedef BlueprintContextBarSummary = {
  *   Perp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,
  *   and live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)
  * - Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances
+ * - Edit in Context for a component made from a `.part.hxon`, which replaces the bar with its own banner
  * - Move-Copy (`Ctrl`-drag, or the Copy toggle) with typed spacing, `*N` repeat and `/N` divide
  * - Live Physical Integrity / Clash Check with 3D highlights
  * - Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)
@@ -108,7 +113,10 @@ class BlueprintContextBar {
       patternSummary: pattern?.summary() ?? "",
       patternGhostCount: pattern == null ? 0 : pattern.ghosts().length,
       copyMode: copyMode,
-      copyCue: if (pattern != null) pattern.cue else if (copyMode) COPY_CUE else ""
+      copyCue: if (pattern != null) pattern.cue else if (copyMode) COPY_CUE else "",
+      canEditInContext: scene != null && !blueprint.inContextEdit.active
+        && blueprint.inContextEdit.canEdit(BlueprintScene.targetId(blueprint, scene.selectedId)),
+      inContextBanner: blueprint.inContextEdit.active ? blueprint.inContextEdit.summary() : null
     };
   }
 
@@ -126,6 +134,10 @@ class BlueprintContextBar {
       childAlignY = LayoutAlignmentY.Center,
       wrapMode = LayoutWrapMode.Wrap
     };
+
+    final banner = info.inContextBanner;
+    if (banner != null)
+      return barLayer(host, [Keyed("bp-in-context", buildInContextRow(host, blueprint, banner, rowStyle))]);
 
     final clashLabel = if (!info.checked) "Check Clashes" else if (info.clashCount == 0 && info.floatingMateCount == 0)
       "Clashes: 0" else 'Clashes: ${info.clashCount}';
@@ -159,7 +171,7 @@ class BlueprintContextBar {
       Keyed("bp-clash", Button(clashLabel, null, () -> {
       _ = blueprint.runIntegrityCheck();
       blueprint.setIntegrityHighlightsEnabled(true);
-      BlueprintScene.applyIntegrityHighlights(host.sceneSurface, blueprint.integrityOverlay);
+      BlueprintScene.applySessionHighlights(host.sceneSurface, blueprint);
       host.invalidateView();
     }, true, info.clashCount > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-exp-0", Button("0%", null, () -> {
@@ -178,6 +190,11 @@ class BlueprintContextBar {
       _ = host.commands.execute("workspace.show.drawing");
       host.invalidateView();
     }, true, ButtonVariant.Secondary))];
+
+    if (info.canEditInContext) {
+      items.push(Keyed("bp-edit-in-context", Button("Edit in Context", null,
+        () -> BlueprintAssemblyCommands.editInContext(host, blueprint), true, ButtonVariant.Secondary)));
+    }
 
     if (info.constrainedDragActive) {
       final dragBadge = if (info.dragCollisionCount > 0) {
@@ -201,15 +218,40 @@ class BlueprintContextBar {
       cardRows.push(Keyed("bp-mate-controls", buildMateControlsRow(host, blueprint, info, rowStyle)));
     }
 
+    return barLayer(host, cardRows);
+  }
+
+  static function barLayer(host:WorkbenchHost, rows:Array<Keyed>):View {
     final colStyle = LayoutStyle {
       width = LayoutAxis.fit(),
       height = LayoutAxis.fit(),
       childGap = 6.0
     };
-    final card = ViewportOverlayCard.card([Keyed("bp-ctx-col", Column(cardRows, colStyle))], tokens,
+    final card = ViewportOverlayCard.card([Keyed("bp-ctx-col", Column(rows, colStyle))], host.themeTokens(),
       LayoutAxis.fit(0.0, 920.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
     return ViewportOverlayCard.cornerLayer("blueprint-context-bar", card, LayoutAlignmentX.Center,
       LayoutDistribution.End);
+  }
+
+  static function buildInContextRow(host:WorkbenchHost, blueprint:BlueprintAssemblySession, banner:String,
+      rowStyle:LayoutStyle):View {
+    final edit = blueprint.inContextEdit;
+    final tokens = host.themeTokens();
+    final items:Array<Keyed> = [Keyed("bp-in-context-title", Text(banner)),
+      Keyed("bp-in-context-undo", Button("Undo", null, () -> {
+        _ = edit.undoInContext();
+        host.invalidateView();
+      }, edit.editCount > 0, ButtonVariant.Secondary)),
+        Keyed("bp-in-context-redo", Button("Redo", null, () -> {
+      _ = edit.redoInContext();
+      host.invalidateView();
+    }, edit.canRedo, ButtonVariant.Secondary)),
+      Keyed("bp-in-context-done", Button("Done (Esc)", null,
+      () -> BlueprintAssemblyCommands.exitInContext(host, blueprint, true), true, ButtonVariant.Primary)),
+      Keyed("bp-in-context-cancel", Button("Cancel", null,
+      () -> BlueprintAssemblyCommands.exitInContext(host, blueprint, false), true, ButtonVariant.Secondary))];
+    if (edit.message != "") items.push(Keyed("bp-in-context-message", Text(edit.message, null, tokens.danger)));
+    return Row(items, rowStyle);
   }
 
   static function buildCopyRow(host:WorkbenchHost, info:BlueprintContextBarSummary, rowStyle:LayoutStyle):View {

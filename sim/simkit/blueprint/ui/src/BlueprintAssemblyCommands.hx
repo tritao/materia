@@ -12,12 +12,16 @@ import std.fs.Path;
 
 /** Blueprint assembly export and project-variant commands owned by `simkit.blueprint.ui`. */
 class BlueprintAssemblyCommands {
+  public static inline final EDIT_IN_CONTEXT:String = "assembly.edit-part-in-context";
+  public static inline final EXIT_IN_CONTEXT:String = "assembly.exit-part-in-context";
+
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     registerMateCommand(commands, host, "assembly.mate-planar", "Mate faces: Planar", MateKindOption.Planar);
     registerMateCommand(commands, host, "assembly.mate-coaxial", "Mate faces: Coaxial", MateKindOption.Coaxial);
     registerMateCommand(commands, host, "assembly.mate-parallel", "Mate faces: Parallel", MateKindOption.Parallel);
     registerMateCommand(commands, host, "assembly.mate-perpendicular", "Mate faces: Perpendicular",
       MateKindOption.Perpendicular);
+    registerInContextCommands(commands, host);
     registerExport(commands, host, "assembly.export-step", "Export assembly STEP…", Step);
     registerExport(commands, host, "assembly.export-stl", "Export assembly STL…", Stl);
     registerExport(commands, host, "assembly.export-bom-json", "Export assembly BOM JSON…", BomJson);
@@ -134,6 +138,37 @@ class BlueprintAssemblyCommands {
       final bp = exportable(host);
       return bp != null && bp.mateTool.active && bp.mateTool.selectedKind == kind;
     }));
+  }
+
+  static function registerInContextCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
+    function available():Null<BlueprintAssemblySession>
+      return host.isDocumentBlocked() || host.isSimulationActive() ? null : exportable(host);
+    commands.register(Command(EDIT_IN_CONTEXT, "Edit Part in Context", () -> {
+      final bp = available();
+      if (bp != null) editInContext(host, bp);
+    }, null, () -> {
+      final bp = available();
+      return bp != null && !bp.inContextEdit.active
+        && bp.inContextEdit.canEdit(BlueprintScene.targetId(bp, host.sceneSurface.selectedId));
+    }));
+    commands.register(Command(EXIT_IN_CONTEXT, "Done Editing Part", () -> {
+      final bp = available();
+      if (bp != null) exitInContext(host, bp, true);
+    }, null, () -> available()?.inContextEdit?.active == true));
+  }
+
+  /** Edit the selected occurrence's part in place, reporting why when it cannot be. */
+  public static function editInContext(host:WorkbenchHost, blueprint:BlueprintAssemblySession):Void {
+    final scene = host.sceneSurface;
+    final id = BlueprintScene.targetId(blueprint, scene.selectedId) ?? "";
+    if (blueprint.inContextEdit.enter(id, scene) is Err(reason)) host.reportFailure(reason);
+    host.invalidateView();
+  }
+
+  /** Commit or drop the in-context edit, reporting a refused commit. */
+  public static function exitInContext(host:WorkbenchHost, blueprint:BlueprintAssemblySession, commit:Bool):Void {
+    if (blueprint.inContextEdit.exit(commit) is Err(reason)) host.reportFailure(reason);
+    host.invalidateView();
   }
 
   static function registerExport(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,

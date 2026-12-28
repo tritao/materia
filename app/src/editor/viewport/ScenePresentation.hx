@@ -236,7 +236,12 @@ class ScenePresentation {
     if (diagnosticHighlights != null) {
       for (id => kind in diagnosticHighlights) {
         final runtime = bridge.runtime(id);
-        if (runtime != null) {
+        if (runtime == null) continue;
+        if (kind == "ghost") {
+          final translucent = owner.translucentViewMaterial();
+          view.setMaterial(runtime.node, translucent);
+          for (node in owner.runtimeNodesForSource(id)) view.setMaterial(node, translucent);
+        } else {
           final highlight = kind == "clash" ? collidingMaterial : nearMaterial;
           view.setDiagnosticTint(runtime.node, highlight);
           for (node in owner.runtimeNodesForSource(id)) view.setDiagnosticTint(node, highlight);

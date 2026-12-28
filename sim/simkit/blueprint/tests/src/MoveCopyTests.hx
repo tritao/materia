@@ -12,6 +12,7 @@ import spatialkit.Vec3;
 
 /** Pure Move-Copy math: drags, flush snapping, VCB entries and the pattern parameters they produce. */
 class MoveCopyTests {
+  @:processWide("the tally of this single-threaded test program")
   static var assertions = 0;
 
   static function check(cond:Bool, message:String):Void {
@@ -30,6 +31,7 @@ class MoveCopyTests {
     testFlush();
     testTurn();
     MoveCopyGestureTests.run(check);
+    InContextEditTests.run(check);
     println('Move-Copy tests passed ($assertions assertions)');
   }
 

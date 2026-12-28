@@ -10,6 +10,8 @@ import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import cadkit.parametric.BlueprintIntegrity.BlueprintSweepReport;
 import cadkit.parametric.CompiledBlueprintCache;
+import cadkit.parametric.DocumentHxon;
+import cadkit.ui.HxonDocumentSession;
 import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import cadkit.ui.MechanicalDrawingSession.DrawingDetailPartInput;
 import cadkit.ui.MechanicalDrawingSession.DrawingSourceSnapshot;
@@ -36,6 +38,7 @@ import projectkit.authoring.ComponentLockfile.LockVerification;
 import projectkit.authoring.ComponentProjectDiscovery;
 import projectkit.authoring.ConstrainedAssemblyDrag;
 import projectkit.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
+import projectkit.authoring.PurePartComponent;
 import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintSceneSource;
 import simkit.blueprint.BlueprintSolidMass;
@@ -204,6 +207,9 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   @:unobservable var mateToolBacking:Null<BlueprintMateTool> = null;
   @:unobservable var jointGizmoBacking:Null<BlueprintJointGizmo> = null;
+  @:unobservable var inContextEditBacking:Null<BlueprintInContextEdit> = null;
+  /** `registry` with the part that is previewed in context, while there is one. */
+  @:unobservable var inContextRegistry:Null<ComponentRegistry> = null;
   /** Unified interactive 3D click-to-mate controller (named ports + raw B-Rep faces/axes). */
   public var mateTool:BlueprintMateTool {
     get {
@@ -224,6 +230,17 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
         jointGizmoBacking = gizmo;
       }
       return gizmo;
+    }
+  }
+  /** Edits the part behind one occurrence in its place in this assembly. */
+  public var inContextEdit:BlueprintInContextEdit {
+    get {
+      var edit = inContextEditBacking;
+      if (edit == null) {
+        edit = BlueprintInContextEdit(this);
+        inContextEditBacking = edit;
+      }
+      return edit;
     }
   }
   /** Live 3D clash & floating-mate highlight state derived from `runIntegrityCheck()`. */
@@ -909,6 +926,62 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     return Ok(edited.id);
   }
 
+  /** Open a part's source with this session's assets, for reading its solid and drafting edits. The caller disposes it. */
+  public function openPartDocument(partSource:String):Result<HxonDocumentSession, String> {
+    final document = try DocumentHxon.parse(partSource, assetStore:);
+    return Ok(HxonDocumentSession.adoptPart(document));
+  }
+
+  /** A copy of `registry` in which part `componentId` (without a `#body`) is built from `partSource`. */
+  function registryWithPart(componentId:String, partSource:String):Result<ComponentRegistry, String> {
+    final user = authoredAssembly?.resolved?.find(occ -> occ.blueprint?.hxonSource()?.documentId == componentId);
+    if (user == null) return Err('No occurrence is built from the part "$componentId"');
+    final descriptor = try PurePartComponent.describe(componentId, partSource, user.version);
+    return BlueprintSessionEdits.replaceComponentInRegistry(registry, descriptor);
+  }
+
+  /**
+   * Show every occurrence of part `componentId` as `partSource` builds it, without changing the committed revision. An
+   * invalid part is refused and leaves the current preview alone.
+   */
+  public function previewInContextPart(componentId:String, partSource:String):Result<Void, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final next = try registryWithPart(componentId, partSource);
+    try installSourcePreview(preview.previewSourceText ?? source, next, 0);
+    inContextRegistry = next;
+    return Ok();
+  }
+
+  /**
+   * Replace the source of part `componentId` as ONE undoable edit, rebuilding every shared and patterned occurrence of
+   * it. False when `partSource` is what the part already is.
+   */
+  public function commitInContextPartEdit(componentId:String, partSource:String, label:String):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    if (synthesizedPartSourcesById.get(componentId) == partSource) return Ok(false);
+    final built = switch registryWithPart(componentId, partSource) {
+      case Ok(next):
+        compilation.evaluateAndCompile(source, next, assetStore, null, true)
+          .map(compiled -> {registry: next, revision: compiled});
+      case Err(reason): Err(reason);
+    };
+    switch built {
+      case Ok(next):
+        final sources = copyStringMap(synthesizedPartSourcesById);
+        sources.set(componentId, partSource);
+        commitBuiltRevision(source, next.revision, {
+          historyLabel: label,
+          clearClashAndOverlay: true,
+          nextRegistry: next.registry,
+          nextSynthesizedParts: sources
+        });
+        return Ok(true);
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    }
+  }
+
   /** Latest AST-synthesized `.part.hxon` source for `componentId` (when a raw B-Rep port was synthesized), or null. */
   public function synthesizedPartSource(componentId:String):Null<String> {
     _ = revision;
@@ -917,6 +990,12 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   /** Notify reactive inspector and viewport subscribers that 3D authoring tool state changed. */
   public function notifyAuthoringToolChanged():Void authoringToolRevision++;
+
+  /** Have the scene redraw its highlights after an in-context edit started or ended. */
+  public function notifyInContextEditChanged():Void {
+    authoringToolRevision++;
+    notifyIntegrityOverlayChanged();
+  }
 
   /** Toggle interactive 3D click-to-mate mode and return whether it is now active. */
   public function toggleMateMode(staged:Bool = false):Bool return mateTool.toggle(staged);
@@ -1297,13 +1376,18 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       lastError = null;
       return Ok(false);
     }
-    final staged = switch preview.stageSourcePreview(candidateSource, registry, assetStore, compilation,
-      circularSegments) {
-        case Ok(v): v;
-        case Err(reason):
-          lastError = reason;
-          return Err(reason);
-      };
+    try installSourcePreview(candidateSource, inContextRegistry ?? registry, circularSegments);
+    return Ok(true);
+  }
+
+  function installSourcePreview(candidateSource:String, reg:ComponentRegistry,
+      circularSegments:Int):Result<Void, String> {
+    final staged = switch preview.stageSourcePreview(candidateSource, reg, assetStore, compilation, circularSegments) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
     compilation.addCompileCount(staged.newlyCompiledOcctCount);
     compileCount = compilation.compileCount;
     syncPreviewFields();
@@ -1312,7 +1396,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     parameterPreviewRevision++;
     BlueprintCompilationStore.disposeUnretained(staged.oldPreviewOwned, staged.retainedPreviewOwned);
     notifyChanged();
-    return Ok(true);
+    return Ok();
   }
 
   /** Live-preview a parameter change on a component occurrence or shared variant via Manifold fast preview. */
@@ -1371,6 +1455,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     lastError = null;
     parameterPreviewRevision++;
     notifyChanged();
+    inContextEditBacking?.assemblyChanged();
   }
 
   /** Edit or reset (`value == null`) a parameter on any component occurrence or shared variant as one undo step. */
@@ -1616,6 +1701,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     parameterPreviewRevision++;
     BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
     notifyChanged();
+    inContextEditBacking?.assemblyChanged();
     return Ok(built.assembly);
   }
 
@@ -1740,6 +1826,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public function close():Void {
     onChanged = null;
     onIntegrityOverlayChanged = null;
+    inContextEditBacking?.discard();
     final oldPreviewOwned = clearPreviewState();
     clearConstrainedDragState();
     compilation.close();
@@ -1794,6 +1881,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     integrityOverlay.updateAssemblyOverlays(this, built.assembly);
     mateTool.cancel();
     jointGizmo.reset();
+    inContextEditBacking?.discard();
     lastError = null;
     revision++;
     drawingRevision++;
@@ -1907,6 +1995,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   function clearPreviewState():Map<String, CompiledBlueprint> {
     final owned = preview.clearPreviewStateOnly();
+    inContextRegistry = null;
     syncPreviewFields();
     return owned;
   }
@@ -1968,6 +2057,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     else BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
     if (clearClashAndOverlay) notifyIntegrityOverlayChanged();
     notifyChanged();
+    inContextEditBacking?.assemblyChanged();
   }
 
   function restoreSnapshot(target:SessionSnapshot):Void {
@@ -1985,6 +2075,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       revision++;
       parameterPreviewRevision++;
       notifyChanged();
+      inContextEditBacking?.assemblyChanged();
       return;
     }
     final nextReg = regChanged && target.registrySnapshot != null ? target.registrySnapshot.fork() : null;
