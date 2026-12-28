@@ -12,6 +12,7 @@ import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
 import drawingkit.SheetAnnotations;
 import drawingkit.SheetAnnotations.AssocDimSpec;
+import drawingkit.SheetAnnotations.BalloonSpec;
 import drawingkit.SheetAnnotations.DetailCalloutSpec;
 import drawingkit.SheetAnnotations.SectionCutSpec;
 import std.text.Numbers;
@@ -132,6 +133,17 @@ class Sheets {
         _ = try finiteMm(a.x2, 'Associative dimension #$id x2');
         _ = try finiteMm(a.y2, 'Associative dimension #$id y2');
         _ = try finiteMm(a.offset, 'Associative dimension #$id offset');
+      }
+      for (b in sheet.sheetBalloon) {
+        final id = try Plan.identity(b.header);
+        if (!viewportIds.exists(b.view) && !detailIds.exists(b.view))
+          return Err('Balloon #$id references missing viewport #${b.view}');
+        if (b.item.trim() == "" || b.item.contains("\n") || b.item.contains("\r"))
+          return Err('Balloon #$id needs a one-line item');
+        _ = try finiteMm(b.tx, 'Balloon #$id tx');
+        _ = try finiteMm(b.ty, 'Balloon #$id ty');
+        _ = try finiteMm(b.lx, 'Balloon #$id lx');
+        _ = try finiteMm(b.ly, 'Balloon #$id ly');
       }
     }
     return Ok(plan);
@@ -292,7 +304,42 @@ class Sheets {
         AssocDimSpec(ad.header.id ?? "", viewId, ad.x1.amount, ad.y1.amount, ad.x2.amount, ad.y2.amount,
         ad.offset.amount));
     }
+    for (b in def.sheetBalloon) {
+      final vp = page.viewportById(b.view);
+      final head = vp?.modelToPaper(b.lx.amount, b.ly.amount);
+      final target = vp?.modelToPaper(b.tx.amount, b.ty.amount);
+      if (vp == null || head == null || target == null) continue;
+      final first = page.marks.length;
+      SheetAnnotations.appendBalloon(page,
+        BalloonSpec(b.header.id ?? "", b.item.trim(), head.x, head.y, target.x, target.y));
+      raise(page, vp, first);
+    }
     return Ok(page);
+  }
+
+  /**
+   * Moves the page marks from index `first` on into `vp`. Page marks are painted below every viewport, so the filled
+   * rooms and walls of a floor plan would hide an annotation that lies over them.
+   */
+  static function raise(page:Sheet, vp:Viewport, first:Int):Void {
+    for (index in first...page.marks.length) {
+      final style = page.markStyles.get(index);
+      _ = page.markStyles.remove(index);
+      switch page.marks[index] {
+        case Line(x, y, endX, endY, ink, stroke):
+          vp.addMark(Line(x - vp.x, y - vp.y, endX - vp.x, endY - vp.y, ink, stroke), style);
+        case Circle(cx, cy, r, ink, stroke): vp.addMark(Circle(cx - vp.x, cy - vp.y, r, ink, stroke), style);
+        case Arc(cx, cy, r, start, sweep, ink, stroke):
+          vp.addMark(Arc(cx - vp.x, cy - vp.y, r, start, sweep, ink, stroke), style);
+        case Box(x, y, w, h, ink, stroke): vp.addMark(Box(x - vp.x, y - vp.y, w, h, ink, stroke), style);
+        case Polygon(points, ink, stroke):
+          vp.addMark(Polygon([for (p in points) {x: p.x - vp.x, y: p.y - vp.y}], ink, stroke), style);
+        case Label(x, y, text, size, ink): vp.addMark(Label(x - vp.x, y - vp.y, text, size, ink), style);
+        case VerticalLabel(x, y, text, size, ink):
+          vp.addMark(VerticalLabel(x - vp.x, y - vp.y, text, size, ink), style);
+      }
+    }
+    page.marks.truncate(first);
   }
 
   // Reserve a shorter bar for narrow viewports to leave room for their names.

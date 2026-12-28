@@ -1,6 +1,7 @@
 package app.core.drawing;
 
 import drawingkit.Sheet;
+import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.Viewport;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
@@ -37,6 +38,8 @@ class PaperSheetCanvasState implements Observable implements Disposable {
   public var dx:Float = 0.0;
   public var dy:Float = 0.0;
   public var panning:Bool = false;
+  /** Whether the pointer holds an annotation. Its position is the hooks' own state. */
+  public var annotating:Bool = false;
   public var startX:Float = 0.0;
   public var startY:Float = 0.0;
   public var hoverReticle:Null<PaperSnapReticle> = null;
@@ -48,10 +51,26 @@ class PaperSheetCanvasState implements Observable implements Disposable {
   public function cancel():Void {
     drag = null;
     panning = false;
+    annotating = false;
     dx = 0.0;
     dy = 0.0;
     hoverReticle = null;
   }
+}
+
+/** Selecting and dragging annotations while `dragEnabled` is set. Points are in paper millimetres. */
+typedef PaperAnnotationHooks = {
+  /** Takes a press that lands on an annotation. False leaves it to the viewport below. */
+  final press:(Float, Float) -> Bool;
+  /** The last argument is whether Alt asks for free movement. */
+  final drag:(Float, Float, Bool) -> Void;
+  final release:() -> Void;
+  final cancel:() -> Void;
+  final hover:(Float, Float) -> Void;
+  /** Deletes the selected annotation. False when there is none. */
+  final remove:() -> Bool;
+  /** What to paint above the sheet, such as the selection and the annotation being dragged. */
+  final overlay:() -> Array<Mark>;
 }
 
 /** Configuration and callbacks for `PaperSheetCanvas`. */
@@ -71,6 +90,7 @@ typedef PaperSheetCanvasConfig = {
   final ?onToolPointerDown:(Float, Float) -> Void;
   final ?resolveHoverSnap:(Float, Float) -> Null<PaperSnapReticle>;
   final ?onEscape:(Bool) -> Void;
+  final ?annotations:PaperAnnotationHooks;
 }
 
 /**
@@ -101,6 +121,13 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
     final fonts = context.fonts;
     final footerPx = config.footerHeight;
     final marginPx = config.marginPx;
+    final annotations = config.annotations;
+    // Every way a gesture can end early goes through here, so the hooks never keep a drag the canvas dropped.
+    function cancel():Void {
+      final held = state.annotating;
+      state.cancel();
+      if (held && annotations != null) annotations.cancel();
+    }
     function frame(w:Float, h:Float) return camera.frame(0, -page.height, page.width, 0, w, h - footerPx, marginPx);
 
     node.onPaint((canvas, bounds) -> {
@@ -123,6 +150,9 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
         SheetRenderer.drawMarks(canvas, fonts, surface, v.marks, {left: x, top: y, scale: s}, v.markStyles);
         if (active || config.selectedViewportId == v.id)
           canvas.drawRectBorder(Rect(x, y, v.width * s, v.height * s), 1.5, tokens.accent);
+      }
+      if (annotations != null) {
+        SheetRenderer.drawMarks(canvas, fonts, surface, annotations.overlay(), {left: f.x(0), top: f.y(0), scale: s});
       }
       final reticle = state.hoverReticle;
       if (reticle != null) {
@@ -178,7 +208,7 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
 
     node.on(UiEventKind.Scroll, event -> {
       final bounds = RenderNode.latest(node).resolved;
-      if (bounds == null || state.drag != null) return;
+      if (bounds == null || state.drag != null || state.annotating) return;
       final p = bounds.viewportToLayout(event.x, event.y);
       camera.zoomAt(p.x - bounds.x - bounds.width * 0.5, p.y - bounds.y - (bounds.height - footerPx) * 0.5,
         Math.pow(2, -event.deltaY * 0.002));
@@ -207,6 +237,11 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
         if (handler != null) handler(paperX, paperY);
         return;
       }
+      if (annotations != null && annotations.press(paperX, paperY)) {
+        state.annotating = true;
+        event.capturePointer();
+        return;
+      }
       state.drag = page.pick(paperX, paperY);
       config.onSelectViewport(state.drag);
       if (state.drag != null) {
@@ -226,6 +261,12 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
         camera.pan(p.x - state.startX, p.y - state.startY);
         state.startX = p.x;
         state.startY = p.y;
+      } else if (state.annotating) {
+        final f = frame(bounds.width, bounds.height);
+        if (annotations != null) {
+          annotations.drag(f.worldX(p.x - bounds.x), -f.worldY(p.y - bounds.y),
+            event.modifiers.contains(UiModifier.Alt));
+        }
       } else if (state.drag != null) {
         final s = frame(bounds.width, bounds.height).scale;
         final v = state.drag;
@@ -241,6 +282,10 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
           state.dy = snapped.y - v.y;
         }
       } else {
+        if (annotations != null && config.dragEnabled) {
+          final f = frame(bounds.width, bounds.height);
+          annotations.hover(f.worldX(p.x - bounds.x), -f.worldY(p.y - bounds.y));
+        }
         final snapFn = config.resolveHoverSnap;
         if (snapFn != null && p.y - bounds.y < bounds.height - footerPx) {
           final f = frame(bounds.width, bounds.height);
@@ -254,20 +299,30 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
     node.on(UiEventKind.PointerUp, _ -> {
       final v = state.drag;
       final dx = state.dx, dy = state.dy;
+      final annotating = state.annotating;
       state.cancel();
+      if (annotating) {
+        annotations?.release();
+        return;
+      }
       if (v != null && page.views.contains(v) && (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25)) {
         config.onMoveViewport(v, dx, dy);
       }
     });
 
-    node.on(UiEventKind.PointerCancel, _ -> state.cancel());
-    node.on(UiEventKind.Blur, _ -> state.cancel());
+    node.on(UiEventKind.PointerCancel, _ -> cancel());
+    node.on(UiEventKind.Blur, _ -> cancel());
     node.on(UiEventKind.KeyDown, event -> {
       if (event.key == UiKey.Escape) {
-        final wasDragging = state.drag != null;
-        state.cancel();
+        final wasDragging = state.drag != null || state.annotating;
+        cancel();
         final onEsc = config.onEscape;
         if (onEsc != null) onEsc(wasDragging);
+      } else if (event.key == UiKey.Delete || event.key == UiKey.Backspace) {
+        if (annotations == null || !config.dragEnabled || state.drag != null || state.annotating) return;
+        if (!annotations.remove()) return;
+        event.preventDefault();
+        event.stopPropagation();
       }
     });
 

@@ -1,7 +1,9 @@
 package bimkit.ui;
 
-import app.core.project.BackgroundExport;
+import app.core.drawing.SheetAnnotationDrag.SheetAnnotationHandle;
+import app.core.drawing.SheetAnnotationDrag.SheetAnnotationKind;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;
+import app.core.project.BackgroundExport;
 import app.core.project.SceneFileDialogs;
 import archkit.BuildingInput.SheetInput;
 import archkit.DrawingSet;
@@ -13,6 +15,20 @@ import archkit.Sheets;
 import drawingkit.Sheet.SheetDetails;
 import std.Observable;
 import std.time.DateTime;
+
+/** An annotation held by the pointer, which went down at the start point and is now at the current one. */
+struct SheetAnnotationGesture {
+  public final handle:SheetAnnotationHandle;
+  public final startX:Float;
+  public final startY:Float;
+  public final paperX:Float;
+  public final paperY:Float;
+  /** Whether the position is kept as it is, rather than rounded to whole paper millimetres. */
+  public final free:Bool = false;
+
+  /** A press that hardly moves only selects. */
+  public function moved():Bool return Math.abs(paperX - startX) > 0.25 || Math.abs(paperY - startY) > 0.25;
+}
 
 /** Session-only selection and form drafts. A committed edit always goes through ArchitectureSession. */
 class SheetSettings implements Observable {
@@ -34,6 +50,14 @@ class SheetSettings implements Observable {
   public var snap = true;
   public var tool:SheetAnnotationTool = SheetAnnotationTool.Select;
   public var pendingStart:Null<{x:Float, y:Float}> = null;
+
+  /** Text for the next balloon. Blank takes the next free number. */
+  public var balloonItem = "";
+
+  public private(set) var selectedAnnotationId:Null<String> = null;
+  public private(set) var selectedAnnotationKind:Null<SheetAnnotationKind> = null;
+  public var hoveredAnnotation:Null<SheetAnnotationHandle> = null;
+  public var annotationDrag:Null<SheetAnnotationGesture> = null;
   public var exported = "";
 
   /** Whether the next IFC file has the building's steel framing, which can take minutes to model. */
@@ -107,11 +131,58 @@ class SheetSettings implements Observable {
   public function setTool(next:SheetAnnotationTool):Void {
     tool = next;
     pendingStart = null;
+    clearAnnotation();
   }
 
-  public function resetTool():Void {
-    tool = SheetAnnotationTool.Select;
-    pendingStart = null;
+  public function resetTool():Void setTool(SheetAnnotationTool.Select);
+
+  /** Selects an annotation in place of a viewport. */
+  public function selectAnnotation(handle:SheetAnnotationHandle):Void {
+    selected = "";
+    selectedAnnotationId = handle.id;
+    selectedAnnotationKind = handle.kind;
+  }
+
+  public function clearAnnotation():Void {
+    selectedAnnotationId = null;
+    selectedAnnotationKind = null;
+    hoveredAnnotation = null;
+    annotationDrag = null;
+  }
+
+  /** Deletes the selected annotation as one edit. False when none is selected. */
+  public function removeSelectedAnnotation(editor:ArchitectureSession):Bool {
+    final id = selectedAnnotationId;
+    if (id == null) return false;
+    _ = editor.create(SheetEdit.removeAnnotation(editor.plan, active, id));
+    return true;
+  }
+
+  /** The floor plans that Auto-tag covers: the selected one, or else all of them on the active sheet. */
+  public function tagViews(plan:Plan):Array<String> {
+    final plans = [for (v in current(plan)?.viewport ?? []) if (plan.levels.exists(l -> l.id == v.view)) v.header.id
+      ?? ""];
+    return plans.contains(selected) ? [selected] : plans;
+  }
+
+  /** Adds the missing door, window and cabinet balloons to `tagViews` as one edit. */
+  public function autoTag(editor:ArchitectureSession):Void {
+    final views = tagViews(editor.plan);
+    if (views.length == 0) {
+      editor.reportSheetStatus("Place a floor plan on this sheet to tag its openings and cabinets");
+      return;
+    }
+    var next = editor.plan;
+    var problem = "";
+    for (view in views) {
+      switch SheetEdit.autoBalloonOpeningsAndCabinets(next, active, view) {
+        case Ok(tagged): next = tagged;
+        case Err(reason): problem = reason;
+      }
+    }
+    if (next == editor.plan)
+      editor.reportSheetStatus(problem == "" ? "Every door, window and cabinet here already has a balloon" : problem);
+    else if (editor.create(Ok(next)) && problem != "") editor.reportSheetStatus(problem);
   }
 
   function load(plan:Plan, id:String):Void {
@@ -142,6 +213,7 @@ class SheetSettings implements Observable {
   }
 
   public function select(plan:Plan, id:String):Void {
+    clearAnnotation();
     selected = id;
     final view = current(plan)?.viewport?.find(v -> v.header.id == id);
     if (view != null && !Sheets.isTable(plan, view.view)) scale = '${view.scale}';
@@ -150,12 +222,16 @@ class SheetSettings implements Observable {
   public function reconcile(old:Plan, next:Plan):Void {
     exported = "";
     pendingStart = null;
+    hoveredAnnotation = null;
+    annotationDrag = null;
     final before = current(old);
     final after = current(next);
     if (after == null || before == null) {
       load(next, active);
       return;
     }
+    final annotation = selectedAnnotationId;
+    if (annotation != null && next.binding.document.byId(annotation) == null) clearAnnotation();
     // A field follows its own change only, so an edit elsewhere keeps the other typed values.
     if (before.number != after.number) number = after.number;
     if (before.header.labels[0] != after.header.labels[0]) title = after.header.labels[0];

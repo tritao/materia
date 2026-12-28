@@ -446,7 +446,7 @@ class SheetInspector {
 
   static function appendDraftingToolsSection(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,
       sheet:archkit.BuildingInput.SheetInput, rows:Array<Keyed>):Void {
-    final count = sheet.assocDim.length + sheet.detail.length + sheet.sectionCut.length;
+    final count = sheet.assocDim.length + sheet.detail.length + sheet.sectionCut.length + sheet.sheetBalloon.length;
     if (sheet.viewport.length == 0 && count == 0) return;
     rows.push(Keyed("draftingHeading", Text(count > 0 ? 'Drafting tools ($count)' : "Drafting tools")));
     final buttons:Array<Keyed> = [
@@ -460,8 +460,25 @@ class SheetInspector {
         settings.tool == SheetAnnotationTool.SectionCut ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("tool-detail", Button("Detail", null, () -> settings.setTool(SheetAnnotationTool.Detail),
         sheet.viewport.length > 0,
-        settings.tool == SheetAnnotationTool.Detail ? ButtonVariant.Primary : ButtonVariant.Secondary))
+        settings.tool == SheetAnnotationTool.Detail ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      Keyed("tool-balloon", Button("Balloon", null, () -> settings.setTool(SheetAnnotationTool.Balloon),
+        sheet.viewport.length > 0,
+        settings.tool == SheetAnnotationTool.Balloon ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      Keyed("tool-autotag", Button("Auto-tag openings & cabinets", null, () -> settings.autoTag(editor),
+        settings.tagViews(plan).length > 0))
     ];
+    final kind = settings.selectedAnnotationKind;
+    if (kind != null) {
+      final name = switch kind {
+        case AssocDim: "dimension";
+        case DetailCallout: "detail";
+        case SectionCut: "section cut";
+        case Balloon: "balloon";
+      };
+      buttons.push(Keyed("tool-delete", Button("Delete selected " + name, null, () -> {
+        _ = settings.removeSelectedAnnotation(editor);
+      })));
+    }
     if (count > 0) {
       buttons.push(Keyed("tool-clear", Button('Clear annotations ($count)', null, () -> {
         settings.pendingStart = null;
@@ -469,6 +486,10 @@ class SheetInspector {
       })));
     }
     pushRow(rows, "draftingTools", buttons);
+    if (settings.tool == SheetAnnotationTool.Balloon) {
+      rows.push(Keyed("balloonItem", TextField(settings.balloonItem, s -> settings.balloonItem = s, field(260),
+        "Balloon text", placeholder: "Balloon text, or blank for the next number")));
+    }
   }
 
   static function appendViewportControls(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,

@@ -1514,6 +1514,23 @@ struct SheetSectionCutInput {
 }
 
 @:Labels(1)
+struct SheetBalloonInput {
+  public final header:BlockHeader;
+  @:Doc("Viewport ID on the same sheet that the balloon follows.")
+  public final view:String;
+  @:Doc("Text in the balloon, such as D1, W2 or K1.")
+  public final item:String;
+  @:Quantity("length")
+  public final tx:QuantityValue;
+  @:Quantity("length")
+  public final ty:QuantityValue;
+  @:Quantity("length")
+  public final lx:QuantityValue;
+  @:Quantity("length")
+  public final ly:QuantityValue;
+}
+
+@:Labels(1)
 struct SheetInput {
   public final revision:Array<RevisionInput>;
   public final drawnBy:String = "";
@@ -1531,6 +1548,7 @@ struct SheetInput {
   public final detail:Array<SheetDetailInput>;
   @:rename("section_cut")
   public final sectionCut:Array<SheetSectionCutInput>;
+  public final sheetBalloon:Array<SheetBalloonInput>;
 }
 
 @:Labels(1)
