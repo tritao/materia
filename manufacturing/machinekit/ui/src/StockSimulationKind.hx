@@ -1,6 +1,7 @@
 package machinekit.ui;
 
 import app.core.editor.ObjectKindProvider;
+import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -14,11 +15,10 @@ import projectkit.scene.SceneObjectData;
 /**
  * Minimal scene capability for stock-simulation objects, implemented directly by `app.ui.EditorScene`.
  */
-interface StockSimulationSceneSurface {
+interface StockSimulationSceneSurface extends SceneRenderHost {
   /** Whether the scene takes another object. */
   public function canCreate():Bool;
   public function createStockSimulation():Bool;
-  @:borrowed public function stockSimulation(id:String):StockSimulationSession;
   public function setStockSimulationPosition(id:String, position:Int):Void;
   public function setStockSimulationColouring(id:String, mode:String):Void;
 }
@@ -108,7 +108,7 @@ class StockSimulationKind implements ObjectKindProvider {
     final stockScene = scene as? StockSimulationSceneSurface;
     if (stockScene == null) return scene.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
-    final session = stockScene.stockSimulation(id);
+    final session = StockSimulationRenderContributor.sessionFor(stockScene, id);
 
     final timeline = options(false);
     timeline.minimum = 0;
@@ -121,7 +121,8 @@ class StockSimulationKind implements ObjectKindProvider {
         "Timeline position requires a whole number of moves";
     };
     result.push(PropertyDescriptor(prefix + "stock-timeline", "Moves cut",
-      PropertyType.Int, () -> PropertyValue.Int(stockScene.stockSimulation(id).position()), (_,
+      PropertyType.Int, () -> PropertyValue.Int(StockSimulationRenderContributor.sessionFor(stockScene, id).position()),
+      (_,
       value) -> switch value {
         case PropertyValue.Int(position):
           stockScene.setStockSimulationPosition(id, position);
@@ -141,7 +142,8 @@ class StockSimulationKind implements ObjectKindProvider {
         "Colour by operation or deviation";
     };
     result.push(PropertyDescriptor(prefix + "stock-colouring", "Colour by",
-      PropertyType.Enum, () -> PropertyValue.Enum(stockScene.stockSimulation(id).colorBy), (_,
+      PropertyType.Enum, () -> PropertyValue.Enum(StockSimulationRenderContributor.sessionFor(stockScene, id).colorBy),
+      (_,
       value) -> switch value {
         case PropertyValue.Enum(mode):
           stockScene.setStockSimulationColouring(id, mode);
@@ -150,23 +152,23 @@ class StockSimulationKind implements ObjectKindProvider {
       }, colouring));
 
     result.push(readOnly(prefix + "stock-picked", "Picked surface", () -> {
-      final simulation = stockScene.stockSimulation(id);
+      final simulation = StockSimulationRenderContributor.sessionFor(stockScene, id);
       final move = simulation.picked;
       return move == null ? "Click the stock to name the move that cut it" : simulation.describe(move);
     }));
     result.push(readOnly(prefix + "stock-program", "Program", () -> {
-      final simulation = stockScene.stockSimulation(id);
+      final simulation = StockSimulationRenderContributor.sessionFor(stockScene, id);
       return '${simulation.moveCount()} moves, ${simulation.gcode.length} G-code lines';
     }));
     result.push(readOnly(prefix + "stock-rapids",
       "Rapids through stock",
-      () -> '${stockScene.stockSimulation(id).rapidContacts()}'));
+      () -> '${StockSimulationRenderContributor.sessionFor(stockScene, id).rapidContacts()}'));
     result.push(readOnly(prefix + "stock-contact",
       "Shank or holder contact",
-      () -> '${stockScene.stockSimulation(id).collisions()} moves'));
+      () -> '${StockSimulationRenderContributor.sessionFor(stockScene, id).collisions()} moves'));
     result.push(readOnly(prefix + "stock-gouge",
       "Deepest gouge",
-      () -> '${Math.fround(stockScene.stockSimulation(id).deepestGouge() * 1e6) / 1000} mm'));
+      () -> '${Math.fround(StockSimulationRenderContributor.sessionFor(stockScene, id).deepestGouge() * 1e6) / 1000} mm'));
     return scene.commonProperties(id, prefix, result);
   }
 

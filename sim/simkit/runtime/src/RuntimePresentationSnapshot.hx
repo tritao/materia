@@ -28,6 +28,11 @@ typedef PresentationSnapshotOptions = {
   ?geometryRevision:Int
 }
 
+/** Opaque physics snapshot wrapper so consumers of `RuntimePresentationSnapshot` do not import `robotkit.simulation`. */
+final class RuntimePhysicsFrame {
+  public function new(public final snapshot:Null<SimulationPresentationSnapshot>) {}
+}
+
 /** Physics poses and robot stream observations captured together for one UI frame. */
 class RuntimePresentationSnapshot {
   public final revision:Int;
@@ -35,11 +40,12 @@ class RuntimePresentationSnapshot {
   public final simulationTime:Float;
   public final sheets:Array<SheetStockPresentation>;
 
-  public function new(nativeSnapshot:Null<SimulationPresentationSnapshot>,
+  public function new(nativeFrame:Null<RuntimePhysicsFrame>,
       public final robots:Array<SimulationRobotVisual>,
       public final environment:Array<SimulationPoseVisual>,
       actual:SimulationFidelity,
       ?options:PresentationSnapshotOptions) {
+    final nativeSnapshot = nativeFrame?.snapshot;
     final presentationEpoch = options?.presentationEpoch ?? 0;
     this.fidelity = actual;
     this.revision = options?.geometryRevision ?? (if (nativeSnapshot

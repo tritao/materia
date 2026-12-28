@@ -50,7 +50,7 @@ interface ProjectVariantSessionSurface {
   public var availableVariants:Array<ProjectVariantSummary> {
     get;
   }
-  public private(set) var attachedContributors:Array<AttachedDocumentRecord>;
+  public function attachedContributorRecords():Array<AttachedDocumentRecord>;
 
   public function designProjectName():Null<String>;
   public function switchDesignVariant(variantId:Null<String>):Result<Void, String>;
@@ -309,7 +309,7 @@ class ProjectVariantModel implements Observable {
     }
 
     var jobPayload:Null<ExtensionCapability> = null;
-    for (record in session.attachedContributors) {
+    for (record in session.attachedContributorRecords()) {
       final candidate = record.payload;
       if (candidate != null && CamPostProcessor.defaultFormat(candidate) != null) {
         jobPayload = candidate;
@@ -380,7 +380,7 @@ class ProjectVariantModel implements Observable {
   public static function describeAttachedJobs(session:ProjectVariantSessionSurface):Array<JobInspectorCard> {
     final projectDir = projectDirectoryOf(session.projectFilePath);
     final cards:Array<JobInspectorCard> = [];
-    for (record in session.attachedContributors) {
+    for (record in session.attachedContributorRecords()) {
       final card = describeContributor(record, projectDir);
       if (card != null) cards.push(card);
     }

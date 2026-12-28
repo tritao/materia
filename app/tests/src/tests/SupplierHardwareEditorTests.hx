@@ -9,6 +9,7 @@ import haxeon.ui.LayoutFrame;
 import machinekit.catalog.SupplierLibraries;
 import machinekit.extrusion.SupplierHardware;
 import machinekit.ui.ExtrusionBrowser;
+import machinekit.ui.ExtrusionEditing;
 import materia.assembly.AssemblyFrames;
 import std.fs.Files;
 
@@ -63,7 +64,7 @@ import std.fs.Files;
     final browser = ExtrusionBrowser();
     defer scene.dispose();
     final path = source(SupplierHardware.BRACKET);
-    check(scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 300), "Create supplier stock");
+    check(ExtrusionEditing.insertExtrusion(scene, "profile:MOTEDIS-20x20-I5", 300), "Create supplier stock");
     final parent = scene.selectedId;
     check(scene.importSupplierHardware(path, SupplierHardware.BRACKET),
       "Import checksum-verified original supplier solid");
@@ -132,7 +133,7 @@ import std.fs.Files;
       final info = SupplierHardware.info(id);
       defer scene.dispose();
       final profile = info.kind == "cap" ? info.profile : "MOTEDIS-20x20-I5";
-      scene.insertExtrusion("profile:" + profile, 300);
+      ExtrusionEditing.insertExtrusion(scene, "profile:" + profile, 300);
       final parent = scene.selectedId;
       scene.importSupplierHardware(source(id), id);
       final child = scene.selectedId;
@@ -210,7 +211,7 @@ import std.fs.Files;
       editor.dispose();
       fonts.dispose();
     }
-    editor.scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 300);
+    ExtrusionEditing.insertExtrusion(editor.scene, "profile:MOTEDIS-20x20-I5", 300);
     final parent = editor.scene.selectedId;
     editor.scene.importSupplierHardware(source(SupplierHardware.BRACKET),
       SupplierHardware.BRACKET);

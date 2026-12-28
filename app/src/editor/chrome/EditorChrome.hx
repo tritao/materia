@@ -38,7 +38,6 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import robotkit.core.RobotStatus;
 
 /** The editor's bars: file, mode and transport controls above the workspace, and the status bar below it. */
 class EditorChrome {
@@ -529,7 +528,7 @@ class EditorChrome {
   /** The simulation and robot state, or the active domain's status label. */
   public static function statusRuntimeLabel(app:ReferenceEditorApp):String {
     final preview = app.kinematicPreview;
-    if (preview != null) return "Kinematic · " + preview.cursor.status();
+    if (preview != null) return "Kinematic · " + preview.statusText();
     final layers = app.session.variant;
     // The status bar has one line, so a long stack is shortened there. The project browser and the tab's tooltip list it whole.
     final stack = layers == null ? "" : shortenLabel(layers.summary(), app.viewportWidth >= 900.0 ? 72 : 28);
@@ -538,16 +537,7 @@ class EditorChrome {
     if (stack != "") return "Variant · " + stack;
     var mode = if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
     if (app.simulation.isActive() && app.simulation.pending(app.sensors, app.scene)) mode += " · Rebuild pending";
-    final worldLabel = switch (app.world.status()) {
-      case RobotStatus.Disconnected:
-        "World Offline";
-      case RobotStatus.Connecting:
-        "World Connecting";
-      case RobotStatus.Ready:
-        "World Ready";
-      case RobotStatus.Fault:
-        "World Fault";
-    };
+    final worldLabel = app.simulation.worldStatusLabel();
     return mode + " · " + app.simulation.fidelityLabel()
       + (app.viewportWidth >= 700.0 ? " · " + app.simulation.userBackendName() : "") + " · " + worldLabel;
   }

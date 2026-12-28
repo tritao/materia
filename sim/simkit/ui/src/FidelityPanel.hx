@@ -22,6 +22,16 @@ import nativekit.sim.SimulationCheck;
 import nativekit.sim.SimulationFidelity;
 import std.Observable;
 
+/** Minimal snapshot of a geometry preview cursor read by `FidelityPanel`. */
+typedef FidelityPreviewCursorState = {
+  var playing:Bool;
+  var completed:Bool;
+  var failure:Null<String>;
+  var time:Float;
+  var furthest:Float;
+  var status:String;
+}
+
 /** Minimal preview-fidelity host capability implemented directly by `ReferenceEditorApp`. */
 interface FidelityPreviewHost extends WorkbenchHost {
   public var previewFidelity:SimulationFidelity {
@@ -34,7 +44,7 @@ interface FidelityPreviewHost extends WorkbenchHost {
 
   public function previewBlockFor(level:SimulationFidelity):Null<String>;
   public function activeFidelityLabel():String;
-  @:borrowed public function kinematicPreviewCursor():Null<KinematicPreview>;
+  public function kinematicPreviewState():Null<FidelityPreviewCursorState>;
   public function kinematicPreviewStockTime():Float;
 }
 
@@ -70,7 +80,7 @@ class FidelityPanel {
           paragraph(label + " is unavailable: " + blocked)));
       }
     }
-    final cursor = app.kinematicPreviewCursor();
+    final cursor = app.kinematicPreviewState();
     final danger = app.themeTokens().danger;
     final actual = if (cursor != null) "Kinematic · geometry only" else if (app.isSimulationActive())
       app.activeFidelityLabel() else "No active session";
@@ -115,7 +125,7 @@ class FidelityPanel {
       ], levelsStyle)));
       rows.push(Keyed("physics",
         CommandButton("sim.play", app.commands, displayLabel: "Close preview and start physics")));
-      rows.push(Keyed("status", paragraph(transport.computing() ? "Computing…" : cursor.status(),
+      rows.push(Keyed("status", paragraph(transport.computing() ? "Computing…" : cursor.status,
         cursor.failure == null ? null : danger)));
       rows.push(Keyed("time",
         paragraph('Geometry time ${cursor.time.roundTo(3)} s · '

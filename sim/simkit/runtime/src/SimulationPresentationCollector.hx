@@ -20,6 +20,7 @@ import robotkit.simulation.SimulationPresentationSnapshot;
 import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
 import simkit.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
+import simkit.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import simkit.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
@@ -43,7 +44,7 @@ internal typedef PresentationCaptureInput = {
   var fidelity:SimulationFidelity;
   var presentationEpoch:Int;
   /** Constructs the host's snapshot from the captured physics, robots, environment and fidelity. */
-  var createSnapshot:(Null<SimulationPresentationSnapshot>, Array<SimulationRobotVisual>, Array<SimulationPoseVisual>,
+  var createSnapshot:(Null<RuntimePhysicsFrame>, Array<SimulationRobotVisual>, Array<SimulationPoseVisual>,
     SimulationFidelity, PresentationSnapshotOptions) -> RuntimePresentationSnapshot;
 }
 
@@ -96,7 +97,7 @@ internal class SimulationPresentationCollector {
       throw error;
     }
     final actualFidelity = resolveFidelity(active, input.backend, input.fidelity);
-    return input.createSnapshot(physics,
+    return input.createSnapshot(physics == null ? null : RuntimePhysicsFrame(physics),
       robots,
       orderedEnvironment,
       actualFidelity,

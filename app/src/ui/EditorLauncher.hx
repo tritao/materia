@@ -407,42 +407,7 @@ class EditorLauncher {
   });
 
   static function robotDiagnosticState(app:ReferenceEditorApp):JsonValue {
-    final currentWorld = app.world;
-    if (currentWorld == null) return JsonValue.Null;
-    final snapshot = currentWorld.snapshot();
-    final robots:Array<JsonValue> = [];
-    for (id in snapshot.robotIds()) {
-      final instance = currentWorld.robot(id);
-      final state = snapshot.robot(id);
-      final fault = instance?.fault();
-      robots.push(CanonicalJson.toJsonValue({
-        id: id,
-        status: instance == null ? "missing" : '${instance.status()}',
-        state: state == null ? null : {
-          robotId: state.id,
-          sequence: '${state.sourceSequence}',
-          timestampNs: '${state.sourceTimestampNs}',
-          q: state.positions.toArray(),
-          dq: state.velocities.toArray(),
-          effort: state.efforts.toArray(),
-          mode: state.mode,
-          fault: state.faultCode
-        },
-        fault: fault == null ? null : {
-          robotId: fault.id,
-          code: fault.code,
-          message: fault.message,
-          fatal: fault.fatal
-        }
-      }));
-    }
-    return CanonicalJson.toJsonValue({
-      status: '${currentWorld.status()}',
-      sequence: snapshot.sequence,
-      topologyRevision: snapshot.topologyRevision,
-      timestampNs: '${snapshot.sourceTimestampNs}',
-      robots: robots
-    });
+    return CanonicalJson.toJsonValue(app.simulation.worldDiagnostics());
   }
 }
 

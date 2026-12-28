@@ -8,6 +8,8 @@ import machinekit.extrusion.ExtrusionLibrary;
 import machinekit.extrusion.ExtrusionLibrary.ExtrusionLibraryEntry;
 import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate;
+import machinekit.ui.ExtrusionEditing;
+import machinekit.ui.ExtrusionEditing.ExtrusionEditingSurface;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import std.Observable;
 
@@ -392,10 +394,10 @@ class ExtrusionBrowser implements Observable {
     } catch (_:Exception) return false;
   }
 
-  public function insert(scene:ExtrusionSceneSurface, repeat:Bool = false):Bool {
+  public function insert(scene:ExtrusionEditingSurface, repeat:Bool = false):Bool {
     if (!repeat && mountEnabled && mountExistingId != "") {
       final id = mountExistingId;
-      final changed = scene.mountExtrusion(id, mountSpec(scene));
+      final changed = ExtrusionEditing.mountExtrusion(scene, id, mountSpec(scene));
       if (changed) {
         scene.select(id);
         mountEnabled = false;
@@ -421,7 +423,7 @@ class ExtrusionBrowser implements Observable {
       cutLength = selected.kind == "profile" ? length() : 100;
       if (mountEnabled) mate = mountSpec(scene);
     }
-    final inserted = scene.insertExtrusion(id, cutLength, mate);
+    final inserted = ExtrusionEditing.insertExtrusion(scene, id, cutLength, mate);
     if (inserted) {
       last = {id: id, length: cutLength, mate: mate};
       previewPending = false;

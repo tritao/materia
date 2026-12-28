@@ -28,10 +28,8 @@ interface ExtrusionSceneSurface extends SceneSurface {
   public function externalExtrusionTarget(id:String):Null<ExtrusionTarget>;
   public function applyExtrusionPoses(updates:Array<ExtrusionPoseUpdate>):Void;
   public function canCreate():Bool;
-  public function insertExtrusion(partId:String, length:Float, ?slotMate:ExtrusionSlotMate):Bool;
   public function importSupplierHardware(path:String, productId:String):Bool;
   public function importStep(path:String, ?supplierId:String):Bool;
-  public function mountExtrusion(id:String, after:ExtrusionSlotMate):Bool;
   public function detachExtrusion(id:String):Bool;
   public function setExtrusionLength(id:String, value:Float):Void;
   public function setExtrusionSlotDistance(id:String, distance:Float):Void;

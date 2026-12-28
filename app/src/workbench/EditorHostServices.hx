@@ -29,9 +29,7 @@ import materialkit.MaterialDef;
 import nativekit.sim.SimulationFidelity;
 import processkit.session.SessionMembers;
 import processkit.session.SessionParticipant;
-import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.ui.BlueprintAssemblyCommands;
-import simkit.blueprint.ui.BlueprintAssemblyController;
 import simkit.blueprint.ui.BlueprintHostService;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 import simkit.blueprint.ui.ProjectVariantModel;
@@ -113,8 +111,6 @@ private class DocumentServices implements CadHostService implements BlueprintHos
   public function canExportAssemblyStep():Bool return BlueprintAssemblyCommands.exportable(app) != null;
   public function exportAssemblyStep():Void BlueprintAssemblyCommands.exportBlueprint(app, Step);
 
-  public function reusableSimModel():Null<AssemblySimModel>
-    return BlueprintAssemblyController.simModelOf(app.session);
   public function retryBlueprintRegistry():Void _ = app.session.retryBlueprintRegistry();
 
   public function createVariantModel():ProjectVariantModel return ProjectVariantModel(() -> app.session,
@@ -165,7 +161,7 @@ private class SimulationServices implements SimulationHostService implements Sim
   public function isPartDocument():Bool return app.scene.part != null;
   public function isDemoDocument():Bool return app.session.demoContent;
 
-  public function isPreviewPlaying():Bool return app.kinematicPreview?.cursor?.playing == true;
+  public function isPreviewPlaying():Bool return app.kinematicPreview?.isPlaying() == true;
   public function previewBlock(level:SimulationFidelity):Null<String> return app.previewBlockFor(level);
   public function isSimulationPending():Bool return app.isSimulationPending();
   public function prepareSimulation(?after:() -> Void):Void app.prepareSimulation(after);

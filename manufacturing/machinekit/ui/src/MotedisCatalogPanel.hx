@@ -13,6 +13,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import machinekit.catalog.MotedisCatalog;
 import machinekit.catalog.MotedisCatalog.MotedisDownload;
+import machinekit.ui.ExtrusionEditing;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import std.Observable;
 
@@ -127,7 +128,8 @@ class MotedisCatalogPanel {
       if (nativeId != null) {
         final part = nativeId;
         action("native", "Insert verified profile (100 mm)", () -> edit(host, state, "native",
-          "Could not insert supplier profile", () -> host.extrusionScene.insertExtrusion(part, 100)), editLock,
+          "Could not insert supplier profile", () -> ExtrusionEditing.insertExtrusion(host.extrusionScene, part, 100)),
+          editLock,
           ButtonVariant.Primary);
       }
       if (verified) {

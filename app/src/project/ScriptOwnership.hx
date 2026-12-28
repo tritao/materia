@@ -10,7 +10,7 @@ import materia.project.CanonicalJson;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.ScriptOverrideRecord;
 import projectkit.scene.ScriptOwnershipRecord;
-import robotkit.runtime.RobotRuntimeCompiler;
+import simkit.runtime.SimulationRuntime;
 import simkit.ui.ScriptedSetup;
 import simkit.ui.SensorConfiguration;
 import simkit.ui.SensorPanel.ScriptOwnershipSurface;
@@ -341,10 +341,8 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
       }
     }
   }
-  static function validateSensors(sensors:SensorConfiguration):Void for (robot in sensors.robotModels()) {
-    final issues = RobotRuntimeCompiler.validate(robot.model, robot.profile);
-    if (issues.length > 0) throw issues[0].code + ": " + issues[0].message;
-  }
+  static function validateSensors(sensors:SensorConfiguration):Void
+    SimulationRuntime.validateRobotModels(sensors.robotModels());
   function cloneObjects():Array<SceneObjectData> {
     final objects:Array<JsonValue> = [];
     for (object in baseline.objects) objects.push(SceneCodec.encodeObject(object));

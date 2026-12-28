@@ -55,6 +55,7 @@ import simkit.blueprint.ui.BlueprintQuantityInput;
 import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import simkit.blueprint.ui.BlueprintScene;
 import simkit.blueprint.ui.BlueprintViewportHandles;
+import simkit.blueprint.ui.ProjectSessionVariants;
 import simkit.blueprint.ui.ProjectVariantModel;
 import simkit.blueprint.ui.ProjectVariantPanel;
 import simkit.ui.MachineControlModel;
@@ -4048,17 +4049,19 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "mount-plate", 'projectVariant set (got "${session.projectVariant}")');
       check(session.attachedDocuments.length == 1 && session.attachedDocuments[0].endsWith("mount-plate.job.hxon"),
         'attachedDocuments contains mount-plate.job.hxon (got ${session.attachedDocuments})');
-      check(session.attachedContributors.length == 1
-        && session.attachedContributors[0].kind == "machining-job",
+      check(session.attachedContributorRecords().length == 1
+        && session.attachedContributorRecords()[0].kind == "machining-job",
         "attachedContributors contains machining-job record");
       check(session.attachedDocumentsOfKind("machining-job").length == 1
         && session.attachedDocumentsOfKind("unknown").length == 0,
         "attachedDocumentsOfKind filters cleanly");
       check(session.attachedPayloads().length == 1, "attachedPayloads contains 1 capability");
 
-      final job = session.findAttachedPayload(cap -> cap as? MachiningJobAttachment)
+      final job = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? MachiningJobAttachment)
         ?? throw Exception("Missing typed MachiningJobAttachment payload on ProjectDocumentSession");
-      final jobs = session.attachedPayloadsOf(cap -> cap as? MachiningJobAttachment);
+      final jobs = ProjectSessionVariants.attachedPayloadsOf(session.attachedContributorRecords(),
+        cap -> cap as? MachiningJobAttachment);
       check(jobs.length == 1 && jobs[0] == job, "attachedPayloadsOf returned matching MachiningJobAttachment");
       check(job.label == "NEMA 23 Mount Plate Machining", 'job label matches (got "${job.label}")');
       check(job.assemblyName == "Desktop CNC Router",
@@ -4081,16 +4084,17 @@ assembly "Locked Drive Cell" {
       session.open(jobPath);
       check(session.blueprintAssembly == null && session.projectVariant == null,
         "standalone .job.hxon replaced previous blueprint assembly and variant");
-      check(session.attachedContributors.length == 1 && session.attachedDocuments.length == 1,
+      check(session.attachedContributorRecords().length == 1 && session.attachedDocuments.length == 1,
         "standalone .job.hxon attached 1 contributor");
-      final standaloneJob = session.findAttachedPayload(cap -> cap as? MachiningJobAttachment)
+      final standaloneJob = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? MachiningJobAttachment)
         ?? throw Exception("Missing MachiningJobAttachment on standalone .job.hxon open");
       check(standaloneJob.assemblyName == null && standaloneJob.operations.length == 4,
         "standalone .job.hxon built unbound MachiningJobAttachment");
 
       // 4. Switching to a new blank document clears all attached contributors & payloads with zero stale state!
       session.newDocument();
-      check(session.attachedContributors.length == 0 && session.attachedDocuments.length == 0
+      check(session.attachedContributorRecords().length == 0 && session.attachedDocuments.length == 0
         && session.attachedPayloads().length == 0 && session.projectVariant == null
         && session.blueprintAssembly == null,
         "newDocument cleared attachedContributors, attachedDocuments, payloads, variant, and blueprintAssembly");
@@ -4118,7 +4122,8 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "mount-plate",
         'cnc-router default variant is mount-plate (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "cnc-router lockfile remains Pinned");
-      final machining = session.findAttachedPayload(cap -> cap as? MachiningJobAttachment)
+      final machining = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? MachiningJobAttachment)
         ?? throw Exception("Missing MachiningJobAttachment on cnc-router session");
       check(machining.assemblyName == "Desktop CNC Router" && machining.operations.length == 4,
         "MachiningJobAttachment validated against Desktop CNC Router");
@@ -4169,7 +4174,8 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "calibration-cube",
         'printer default variant is calibration-cube (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "printer lockfile remains Pinned");
-      final printAtt = session.findAttachedPayload(cap -> cap as? PrintJobAttachment)
+      final printAtt = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? PrintJobAttachment)
         ?? throw Exception("Missing PrintJobAttachment on printer session");
       check(printAtt.assemblyName == "Enclosed CoreXY 3D Printer" && printAtt.regions.length == 1,
         "PrintJobAttachment validated against Enclosed CoreXY 3D Printer");
@@ -4216,7 +4222,8 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "airfoil-cut",
         'foam-cutter default variant is airfoil-cut (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "foam-cutter lockfile remains Pinned");
-      final wireAtt = session.findAttachedPayload(cap -> cap as? WireCutJobAttachment)
+      final wireAtt = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? WireCutJobAttachment)
         ?? throw Exception("Missing WireCutJobAttachment on foam-cutter session");
       check(wireAtt.assemblyName == "4-Axis Hot-Wire Foam Cutter" && wireAtt.cuts.length == 1,
         "WireCutJobAttachment validated against 4-Axis Hot-Wire Foam Cutter");
@@ -4312,7 +4319,8 @@ assembly "Locked Drive Cell" {
         '${mc.dir} default variant is ${mc.variantId} (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true,
         '${mc.dir} lockfile remains Pinned');
-      final missionAtt = session.findAttachedPayload(cap -> cap as? MissionJobAttachment)
+      final missionAtt = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? MissionJobAttachment)
         ?? throw Exception('Missing MissionJobAttachment on ${mc.dir} session');
       check(missionAtt.assemblyName == mc.asmName && missionAtt.steps.length >= 6,
         'MissionJobAttachment validated against ${mc.asmName}');
@@ -4366,7 +4374,8 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "u-channel",
         'press-brake default variant is u-channel (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "press-brake lockfile remains Pinned");
-      final pressAtt = session.findAttachedPayload(cap -> cap as? PressBrakeJobAttachment)
+      final pressAtt = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? PressBrakeJobAttachment)
         ?? throw Exception("Missing PressBrakeJobAttachment on press-brake session");
       check(pressAtt.assemblyName == "Hydraulic Servo Press Brake" && pressAtt.bends.length == 2,
         "PressBrakeJobAttachment validated against Hydraulic Servo Press Brake");
@@ -4479,8 +4488,9 @@ assembly "Locked Drive Cell" {
       check(session.switchDesignVariant(null).isOk(), "switchDesignVariant(null) succeeds");
       check(session.activeVariantId == null && session.projectVariant == null,
         "bare root sets activeVariantId to null");
-      check(session.attachedContributors.length == 0 && session.attachedDocuments.length == 0
-        && session.findAttachedPayload(cap -> cap as? MachiningJobAttachment) == null,
+      check(session.attachedContributorRecords().length == 0 && session.attachedDocuments.length == 0
+        && ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? MachiningJobAttachment) == null,
         "bare root clears attachedContributors and machining payload");
       check(session.blueprintAssembly == originalBlueprint,
         "same-root variant switch reuses open blueprintAssembly without unnecessary OCCT recompile");
@@ -4502,8 +4512,9 @@ assembly "Locked Drive Cell" {
 
       // Switch back to "mount-plate" -> restores MachiningJobAttachment & runs live MuJoCo stock removal!
       check(session.switchDesignVariant("mount-plate").isOk(), "switchDesignVariant(\"mount-plate\") succeeds");
-      check(session.activeVariantId == "mount-plate" && session.attachedContributors.length == 1
-        && session.findAttachedPayload(cap -> cap as? MachiningJobAttachment)?.assemblyName == "Desktop CNC Router",
+      check(session.activeVariantId == "mount-plate" && session.attachedContributorRecords().length == 1
+        && ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+        cap -> cap as? MachiningJobAttachment)?.assemblyName == "Desktop CNC Router",
         "switching back to mount-plate restored validated MachiningJobAttachment");
       check(beforeReplaceCalls == 2 && notified.length == 2 && notified[1] == "mount-plate",
         "switching back invoked beforeReplace and onVariantChanged");
@@ -4519,12 +4530,12 @@ assembly "Locked Drive Cell" {
 
       // "default" resolves to bare root when no literal "default" variant is declared.
       check(session.switchDesignVariant("default").isOk(), "switchDesignVariant(\"default\") falls back to bare root");
-      check(session.activeVariantId == null && session.attachedContributors.length == 0,
+      check(session.activeVariantId == null && session.attachedContributorRecords().length == 0,
         "\"default\" cleared attachments to bare root");
 
       // Unknown variant returns Err without mutating active state.
       final bad = session.switchDesignVariant("unknown-variant");
-      check(bad.isErr() && session.activeVariantId == null && session.attachedContributors.length == 0,
+      check(bad.isErr() && session.activeVariantId == null && session.attachedContributorRecords().length == 0,
         "unknown variant returns Err and preserves session state");
 
       // Blank document clears project metadata and refuses switchDesignVariant.

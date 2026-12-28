@@ -41,8 +41,8 @@ class PresentationViewportController {
         [],
         preview.poses(),
         nativekit.sim.SimulationFidelity.Kinematic, {
-          geometryTime: preview.cursor.time,
-          geometryRevision: preview.cursor.revision
+          geometryTime: preview.geometryTime(),
+          geometryRevision: preview.geometryRevision()
         });
     } else if (app.simulation.isActive()) sim.activeFramePresentation = app.simulation.capturePresentationSnapshot();
     else sim.idleFramePresentation = app.simulation.capturePresentationSnapshot();

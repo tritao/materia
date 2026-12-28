@@ -4,15 +4,15 @@ import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import nativekit.sim.SimulationFidelity;
 import projectkit.scene.ProjectLoadControl;
-import robotkit.simulation.SimulationPresentationSnapshot;
-import robotkit.world.RobotWorld;
 import simkit.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
+import simkit.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import simkit.runtime.SimulationHostSurface.PreparedRobotModel;
 import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
 import simkit.runtime.SimulationHostSurface.SimulationRobotSource;
 import simkit.runtime.SimulationRuntime;
+import simkit.runtime.SimulationRuntime.RuntimeWorld;
 import simkit.ui.MachineControlModel;
 import simkit.ui.SensorConfiguration;
 import simkit.ui.SessionProviderCapability.WorkbenchSessionProviders;
@@ -32,7 +32,7 @@ class ApplicationSimulation extends SimulationRuntime implements SimulationContr
   public static inline final DETERMINISTIC:Int = SimulationRuntime.DETERMINISTIC;
   public static inline final MUJOCO:Int = SimulationRuntime.MUJOCO;
 
-  public function new(world:RobotWorld, backend:Int = DETERMINISTIC) {
+  public function new(world:RuntimeWorld, backend:Int = DETERMINISTIC) {
     super(world, backend);
     defaultProviders = () -> WorkbenchSessionProviders.collect(BuiltinWorkbenches.standard());
   }
@@ -48,7 +48,7 @@ class ApplicationSimulation extends SimulationRuntime implements SimulationContr
     return super.capturePresentationSnapshot() as? ApplicationPresentationSnapshot
       ?? throw "Expected an application presentation snapshot";
 
-  override function createSnapshot(physics:Null<SimulationPresentationSnapshot>, robots:Array<SimulationRobotVisual>,
+  override function createSnapshot(physics:Null<RuntimePhysicsFrame>, robots:Array<SimulationRobotVisual>,
       environment:Array<SimulationPoseVisual>, actual:SimulationFidelity,
       options:PresentationSnapshotOptions):ApplicationPresentationSnapshot
     return ApplicationPresentationSnapshot(physics, robots, environment, actual, options);

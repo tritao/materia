@@ -40,8 +40,6 @@ import haxeon.ui.properties.PropertyDescriptor;
 import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
 import humankit.ui.HumanWorkerRenderContributor;
-import machinekit.process.cnc.StockSimulationSession;
-import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import machinekit.recipe.ui.InsertionPresentation;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
 import machinekit.ui.ExtrusionEditing;
@@ -433,13 +431,8 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     return EditorSceneCadSupport.selectedCadFeature(this, id);
   public function importStep(path:String, ?supplierId:String):Bool
     return ExtrusionEditing.importStep(this, path, supplierId);
-  public function insertExtrusion(partId:String, length:Float,
-      ?slotMate:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool
-    return ExtrusionEditing.insertExtrusion(this, partId, length, slotMate);
   public function importSupplierHardware(path:String, productId:String):Bool
     return ExtrusionEditing.importSupplierHardware(this, path, productId);
-  public function mountExtrusion(id:String, after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool
-    return ExtrusionEditing.mountExtrusion(this, id, after);
   public function setExtrusionLength(id:String, value:Float):Void ExtrusionEditing.setExtrusionLength(this, id, value);
   public function duplicateSelected():Bool return part == null && model.duplicateSelected(this);
   public function deleteSelected():Bool return EditorSceneCadSupport.deleteSelected(this);
@@ -667,8 +660,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   }
 
   // ---- Runtime geometry and stock simulations ----
-  @:borrowed public function stockSimulation(id:String):StockSimulationSession
-    return StockSimulationRenderContributor.sessionFor(this, id);
   public function setStockSimulationPosition(id:String, position:Int):Void
     StockSimulationRenderContributor.setPosition(this, id, position);
   public function setStockSimulationColouring(id:String, mode:String):Void
@@ -697,7 +688,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   }
   public function cadSession(id:String):CadDocumentSession return requireCadSession(id);
   public function cadCollisionHull(id:String):CollisionHullResult return requireCadSession(id).collisionHull();
-  public function objectFlags(id:String):Null<WireCutSceneObjectFlags> {
+  public function objectFlags(id:String):Null<{final dynamicBody:Bool, final collisionEnabled:Bool}> {
     final item = object(id);
     return item == null ? null : {dynamicBody: item.dynamicBody, collisionEnabled: item.collisionEnabled};
   }

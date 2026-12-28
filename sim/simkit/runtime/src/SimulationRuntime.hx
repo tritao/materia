@@ -36,8 +36,10 @@ import projectkit.scene.ProjectLoadControl;
 import robotkit.autonomy.mobile.MobileBase;
 import robotkit.core.Robot;
 import robotkit.core.RobotId;
+import robotkit.core.RobotStatus;
 import robotkit.core.SensorFrame;
 import robotkit.core.StopMode;
+import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulatedFluidSupplies;
 import robotkit.simulation.SimulatedRobotZoneAdapter;
 import robotkit.simulation.Simulation;
@@ -46,6 +48,7 @@ import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
 import robotkit.world.WorldSnapshot;
 import simkit.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
+import simkit.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import simkit.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
@@ -64,6 +67,41 @@ import toolpathkit.motion.CncSessionProvider;
 import std.thread.Semaphore;
 import std.thread.Thread;
 #end
+
+typedef RobotStateDiagnostic = {
+  var robotId:String;
+  var sequence:String;
+  var timestampNs:String;
+  var q:Array<Float>;
+  var dq:Array<Float>;
+  var effort:Array<Float>;
+  var mode:Int;
+  var fault:Int;
+}
+
+typedef RobotFaultDiagnostic = {
+  var robotId:String;
+  var code:Int;
+  var message:String;
+  var fatal:Bool;
+}
+
+typedef RobotDiagnostic = {
+  var id:String;
+  var status:String;
+  var state:Null<RobotStateDiagnostic>;
+  var fault:Null<RobotFaultDiagnostic>;
+}
+
+typedef RobotWorldDiagnostic = {
+  var status:String;
+  var sequence:Int;
+  var topologyRevision:Int;
+  var timestampNs:String;
+  var robots:Array<RobotDiagnostic>;
+}
+
+typedef RuntimeWorld = RobotWorld;
 
 private class SimulationPlaybackState {
   public var stop = false;
@@ -91,6 +129,17 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
   public static function shutdownPlanners():Void {
     _ = ProgramPlanner.shutdown();
   }
+
+  /** Validates prepared robot models against `RobotRuntimeCompiler`, throwing the first issue. */
+  public static function validateRobotModels(models:Array<PreparedRobotModel>):Void {
+    for (robot in models) {
+      final issues = RobotRuntimeCompiler.validate(robot.model, robot.profile);
+      if (issues.length > 0) throw issues[0].code + ": " + issues[0].message;
+    }
+  }
+
+  /** Creates a new standalone robot world for hosts that do not import `robotkit.world`. */
+  public static function createDefaultWorld():RobotWorld return RobotWorld();
 
   public final world:RobotWorld;
   /** Supply selection belongs to the cell, while its authored mission stays unchanged. */
@@ -838,6 +887,63 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
 
   public function simulatedRobotIds():ReadonlyArray<String> return simulatedIds;
 
+  /** Robot world IDs that are present in `world` but not owned by this simulation. */
+  public function readOnlyRobotIds():Array<String>
+    return [for (id in world.robotIds()) if (!simulatedIds.contains(id)) id];
+
+  /** Human-readable status label for the attached robot world. */
+  public function worldStatusLabel():String return switch (world.status()) {
+    case RobotStatus.Disconnected:
+      "World Offline";
+    case RobotStatus.Connecting:
+      "World Connecting";
+    case RobotStatus.Ready:
+      "World Ready";
+    case RobotStatus.Fault:
+      "World Fault";
+  };
+
+  /** Closes the attached robot world. */
+  public function closeWorld():Void world.close();
+
+  /** Diagnostic snapshot of the attached robot world and its robots for launch telemetry. */
+  public function worldDiagnostics():RobotWorldDiagnostic {
+    final snapshot = world.snapshot();
+    final robots:Array<RobotDiagnostic> = [];
+    for (id in snapshot.robotIds()) {
+      final instance = world.robot(id);
+      final state = snapshot.robot(id);
+      final fault = instance?.fault();
+      robots.push({
+        id: id,
+        status: instance == null ? "missing" : '${instance.status()}',
+        state: state == null ? null : {
+          robotId: state.id,
+          sequence: '${state.sourceSequence}',
+          timestampNs: '${state.sourceTimestampNs}',
+          q: state.positions.toArray(),
+          dq: state.velocities.toArray(),
+          effort: state.efforts.toArray(),
+          mode: state.mode,
+          fault: state.faultCode
+        },
+        fault: fault == null ? null : {
+          robotId: fault.id,
+          code: fault.code,
+          message: fault.message,
+          fatal: fault.fatal
+        }
+      });
+    }
+    return {
+      status: '${world.status()}',
+      sequence: snapshot.sequence,
+      topologyRevision: snapshot.topologyRevision,
+      timestampNs: '${snapshot.sourceTimestampNs}',
+      robots: robots
+    };
+  }
+
   /** Captures physics poses once, then combines them with the matching sensor streams. */
   public function capturePresentationSnapshot():RuntimePresentationSnapshot {
     if (retirementFrame != null) return retirementFrame;
@@ -871,7 +977,7 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
   }
 
   /** Constructs a presentation frame; a host overrides it to publish its own snapshot type. */
-  function createSnapshot(physics:Null<SimulationPresentationSnapshot>, robots:Array<SimulationRobotVisual>,
+  function createSnapshot(physics:Null<RuntimePhysicsFrame>, robots:Array<SimulationRobotVisual>,
       environment:Array<SimulationPoseVisual>, actual:SimulationFidelity,
       options:PresentationSnapshotOptions):RuntimePresentationSnapshot
     return RuntimePresentationSnapshot(physics, robots, environment, actual, options);

@@ -53,7 +53,7 @@ class SimulationHostState implements Observable {
 
   public function geometryPlaying():Bool {
     final preview = kinematicPreview;
-    return preview != null && preview.cursor.playing;
+    return preview != null && preview.isPlaying();
   }
 
   public function isTransitioning():Bool return simulationBuild != null || simulationStop != null;

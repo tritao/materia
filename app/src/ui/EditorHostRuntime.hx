@@ -16,11 +16,9 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.component.ComponentRegistry;
-import robotkit.world.RobotWorld;
 
 /** Optional startup parameters for `ReferenceEditorApp`. */
 typedef EditorAppOptions = {
-  ?world:RobotWorld,
   ?hostContext:UiHostContext,
   ?setupScript:String,
   ?projectPath:String,
@@ -89,7 +87,7 @@ internal class EditorHostRuntime {
     final saveError = app.workspaceSaves.close();
     if (saveError != null) app.log("Workspace save failed: " + saveError);
     app.simulation.dispose();
-    app.world.close();
+    app.simulation.closeWorld();
     app.files?.dispose();
     app.perspectiveViewport?.dispose();
     app.session.workbenches().disposeWorkbenches(app);
@@ -175,7 +173,6 @@ internal class EditorHostRuntime {
   }
 
   public static function updateReadOnlyRobots(app:ReferenceEditorApp):Void {
-    final simulatedIds = app.simulation.simulatedRobotIds();
-    app.sensors.setReadOnlyRobots([for (id in app.world.robotIds()) if (!simulatedIds.contains(id)) id]);
+    app.sensors.setReadOnlyRobots(app.simulation.readOnlyRobotIds());
   }
 }

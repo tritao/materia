@@ -3,7 +3,6 @@ package app.simulation;
 import app.Main.ReferenceEditorApp;
 import app.ui.EditorSessionManager;
 import humankit.ui.HumanLaunchContributor;
-import machinekit.process.perception.LaserProfileSessionProvider;
 import machinekit.ui.CncWorkbench;
 import simkit.runtime.SimulationRuntime;
 import simkit.ui.LiveControls;
@@ -164,8 +163,7 @@ class SimulationSessionController {
       state.reportedMissionFailure = missionFailure;
       if (missionFailure != null) app.log("Mission failed: " + missionFailure);
     }
-    final laserHost = LaserProfileSessionProvider.host(app.simulation);
-    final laserFailure = laserHost?.failure;
+    final laserFailure = SimulationWorkbench.laserFailure(app.simulation);
     if (laserFailure != state.reportedLaserFailure) {
       state.reportedLaserFailure = laserFailure;
       if (laserFailure != null) app.reportFailure("Laser profiler: " + laserFailure);

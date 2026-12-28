@@ -6,7 +6,6 @@ import haxeon.ui.core.Command;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
-import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 import simkit.blueprint.ui.BlueprintMateTool.MateKindOption;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import std.fs.Path;
@@ -67,7 +66,7 @@ class BlueprintAssemblyCommands {
 
     function runToPath(chosenPath:String):Void {
       final reusableSimModel = (!bp.fastPreviewActive && !bp.hasDirtyJointPreview())
-        ? host.extensions.get(BlueprintHostServices.HOST)?.reusableSimModel() : null;
+        ? BlueprintAssemblyController.simModelOf(host.documentSession) : null;
       final target = kind == Bundle ? (Path.of(chosenPath).parent()?.toString() ?? chosenPath) : chosenPath;
       switch BlueprintAssemblyExporter.exportSessionKind(bp, kind, target, reusableSimModel) {
         case Ok(message):

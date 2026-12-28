@@ -4,7 +4,6 @@ import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.extensions.ExtensionCapability;
 import humankit.sim.WorkerSceneTargets.WorkerTargetBounds;
 import humankit.sim.WorkforceScene;
-import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
@@ -55,7 +54,7 @@ interface SimulationSceneHost extends SessionRuntimeGeometry, WorkforceScene, Wo
   public private(set) var environmentRevision:Int;
 
   public function records():Array<SceneObjectData>;
-  public function objectFlags(id:String):Null<WireCutSceneObjectFlags>;
+  public function objectFlags(id:String):Null<{final dynamicBody:Bool, final collisionEnabled:Bool}>;
   public function isCadPart(id:String):Bool;
   /** Whether the object has a body to simulate: a CAD part only once it has a solid. */
   public function hasCollisionBody(id:String):Bool;
@@ -103,7 +102,7 @@ interface SimulationProjectHost {
   public private(set) var controllers:Array<SceneArtifactCellController>;
   public private(set) var sheets:Array<SceneArtifactSheet>;
   public private(set) var signals:Array<SceneArtifactCellSignal>;
-  public private(set) var attachedContributors:Array<AttachedDocumentRecord>;
+  public function attachedContributorRecords():Array<AttachedDocumentRecord>;
 
   public function simulationScene():SimulationSceneHost;
   public function assemblySceneId(occurrenceId:String):String;
@@ -111,7 +110,7 @@ interface SimulationProjectHost {
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>;
 
   public function cncJob():Null<CncJob> {
-    for (record in attachedContributors) {
+    for (record in attachedContributorRecords()) {
       final carrier = record.payload as? CncJobCarrier;
       if (carrier != null) return carrier.cncJobValue();
     }
@@ -119,7 +118,7 @@ interface SimulationProjectHost {
   }
 
   public function printJob():Null<SceneArtifactPrinting> {
-    for (record in attachedContributors) {
+    for (record in attachedContributorRecords()) {
       final carrier = record.payload as? PrintJobCarrier;
       if (carrier != null) return carrier.printJobValue();
     }
@@ -127,7 +126,7 @@ interface SimulationProjectHost {
   }
 
   public function wireCutJob():Null<WireCutJob> {
-    for (record in attachedContributors) {
+    for (record in attachedContributorRecords()) {
       final carrier = record.payload as? WireCutJobCarrier;
       if (carrier != null) return carrier.wireCutJobValue();
     }

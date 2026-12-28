@@ -41,6 +41,30 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     return cursor.playing || meshing || (material != null && material.hasChanged());
   }
 
+  public function isPlaying():Bool return cursor.playing;
+
+  public function statusText():String return cursor.status();
+
+  public function geometryTime():Float return cursor.time;
+
+  public function geometryRevision():Int return cursor.revision;
+
+  public function cursorSummary():{
+    playing:Bool,
+    completed:Bool,
+    failure:Null<String>,
+    time:Float,
+    furthest:Float,
+    status:String
+  } return {
+    playing: cursor.playing,
+    completed: cursor.completed,
+    failure: cursor.failure,
+    time: cursor.time,
+    furthest: cursor.furthest,
+    status: cursor.status()
+  };
+
   public function new(project:SimulationProjectHost, final scene:SimulationSceneHost, timestep:Float,
       ?stockSpacing:Float) {
     final spacing = stockSpacing ?? PrintProgramGeometry.STOCK_SPACING;

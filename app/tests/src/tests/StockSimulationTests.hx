@@ -5,6 +5,7 @@ import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import machinekit.process.cnc.StockSimulationSession;
+import machinekit.ui.StockSimulationRenderContributor;
 
 /** The editor's stock-simulation object: scrubbing, colouring, and picking back to G-code. */
 class StockSimulationTests {
@@ -52,7 +53,7 @@ class StockSimulationTests {
       final id = scene.selectedId;
       final created = scene.object(id);
       check(created != null && created.kind == StockSimulationSession.KIND, "the new object is a stock simulation");
-      final simulation = scene.stockSimulation(id);
+      final simulation = StockSimulationRenderContributor.sessionFor(scene, id);
       check(simulation.moveCount() > 50, "the demo program has moves to simulate");
       check(text(scene, "Moves cut") == '${simulation.moveCount()}',
         "the simulation starts at the program's end");
@@ -94,7 +95,7 @@ class StockSimulationTests {
         defer reopened.dispose();
         final loaded = reopened.object(id);
         check(loaded != null && loaded.kind == StockSimulationSession.KIND
-          && reopened.stockSimulation(id).moveCount() == simulation.moveCount(),
+          && StockSimulationRenderContributor.sessionFor(reopened, id).moveCount() == simulation.moveCount(),
           "a saved stock simulation reopens with the same program");
       }
       scene.dispose();

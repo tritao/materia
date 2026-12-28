@@ -93,7 +93,7 @@ class DeclarativeJobBridge {
 
   /** The first runtime capability attached to `document` that `extract` accepts. */
   static function attachment<T>(document:SimulationProjectHost, extract:(ExtensionCapability) -> Null<T>):Null<T> {
-    for (record in document.attachedContributors) {
+    for (record in document.attachedContributorRecords()) {
       final payload = record.payload;
       final matched = payload == null ? null : extract(payload);
       if (matched != null) return matched;

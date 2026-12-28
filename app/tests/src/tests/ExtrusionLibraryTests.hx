@@ -14,6 +14,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.ui.CadExtrusionModel;
 import machinekit.ui.ExtrusionBrowser;
+import machinekit.ui.ExtrusionEditing;
 import machinekit.ui.ExtrusionLibraryPanel;
 import machinekit.ui.ExtrusionObjectKind;
 import machinekit.ui.ExtrusionProjectSchedule;
@@ -181,7 +182,7 @@ class ExtrusionLibraryTests {
         slot: 0,
         distance: 150
       };
-      session.scene.insertExtrusion("nut:I5:M4", 100, mount);
+      ExtrusionEditing.insertExtrusion(session.scene, "nut:I5:M4", 100, mount);
       final child = session.scene.selectedId;
       final capMount:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
         parent: "project:post-1-1",
@@ -190,7 +191,7 @@ class ExtrusionLibraryTests {
         distance: 0,
         end: 1
       };
-      session.scene.insertExtrusion("cap:I5-1x1", 100, capMount);
+      ExtrusionEditing.insertExtrusion(session.scene, "cap:I5-1x1", 100, capMount);
       final cap = session.scene.selectedId;
       final proposed = machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 350);
       check(session.extrusionFrameProblems(proposed).length == 0, "Resize preview validates preserved accessories");
@@ -310,7 +311,8 @@ class ExtrusionLibraryTests {
     editor.invalidateView();
     final frame = LayoutFrame(1600, 1000);
     clickButton(editor, frame, "Load current frame dimensions");
-    editor.scene.insertExtrusion("nut:I5:M4", 100, {parent: "project:post-0-0", face: 0, slot: 0, distance: 250});
+    ExtrusionEditing.insertExtrusion(editor.scene, "nut:I5:M4", 100,
+      {parent: "project:post-0-0", face: 0, slot: 0, distance: 250});
     editor.extrusionBrowser.frameHeight = "120";
     editor.invalidateView();
     final apply = UiQuery.find(editor.submit(frame), "Apply to current frame", AccessibilityRole.Button);
@@ -384,7 +386,7 @@ class ExtrusionLibraryTests {
     check(session.document.undo() && session.scene.object(id) == null, "Supplier import is one undoable edit");
     check(session.document.redo() && session.scene.object(id) != null,
       "Supplier import redo restores geometry and identity");
-    session.scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 100);
+    ExtrusionEditing.insertExtrusion(session.scene, "profile:MOTEDIS-20x20-I5", 100);
     final nativeModel = cast(session.scene.cadSession(session.scene.selectedId).model, CadExtrusionModel);
     final nativeProduct = nativeModel.supplierProduct();
     check(nativeProduct != null && nativeProduct.sku == "1076",
@@ -447,9 +449,9 @@ class ExtrusionLibraryTests {
       "CSV quotes commas, quotes and embedded newlines");
     final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
-    session.scene.insertExtrusion("profile:I5-1x1", 123.5);
+    ExtrusionEditing.insertExtrusion(session.scene, "profile:I5-1x1", 123.5);
     final id = session.scene.selectedId;
-    session.scene.insertExtrusion("nut:I5:M4", 100);
+    ExtrusionEditing.insertExtrusion(session.scene, "nut:I5:M4", 100);
     session.scene.createRectangle();
     final live = ExtrusionProjectSchedule(session.scene, session.recipeDocument);
     check(live.schedule.componentCount == 2 && live.unitemized == 1, "Export reports objects without recipes");
@@ -620,7 +622,7 @@ class ExtrusionLibraryTests {
     final scene = EditorScene([]);
     final browser = ExtrusionBrowser();
     defer scene.dispose();
-    scene.insertExtrusion("profile:I5-1x2", 200);
+    ExtrusionEditing.insertExtrusion(scene, "profile:I5-1x2", 200);
     final parent = scene.selectedId;
     browser.select("cap:I5-1x2");
     browser.mountEnabled = true;
@@ -675,7 +677,7 @@ class ExtrusionLibraryTests {
     final scene = EditorScene([]);
     final browser = ExtrusionBrowser();
     defer scene.dispose();
-    scene.insertExtrusion("profile:I5-1x2", 200);
+    ExtrusionEditing.insertExtrusion(scene, "profile:I5-1x2", 200);
     final parent = scene.selectedId;
     browser.select("nut:I5:M4");
     browser.mountEnabled = true;
@@ -796,7 +798,8 @@ class ExtrusionLibraryTests {
       slot: 0,
       distance: 100
     };
-    check(session.scene.insertExtrusion("nut:I5:M4", 100, spec), "Accessories attach to generated project profiles");
+    check(ExtrusionEditing.insertExtrusion(session.scene, "nut:I5:M4", 100, spec),
+      "Accessories attach to generated project profiles");
     final child = session.scene.object(session.scene.selectedId);
     if (child == null) throw "Missing child";
     near(child.x, 0.1, "Generated parent rotation is applied");

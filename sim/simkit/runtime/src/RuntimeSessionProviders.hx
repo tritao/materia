@@ -58,7 +58,7 @@ class RuntimeSessionProviders {
       WorkforceSessionInput(scene, workers, WorkerSceneTargets(environmentRecords, scene)));
 
     if (document != null) {
-      build.put(ATTACHED_CONTRIBUTORS, document.attachedContributors.copy());
+      build.put(ATTACHED_CONTRIBUTORS, document.attachedContributorRecords().copy());
       DeclarativeJobBridge.populate(build, document);
     }
 

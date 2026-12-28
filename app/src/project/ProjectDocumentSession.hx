@@ -36,8 +36,6 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.GeometricConnectors;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
-import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
-import componentkit.extensions.ExtensionCapability;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
@@ -155,40 +153,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   }
   /** Optional listener notified after `switchDesignVariant(...)` installs a new variant (or bare root). */
   public var onVariantChanged:Null<(Null<String>) -> Void> = null;
-  /** Typed overlay document records and runtime attachment capabilities active on this session. */
-  public private(set) var attachedContributors:Array<AttachedDocumentRecord> = [];
   /** Attached overlay document paths active for the open declarative project variant. */
   public var attachedDocuments:Array<String> {
-    get return [for (record in attachedContributors) if (record.path != "") record.path];
+    get return ProjectSessionVariants.attachedDocumentPaths(this);
   }
-
-  /**
-   * Attach a typed runtime capability contributor (declarative or programmatic) to this session.
-   * Replaces any existing record matching the same `kind` (case-insensitive) and `path`.
-   */
-  public function attachCapability(kind:String, payload:ExtensionCapability,
-      path:String = ""):AttachedDocumentRecord
-    return ProjectSessionVariants.attachCapability(this, kind, payload, path);
-
-  /** Remove all attached contributor records matching `kind` (case-insensitive). Returns the number removed. */
-  public function detachCapabilitiesOfKind(kind:String):Int
-    return ProjectSessionVariants.detachCapabilitiesOfKind(this, kind);
-
-  /** All attached overlay document records matching `kind` (case-insensitive). */
-  public function attachedDocumentsOfKind(kind:String):Array<AttachedDocumentRecord>
-    return ProjectSessionVariants.attachedDocumentsOfKind(attachedContributors, kind);
-
-  /** All non-null runtime attachment capabilities contributed by attached overlay documents. */
-  public function attachedPayloads():Array<ExtensionCapability>
-    return ProjectSessionVariants.attachedPayloads(attachedContributors);
-
-  /** First attached runtime capability extracted by `extract` (e.g. `cap -> cap as? MachiningJobAttachment`). */
-  public function findAttachedPayload<T>(extract:(ExtensionCapability) -> Null<T>):Null<T>
-    return ProjectSessionVariants.findAttachedPayload(attachedContributors, extract);
-
-  /** All attached runtime capabilities extracted by `extract` (e.g. `cap -> cap as? MachiningJobAttachment`). */
-  public function attachedPayloadsOf<T>(extract:(ExtensionCapability) -> Null<T>):Array<T>
-    return ProjectSessionVariants.attachedPayloadsOf(attachedContributors, extract);
   internal var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
   internal var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
@@ -266,8 +234,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   internal function setRecipeDocument(value:Null<cadkit.parametric.Document>):Void recipeDocument = value;
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
   internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
-  public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void
-    attachedContributors = records.copy();
 
   public function openProjectPath():Null<String> return designProject?.path;
 
@@ -279,9 +245,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
 
   public function installEmptyOverlay(absolute:Null<String>):Void
     ProjectSceneInstaller.installEmptyOverlay(this, absolute);
-
-  public function attachOverlay(filePath:String, kind:String, ?source:String):AttachedDocumentRecord
-    return ProjectSessionVariants.attachOverlayDocument(this, this, filePath, kind, source);
 
   public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget
     return ProjectSceneInstaller.installBlueprintScene(this, install);
@@ -733,7 +696,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     scriptOwnership = replacement.ownership;
     projectReference = null;
     projectVariant = null;
-    attachedContributors = [];
+    setAttachedRecords([]);
     scene.sourceMap = null;
     scene.histories.clear();
     navigation = null;

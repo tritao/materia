@@ -1,17 +1,61 @@
 package simkit.blueprint.ui;
 
 import app.core.project.DocumentSessionSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.extensions.ExtensionCapability;
 
+/** Per-document extension slot storing attached overlay document contributor records. */
+final class SessionContributorStore {
+  public static final DOC_KEY = ExtensionKey<SessionContributorStore>("project.attached-contributors",
+    raw -> raw as? SessionContributorStore);
+
+  public var records:Array<AttachedDocumentRecord> = [];
+
+  public function new() {}
+}
+
 /** Minimal host contract for reading/updating attached overlay contributor records on a session. */
-interface SessionContributorHost {
-  public private(set) var attachedContributors:Array<AttachedDocumentRecord>;
-  public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void;
+interface SessionContributorHost extends DocumentSessionSurface {
+  public function attachedContributorRecords():Array<AttachedDocumentRecord>
+    return extensions.get(SessionContributorStore.DOC_KEY)?.records ?? [];
+
+  public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void {
+    extensions.getOrCreate(SessionContributorStore.DOC_KEY, () -> SessionContributorStore()).records = records.copy();
+  }
+
+  /**
+   * Attach a typed runtime capability contributor (declarative or programmatic) to this session.
+   * Replaces any existing record matching the same `kind` (case-insensitive) and `path`.
+   */
+  public function attachCapability(kind:String, payload:ExtensionCapability,
+      path:String = ""):AttachedDocumentRecord
+    return ProjectSessionVariants.attachCapability(this, kind, payload, path);
+
+  /** Remove all attached contributor records matching `kind` (case-insensitive). Returns the number removed. */
+  public function detachCapabilitiesOfKind(kind:String):Int
+    return ProjectSessionVariants.detachCapabilitiesOfKind(this, kind);
+
+  /** All attached overlay document records matching `kind` (case-insensitive). */
+  public function attachedDocumentsOfKind(kind:String):Array<AttachedDocumentRecord>
+    return ProjectSessionVariants.attachedDocumentsOfKind(attachedContributorRecords(), kind);
+
+  /** All non-null runtime attachment capabilities contributed by attached overlay documents. */
+  public function attachedPayloads():Array<ExtensionCapability>
+    return ProjectSessionVariants.attachedPayloads(attachedContributorRecords());
+
+  public function attachOverlay(filePath:String, kind:String, ?source:String):AttachedDocumentRecord
+    return ProjectSessionVariants.attachOverlayDocument(this, this, filePath, kind, source);
 }
 
 /** Declarative variant summaries and attached overlay capability helpers owned by `simkit.blueprint.ui`. */
 class ProjectSessionVariants {
+  /** Attached overlay document paths stored on `session`, omitting programmatic records without a path. */
+  public static function attachedDocumentPaths(session:DocumentSessionSurface):Array<String> {
+    final store = session.extensions.get(SessionContributorStore.DOC_KEY);
+    return store == null ? [] : [for (record in store.records) if (record.path != "") record.path];
+  }
+
   /** Open `materia.project.hxon` manifest path when this session belongs to a project, or null. */
   public static function projectFilePath(projectPath:Null<String>, projectReference:Null<String>):Null<String> {
     if (projectPath != null) return projectPath;
@@ -22,7 +66,7 @@ class ProjectSessionVariants {
       path:String = ""):AttachedDocumentRecord {
     final normKind = kind.trim().toLowerCase();
     final next = [
-      for (record in host.attachedContributors)
+      for (record in host.attachedContributorRecords())
         if (!(record.kind.toLowerCase() == normKind && record.path == path)) record
     ];
     final created = AttachedDocumentRecord(path, kind, payload);
@@ -33,8 +77,8 @@ class ProjectSessionVariants {
 
   public static function detachCapabilitiesOfKind(host:SessionContributorHost, kind:String):Int {
     final normKind = kind.trim().toLowerCase();
-    final before = host.attachedContributors.length;
-    final next = [for (record in host.attachedContributors) if (record.kind.toLowerCase() != normKind) record];
+    final before = host.attachedContributorRecords().length;
+    final next = [for (record in host.attachedContributorRecords()) if (record.kind.toLowerCase() != normKind) record];
     if (next.length != before) host.setAttachedRecords(next);
     return before - next.length;
   }

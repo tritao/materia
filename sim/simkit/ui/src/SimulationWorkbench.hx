@@ -24,6 +24,7 @@ import haxeon.ui.widgets.text.Text;
 import machinekit.process.perception.LaserProfileSessionProvider;
 import processkit.session.MissionSessionProvider;
 import processkit.session.RobotMotionSessionProvider;
+import processkit.session.SessionMembers;
 import processkit.session.SessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
 import simkit.ui.MachineControlPanel.MachineControlExtension;
@@ -63,6 +64,10 @@ class SimulationWorkbench {
   /** Returns the per-host `MachineControlPanel` if it has already been created, without allocating one. */
   public static function existingMachineControlPanel(host:WorkbenchHost):Null<MachineControlPanel>
     return host.extensions.get(MachineControlPanel.HOST_KEY);
+
+  /** Returns the active laser profiler failure message for a simulation session, or null. */
+  public static function laserFailure(members:SessionMembers):Null<String>
+    return LaserProfileSessionProvider.host(members)?.failure;
 
   /** Default simulation session providers, with optional kit-contributed providers appended after them. */
   public static function defaultSessionProviders(?extraProviders:Array<SessionProvider>):Array<SessionProvider> {

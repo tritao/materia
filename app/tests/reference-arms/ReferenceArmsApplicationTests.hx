@@ -60,7 +60,7 @@ class ReferenceArmsApplicationTests {
       "Slow preview rebuild: " + editor.simulation.error);
     final ids = editor.simulation.snapshot().robotIds();
     check(ids.length == 1, "Expected one reference arm");
-    final robot = editor.world.robot(ids[0]);
+    final robot = editor.simulation.world.robot(ids[0]);
     if (robot == null) throw "Missing reference robot";
     final program = machinekit.process.program.MachineProgramSessionProvider.player(editor.simulation);
     if (program == null) throw "Missing single-pass program";

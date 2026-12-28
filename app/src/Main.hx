@@ -87,16 +87,17 @@ import haxeon.ui.widgets.text.Text;
 import humankit.ui.HumanLaunchContributor;
 import machinekit.ui.CncWorkbench;
 import machinekit.ui.ExtrusionBrowser;
+import machinekit.ui.ExtrusionEditing.ExtrusionEditingSurface;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
-import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.JsonText;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectLoadControl;
-import robotkit.world.RobotWorld;
 import simkit.blueprint.ui.AssemblyWorkbench;
 import simkit.blueprint.ui.ProjectVariantModel;
+import simkit.runtime.SimulationRuntime;
+import simkit.ui.FidelityPanel.FidelityPreviewCursorState;
 import simkit.ui.FidelityPanel.GeometryPreviewTransport;
 import simkit.ui.MachineControlPanel.MachineControlHost;
 import simkit.ui.MissionController;
@@ -245,10 +246,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function previewBlockFor(level:nativekit.sim.SimulationFidelity):Null<String>
     return simulation.previewBlock(level, session);
   public function activeFidelityLabel():String return simulation.fidelityLabel();
-  @:borrowed public function kinematicPreviewCursor():Null<machinekit.process.KinematicPreview>
-    return simState.kinematicPreview?.cursor;
+  public function kinematicPreviewState():Null<FidelityPreviewCursorState>
+    return simState.kinematicPreview?.cursorSummary();
   public function kinematicPreviewStockTime():Float return simState.kinematicPreview?.stockTime ?? 0.0;
-  public var extrusionScene:ExtrusionSceneSurface {
+  public var extrusionScene:ExtrusionEditingSurface {
     get return session.scene;
   }
   public function isKinematicPreviewOpen():Bool return simState.kinematicPreview != null;
@@ -280,7 +281,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   internal var workspacePanelContents:Array<DockPanelContent> = [];
   public final workspacePath:String;
   internal final thumbnails:app.editor.chrome.DocumentThumbnails;
-  public final world:RobotWorld;
   public final simulation:ApplicationSimulation;
   internal final simState = SimulationHostState();
   public var simulationBuild:Null<SimulationBuildJob> {
@@ -512,7 +512,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   public function new(?fonts:FontCollection, ?workspaceFile:String, ?theme:Theme, ?options:EditorAppOptions) {
-    final world = options?.world;
     final hostContext = options?.hostContext;
     final setupScript = options?.setupScript;
     final projectPath = options?.projectPath;
@@ -541,8 +540,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     ui = UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
-    this.world = world ?? RobotWorld();
-    simulation = ApplicationSimulation(this.world, ApplicationSimulation.MUJOCO);
+    simulation = ApplicationSimulation(SimulationRuntime.createDefaultWorld(), ApplicationSimulation.MUJOCO);
     simulation.backgroundPacing = hostContext != null;
     session = ProjectDocumentSession(demo, recipeRegistry);
     storage = FileDockWorkspacePersistence(workspacePath);

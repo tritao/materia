@@ -27,8 +27,8 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.extrusion.ExtrusionCatalog;
 import machinekit.extrusion.ExtrusionFrameBuilder;
+import machinekit.ui.ExtrusionEditing.ExtrusionEditingSurface;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
-import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.project.AtomicWrite;
 import std.bytes.Bytes;
 
@@ -38,7 +38,7 @@ interface ExtrusionPanelHost extends WorkbenchHost {
     get;
   }
   public final catalogBrowser:CatalogBrowser;
-  public var extrusionScene:ExtrusionSceneSurface {
+  public var extrusionScene:ExtrusionEditingSurface {
     get;
   }
 
