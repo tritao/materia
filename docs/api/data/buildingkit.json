@@ -6282,6 +6282,12 @@
        "doc": "Export a building `.hxon` file or source to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe).\nWrites atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`."
       },
       {
+       "name": "inspectIfc",
+       "kind": "method",
+       "signature": "(request:AecInspectIfcRequest):Result<AecInspectIfcResult, CommandError>",
+       "doc": "Parse and validate an IFC4 STEP (`.ifc`) file or inline source using the pure-data `bimkit.IfcReader`\n(zero OCCT, Wasm-safe). Returns header metadata, spatial hierarchy counts, element counts by IFC type,\nproperty/quantity set counts, and structured validation diagnostics."
+      },
+      {
        "name": "exportMillwork",
        "kind": "method",
        "signature": "(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError>",
@@ -6336,6 +6342,12 @@
        "kind": "method",
        "signature": "(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError>",
        "doc": "Export a building `.hxon` file or source to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe).\nWrites atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`."
+      },
+      {
+       "name": "inspectIfc",
+       "kind": "method",
+       "signature": "(request:AecInspectIfcRequest):Result<AecInspectIfcResult, CommandError>",
+       "doc": "Parse and validate an IFC4 STEP (`.ifc`) file or inline source using the pure-data `bimkit.IfcReader`\n(zero OCCT, Wasm-safe). Returns header metadata, spatial hierarchy counts, element counts by IFC type,\nproperty/quantity set counts, and structured validation diagnostics."
       },
       {
        "name": "exportMillwork",
@@ -6964,6 +6976,229 @@
        "name": "new",
        "kind": "method",
        "signature": "(member_count:Int, shop_member_count:Int, roof_member_count:Int, total_steel_kg:Float, shop_steel_kg:Float, roof_steel_kg:Float, hosts:AecFramingHosts)"
+      }
+     ]
+    },
+    {
+     "name": "AecIfcDiagnostic",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "entity_id",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:String, kind:String, entity_id:Null<Int>, message:String)"
+      }
+     ]
+    },
+    {
+     "name": "AecIfcElementCount",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "entity_type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entity_type:String, count:Int)"
+      }
+     ]
+    },
+    {
+     "name": "AecInspectIfcRequest",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.inspect_ifc`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to an IFC4 STEP (`.ifc`) file."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline IFC4 STEP source text."
+      },
+      {
+       "name": "strict_warnings",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Fail `ok` when validation reports warnings in addition to errors."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, strict_warnings:Bool = false)",
+       "doc": "Parameters for `aec.inspect_ifc`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "AecInspectIfcResult",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.inspect_ifc`.",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "schema",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "file_name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "author",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "organization",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "originating_system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "entity_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "project_name",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "site_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "building_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "storey_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "storey_names",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "element_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "element_counts",
+       "kind": "var",
+       "signature": ":Array<AecIfcElementCount>",
+       "final": true
+      },
+      {
+       "name": "property_set_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "quantity_set_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "error_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "warning_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<AecIfcDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, schema:String, file_name:String, author:String, organization:String, originating_system:String, entity_count:Int, project_name:Null<String>, site_count:Int, building_count:Int, storey_count:Int, storey_names:Array<String>, element_count:Int, element_counts:Array<AecIfcElementCount>, property_set_count:Int, quantity_set_count:Int, error_count:Int, warning_count:Int, diagnostics:Array<AecIfcDiagnostic>)",
+       "doc": "Structured result returned by `aec.inspect_ifc`."
       }
      ]
     },
