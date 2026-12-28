@@ -8,7 +8,9 @@ import app.core.ui.ViewportAnnotations;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import app.core.ui.ViewportSurface;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
+import app.workbench.BuiltinWorkbenches;
 import app.editor.viewport.PerspectiveViewportInputHost;
 import app.editor.viewport.PresentationController;
 import app.editor.viewport.ViewportCameraController;
@@ -95,7 +97,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   public final sectionClip:SectionClipState = SectionClipState();
   public final extensions:ExtensionMap = ExtensionMap();
   public final overlayLayers:ViewportOverlayStack = ViewportOverlayStack();
-  public final inputHandlers:ViewportInputHandlers = ViewportInputHandlers.createWithDefaults();
+  public final inputHandlers:ViewportInputHandlers;
   @:unobservable var inputHostSlot:Null<PerspectiveViewportInputHost> = null;
   internal var inputHost:PerspectiveViewportInputHost {
     get {
@@ -329,7 +331,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
 
   /** `accessibleName` tells a second 3D view apart from the main one. */
   public function new(public final key:String, internal final scene:EditorScene, internal final host:UiHostContext,
-      ?style:LayoutStyle, final accessibleName:String = "Scene perspective GPU view") {
+      ?style:LayoutStyle, final accessibleName:String = "Scene perspective GPU view", ?plugins:EditorPluginBundle) {
+    inputHandlers = (plugins ?? BuiltinWorkbenches.defaultBundle()).createViewportInputHandlers();
     overlays = ViewportOverlays(scene, camera);
     sketchOverlay = ViewportSketchOverlay(scene, camera, host);
     this.style = style ?? ViewportRenderSurface.defaultStyle();

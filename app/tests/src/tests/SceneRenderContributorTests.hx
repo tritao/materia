@@ -2,8 +2,8 @@ package tests;
 
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneGeometrySpec;
-import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
+import app.core.workbench.EditorPluginBundle;
 import app.ui.EditorScene;
 import cadkit.ui.CadRenderContributor;
 import humankit.ui.HumanWorkerRenderContributor;
@@ -87,41 +87,40 @@ class SceneRenderContributorTests {
       && scene.renderContributors.all().length == 0,
       'dispose order or cleanup failed: ${log.join(",")}');
 
-    // Process-wide default registration runs onInitialDataLoaded and prepareGeometry on a new scene.
-    final defaultLog:Array<String> = [];
-    final defaultContributor = RecordingContributor("test.default-loader", defaultLog);
-    SceneRenderContributors.registerDefault(defaultContributor);
-    {
-      defer SceneRenderContributors.unregisterDefault("test.default-loader");
-      final loaded = EditorScene([
-        SceneObjectData {
-          id = "custom",
-          label = "Custom",
-          type = "rectangle",
-          x = 0.0,
-          y = 0.0,
-          z = 0.0,
-          width = 0.5,
-          height = 0.5,
-          depth = 0.5,
-          red = 0.5,
-          green = 0.5,
-          blue = 0.5,
-          visible = true,
-          collisionEnabled = true,
-          dynamicBody = false,
-          mass = 1.0
-        }
-      ]);
-      defer loaded.dispose();
-      check(defaultContributor.preparedIds.join(",") == "custom"
-        && defaultContributor.initialLoadedCount == 1
-        && defaultContributor.syncCalls == 1
-        && defaultContributor.beforePublishCalls == 1,
-        'Default contributor missed load lifecycle hooks: ${defaultLog.join(",")}');
-    }
-    check(!SceneRenderContributors.unregisterDefault("test.default-loader"),
-      "Default contributor should already be unregistered");
+    // Injected EditorPluginBundle runs onInitialDataLoaded and prepareGeometry without leaking into defaults.
+    final customLog:Array<String> = [];
+    final customContributor = RecordingContributor("test.bundle-loader", customLog);
+    final customBundle = EditorPluginBundle.empty().withRenderContributor(() -> customContributor);
+    final loaded = EditorScene([
+      SceneObjectData {
+        id = "custom",
+        label = "Custom",
+        type = "rectangle",
+        x = 0.0,
+        y = 0.0,
+        z = 0.0,
+        width = 0.5,
+        height = 0.5,
+        depth = 0.5,
+        red = 0.5,
+        green = 0.5,
+        blue = 0.5,
+        visible = true,
+        collisionEnabled = true,
+        dynamicBody = false,
+        mass = 1.0
+      }
+    ], plugins: customBundle);
+    defer loaded.dispose();
+    check(customContributor.preparedIds.join(",") == "custom"
+      && customContributor.initialLoadedCount == 1
+      && customContributor.syncCalls == 1
+      && customContributor.beforePublishCalls == 1,
+      'Bundle contributor missed load lifecycle hooks: ${customLog.join(",")}');
+    final isolated = EditorScene();
+    defer isolated.dispose();
+    check(isolated.renderContributors.find("test.bundle-loader") == null,
+      "Bundle contributor must not leak into default EditorScene");
   }
 }
 

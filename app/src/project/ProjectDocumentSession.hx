@@ -16,6 +16,7 @@ import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.project.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchContext;
@@ -293,11 +294,17 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   /** Explicit host allowlists remain closed to editor additions. */
   public function familyDraft():Null<FamilyDraft> return ProjectSessionLifecycle.familyDraft(this);
 
-  public function new(internal final demoContent:Bool = true) {
+  public final plugins:EditorPluginBundle;
+  final standardWorkbenches:WorkbenchRegistry;
+
+  public function new(internal final demoContent:Bool = true, ?plugins:EditorPluginBundle) {
+    final usesDefaultPlugins = plugins == null;
+    this.plugins = plugins ?? BuiltinWorkbenches.defaultBundle();
+    standardWorkbenches = this.plugins.createWorkbenches();
     document = createDocument();
     edits = ProjectEditCoordinator(document);
-    ObjectKindRegistry.contribute(WorkbenchObjectKinds.collect(standardWorkbenches));
-    scene = EditorScene(demoContent ? null : [], document);
+    if (usesDefaultPlugins) ObjectKindRegistry.contribute(WorkbenchObjectKinds.collect(standardWorkbenches));
+    scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins);
     sensors = SensorConfiguration(null, document);
   }
 
@@ -318,8 +325,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     get return extensions.get(SiteSession.DOC_KEY);
   }
   @:unobservable internal var fileWatcher:Null<HxonFileWatcher> = null;
-
-  final standardWorkbenches = BuiltinWorkbenches.standard();
 
   /** The open document's workbenches. A building brings its own, so opening one changes the registry. */
   public function workbenches():WorkbenchRegistry return architecture?.workbenches ?? standardWorkbenches;

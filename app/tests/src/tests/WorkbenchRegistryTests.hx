@@ -470,28 +470,24 @@ class WorkbenchRegistryTests {
 
     final opener = StubDocumentOpener();
     final lowPrio = LowPriorityStubOpener();
-    app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.register(opener);
-    app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.register(lowPrio);
-    final session = ProjectDocumentSession(false);
+    final customBundle = BuiltinWorkbenches.defaultBundle()
+      .withHxonOpener(opener)
+      .withHxonOpener(lowPrio);
+    final session = ProjectDocumentSession(false, customBundle);
     defer session.dispose();
-    try {
-      final allOpeners = app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.openers();
-      final customIdx = allOpeners.findIndex(o -> o.id() == "stub-doc");
-      final lowIdx = allOpeners.findIndex(o -> o.id() == "stub-doc-low");
-      final bldgIdx = allOpeners.findIndex(o -> o.id() == "building");
-      check(customIdx >= 0 && lowIdx > customIdx && bldgIdx > lowIdx,
-        "Custom HxonDocumentOpeners must precede built-in openers in registration order");
-      final parsed = std.document.Document.parse('StubCustom "Demo" {}').unwrap();
-      app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry
-        .open(app.core.project.HxonDocumentOpener.HxonOpenContext(session, null, 'StubCustom "Demo" {}', parsed,
-        "StubCustom", null, null, null));
-      check(opener.openedRoot == "StubCustom" && lowPrio.openedRoot == "",
-        "First registered custom HxonDocumentOpener did not take priority");
-    } catch (error:Exception) {
-      app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.resetCustom();
-      throw error;
-    }
-    app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.resetCustom();
+    final allOpeners = customBundle.hxonOpeners();
+    final customIdx = allOpeners.findIndex(o -> o.id() == "stub-doc");
+    final lowIdx = allOpeners.findIndex(o -> o.id() == "stub-doc-low");
+    final bldgIdx = allOpeners.findIndex(o -> o.id() == "building");
+    check(customIdx >= 0 && lowIdx > customIdx && bldgIdx > lowIdx,
+      "Custom HxonDocumentOpeners must precede built-in openers in registration order");
+    final parsed = std.document.Document.parse('StubCustom "Demo" {}').unwrap();
+    customBundle.openHxon(app.core.project.HxonDocumentOpener.HxonOpenContext(session, null, 'StubCustom "Demo" {}',
+      parsed, "StubCustom", null, null, null));
+    check(opener.openedRoot == "StubCustom" && lowPrio.openedRoot == "",
+      "First registered custom HxonDocumentOpener did not take priority");
+    check(BuiltinWorkbenches.defaultBundle().hxonOpeners().findIndex(o -> o.id() == "stub-doc") < 0,
+      "Custom bundle opener must not leak into defaultBundle()");
 
     final workerActions = ObjectKindRegistry.require("human-worker").commandActions(session.scene, "worker");
     check(workerActions.length == 4 && workerActions[0].group == "worker-steps",

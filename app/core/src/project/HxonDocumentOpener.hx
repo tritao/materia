@@ -35,42 +35,9 @@ interface HxonDocumentOpener {
 }
 
 /**
- * Domain-free registry dispatching `.hxon` design files to registered `HxonDocumentOpener`s in
- * priority order: custom openers -> extension document-kind openers -> default openers.
+ * Stateless parsing helpers for `.hxon` design files dispatched via `EditorPluginBundle`.
  */
 class HxonDocumentOpenerRegistry {
-  @:processWide("default HXON document openers registered at startup on the editor's thread")
-  static var defaultOpeners:Array<HxonDocumentOpener> = [];
-  @:processWide("registered custom HXON document openers, configured at startup or in tests")
-  static final customOpeners:Array<HxonDocumentOpener> = [];
-  @:processWide("extension catalog opener provider registered at startup on the editor's thread")
-  static var extensionOpenersProvider:Null<() -> Array<HxonDocumentOpener>> = null;
-
-  /** Register a default opener (idempotent by `id()`). */
-  public static function registerDefault(opener:HxonDocumentOpener):Void {
-    final key = opener.id();
-    if (key == "") throw Exception("HXON document opener id must be non-empty");
-    if (defaultOpeners.exists(existing -> existing.id() == key)) return;
-    defaultOpeners = defaultOpeners.concat([opener]);
-  }
-
-  /** Unregister a default opener by id; returns true if removed. */
-  public static function unregisterDefault(id:String):Bool {
-    if (!defaultOpeners.exists(existing -> existing.id() == id)) return false;
-    defaultOpeners = [for (existing in defaultOpeners) if (existing.id() != id) existing];
-    return true;
-  }
-
-  /** Install the provider contributing extension-catalog document-kind openers. */
-  public static function setExtensionOpenersProvider(escaping provider:Null<() -> Array<HxonDocumentOpener>>):Void
-    extensionOpenersProvider = provider;
-
-  /** Register an additional opener checked ahead of extension and default openers. */
-  public static function register(opener:HxonDocumentOpener):Void customOpeners.push(opener);
-
-  /** Clear dynamically registered custom openers (primarily for tests). */
-  public static function resetCustom():Void customOpeners.truncate(0);
-
   /** Parse an HXON source and validate that it has exactly one root block. */
   public static function parseRoot(source:String):Result<{document:Document, rootKind:String}, String> {
     final parsed = switch Document.parse(source) {
@@ -79,38 +46,5 @@ class HxonDocumentOpenerRegistry {
     };
     if (parsed.roots.length != 1) return Err("Expected one HXON document root");
     return Ok({document: parsed, rootKind: parsed.roots[0].kind});
-  }
-
-  /**
-   * Unified priority-ordered list of HXON document openers:
-   * custom openers -> extension document-kind openers -> default openers.
-   */
-  public static function openers():Array<HxonDocumentOpener> {
-    final out:Array<HxonDocumentOpener> = [];
-    final seen = Map<String, Bool>();
-    function add(opener:HxonDocumentOpener):Void {
-      final key = opener.id();
-      if (seen.exists(key)) return;
-      seen.set(key, true);
-      out.push(opener);
-    }
-    for (opener in customOpeners) add(opener);
-    final provider = extensionOpenersProvider;
-    if (provider != null) {
-      for (opener in provider()) add(opener);
-    }
-    for (opener in defaultOpeners) add(opener);
-    return out;
-  }
-
-  /** Open `context` using the first matching opener from the unified registry. */
-  public static function open(context:HxonOpenContext):Void {
-    for (opener in openers()) {
-      if (opener.matches(context)) {
-        opener.open(context);
-        return;
-      }
-    }
-    throw Exception("Unsupported design document " + context.rootKind);
   }
 }

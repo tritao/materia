@@ -64,14 +64,14 @@ class ProjectDocumentLoader {
       case Err(problem): throw Exception(problem);
     };
     final ownerView = owner == null ? null : DesignProjectHxonOwner(owner);
-    HxonDocumentOpenerRegistry.open(HxonOpenContext(session, absolute, source, parsed.document, parsed.rootKind, parts,
+    session.plugins.openHxon(HxonOpenContext(session, absolute, source, parsed.document, parsed.rootKind, parts,
       ownerView, importBase));
   }
 
   public static function openPart(session:ProjectDocumentSession, absolute:Null<String>, source:String):Void {
     final owner = ProjectDocumentSession.createDocument();
     final opened = HxonPartProject.openWith(source, owner,
-      (item, doc, meshes) -> EditorScene([item], doc, null, meshes));
+      (item, doc, meshes) -> EditorScene([item], doc, null, meshes, plugins: session.plugins));
     try session.replace(opened.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
     catch (failure:Exception) {
       opened.part.close();
@@ -269,7 +269,7 @@ class ProjectDocumentLoader {
       var ownership:Null<ScriptOwnership> = null;
       var materialized:ScriptMaterialization;
       try {
-        ownership = ScriptOwnership(script.reference, script, nextDocument);
+        ownership = ScriptOwnership(script.reference, script, nextDocument, session.plugins);
         materialized = ownership.materialize();
       } catch (error:Exception) {
         ownership?.dispose();
@@ -281,7 +281,7 @@ class ProjectDocumentLoader {
     }
     final data = SceneCodec.decodeRoot(root);
     final nextDocument = ProjectDocumentSession.createDocument();
-    final next = EditorScene(data, nextDocument);
+    final next = EditorScene(data, nextDocument, plugins: session.plugins);
     var nextSensors:SensorConfiguration;
     var createdSensors:Null<SensorConfiguration> = null;
     try {
@@ -298,7 +298,7 @@ class ProjectDocumentLoader {
 
   public static function openScript(session:ProjectDocumentSession, reference:String):ScriptMaterialization {
     final nextDocument = ProjectDocumentSession.createDocument();
-    final ownership = ScriptOwnership(reference, null, nextDocument);
+    final ownership = ScriptOwnership(reference, null, nextDocument, session.plugins);
     var materialized:ScriptMaterialization;
     try materialized = ownership.materialize() catch (error:Exception) {
       ownership.dispose();

@@ -1,5 +1,6 @@
 package app.simulation;
 
+import app.core.workbench.EditorPluginBundle;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import nativekit.sim.SimulationFidelity;
@@ -32,9 +33,10 @@ class ApplicationSimulation extends SimulationRuntime implements SimulationContr
   public static inline final DETERMINISTIC:Int = SimulationRuntime.DETERMINISTIC;
   public static inline final MUJOCO:Int = SimulationRuntime.MUJOCO;
 
-  public function new(world:RuntimeWorld, backend:Int = DETERMINISTIC) {
+  public function new(world:RuntimeWorld, backend:Int = DETERMINISTIC, ?plugins:EditorPluginBundle) {
     super(world, backend);
-    defaultProviders = () -> WorkbenchSessionProviders.collect(BuiltinWorkbenches.standard());
+    final resolved = plugins ?? BuiltinWorkbenches.defaultBundle();
+    defaultProviders = () -> WorkbenchSessionProviders.collect(resolved.createWorkbenches());
   }
 
   public function rebuild(configuration:SensorConfiguration, scene:EditorScene, ?session:SimulationProjectHost,

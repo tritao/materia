@@ -58,13 +58,9 @@ interface LaunchContributor {
 }
 
 /**
- * Registry of `LaunchContributor`s plus process-wide defaults installed by the composition root at
- * startup (mirroring `SceneRenderContributors`).
+ * Registry of `LaunchContributor`s attached to an editor launcher.
  */
 class LaunchContributors {
-  @:processWide("default launch contributors registered at startup on the editor's thread")
-  static var defaultContributors:Array<LaunchContributor> = [];
-
   final contributors:Array<LaunchContributor> = [];
 
   public function new(?initial:ReadonlyArray<LaunchContributor>) {
@@ -72,30 +68,6 @@ class LaunchContributors {
       for (contributor in initial) contributors.push(contributor);
     }
   }
-
-  /** Register a default contributor included in every `createWithDefaults()` registry (idempotent by id). */
-  public static function registerDefault(contributor:LaunchContributor):Void {
-    final id = contributor.id();
-    if (id == "") throw Exception("Launch contributor id must be non-empty");
-    if (defaultContributors.exists(existing -> existing.id() == id)) return;
-    defaultContributors = defaultContributors.concat([contributor]);
-  }
-
-  /** Unregister a default contributor by id; returns true if removed. */
-  public static function unregisterDefault(id:String):Bool {
-    if (!defaultContributors.exists(existing -> existing.id() == id)) return false;
-    defaultContributors = [for (existing in defaultContributors) if (existing.id() != id) existing];
-    return true;
-  }
-
-  /** Clear all process-wide default contributors (primarily for tests). */
-  public static function resetDefaults():Void defaultContributors = [];
-
-  /** Default contributors currently registered process-wide. */
-  public static function defaults():ReadonlyArray<LaunchContributor> return defaultContributors;
-
-  /** Create a new registry seeded with the current process-wide defaults. */
-  public static function createWithDefaults():LaunchContributors return LaunchContributors(defaultContributors);
 
   /** Register a contributor on this registry; rejects empty or duplicate ids. */
   public function register(contributor:LaunchContributor):Void {

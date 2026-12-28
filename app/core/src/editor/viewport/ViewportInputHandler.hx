@@ -90,8 +90,7 @@ interface ViewportInputHandler {
 }
 
 /**
- * Non-observable priority registry of `ViewportInputHandler`s attached to a viewport, plus
- * process-wide default handlers installed by the composition root at startup.
+ * Non-observable priority registry of `ViewportInputHandler`s attached to a viewport.
  */
 class ViewportInputHandlers {
   /** Shared double-click timing/slop thresholds (seconds, pixels) for viewport interactions. */
@@ -103,9 +102,6 @@ class ViewportInputHandlers {
   public static inline final PRIORITY_SKETCH:Int = 200;
   public static inline final PRIORITY_HANDLES:Int = 100;
 
-  @:processWide("default viewport input handlers registered at startup on the editor's thread")
-  static var defaultHandlers:Array<ViewportInputHandler> = [];
-
   final handlers:Array<ViewportInputHandler> = [];
 
   public function new(?initial:ReadonlyArray<ViewportInputHandler>) {
@@ -113,30 +109,6 @@ class ViewportInputHandlers {
       for (handler in initial) insertSorted(handlers, handler);
     }
   }
-
-  /** Register a default handler attached to every subsequently constructed viewport (idempotent by id). */
-  public static function registerDefault(handler:ViewportInputHandler):Void {
-    final id = handler.id();
-    if (id == "") throw Exception("Viewport input handler id must be non-empty");
-    if (defaultHandlers.exists(existing -> existing.id() == id)) return;
-    final next = defaultHandlers.copy();
-    insertSorted(next, handler);
-    defaultHandlers = next;
-  }
-
-  /** Unregister a default handler by id; returns true if removed. */
-  public static function unregisterDefault(id:String):Bool {
-    if (!defaultHandlers.exists(existing -> existing.id() == id)) return false;
-    defaultHandlers = [for (existing in defaultHandlers) if (existing.id() != id) existing];
-    return true;
-  }
-
-  /** Default handlers currently registered process-wide, in descending priority order. */
-  public static function defaults():ReadonlyArray<ViewportInputHandler> return defaultHandlers;
-
-  /** Create a new per-viewport registry seeded with the current process-wide defaults. */
-  public static function createWithDefaults():ViewportInputHandlers
-    return ViewportInputHandlers(defaultHandlers);
 
   /** Register a handler on this viewport; rejects empty or duplicate ids. */
   public function register(handler:ViewportInputHandler):Void {

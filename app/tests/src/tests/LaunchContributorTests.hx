@@ -20,8 +20,7 @@ class LaunchContributorTests {
   }
 
   public static function run():Void {
-    BuiltinWorkbenches.ensureFactoriesInstalled();
-    final defaults = LaunchContributors.createWithDefaults();
+    final defaults = BuiltinWorkbenches.defaultBundle().createLaunchContributors();
     check(defaults.find(SketchLaunchContributor.ID) != null, "SketchLaunchContributor missing");
     check(defaults.find(RobotLaunchContributor.ID) != null, "RobotLaunchContributor missing");
     check(defaults.find(HumanLaunchContributor.ID) != null, "HumanLaunchContributor missing");
@@ -69,22 +68,15 @@ class LaunchContributorTests {
       "unregister should return true once");
     check(!custom.ownsArgument("--beta"), "Unregistered contributor should stop owning flags");
 
-    // Process-wide default registration/unregistration and reset preserve installed defaults.
-    final savedDefaults = [for (c in LaunchContributors.defaults()) c];
-    {
-      defer {
-        LaunchContributors.resetDefaults();
-        for (c in savedDefaults) LaunchContributors.registerDefault(c);
-      }
-      final extra = FakeContributor("test.extra", "--extra", 9);
-      LaunchContributors.registerDefault(extra);
-      check(LaunchContributors.createWithDefaults().ownsArgument("--extra"),
-        "Default registration should appear in subsequent createWithDefaults()");
-      check(LaunchContributors.unregisterDefault("test.extra"), "Default contributor should unregister");
-      LaunchContributors.resetDefaults();
-      check(LaunchContributors.defaults().length == 0, "resetDefaults should clear default registry");
-    }
-    check(LaunchContributors.defaults().length == savedDefaults.length, "Default contributors should be restored");
+    // Extending defaultBundle() keeps extra launch contributors isolated from defaults.
+    final extra = FakeContributor("test.extra", "--extra", 9);
+    final extended = BuiltinWorkbenches.defaultBundle()
+      .withLaunchContributor(extra)
+      .createLaunchContributors();
+    check(extended.ownsArgument("--extra"),
+      "Bundle launch contributor should appear in derived createLaunchContributors()");
+    check(!BuiltinWorkbenches.defaultBundle().createLaunchContributors().ownsArgument("--extra"),
+      "Bundle launch contributor must not leak into defaultBundle()");
   }
 }
 

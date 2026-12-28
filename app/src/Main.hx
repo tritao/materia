@@ -11,8 +11,10 @@ import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.SceneSurface;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.WorkbenchRegistry;
+import app.workbench.BuiltinWorkbenches;
 import app.editor.chrome.DocumentTabBar.DocumentTab;
 import app.editor.chrome.EditorChrome;
 import app.editor.chrome.EditorChromeState;
@@ -329,12 +331,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   internal function currentFramePresentation():Null<ApplicationPresentationSnapshot>
     return simState.currentFramePresentation(simulation.isActive());
 
+  public final plugins:EditorPluginBundle;
   public private(set) var session:ProjectDocumentSession;
   final configureSession:Null<(DocumentSessionSurface) -> Void>;
 
   /** Every tab, including a staged or restored one, uses this editor host's session configuration. */
   internal function createSession():ProjectDocumentSession {
-    final created = ProjectDocumentSession(false);
+    final created = ProjectDocumentSession(false, plugins);
     if (configureSession != null) configureSession(created);
     return created;
   }
@@ -524,6 +527,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     final files = options?.files;
     final projectVariant = options?.projectVariant;
     final configureSession = options?.configureSession;
+    plugins = options?.plugins ?? BuiltinWorkbenches.defaultBundle();
     this.configureSession = configureSession;
     this.hostContext = hostContext;
     var renderRoot:() -> View = () -> Text("");
@@ -544,9 +548,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     ui = UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
-    simulation = ApplicationSimulation(SimulationRuntime.createDefaultWorld(), ApplicationSimulation.MUJOCO);
+    simulation = ApplicationSimulation(SimulationRuntime.createDefaultWorld(), ApplicationSimulation.MUJOCO,
+      plugins:);
     simulation.backgroundPacing = hostContext != null;
-    session = ProjectDocumentSession(demo);
+    session = ProjectDocumentSession(demo, plugins);
     if (configureSession != null) configureSession(session);
     storage = FileDockWorkspacePersistence(workspacePath);
     workspaceSaves = WorkspaceSaveWorker(storage, WORKSPACE_KEY);
@@ -587,7 +592,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       id -> onMissionSelect(id), CncJobCapability.of);
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
       WorkbenchDomains.active(session.workbenches(), session)?.hierarchyProvider(session));
-    workspace = EditorSessionManager.createWorkspaceModel();
+    workspace = EditorSessionManager.createWorkspaceModel(plugins);
     shortcutBindings = ShortcutBindings(commands, preferences.store);
 
     // Every non-nullable field is now initialized; bind live callbacks and finish setup.

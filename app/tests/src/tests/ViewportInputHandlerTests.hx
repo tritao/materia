@@ -8,6 +8,7 @@ import app.core.ui.SceneSurface;
 import app.core.ui.ViewportParameters;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.ui.EditorScene;
+import app.workbench.BuiltinWorkbenches;
 import haxeon.ui.core.NodeId;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -91,17 +92,15 @@ class ViewportInputHandlerTests {
     high.message = "Pick a face";
     check(registry.statusMessage(host) == "Pick a face", "Highest active status message should win");
 
-    // Process-wide defaults respect priority and unregister cleanly.
+    // Higher-priority handler added via EditorPluginBundle sorts first without mutating defaults.
     final temp = RecordingInputHandler("test.default-temp", 999, log);
-    ViewportInputHandlers.registerDefault(temp);
-    {
-      defer ViewportInputHandlers.unregisterDefault("test.default-temp");
-      final seeded = ViewportInputHandlers.createWithDefaults();
-      check(seeded.all().length > 0 && seeded.all()[0].id() == "test.default-temp",
-        "Highest-priority default handler should be placed first");
-    }
-    check(!ViewportInputHandlers.unregisterDefault("test.default-temp"),
-      "Default handler should already be unregistered");
+    final seeded = BuiltinWorkbenches.defaultBundle()
+      .withViewportInputHandler(() -> temp)
+      .createViewportInputHandlers();
+    check(seeded.all().length > 0 && seeded.all()[0].id() == "test.default-temp",
+      "Highest-priority bundle handler should be placed first");
+    check(BuiltinWorkbenches.defaultBundle().createViewportInputHandlers().find("test.default-temp") == null,
+      "Bundle handler must not leak into defaultBundle()");
   }
 
   static function testConsumptionAndCapture():Void {
@@ -178,7 +177,7 @@ class ViewportInputHandlerTests {
   static function testDefaultsRegisteredOnViewport():Void {
     final scene = EditorScene();
     defer scene.dispose();
-    final defaults = ViewportInputHandlers.defaults();
+    final defaults = BuiltinWorkbenches.defaultBundle().createViewportInputHandlers().all();
     final ids = [for (handler in defaults) handler.id()];
     check(ids.contains("machinekit.recipe.mate-pick"), "RecipeMateViewportHandler default missing");
     check(ids.contains("cadkit.sketch"), "SketchViewportInputHandler default missing");

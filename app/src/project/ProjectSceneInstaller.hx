@@ -108,7 +108,8 @@ class ProjectSceneInstaller {
     final reference = (manifestPath == null
       || !std.fs.Files.metadata(manifestPath).isOk()) ? null : FileAccess.canonical(manifestPath).toString();
     final nextDocument = ProjectDocumentSession.createDocument();
-    final next = EditorScene(data, nextDocument, null, geometryBySnapshot, patternTexturesBySnapshot);
+    final next = EditorScene(data, nextDocument, null, geometryBySnapshot, patternTexturesBySnapshot,
+      plugins: session.plugins);
     if (reference != null) next.configureComponentFinishes(data);
     var nextSensors:SensorConfiguration;
     var createdSensors:Null<SensorConfiguration> = null;
@@ -175,7 +176,7 @@ class ProjectSceneInstaller {
     var createdSensors:Null<SensorConfiguration> = null;
     try {
       next = EditorScene(opened.content.objects, nextDocument, null, generated.geometryBySnapshot,
-        generated.patternTexturesBySnapshot);
+        generated.patternTexturesBySnapshot, plugins: session.plugins);
       createdScene = next;
       next.configureComponentFinishes(baseline);
       nextSensors = SensorConfiguration(SceneCodec.decodeSensorsRoot(root),
@@ -272,7 +273,7 @@ class ProjectSceneInstaller {
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;
     try {
-      next = EditorScene(records, owner, null, meshes, viewOnly:);
+      next = EditorScene(records, owner, null, meshes, viewOnly:, plugins: session.plugins);
       nextSensors = SensorConfiguration(null, owner);
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, owner);
@@ -287,7 +288,8 @@ class ProjectSceneInstaller {
 
   public static function installEmptyOverlay(session:ProjectDocumentSession, absolute:Null<String>):Void {
     final doc = ProjectDocumentSession.createDocument();
-    session.replace(EditorScene([], doc), SensorConfiguration(null, doc), absolute, null, doc);
+    session.replace(EditorScene([], doc, plugins: session.plugins), SensorConfiguration(null, doc), absolute, null,
+      doc);
   }
 
   public static function installBlueprintScene(session:ProjectDocumentSession,
@@ -297,7 +299,7 @@ class ProjectSceneInstaller {
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;
     try {
-      next = EditorScene(install.records, ownerDoc, null, install.meshes, viewOnly: true);
+      next = EditorScene(install.records, ownerDoc, null, install.meshes, viewOnly: true, plugins: session.plugins);
       next.prepareCadDetails();
       nextSensors = SensorConfiguration(null, ownerDoc);
       handedOff = true;

@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorToolbarLayout;
+import app.core.workbench.EditorPluginBundle;
 import app.project.ExampleLoadController;
 import app.simulation.SimulationSessionController;
 import cadkit.CadKitError;
@@ -26,7 +27,8 @@ typedef EditorAppOptions = {
   ?demo:Bool,
   ?files:SceneFileDialogs,
   ?projectVariant:String,
-  ?configureSession:(DocumentSessionSurface) -> Void
+  ?configureSession:(DocumentSessionSurface) -> Void,
+  ?plugins:EditorPluginBundle
 }
 
 /** Frame submit/tick loop, viewport/edit helpers, script reload, and disposal for `ReferenceEditorApp`. */

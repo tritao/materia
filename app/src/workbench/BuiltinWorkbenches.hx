@@ -4,11 +4,8 @@ import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
-import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
-import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
-import app.core.ui.LaunchContributor.LaunchContributors;
-import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
@@ -88,21 +85,38 @@ class BuiltinWorkbenches {
     CadObjectKinds.registerStepPropertyContributor((model, prefix,
       result) -> CadExtrusionModel.appendSupplierProperties(model, prefix,
       "User-selected STEP; not independently verified", result));
-    SceneRenderContributors.registerDefault(CadRenderContributor());
-    SceneRenderContributors.registerDefault(HumanWorkerRenderContributor());
-    SceneRenderContributors.registerDefault(StockSimulationRenderContributor());
-    SceneRenderContributors.registerDefault(ExtrusionRenderContributor());
-    HxonDocumentOpenerRegistry.setExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners());
-    HxonDocumentOpenerRegistry.registerDefault(BimDocumentOpeners.buildingOpener());
-    HxonDocumentOpenerRegistry.registerDefault(BimDocumentOpeners.siteOpener());
-    HxonDocumentOpenerRegistry.registerDefault(BlueprintDocumentOpeners.assemblyOpener());
-    HxonDocumentOpenerRegistry.registerDefault(RecipeDocumentOpeners.mechanicalOpener());
-    LaunchContributors.registerDefault(SketchLaunchContributor());
-    LaunchContributors.registerDefault(RobotLaunchContributor());
-    LaunchContributors.registerDefault(HumanLaunchContributor());
-    ViewportInputHandlers.registerDefault(RecipeMateViewportHandler());
-    ViewportInputHandlers.registerDefault(SketchViewportInputHandler());
-    ViewportInputHandlers.registerDefault(BlueprintViewportInputHandler());
+  }
+
+  /** Build the standard immutable `EditorPluginBundle` for an editor host instance. */
+  public static function defaultBundle():EditorPluginBundle {
+    ensureFactoriesInstalled();
+    var bundle = EditorPluginBundle.empty()
+      .withWorkbench(createCadWorkbench)
+      .withWorkbench(() -> SketchWorkbench.create())
+      .withWorkbench(createAssemblyWorkbench)
+      .withWorkbench(createCncWorkbench)
+      .withWorkbench(createSimulationWorkbench)
+      .withWorkbench(() -> BimWorkbench.create());
+    for (factory in pluginFactories) bundle = bundle.withWorkbench(factory);
+    return bundle.withOwnerWorkbenches(owner -> owner is ArchitectureSession ? architecture(owner) : [])
+      .withWorkbenchRegistrationListener(bench -> {
+        if (bench is ObjectKindContributor) ObjectKindRegistry.contribute(bench.objectKindProviders());
+      })
+        .withRenderContributor(() -> CadRenderContributor())
+        .withRenderContributor(() -> HumanWorkerRenderContributor())
+        .withRenderContributor(() -> StockSimulationRenderContributor())
+        .withRenderContributor(() -> ExtrusionRenderContributor())
+        .withExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners())
+        .withDefaultHxonOpener(BimDocumentOpeners.buildingOpener())
+        .withDefaultHxonOpener(BimDocumentOpeners.siteOpener())
+        .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
+        .withDefaultHxonOpener(RecipeDocumentOpeners.mechanicalOpener())
+        .withLaunchContributor(SketchLaunchContributor())
+        .withLaunchContributor(RobotLaunchContributor())
+        .withLaunchContributor(HumanLaunchContributor())
+        .withViewportInputHandler(() -> RecipeMateViewportHandler())
+        .withViewportInputHandler(() -> SketchViewportInputHandler())
+        .withViewportInputHandler(() -> BlueprintViewportInputHandler());
   }
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */

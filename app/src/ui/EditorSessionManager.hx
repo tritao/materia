@@ -8,6 +8,7 @@ import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
+import app.core.workbench.EditorPluginBundle;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;
 import app.editor.chrome.ProjectBrowserPanel;
@@ -172,7 +173,7 @@ class EditorSessionManager {
     if (activeHost != null) {
       final gpuHost = activeHost;
       app.simulation.laserRendererFactory = () -> nativekit.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId);
-      final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, gpuHost);
+      final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, gpuHost, plugins: app.plugins);
       app.setPerspectiveViewport(viewport);
       viewport.selectionTree = app.treeModel;
       viewport.setSampleCount(app.antialiasing);
@@ -346,7 +347,7 @@ class EditorSessionManager {
       else _ = app.commands.popScope(ReferenceEditorApp.PLAN_SCOPE);
     }
   }
-  public static function createWorkspaceModel():DockWorkspaceModel {
+  public static function createWorkspaceModel(?plugins:EditorPluginBundle):DockWorkspaceModel {
     final result = DockWorkspaceModel();
     result.register(DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
     result.register(DockPanelDescriptor("design-documents", "Documents", true, true, IconName.Hierarchy));
@@ -355,7 +356,7 @@ class EditorSessionManager {
     result.register(DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
     result.register(DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
     result.register(DockPanelDescriptor("project", "Project", true, true, IconName.Activity));
-    BuiltinWorkbenches.standard().registerPanelDescriptors(result);
+    (plugins ?? BuiltinWorkbenches.defaultBundle()).createWorkbenches().registerPanelDescriptors(result);
     result.setDefaultLayout(EditorWorkspaceLayout.defaultLayout());
     return result;
   }
@@ -556,7 +557,8 @@ class EditorSessionManager {
       app.perspectiveViewport?.dispose();
       final nextViewport = app.hostContext == null ? null : EditorPerspectiveViewport("scene-perspective",
         app.scene,
-        app.hostContext);
+        app.hostContext,
+        plugins: app.plugins);
       app.setPerspectiveViewport(nextViewport);
       if (nextViewport != null) {
         nextViewport.selectionTree = app.treeModel;

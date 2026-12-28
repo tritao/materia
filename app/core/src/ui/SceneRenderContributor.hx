@@ -99,13 +99,9 @@ interface SceneRenderContributor {
 }
 
 /**
- * Non-observable registry of `SceneRenderContributor`s attached to a scene, plus process-wide
- * default contributors installed by the composition root at startup.
+ * Non-observable registry of `SceneRenderContributor`s attached to a scene.
  */
 class SceneRenderContributors {
-  @:processWide("default scene render contributors registered at startup on the editor's thread")
-  static var defaultContributors:Array<SceneRenderContributor> = [];
-
   final contributors:Array<SceneRenderContributor> = [];
 
   public function new(?initial:ReadonlyArray<SceneRenderContributor>) {
@@ -113,28 +109,6 @@ class SceneRenderContributors {
       for (contributor in initial) contributors.push(contributor);
     }
   }
-
-  /** Register a default contributor attached to every subsequently constructed scene (idempotent by id). */
-  public static function registerDefault(contributor:SceneRenderContributor):Void {
-    final id = contributor.id();
-    if (id == "") throw Exception("Scene render contributor id must be non-empty");
-    if (defaultContributors.exists(existing -> existing.id() == id)) return;
-    defaultContributors = defaultContributors.concat([contributor]);
-  }
-
-  /** Unregister a default contributor by id; returns true if removed. */
-  public static function unregisterDefault(id:String):Bool {
-    if (!defaultContributors.exists(existing -> existing.id() == id)) return false;
-    defaultContributors = [for (existing in defaultContributors) if (existing.id() != id) existing];
-    return true;
-  }
-
-  /** Default contributors currently registered process-wide. */
-  public static function defaults():ReadonlyArray<SceneRenderContributor> return defaultContributors;
-
-  /** Create a new per-scene registry seeded with the current process-wide defaults. */
-  public static function createWithDefaults():SceneRenderContributors
-    return SceneRenderContributors(defaultContributors);
 
   /** Register a contributor on this scene; rejects empty or duplicate ids. */
   public function register(contributor:SceneRenderContributor):Void {

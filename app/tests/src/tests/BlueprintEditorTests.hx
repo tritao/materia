@@ -1,7 +1,6 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.ViewportAnnotations;
 import app.editor.InspectorPanel;
@@ -4029,13 +4028,12 @@ assembly "Locked Drive Cell" {
     final projectPath = TestPaths.of("machines/cnc-router/materia.project.hxon");
     final jobPath = TestPaths.of("machines/cnc-router/jobs/mount-plate.job.hxon");
 
-    // 1. Unified opener registry exposes ExtensionCatalog DocumentKindContributions ahead of built-in openers.
-    app.workbench.BuiltinWorkbenches.ensureFactoriesInstalled();
-    final openerIds = [for (opener in HxonDocumentOpenerRegistry.openers()) opener.id()];
+    // 1. Default plugin bundle exposes ExtensionCatalog DocumentKindContributions ahead of built-in openers.
+    final openerIds = [for (opener in app.workbench.BuiltinWorkbenches.defaultBundle().hxonOpeners()) opener.id()];
     final jobOpenerIdx = openerIds.indexOf("document-kind:machining-job");
     final bldgOpenerIdx = openerIds.indexOf("building");
     check(jobOpenerIdx >= 0 && bldgOpenerIdx > jobOpenerIdx,
-      'HxonDocumentOpenerRegistry unifies DocumentKindContribution ahead of built-in openers: $openerIds');
+      'Default EditorPluginBundle unifies DocumentKindContribution ahead of built-in openers: $openerIds');
 
     {
       final session = ProjectDocumentSession(false);

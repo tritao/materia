@@ -7,6 +7,7 @@ import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import app.core.ui.SceneSurface.SceneItemView;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.editor.ScenePropertyProvider;
 import app.editor.SelectionReference.PickedFace;
@@ -319,9 +320,8 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
 
   public function new(?data:Array<SceneObjectData>, ?sharedDocument:EditorDocument,
       ?loadProfilePhases:Map<String, Float>, ?generatedGeometry:Map<String, GeometryData>,
-      ?generatedTextures:Map<String, PatternTexture>, viewOnly:Bool = false) {
-    app.workbench.BuiltinWorkbenches.ensureFactoriesInstalled();
-    renderContributors = SceneRenderContributors.createWithDefaults();
+      ?generatedTextures:Map<String, PatternTexture>, viewOnly:Bool = false, ?plugins:EditorPluginBundle) {
+    renderContributors = (plugins ?? app.workbench.BuiltinWorkbenches.defaultBundle()).createRenderContributors();
     this.viewOnly = viewOnly;
     this.loadProfilePhases = loadProfilePhases;
     this.generatedGeometry = generatedGeometry ?? Map();

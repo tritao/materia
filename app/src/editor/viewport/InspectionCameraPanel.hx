@@ -76,7 +76,7 @@ class InspectionCameraPanel implements Observable implements Disposable {
     var viewport = this.viewport;
     if (viewport == null) {
       viewport = EditorPerspectiveViewport("inspection-camera-view", app.scene, app.hostContext,
-        accessibleName: "Inspection camera GPU view");
+        accessibleName: "Inspection camera GPU view", plugins: app.plugins);
       viewport.setPlacementOptions(false, 0, false);
       viewport.setSimulationOverlays(false);
       viewport.setCosmeticThreads(false);

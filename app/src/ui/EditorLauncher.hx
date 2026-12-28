@@ -7,6 +7,7 @@ import app.core.project.SceneFileDialogs;
 import app.core.ui.LaunchContributor.LaunchContributors;
 import app.core.ui.LaunchContributor.LaunchEnvironmentPose;
 import app.core.ui.LaunchContributor.LaunchHost;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.chrome.ExampleCatalog;
 import app.headless.DesignProject;
@@ -79,9 +80,9 @@ private class EditorLaunchHost implements LaunchHost {
 
 /** CLI argument parsing, headless snapshot runner, desktop host setup, live-reload state, and diagnostics for `Main`. */
 class EditorLauncher {
-  public static function main():Int {
-    BuiltinWorkbenches.ensureFactoriesInstalled();
-    final contributors = LaunchContributors.createWithDefaults();
+  public static function main(?plugins:EditorPluginBundle):Int {
+    final bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
+    final contributors = bundle.createLaunchContributors();
     final args = #if wasm ([]:Array<String>) #else std.process.Environment.arguments() #end;
     for (arg in args) {
       if (!ownsCoreArgument(arg) && !contributors.ownsArgument(arg)) {
@@ -90,8 +91,8 @@ class EditorLauncher {
       }
     }
 
-    if (args.contains("--snapshot")) return runSnapshot(args, contributors);
-    final live = open(args);
+    if (args.contains("--snapshot")) return runSnapshot(args, contributors, bundle);
+    final live = open(args, bundle);
     while (live.tick()) {}
     return live.close();
   }
@@ -117,7 +118,8 @@ class EditorLauncher {
       + suffix + " [--example=ID[,ID...] [--example-settle=SECONDS] [--example-play]]";
   }
 
-  static function runSnapshot(args:Array<String>, contributors:LaunchContributors):Int {
+  static function runSnapshot(args:Array<String>, contributors:LaunchContributors,
+      bundle:EditorPluginBundle):Int {
     var projectPath:String = "";
     var projectVariant:Null<String> = null;
     for (arg in args) {
@@ -126,7 +128,8 @@ class EditorLauncher {
       if (arg.startsWith("--variant=")) projectVariant = arg.removePrefix("--variant=");
     }
     final editor = args.contains("--demo")
-      ? ReferenceEditorApp(null, null, null, {demo: true}) : ReferenceEditorApp();
+      ? ReferenceEditorApp(null, null, null, {demo: true, plugins: bundle})
+      : ReferenceEditorApp(null, null, null, {plugins: bundle});
     if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
       final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
       editor.session.openGeneratedProject(generated, projectPath);
@@ -194,9 +197,9 @@ class EditorLauncher {
   }
 
   /** Open the same editor as main(), while letting an embedding host pump it. */
-  public static function open(args:Array<String>):EditorSession {
-    BuiltinWorkbenches.ensureFactoriesInstalled();
-    final contributors = LaunchContributors.createWithDefaults();
+  public static function open(args:Array<String>, ?plugins:EditorPluginBundle):EditorSession {
+    final bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
+    final contributors = bundle.createLaunchContributors();
     final launch = ReferenceEditorLaunchOptions.fromArgs(args);
     if (launch == null || !contributors.validateAll(args)) throw "Invalid editor launch options";
     final host = UiHostOptions();
@@ -278,7 +281,8 @@ class EditorLauncher {
         recordPath: launch.recordPath,
         demo: launch.demo,
         files: SceneFileDialogs(context),
-        projectVariant: launch.projectVariant
+        projectVariant: launch.projectVariant,
+        plugins: bundle
       });
       activeEditor = editor;
       Main.setLiveEditor(editor);

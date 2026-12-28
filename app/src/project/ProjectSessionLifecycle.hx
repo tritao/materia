@@ -103,7 +103,7 @@ internal class ProjectSessionLifecycle {
 
   public static function newDocument(session:ProjectDocumentSession):Void {
     final nextDocument = ProjectDocumentSession.createDocument();
-    session.replace(EditorScene(session.demoContent ? null : [], nextDocument),
+    session.replace(EditorScene(session.demoContent ? null : [], nextDocument, plugins: session.plugins),
       SensorConfiguration(null, nextDocument),
       null,
       null,
@@ -214,7 +214,7 @@ internal class ProjectSessionLifecycle {
   public static function installRecipe(session:ProjectDocumentSession, project:RecipeProject, shown:RecipeSceneData,
       file:Null<String>, background:Bool):EditorScene {
     final document = project.document;
-    final next = EditorScene(shown.records, document, null, shown.meshes, viewOnly: true);
+    final next = EditorScene(shown.records, document, null, shown.meshes, viewOnly: true, plugins: session.plugins);
     final sensors = try {
       next.prepareCadDetails();
       SensorConfiguration(null, document);
