@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "processkit.modbus"
 
 [package]
@@ -8,8 +6,3 @@ name = "processkit.modbus"
 [dependencies]
 haxeon-platform-core = { workspace = true }
 processkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

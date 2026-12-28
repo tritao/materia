@@ -1,7 +1,5 @@
-version = 1
 entry = "TranslationGizmoTests"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "scenekit-translation-gizmo-tests"

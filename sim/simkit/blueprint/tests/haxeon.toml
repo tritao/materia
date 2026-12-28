@@ -1,7 +1,4 @@
-version = 1
 entry = "MoveCopyTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "simkit-blueprint-tests"
@@ -17,8 +14,3 @@ haxeon-ui = { workspace = true }
 scenekit = { workspace = true }
 simkit-blueprint-ui = { workspace = true }
 spatialkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

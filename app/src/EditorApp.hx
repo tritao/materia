@@ -262,7 +262,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     return simState.currentFramePresentation(simulation.isActive());
 
   public final plugins:EditorPluginBundle;
-  public private(set) var session:ProjectDocumentSession;
+  /** The active tab's document, or a staged one; the tabs dispose of their sessions. */
+  @:borrowed public private(set) var session:ProjectDocumentSession;
   final configureSession:Null<(DocumentSessionSurface) -> Void>;
 
   /** Every tab, including a staged or restored one, uses this editor host's session configuration. */
@@ -635,7 +636,25 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     if (hostContext != null) _ = hxonWatcher.watch(session.watchedHxonDirectories());
   }
 
-  public function dispose():Void EditorHostRuntime.dispose(this);
+  public function dispose():Void {
+    hxonWatcher.dispose();
+    settingsPanel?.dispose();
+    ExampleLoadController.abandonStartJob(this);
+    simState.dispose(log);
+    tabs.cancelAllVariants();
+    projectUiExtension?.dispose();
+    final saveError = workspaceSaves.close();
+    if (saveError != null) log("Workspace save failed: " + saveError);
+    simulation.dispose();
+    simulation.closeWorld();
+    files?.dispose();
+    inspectionCamera.dispose();
+    perspectiveViewport?.dispose();
+    session.workbenches().disposeWorkbenches(this);
+    extensions.dispose();
+    tabs.disposeAllSessions();
+    ui.dispose();
+  }
 
   public function liveState():String return EditorLauncher.liveState(this);
 

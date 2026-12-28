@@ -1,4 +1,3 @@
-version = 1
 rootPackage = "framingkit"
 [package]
 name = "framingkit"

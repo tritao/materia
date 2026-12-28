@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 import archkit.ServiceReview.ServiceClash;
 import buildingkit.BuildingMillwork.BuildingMillworkReport;
 import buildingkit.BuildingState;
@@ -167,7 +167,7 @@ class BuildingPanel {
     final badgeText = if (failed) '$totalErrors fail' else if (hasReview) '$totalWarnings note' else "Pass";
     rows.push(Keyed("verify-banner", Column([
       Keyed("verify-row", Row([
-        Keyed("dot", StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), accent, 4.0)),
+        Keyed("dot", Box(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), accent, 4.0)),
         Keyed("title", Text(headline, null, tokens.textPrimary)),
         Keyed("badge", badge(badgeText, accent, tokens))
       ], rowStyle(6.0))),
@@ -709,7 +709,7 @@ class BuildingPanel {
 
   static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
     return Row([
-      Keyed("dot", StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
+      Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
       Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
     ], LayoutStyle {
       width = LayoutAxis.fit(),
@@ -722,7 +722,7 @@ class BuildingPanel {
   }
 
   static function divider(tokens:ThemeTokens):View
-    return StyledBox(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border);
+    return Box(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border);
 
   static function rowStyle(gap:Float):LayoutStyle
     return LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit(), childGap = gap};

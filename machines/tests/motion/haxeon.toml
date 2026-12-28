@@ -1,7 +1,4 @@
-version = 1
 entry = "MotionMachinesTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "machines-motion-tests"

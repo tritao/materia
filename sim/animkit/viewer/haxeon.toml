@@ -1,7 +1,4 @@
-version = 1
 entry = "viewer.Main"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "animation-viewer"
@@ -16,8 +13,3 @@ scenekit = { workspace = true }
 
 [native]
 cmake = { target = "haxeon_viewer_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/modules/gpu/CMakeLists.txt", "${workspace}/haxeon/packages/ui/native/CMakeLists.txt", "${workspace}/core/scenekit/scene", "${workspace}/core/scenekit/scene_render", "${workspace}/haxeon/packages/animation/native/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/include/animkit.h", "${workspace}/haxeon/packages/animation/native/src/api.cpp", "${workspace}/haxeon/packages/animation/native/src/import.cpp", "${workspace}/haxeon/packages/animation/native/src/runtime.cpp"], libraries = ["nativekit", "nativekit_gpu", "nativekit_ui", "nativekit_scene", "nativekit_scene_render", "animkit_core"], source = "native" }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

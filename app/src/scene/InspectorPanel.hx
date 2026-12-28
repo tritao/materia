@@ -3,18 +3,15 @@ package app.scene;
 import app.project.ProjectUiExtension;
 
 import app.EditorApp;
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 import app.core.ui.EditorStyles;
 import app.scene.EditorScene.EditorSceneObject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.Length;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
-import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import haxeon.ui.widgets.Keyed;
@@ -204,7 +201,7 @@ class InspectorPanel {
     final style = LayoutStyle {width = LayoutAxis.grow(), padding = Insets(0.0, 12.0, 0.0, 12.0)};
     return Column([
       Keyed("line",
-        StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
+        Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
     ], style);
   }
 }

@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorStyles;
@@ -45,11 +45,11 @@ class PlanToolbars {
   }
 
   public static function dividerV(tokens:ThemeTokens):View {
-    return StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0), tokens.border);
+    return Box(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0), tokens.border);
   }
 
   public static function dividerH(tokens:ThemeTokens):View {
-    return StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border);
+    return Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border);
   }
 
   static function primaryBarStyle(tokens:ThemeTokens):LayoutStyle {
@@ -1109,7 +1109,7 @@ class PlanToolbars {
   static function dashedSwatch(ink:haxeon.ui.Color):View {
     final style = LayoutStyle {direction = LayoutDirection.LeftToRight, childGap = 4};
     return Row([for (i in 0...2)
-      Keyed("dash" + i, StyledBox(LayoutAxis.fixed(6), LayoutAxis.fixed(3), ink, 1))], style);
+      Keyed("dash" + i, Box(LayoutAxis.fixed(6), LayoutAxis.fixed(3), ink, 1))], style);
   }
 
   /** The Cut / fill toggle and, while it is on, the legend of the terrain comparison. */
@@ -1124,7 +1124,7 @@ class PlanToolbars {
     function item(id:String, text:String, ink:haxeon.ui.Color, line:Bool = false, dashed:Bool = false):Void {
       final style = LayoutStyle {childAlignY = LayoutAlignmentY.Center, childGap = 5};
       final swatch:View = dashed ? dashedSwatch(ink)
-        : StyledBox(LayoutAxis.fixed(line ? 16 : 10), LayoutAxis.fixed(line ? 3 : 10), ink, 2);
+        : Box(LayoutAxis.fixed(line ? 16 : 10), LayoutAxis.fixed(line ? 3 : 10), ink, 2);
       controls.push(Keyed(id, Row([
         Keyed("swatch", swatch),
         Keyed("text", Text(text, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(12.0))))

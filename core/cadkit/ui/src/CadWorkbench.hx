@@ -2,7 +2,7 @@ package cadkit.ui;
 
 import app.core.editor.viewport.ActiveViewportTool;
 import app.core.editor.viewport.ViewportOverlayLayer;
-import app.core.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.HostServices;

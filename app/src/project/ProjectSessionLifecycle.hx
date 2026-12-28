@@ -209,22 +209,6 @@ internal class ProjectSessionLifecycle {
     ExtrusionFrameEditing.forgetAndCloseRecipe(previousRecipe);
   }
 
-  public static function dispose(session:ProjectDocumentSession):Void {
-    final activeWatcher = session.fileWatcher;
-    session.fileWatcher = null;
-    activeWatcher?.dispose();
-    session.extensions.dispose();
-    session.setAttachedRecords([]);
-    session.scene.part?.close();
-    resetBlueprintResources(session);
-    session.sharedBlueprintCache.dispose();
-    ExtrusionFrameEditing.releaseFrameRecipes(session.retainedFrameRecipes, session.recipeDocument);
-    session.scene.dispose();
-    session.sensors.dispose();
-    session.scriptOwnership?.dispose();
-    ExtrusionFrameEditing.forgetAndCloseRecipe(session.recipeDocument);
-  }
-
   public static function resetBlueprintResources(session:ProjectDocumentSession):Void {
     BlueprintAssemblyController.clearResources(session);
   }

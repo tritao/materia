@@ -1,7 +1,5 @@
-version = 1
 entry = "NativeKinematicsTests"
 sourceRoots = ["src", "step-limits"]
-outputDir = "build"
 
 [package]
 name = "kinematicskit-native-tests"

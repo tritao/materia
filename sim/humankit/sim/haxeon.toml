@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "humankit.sim"
 [package]
 name = "humankit-sim"

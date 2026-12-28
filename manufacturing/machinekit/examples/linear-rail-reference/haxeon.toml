@@ -1,7 +1,5 @@
-version = 1
 entry = "LinearRailReferenceChecks"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "machinekit-linear-rail-reference"

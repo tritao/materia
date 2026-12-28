@@ -1,13 +1,6 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "kinematicskit"
 [package]
 name = "kinematicskit"
 
 [dependencies]
 spatialkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

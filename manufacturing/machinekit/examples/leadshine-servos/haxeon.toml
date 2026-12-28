@@ -1,7 +1,5 @@
-version = 1
 entry = "LeadshineServos"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "machinekit-leadshine-servos"

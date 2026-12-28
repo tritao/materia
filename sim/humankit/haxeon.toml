@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "humankit"
 [package]
 name = "humankit"
@@ -9,8 +7,3 @@ animkit = { workspace = true }
 haxeon-animation = { workspace = true }
 scenekit = { workspace = true }
 spatialkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

@@ -124,34 +124,6 @@ internal class EditorSceneRenderBridge {
     }
   }
 
-  public static function dispose(owner:EditorScene):Void {
-    if (owner.disposed) return;
-    owner.disposed = true;
-    owner.renderContributors.disposeAll(owner);
-    owner.extensions.dispose();
-    owner.histories.clear();
-    owner.presentation.disposeCadOverlays(owner);
-    for (geometry in owner.ownedRuntimeGeometry) geometry.dispose();
-    owner.ownedRuntimeGeometry.clear();
-    for (parts in owner.runtimeParts) {
-      for (geometry in parts.geometries) geometry.dispose();
-    }
-    owner.runtimeParts.clear();
-    final changes = owner.presentation.pendingRenderChanges;
-    changes?.dispose();
-    owner.presentation.pendingRenderChanges = null;
-    final face = owner.selection.selectedCadFace;
-    if (face != null) {
-      face.close();
-      owner.selection.selectedCadFace = null;
-    }
-    for (session in owner.cadSessions) session.close();
-    owner.cadSessions = Map();
-    owner.presentation.spatial.dispose();
-    owner.presentation.snapshot.dispose();
-    owner.bridge.dispose();
-  }
-
   public static function profileLoadStart(owner:EditorScene):Float {
     return owner.loadProfilePhases == null ? -1.0 : std.time.Clock.unixTime();
   }

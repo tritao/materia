@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 import app.core.ui.SceneSurface;
 import bimkit.IfcReader.IfcPropertySetInfo;
 import bimkit.IfcReader.IfcQuantityInfo;
@@ -96,7 +96,7 @@ class IfcInspectorPanel {
       else "Validation Passed";
     rows.push(Keyed("verdict", Column([
       Keyed("verdict-row", Row([
-        Keyed("dot", StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), accent, 4.0)),
+        Keyed("dot", Box(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), accent, 4.0)),
         Keyed("headline", Text(headline, null, tokens.textPrimary))
       ], centredRow())),
       Keyed("counts", Text(plural(errors, "error") + " · " + plural(warnings, "warning"), null, tokens.textSecondary,
@@ -230,7 +230,7 @@ class IfcInspectorPanel {
   }
 
   static function section(rows:Array<Keyed>, key:String, title:String, tokens:ThemeTokens):Void {
-    rows.push(Keyed(key + "-divider", StyledBox(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border)));
+    rows.push(Keyed(key + "-divider", Box(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border)));
     rows.push(Keyed(key + "-heading", Text(title, null, tokens.textPrimary)));
   }
 

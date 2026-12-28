@@ -1,13 +1,6 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "gearkit"
 [package]
 name = "gearkit"
 
 [dependencies]
 spatialkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

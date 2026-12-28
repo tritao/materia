@@ -82,7 +82,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   internal var lightingPreset:Int = 0;
   internal final camera:PerspectiveCamera = PerspectiveCamera();
   internal final overlays:ViewportOverlays;
-  internal final sketchOverlay:ViewportSketchOverlay;
+  /** Kept in `extensions`, which disposes of it. */
+  @:borrowed internal final sketchOverlay:ViewportSketchOverlay;
   internal final orientationCube:ViewportOrientationCube = ViewportOrientationCube();
   public final sectionClip:SectionClipState = SectionClipState();
   public final extensions:ExtensionMap = ExtensionMap();
@@ -308,7 +309,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   }
 
   /** `accessibleName` tells a second 3D view apart from the main one. */
-  public function new(public final key:String, internal final scene:EditorScene, internal final host:UiHostContext,
+  public function new(public final key:String, @:borrowed internal final scene:EditorScene,
+      internal final host:UiHostContext,
       ?style:LayoutStyle, final accessibleName:String = "Scene perspective GPU view", ?plugins:EditorPluginBundle) {
     inputHandlers = (plugins ?? BuiltinWorkbenches.defaultBundle()).createViewportInputHandlers();
     overlays = ViewportOverlays(scene, camera);
@@ -646,6 +648,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
     cameraController.dispose();
     ViewportInputController.clearFlyKeys(this);
     renderSurface.dispose(this);
+    renderer?.dispose();
+    renderer = null;
   }
 
   internal function paintSensors(canvas:Canvas, width:Float, height:Float):Void

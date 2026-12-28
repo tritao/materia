@@ -1,12 +1,12 @@
 package tests;
 
 import app.EditorApp;
-import app.core.ui.ReadScope;
 import app.scene.InspectorPanel;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.TextLayout;
+import haxeon.ui.component.ReadScope;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;

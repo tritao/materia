@@ -2,7 +2,7 @@ package simkit.blueprint.ui;
 
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor;
@@ -585,7 +585,7 @@ class BlueprintInspectorPanel {
         Button("Retry registry", null, onRetry, enabled, ButtonVariant.Secondary)));
     }
     return Row([
-      Keyed("accent", StyledBox(LayoutAxis.fixed(3.0), LayoutAxis.stretch(), tokens.warning, 1.5)),
+      Keyed("accent", Box(LayoutAxis.fixed(3.0), LayoutAxis.stretch(), tokens.warning, 1.5)),
       Keyed("body", Column(bannerRows, LayoutStyle {
         width = LayoutAxis.grow(),
         height = LayoutAxis.fit(),
@@ -733,7 +733,7 @@ class BlueprintInspectorPanel {
 
   static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
     return Row([
-      Keyed("dot", StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
+      Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
       Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
     ], LayoutStyle {
       width = LayoutAxis.fit(),
@@ -746,7 +746,7 @@ class BlueprintInspectorPanel {
   }
 
   static function divider(tokens:ThemeTokens):View {
-    return StyledBox(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border);
+    return Box(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border);
   }
 
   static function rowStyle(gap:Float):LayoutStyle {

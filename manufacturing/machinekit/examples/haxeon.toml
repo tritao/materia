@@ -1,8 +1,6 @@
-version = 1
 entry = "MotorShaftBearingsPreview"
 sources = ["MotorShaftBearings.hx", "MotorShaftBearingsPreview.hx"]
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "machinekit-motor-shaft-example"

@@ -1,7 +1,4 @@
-version = 1
 entry = "RoboticsMachinesTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "robotics-machines-tests"

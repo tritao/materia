@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "hobber.session"
 [package]
 name = "flexspline-hobber-session"

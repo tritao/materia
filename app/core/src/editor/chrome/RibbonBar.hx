@@ -13,6 +13,7 @@ import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.layout.Box;
 import haxeon.ui.widgets.layout.Row;
 import std.Observable;
 import std.json.JsonField;
@@ -167,7 +168,7 @@ class RibbonBar {
       final group = activeTab.groups[gi];
       if (group.items.length == 0) continue;
       if (toolItems.length > 0) {
-        toolItems.push(Keyed("div-" + gi, StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
+        toolItems.push(Keyed("div-" + gi, Box(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
           tokens.border)));
       }
       for (item in group.items) {

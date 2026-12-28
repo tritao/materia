@@ -36,6 +36,12 @@ def load_manifest(directory):
     with open(os.path.join(directory, "haxeon.json"), encoding="utf-8") as handle:
         return json.load(handle)
 
+
+def package_name(manifest):
+    """A package's name: a top-level `name` is short for `[package]` with a name alone."""
+    return manifest["name"] if "name" in manifest else manifest["package"]["name"]
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DATA = os.path.join(HERE, "data")
@@ -91,7 +97,7 @@ DOMAIN_DIRS = {"core", "aec", "robotics", "sim", "manufacturing"}
 def kit_of(directory, manifest):
     relative = os.path.relpath(directory, SOURCE).split(os.sep)
     if relative[0] == "haxeon":
-        return manifest["package"]["name"]
+        return package_name(manifest)
     if relative[0] in DOMAIN_DIRS and len(relative) > 1:
         return relative[1]
     return relative[0]
@@ -262,7 +268,7 @@ def describe(directories):
         models = {}
         for directory in directories:
             # `haxeon doc` names each file after its package, a "/" in the name written "-".
-            name = load_manifest(directory)["package"]["name"].replace("/", "-")
+            name = package_name(load_manifest(directory)).replace("/", "-")
             with open(os.path.join(output, name + ".json"), encoding="utf-8") as handle:
                 models[directory] = json.load(handle)
         return models

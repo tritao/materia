@@ -1,7 +1,7 @@
 package bimkit.ui;
 
 import app.core.hxon.ComponentInspector;
-import app.core.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector;
 import archkit.OpeningFields;
 import archkit.OpeningTypes;
 import bimkit.core.Opening;

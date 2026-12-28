@@ -1,7 +1,5 @@
 package tests;
 
-import app.core.hxon.HxonCodeState;
-import app.core.hxon.HxonSourceLinks;
 import app.project.ProjectDocumentSession;
 import bimkit.ui.ArchKitPanel;
 import bimkit.ui.ArchitectureGeometry;
@@ -13,6 +11,7 @@ import codes.pt.Rule.RuleStatus;
 import framingkit.ConnectionAudit.AuditFinding;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
+import haxeon.ui.hxon.HxonCodeState;
 import haxeon.ui.theme.Theme;
 import machinekit.blueprints.ServoBlueprint;
 import projectkit.scene.RepositoryFiles;
@@ -20,6 +19,7 @@ import simkit.blueprint.ui.BlueprintAssemblySession;
 import std.document.Document;
 import std.fs.Files;
 import std.fs.TempDir;
+import std.schema.HxonSourceLinks;
 
 /**
  * Headless regression suite for bidirectional 3D / Delivery <-> HXON `#id` source navigation
@@ -522,7 +522,7 @@ assembly "Drive Cell" #asm_cell {
 
     // Focus a Site block inside HxonCodeState via shared HxonSourceLinks.focusLocation
     final codeState = HxonCodeState();
-    check(HxonSourceLinks.focusLocation(codeState, siteSource, warehouseLoc),
+    check(codeState.focusLocation(siteSource, warehouseLoc),
       "focusLocation succeeded for Site #warehouse-1");
     check(codeState.focusedBlockId == "warehouse-1" && codeState.focusLine == warehouseLine
       && codeState.focusRange != null && !codeState.focusImported,

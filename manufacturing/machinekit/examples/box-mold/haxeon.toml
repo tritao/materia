@@ -1,4 +1,3 @@
-version = 1
 entry = "BoxMoldPreview"
 sourceRoots = ["."]
 outputDir = "build/runner"

@@ -1,7 +1,7 @@
 package cadkit.ui;
 
 import app.core.ui.EditorStyles;
-import app.core.ui.ReadScope;
+import haxeon.ui.component.ReadScope;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchNumbers;

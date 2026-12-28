@@ -1,7 +1,4 @@
-version = 1
 entry = "tests.WallFinishingMuJoCoRunner"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "robotkit-world-tests-mujoco"

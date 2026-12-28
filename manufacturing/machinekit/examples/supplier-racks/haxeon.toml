@@ -1,4 +1,3 @@
-version = 1
 entry = "GearRackChecks"
 sourceRoots = ["."]
 outputDir = "../../../../build/sheet-router-work/rack-proposal-build"

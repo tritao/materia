@@ -1,6 +1,6 @@
 package app.chrome;
 
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 
 import app.EditorApp;
 import app.core.ui.EditorMode;
@@ -41,7 +41,7 @@ class EditorToolbar {
   /** The 3D view `content` under its toolbar, with workbench headers, overlays, and footers. */
   public static function viewportWithControls(app:EditorApp, context:BuildContext, content:View,
       availableWidth:Float):View {
-    final divider = StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border);
+    final divider = Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border);
     final canvas = Stack(layers(app, content, availableWidth));
     final workbenches = app.session.workbenches();
     final viewportRows:Array<Keyed> = [
@@ -162,7 +162,7 @@ class EditorToolbar {
         ? Tooltip(cameraButton, Text("Inspection camera"), 0.0, 34.0)
         : cameraButton));
     }
-    final groupDivider = StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
+    final groupDivider = Box(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
       app.appearance.theme.tokens.border);
     controls.push(Keyed("group-divider", groupDivider));
     for (tool in gridActions) {

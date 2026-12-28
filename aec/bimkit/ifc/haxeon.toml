@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "bimkit.ifc"
 entry = "bimkit.ifc.Main"
 

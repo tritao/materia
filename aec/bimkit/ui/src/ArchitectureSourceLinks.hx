@@ -1,7 +1,7 @@
 package bimkit.ui;
 
-import app.core.hxon.HxonSourceLinks;
-import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import std.schema.HxonSourceLinks;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 import app.core.project.DocumentSessionSurface;
 
 /** Internal bidirectional HXON `#id` / scene-record / source-line resolver for `ArchitectureSession`. */
@@ -88,7 +88,7 @@ class ArchitectureSourceLinks {
     final trimmed = recordId.trim();
     if (trimmed == "") return null;
     if (trimmed == "scene") {
-      return session.code.localRoom == "" ? null : resolveBlockId(session, session.code.localRoom);
+      return session.localRoom == "" ? null : resolveBlockId(session, session.localRoom);
     }
     if (trimmed.startsWith("arch:storey:")) return resolveBlockId(session, trimmed.removePrefix("arch:storey:"));
     if (trimmed.startsWith("arch:space:")) {
@@ -147,7 +147,7 @@ class ArchitectureSourceLinks {
     if (clean == "") return false;
     final directKey = "hxon:" + clean;
     if (docSession.sceneSurface.sceneObject(directKey) != null) {
-      session.code.localRoom = "";
+      session.localRoom = "";
       final selected = docSession.sceneSurface.selectedId;
       if (!selected.startsWith("hxon:") || ArchitectureGeometry.sourceId(selected) != clean)
         _ = docSession.sceneSurface.select(directKey);
@@ -158,14 +158,14 @@ class ArchitectureSourceLinks {
       final level = plan.levels[i];
       if ((block == null || block.kind == "level") && level.id == clean) {
         session.showFloor(i);
-        session.code.localRoom = "";
+        session.localRoom = "";
         _ = docSession.sceneSurface.select("scene");
         return true;
       }
       for (wall in level.walls) {
         if (wall.id == clean || plan.wallBlock(wall.id)?.id == clean) {
           session.showFloor(i);
-          session.code.localRoom = "";
+          session.localRoom = "";
           final wallKey = "hxon:" + wall.id;
           if (docSession.sceneSurface.sceneObject(wallKey) != null) {
             _ = docSession.sceneSurface.select(wallKey);
@@ -180,7 +180,7 @@ class ArchitectureSourceLinks {
         final run = wall.cabinetRun;
         if (run != null && run.id == clean) {
           session.showFloor(i);
-          session.code.localRoom = "";
+          session.localRoom = "";
           final cabPrefix = "hxon:" + wall.id + ":derived:" + run.id + "/";
           final cabRec = docSession.sceneSurface.records().find(r -> r.id.startsWith(cabPrefix));
           if (cabRec != null) {
@@ -196,14 +196,14 @@ class ArchitectureSourceLinks {
       final panel = level.slabs.find(p -> p.part.id == clean || p.space.id == clean);
       if (panel != null) {
         session.showFloor(i);
-        session.code.localRoom = "";
+        session.localRoom = "";
         _ = docSession.sceneSurface.select("hxon:" + panel.id);
         return true;
       }
       for (ceiling in level.ceilings) {
         if (ceiling.ceiling?.source == clean) {
           session.showFloor(i);
-          session.code.localRoom = "";
+          session.localRoom = "";
           if (docSession.sceneSurface.sceneObject("hxon:" + ceiling.id) != null) {
             _ = docSession.sceneSurface.select("hxon:" + ceiling.id);
             return true;
@@ -215,10 +215,10 @@ class ArchitectureSourceLinks {
           session.showFloor(i);
           final spaceSlab = level.slabs.find(p -> p.space.id == space.id);
           if (spaceSlab != null && docSession.sceneSurface.sceneObject("hxon:" + spaceSlab.id) != null) {
-            session.code.localRoom = "";
+            session.localRoom = "";
             _ = docSession.sceneSurface.select("hxon:" + spaceSlab.id);
           } else {
-            session.code.localRoom = space.id;
+            session.localRoom = space.id;
             _ = docSession.sceneSurface.select("scene");
           }
           return true;
@@ -232,7 +232,7 @@ class ArchitectureSourceLinks {
           final segKey = ServiceRouteGeometry.segmentId(seg);
           if (docSession.sceneSurface.sceneObject(segKey) != null) {
             session.selectFloor(seg.a.level);
-            session.code.localRoom = "";
+            session.localRoom = "";
             _ = docSession.sceneSurface.select(segKey);
             return true;
           }
@@ -245,7 +245,7 @@ class ArchitectureSourceLinks {
         final rec = docSession.sceneSurface.records().find(r -> r.id.startsWith(prefix));
         if (rec != null) {
           session.selectFloor(frame.level);
-          session.code.localRoom = "";
+          session.localRoom = "";
           _ = docSession.sceneSurface.select(rec.id);
           return true;
         }
@@ -253,7 +253,7 @@ class ArchitectureSourceLinks {
     }
     final derivedRec = docSession.sceneSurface.records().find(r -> r.id.startsWith("hxon:" + clean + ":derived:"));
     if (derivedRec != null) {
-      session.code.localRoom = "";
+      session.localRoom = "";
       _ = docSession.sceneSurface.select(derivedRec.id);
       return true;
     }
@@ -267,7 +267,7 @@ class ArchitectureSourceLinks {
     final notice = loc.imported
       ? '#${loc.blockId} (${loc.kind}) is defined in imported kit file ${loc.fileName()}:${loc.line}:${loc.column}'
       : "";
-    final focused = HxonSourceLinks.focusLocation(session.code, session.draft, loc, notice);
+    final focused = session.code.focusLocation(session.draft, loc, notice);
     if (!focused) return false;
     if (loc.imported) session.setStatus(notice);
     else if (session.draft == session.accepted) session.setStatus("");
@@ -278,5 +278,5 @@ class ArchitectureSourceLinks {
 
   public static function blockIdAtLine(session:ArchitectureSession, line:Int):Null<String>
     return session.draft == session.accepted ? HxonSourceLinks.blockIdAtLine(session.plan.binding.document, line)
-      : session.code.blockIdAtLine(session.draft, line);
+      : HxonSourceLinks.blockIdAtLineInText(session.draft, line);
 }

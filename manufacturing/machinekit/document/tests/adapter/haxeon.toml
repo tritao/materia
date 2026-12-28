@@ -1,8 +1,5 @@
-version = 1
 entry = "machinekit.document.RecipeBlueprintAdapterTests"
-sourceRoots = ["src"]
 rootPackage = "machinekit.document"
-outputDir = "build"
 
 [package]
 name = "machinekit-recipe-adapter-tests"
@@ -14,8 +11,3 @@ name = "machinekit-recipe-adapter-tests"
 "machinekit-core" = { workspace = true }
 "machinekit-document" = { workspace = true }
 "projectkit.authoring" = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

@@ -1,7 +1,4 @@
-version = 1
 entry = "tests.HeadlessEditorProfile"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "editor-performance"

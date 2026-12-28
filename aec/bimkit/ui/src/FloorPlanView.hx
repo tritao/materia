@@ -124,7 +124,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     }
     if (scene.selectedId == "scene") {
       for (s in level.spaces) {
-        if (s.id == editor.code.localRoom) return s;
+        if (s.id == editor.localRoom) return s;
       }
     }
     return null;
@@ -270,7 +270,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
   function placeCabinets(frame:PlanFrame, x:Float, y:Float):Void {
     final wall = CabinetGhost.spot(editor, frame, x, y)?.wall;
     if (editor.create(PlanCreation.click(editor, frame, x, y)) && wall != null) {
-      editor.code.localRoom = "";
+      editor.localRoom = "";
       _ = scene.select("hxon:" + wall.id);
     }
   }
@@ -754,7 +754,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       }
       final tag = pickTag(frame, x, y);
       if (tag != null) {
-        editor.code.localRoom = "";
+        editor.localRoom = "";
         _ = scene.select("hxon:" + tag.id);
         if (editor.draft == editor.accepted) {
           state.tagDrag = {tag: tag, base: editor.plan, frame: frame, x: x, y: y};
@@ -773,7 +773,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       if (member == null) member = PlanDrawing.column(editor.plan, level, wx, wy);
       if (member == null) member = PlanDrawing.beam(editor.plan, level, wx, wy);
       if (member != null) {
-        editor.code.localRoom = "";
+        editor.localRoom = "";
         _ = scene.select("hxon:" + member);
         return;
       }
@@ -805,7 +805,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           case Cabinets(wall, run, resize):
             state.drag = FloorPlanEdit.cabinets(editor.plan, wall, run, frame, resize, {x: x, y: y, step: step});
           case ServiceNode(point):
-            editor.code.localRoom = "";
+            editor.localRoom = "";
             _ = scene.select(ServiceRouteGeometry.pointId(point));
             state.drag = FloorPlanEdit.serviceNode(editor.plan, frame, point, {x: x, y: y, step: step});
         }
@@ -815,7 +815,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
         final pipe = pickPipe(frame, target, x, y);
         if (pipe != null) {
-          editor.code.localRoom = "";
+          editor.localRoom = "";
           _ = scene.select(ServiceRouteGeometry.segmentId(pipe));
           return;
         }
@@ -829,7 +829,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
             for (cut in wall.openings) {
               if (cut.id == target) {
                 _ = scene.select("hxon:" + cut.id);
-                editor.code.localRoom = "";
+                editor.localRoom = "";
                 state.drag = FloorPlanEdit.opening(editor.plan, wall, cut, frame, false, {x: x, y: y, step: step});
                 event.capturePointer();
                 return;
@@ -837,7 +837,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
             }
           }
         }
-        editor.code.localRoom = target == null && hit != null ? hit.id : "";
+        editor.localRoom = target == null && hit != null ? hit.id : "";
         _ = scene.select(target == null ? "scene" : "hxon:" + target);
         if (target != null && editor.draft == editor.accepted) {
           final wall = level.walls.find(w -> w.id == target && (w.independent() || w.neighbor != ""));
@@ -1263,7 +1263,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           return;
         }
         // An empty selection is left for the panel around the plan.
-        if (scene.selectedId == "scene" && editor.code.localRoom == "") return;
+        if (scene.selectedId == "scene" && editor.localRoom == "") return;
         editor.deleteSelected();
         event.preventDefault();
         event.stopPropagation();

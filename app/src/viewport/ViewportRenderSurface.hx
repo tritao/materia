@@ -556,8 +556,6 @@ class ViewportRenderSurface {
     paintNodeId = null;
     paintNode = null;
     submittedPaintKey = null;
-    vp.renderer?.dispose();
-    vp.renderer = null;
   }
 
   static function inspectionFov(vp:EditorPerspectiveViewport):Float

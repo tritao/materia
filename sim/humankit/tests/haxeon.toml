@@ -1,7 +1,4 @@
-version = 1
 entry = "HumanKitTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "humankit-tests"

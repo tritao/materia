@@ -1,4 +1,3 @@
-version = 1
 sourceRoots = ["bindings/src"]
 rootPackage = "materia.sensor.wire"
 [package]

@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "cadbridge.process"
 [package]
 name = "cadbridge-process"

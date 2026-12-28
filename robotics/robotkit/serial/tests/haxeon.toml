@@ -1,7 +1,4 @@
-version = 1
 entry = "DeviceLayoutHxonTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "robotkit-serial-tests"

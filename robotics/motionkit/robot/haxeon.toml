@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "motionkit.robot"
 [package]
 name = "motionkit-robot"

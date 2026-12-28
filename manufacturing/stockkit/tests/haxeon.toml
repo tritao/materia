@@ -1,7 +1,5 @@
-version = 1
 entry = "StockKitTests"
 sourceRoots = ["src", "ring/src", "hobbing/src", "hobbing-forces/src", "metrology/src"]
-outputDir = "build"
 
 [package]
 name = "stockkit-tests"

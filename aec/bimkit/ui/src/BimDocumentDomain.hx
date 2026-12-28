@@ -308,7 +308,7 @@ class BimDocumentDomain implements DocumentDomainHandler {
     final dragging = host.extensions.get(HostServices.VIEWPORT)?.isViewportDragging() == true;
     if (editing == null || host.isDocumentBlocked() || dragging) return false;
     final key = host.sceneSurface.treeSelectionKey();
-    return key.startsWith("hxon:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
+    return key.startsWith("hxon:") || key.startsWith("arch:space:") || editing.localRoom != "";
   }
 
   public function deleteSelection(host:WorkbenchHost):Bool {

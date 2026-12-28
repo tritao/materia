@@ -1,7 +1,4 @@
-version = 1
 entry = "LaserProfileTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "sensorkit-tests"

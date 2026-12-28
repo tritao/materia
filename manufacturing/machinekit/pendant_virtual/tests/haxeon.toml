@@ -1,7 +1,4 @@
-version = 1
 entry = "VirtualPendantTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "machinekit-pendant-native-tests"

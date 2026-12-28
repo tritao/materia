@@ -206,8 +206,8 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   internal var cadSessions:Map<String, CadDocumentSession>;
   /** Geometry given to objects by setRuntimeGeometry, which the scene owns. */
   internal final ownedRuntimeGeometry:Map<String, Geometry> = Map();
-  /** Each object's own geometry while runtime geometry stands in for it. */
-  internal final runtimeOriginalGeometry:Map<String, Geometry> = Map();
+  /** Each object's own geometry while runtime geometry stands in for it. The native scene keeps it until it goes. */
+  @:borrowed internal final runtimeOriginalGeometry:Map<String, Geometry> = Map();
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   internal final runtimeParts:Map<String, RuntimeGeometryParts> = Map();
   public var part:Null<HxonPartProject> {
@@ -216,9 +216,9 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   /** Independently transformed runtime visuals, indexed on the UI for picking/highlights. */
   internal final runtimeSources:Map<String, {node:NodeId, source:String}> = Map();
   internal final generatedGeometry:Map<String, GeometryData>;
-  /** Printed-pattern textures by geometry key, and the scene textures made from them. */
+  /** Printed-pattern textures by geometry key, and the textures made from them, which the native scene disposes of. */
   internal final generatedTextures:Map<String, PatternTexture>;
-  internal final sceneTextures:Map<String, nativekit.scene.Texture> = Map();
+  @:borrowed internal final sceneTextures:Map<String, nativekit.scene.Texture> = Map();
   internal final kinematicOccurrences:Map<String, Bool> = Map();
   internal final componentFinishes:Map<String, SceneObjectData> = Map();
   /** Generated source identity; rebuilt from the artifact rather than persisted as a label override. */
@@ -695,7 +695,33 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     return item == null ? null : {dynamicBody: item.dynamicBody, collisionEnabled: item.collisionEnabled};
   }
   public function diagnosticState():JsonValue return EditorSceneRenderBridge.diagnosticState(this);
-  public function dispose():Void EditorSceneRenderBridge.dispose(this);
+  public function dispose():Void {
+    if (disposed) return;
+    disposed = true;
+    renderContributors.disposeAll(this);
+    extensions.dispose();
+    histories.clear();
+    presentation.disposeCadOverlays(this);
+    for (geometry in ownedRuntimeGeometry) geometry.dispose();
+    ownedRuntimeGeometry.clear();
+    for (parts in runtimeParts) {
+      for (geometry in parts.geometries) geometry.dispose();
+    }
+    runtimeParts.clear();
+    final changes = presentation.pendingRenderChanges;
+    changes?.dispose();
+    presentation.pendingRenderChanges = null;
+    final face = selection.selectedCadFace;
+    if (face != null) {
+      face.close();
+      selection.selectedCadFace = null;
+    }
+    for (session in cadSessions) session.close();
+    cadSessions = Map();
+    presentation.spatial.dispose();
+    presentation.snapshot.dispose();
+    bridge.dispose();
+  }
   internal function isCadKind(kind:String):Bool return objectKinds.find(kind)?.isCad() == true;
   internal function isFaceHoverKind(kind:String):Bool
     return objectKinds.find(kind)?.supportsFaceHover() == true;

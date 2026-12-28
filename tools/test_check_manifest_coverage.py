@@ -54,7 +54,7 @@ class ManifestCoverageGuardrailTests(unittest.TestCase):
                 '          )\n'
             ),
             'haxeon.toml': 'version = 1\n[package]\nname = "rootpkg"\n',
-            'core/corekit/haxeon.toml': 'version = 1\n[package]\nname = "corekit"\n',
+            'core/corekit/haxeon.toml': '[package]\nname = "corekit"\n',
             'app/haxeon.toml': 'version = 1\nentry = "app.Main"\n',
             'app/haxeon.live.toml': 'version = 1\nentry = "app.DevEntry"\n',
             'app/tests/fixture/haxeon.toml': 'version = 1\nentry = "Fixture"\n',

@@ -1,4 +1,3 @@
-version = 1
 entry = "HobberEnclosurePreview"
 # studies/CastingAggregateReview.hx is left out: it compares this machine with the bench mill, whose package only the
 # machinekit core tests that run it declare.
@@ -46,7 +45,6 @@ sources = [
   "studies/HobberXAssembly.hx",
 ]
 sourceRoots = ["machine", "scenes", "checks", "studies"]
-outputDir = "build"
 
 [package]
 name = "flexspline-hobber"

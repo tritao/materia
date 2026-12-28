@@ -1,7 +1,5 @@
-version = 1
 entry = "SheetRouterChecksRunner"
 sourceRoots = ["fem/contour-sampler", "."]
-outputDir = "build/checks"
 
 [package]
 name = "machinekit-sheet-router-checks"

@@ -1,7 +1,4 @@
-version = 1
 entry = "ToolpathKitTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "toolpathkit-tests"

@@ -1,0 +1,568 @@
+{
+ "kit": "haxeon-ui-hxon",
+ "packages": [
+  {
+   "name": "haxeon.ui.hxon",
+   "types": [
+    {
+     "name": "HxonCodeColors",
+     "kind": "class",
+     "file": "haxeon/packages/ui-hxon/src/HxonCodeColors.hx",
+     "doc": "The syntax colors of HXON text, mixed from the colors of the view that shows it.",
+     "fields": [
+      {
+       "name": "runs",
+       "kind": "method",
+       "signature": "(index:HxonCodeIndex, start:Int, end:Int, foreground:Color, muted:Color, accent:Color):Array<TextPaintRun>",
+       "static": true,
+       "doc": "How to paint the codepoints of `index`'s text from `start` up to `end`, for a `TextField`'s `paintRunProvider`: comments\nlean towards `muted`, names and references towards `accent`, and what no run covers stays `foreground`."
+      }
+     ]
+    },
+    {
+     "name": "HxonCodeState",
+     "kind": "class",
+     "file": "haxeon/packages/ui-hxon/src/HxonCodeState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "What an editor of HXON text remembers between builds: the schema and files that hover, completion and go to definition\nuse, and which part of the text the view shows. It holds no text; the caller passes the current one to each call.\n\nOffsets are Unicode codepoints and lines count from 1. The text field scrolls only to an offset that changed, so\n`problemReveal` and `focusReveal` alternate between 0 and 1: add them to the offset to scroll to the same place again.",
+     "fields": [
+      {
+       "name": "activeSchema",
+       "kind": "var",
+       "signature": ":Schema",
+       "doc": "The schema that hover, completion and the index use."
+      },
+      {
+       "name": "importResolver",
+       "kind": "var",
+       "signature": ":Null<ImportResolver>",
+       "doc": "Finds the files the text imports, or null to leave them out."
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The path of the text's file, which its imports are relative to, or null."
+      },
+      {
+       "name": "hover",
+       "kind": "var",
+       "signature": ":Null<HxonHint>",
+       "doc": "What the view says about the text under the pointer."
+      },
+      {
+       "name": "caret",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "doc": "The caret, while the text field reports one."
+      },
+      {
+       "name": "inserted",
+       "kind": "var",
+       "signature": "(default, null):Null<Int>",
+       "doc": "Where a chosen suggestion left the caret, until the user moves it or edits."
+      },
+      {
+       "name": "jump",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The ID of the block the user jumped to, until the caret moves."
+      },
+      {
+       "name": "jumpSelection",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "What was selected in the application when the user jumped: the jump holds while that is."
+      },
+      {
+       "name": "showProblem",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the text field selects the line of the draft's error, until the user moves the caret or edits."
+      },
+      {
+       "name": "problemReveal",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Alternates with every request to show the error."
+      },
+      {
+       "name": "focusedBlockId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "The ID of the block in focus, or null."
+      },
+      {
+       "name": "focusLine",
+       "kind": "var",
+       "signature": "(default, null):Null<Int>",
+       "doc": "The line in focus, or null. In an imported file when `focusImported` is set."
+      },
+      {
+       "name": "focusColumn",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "The column in focus, from 1."
+      },
+      {
+       "name": "focusFile",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "The path of the file in focus."
+      },
+      {
+       "name": "focusImported",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the focus is in an imported file, so that this text has no line to show for it."
+      },
+      {
+       "name": "focusRange",
+       "kind": "var",
+       "signature": "(default, null):Null<TextSelection>",
+       "doc": "The line in focus as a selection of the text, or null."
+      },
+      {
+       "name": "focusNotice",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "What to tell the user about the focus, or `\"\"`."
+      },
+      {
+       "name": "focusReveal",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Alternates with every line focused in this text."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?schema:Schema, ?importResolver:ImportResolver, ?sourcePath:String)",
+       "doc": "The state of an editor of `schema`'s documents. Without a schema it knows only the text itself."
+      },
+      {
+       "name": "configure",
+       "kind": "method",
+       "signature": "(?schema:Schema, ?importResolver:ImportResolver, ?sourcePath:String):Void",
+       "doc": "Uses another file: its path, its imports and, when given, its schema."
+      },
+      {
+       "name": "clearFocus",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Forgets the block and line in focus."
+      },
+      {
+       "name": "clearJump",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Leaves the caret to the user: forgets the jump, the suggestion, the error and the focus."
+      },
+      {
+       "name": "lineSelection",
+       "kind": "method",
+       "signature": "(source:String, line:Int):Null<TextSelection>",
+       "static": true,
+       "doc": "The whole of `line`, without its line break, or null when `source` has no such line."
+      },
+      {
+       "name": "offsetAtLine",
+       "kind": "method",
+       "signature": "(source:String, line:Int):Int",
+       "static": true,
+       "doc": "Where `line` starts: 0 before the first line, and the end of `source` past the last."
+      },
+      {
+       "name": "lineAtOffset",
+       "kind": "method",
+       "signature": "(source:String, offset:Int):Int",
+       "static": true,
+       "doc": "The line that `offset` is in."
+      },
+      {
+       "name": "focusLineInSource",
+       "kind": "method",
+       "signature": "(source:String, line:Int, ?blockId:String, file:String = \"\", imported:Bool = false, column:Int = 1, ?notice:String):Bool",
+       "doc": "Shows `line` of `source`, or the header of the block `blockId` when the text has it: an edit since may have moved it.\nWith `imported`, records the place in the imported `file` and says so in `focusNotice` instead. `notice` replaces what it\nwould say. Returns false when there is no such line."
+      },
+      {
+       "name": "focusLocation",
+       "kind": "method",
+       "signature": "(source:String, location:HxonSourceLocation, ?importedNotice:String):Bool",
+       "doc": "`focusLineInSource` for the block at `location`. `importedNotice` is what to say when it is in an imported file."
+      },
+      {
+       "name": "insert",
+       "kind": "method",
+       "signature": "(source:String, completion:HxonCompletion, choice:HxonSuggestion):String",
+       "doc": "`source` with `choice` in place of what `completion` replaces. The caret goes after it."
+      },
+      {
+       "name": "jumpToProblem",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Shows the line of the draft's error (`problemLine`)."
+      },
+      {
+       "name": "reveal",
+       "kind": "method",
+       "signature": "(selection:String, offset:Null<Int>):Null<Int>",
+       "doc": "Where to scroll for what is selected in the application: `offset` as it was when `selection` last changed."
+      },
+      {
+       "name": "problemLine",
+       "kind": "method",
+       "signature": "(source:String, problem:String):Null<TextSelection>",
+       "doc": "The line an error in `source` is on: that of the byte position its message gives, or else of the block whose ID it\nnames. Null when it gives neither."
+      },
+      {
+       "name": "complete",
+       "kind": "method",
+       "signature": "(source:String, offset:Int):Null<HxonCompletion>",
+       "doc": "What can be written at `offset`, or null for nothing."
+      },
+      {
+       "name": "hoverAt",
+       "kind": "method",
+       "signature": "(source:String, offset:Int, ?binding:HxonBoundDocument, ?variant:DocumentVariant):Null<HxonHint>",
+       "doc": "What to say about the text at `offset`, or null for nothing."
+      },
+      {
+       "name": "definitionAt",
+       "kind": "method",
+       "signature": "(source:String, offset:Int):Null<HxonDefinition>",
+       "doc": "Where the import, `#id` or `#id.field` at `offset` is defined, in bytes of its own file, or null."
+      },
+      {
+       "name": "hintsFor",
+       "kind": "method",
+       "signature": "(source:String, ?binding:HxonBoundDocument, ?variant:DocumentVariant):HxonCodeHints",
+       "doc": "The hints for `source`, with the values of `binding` and the files of `variant` when they were made from it."
+      },
+      {
+       "name": "index",
+       "kind": "method",
+       "signature": "(source:String):HxonCodeIndex",
+       "doc": "The index of `source`, kept until the text or the schema is another."
+      }
+     ]
+    },
+    {
+     "name": "HxonSchemaFieldPolicy",
+     "kind": "class",
+     "file": "haxeon/packages/ui-hxon/src/HxonSchemaInspector.hx",
+     "doc": "How `HxonSchemaInspector` shows the fields of a document's blocks. What `new` takes is enough for an inspector of any\ndocument; each hook left null keeps what the schema says. Hooks take the block, the field's name and its rule.",
+     "fields": [
+      {
+       "name": "schema",
+       "kind": "var",
+       "signature": ":Schema",
+       "final": true,
+       "doc": "The schema the fields come from."
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true,
+       "doc": "The document inspected, whose blocks the reference pickers offer."
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":Evaluator",
+       "final": true,
+       "doc": "The values the document came to, read at `blockKey(block).field`."
+      },
+      {
+       "name": "context",
+       "kind": "var",
+       "signature": ":Context",
+       "final": true,
+       "doc": "The units it was evaluated with."
+      },
+      {
+       "name": "blockKey",
+       "kind": "var",
+       "signature": ":(Block) -> String",
+       "final": true,
+       "doc": "The prefix of a block's values in `model`."
+      },
+      {
+       "name": "onCommit",
+       "kind": "var",
+       "signature": ":(Block, String, FieldRule, PropertyValue) -> PropertyEditResult",
+       "final": true,
+       "doc": "Applies an edit of a field. `HxonSchemaInspector.toExpressionValue` gives the value to write."
+      },
+      {
+       "name": "readOnlyAll",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Makes every row read-only, as while a text draft is not applied."
+      },
+      {
+       "name": "referencePickers",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether a reference field picks from the document's blocks, true by default; otherwise its ID is edited as text."
+      },
+      {
+       "name": "includeField",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule) -> Bool>",
+       "doc": "Whether to show the field."
+      },
+      {
+       "name": "fieldOrder",
+       "kind": "var",
+       "signature": ":Null<(Block, Array<String>) -> Array<String>>",
+       "doc": "The names of the fields to show, in order, of those the schema gives the block, which come sorted."
+      },
+      {
+       "name": "descriptorIdFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, String) -> String>",
+       "doc": "The row's ID; its last argument is the default, `blockKey(block).field`."
+      },
+      {
+       "name": "readKey",
+       "kind": "var",
+       "signature": ":Null<(Block, String, String) -> String>",
+       "doc": "Where `model` has the value, when not at the default given last: in another block, such as a preset."
+      },
+      {
+       "name": "customDescriptor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule, String) -> Null<PropertyDescriptor>>",
+       "doc": "A row of the caller's own for the ID given last, or null for the usual one."
+      },
+      {
+       "name": "categoryFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule) -> String>",
+       "doc": "The group the row is in: the block's first label by default, else its kind."
+      },
+      {
+       "name": "labelFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule, Null<FieldProvenance>, Bool) -> String>",
+       "doc": "The row's label, given where the value comes from and whether it is a formula."
+      },
+      {
+       "name": "descriptionFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule, Null<FieldProvenance>, Bool, Null<String>) -> Null<String>>",
+       "doc": "The row's description, given what `labelFor` is and the default, which is what the schema and provenance say."
+      },
+      {
+       "name": "choicesFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule) -> Null<Array<PropertyOption>>>",
+       "doc": "The choices of a dropdown, or null for those of the schema."
+      },
+      {
+       "name": "referenceFilter",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule, Block) -> Bool>",
+       "doc": "Whether a reference picker offers the block given last."
+      },
+      {
+       "name": "referenceLabelFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule, Block) -> String>",
+       "doc": "How a reference picker labels the block given last."
+      },
+      {
+       "name": "noneLabelFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule) -> String>",
+       "doc": "How a reference picker labels the choice of no block."
+      },
+      {
+       "name": "unitFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule) -> Null<String>>",
+       "doc": "The unit shown, `\"\"` for none, or null for that of the field's quantity."
+      },
+      {
+       "name": "stepFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule) -> Null<Float>>",
+       "doc": "The step of a number, or null for the default."
+      },
+      {
+       "name": "readOnlyFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule, Null<Field>, Null<FieldProvenance>) -> Bool>",
+       "doc": "Whether the row is read-only, given the block's own field if it has one; by default a formula is."
+      },
+      {
+       "name": "valueFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule, Value, Bool) -> Null<PropertyValue>>",
+       "doc": "The value shown for the one computed, given whether the row is a dropdown, or null for the usual one."
+      },
+      {
+       "name": "onReset",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule) -> Void>",
+       "doc": "Removes a field the block sets itself, so that its default applies; null offers no reset."
+      },
+      {
+       "name": "canResetFor",
+       "kind": "var",
+       "signature": ":Null<(Block, String, FieldRule, Null<FieldProvenance>) -> Bool>",
+       "doc": "Whether to offer that reset."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(schema:Schema, document:Document, model:Evaluator, context:Context, blockKey:(Block) -> String, onCommit:(Block, String, FieldRule, PropertyValue) -> PropertyEditResult)",
+       "doc": "A policy that shows every field as the schema describes it."
+      }
+     ]
+    },
+    {
+     "name": "HxonSchemaInspector",
+     "kind": "class",
+     "file": "haxeon/packages/ui-hxon/src/HxonSchemaInspector.hx",
+     "doc": "Rows of a `PropertyInspector` for the fields of an HXON block, made from its schema: a quantity is a number with its unit,\n`values` a dropdown, `reference:KIND` a dropdown of the document's blocks of that kind, and Bool, Int, Float and String the\ncontrols for those. A row's label and description say where the value comes from when the block does not set it itself.",
+     "fields": [
+      {
+       "name": "NONE_KEY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "The key of the dropdown option for an empty text or no reference."
+      },
+      {
+       "name": "blockDescriptors",
+       "kind": "method",
+       "signature": "(block:Block, policy:HxonSchemaFieldPolicy, ?into:Array<PropertyDescriptor>):Array<PropertyDescriptor>",
+       "static": true,
+       "doc": "The rows of `block`'s fields, sorted by name unless `policy` orders them, added to `into` when given."
+      },
+      {
+       "name": "singleField",
+       "kind": "method",
+       "signature": "(block:Block, name:String, policy:HxonSchemaFieldPolicy):Null<PropertyDescriptor>",
+       "static": true,
+       "doc": "The row of `block`'s field `name`, or null when the schema has none or its value has no control."
+      },
+      {
+       "name": "fieldDescriptor",
+       "kind": "method",
+       "signature": "(block:Block, name:String, spec:FieldRule, key:String, policy:HxonSchemaFieldPolicy):Null<PropertyDescriptor>",
+       "static": true,
+       "doc": "The row of a field whose rule is `spec` and whose value is at `key`, or null when that value has no control, as a list."
+      },
+      {
+       "name": "readOnlyRow",
+       "kind": "method",
+       "signature": "(id:String, label:String, value:String, category:String, ?description:String):PropertyDescriptor",
+       "static": true,
+       "doc": "A read-only row of text, for something derived that belongs among the fields."
+      },
+      {
+       "name": "render",
+       "kind": "method",
+       "signature": "(?descriptors:Array<PropertyDescriptor>, ?sections:Array<PropertyInspectorSection>, ?options:SchemaInspectorRenderOptions):PropertyInspector",
+       "static": true,
+       "doc": "An inspector of `descriptors`, or of `sections`."
+      },
+      {
+       "name": "referenceOptions",
+       "kind": "method",
+       "signature": "(document:Document, owner:Block, spec:FieldRule, targetKind:String, ?noneLabel:String, ?filter:(Block) -> Bool, ?labelFor:(Block) -> String):Array<PropertyOption>",
+       "static": true,
+       "doc": "The blocks of the kind `targetKind` that `owner`'s field may refer to, all but itself, after a choice of none when the\nfield may be empty."
+      },
+      {
+       "name": "toExpressionValue",
+       "kind": "method",
+       "signature": "(spec:FieldRule, value:PropertyValue, emptyChoiceStoresNone:Bool = false):Null<Value>",
+       "static": true,
+       "doc": "The document value of an edited one, for a field whose rule is `spec`, or null when it has none. No choice is null for a\nreference and an empty text for `values`, unless `emptyChoiceStoresNone` keeps it as the text `none`."
+      },
+      {
+       "name": "collectBlocks",
+       "kind": "method",
+       "signature": "(document:Document, kind:String):Array<Block>",
+       "static": true,
+       "doc": "The blocks of `document` that have an ID and are of `kind`, or of any kind when it is `\"\"`, in source order."
+      },
+      {
+       "name": "isEditableExpression",
+       "kind": "method",
+       "signature": "(expr:Expression):Bool",
+       "static": true,
+       "doc": "Whether `expr` is a literal or a reference, which an inspector can replace, rather than a formula."
+      },
+      {
+       "name": "humanize",
+       "kind": "method",
+       "signature": "(name:String):String",
+       "static": true,
+       "doc": "A field's name as a label: `frameWidth` and `frame_width` are `Frame width`."
+      },
+      {
+       "name": "provenanceSummary",
+       "kind": "method",
+       "signature": "(block:Block, name:String, provenance:Null<FieldProvenance>, isFormula:Bool):String",
+       "static": true,
+       "doc": "Where a value comes from, for a row's description; `\"\"` for a literal the block sets itself."
+      }
+     ]
+    },
+    {
+     "name": "SchemaInspectorRenderOptions",
+     "kind": "typedef",
+     "file": "haxeon/packages/ui-hxon/src/HxonSchemaInspector.hx",
+     "fields": [
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":PropertyInspectorController",
+       "optional": true
+      },
+      {
+       "name": "enabled",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "labelWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "scrollable",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":LayoutStyle",
+       "optional": true
+      }
+     ],
+     "doc": "How `HxonSchemaInspector.render` shows its rows; see `PropertyInspector`."
+    }
+   ]
+  }
+ ]
+}

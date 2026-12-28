@@ -1,4 +1,3 @@
-version = 1
 entry = "CableHarnessCheck"
 sourceRoots = ["."]
 outputDir = "../../../../build/suppliers/lcsccable/cad-check"

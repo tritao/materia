@@ -1,8 +1,8 @@
 package bimkit.ui;
 
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
-import app.core.hxon.HxonCodeState;
-import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import haxeon.ui.hxon.HxonCodeState;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
@@ -141,6 +141,8 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   }
 
   public final code = HxonCodeState(HxonCodePanel.buildingSchema());
+  /** The ID of the room picked in the plan while the scene itself is selected, or `""`. */
+  public var localRoom:String = "";
   public final section = SectionSettings();
   public final elevation = ElevationSettings();
   public final quantities = QuantityPanel();
@@ -470,7 +472,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
       _ = deleteById(part.id);
       return;
     }
-    switch ArchitectureDocumentOps.deletable(plan, key, code.localRoom, simpleMode) {
+    switch ArchitectureDocumentOps.deletable(plan, key, localRoom, simpleMode) {
       case Err(problem): status = problem;
       case Ok(id): _ = deleteById(id);
     }
@@ -485,13 +487,13 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     final part = ArchitectureDocumentOps.removablePart(plan, key);
     // The ID of a wall names the wall, not the cabinets that it carries.
     if (part != null && part.next != key) return ArchitectureDocumentOps.removePart(this, part);
-    switch ArchitectureDocumentOps.deletable(plan, key, code.localRoom, simpleMode) {
+    switch ArchitectureDocumentOps.deletable(plan, key, localRoom, simpleMode) {
       case Err(problem): status = problem;
       case Ok(target):
         final roof = plan.binding.document.byId(target)?.kind == "roof";
         if (!create(roof ? archkit.RoofEdit.remove(plan, target) : archkit.Authoring.remove(plan, target)))
           return false;
-        code.localRoom = "";
+        localRoom = "";
         _ = session.sceneSurface.select("scene");
         return true;
     }
@@ -587,7 +589,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     lastSelection = selected;
     typedDimension = null;
     if (selected != "scene") {
-      code.localRoom = "";
+      localRoom = "";
       closeIdleLibraries();
     }
     final targetFloor = ArchitectureDocumentOps.floorForSelection(this, selected);

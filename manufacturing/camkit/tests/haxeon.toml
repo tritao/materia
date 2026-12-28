@@ -1,7 +1,5 @@
-version = 1
 entry = "CamKitTests"
 sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
-outputDir = "build"
 
 [package]
 name = "camkit-tests"

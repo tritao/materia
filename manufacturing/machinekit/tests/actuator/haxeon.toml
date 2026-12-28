@@ -1,15 +1,7 @@
-version = 1
 entry = "ActuatorTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "machinekit-actuator-tests"
 
 [dependencies]
 machinekit-actuator = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

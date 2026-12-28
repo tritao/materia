@@ -1,7 +1,5 @@
-version = 1
 entry = "BenchMillChecksRunner"
 sourceRoots = ["."]
-outputDir = "build/checks"
 
 [package]
 name = "machinekit-bench-mill-checks"

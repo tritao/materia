@@ -1,7 +1,4 @@
-version = 1
 entry = "GearChecks"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "hobber-gearing-checks"

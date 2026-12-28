@@ -1,7 +1,5 @@
-version = 1
 entry = "SimBindingTests"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "simkit-core-binding-tests"

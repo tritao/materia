@@ -1,8 +1,6 @@
-version = 1
 entry = "MachineKitSmoke"
 sources = ["src/AssemblyIntegrityTests.hx", "src/MachineKitSmoke.hx", "src/MachineKitReferenceTests.hx", "src/BomDocumentTests.hx", "src/BomExampleTests.hx", "src/PartNumberKeyTests.hx", "src/ProcurementTests.hx"]
 sourceRoots = ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations"]
-outputDir = "build"
 
 [package]
 name = "machinekit-tests"

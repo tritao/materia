@@ -1,7 +1,5 @@
-version = 1
 entry = "ReferenceArmsPreview"
 sourceRoots = [".", "build/assets"]
-outputDir = "build"
 
 [package]
 name = "machinekit-reference-arms"

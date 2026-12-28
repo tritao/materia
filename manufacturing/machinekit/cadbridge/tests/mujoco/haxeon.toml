@@ -1,8 +1,5 @@
-version = 1
 entry = "tests.EndEffectorContactMuJoCo"
 sources = ["src/tests/EndEffectorContactMuJoCo.hx"]
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "cadbridge-mujoco-tests"

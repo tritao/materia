@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector;
 import archkit.Plan;
 import cabinetrykit.CabinetMepAudit.MepIssueSeverity;
 import haxeon.ui.properties.PropertyDescriptor;

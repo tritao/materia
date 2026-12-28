@@ -1,4 +1,3 @@
-version = 1
 entry = "MachineKitScripts"
 sourceRoots = ["scripts", "tests/src"]
 outputDir = "scripts/build"

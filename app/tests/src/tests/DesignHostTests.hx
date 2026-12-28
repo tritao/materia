@@ -44,7 +44,7 @@ class DesignHostTests {
     check(editor.workspace.isOpen("floor-plan"), "Missing plan panel");
     editor.workspace.activate("hxon-source");
     editor.submit(frame);
-    final index = app.core.hxon.HxonCodeIndex("// café\n" + source);
+    final index = std.schema.HxonCodeIndex("// café\n" + source);
     final root = index.definition("1") ?? throw Exception("Missing indexed building");
     check(root.header.start == 8, "Navigation lost Unicode offsets");
     final before = editing.accepted;
@@ -86,7 +86,7 @@ class DesignHostTests {
     final source = 'defaults wall { height = 3m }\n'
       + 'wall "North" #north-wall { assembly = #ext-153 color = "#41484D" }\n'
       + 'layer #ext-153 { }\n' + 'space { bounds = [#north-wall, #East_2] }';
-    final index = app.core.hxon.HxonCodeIndex(source);
+    final index = std.schema.HxonCodeIndex(source);
     function token(text:String, ?after:String) {
       final start = after == null || after == "" ? source.startIndex() : (source.find(after) ?? source.startIndex());
       final found = source.find(text, start);

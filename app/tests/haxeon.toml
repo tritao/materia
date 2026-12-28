@@ -1,7 +1,4 @@
-version = 1
 entry = "tests.AppTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "app-tests"
@@ -14,6 +11,7 @@ materia-extensions = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 haxeon-schema = { workspace = true }
+haxeon-ui-hxon = { workspace = true }
 "processkit.moonraker" = { workspace = true }
 "processkit.foam" = { workspace = true }
 "processkit.modbus" = { workspace = true }

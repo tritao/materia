@@ -1,7 +1,4 @@
-version = 1
 entry = "CncKitTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "cnckit-tests"

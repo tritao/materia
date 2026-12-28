@@ -2,7 +2,7 @@ package app.chrome;
 
 import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
 import app.core.editor.ProjectBrowserTypes.ProjectBrowserSection;
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 
 import app.chrome.DocumentTabBar.DocumentTab;
 import app.persistence.DesignProject;
@@ -133,7 +133,7 @@ class ProjectBrowserPanel {
         TextStyleOverride.combine(TextStyleOverride.text(haxeon.ui.Length.px(12.0)),
         TextStyleOverride.foreground(tokens.textSecondary))),
         Text(documentTitle), placement: TooltipPlacement.Below, fillAnchor: true, onlyWhenTruncated: true)),
-      Keyed("divider", StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
+      Keyed("divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
       Keyed("sections",
         ScrollView(Column(sectionRows, contentStyle), scrollStyle, ScrollAxis.Vertical))
     ], rootStyle);

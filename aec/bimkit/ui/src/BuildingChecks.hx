@@ -154,7 +154,7 @@ class BuildingChecks {
     if (state.tool != "Select") state.setTool("Select");
     final element = locateWarned(warning);
     // A room without a floor of its own is selected in the plan alone.
-    state.code.localRoom = element == null ? warning.elementId : "";
+    state.localRoom = element == null ? warning.elementId : "";
     _ = state.session.sceneSurface.select(element == null ? "scene" : "hxon:" + element);
   }
 

@@ -1,7 +1,5 @@
-version = 1
 entry = "ManufacturingKitTests"
 sourceRoots = ["src", "foundation/src", "tooling/src"]
-outputDir = "build"
 
 [package]
 name = "manufacturingkit-tests"

@@ -1,6 +1,4 @@
-version = 1
 entry = "DocsComponents"
-sourceRoots = ["src"]
 [package]
 name = "materia-docs-components"
 
@@ -29,8 +27,3 @@ machinekit-vision = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-structural = { workspace = true }
 projectkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

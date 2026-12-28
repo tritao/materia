@@ -1,7 +1,4 @@
-version = 1
 entry = "PrototypeGateTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "componentkit-prototype-gate"
@@ -12,8 +9,3 @@ name = "componentkit-prototype-gate"
 "projectkit.authoring" = { workspace = true }
 "cadkit" = { workspace = true }
 "archkit" = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

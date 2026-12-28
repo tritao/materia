@@ -114,7 +114,7 @@ class ServiceToolState implements Observable {
       case Ok(drawn):
         if (!editor.create(Ok(drawn.plan))) return;
         clear();
-        editor.code.localRoom = "";
+        editor.localRoom = "";
         _ = editor.currentScene().select(PlanHandles.runSceneId(drawn.runId));
     }
   }

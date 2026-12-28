@@ -1,6 +1,6 @@
 package app.chrome;
 
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 
 import app.project.ProjectDocumentSession;
 import app.project.ProjectVariantController;
@@ -84,7 +84,7 @@ class DocumentTabBar {
 
       if (i > 0 && !active && i - 1 != activeIndex) {
         items.push(Keyed("sep-" + tab.id,
-          StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0), tokens.border)));
+          Box(LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0), tokens.border)));
       }
 
       final labelView = MiddleEllipsisText(title, true,
@@ -101,7 +101,7 @@ class DocumentTabBar {
 
       final tabCells:Array<Keyed> = [Keyed("select", selectBtn)];
       if (dirty) {
-        tabCells.push(Keyed("dirty", StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0),
+        tabCells.push(Keyed("dirty", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0),
           tokens.accent, 3.0)));
       }
       final closeBtn = Button("", null, () -> onClose(index), null, ButtonVariant.Navigation, null,
@@ -118,7 +118,7 @@ class DocumentTabBar {
       };
 
       final tabView:View = if (active) {
-        final accentBar = StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(2.0), tokens.accent);
+        final accentBar = Box(LayoutAxis.grow(), LayoutAxis.fixed(2.0), tokens.accent);
         final innerStyle = LayoutStyle {
           height = LayoutAxis.fixed(26.0),
           direction = LayoutDirection.TopToBottom,

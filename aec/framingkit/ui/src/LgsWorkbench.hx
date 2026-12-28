@@ -6,7 +6,7 @@ import bimkit.ui.ArchitectureSession;
 import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import bimkit.ui.ArchitectureWorkbenchHooks.FramingFindingInspector;
 import app.core.editor.chrome.RibbonBar.RibbonTab;
-import app.core.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneSurfaceTools;

@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "materia"
 [package]
 name = "projectkit"
@@ -7,8 +5,3 @@ name = "projectkit"
 [dependencies]
 materialkit = { workspace = true }
 spatialkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

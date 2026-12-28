@@ -1,4 +1,3 @@
-version = 1
 entry = "RoboticsMachinesIntegrityTests"
 sourceRoots = ["integrity/src"]
 outputDir = "integrity/build"

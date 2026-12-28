@@ -1,4 +1,3 @@
-version = 1
 entry = "PressBrakePreview"
 sources = [
   "PressBrake.hx",
@@ -55,7 +54,6 @@ sources = [
   "PressBrakeDeviceChecks.hx"
 ]
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "machinekit-press-brake-testing"

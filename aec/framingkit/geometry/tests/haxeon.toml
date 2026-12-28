@@ -1,4 +1,3 @@
-version = 1
 rootPackage = "framingkit.geometry.tests"
 [package]
 name = "framingkit-geometry-tests"

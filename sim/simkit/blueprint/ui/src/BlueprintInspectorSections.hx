@@ -1,7 +1,6 @@
 package simkit.blueprint.ui;
 
-import app.core.editor.chrome.StyledBox;
-import app.core.ui.ControlSlider;
+import haxeon.ui.widgets.layout.Box;
 import componentkit.Blueprint.BlueprintPatternKind;
 import componentkit.MassBudget.AssemblyMassSummary;
 import haxeon.ui.Color;
@@ -63,25 +62,21 @@ class BlueprintInspectorSections {
     final dim = BlueprintQuantityInput.dimensionOfParam(param) ?? "";
     final clamped = Math.max(min, Math.min(max, currentNum));
 
-    return ControlSlider(param.spec.name, clamped, {minimum: min, maximum: max, step: step}, {change: next -> {
+    return Slider(param.spec.name, clamped, min, max, step, next -> {
       if (!editable) return;
       final snapped = isInt ? Math.round(next) : next;
       session.clearParameterError(targetId, param.spec.name);
       _ = session.previewParameter(targetId, param.spec.name, Value.Number(snapped, dim));
-    },
-      begin: _ -> {},
-      finish: committed -> {
+    }, LayoutStyle {width = LayoutAxis.grow()}, enabled: editable, gestures: {onFinish: committed -> {
       if (!editable) return;
       if (committed) _ = session.commitParameterPreview('Edit ${param.spec.name}');
       else session.cancelParameterPreview();
     },
-      enabled: editable,
-      release: () -> {
-      if (editable && session.fastPreviewActive) {
+      onRelease: () -> {
+      if (editable && session.fastPreviewActive)
         _ = session.commitParameterPreview('Edit ${param.spec.name}');
-      }
     }
-    });
+    }, fineStep: isInt ? 1.0 : null);
   }
 
   /** Metric ↔ Imperial display unit system toggle bar. */
@@ -584,7 +579,7 @@ class BlueprintInspectorSections {
 
   static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
     return Row([
-      Keyed("dot", StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
+      Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
       Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
     ], LayoutStyle {
       width = LayoutAxis.fit(),

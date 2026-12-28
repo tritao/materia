@@ -1,7 +1,4 @@
-version = 1
 entry = "ToolpathMotionTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "toolpathkit-motion-tests"

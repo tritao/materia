@@ -1,8 +1,8 @@
 package cadkit.ui;
 
-import app.core.hxon.HxonCodeState;
-import app.core.hxon.HxonSourceLinks;
-import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import haxeon.ui.hxon.HxonCodeState;
+import std.schema.HxonSourceLinks;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxon.PartHxonExtension;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
@@ -217,7 +217,7 @@ class HxonDocumentSession implements std.Disposable {
   public function focusBlock(id:String, ?codeState:HxonCodeState):Bool {
     final loc = sourceLocation(id);
     if (loc == null) return false;
-    if (codeState != null) return HxonSourceLinks.focusLocation(codeState, previewSource, loc);
+    if (codeState != null) return codeState.focusLocation(previewSource, loc);
     return true;
   }
 

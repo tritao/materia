@@ -1,7 +1,4 @@
-version = 1
 entry = "AnimKitTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "animkit-tests"

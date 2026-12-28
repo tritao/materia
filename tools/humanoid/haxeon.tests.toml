@@ -1,4 +1,3 @@
-version = 1
 entry = "tests.Main"
 sourceRoots = ["tests/src", "src"]
 outputDir = "tests/build"

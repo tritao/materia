@@ -1,4 +1,3 @@
-version = 1
 sourceRoots = ["sensor_sim/bindings/src"]
 rootPackage = "nativekit.sensor"
 [package]

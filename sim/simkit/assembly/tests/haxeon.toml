@@ -1,7 +1,4 @@
-version = 1
 entry = "AssemblySimBridgeTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "simkit-assembly-tests"

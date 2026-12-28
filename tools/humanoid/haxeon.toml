@@ -1,7 +1,4 @@
-version = 1
 entry = "humanoid.Main"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "humanoid-tools"

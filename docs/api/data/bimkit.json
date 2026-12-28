@@ -12044,6 +12044,12 @@
        "final": true
       },
       {
+       "name": "localRoom",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "The ID of the room picked in the plan while the scene itself is selected, or `\"\"`."
+      },
+      {
        "name": "section",
        "kind": "var",
        "signature": ":SectionSettings",
@@ -15127,6 +15133,13 @@
        "name": "new",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface, state:ArchitectureSession)"
+      },
+      {
+       "name": "lockTarget",
+       "kind": "method",
+       "signature": "(index:HxonCodeIndex, offset:Int):Null<String>",
+       "static": true,
+       "doc": "The ID in the `target` of the `lock` at codepoint `offset`, or null elsewhere. The schema has it as text, not as a\nreference, since it can also name a wall that the building derives from its rooms."
       },
       {
        "name": "build",

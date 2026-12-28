@@ -109,7 +109,7 @@ class ArchitectureDocumentOps {
     })) {
       return false;
     }
-    session.code.localRoom = "";
+    session.localRoom = "";
     _ = session.currentScene().select(part.next);
     return true;
   }

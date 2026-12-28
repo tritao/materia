@@ -1,4 +1,3 @@
-version = 1
 entry = "LaserCaptureReplay"
 sourceRoots = ["."]
 outputDir = "build-replay"

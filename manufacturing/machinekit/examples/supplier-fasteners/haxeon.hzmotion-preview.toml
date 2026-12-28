@@ -1,4 +1,3 @@
-version = 1
 entry = "HzMotionPreview"
 sourceRoots = ["."]
 outputDir = "../../../../build/suppliers/hzmotion-preview"

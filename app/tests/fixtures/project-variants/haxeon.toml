@@ -1,8 +1,6 @@
-version = 1
 entry = "VariantPreview"
 sources = ["VariantPreview.hx"]
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "project-variant-fixture"

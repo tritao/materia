@@ -129,6 +129,7 @@ haxeon-platform = { path = "haxeon/packages/platform" }
 haxeon-platform-core = { path = "haxeon/packages/platform-core" }
 haxeon-schema = { path = "haxeon/packages/schema" }
 haxeon-ui = { path = "haxeon/packages/ui" }
+haxeon-ui-hxon = { path = "haxeon/packages/ui-hxon" }
 humankit = { path = "sim/humankit" }
 humankit-facility = { path = "sim/humankit/facility" }
 humankit-sim = { path = "sim/humankit/sim" }

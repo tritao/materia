@@ -1,8 +1,6 @@
-version = 1
 entry = "PinPlatePreview"
 sources = ["PinPlatePreview.hx"]
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "pin-plate-fixture"

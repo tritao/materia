@@ -12,10 +12,11 @@ projection maps of its interface.
 dependencies (unless something else reaches them). It is for native packages the browser build
 cannot provide yet; the application must keep their uses behind `#if !wasm`.
 
---generated=DIR is where the modules of the packages' `[[generate]]` entries are written, with the
-generator `haxeon build` runs.
+--generated=DIR is where the modules of the packages' `[[generate]]` entries are written, by a `haxeon check`
+of each package that has some.
 """
 
+import glob
 import json
 import os
 import re
@@ -42,6 +43,23 @@ def find_workspace_root(start_dir: str) -> str | None:
             return None
         current = parent
     return current
+
+
+def package_name(manifest: dict) -> str:
+    """A package's name: a top-level `name` is short for `[package]` with a name alone."""
+    return manifest["name"] if "name" in manifest else manifest["package"]["name"]
+
+
+def workspace_defaults(directory: str) -> dict:
+    """The `[defaults]` a manifest in `directory` inherits: those of the nearest `*.workspace.toml` at or above it."""
+    current = os.path.abspath(directory)
+    while not (found := sorted(glob.glob(os.path.join(glob.escape(current), "*.workspace.toml")))):
+        parent = os.path.dirname(current)
+        if parent == current:
+            return {}
+        current = parent
+    with open(found[0], "rb") as handle:
+        return tomllib.load(handle).get("defaults", {})
 
 
 def manifest_path(directory: str, path: str) -> str:
@@ -76,20 +94,22 @@ def own_paths(files: list[str]) -> list[str]:
     return sorted(entries)
 
 
-def generate(directory: str, package: str, entry: dict, output: str) -> tuple[str, str]:
-    """Runs one `[[generate]]` entry of the package in `directory`; its source root and module."""
+def generate(directory: str, package: str, entries: list[dict], output: str) -> list[tuple[str, str]]:
+    """Makes the modules of the `[[generate]]` entries of the package in `directory`, as a check of it does in its
+    build directory; each one's source root and module."""
     haxeon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "haxeon", "scripts", "haxeon")
-    base = os.path.join(output, package, entry["name"])
-    root = os.path.join(base, "src")
-    module = os.path.join(root, *entry["package"].split("."), entry["name"] + ".hx")
-    os.makedirs(os.path.dirname(module), exist_ok=True)
-    command = [haxeon, "__generate", entry["kind"], manifest_path(directory, entry["input"]), entry["package"],
-               entry["name"], module, os.path.join(base, "generated.sources")]
-    if "prefix" in entry:
-        command.append(entry["prefix"])
-    command.extend(f"--unit-type={kind}={type}" for kind, type in sorted(entry.get("unitTypes", {}).items()))
-    subprocess.run(command, check=True, stdout=sys.stderr)
-    return root, module
+    build = os.path.join(output, package)
+    subprocess.run([haxeon, "check", "-v", "quiet", "--project", directory, "--build-dir", build],
+                   check=True, stdout=sys.stderr)
+    made = []
+    for entry in entries:
+        # The directory's name ends in a digest that tells packages of one name apart; here there is one package.
+        module = os.path.join(*entry["package"].split("."), entry["name"] + ".hx")
+        found = glob.glob(os.path.join(glob.escape(build), "generators", "*", entry["name"], "src", module))
+        if len(found) != 1:
+            sys.exit(f"guest-arguments: checking {package} made {len(found)} modules for {entry['name']}, not 1")
+        made.append((found[0][:-len(module) - 1], found[0]))
+    return made
 
 
 def load_workspace_deps(start_dir: str) -> dict[str, str]:
@@ -128,7 +148,8 @@ def main() -> int:
             return
         visited.add(directory)
         manifest = load_manifest(directory)
-        name = manifest["package"]["name"]
+        inherited = workspace_defaults(directory)
+        name = package_name(manifest)
         if name in omitted:
             unused_omissions.discard(name)
             return
@@ -154,15 +175,16 @@ def main() -> int:
                     arguments.append(f"--package-root={name}={root}")
         # Like the build's package rules: the package's null-safety mode on its own modules (strict, the
         # compiler's default, needs none) and escaping closure parameters unless it borrows them.
-        mode = manifest.get("nullSafety", "strict")
+        mode = manifest.get("nullSafety", inherited.get("nullSafety", "strict"))
         if mode != "strict":
             arguments.extend(f"--null-safety={mode}:{path}" for path in own_paths(below))
-        if manifest.get("closureParameters", "escaping") == "escaping":
+        if manifest.get("closureParameters", inherited.get("closureParameters", "escaping")) == "escaping":
             arguments.extend("--escaping-closures=" + root for root in roots)
-        for entry in manifest.get("generate", []):
-            root, module = generate(directory, name, entry, os.path.abspath(generated[0]))
-            arguments.extend(["--root=" + root, "--dependency-root=" + root])
-            sources.append(module)
+        entries = manifest.get("generate", [])
+        if entries:
+            for root, module in generate(directory, name, entries, os.path.abspath(generated[0])):
+                arguments.extend(["--root=" + root, "--dependency-root=" + root])
+                sources.append(module)
         ffi = manifest.get("ffi", {})
         skipped: set[str] = set()
         for entry in ffi.get("interfaces", []):

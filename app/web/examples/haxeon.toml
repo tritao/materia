@@ -1,7 +1,5 @@
-version = 1
 entry = "WebExampleExport"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "materia-web-examples"

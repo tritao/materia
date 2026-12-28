@@ -1,8 +1,5 @@
-version = 1
 entry = "aec.web.AecWebMain"
-sourceRoots = ["src"]
 rootPackage = "aec.web"
-outputDir = "build"
 
 [package]
 name = "aec-web"

@@ -1,7 +1,5 @@
-version = 1
 entry = "tests.CadBridgeTests"
 sourceRoots = ["src", "collision/src"]
-outputDir = "build"
 
 [package]
 name = "cadbridge-tests"

@@ -1,8 +1,6 @@
-version = 1
 entry = "LinearModulePreview"
 sources = ["LinearModulePreview.hx"]
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "machinekit-linear-module-example"

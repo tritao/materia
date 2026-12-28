@@ -1,7 +1,4 @@
-version = 1
 entry = "AppCoreTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "app-core-tests"
@@ -10,8 +7,3 @@ name = "app-core-tests"
 app-core = { workspace = true }
 haxeon-ui = { workspace = true }
 spatialkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

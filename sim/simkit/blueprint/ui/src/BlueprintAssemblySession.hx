@@ -1,8 +1,8 @@
 package simkit.blueprint.ui;
 
 import app.core.editor.viewport.ActiveViewportTool;
-import app.core.hxon.HxonCodeState;
-import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import haxeon.ui.hxon.HxonCodeState;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import cadkit.parametric.AssetStore;

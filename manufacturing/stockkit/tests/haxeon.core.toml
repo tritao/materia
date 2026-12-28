@@ -1,4 +1,3 @@
-version = 1
 entry = "StockKitCoreTests"
 sourceRoots = ["core/src", "components/src", "hobbing-errors/src", "hobbing-stream/src", "hobbing/src", "metrology/src", "ring/src", "sheet-scale/src"]
 outputDir = "core/build"

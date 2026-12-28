@@ -1,7 +1,4 @@
-version = 1
 entry = "app.ProjectSourceTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "project-source-tests"

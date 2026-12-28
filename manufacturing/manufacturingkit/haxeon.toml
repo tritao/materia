@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "materia"
 [package]
 name = "manufacturingkit"
@@ -8,8 +6,3 @@ name = "manufacturingkit"
 "manufacturingkit.sheet" = { workspace = true }
 materialkit = { workspace = true }
 projectkit = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

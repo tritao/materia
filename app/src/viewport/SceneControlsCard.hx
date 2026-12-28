@@ -1,6 +1,6 @@
 package app.viewport;
 
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 import haxeon.ui.Length;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
@@ -392,8 +392,8 @@ private struct SceneCardLayer implements View {
         owner.cardWidth,
         owner.cardHeight);
       final accent = tokens.accent;
-      final hint = StyledBox(LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
-        Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius, {
+      final hint = Box(LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
+        Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius, options: {
           x: landing.x,
           y: landing.y,
           zIndex: 4,
@@ -440,7 +440,7 @@ private struct SceneCardLayer implements View {
       rowStyle.childGap = 3;
       final dots:Array<Keyed> = [];
       for (c in 0...2) {
-        final dot = StyledBox(LayoutAxis.fixed(3.0), LayoutAxis.fixed(3.0), tokens.textSecondary, 1.5);
+        final dot = Box(LayoutAxis.fixed(3.0), LayoutAxis.fixed(3.0), tokens.textSecondary, 1.5);
         dots.push(Keyed("d" + c, dot));
       }
       rows.push(Keyed("r" + r, Row(dots, rowStyle)));

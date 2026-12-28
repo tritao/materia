@@ -1,8 +1,8 @@
 package simkit.blueprint.ui;
 
-import app.core.hxon.HxonCodeState;
-import app.core.hxon.HxonSourceLinks;
-import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import haxeon.ui.hxon.HxonCodeState;
+import std.schema.HxonSourceLinks;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 import cadkit.Shape;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
@@ -165,7 +165,7 @@ class BlueprintSessionEdits {
       codeState:Null<HxonCodeState>):Bool {
     final loc = sourceLocation(current, path, id);
     if (loc == null) return false;
-    if (codeState != null) return HxonSourceLinks.focusLocation(codeState, source, loc);
+    if (codeState != null) return codeState.focusLocation(source, loc);
     return true;
   }
 

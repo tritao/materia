@@ -1,7 +1,4 @@
-version = 1
 entry = "MachinesWebConfiguratorTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "machines-web-tests"

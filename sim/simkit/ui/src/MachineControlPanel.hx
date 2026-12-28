@@ -1,9 +1,8 @@
 package simkit.ui;
 
 import app.core.ui.AngleControl;
-import app.core.ui.ControlSlider;
 import app.core.ui.EditorStyles;
-import app.core.ui.ReadScope;
+import haxeon.ui.component.ReadScope;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.CornerRadii;
@@ -21,8 +20,12 @@ import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyEditor;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.controls.AngleDial;
+import haxeon.ui.widgets.controls.AngleDial.AngleDialOptions;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Checkbox;
+import haxeon.ui.widgets.controls.Slider;
+import haxeon.ui.widgets.controls.SliderGestures.SliderGestureHandlers;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
@@ -327,7 +330,6 @@ class MachineControlPanel implements Observable {
       }
       return axis.value;
     }
-    final finish = (commit:Bool) -> finishGesture(commit);
     function hold(event:UiEvent):Void {
       if (edit != null) return;
       begin(event);
@@ -335,6 +337,12 @@ class MachineControlPanel implements Observable {
       keyHeld = edit != null;
     }
     function release():Void if (keyHeld) finishGesture(true);
+    final gestures:SliderGestureHandlers = {
+      onBegin: begin,
+      onFinish: commit -> finishGesture(commit),
+      onHold: hold,
+      onRelease: release
+    };
 
     final rotary = axis.unit == "deg";
     final wrapped = MachineControlModel.wrapsAngle(axis);
@@ -357,16 +365,21 @@ class MachineControlPanel implements Observable {
 
     if (rotary) {
       final clicks = freeAxes.exists(id) ? [] : axis.detents;
-      final angleOptions = {minimum: minimum, maximum: maximum, accepted: accepted, detents: clicks};
-      final dial = AngleControl(title + " dial", axis.value, true, preview, begin, finish, angleOptions);
-      final scrub = AngleControl(title + " scrubber", axis.value, false, preview, begin, finish, angleOptions);
-      dial.enabled = editable;
-      scrub.enabled = editable;
-      dial.initial = wrapped ? MachineControlModel.wrapDegrees(axis.initial) : axis.initial;
-      dial.hold = hold;
-      dial.release = release;
-      scrub.hold = hold;
-      scrub.release = release;
+      final angleOptions:AngleDialOptions = {
+        minimum: minimum,
+        maximum: maximum,
+        detents: clicks,
+        initial: axis.initial,
+        // Shift makes a drag finer, as it does on the scrubber.
+        snap: 0.0,
+        accepted: accepted,
+        gestures: gestures
+      };
+      // A joint whose limits meet cannot turn, and a dial takes no such range.
+      final stuck = minimum != null && maximum != null && maximum <= minimum;
+      final dial = AngleDial(title + " dial", axis.value, preview,
+        stuck ? angleOptions with {maximum: null} : angleOptions, enabled: editable && !stuck);
+      final scrub = AngleControl(title + " scrubber", axis.value, preview, angleOptions, editable);
       final strip = Column([
         Keyed("scrub", scrub),
         Keyed("hint", captionText("Drag to turn · Shift for fine", tokens))
@@ -388,18 +401,9 @@ class MachineControlPanel implements Observable {
       controls.push(Keyed("angle", Row([Keyed("dial", dialColumn), Keyed("strip", strip)],
         angleStyle)));
     } else if (minimum != null && maximum != null && maximum > minimum) {
-      controls.push(Keyed("slider", ControlSlider(id + " position (" + axis.unit + ")", axis.value, {
-        minimum: minimum,
-        maximum: maximum,
-        step: Math.min(axis.step, (maximum - minimum) / 1000)
-      }, {
-        change: preview,
-        begin: begin,
-        finish: finish,
-        enabled: editable,
-        hold: hold,
-        release: release
-      })));
+      controls.push(Keyed("slider", Slider(id + " position (" + axis.unit + ")", axis.value, minimum, maximum,
+        Math.min(axis.step, (maximum - minimum) / 1000), preview, LayoutStyle {width = LayoutAxis.grow()},
+        enabled: editable, gestures:)));
     }
 
     if (axis.detents.length > 0) appendAxisDetents(host, axis, id, editable, controls);

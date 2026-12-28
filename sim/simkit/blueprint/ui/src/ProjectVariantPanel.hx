@@ -1,6 +1,6 @@
 package simkit.blueprint.ui;
 
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 import app.core.ui.EditorStyles;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
@@ -71,7 +71,7 @@ class ProjectVariantPanel {
 
     final rows:Array<Keyed> = [
       Keyed("header", buildHeader(snap, styles)),
-      Keyed("header-divider", StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
+      Keyed("header-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
       Keyed("variants-section", buildVariantSwitcher(model, snap, styles))
     ];
 
@@ -80,7 +80,7 @@ class ProjectVariantPanel {
     }
 
     rows.push(Keyed("actions-section", buildPlayModeActions(model, snap, styles)));
-    rows.push(Keyed("jobs-divider", StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)));
+    rows.push(Keyed("jobs-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)));
     rows.push(Keyed("jobs-section", buildJobsSection(snap, styles)));
 
     final contentStyle = LayoutStyle {
@@ -264,7 +264,7 @@ class ProjectVariantPanel {
         Keyed("kind-badge", pillBadge(card.kindLabel, tokens.accent, tokens, styles.caption))
       ], headerRow)),
       Keyed("subtitle", Text(card.subtitle, null, tokens.textSecondary, styles.wrap)),
-      Keyed("card-divider", StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border))
+      Keyed("card-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border))
     ];
 
     for (idx in 0...card.facts.length) {
@@ -276,7 +276,7 @@ class ProjectVariantPanel {
     }
 
     if (card.items.length > 0) {
-      children.push(Keyed("items-divider", StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)));
+      children.push(Keyed("items-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)));
       children.push(Keyed("items-heading", Text(card.itemsHeading, null, tokens.textSecondary, styles.heading)));
       for (idx in 0...card.items.length) {
         final item = card.items[idx];

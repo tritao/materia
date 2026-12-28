@@ -4,7 +4,7 @@ import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureInspector;
 import bimkit.ui.ArchitectureSession;
 
-import app.core.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector;
 import app.core.project.SceneFileDialogs;
 import bimkit.core.Building;
 import bimkit.core.Storey;

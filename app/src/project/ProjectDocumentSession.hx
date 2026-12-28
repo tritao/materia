@@ -677,7 +677,21 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
 
   internal static function checkedPath(value:String):String return ScenePaths.checked(value);
 
-  public function dispose():Void ProjectSessionLifecycle.dispose(this);
+  public function dispose():Void {
+    final activeWatcher = fileWatcher;
+    fileWatcher = null;
+    activeWatcher?.dispose();
+    extensions.dispose();
+    setAttachedRecords([]);
+    scene.part?.close();
+    ProjectSessionLifecycle.resetBlueprintResources(this);
+    sharedBlueprintCache.dispose();
+    ExtrusionFrameEditing.releaseFrameRecipes(retainedFrameRecipes, recipeDocument);
+    scene.dispose();
+    sensors.dispose();
+    scriptOwnership?.dispose();
+    ExtrusionFrameEditing.forgetAndCloseRecipe(recipeDocument);
+  }
 
   internal static function createDocument():EditorDocument return EditorDocument("project",
     EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));

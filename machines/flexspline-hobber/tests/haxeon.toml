@@ -1,7 +1,5 @@
-version = 1
 entry = "FlexsplineHobberTests"
 sourceRoots = ["src", "hobber/src", "hobbing/src"]
-outputDir = "build"
 
 [package]
 name = "flexspline-hobber-tests"
@@ -22,8 +20,3 @@ machinekit-catalog = { workspace = true }
 machinekit-design = { workspace = true }
 machinekit-drive = { workspace = true }
 machinekit-structural = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120

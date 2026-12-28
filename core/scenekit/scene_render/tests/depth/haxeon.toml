@@ -1,7 +1,5 @@
-version = 1
 entry = "DepthCaptureTests"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "scene-depth-tests"

@@ -1,7 +1,5 @@
-version = 1
 entry = "ReferenceArmsChecksRunner"
 sourceRoots = [".", "build/assets"]
-outputDir = "build/checks"
 
 [package]
 name = "machinekit-reference-arms-checks"

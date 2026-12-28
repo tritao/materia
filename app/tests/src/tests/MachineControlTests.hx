@@ -2,7 +2,12 @@ package tests;
 
 import app.Present;
 import app.project.ProjectDocumentSession;
+import app.core.ui.AngleControl;
 import cadkit.modeling.AssemblyModel;
+import haxeon.ui.widgets.controls.AngleDial;
+import haxeon.ui.widgets.controls.AngleDial.AngleDialOptions;
+import haxeon.ui.widgets.controls.Slider;
+import haxeon.ui.widgets.controls.SliderGestures.SliderGestureHandlers;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import projectkit.scene.SceneObjectData;
@@ -121,18 +126,16 @@ import simkit.ui.MachineControlPanel;
     final session = fixture("mm");
     var edit:Null<app.project.ProjectJointEdit> = null;
     final frame = haxeon.ui.LayoutFrame(256, 100);
-    function slider():app.core.ui.ControlSlider {
+    function slider():Slider {
       final value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
-      return app.core.ui.ControlSlider("X", value, {minimum: -100, maximum: 100, step: 0.1},
-        {change: next -> {
-          final current = edit;
-          if (current == null) MachineControlModel.set(session, "x", next, true);
-          else current.update(next);
-        },
-          begin: _ -> {
+      return Slider("X", value, -100, 100, 0.1, next -> {
+        final current = edit;
+        if (current == null) MachineControlModel.set(session, "x", next, true);
+        else current.update(next);
+      }, haxeon.ui.LayoutStyle {width = haxeon.ui.LayoutAxis.grow()}, gestures: {onBegin: _ -> {
         edit = session.beginAssemblyJointEdit("x");
       },
-        finish: commit -> {
+        onFinish: commit -> {
         final current = edit;
         edit = null;
         if (current != null) {
@@ -180,9 +183,9 @@ import simkit.ui.MachineControlPanel;
     return semantics;
   }
   static function angleRouting():Void {
-    near(app.core.ui.AngleControl.deltaAngle(350, 10), 20, "dial wraps forward across zero");
-    near(app.core.ui.AngleControl.deltaAngle(10, 350), -20, "dial wraps backward across zero");
-    near(app.core.ui.AngleControl.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
+    near(AngleDial.deltaAngle(350, 10), 20, "dial wraps forward across zero");
+    near(AngleDial.deltaAngle(10, 350), -20, "dial wraps backward across zero");
+    near(AngleDial.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
     check(MachineControlPanel.rotaryTitle("spindle/rotor-turn") == "Spindle rotation",
       "rotor label is readable");
     check(MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
@@ -195,24 +198,28 @@ import simkit.ui.MachineControlPanel;
     final id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session).filter(a -> a.id == id)[0].value;
     function control(dial:Bool, enabled:Bool = true, ?minimum:Float,
-        ?maximum:Float):app.core.ui.AngleControl {
-      final result = app.core.ui.AngleControl("Rotation", value(), dial, next -> {
+        ?maximum:Float):haxeon.ui.core.View {
+      final turn = (next:Float) -> {
         final current = edit;
         final native = MachineControlModel.nativePosition(session, id, next, true);
         if (current == null) MachineControlModel.set(session, id, next, true);
         else current.update(native);
-      }, _ -> {
+      };
+      final gestures:SliderGestureHandlers = {onBegin: _ -> {
         edit = session.beginAssemblyJointEdit(id);
-      }, commit -> {
+      },
+        onFinish: commit -> {
         final current = edit;
         edit = null;
         if (current != null) {
           if (commit) current.commit();
           else current.cancel();
         }
-      }, {minimum: minimum, maximum: maximum});
-      result.enabled = enabled;
-      return result;
+      }
+      };
+      final options:AngleDialOptions = {minimum: minimum, maximum: maximum, snap: 0.0, gestures: gestures};
+      return dial ? AngleDial("Rotation", value(), turn, options, enabled:)
+        : AngleControl("Rotation", value(), turn, options, enabled);
     }
     defer {
       ui.dispose();
@@ -321,15 +328,11 @@ import simkit.ui.MachineControlPanel;
       final listener = haxeon.ui.core.RootModifier().on(haxeon.ui.core.UiEvent.UiEventKind.KeyDown,
         _ -> calls++);
       function view():haxeon.ui.core.View return DecoratedMachineControl(context -> {
+        final gestures:SliderGestureHandlers = {onBegin: _ -> begins++, onFinish: _ -> finishes++};
+        final change = (next:Float) -> value.value = next;
         final control:haxeon.ui.core.View = angular
-          ? app.core.ui.AngleControl("Angle", value.value, false,
-          next -> value.value = next,
-          _ -> begins++, _ -> finishes++)
-          : app.core.ui.ControlSlider("Position", value.value, {minimum: -100, maximum: 100, step: 1}, {
-            change: next -> value.value = next,
-            begin: _ -> begins++,
-            finish: _ -> finishes++
-          });
+          ? AngleControl("Angle", value.value, change, {gestures: gestures})
+          : Slider("Position", value.value, -100, 100, 1, change, gestures:);
         return context.build(control, listener);
       });
       function submit():haxeon.ui.core.RenderNode return ui.submit(KeyedRoot("machine-control", view), frame);

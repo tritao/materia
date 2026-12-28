@@ -128,13 +128,11 @@ shrinking it much further means reusing unchanged subtrees instead of rebuilding
 
 ## Checks to run before merging
 
-Three scripts catch what the tests of one kit do not:
+Three checks catch what the tests of one kit do not:
 
-- `tools/check-compile-all.py` compiles every tracked `haxeon.toml` project and the script-built targets in
-  `tools/compile-sweep.json` (simulation bindings; the UIKit showcase with `--fast` omitted), so a compiler change cannot
-  break a kit nobody builds that day. Library packages (no `entry`) are built through the projects that use them. About
-  10 minutes at `--jobs 3`. Its first run found two binding checks that had been failing for days: they used a type
-  without importing it.
+- `haxeon workspace check --workspace materia.workspace.toml` type-checks every project the workspace lists, so a compiler
+  change cannot break a kit nobody builds that day. `haxeon check --workspace materia.workspace.toml --libraries` does the
+  same for every library package on its own, against only the dependencies it declares.
 - `tools/check-determinism.py` builds the performance project cold, then again incrementally after an edit, then cold from the
   edited source, and requires the last two to be byte-identical (two edits: a line inserted at the top of
   `BuildContext.hx`, and a longer string literal). On a difference it decodes both with `hldump`. About 4 minutes per edit.

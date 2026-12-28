@@ -1,7 +1,4 @@
-version = 1
 entry = "PrintingBenchmark"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "printing-benchmark"

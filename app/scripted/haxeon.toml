@@ -1,6 +1,4 @@
-version = 1
 entry = "app.scripted.Main"
-sourceRoots = ["src"]
 outputDir = "../build/scripted"
 
 [package]

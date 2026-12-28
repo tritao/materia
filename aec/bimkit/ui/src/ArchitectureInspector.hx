@@ -1,8 +1,8 @@
 package bimkit.ui;
 
-import app.core.hxon.HxonSchemaInspector;
-import app.core.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
-import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import haxeon.ui.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 import archkit.Plan;
 import framingkit.authoring.BimEnumSchema;
 import haxeon.ui.CornerRadii;
@@ -68,7 +68,7 @@ class ArchitectureInspector {
         final fromTree = state.sourceLocation(treeKey);
         if (fromTree != null) return fromTree;
       }
-      return state.code.localRoom == "" ? null : state.sourceLocation(state.code.localRoom);
+      return state.localRoom == "" ? null : state.sourceLocation(state.localRoom);
     }
     return state.sourceLocation(selected);
   }
@@ -210,7 +210,7 @@ class ArchitectureInspector {
     var id = ArchitectureGeometry.sourceId(selected);
     var label = "Name";
     if (!selected.startsWith("hxon:")) {
-      final room = state.code.localRoom;
+      final room = state.localRoom;
       id = room == "" ? plan.levels[state.floorIndex].id : room;
       label = room == "" ? "Level name" : "Room name";
     } else {

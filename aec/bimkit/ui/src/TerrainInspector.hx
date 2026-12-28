@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector;
 import app.core.ui.DraftInput;
 import archkit.Plan;
 import haxeon.ui.properties.PropertyDescriptor;

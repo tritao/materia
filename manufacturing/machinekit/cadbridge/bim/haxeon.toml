@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "cadbridge.bim"
 [package]
 name = "cadbridge-bim"

@@ -1,4 +1,3 @@
-version = 1
 entry = "HobberTools"
 sourceRoots = ["tools/src", "fem", "supplier-packages", "supplier-packages/casting", "supplier-packages/machined", "supplier-packages/spindle", "tests/hobber/src"]
 outputDir = "tools/build"

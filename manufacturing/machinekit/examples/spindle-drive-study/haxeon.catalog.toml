@@ -1,7 +1,5 @@
-version = 1
 entry = "ExportLocalMotors"
 sourceRoots = ["."]
-outputDir = "build/catalog"
 
 [package]
 name = "machinekit-local-spindle-catalog"

@@ -1,7 +1,4 @@
-version = 1
 entry = "tests.AutomationTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "materia-automation-tests"

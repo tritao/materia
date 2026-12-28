@@ -1,7 +1,4 @@
-version = 1
 entry = "SpatialKitTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "spatialkit-tests"

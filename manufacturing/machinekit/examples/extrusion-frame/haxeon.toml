@@ -1,7 +1,5 @@
-version = 1
 entry = "ExtrusionFramePreview"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "machinekit-extrusion-frame-example"

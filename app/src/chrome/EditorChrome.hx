@@ -5,11 +5,11 @@ import app.scene.SelectionReference;
 
 import app.EditorApp;
 import app.commands.EditorDocumentCommands;
-import app.core.editor.chrome.StyledBox;
+import haxeon.ui.widgets.layout.Box;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
-import app.core.ui.ReadScope;
+import haxeon.ui.component.ReadScope;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.project.ExampleLoadController;
 import app.project.TabSessionController;
@@ -109,7 +109,7 @@ class EditorChrome {
     // The dock workspace is painted after the toolbar; without this its panels would cover the tooltips
     // that hang below the transport buttons.
     stack.zIndex = 20;
-    final divider = StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0),
+    final divider = Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0),
       app.appearance.theme.tokens.border);
     return Column([
       Keyed("file", fileBar(app, context, compact)),
@@ -405,7 +405,7 @@ class EditorChrome {
       radius = CornerRadii.all(11.0)
     };
     // Drawn rather than typed: the bullet glyph is not in the UI font and shows as a missing-glyph box.
-    final dot = StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), dotColor, 4.0);
+    final dot = Box(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), dotColor, 4.0);
     return Row([
       Keyed("dot", dot),
       Keyed("text", Text(text, null, tokens.textPrimary, TextStyleOverride.text(Length.px(12.0))))

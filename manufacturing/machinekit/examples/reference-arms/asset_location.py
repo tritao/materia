@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Write build/assets/ReferenceAssetLocation.hx, which tells the Haxe checks where prepare.py keeps its assets.
 
-The location is all the Haxe sources need to compile: prepare.py writes it before fetching anything, and the compile
-sweep (tools/compile-sweep.json) runs this alone, with no network access and nothing beyond the standard library.
+The location is all the Haxe sources need to compile: prepare.py writes it before fetching anything, and the type-check
+in .github/workflows/checks.yml runs this alone, with no network access and nothing beyond the standard library.
 """
 import json
 from pathlib import Path

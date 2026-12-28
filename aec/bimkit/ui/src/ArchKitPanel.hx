@@ -1,7 +1,7 @@
 package bimkit.ui;
 
 import app.core.editor.viewport.ViewportOverlayCard;
-import app.core.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
@@ -619,7 +619,7 @@ class ArchKitPanel {
       Keyed("types", PlanToolbars.toolbarButton("", IconName.FolderOpen, "Opening types",
         () -> state.openingLibrary.show(state.plan, scene.selectedId)))
     ];
-    if (scene.selectedId.startsWith("hxon:") || state.code.localRoom != "") {
+    if (scene.selectedId.startsWith("hxon:") || state.localRoom != "") {
       headerItems.push(Keyed("delete",
         PlanToolbars.toolbarButton("", IconName.Trash, "Delete selected element", () -> {
           if (state.tool != "Select") state.setTool("Select");

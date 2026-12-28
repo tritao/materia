@@ -1,7 +1,4 @@
-version = 1
 entry = "NativeCollisionTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "collisionkit-native-tests"

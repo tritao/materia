@@ -1,7 +1,4 @@
-version = 1
 entry = "CorePackageTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "robotkit-core-tests"

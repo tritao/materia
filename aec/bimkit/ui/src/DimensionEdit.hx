@@ -146,7 +146,7 @@ class DimensionEdit implements Observable {
   /** Whether this changed value still belongs to the plan shown. A new selection drops it separately. */
   public function pendingIn(editor:ArchitectureSession):Bool
     return editor.typedDimension == this && editor.tool == "Select" && editor.draft == editor.accepted
-      && editor.plan == dimension.base && editor.floorIndex == dimension.index && editor.code.localRoom == room
+      && editor.plan == dimension.base && editor.floorIndex == dimension.index && editor.localRoom == room
       && (dimension.kind != "clear" || editor.clearFaces);
 
   public function type(key:UiKey):Bool {
@@ -188,7 +188,7 @@ class DimensionEdit implements Observable {
     refresh();
     final editor = owner;
     if (editor != null) {
-      room = editor.code.localRoom;
+      room = editor.localRoom;
       editor.typedDimension = this;
       editor.reportPreviewError("");
     }

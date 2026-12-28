@@ -3414,6 +3414,73 @@
      ]
     },
     {
+     "name": "MemoScope",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/ui/src/component/MemoScope.hx",
+     "implements": [
+      "View",
+      "Equatable"
+     ],
+     "doc": "A view body that runs again only when its input differs (`!=`) from the last one or something it read changed, placed at\nthe slot of its key. Like a `ReadScope`, it is kept when its parent describes it again with another function; what the\nfunction captures instead of taking from `input` is not seen to change.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true,
+       "doc": "The kind of every memo scope; each is placed at its own key's slot."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, input:T, body:(T) -> View, ?style:LayoutStyle)",
+       "doc": "A scope keyed `key` showing what `body` returns for `input`, with the fields `style` assigns laid over its root's."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Mounts the scope at the slot of its key."
+      }
+     ]
+    },
+    {
+     "name": "ReadScope",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/component/ReadScope.hx",
+     "implements": [
+      "View",
+      "Equatable"
+     ],
+     "doc": "A view body that runs again only when something it read changed, placed at the slot of its key. Unlike a `TrackedScope`,\nit is kept when its parent describes it again with another function, so a parent can write the body as a closure without\nrebuilding it each time.\n\nThe body must therefore read what it shows from tracked state. A plain value the closure captures is not seen to change;\npass one through `MemoScope`. When a read does change, the newest function given is the one that runs.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true,
+       "doc": "The kind of every read scope; each is placed at its own key's slot."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, body:(BuildContext) -> View, ?style:LayoutStyle)",
+       "doc": "A scope keyed `key` showing what `body` returns, with the fields `style` assigns laid over its root's."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Mounts the scope at the slot of its key."
+      }
+     ]
+    },
+    {
      "name": "TrackedScope",
      "kind": "class",
      "file": "haxeon/packages/ui/src/component/TrackedScope.hx",
@@ -22479,6 +22546,171 @@
    "name": "haxeon.ui.widgets.controls",
    "types": [
     {
+     "name": "AngleDial",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/controls/AngleDial.hx",
+     "implements": [
+      "Stateful<AngleDialState>",
+      "Equatable"
+     ],
+     "doc": "Rotary control of an angle in degrees, 0 at the top and growing clockwise. It draws only the dial: show a visible label,\nusually with the value, beside it.\n\nThe value counts whole turns, so dragging across the top goes on from 360 to 361; without limits the dial tells assistive\ntechnology the angle within one turn. The arrow keys turn it by 1°, by 0.1° with Shift held, and Page Up and Page Down by\n15°; Home and End go to the limits.\n\nThe caller owns the value, as a `Slider`'s does.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true,
+       "doc": "The kind of every angle dial, \"angle-dial\"."
+      },
+      {
+       "name": "accessibleName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The name assistive technology announces; not drawn."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The angle in degrees, whole turns included."
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "The smallest angle, or null."
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "The largest angle, or null."
+      },
+      {
+       "name": "enabled",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the dial reacts to input."
+      },
+      {
+       "name": "onChange",
+       "kind": "var",
+       "signature": ":Null<Handler<(Float) -> Void>>",
+       "final": true,
+       "doc": "Called with each new angle as the user turns the dial."
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":Null<LayoutStyle>",
+       "final": true,
+       "doc": "The caller's style: the fields it assigns, over a dial of 72 by 72 pixels."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(accessibleName:String, value:Float, ?onChange:(Float) -> Void, ?options:AngleDialOptions, ?style:LayoutStyle, enabled:Bool = true)",
+       "doc": "A dial showing `value`. Throws when an angle is not finite, the limits leave no range, or `snap` is negative."
+      },
+      {
+       "name": "deltaAngle",
+       "kind": "method",
+       "signature": "(from:Float, to:Float):Float",
+       "static": true,
+       "doc": "The shortest turn from the direction `from` to the direction `to`, from -180 to 180 degrees."
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():StyleType",
+       "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "createState",
+       "kind": "method",
+       "signature": "(context:BuildContext):AngleDialState",
+       "doc": "The state of a new mount, from this description and the context it mounts in. Its reads are not tracked."
+      },
+      {
+       "name": "updateState",
+       "kind": "method",
+       "signature": "(state:AngleDialState):Void",
+       "doc": "Brings `state` up to this description, before every body run in a new render scope; a rerun caused only by what the\nbody read does not call it. It must be idempotent: compare what this description gives with what `state` last took.\nIts reads are not tracked, and it may write `state`'s observable fields and nothing else's."
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:AngleDialState):ViewRoot",
+       "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
+      }
+     ]
+    },
+    {
+     "name": "AngleDialOptions",
+     "kind": "typedef",
+     "file": "haxeon/packages/ui/src/widgets/controls/AngleDial.hx",
+     "fields": [
+      {
+       "name": "accepted",
+       "kind": "var",
+       "signature": ":() -> Float",
+       "optional": true
+      },
+      {
+       "name": "detents",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "gestures",
+       "kind": "var",
+       "signature": ":SliderGestureHandlers",
+       "optional": true
+      },
+      {
+       "name": "initial",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "snap",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "What an `AngleDial` may be given beyond its value. Angles are in degrees."
+    },
+    {
+     "name": "AngleDialState",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/controls/AngleDial.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "An angle dial's state while it is mounted: the angle it shows, and the drag or key press under way."
+    },
+    {
      "name": "BinaryControl",
      "kind": "class",
      "file": "haxeon/packages/ui/src/widgets/controls/BinaryControl.hx",
@@ -23844,7 +24076,14 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "The increment the arrow keys move by and a drag snaps to."
+       "doc": "The increment the arrow keys move by and a drag snaps to. Page Up and Page Down move by a twentieth of the range, and at\nleast by this."
+      },
+      {
+       "name": "fineStep",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The increment the arrow keys move by with Shift held: a tenth of `step` unless given."
       },
       {
        "name": "enabled",
@@ -23870,8 +24109,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(accessibleName:String, value:Float, minimum:Float = 0.0, maximum:Float = 1.0, step:Float = 0.01, ?onChange:(Float) -> Void, ?style:LayoutStyle, enabled:Bool = true, ?styleId:String)",
-       "doc": "A slider from `minimum` to `maximum` showing `value`, clamped into that range. Throws when a number is not finite,\nthe range is empty, or `step` is not positive."
+       "signature": "(accessibleName:String, value:Float, minimum:Float = 0.0, maximum:Float = 1.0, step:Float = 0.01, ?onChange:(Float) -> Void, ?style:LayoutStyle, enabled:Bool = true, ?styleId:String, ?gestures:SliderGestureHandlers, ?fineStep:Float)",
+       "doc": "A slider from `minimum` to `maximum` showing `value`, clamped into that range. `gestures` tells the caller where a drag\nor key press starts and ends. Give `fineStep` when the value has a smallest step, as a whole number has. Throws when a\nnumber is not finite, the range is empty, or a step is not positive."
       },
       {
        "name": "kind",
@@ -23898,6 +24137,38 @@
        "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
       }
      ]
+    },
+    {
+     "name": "SliderGestureHandlers",
+     "kind": "typedef",
+     "file": "haxeon/packages/ui/src/widgets/controls/SliderGestures.hx",
+     "fields": [
+      {
+       "name": "onBegin",
+       "kind": "var",
+       "signature": ":(UiEvent) -> Void",
+       "optional": true
+      },
+      {
+       "name": "onFinish",
+       "kind": "var",
+       "signature": ":(Bool) -> Void",
+       "optional": true
+      },
+      {
+       "name": "onHold",
+       "kind": "var",
+       "signature": ":(UiEvent) -> Void",
+       "optional": true
+      },
+      {
+       "name": "onRelease",
+       "kind": "var",
+       "signature": ":() -> Void",
+       "optional": true
+      }
+     ],
+     "doc": "Called as a drag or a key press that edits a `Slider` or an `AngleDial` starts and ends, so that the caller can make all of\nit one change: preview what `onChange` reports, and keep or drop it at the end."
     },
     {
      "name": "SliderState",
@@ -24481,6 +24752,77 @@
        "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
       }
      ]
+    },
+    {
+     "name": "Box",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/layout/Box.hx",
+     "implements": [
+      "View",
+      "Equatable"
+     ],
+     "doc": "A filled rectangle, empty or around one child: a divider, a status dot, a highlight, a card. Style rules select it by its\n`styleId`, which is how it gets a border or a shadow.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true,
+       "doc": "The style type of its node, \"box\"."
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":LayoutStyle",
+       "final": true,
+       "doc": "The box, with the size, fill, corners and place given."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:LayoutAxis, height:LayoutAxis, background:Color, radius:Float = 0.0, ?child:View, ?options:BoxOptions, ?styleId:String)",
+       "doc": "A `width` by `height` box filled with `background`, its corners rounded by `radius`, around `child` if there is one."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
+     "name": "BoxOptions",
+     "kind": "typedef",
+     "file": "haxeon/packages/ui/src/widgets/layout/Box.hx",
+     "fields": [
+      {
+       "name": "hitTest",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "zIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Where a `Box` goes and whether it takes pointer input."
     },
     {
      "name": "Column",

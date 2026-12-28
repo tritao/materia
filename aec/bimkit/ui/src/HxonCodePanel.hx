@@ -1,9 +1,9 @@
 package bimkit.ui;
 
-import app.core.hxon.HxonCodeHints;
-import app.core.hxon.HxonCodeHints.HxonBoundDocument;
-import app.core.hxon.HxonCodeIndex;
-import app.core.hxon.HxonCodeIndex.HxonCodeBlock;
+import std.schema.HxonCodeHints;
+import std.schema.HxonCodeHints.HxonBoundDocument;
+import std.schema.HxonCodeIndex;
+import std.schema.HxonCodeIndex.HxonSourceBlock;
 import app.core.project.DocumentSessionSurface;
 import app.core.ui.EditorStyles;
 import archkit.Plan;
@@ -40,6 +40,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextDecoration;
 import haxeon.ui.widgets.text.TextEditorState.TextSelection;
 import haxeon.ui.widgets.text.TextField;
+import haxeon.ui.hxon.HxonCodeColors;
 import std.schema.Schema;
 
 struct HxonCodePanel implements View {
@@ -57,9 +58,9 @@ struct HxonCodePanel implements View {
 
   public function new(final session:DocumentSessionSurface, final state:ArchitectureSession) {}
 
-  function selectedSource(index:HxonCodeIndex):Null<HxonCodeBlock> {
+  function selectedSource(index:HxonCodeIndex):Null<HxonSourceBlock> {
     final selected = session.sceneSurface.selectedId;
-    if (selected == "scene") return index.definition(state.code.localRoom);
+    if (selected == "scene") return index.definition(state.localRoom);
     final resolved = state.resolveSceneRecordId(selected);
     if (resolved != null) {
       final found = index.definition(resolved);
@@ -69,7 +70,21 @@ struct HxonCodePanel implements View {
     return index.definition(ArchitectureGeometry.sourceId(selected));
   }
 
-  function selectBlock(block:Null<HxonCodeBlock>):Void {
+  /**
+   * The ID in the `target` of the `lock` at codepoint `offset`, or null elsewhere. The schema has it as text, not as a
+   * reference, since it can also name a wall that the building derives from its rooms.
+   */
+  public static function lockTarget(index:HxonCodeIndex, offset:Int):Null<String> {
+    final token = index.tokenAt(offset);
+    final block = index.blockAt(offset);
+    if (token == null || token.kind != StringValue || block == null || block.header.text != "lock") return null;
+    final before = index.tokensIn(block.open, token.start).filter(other -> other.kind != Comment);
+    final count = before.length;
+    return count > 1 && before[count - 1].text == "=" && before[count - 2].text == "target"
+      ? token.text.removePrefix("\"").removeSuffix("\"") : null;
+  }
+
+  function selectBlock(block:Null<HxonSourceBlock>):Void {
     while (block != null) {
       final token = block.id;
       if (token != null) {
@@ -209,7 +224,7 @@ struct HxonCodePanel implements View {
         if (defTarget != null) selectBlock(defTarget);
         return code.focusLineInSource(source, def.line, null, def.file, false, def.column);
       }
-      final id = index.tokenAt(position)?.target;
+      final id = index.tokenAt(position)?.target ?? lockTarget(index, position);
       if (id == null) return false;
       final definition = index.definition(id);
       if (definition == null) return state.focusBlock(id, false);
@@ -222,7 +237,10 @@ struct HxonCodePanel implements View {
     }
 
     function showHover(position:Int, _:UiEvent):Void {
-      final next = hints.hover(position);
+      // A lock's target says what the block it names says.
+      final locked = lockTarget(index, position);
+      final named = locked == null ? null : index.definition(locked)?.id;
+      final next = hints.hover(named?.start ?? position);
       if (code.hover != next) code.hover = next;
     }
 
@@ -243,7 +261,7 @@ struct HxonCodePanel implements View {
       onTextPointerDown: pressReference,
       onTextPointerMove: showHover,
       selectionProvider: () -> selection,
-      paintRunProvider: (start, end) -> index.colors(start, end, tokens.textPrimary, tokens.textSecondary,
+      paintRunProvider: (start, end) -> HxonCodeColors.runs(index, start, end, tokens.textPrimary, tokens.textSecondary,
       tokens.accent),
       decorationProvider: (_, _) -> marks,
       lineNumbers: true, revealOffset:))));
@@ -303,5 +321,5 @@ struct HxonCodePanel implements View {
 
   function selectedKey():String
     return session.sceneSurface.selectedId == "scene"
-      ? "room:" + state.code.localRoom : session.sceneSurface.selectedId;
+      ? "room:" + state.localRoom : session.sceneSurface.selectedId;
 }

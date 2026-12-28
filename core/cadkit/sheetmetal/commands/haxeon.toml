@@ -1,5 +1,3 @@
-version = 1
-sourceRoots = ["src"]
 rootPackage = "cadkit.sheetmetal.commands"
 
 [package]

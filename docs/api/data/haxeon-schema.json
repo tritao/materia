@@ -635,6 +635,44 @@
      ]
     },
     {
+     "name": "HxonBoundDocument",
+     "kind": "interface",
+     "file": "haxeon/packages/schema/src/HxonCodeHints.hx",
+     "doc": "What a hint reads of a `Binding<T>`, whatever `T` is: its document and the values it computed.",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": "(get, never):Document",
+       "doc": "The document bound."
+      },
+      {
+       "name": "context",
+       "kind": "var",
+       "signature": "(get, never):Context",
+       "doc": "The units and functions it was evaluated with."
+      },
+      {
+       "name": "fieldProvenance",
+       "kind": "method",
+       "signature": "(block:Block, name:String):Null<FieldProvenance>",
+       "doc": "Where the value of `block`'s field `name` comes from (`Binding.fieldProvenance`)."
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(block:Block):Null<String>",
+       "doc": "The prefix of `block`'s results (`Binding.key`)."
+      },
+      {
+       "name": "resolveValue",
+       "kind": "method",
+       "signature": "(path:String):Result<Value, String>",
+       "doc": "The value computed for `path`, such as `room.id_a1.width`."
+      }
+     ]
+    },
+    {
      "name": "HxonCodeBlock",
      "kind": "class",
      "file": "haxeon/packages/schema/src/HxonAssist.hx",
@@ -717,6 +755,264 @@
        "kind": "method",
        "signature": "(file:String, kind:String, labels:Array<String>, id:Null<String>, path:String, depth:Int, start:Int, end:Int, line:Int, column:Int, endLine:Int, endColumn:Int)",
        "doc": "Summary of a block in an HXON source for outlines, breadcrumbs, and reverse lookup."
+      }
+     ]
+    },
+    {
+     "name": "HxonCodeHints",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonCodeHints.hx",
+     "doc": "`HxonAssist` for a source view: it takes the codepoint offsets a text field uses and answers in plain lines rather than\nMarkdown. Given the binding of the text it also shows what a formula evaluates to, and which values a block takes from its\n`defaults` or its schema; given a variant, which file each value is written in.",
+     "fields": [
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "<T>(binding:Binding<T>):HxonBoundDocument",
+       "static": true,
+       "doc": "`binding`, for the hints of its text."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:HxonCodeIndex, schema:Schema, ?binding:HxonBoundDocument, ?variant:DocumentVariant, ?importResolver:ImportResolver, ?sourcePath:String)",
+       "doc": "Hints for the text of `index`. `binding` and `variant` are used only while that text is the one they were made from.\n`importResolver` finds the files it imports, relative to `sourcePath`."
+      },
+      {
+       "name": "hover",
+       "kind": "method",
+       "signature": "(offset:Int):Null<HxonHint>",
+       "doc": "What to say about the codepoint `offset`, or null when there is nothing."
+      },
+      {
+       "name": "complete",
+       "kind": "method",
+       "signature": "(offset:Int):Null<HxonCompletion>",
+       "doc": "The fields, blocks, values or references that the schema allows at the caret, a codepoint offset; null for none."
+      }
+     ]
+    },
+    {
+     "name": "HxonCodeIndex",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonCodeIndex.hx",
+     "doc": "The tokens and blocks of one HXON text, for a source view: what to color, which block an offset is in and which block a\nreference names. Offsets are Unicode codepoints, as text fields use them; `toByteOffset` and `toCodepointOffset` convert\nthem for `HxonAssist`, which counts UTF-8 bytes and answers what needs a schema or another file.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The text indexed."
+      },
+      {
+       "name": "schema",
+       "kind": "var",
+       "signature": ":Null<Schema>",
+       "final": true,
+       "doc": "The schema whose reference fields were recognized, or null."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String, ?schema:Schema)",
+       "doc": "Indexes `source`. With a `schema`, the quoted IDs in its reference fields are references too."
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "(id:String):Null<HxonSourceBlock>",
+       "doc": "The first block with the ID `id`, given without `#`, or null."
+      },
+      {
+       "name": "blockAt",
+       "kind": "method",
+       "signature": "(offset:Int):Null<HxonSourceBlock>",
+       "doc": "The innermost block that the codepoint `offset` is in, its header included, or null."
+      },
+      {
+       "name": "tokenAt",
+       "kind": "method",
+       "signature": "(offset:Int):Null<HxonCodeToken>",
+       "doc": "The token that covers the codepoint `offset`, or null in the space between two."
+      },
+      {
+       "name": "tokensIn",
+       "kind": "method",
+       "signature": "(start:Int, end:Int):Array<HxonCodeToken>",
+       "doc": "The tokens that have a codepoint from `start` up to `end`, in order."
+      },
+      {
+       "name": "toByteOffset",
+       "kind": "method",
+       "signature": "(text:String, offset:Int):Int",
+       "static": true,
+       "doc": "The UTF-8 byte offset in `text` of its codepoint `offset`, within the text."
+      },
+      {
+       "name": "toCodepointOffset",
+       "kind": "method",
+       "signature": "(text:String, offset:Int):Int",
+       "static": true,
+       "doc": "The codepoint offset in `text` of its UTF-8 byte `offset`, within the text."
+      },
+      {
+       "name": "slice",
+       "kind": "method",
+       "signature": "(text:String, start:Int, end:Int):String",
+       "static": true,
+       "doc": "The codepoints of `text` from `start` up to `end`."
+      }
+     ]
+    },
+    {
+     "name": "HxonCodeToken",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonCodeIndex.hx",
+     "doc": "One token of HXON text, in Unicode codepoint offsets.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": "(default, null):HxonCodeTokenKind",
+       "doc": "What it is."
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The offset past its last codepoint."
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "For a `Reference`, the ID of the block it names, without `#`; null otherwise."
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:HxonCodeTokenKind, text:String, start:Int)",
+       "doc": "A token of `kind` whose text starts at the codepoint `start`."
+      }
+     ]
+    },
+    {
+     "name": "HxonCodeTokenKind",
+     "kind": "enum",
+     "file": "haxeon/packages/schema/src/HxonCodeIndex.hx",
+     "doc": "What a token of HXON text is, as a source view colors it and finds references by it.",
+     "fields": [
+      {
+       "name": "Comment",
+       "kind": "case",
+       "signature": "",
+       "doc": "A line or block comment."
+      },
+      {
+       "name": "StringValue",
+       "kind": "case",
+       "signature": "",
+       "doc": "A quoted text that names no block."
+      },
+      {
+       "name": "NumberValue",
+       "kind": "case",
+       "signature": "",
+       "doc": "A number, without its unit."
+      },
+      {
+       "name": "Unit",
+       "kind": "case",
+       "signature": "",
+       "doc": "The unit right after a number."
+      },
+      {
+       "name": "Declaration",
+       "kind": "case",
+       "signature": "",
+       "doc": "The kind in a block's header, `defaults` or `import`."
+      },
+      {
+       "name": "Field",
+       "kind": "case",
+       "signature": "",
+       "doc": "The name of a field that is assigned."
+      },
+      {
+       "name": "Id",
+       "kind": "case",
+       "signature": "",
+       "doc": "The `#id` in a block's header."
+      },
+      {
+       "name": "Reference",
+       "kind": "case",
+       "signature": "",
+       "doc": "A value that names a block, whose ID is the token's `target`."
+      },
+      {
+       "name": "Literal",
+       "kind": "case",
+       "signature": "",
+       "doc": "`true`, `false` or `null`."
+      },
+      {
+       "name": "Symbol",
+       "kind": "case",
+       "signature": "",
+       "doc": "Punctuation, an operator, or a word in a formula."
+      }
+     ]
+    },
+    {
+     "name": "HxonCompletion",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonCodeHints.hx",
+     "doc": "What can be written at the caret. A suggestion replaces the codepoints from `start` to `end`.",
+     "fields": [
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What is being completed, such as `wall.face`."
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<HxonSuggestion>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(title:String, start:Int, end:Int, items:Array<HxonSuggestion>)",
+       "doc": "What can be written at the caret. A suggestion replaces the codepoints from `start` to `end`."
       }
      ]
     },
@@ -1268,6 +1564,35 @@
        "name": "new",
        "kind": "method",
        "signature": "(kind:Null<String>, defaults:Bool, bracket:String, ?id:String, headerIndex:Int = -1)"
+      }
+     ]
+    },
+    {
+     "name": "HxonHint",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonCodeHints.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "What to say about the text under the pointer: one line of title and one of detail, both plain text.",
+     "fields": [
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(title:String, detail:String = \"\")",
+       "doc": "What to say about the text under the pointer: one line of title and one of detail, both plain text."
       }
      ]
     },
@@ -2043,6 +2368,228 @@
      "doc": "Optional domain lifecycle and custom-projection hooks for `HxonSession<T>`.\n\nDomain engines (such as incremental CAD/BIM evaluators) can supply `onEditField`\nto plug in `editProjected` fast paths, `onValidate` to reject semantically invalid\nsnapshots before they are published, `onChange` to sync live views, and `onDispose`\nto release native resources."
     },
     {
+     "name": "HxonSourceBlock",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonCodeIndex.hx",
+     "doc": "One block of HXON text, found from its tokens. The text need not parse.",
+     "fields": [
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "The past-the-end offset of its closing brace, or one past the text's end while the block is open."
+      },
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":HxonCodeToken",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":Null<HxonSourceBlock>",
+       "final": true
+      },
+      {
+       "name": "open",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<HxonCodeToken>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:HxonCodeToken, parent:Null<HxonSourceBlock>, open:Int, end:Int, label:String, id:Null<HxonCodeToken>)",
+       "doc": "A block whose header starts with `header` and whose body starts at `open`, inside `parent`."
+      },
+      {
+       "name": "description",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Its kind, first label and `#id`, as an outline or breadcrumb shows them."
+      }
+     ]
+    },
+    {
+     "name": "HxonSourceLinks",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonSourceLinks.hx",
+     "doc": "Finds the source of a block from its `#id`, and the block a source line belongs to. The functions on a `Document` use its\nown blocks; those on text go through `HxonAssist.blocks`, so they also answer for a draft that does not parse.",
+     "fields": [
+      {
+       "name": "normalizeId",
+       "kind": "method",
+       "signature": "(rawId:String):String",
+       "static": true,
+       "doc": "An ID as written or typed, without the spaces around it and its `#`."
+      },
+      {
+       "name": "fileName",
+       "kind": "method",
+       "signature": "(path:String):String",
+       "static": true,
+       "doc": "The last segment of `path`, whichever slashes it uses."
+      },
+      {
+       "name": "locationOfBlock",
+       "kind": "method",
+       "signature": "(document:Document, block:Block, ?fallbackPath:String, fallbackId:String = \"\"):HxonSourceLocation",
+       "static": true,
+       "doc": "Where `block` of `document` is. `fallbackPath` is the path of a main file parsed without one, and `fallbackId` the ID\ngiven for a block without one."
+      },
+      {
+       "name": "sourceLocation",
+       "kind": "method",
+       "signature": "(document:Document, id:String, ?fallbackPath:String):Null<HxonSourceLocation>",
+       "static": true,
+       "doc": "Where the block `id` of `document` is, in its main file or an imported one, or null when it has none."
+      },
+      {
+       "name": "sourceLocationInText",
+       "kind": "method",
+       "signature": "(source:String, id:String, ?filePath:String, ?resolveImport:ImportResolver):Null<HxonSourceLocation>",
+       "static": true,
+       "doc": "Where the block `id` is in the text `source` of the file `filePath`, or null when it has none. `resolveImport` also looks\nin the files it imports, as long as `source` parses."
+      },
+      {
+       "name": "blockIdAtLine",
+       "kind": "method",
+       "signature": "(document:Document, line:Int):Null<String>",
+       "static": true,
+       "doc": "The ID, without `#`, of the innermost block with one that the 1-based `line` of `document`'s main file is in, or null."
+      },
+      {
+       "name": "blockIdAtLineInText",
+       "kind": "method",
+       "signature": "(source:String, line:Int):Null<String>",
+       "static": true,
+       "doc": "`blockIdAtLine` for the text `source`, which need not parse."
+      },
+      {
+       "name": "allBlockIds",
+       "kind": "method",
+       "signature": "(document:Document, includeImported:Bool = true):Array<String>",
+       "static": true,
+       "doc": "The IDs, without `#`, of the blocks of `document` in source order, those of imported files included unless told not to."
+      }
+     ]
+    },
+    {
+     "name": "HxonSourceLocation",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonSourceLinks.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Where a block is written: in the main file of a document or in one it imports.",
+     "fields": [
+      {
+       "name": "blockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The block's ID, without `#`."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Its first label, or `\"\"`."
+      },
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The path of the file it is in, `\"\"` when the main file has none."
+      },
+      {
+       "name": "imported",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether that is an imported file."
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The 1-based line and column its header starts at."
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The 1-based line and column past its closing brace."
+      },
+      {
+       "name": "endColumn",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "startByte",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The UTF-8 bytes of the file from its header to past its closing brace."
+      },
+      {
+       "name": "endByte",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fileName",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The last segment of `file`."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Its ID and place, such as `#a1 (house.hxon:4:3)`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(blockId:String, kind:String, label:String, file:String, imported:Bool, line:Int, column:Int, endLine:Int, endColumn:Int, startByte:Int, endByte:Int)",
+       "doc": "Where a block is written: in the main file of a document or in one it imports."
+      }
+     ]
+    },
+    {
      "name": "HxonSpan",
      "kind": "class",
      "file": "haxeon/packages/schema/src/HxonAssist.hx",
@@ -2089,6 +2636,46 @@
        "kind": "method",
        "signature": "(start:Int, end:Int, line:Int, column:Int, endLine:Int, endColumn:Int)",
        "doc": "A half-open UTF-8 byte range paired with 1-based line and Unicode code-point column positions."
+      }
+     ]
+    },
+    {
+     "name": "HxonSuggestion",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonCodeHints.hx",
+     "doc": "One text that the schema allows at the caret.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What a list shows."
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What goes into the source."
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "doc",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, text:String, detail:Null<String> = null, doc:Null<String> = null)",
+       "doc": "One text that the schema allows at the caret."
       }
      ]
     },

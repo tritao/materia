@@ -1,7 +1,5 @@
-version = 1
 entry = "SensorWireVectorCheck"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "sensorkit-wire-vectors"

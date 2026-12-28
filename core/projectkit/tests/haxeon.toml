@@ -1,7 +1,4 @@
-version = 1
 entry = "ProjectKitTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "projectkit-tests"

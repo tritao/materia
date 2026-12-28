@@ -1,8 +1,6 @@
-version = 1
 entry = "ProceduralExcavatorPreview"
 sources = ["ProceduralExcavator.hx", "ProceduralExcavatorAssembly.hx", "ProceduralExcavatorPreview.hx"]
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "procedural-excavator-example"

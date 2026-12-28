@@ -1,7 +1,4 @@
-version = 1
 entry = "tests.VisionKitSmokeTests"
-sourceRoots = ["src"]
-outputDir = "build"
 
 [package]
 name = "visionkit-tests"

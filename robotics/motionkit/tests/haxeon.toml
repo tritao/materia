@@ -1,7 +1,5 @@
-version = 1
 entry = "MotionKitBootstrapTests"
 sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src"]
-outputDir = "build"
 
 [package]
 name = "motionkit-tests"

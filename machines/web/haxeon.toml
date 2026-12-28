@@ -1,8 +1,5 @@
-version = 1
 entry = "machines.web.ConfiguratorWasm"
-sourceRoots = ["src"]
 rootPackage = "machines.web"
-outputDir = "build"
 
 [package]
 name = "machines-web"

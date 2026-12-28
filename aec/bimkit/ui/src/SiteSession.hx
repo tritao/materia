@@ -1,8 +1,8 @@
 package bimkit.ui;
 
-import app.core.hxon.HxonCodeState;
-import app.core.hxon.HxonSourceLinks;
-import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import haxeon.ui.hxon.HxonCodeState;
+import std.schema.HxonSourceLinks;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.WorkbenchRegistry;
@@ -152,7 +152,7 @@ class SiteSession implements Observable implements std.Disposable {
   public function focusBlock(id:String, ?codeState:HxonCodeState):Bool {
     final loc = sourceLocation(id);
     if (loc == null) return false;
-    if (codeState != null) return HxonSourceLinks.focusLocation(codeState, source, loc);
+    if (codeState != null) return codeState.focusLocation(source, loc);
     return true;
   }
 

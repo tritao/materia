@@ -1,8 +1,8 @@
 package bimkit.ui;
 
 import app.core.hxon.ComponentInspector;
-import app.core.hxon.HxonSchemaInspector;
-import app.core.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
+import haxeon.ui.hxon.HxonSchemaInspector;
+import haxeon.ui.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
 import archkit.OpeningFields;
 import archkit.Plan;
 import framingkit.authoring.BimEnumSchema;

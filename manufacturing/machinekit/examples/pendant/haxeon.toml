@@ -1,7 +1,5 @@
-version = 1
 entry = "PendantPreview"
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "machinekit-pendant-example"

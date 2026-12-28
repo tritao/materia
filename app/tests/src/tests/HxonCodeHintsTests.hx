@@ -1,11 +1,10 @@
 package tests;
 
-import app.core.hxon.HxonCodeHints;
-import app.core.hxon.HxonCodeIndex;
-import app.core.hxon.HxonCodeState;
 import archkit.Plan;
 import archkit.WindowBlueprint.WindowBlueprintParams;
+import bimkit.ui.HxonCodePanel;
 import buildingkit.SiteDocument;
+import haxeon.ui.hxon.HxonCodeState;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.drawing.MechanicalDrawingDocument;
 import projectkit.scene.RepositoryFiles;
@@ -13,6 +12,8 @@ import std.document.DocumentVariant;
 import std.document.ImportResolver;
 import std.fs.Files;
 import std.fs.Path;
+import std.schema.HxonCodeHints;
+import std.schema.HxonCodeIndex;
 import std.schema.Schema;
 import supplykit.SupplyCatalog;
 
@@ -292,7 +293,18 @@ Building "House" #1 {
       'Expected @:rename fields in .drawing.hxon gdt completions: $gdtFields');
   }
 
+  /** A lock's target is text in the schema, yet the Code panel follows it as a reference. */
+  static function lockTargets():Void {
+    final source = 'lock "width" #k1 { target = /* the door */ "d1" length = 1m }\nnote "d1" #n1 { target = "d1" }';
+    final index = HxonCodeIndex(source, schema());
+    check(HxonCodePanel.lockTarget(index, at(source, '"d1"', "the door")) == "d1", "A lock's target names no block");
+    check(HxonCodePanel.lockTarget(index, at(source, '"width"')) == null, "A lock's label is a target");
+    check(HxonCodePanel.lockTarget(index, at(source, "length")) == null, "Another field of a lock is a target");
+    check(HxonCodePanel.lockTarget(index, at(source, '"d1"', "note")) == null, "Another block's text is a target");
+  }
+
   public static function run():Void {
+    lockTargets();
     fields();
     blocks();
     references();

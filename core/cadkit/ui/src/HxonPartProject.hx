@@ -1,8 +1,8 @@
 package cadkit.ui;
 
-import app.core.hxon.HxonCodeState;
-import app.core.hxon.HxonSourceLinks;
-import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import haxeon.ui.hxon.HxonCodeState;
+import std.schema.HxonSourceLinks;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 import app.core.project.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
@@ -365,7 +365,7 @@ class HxonPartProject implements std.Observable {
     if (loc == null) return false;
     final stepIndex = timeline.findIndex(step -> step.id == loc.blockId);
     if (stepIndex >= 0 && stepIndex <= shownIndex && !editingFeature) _ = focusStep(stepIndex);
-    if (codeState != null) return HxonSourceLinks.focusLocation(codeState, current.previewSource, loc);
+    if (codeState != null) return codeState.focusLocation(current.previewSource, loc);
     return true;
   }
 

@@ -1,7 +1,5 @@
-version = 1
 entry = "MachineTendingChecksRunner"
 sourceRoots = ["."]
-outputDir = "build/checks"
 
 [package]
 name = "machinekit-machine-tending-checks"

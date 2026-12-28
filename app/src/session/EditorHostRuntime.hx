@@ -79,25 +79,6 @@ internal class EditorHostRuntime {
     if ((needsFrame || app.scene.visualRevision != before) && app.hostContext != null) app.hostContext.requestFrame();
   }
 
-  public static function dispose(app:EditorApp):Void {
-    app.hxonWatcher.dispose();
-    app.settingsPanel?.dispose();
-    ExampleLoadController.abandonStartJob(app);
-    app.simState.dispose(app.log);
-    app.tabs.cancelAllVariants();
-    app.projectUiExtension?.dispose();
-    final saveError = app.workspaceSaves.close();
-    if (saveError != null) app.log("Workspace save failed: " + saveError);
-    app.simulation.dispose();
-    app.simulation.closeWorld();
-    app.files?.dispose();
-    app.perspectiveViewport?.dispose();
-    app.session.workbenches().disposeWorkbenches(app);
-    app.extensions.dispose();
-    app.tabs.disposeAllSessions();
-    app.ui.dispose();
-  }
-
   public static function runSceneEdit(app:EditorApp, label:String, action:() -> Bool):Void {
     // Cleared first, so that a refusal reported during the action stays in the status bar.
     app.console.clearFailure();

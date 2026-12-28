@@ -37,7 +37,7 @@ def tracked_manifests(root: Path = ROOT):
             data = tomllib.loads((root / path).read_text(encoding='utf-8'))
         except (OSError, tomllib.TOMLDecodeError):
             continue
-        if isinstance(data, dict) and 'version' in data and ('entry' in data or 'package' in data):
+        if 'entry' in data or 'package' in data:
             found.append(path)
     return sorted(found)
 

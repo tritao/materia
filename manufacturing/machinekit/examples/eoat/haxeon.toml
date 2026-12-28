@@ -1,8 +1,6 @@
-version = 1
 entry = "eoat.EndEffectorExampleChecks"
 sourceRoots = ["."]
 rootPackage = "eoat"
-outputDir = "build"
 
 [package]
 name = "machinekit-eoat-example"

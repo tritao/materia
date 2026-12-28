@@ -1,4 +1,3 @@
-version = 1
 sourceRoots = ["."]
 rootPackage = "motionkit.testing"
 [package]

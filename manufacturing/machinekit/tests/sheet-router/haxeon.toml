@@ -1,8 +1,6 @@
-version = 1
 entry = "SheetRouterPreview"
 sources = ["SheetRouter.hx", "SheetRouterSpec.hx", "SheetRouterPreview.hx", "SheetRouterAtcCover.hx", "SheetRouterServiceTable.hx", "SheetValveServiceStand.hx"]
 sourceRoots = ["."]
-outputDir = "build"
 
 [package]
 name = "machinekit-sheet-router-testing"
@@ -22,4 +20,3 @@ machinekit-gantry = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-drive = { workspace = true }
 machinekit-structural = { workspace = true }
-
