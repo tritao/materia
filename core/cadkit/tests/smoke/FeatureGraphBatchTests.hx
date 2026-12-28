@@ -52,6 +52,15 @@ class FeatureGraphBatchTests {
     };
   }
 
+  /** Volume of a box with every edge and corner rounded to `r`. */
+  static function roundedBoxVolume(x:Float, y:Float, z:Float, r:Float):Float {
+    final a = x - 2.0 * r;
+    final b = y - 2.0 * r;
+    final c = z - 2.0 * r;
+    return a * b * c + 2.0 * r * (a * b + b * c + c * a) + Math.PI * r * r * (a + b + c)
+      + 4.0 / 3.0 * Math.PI * r * r * r;
+  }
+
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
     if (Math.abs(actual - expected) > tolerance)
       throw Exception('FeatureGraphBatchTests failed ($message): expected $expected, got $actual');
@@ -598,7 +607,7 @@ part "Boss Plate" #bp1 {
   static function testManifoldFastPreviewParity():Void {
     final before = CadKit.resourceCountsGetChecked();
 
-    // 1. Direct C ABI: fillet/chamfer skip vs strict mode, plus zero OCCT shape allocations.
+    // 1. Direct C ABI: a chamfer left without sharp edges by the fillet before it, skipped vs strict mode, plus zero OCCT shape allocations.
     {
       final ops:Array<CadKit.FeatureOp> = [];
       final base = makeOp(OP_BOX);
@@ -622,8 +631,8 @@ part "Boss Plate" #bp1 {
       check(during.get_meshCount() == before.get_meshCount() + 1,
         "Manifold fast-preview allocates exactly 1 mesh handle");
       check(res.out_summary.get_watertight() != 0, "Manifold mesh must be watertight");
-      check(res.out_summary.get_skippedBrepOps() == 2, "Manifold fast-preview skips 2 B-Rep ops");
-      near(res.out_summary.get_volume(), 20.0 * 30.0 * 10.0, "skipped-finish box exact volume", 1e-3);
+      check(res.out_summary.get_skippedBrepOps() == 1, "Manifold fast-preview skips only the chamfer");
+      near(res.out_summary.get_volume(), roundedBoxVolume(20.0, 30.0, 10.0, 1.0), "all-edges fillet volume", 3.0);
 
       // Strict mode must reject B-Rep ops with ErrorUnsupported.
       final strict = CadKit.featureGraphExecuteManifoldMesh(ops, -1, 2, 0);
@@ -693,10 +702,10 @@ part "Boss Plate" #bp1 {
       ]), [], [], []);
 
       final preview = BlueprintCompiler.compileFastPreviewMesh(filletedBp, 48).unwrap();
-      check(preview.watertight && preview.skippedBrepOps == 1, "fillet skipped in fast-preview mode");
-      near(preview.volume, 40.0 * 20.0 * 10.0, "fillet-skipped box volume", 1e-3);
-      check(BlueprintCompiler.compileFastPreviewMesh(filletedBp, 48, true).isErr(),
-        "strict fast-preview rejects fillet");
+      check(preview.watertight && preview.skippedBrepOps == 0, "fillet runs in fast-preview mode");
+      near(preview.volume, roundedBoxVolume(40.0, 20.0, 10.0, 1.5), "filleted box volume", 4.0);
+      check(BlueprintCompiler.compileFastPreviewMesh(filletedBp, 48, true).isOk(),
+        "strict fast-preview accepts fillet");
     }
 
     // 4. Lowered `.part.hxon` drilled plate + non-lowerable lug fallback error.
@@ -1712,8 +1721,9 @@ part "Live Pad" #lp1 {
       final expectedCsk = 60.0 * 40.0 * 10.0 - Math.PI * 25.0 * 10.0 - Math.PI * (16.0 / 3.0);
       near(occtCsk.part.volume(), expectedCsk, "TOP|FEATURE_TAG countersink analytical volume", 1e-3);
       final previewCsk = BlueprintCompiler.compileFastPreviewMesh(cskBp, 64).unwrap();
-      check(previewCsk.watertight && previewCsk.skippedBrepOps == 1,
-        "TOP|FEATURE_TAG countersink skips cleanly in Manifold preview");
+      check(previewCsk.watertight && previewCsk.skippedBrepOps == 0,
+        "TOP|FEATURE_TAG countersink runs in Manifold preview");
+      near(previewCsk.volume, expectedCsk, "TOP|FEATURE_TAG countersink Manifold volume", 3.0);
     }
 
     // 3. `.part.hxon` multi-section loft (examples/transition.part.hxon) lowers natively & matches DocumentHxon!
@@ -1844,9 +1854,10 @@ part "Live Pad" #lp1 {
       near(occt.part.volume(), 22428.0, "open-top shell analytical volume (60*40*30 - 54*34*27 = 22428)", 1e-4);
 
       final preview = BlueprintCompiler.compileFastPreviewMesh(enclosureBp, 32).unwrap();
-      check(preview.watertight && preview.skippedBrepOps == 1, "Shell skips cleanly in Manifold preview");
-      check(BlueprintCompiler.compileFastPreviewMesh(enclosureBp, 32, true).isErr(),
-        "strict Manifold preview rejects Shell");
+      check(preview.watertight && preview.skippedBrepOps == 0, "Shell runs in Manifold preview");
+      near(preview.volume, 22428.0, "open-top shell Manifold volume", 1e-3);
+      check(BlueprintCompiler.compileFastPreviewMesh(enclosureBp, 32, true).isOk(),
+        "strict Manifold preview accepts Shell");
     }
 
     // 4. `.part.hxon` Sweep & Shell lowering end-to-end compilation!
@@ -2016,9 +2027,10 @@ part "Open Box Enclosure" #obe1 {
       defer occt.close();
       near(occt.part.volume(), expectedBoxVol, "Draft 60x40x20 box analytical volume", 1e-3);
       final preview = BlueprintCompiler.compileFastPreviewMesh(draftBp, 32).unwrap();
-      check(preview.watertight && preview.skippedBrepOps == 1, "Draft skips cleanly in Manifold preview");
-      check(BlueprintCompiler.compileFastPreviewMesh(draftBp, 32, true).isErr(),
-        "strict Manifold preview rejects Draft");
+      check(preview.watertight && preview.skippedBrepOps == 0, "Draft runs in Manifold preview");
+      near(preview.volume, expectedBoxVol, "Draft Manifold volume", 1e-3);
+      check(BlueprintCompiler.compileFastPreviewMesh(draftBp, 32, true).isOk(),
+        "strict Manifold preview accepts Draft");
     }
 
     // 4. `.part.hxon` mirror, drafted extrude, and all-wall draft lowering parity!
@@ -2940,8 +2952,8 @@ part "Drafted Housing" #dh01 {
       defer stepDoc.close();
       final stepFast = expectOk(BlueprintCompiler.compileFastPreviewMesh(stepBp, 64, false, store),
         "STEP Manifold fast-preview");
-      check(stepFast.watertight && stepFast.skippedBrepOps == 1,
-        "STEP Manifold fast-preview watertight (1 skipped fillet)");
+      check(stepFast.watertight && stepFast.skippedBrepOps == 0,
+        "STEP Manifold fast-preview watertight, fillet included");
 
       final stepOcctVol = stepOcct.part.volume();
       final stepDocVol = stepDoc.result().volume();
@@ -3010,7 +3022,8 @@ part "Drafted Housing" #dh01 {
       defer brepDoc.close();
       final brepFast = expectOk(BlueprintCompiler.compileFastPreviewMesh(brepBp, 64, false, store),
         "BREP Manifold fast-preview");
-      check(brepFast.watertight && brepFast.skippedBrepOps == 1, "BREP Manifold fast-preview watertight");
+      check(brepFast.watertight && brepFast.skippedBrepOps == 0,
+        "BREP Manifold fast-preview watertight, fillet included");
 
       final brepOcctVol = brepOcct.part.volume();
       final brepDocVol = brepDoc.result().volume();

@@ -1326,7 +1326,8 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
     final fp = call(server, "cad.check_fast_preview", '{"circularSegments":64}');
     Expect.that(fp.field("lowered")?.asBool() == true);
     Expect.that(fp.field("watertight")?.asBool() == true);
-    Expect.equal(fp.field("skippedBrepOps")?.asInteger()?.toInt() ?? -1, 1);
+    Expect.equal(fp.field("skippedBrepOps")?.asInteger()?.toInt() ?? -1, 0);
+    Expect.near(fp.field("volume")?.asNumber() ?? 0.0, sc.expectedOcctVol, 1.0);
     Expect.near(fp.field("occtVolume")?.asNumber() ?? 0.0, sc.expectedOcctVol, 1.0);
   }
 

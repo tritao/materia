@@ -1250,9 +1250,16 @@ typedef enum cad_feature_opcode {
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
 #define CAD_FEATURE_GRAPH_FLAG_UNNAMED 1u
-/* Strict mode for mesh/fast-preview backends: fail with CAD_ERROR_UNSUPPORTED
- * instead of passing through B-Rep-only ops (Fillet, Chamfer, Shell, Draft). */
+/* Strict mode for mesh/fast-preview backends: fail with CAD_ERROR_UNSUPPORTED when a Fillet,
+ * Chamfer, Shell or Draft op needs geometry the mesh backend cannot do, instead of leaving it out. */
 #define CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS 2u
+/* Mesh backends, when circular_segments is 0: 20 segments per circle while dragging, or 48 for a
+ * finer preview, instead of the default 64. Mutually exclusive; an explicit count wins. */
+#define CAD_FEATURE_GRAPH_FLAG_LOD_PREVIEW 4u
+#define CAD_FEATURE_GRAPH_FLAG_LOD_QUALITY 8u
+/* Mesh backends: cad_mesh_face_range.face_index is the index of the op that made the face, instead
+ * of the face's own number. Ranges keep their order, so range i is still face i. */
+#define CAD_FEATURE_GRAPH_FLAG_FACE_OP_IDS 16u
 /* Per-op flags for CAD_FEATURE_OP_HOLE. */
 #define CAD_FEATURE_HOLE_FLAG_NONE 0u
 #define CAD_FEATURE_HOLE_FLAG_COUNTERBORE 1u
@@ -1496,10 +1503,13 @@ typedef struct cad_feature_mesh_summary {
  * handles. Returns an owned `cad_mesh` handle (compatible with all `cad_mesh_*`
  * copy/query functions and `cad_mesh_destroy`) and mesh summary.
  * `circular_segments`: segments for cylinders/holes/spheres (0 uses default 64).
- * Without CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, B-Rep-only ops
- * (Fillet, Chamfer, Shell) pass through unchanged and increment
- * `summary.skipped_brep_ops`; with the flag set they fail with
- * CAD_ERROR_UNSUPPORTED. */
+ * Face ranges group the triangles by CAD face, never across two ops, and edge segments
+ * follow the sharp edges between faces, as on a mesh of a B-Rep shape.
+ * Shell and Draft run on solids whose faces can be offset exactly, Fillet and Chamfer on
+ * edges of planar faces. Without CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, an op that cannot
+ * be applied in full increments `summary.skipped_brep_ops`: Shell and Draft then leave the
+ * solid unchanged, Fillet and Chamfer finish the edges they can. With the flag set it
+ * fails with CAD_ERROR_UNSUPPORTED. */
 CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
     const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
     uint32_t op_count,

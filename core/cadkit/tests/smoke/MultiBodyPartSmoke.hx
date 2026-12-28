@@ -21,7 +21,7 @@ import projectkit.authoring.PurePartComponent;
 class MultiBodyPartSmoke {
   static var assertions:Int = 0;
 
-  static inline final MAX_PARITY_PCT = 0.5;
+  static inline final MAX_PARITY_PCT = 0.05;
 
   /** Outer 80 x 50 x 30, parted at z = 20, with a boss joined to the base and a removable jig kept out of the part. */
   static final ENCLOSURE = '
@@ -90,7 +90,7 @@ part "Enclosure" #enc {
     defer shapes.close();
     check(shapes.feature("base_bore") != null, "a requested feature is exported next to the bodies");
 
-    // Manifold leaves fillets out of the preview, so parity is of the same history without them.
+    // The same history without fillets, to tell their error from that of the bodies they round.
     final plain = ENCLOSURE.split("\n").filter(line -> !line.contains("fillet ")).join("\n");
     final plainLowered = lowerAll(plain);
     final plainProgram = FeatureGraphProgram.fromFeatures(plainLowered.features, 256, plainLowered.tagPrefix,
@@ -108,6 +108,7 @@ part "Enclosure" #enc {
       check(mesh.watertight, '$name mesh is watertight');
       final parity = Math.abs(solid.volume() - mesh.volume) / solid.volume() * 100.0;
 
+      check(mesh.skippedBrepOps == 0, '$name with fillets skips no operation');
       final plainSolid = plainShapes.body(name) ?? throw Exception('MultiBodyPartSmoke: no plain body $name');
       final plainMesh = plainMeshes.get(name) ?? throw Exception('MultiBodyPartSmoke: no plain mesh of $name');
       check(plainMesh.skippedBrepOps == 0, '$name without fillets skips no operation');

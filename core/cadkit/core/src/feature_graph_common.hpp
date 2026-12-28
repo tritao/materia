@@ -213,6 +213,11 @@ struct FeatureGraphMeshOutput {
     std::vector<cad_vec3> vertices;
     std::vector<cad_vec3> normals;
     std::vector<std::uint32_t> indices;
+    // Same meaning as on tessellated B-Rep meshes: `indices` grouped by CAD face, and two endpoints
+    // plus one edge number per sharp segment.
+    std::vector<cad_mesh_face_range> face_ranges;
+    std::vector<cad_vec3> edge_segment_endpoints;
+    std::vector<std::uint32_t> edge_segment_ids;
     cad_feature_mesh_summary summary = {
         {{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}},
         0.0,
@@ -242,6 +247,8 @@ public:
 class ManifoldFeatureGraphExecutor final : public FeatureGraphMeshExecutor {
 public:
     static constexpr std::uint32_t kDefaultCircularSegments = 64u;
+    static constexpr std::uint32_t kPreviewCircularSegments = 20u;
+    static constexpr std::uint32_t kQualityCircularSegments = 48u;
     static constexpr std::uint32_t kMinCircularSegments = 3u;
     static constexpr std::uint32_t kMaxCircularSegments = 4096u;
 

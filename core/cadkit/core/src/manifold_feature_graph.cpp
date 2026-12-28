@@ -1,4 +1,5 @@
 #include "feature_graph_common.hpp"
+#include "manifold_brep_ops.hpp"
 
 #include <manifold/manifold.h>
 #include <manifold/polygon.h>
@@ -63,6 +64,24 @@ bool op_uses_tool(std::uint32_t opcode) {
     case CAD_FEATURE_OP_FUSE:
     case CAD_FEATURE_OP_CUT:
     case CAD_FEATURE_OP_COMMON:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Ops that make a solid of their own rather than combine or change others.
+bool op_makes_solid(std::uint32_t opcode) {
+    switch (opcode) {
+    case CAD_FEATURE_OP_BOX:
+    case CAD_FEATURE_OP_CYLINDER:
+    case CAD_FEATURE_OP_SPHERE:
+    case CAD_FEATURE_OP_EXTRUDE:
+    case CAD_FEATURE_OP_REVOLVE:
+    case CAD_FEATURE_OP_MESH_INPUT:
+    case CAD_FEATURE_OP_LOFT:
+    case CAD_FEATURE_OP_SWEEP:
+    case CAD_FEATURE_OP_IMPORT_MESH:
         return true;
     default:
         return false;
@@ -292,6 +311,154 @@ cadkit::FeatureGraphStatus build_manifold_extrude_solid(
     return check_manifold_status(out_solid, op_prefix(op_index, opcode));
 }
 
+// The angle between neighbouring facets of the curved faces that `op` makes, or 0 when it makes none.
+double op_facet_deg(const cad_feature_op& op, int segments) {
+    switch (op.opcode) {
+    case CAD_FEATURE_OP_CYLINDER:
+    case CAD_FEATURE_OP_SPHERE:
+    case CAD_FEATURE_OP_HOLE:
+        return 360.0 / segments;
+    case CAD_FEATURE_OP_REVOLVE:
+        return 360.0 / (op.p1 >= 3.0 ? op.p1 : static_cast<double>(segments));
+    default:
+        return 0.0;
+    }
+}
+
+// Whether faces in the mesh can carry the tag of an op. Booleans, moves and patterns make no faces of
+// their own that the mesh could tell apart.
+bool op_marks_faces(std::uint32_t opcode) {
+    switch (opcode) {
+    case CAD_FEATURE_OP_HOLE:
+    case CAD_FEATURE_OP_RIB:
+    case CAD_FEATURE_OP_FILLET:
+    case CAD_FEATURE_OP_CHAMFER:
+    case CAD_FEATURE_OP_SHELL:
+        return true;
+    default:
+        return op_makes_solid(opcode);
+    }
+}
+
+// Run a fillet, chamfer, shell or draft op on `solid`. False when any part of it is outside what the
+// mesh backend does; `solid` then holds the edges that could be finished, or is unchanged.
+bool apply_brep_op(
+    const cadkit::FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    cadkit::manifold_brep::OpContext& context,
+    manifold::Manifold& solid) {
+    namespace brep = cadkit::manifold_brep;
+    const bool edge_op = op.opcode == CAD_FEATURE_OP_FILLET || op.opcode == CAD_FEATURE_OP_CHAMFER;
+    const std::uint32_t tag_flag = edge_op
+        ? CAD_FEATURE_EDGE_SELECT_FEATURE_TAG
+        : CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+    brep::TagFilter tag;
+    if ((op.flags & tag_flag) != 0u) {
+        if (!op_marks_faces(request.ops[op.tool].opcode)) return false;
+        tag = {true, op.tool};
+    }
+    const auto is_zero = [](const cad_vec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z <= 1e-24; };
+    const cad_vec3 up = is_zero(op.a) ? cad_vec3{0.0, 0.0, 1.0} : op.a;
+
+    if (edge_op) {
+        brep::EdgeSelector selector;
+        selector.top = (op.flags & CAD_FEATURE_EDGE_SELECT_TOP) != 0u;
+        selector.bottom = (op.flags & CAD_FEATURE_EDGE_SELECT_BOTTOM) != 0u;
+        selector.vertical = (op.flags & CAD_FEATURE_EDGE_SELECT_VERTICAL) != 0u;
+        selector.axis = manifold::la::normalize(to_mvec3(up));
+        const auto finish = op.opcode == CAD_FEATURE_OP_FILLET ? brep::EdgeFinish::Fillet : brep::EdgeFinish::Chamfer;
+        return brep::finish_selected_edges(context, solid, finish, op.p0, selector, tag).unsupported == 0;
+    }
+    if (op.opcode == CAD_FEATURE_OP_DRAFT) {
+        return brep::draft(
+            context, solid, to_mvec3(op.a), manifold::la::normalize(to_mvec3(op.b)), op.p0, tag);
+    }
+
+    const auto frame = cadkit::build_feature_graph_frame(up, is_zero(op.b) ? nullptr : &op.b);
+    const std::pair<std::uint32_t, manifold::vec3> directions[] = {
+        {CAD_FEATURE_FACE_SELECT_TOP, to_mvec3(frame.dz)},
+        {CAD_FEATURE_FACE_SELECT_BOTTOM, -to_mvec3(frame.dz)},
+        {CAD_FEATURE_FACE_SELECT_FRONT, -to_mvec3(frame.dy)},
+        {CAD_FEATURE_FACE_SELECT_BACK, to_mvec3(frame.dy)},
+        {CAD_FEATURE_FACE_SELECT_LEFT, -to_mvec3(frame.dx)},
+        {CAD_FEATURE_FACE_SELECT_RIGHT, to_mvec3(frame.dx)},
+    };
+    brep::FaceDirections accepted;
+    for (const auto& [flag, direction] : directions) {
+        if ((op.flags & flag) != 0u) accepted.accepted.push_back(direction);
+    }
+    const bool outward = (op.flags & CAD_FEATURE_OP_FLAG_SHELL_OUTWARD) != 0u;
+    const bool any_open = (op.flags & cadkit::kFeatureShellFaceSelectMask) != 0u;
+    return brep::shell(context, solid, op.p0, outward, any_open, accepted, tag);
+}
+
+// Facets per circle for a request: the explicit count, else what its LOD flag asks for.
+cadkit::FeatureGraphStatus resolve_circular_segments(
+    std::uint32_t requested,
+    std::uint32_t flags,
+    std::uint32_t& out_segments) {
+    using Executor = cadkit::ManifoldFeatureGraphExecutor;
+    const std::uint32_t lod = flags & (CAD_FEATURE_GRAPH_FLAG_LOD_PREVIEW | CAD_FEATURE_GRAPH_FLAG_LOD_QUALITY);
+    if (lod == (CAD_FEATURE_GRAPH_FLAG_LOD_PREVIEW | CAD_FEATURE_GRAPH_FLAG_LOD_QUALITY)) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT, "LOD_PREVIEW and LOD_QUALITY are mutually exclusive");
+    }
+    if (requested != 0u &&
+        (requested < Executor::kMinCircularSegments || requested > Executor::kMaxCircularSegments)) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT, "circular_segments must be 0 (default) or in [3, 4096]");
+    }
+    out_segments = requested != 0u ? requested
+        : lod == CAD_FEATURE_GRAPH_FLAG_LOD_PREVIEW ? Executor::kPreviewCircularSegments
+        : lod == CAD_FEATURE_GRAPH_FLAG_LOD_QUALITY ? Executor::kQualityCircularSegments
+        : Executor::kDefaultCircularSegments;
+    return cadkit::FeatureGraphStatus::success();
+}
+
+// Group the triangles of `out` by CAD face and record each face's range and the sharp edges between
+// faces. With `op_ids`, a range names the op that made the face instead of numbering it.
+void add_faces_and_edges(
+    const manifold::MeshGL64& gl,
+    const cadkit::manifold_brep::SourceOps& sources,
+    bool op_ids,
+    cadkit::FeatureGraphMeshOutput& out) {
+    namespace brep = cadkit::manifold_brep;
+    brep::SolidTopology topo;
+    if (!brep::SolidTopology::build(gl, sources, topo)) return;
+
+    std::vector<std::uint32_t> count(static_cast<std::size_t>(topo.face_count), 0u);
+    std::vector<int> op_of(static_cast<std::size_t>(topo.face_count), brep::kNone);
+    for (int t = 0; t < topo.triangle_count(); ++t) {
+        const int face = brep::at(topo.tri_face, t);
+        brep::at(count, face) += 3u;
+        brep::at(op_of, face) = brep::at(topo.tri_op, t);
+    }
+    std::vector<std::uint32_t> next(count.size(), 0u);
+    std::uint32_t first = 0u;
+    out.face_ranges.reserve(count.size());
+    for (std::size_t face = 0; face < count.size(); ++face) {
+        const std::uint32_t id = op_ids && op_of[face] >= 0
+            ? static_cast<std::uint32_t>(op_of[face])
+            : static_cast<std::uint32_t>(face);
+        out.face_ranges.push_back({id, first, count[face]});
+        next[face] = first;
+        first += count[face];
+    }
+    std::vector<std::uint32_t> grouped(out.indices.size());
+    for (int t = 0; t < topo.triangle_count(); ++t) {
+        std::uint32_t& slot = brep::at(next, brep::at(topo.tri_face, t));
+        for (int k = 0; k < 3; ++k) grouped[slot++] = brep::at(out.indices, 3 * t + k);
+    }
+    out.indices = std::move(grouped);
+
+    const auto chain = brep::edge_chains(topo, topo.tri_face);
+    for (int h = 0; h < topo.half_count(); ++h) {
+        if (brep::at(chain, h) == brep::kNone || h > brep::at(topo.twin, h)) continue;
+        for (const manifold::vec3& p : {topo.from(h), topo.to(h)}) out.edge_segment_endpoints.push_back({p.x, p.y, p.z});
+        out.edge_segment_ids.push_back(static_cast<std::uint32_t>(brep::at(chain, h)));
+    }
+}
+
 } // namespace
 
 namespace cadkit {
@@ -305,14 +472,12 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         return validation;
     }
 
-    if (circular_segments != 0u &&
-        (circular_segments < kMinCircularSegments || circular_segments > kMaxCircularSegments)) {
-        return FeatureGraphStatus::error(
-            CAD_ERROR_INVALID_ARGUMENT,
-            "circular_segments must be 0 (default) or in [3, 4096]");
+    std::uint32_t resolved_segments = 0u;
+    const auto lod_status = resolve_circular_segments(circular_segments, request.flags, resolved_segments);
+    if (!lod_status.ok()) {
+        return lod_status;
     }
-    const int segs = static_cast<int>(
-        circular_segments == 0u ? kDefaultCircularSegments : circular_segments);
+    const int segs = static_cast<int>(resolved_segments);
     const bool strict_brep_ops = (request.flags & CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS) != 0u;
 
 #if defined(__cpp_exceptions)
@@ -343,6 +508,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         std::vector<bool> consumed(request.op_count, false);
         const std::vector<std::uint64_t> loop_offsets = compute_profile_loop_offsets(request);
         std::uint32_t skipped_brep_ops = 0u;
+        manifold_brep::SourceOps sources;
 
         auto materialize = [&](std::size_t idx) -> const manifold::Manifold& {
             auto& slot = results[idx];
@@ -411,6 +577,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 } else {
                     tool = build_manifold_cylinder(op.a, op.b, op.p0, op.p1, op.p2, segs);
                 }
+                tool = sources.tag(tool, static_cast<int>(i), op_facet_deg(op, segs));
                 append_cut(target_idx, std::move(tool), produced);
                 consumed[target_idx] = true;
                 break;
@@ -470,20 +637,21 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
             case CAD_FEATURE_OP_CHAMFER:
             case CAD_FEATURE_OP_SHELL:
             case CAD_FEATURE_OP_DRAFT: {
-                if (strict_brep_ops) {
-                    return FeatureGraphStatus::error(
-                        CAD_ERROR_UNSUPPORTED,
-                        op_prefix(i, op.opcode) +
-                            "B-Rep finish/shell/draft op is not supported in strict Manifold mode");
-                }
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                if (ref_count[target_idx] == 1u) {
-                    produced = std::move(results[target_idx]);
-                } else {
-                    produced.solid = materialize(target_idx);
+                produced.solid = materialize(target_idx);
+                const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                manifold_brep::OpContext context{sources, static_cast<int>(i), segs};
+                if (!apply_brep_op(request, op, context, produced.solid)) {
+                    if (strict_brep_ops) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_UNSUPPORTED,
+                            op_prefix(i, op.opcode) +
+                                "B-Rep finish/shell/draft op is not supported on this geometry in strict Manifold mode");
+                    }
+                    ++skipped_brep_ops;
                 }
                 consumed[target_idx] = true;
-                ++skipped_brep_ops;
                 break;
             }
 
@@ -868,6 +1036,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 const auto st = build_manifold_extrude_solid(
                     i, op.opcode, geom.frame, geom.origin, geom.loops, geom.height, geom.draft_deg, rib_solid);
                 if (!st.ok()) return st;
+                rib_solid = sources.tag(rib_solid, static_cast<int>(i), 0.0);
 
                 if (op.target >= 0) {
                     const auto target_idx = static_cast<std::size_t>(op.target);
@@ -959,6 +1128,9 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                     op_prefix(i, op.opcode) + "unsupported opcode");
             }
 
+            if (op_makes_solid(op.opcode)) {
+                produced.solid = sources.tag(produced.solid, static_cast<int>(i), op_facet_deg(op, segs));
+            }
             results[i] = std::move(produced);
         }
 
@@ -1030,6 +1202,9 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         out.vertices.clear();
         out.normals.clear();
         out.indices.clear();
+        out.face_ranges.clear();
+        out.edge_segment_endpoints.clear();
+        out.edge_segment_ids.clear();
         out.vertices.reserve(num_vert);
         out.normals.reserve(num_vert);
         out.indices.reserve(gl.triVerts.size());
@@ -1061,6 +1236,9 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         for (const std::uint64_t idx : gl.triVerts) {
             out.indices.push_back(static_cast<std::uint32_t>(idx));
         }
+
+        add_faces_and_edges(
+            gl, sources, (request.flags & CAD_FEATURE_GRAPH_FLAG_FACE_OP_IDS) != 0u, out);
 
         out.summary.bounds.min = {bbox.min.x, bbox.min.y, bbox.min.z};
         out.summary.bounds.max = {bbox.max.x, bbox.max.y, bbox.max.z};
@@ -1164,6 +1342,9 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
         mesh.vertices = std::move(output.vertices);
         mesh.normals = std::move(output.normals);
         mesh.indices = std::move(output.indices);
+        mesh.face_ranges = std::move(output.face_ranges);
+        mesh.edge_segment_endpoints = std::move(output.edge_segment_endpoints);
+        mesh.edge_segment_ids = std::move(output.edge_segment_ids);
         const cad_result insert_status = insert_mesh(std::move(mesh), out_mesh);
         if (insert_status != CAD_OK) {
             return insert_status;

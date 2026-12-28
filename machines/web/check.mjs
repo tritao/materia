@@ -965,8 +965,8 @@ const shellPassRes = manifold.executeFeatureGraph(
   32
 );
 assert(
-  shellPassRes.geometry.watertight === true && shellPassRes.geometry.skippedBrepOps === 1,
-  `expected watertight Shell pass-through with skippedBrepOps=1, got ${JSON.stringify(shellPassRes.geometry)}`
+  shellPassRes.geometry.watertight === true && shellPassRes.geometry.skippedBrepOps === 0,
+  `expected watertight Manifold Shell with skippedBrepOps=0, got ${JSON.stringify(shellPassRes.geometry)}`
 );
 
 // 5e. Verify watertight Mirror (KEEP_ORIGINAL symmetric L-bracket & 45-deg tilted plane),
@@ -1149,8 +1149,8 @@ const draftPassRes = manifold.executeFeatureGraph(
   32
 );
 assert(
-  draftPassRes.geometry.watertight === true && draftPassRes.geometry.skippedBrepOps === 1,
-  `expected watertight Draft pass-through with skippedBrepOps=1, got ${JSON.stringify(draftPassRes.geometry)}`
+  draftPassRes.geometry.watertight === true && draftPassRes.geometry.skippedBrepOps === 0,
+  `expected watertight Manifold Draft with skippedBrepOps=0, got ${JSON.stringify(draftPassRes.geometry)}`
 );
 
 // 5h. Wave 4: Parametric 3D Helix Sweep + Structural Rib (closed gusset & drafted open L-web) in Manifold-WASM

@@ -54,6 +54,10 @@ add_executable(cadkit-manifold-feature-graph-smoke manifold_feature_graph_smoke.
 target_link_libraries(cadkit-manifold-feature-graph-smoke PRIVATE cadkit::core)
 add_test(NAME cadkit-manifold-feature-graph-smoke COMMAND cadkit-manifold-feature-graph-smoke)
 
+add_executable(cadkit-manifold-brep-ops-smoke manifold_brep_ops_smoke.cpp)
+target_link_libraries(cadkit-manifold-brep-ops-smoke PRIVATE cadkit::core)
+add_test(NAME cadkit-manifold-brep-ops-smoke COMMAND cadkit-manifold-brep-ops-smoke)
+
 add_executable(cadkit-exit-with-live-handles exit_with_live_handles.cpp)
 target_link_libraries(cadkit-exit-with-live-handles PRIVATE cadkit::core)
 add_test(NAME cadkit-exit-with-live-handles COMMAND cadkit-exit-with-live-handles)
@@ -70,6 +74,7 @@ foreach(_cadkit_test_target IN ITEMS
         cadkit-shape-bytes-smoke
         cadkit-feature-graph-smoke
         cadkit-manifold-feature-graph-smoke
+        cadkit-manifold-brep-ops-smoke
         cadkit-exit-with-live-handles)
     materia_target_warnings(${_cadkit_test_target})
     if(MSVC)

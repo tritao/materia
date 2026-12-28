@@ -380,7 +380,7 @@ void test_curved_ops_parity() {
     }
 }
 
-void test_brep_ops_passthrough_and_strict_mode() {
+void test_brep_ops_skipped_and_strict_mode() {
     std::vector<cad_feature_op> ops;
     auto box = make_op(CAD_FEATURE_OP_BOX);
     box.a = {0.0, 0.0, 0.0};
@@ -397,7 +397,7 @@ void test_brep_ops_passthrough_and_strict_mode() {
     chamfer.p0 = 0.5;
     ops.push_back(chamfer);
 
-    // 1. Default fast-preview mode: skips B-Rep ops and reports skipped_brep_ops == 2.
+    // 1. The fillet rounds every edge, which leaves the chamfer nothing to work on: it is counted as skipped.
     cad_mesh mesh = 0;
     cad_feature_mesh_summary summary{};
     assert(cad_feature_graph_execute_manifold_mesh(
@@ -409,8 +409,15 @@ void test_brep_ops_passthrough_and_strict_mode() {
         &mesh,
         &summary) == CAD_OK);
     validate_mesh_buffers(mesh, summary);
-    assert(summary.skipped_brep_ops == 2u);
-    assert(near(summary.volume, 20.0 * 30.0 * 10.0, 1e-4));
+    assert(summary.skipped_brep_ops == 1u);
+    // Rounded box: core, 6 slabs, 12 quarter cylinders, 8 sphere octants.
+    const double r = 1.5;
+    const double x = 20.0 - 2.0 * r;
+    const double y = 30.0 - 2.0 * r;
+    const double z = 10.0 - 2.0 * r;
+    const double rounded = x * y * z + 2.0 * r * (x * y + y * z + z * x) + kPi * r * r * (x + y + z) +
+        4.0 / 3.0 * kPi * r * r * r;
+    assert(rel_near(summary.volume, rounded, 5e-4));
     cad_mesh_destroy(mesh);
 
     // 2. Strict mode: fails cleanly with CAD_ERROR_UNSUPPORTED.
@@ -426,7 +433,7 @@ void test_brep_ops_passthrough_and_strict_mode() {
         &summary);
     assert(strict_res == CAD_ERROR_UNSUPPORTED);
     assert(mesh == 0);
-    assert(std::string(cad_last_error()).find("fillet") != std::string::npos);
+    assert(std::string(cad_last_error()).find("chamfer") != std::string::npos);
 
     assert_zero_handles();
 }
@@ -1159,7 +1166,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
     assert_zero_handles();
 }
 
-void test_loft_parity_and_selective_passthrough() {
+void test_loft_parity_and_tagged_fillet() {
     // 1. 2-section square-to-circle transition loft (bounds < 0.2mm, volume < 1%, 0 OCCT allocs in Manifold!)
     {
         std::vector<double> xy = {
@@ -1239,7 +1246,7 @@ void test_loft_parity_and_selective_passthrough() {
         assert_parity_with_occt_profiles({loft}, xy, counts, -1, 1e-3, 1e-4, 64u, stations);
     }
 
-    // 4. Selective FEATURE_TAG fillet pass-through in Manifold: op.tool MUST NOT be consumed!
+    // 4. Selective FEATURE_TAG fillet in Manifold: op.tool MUST NOT be consumed!
     {
         std::vector<cad_feature_op> ops;
         auto base = make_op(CAD_FEATURE_OP_BOX);
@@ -1272,7 +1279,8 @@ void test_loft_parity_and_selective_passthrough() {
         assert(cad_feature_graph_execute_manifold_mesh(
             ops.data(), static_cast<std::uint32_t>(ops.size()), -1, 0, 64u, &mesh, &summary) == CAD_OK);
         assert(summary.watertight == 1u);
-        assert(summary.skipped_brep_ops == 1u);
+        assert(summary.skipped_brep_ops == 0u);
+        // The rim loses about as much as the foot gains.
         const double expected = 40.0 * 40.0 * 10.0 + kPi * 64.0 * 10.0;
         assert(rel_near(summary.volume, expected, 0.01));
         cad_mesh_destroy(mesh);
@@ -1281,7 +1289,7 @@ void test_loft_parity_and_selective_passthrough() {
     assert_zero_handles();
 }
 
-void test_sweep_parity_and_shell_passthrough() {
+void test_sweep_parity_and_tagged_shell() {
     // 1. Straight & 90-deg L-bend square tube Sweep (OCCT vs Manifold exact planar parity < 1e-4!)
     {
         std::vector<double> sq_xy = {-5.0, -5.0, 5.0, -5.0, 5.0, 5.0, -5.0, 5.0};
@@ -1371,7 +1379,7 @@ void test_sweep_parity_and_shell_passthrough() {
         assert_parity_with_occt_profiles({sw}, sq_xy, sq_counts, -1, 1e-3, 1e-4, 64u, {}, frame_path);
     }
 
-    // 4. Shell pass-through in Manifold (including non-consuming FEATURE_TAG tool + strict mode error)
+    // 4. Shell in Manifold (including non-consuming FEATURE_TAG tool + strict mode error)
     {
         std::vector<cad_feature_op> ops;
         auto base = make_op(CAD_FEATURE_OP_BOX);
@@ -1400,11 +1408,21 @@ void test_sweep_parity_and_shell_passthrough() {
         assert(cad_feature_graph_execute_manifold_mesh(
             ops.data(), 4u, -1, 0, 64u, &mesh, &summary) == CAD_OK);
         assert(summary.watertight == 1u);
-        assert(summary.skipped_brep_ops == 1u);
-        assert(rel_near(summary.volume, 60.0 * 40.0 * 30.0 + 30.0 * 20.0 * 10.0, 1e-4));
+        assert(summary.skipped_brep_ops == 0u);
+        // Cavity: 54 x 34 x 27 in the base (rounded where it wraps the boss foot), 24 x 14 up through the boss.
+        const double solid = 60.0 * 40.0 * 30.0 + 30.0 * 20.0 * 10.0;
+        const double cavity = 54.0 * 34.0 * 24.0 + 24.0 * 14.0 * 13.0;
+        const double wrap = (1.0 - kPi / 4.0) * 9.0 * 2.0 * (24.0 + 14.0);
+        assert(rel_near(summary.volume, solid - cavity - wrap, 2e-3));
         cad_mesh_destroy(mesh);
+        mesh = 0;
 
-        // Strict mode must reject Shell with CAD_ERROR_UNSUPPORTED
+        // Strict mode takes the same shell, and rejects one with no room for its walls.
+        assert(cad_feature_graph_execute_manifold_mesh(
+            ops.data(), 4u, -1, CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, 64u, &mesh, &summary) == CAD_OK);
+        cad_mesh_destroy(mesh);
+        mesh = 0;
+        ops[3].p0 = 12.0;
         assert(cad_feature_graph_execute_manifold_mesh(
             ops.data(), 4u, -1, CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, 64u, &mesh, &summary) ==
             CAD_ERROR_UNSUPPORTED);
@@ -1414,7 +1432,7 @@ void test_sweep_parity_and_shell_passthrough() {
     assert_zero_handles();
 }
 
-void test_mirror_drafted_extrude_and_draft_passthrough() {
+void test_mirror_drafted_extrude_and_draft() {
     constexpr double kPi = 3.14159265358979323846;
 
     // 1. Mirror of asymmetric L-bracket across YZ plane (copy & KEEP_ORIGINAL) + 45-deg tilted plane:
@@ -1502,7 +1520,7 @@ void test_mirror_drafted_extrude_and_draft_passthrough() {
         assert_parity_with_occt_profiles({ext}, sq_xy, {4u}, -1, 1e-3, 1e-4, 64u);
     }
 
-    // 3. CAD_FEATURE_OP_DRAFT pass-through in Manifold (including non-consuming FEATURE_TAG tool + strict error)
+    // 3. CAD_FEATURE_OP_DRAFT in Manifold (boss walls only, by FEATURE_TAG) + strict error
     {
         std::vector<cad_feature_op> ops;
         auto base = make_op(CAD_FEATURE_OP_BOX);
@@ -1533,11 +1551,20 @@ void test_mirror_drafted_extrude_and_draft_passthrough() {
         assert(cad_feature_graph_execute_manifold_mesh(
             ops.data(), 4u, -1, 0, 64u, &mesh, &summary) == CAD_OK);
         assert(summary.watertight == 1u);
-        assert(summary.skipped_brep_ops == 1u);
-        assert(rel_near(summary.volume, 60.0 * 40.0 * 20.0 + 20.0 * 20.0 * 15.0, 1e-4));
+        assert(summary.skipped_brep_ops == 0u);
+        // The boss becomes a frustum on its 20 x 20 foot.
+        const double top = 20.0 - 2.0 * 15.0 * std::tan(5.0 * kPi / 180.0);
+        const double frustum = 15.0 / 3.0 * (400.0 + top * top + 20.0 * top);
+        assert(rel_near(summary.volume, 60.0 * 40.0 * 20.0 + frustum, 1e-6));
         cad_mesh_destroy(mesh);
+        mesh = 0;
 
-        // Strict mode must reject Draft with CAD_ERROR_UNSUPPORTED
+        // Strict mode takes the same draft, and rejects one that meets before the top.
+        assert(cad_feature_graph_execute_manifold_mesh(
+            ops.data(), 4u, -1, CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, 64u, &mesh, &summary) == CAD_OK);
+        cad_mesh_destroy(mesh);
+        mesh = 0;
+        ops[3].p0 = 40.0;
         assert(cad_feature_graph_execute_manifold_mesh(
             ops.data(), 4u, -1, CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, 64u, &mesh, &summary) ==
             CAD_ERROR_UNSUPPORTED);
@@ -2120,14 +2147,14 @@ int main() {
     test_extrude_and_revolve_parity();
     test_linear_and_circular_patterns_parity();
     test_presolved_sketch_pad_pocket_and_hardening();
-    test_loft_parity_and_selective_passthrough();
-    test_sweep_parity_and_shell_passthrough();
-    test_mirror_drafted_extrude_and_draft_passthrough();
+    test_loft_parity_and_tagged_fillet();
+    test_sweep_parity_and_tagged_shell();
+    test_mirror_drafted_extrude_and_draft();
     test_helix_and_rib_parity();
     test_counterbore_countersink_and_thread_parity();
     test_split_and_bolt_circle_parity();
     test_import_mesh_post_machining();
-    test_brep_ops_passthrough_and_strict_mode();
+    test_brep_ops_skipped_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();
     std::cout << "cadkit-manifold-feature-graph-smoke passed\n";
