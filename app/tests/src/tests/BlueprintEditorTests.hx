@@ -1,14 +1,10 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.ViewportAnnotations;
 import app.editor.InspectorPanel;
-import simkit.blueprint.ui.BlueprintViewportHandles;
-import simkit.blueprint.ui.ProjectVariantModel;
-import simkit.blueprint.ui.ProjectVariantPanel;
-import cadkit.ui.MechanicalDrawingPanel;
-import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import archkit.WindowBlueprint;
@@ -16,6 +12,7 @@ import cadkit.Shape;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.CompiledBlueprintCache;
+import cadkit.ui.MechanicalDrawingPanel;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
@@ -45,6 +42,7 @@ import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblySimBridge;
 import simkit.assembly.AssemblySimModel.AssemblyBackend;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
+import simkit.blueprint.ui.BlueprintAssemblyController;
 import simkit.blueprint.ui.BlueprintAssemblyExporter;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import simkit.blueprint.ui.BlueprintAssemblySession;
@@ -56,6 +54,9 @@ import simkit.blueprint.ui.BlueprintMateTool.PortSnapAlignMode;
 import simkit.blueprint.ui.BlueprintQuantityInput;
 import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import simkit.blueprint.ui.BlueprintScene;
+import simkit.blueprint.ui.BlueprintViewportHandles;
+import simkit.blueprint.ui.ProjectVariantModel;
+import simkit.blueprint.ui.ProjectVariantPanel;
 import simkit.ui.MachineControlModel;
 import std.expression.Units;
 import std.expression.Value;
@@ -1557,7 +1558,7 @@ assembly "Locked Drive Cell" {
 
     final bp = session.blueprintAssembly
       ?? throw Exception("Expected blueprintAssembly for revolute ADR-006 assembly");
-    final simModel = session.blueprintSimModel
+    final simModel = BlueprintAssemblyController.simModelOf(session)
       ?? throw Exception("Expected blueprintSimModel compiled via AssemblyArticulationCompiler");
 
     // 1. Verify OCCT-measured CAD bounding boxes flowed into AssemblyArticulationCompiler proxy boxes!
@@ -2005,7 +2006,7 @@ assembly "Locked Drive Cell" {
     final restSceneX = toteRestScene.x;
 
     // Live preview scrub -> updates pose + 3D viewport scene WITHOUT dirtying .assembly.hxon!
-    final pickCache = pickSession.blueprintGeometryCache
+    final pickCache = BlueprintAssemblyController.geometryCacheOf(pickSession)
       ?? throw Exception("Missing blueprintGeometryCache on picking-station");
     final pickOcctBeforeDrag = pickCache.occtTessellations;
     final pickArticBeforeDrag = pickCache.articulationCompiles;
@@ -2631,7 +2632,7 @@ assembly "Locked Drive Cell" {
       // Baseline after initial OCCT compile of all 3 occurrences (ExtrusionFrame + Servo + .part.hxon drilled plate).
       check(!bp.fastPreviewActive && bp.fastPreviewCompileCount == 0, "starts with exact OCCT (no fast preview)");
       check(bp.compileCount == 3, 'initial open compiled 3 distinct parts (got ${bp.compileCount})');
-      final geomCache = docSession.blueprintGeometryCache
+      final geomCache = BlueprintAssemblyController.geometryCacheOf(docSession)
         ?? throw Exception("Missing blueprintGeometryCache on ProjectDocumentSession");
       check(geomCache.occtTessellations == 3 && geomCache.previewBuilds == 0 && geomCache.articulationCompiles == 1,
         'initial open tessellated 3 OCCT parts with 1 articulation compile '
@@ -3263,7 +3264,8 @@ assembly "Locked Drive Cell" {
       // Verify the exact compiled AssemblySimModel passes AssemblyMjcf.validate and loads/steps cleanly in simkit-mujoco!
       final simModel = BlueprintAssemblyExporter.compileSimModel(bp).unwrap();
       final mjcfReusedPath = Path.of(outDir).join("picking-station-reused.mjcf.xml").toString();
-      final mjcfReusedSummary = bp.exportMjcf(mjcfReusedPath, docSession.blueprintSimModel ?? simModel).unwrap();
+      final mjcfReusedSummary = bp.exportMjcf(mjcfReusedPath,
+        BlueprintAssemblyController.simModelOf(docSession) ?? simModel).unwrap();
       check(mjcfReusedSummary.byteSize == mjcfXml.byteLength() && Files.readText(mjcfReusedPath).unwrap() == mjcfXml,
         "exportMjcf with precompiled blueprintSimModel matches freshly compiled MJCF byte-for-byte");
       final mjcfStats = AssemblyMjcf.validate(simModel, mjcfXml).unwrap();
@@ -4027,6 +4029,7 @@ assembly "Locked Drive Cell" {
     final jobPath = TestPaths.of("machines/cnc-router/jobs/mount-plate.job.hxon");
 
     // 1. Unified opener registry exposes ExtensionCatalog DocumentKindContributions ahead of built-in openers.
+    app.workbench.BuiltinWorkbenches.ensureFactoriesInstalled();
     final openerIds = [for (opener in HxonDocumentOpenerRegistry.openers()) opener.id()];
     final jobOpenerIdx = openerIds.indexOf("document-kind:machining-job");
     final bldgOpenerIdx = openerIds.indexOf("building");
@@ -5005,7 +5008,8 @@ assembly "Locked Drive Cell" {
       defer session.dispose();
       session.open(asmPath);
 
-      final simModel = session.blueprintSimModel ?? throw Exception("Missing blueprintSimModel");
+      final simModel = BlueprintAssemblyController.simModelOf(session)
+        ?? throw Exception("Missing blueprintSimModel");
       check(simModel.couplings.length == 2, 'expected 2 compiled SI couplings, got ${simModel.couplings.length}');
 
       final mjcfXml = AssemblyMjcf.emit(simModel).unwrap();
@@ -5235,7 +5239,8 @@ assembly "Locked Drive Cell" {
       check(opened.inferredJoints.length == 2,
         'expected 2 inferred joints, got ${opened.inferredJoints.length}');
 
-      final simModel = session.blueprintSimModel ?? throw Exception("Missing blueprintSimModel");
+      final simModel = BlueprintAssemblyController.simModelOf(session)
+        ?? throw Exception("Missing blueprintSimModel");
       check(simModel.actuatedJoints.length == 2,
         'expected 2 actuated joints projected from geometric mates, got ${simModel.actuatedJoints.length}');
       final revSpec = simModel.joint("bearing") ?? throw Exception("Missing inferred revolute joint for bearing");

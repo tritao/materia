@@ -16,8 +16,10 @@ componentkit = { workspace = true }
 drawingkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
+haxeon-schema = { workspace = true }
 haxeon-ui = { workspace = true }
 kinematicskit = { workspace = true }
+materia-extensions = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "projectkit.drawing" = { workspace = true }

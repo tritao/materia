@@ -4,6 +4,7 @@ import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
+import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.Workbench;
@@ -12,6 +13,7 @@ import app.core.workbench.WorkbenchRegistry;
 import app.ui.EditorScene;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import bimkit.ui.ArchitectureSession;
+import bimkit.ui.BimDocumentOpeners;
 import bimkit.ui.BimWorkbench;
 import cadkit.ui.CadObjectKinds;
 import cadkit.ui.CadRenderContributor;
@@ -30,6 +32,7 @@ import humankit.ui.HumanWorkerCommands;
 import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerRenderContributor;
 import machinekit.recipe.ui.RecipeDocumentDomain;
+import machinekit.recipe.ui.RecipeDocumentOpeners;
 import machinekit.ui.CadExtrusionModel;
 import machinekit.ui.CncWorkbench;
 import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
@@ -43,6 +46,7 @@ import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import machinekit.ui.SheetWorkflowPanel;
 import machinekit.ui.StockSimulationRenderContributor;
 import simkit.blueprint.ui.AssemblyWorkbench;
+import simkit.blueprint.ui.BlueprintDocumentOpeners;
 import simkit.blueprint.ui.FamilyPublishPanel;
 import simkit.ui.SimulationHostService.SimulationHostServices;
 import simkit.ui.SimulationWorkbench;
@@ -80,6 +84,11 @@ class BuiltinWorkbenches {
     SceneRenderContributors.registerDefault(HumanWorkerRenderContributor());
     SceneRenderContributors.registerDefault(StockSimulationRenderContributor());
     SceneRenderContributors.registerDefault(ExtrusionRenderContributor());
+    HxonDocumentOpenerRegistry.setExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners());
+    HxonDocumentOpenerRegistry.registerDefault(BimDocumentOpeners.buildingOpener());
+    HxonDocumentOpenerRegistry.registerDefault(BimDocumentOpeners.siteOpener());
+    HxonDocumentOpenerRegistry.registerDefault(BlueprintDocumentOpeners.assemblyOpener());
+    HxonDocumentOpenerRegistry.registerDefault(RecipeDocumentOpeners.mechanicalOpener());
   }
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */

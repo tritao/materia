@@ -1,5 +1,6 @@
 package app.project;
 
+import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.headless.DesignFiles;
 import app.headless.DesignFiles.DesignFileState;
 import app.headless.DesignProject;
@@ -27,6 +28,7 @@ import processkit.session.PrintedPatternTextures.PatternTexture;
 import processkit.session.RobotMotionTrack;
 import projectkit.presentation.PresentationEdits;
 import projectkit.scene.SceneObjectData;
+import simkit.blueprint.ui.BlueprintAssemblyController;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import std.document.DocumentVariant;
 import std.json.Json;
@@ -134,15 +136,15 @@ class ProjectPersistence {
         final link = owner == null ? null : owner.links.find(item -> owner.location(item) == oldPath);
         if (owner != null && link != null && link.kind == Assembly) {
           // Resolve the links required by the unsaved revision, even if the file on disk differs.
-          final revision = switch std.document.Document.parse(content) {
-            case Ok(document): document;
-            case Err(problem): throw Exception('Could not parse unsaved assembly revision: ${problem.describe(content)}');
+          final parsed = switch HxonDocumentOpenerRegistry.parseRoot(content) {
+            case Ok(res): res.document;
+            case Err(problem): throw Exception('Could not parse unsaved assembly revision: $problem');
           };
-          if (BlueprintAssemblySession.isBlueprintAssemblyDocument(revision)) {
-            session.openBlueprintAssembly(oldPath, content, owner);
+          if (BlueprintAssemblySession.isBlueprintAssemblyDocument(parsed)) {
+            BlueprintAssemblyController.openBlueprintAssembly(session, oldPath, content, owner.path);
           } else {
-            final item = owner.read(link.id, revision).item;
-            session.openMechanical(oldPath, revision, item.parts, owner:);
+            final item = owner.read(link.id, parsed).item;
+            session.openMechanical(oldPath, parsed, item.parts, owner:);
             final openedMechanical = session.mechanical;
             if (openedMechanical != null) openedMechanical.variantFiles = DesignProject.variantFiles(item);
           }

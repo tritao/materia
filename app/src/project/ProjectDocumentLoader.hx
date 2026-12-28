@@ -1,21 +1,29 @@
 package app.project;
 
+import app.core.project.DocumentSessionSurface;
+import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
+import app.core.project.HxonDocumentOpener.HxonOpenContext;
+import app.core.project.HxonDocumentOpener.HxonProjectOwner;
 import app.headless.DesignFiles;
 import app.headless.DesignProject;
 import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectFamilies;
 import app.headless.ProjectManifestSnapshot;
 import app.headless.ProjectSourceLoader;
 import app.headless.SceneCodec;
 import app.headless.ScenePaths;
-import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
-import app.project.HxonDocumentOpener.HxonOpenContext;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
-import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import machinekit.component.ComponentRegistry;
+import machinekit.component.ComponentType;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import processkit.session.RobotMotionTrack;
+import projectkit.authoring.ProjectFiles.LinkedDocument;
+import projectkit.authoring.ProjectModel.ProjectLink;
+import simkit.blueprint.ui.ProjectSessionVariants;
 import simkit.ui.SensorConfiguration;
 import std.document.DocumentVariant;
 
@@ -50,14 +58,13 @@ class ProjectDocumentLoader {
 
   public static function openDesign(session:ProjectDocumentSession, absolute:Null<String>, source:String,
       ?parts:Map<String, String>, ?owner:DesignProject, ?importBase:String):Void {
-    final parsed = switch std.document.Document.parse(source) {
-      case Ok(document): document;
-      case Err(problem): throw Exception('Could not read the design: ${problem.describe(source)}');
+    final parsed = switch HxonDocumentOpenerRegistry.parseRoot(source) {
+      case Ok(res): res;
+      case Err(problem): throw Exception(problem);
     };
-    if (parsed.roots.length != 1) throw Exception("Expected one HXON document root");
-    final root = parsed.roots[0];
-    HxonDocumentOpenerRegistry.open(HxonOpenContext(session, absolute, source, parsed, root.kind, parts, owner,
-      importBase));
+    final ownerView = owner == null ? null : DesignProjectHxonOwner(owner);
+    HxonDocumentOpenerRegistry.open(HxonOpenContext(session, absolute, source, parsed.document, parsed.rootKind, parts,
+      ownerView, importBase));
   }
 
   public static function openPart(session:ProjectDocumentSession, absolute:Null<String>, source:String):Void {
@@ -143,23 +150,18 @@ class ProjectDocumentLoader {
     final targetVariantId = selectedVariant?.id;
     final targetRootPath = project.location(targetRootLink);
     if (session.path == targetRootPath) {
-      final assembly = session.blueprintAssembly?.assembly;
-      final resolved:Array<AttachedDocumentRecord> = [];
-      try {
-        for (spec in attachmentSpecs) {
-          resolved.push(HxonDocumentOpenerRegistry.resolveAttachment(spec.path, spec.kind, null, assembly));
-        }
-      } catch (failure:Exception) {
-        return Err(failure.message);
-      }
-      try {
+      final beforeError = try {
         final cleanup = session.beforeReplace;
         if (cleanup != null) cleanup();
+        null;
       } catch (failure:Exception) {
-        return Err(failure.message);
+        failure.message;
+      };
+      if (beforeError != null) return Err(beforeError);
+      if (ProjectSessionVariants.resolveAndAttachOverlays(session, session, attachmentSpecs) is Err(err)) {
+        return Err(err);
       }
       session.setProjectVariant(targetVariantId);
-      session.setAttachedContributors(resolved);
       session.bumpGeneration();
       final listener = session.onVariantChanged;
       if (listener != null) listener(targetVariantId);
@@ -292,4 +294,82 @@ class ProjectDocumentLoader {
     session.replace(materialized.scene, materialized.sensors, null, ownership, nextDocument);
     return materialized;
   }
+
+  /** Declarative variants declared by the open `materia.project.hxon` design project. */
+  public static function availableVariants(project:Null<DesignProject>):Array<simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary> {
+    if (project == null) return [];
+    final out:Array<simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary> = [];
+    for (variant in project.variants) {
+      final rootId = variant.root ?? project.rootId;
+      final docIds:Array<String> = [];
+      final docKinds:Array<String> = [];
+      final attachments:Array<simkit.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary> = [];
+      for (docId in variant.documents) {
+        final link = project.links.find(candidate -> candidate.id == docId);
+        docIds.push(docId);
+        if (link != null) {
+          docKinds.push(link.kindName);
+          attachments.push({id: link.id, label: link.label, kind: link.kindName, source: link.source});
+        } else {
+          docKinds.push("");
+        }
+      }
+      out.push({
+        id: variant.id,
+        label: variant.label,
+        summary: variant.summary,
+        kind: variant.kind,
+        rootId: rootId,
+        attachedDocumentIds: docIds,
+        attachedDocumentKinds: docKinds,
+        attachments: attachments
+      });
+    }
+    return out;
+  }
+}
+
+/** Opaque `HxonProjectOwner` adapter carrying a `DesignProject` across `app-core` opener dispatch. */
+internal class DesignProjectHxonOwner implements HxonProjectOwner {
+  public function new(public final project:DesignProject) {}
+
+  public function projectPath():String return project.path;
+
+  public function rootLocation():Null<String> {
+    final rootLink = project.links.find(link -> link.id == project.rootId);
+    return rootLink == null ? null : project.location(rootLink);
+  }
+
+  public function openRoot(session:DocumentSessionSurface):Void {
+    final rootLink = project.links.find(link -> link.id == project.rootId);
+    if (rootLink != null && session is ProjectDocumentSession) {
+      session.openLinked(project.read(rootLink.id));
+    }
+  }
+}
+
+internal class DesignProjectRecipeAdapter implements RecipeDesignSurface {
+  public final path:String;
+  public private(set) var links:Array<ProjectLink>;
+
+  public function new(final project:DesignProject) {
+    this.path = project.path;
+    this.links = project.links;
+  }
+
+  public function location(link:ProjectLink):String return project.location(link);
+
+  public function readLinked(id:String, ?revision:std.document.Document):LinkedDocument
+    return project.read(id, revision).item;
+
+  public function publishesFamily(link:ProjectLink):Bool return ProjectFamilies.isLinkPublished(project, link);
+
+  public function familyType(link:ProjectLink, source:String):Result<Null<ComponentType>, String> {
+    final family = try ProjectFamilies.resolveFamily(source, link.family);
+    if (family == null) return Ok(null);
+    return Ok(try ProjectFamilies.bind(project, link.id, source, family));
+  }
+
+  public function familyRegistry(document:std.document.Document, parts:Map<String, String>):Null<ComponentRegistry>
+    return ProjectFamilies.registry(project, document, parts);
 }

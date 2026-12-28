@@ -3,8 +3,10 @@ package app.project;
 import app.core.project.SceneFileDialogs;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.headless.DesignProject;
+import app.headless.ProjectFamilies;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.ui.EditorScene;
+import bimkit.ui.BimDocumentOpeners;
 import cadkit.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
@@ -22,6 +24,10 @@ import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
 import processkit.session.RobotMotionTrack;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
+import simkit.blueprint.ui.BlueprintAssemblyController;
+import simkit.blueprint.ui.FamilyDraft;
+import simkit.blueprint.ui.FamilyDraft.FamilyPublishHost;
+import simkit.blueprint.ui.FamilyDraft.PublishedFamilyInfo;
 import simkit.ui.SensorConfiguration;
 import std.fs.Path;
 
@@ -70,8 +76,9 @@ internal class ProjectSessionLifecycle {
     if (session.recipeRegistry != null || project == null || part == null) return null;
     final link = project.links.find(item -> item.kind == Part && project.location(item) == session.path);
     if (link == null) return null;
-    if (session.publication == null || !session.publication.matches(project, link.id, part.source)) {
-      session.publication = FamilyDraft(session, project, link.id, part);
+    if (session.publication == null || !session.publication.matches(project.path, link.id, part.source)) {
+      session.publication = FamilyDraft(ProjectFamilyPublishHost(session, project, link.id, link.family), link.id,
+        part);
     }
     return session.publication;
   }
@@ -109,7 +116,7 @@ internal class ProjectSessionLifecycle {
   }
 
   public static function newBuilding(session:ProjectDocumentSession, name:String):Void {
-    session.openBuilding(null, DesignProject.buildingTemplate(name));
+    BimDocumentOpeners.openBuilding(session, null, DesignProject.buildingTemplate(name));
     // A new building starts with the basic tools; the ribbon's All tools button shows the rest.
     final created = session.architecture;
     if (created != null) created.simpleMode = true;
@@ -234,7 +241,7 @@ internal class ProjectSessionLifecycle {
     session.fileWatcher = null;
     activeWatcher?.dispose();
     session.extensions.dispose();
-    session.setAttachedContributors([]);
+    session.setAttachedRecords([]);
     session.scene.part?.close();
     resetBlueprintResources(session);
     session.sharedBlueprintCache.dispose();
@@ -246,11 +253,51 @@ internal class ProjectSessionLifecycle {
   }
 
   public static function resetBlueprintResources(session:ProjectDocumentSession):Void {
-    session.setBlueprintAssetStore(null);
-    session.blueprintGeometryCache?.clear();
-    session.setBlueprintGeometryCache(null);
-    session.blueprintSyncedRevision = -1;
-    session.blueprintSyncedParameterPreviewRevision = -1;
-    session.setBlueprintSimModel(null);
+    BlueprintAssemblyController.clearResources(session);
+  }
+}
+
+private class ProjectFamilyPublishHost implements FamilyPublishHost {
+  public function new(final owner:ProjectDocumentSession, final project:DesignProject, final linkId:String,
+      final legacy:Null<projectkit.authoring.ProjectModel.ProjectFamily>) {}
+
+  public function matches(projectKey:String, otherLinkId:String, _source:String):Bool
+    return project.path == projectKey && linkId == otherLinkId
+      && owner.scene.part?.current?.partDocument?.source == _source;
+
+  public function isCurrent(draft:FamilyDraft):Bool return owner.familyDraft() == draft;
+  public function isDirty():Bool return owner.isDirty();
+  public function diskSource():String return project.read(linkId).item.document.source;
+
+  public function resolveFamily(source:String, ?useLegacy:Bool):Result<Null<PublishedFamilyInfo>, String> {
+    final resolved = try ProjectFamilies.resolveFamily(source, useLegacy == true ? legacy : null);
+    if (resolved == null) return Ok(null);
+    return Ok({base: resolved.base, inputs: resolved.inputs});
+  }
+
+  public function bindFamily(nextSource:String, info:PublishedFamilyInfo):Result<String, String> {
+    final resolved = switch ProjectFamilies.resolveFamily(nextSource) {
+      case Ok(family) if (family != null): family;
+      case Ok(_): return Err("No published family interface found in part");
+      case Err(reason): return Err(reason);
+    };
+    _ = info;
+    return ProjectFamilies.bind(project, linkId, nextSource, resolved).map(type -> type.id);
+  }
+
+  public function applyAndSave(nextSource:String):Void {
+    final part = owner.scene.part ?? throw Exception("No open part");
+    final changed = switch part.applySource("Update part interface", nextSource) {
+      case Ok(didChange): didChange;
+      case Err(reason): throw Exception(reason);
+    };
+    if (changed) {
+      try {
+        owner.save();
+      } catch (saveFailure:Exception) {
+        if (owner.document.canUndo) _ = owner.document.undo();
+        throw saveFailure;
+      }
+    }
   }
 }

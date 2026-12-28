@@ -24,13 +24,10 @@ app-headless = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
-"componentkit.commands" = { workspace = true }
 "componentkit.extensions" = { workspace = true }
 collisionkit-native = { workspace = true }
 flexspline-hobber-ui = { workspace = true }
 haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-schema = { workspace = true }
 haxeon-platform = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit = { workspace = true }
@@ -42,7 +39,6 @@ machinekit-extrusion = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-recipe-ui = { workspace = true }
 machinekit-ui = { workspace = true }
-materia-extensions = { workspace = true }
 processkit-session = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
@@ -50,7 +46,6 @@ robotkit = { workspace = true }
 scenekit = { workspace = true }
 simkit = { workspace = true }
 simkit-assembly = { workspace = true }
-simkit-blueprint = { workspace = true }
 simkit-blueprint-ui = { workspace = true }
 simkit-runtime = { workspace = true }
 simkit-ui = { workspace = true }

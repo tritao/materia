@@ -22,12 +22,9 @@ import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.core.workbench.WorkbenchRegistry;
 import app.project.ProjectDocumentSession;
-import simkit.runtime.RuntimeSessionProviders;
 import app.simulation.ApplicationSimulation;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
-import simkit.ui.SessionProviderCapability.SessionProviderContributor;
-import simkit.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
@@ -58,6 +55,9 @@ import projectkit.scene.SceneObjectData;
 import robotkit.world.RobotWorld;
 import simkit.blueprint.ui.AssemblyWorkbench;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+import simkit.runtime.RuntimeSessionProviders;
+import simkit.ui.SessionProviderCapability.SessionProviderContributor;
+import simkit.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import simkit.ui.SimulationHostService.SimulationHostServices;
 import simkit.ui.SimulationWorkbench;
 import std.collections.ReadonlyArray;
@@ -469,20 +469,29 @@ class WorkbenchRegistryTests {
     check(BuiltinWorkbenches.standard().byId("plugin-bench") == null, "resetPluginFactories() did not clear plugin");
 
     final opener = StubDocumentOpener();
-    app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.register(opener);
+    final lowPrio = LowPriorityStubOpener();
+    app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.register(opener);
+    app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.register(lowPrio);
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     try {
+      final allOpeners = app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.openers();
+      final customIdx = allOpeners.findIndex(o -> o.id() == "stub-doc");
+      final lowIdx = allOpeners.findIndex(o -> o.id() == "stub-doc-low");
+      final bldgIdx = allOpeners.findIndex(o -> o.id() == "building");
+      check(customIdx >= 0 && lowIdx > customIdx && bldgIdx > lowIdx,
+        "Custom HxonDocumentOpeners must precede built-in openers in registration order");
       final parsed = std.document.Document.parse('StubCustom "Demo" {}').unwrap();
-      app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry
-        .open(app.project.HxonDocumentOpener.HxonOpenContext(session, null, 'StubCustom "Demo" {}', parsed,
+      app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry
+        .open(app.core.project.HxonDocumentOpener.HxonOpenContext(session, null, 'StubCustom "Demo" {}', parsed,
         "StubCustom", null, null, null));
-      check(opener.openedRoot == "StubCustom", "Custom HxonDocumentOpener did not intercept matching root");
+      check(opener.openedRoot == "StubCustom" && lowPrio.openedRoot == "",
+        "First registered custom HxonDocumentOpener did not take priority");
     } catch (error:Exception) {
-      app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.resetCustom();
+      app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.resetCustom();
       throw error;
     }
-    app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.resetCustom();
+    app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.resetCustom();
 
     final workerActions = ObjectKindRegistry.require("human-worker").commandActions(session.scene, "worker");
     check(workerActions.length == 4 && workerActions[0].group == "worker-steps",
@@ -780,12 +789,22 @@ private class StubHandles implements ViewportParameters implements std.Disposabl
   public function dispose():Void {}
 }
 
-private class StubDocumentOpener implements app.project.HxonDocumentOpener {
+private class StubDocumentOpener implements app.core.project.HxonDocumentOpener {
   public var openedRoot:String = "";
   public function new() {}
   public function id():String return "stub-doc";
-  public function matches(context:app.project.HxonDocumentOpener.HxonOpenContext):Bool
+  public function matches(context:app.core.project.HxonDocumentOpener.HxonOpenContext):Bool
     return context.rootKind == "StubCustom";
-  public function open(context:app.project.HxonDocumentOpener.HxonOpenContext):Void
+  public function open(context:app.core.project.HxonDocumentOpener.HxonOpenContext):Void
+    openedRoot = context.rootKind;
+}
+
+private class LowPriorityStubOpener implements app.core.project.HxonDocumentOpener {
+  public var openedRoot:String = "";
+  public function new() {}
+  public function id():String return "stub-doc-low";
+  public function matches(context:app.core.project.HxonDocumentOpener.HxonOpenContext):Bool
+    return context.rootKind == "StubCustom";
+  public function open(context:app.core.project.HxonDocumentOpener.HxonOpenContext):Void
     openedRoot = context.rootKind;
 }

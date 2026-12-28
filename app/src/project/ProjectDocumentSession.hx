@@ -1,16 +1,15 @@
 package app.project;
 
 import app.core.project.DocumentSessionSurface;
+import app.core.project.HxonDocumentOpener.HxonProjectOwner;
 import app.core.project.SceneFileDialogs;
 import app.headless.DesignFiles;
 import app.headless.DesignProject;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectDeltas;
-import app.headless.ProjectFamilies;
 import app.headless.ProjectManifestSnapshot;
 import app.headless.ProjectMaterializer;
 import app.headless.ProjectSceneRecord;
-import app.headless.RecipeDocuments;
 import app.headless.ScenePaths;
 
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
@@ -23,27 +22,17 @@ import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
 import app.headless.ProjectSceneRecord.ProjectFieldOverride;
-import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
+import app.project.ProjectDocumentLoader.DesignProjectHxonOwner;
+import app.project.ProjectDocumentLoader.DesignProjectRecipeAdapter;
 import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import machinekit.recipe.ui.PartInsertion;
-import machinekit.recipe.ui.PatternDraft;
-import machinekit.recipe.ui.ProjectRecipeController;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeInterference;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
-import machinekit.recipe.ui.RecipeInspector;
-import machinekit.recipe.ui.RecipeProject;
-import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
-import simkit.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import bimkit.ui.ArchitectureSession;
+import bimkit.ui.BimDocumentOpeners.BimOpenHost;
 import bimkit.ui.SiteSession;
 import cadkit.modeling.AssemblyState;
-import cadkit.parametric.AssetStore;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.GeometricConnectors;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
@@ -53,7 +42,17 @@ import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.component.ComponentRegistry;
-import machinekit.component.ComponentType;
+import machinekit.recipe.ui.PartInsertion;
+import machinekit.recipe.ui.PatternDraft;
+import machinekit.recipe.ui.ProjectRecipeController;
+import machinekit.recipe.ui.RecipeDocumentOpeners.RecipeOpenHost;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeInterference;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
+import machinekit.recipe.ui.RecipeInspector;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
 import machinekit.ui.ExtrusionFrameEditing;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
@@ -79,26 +78,32 @@ import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materialkit.MaterialDef;
+import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
 import processkit.session.SessionBuildContext;
 import processkit.session.SessionProvider;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
-import projectkit.authoring.ProjectModel.ProjectLink;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
 import projectkit.scene.SceneObjectData;
-import simkit.assembly.AssemblySimModel;
-import simkit.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
+import simkit.blueprint.ui.BlueprintAssemblyController;
 import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHost;
+import simkit.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneInstall;
+import simkit.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
 import simkit.blueprint.ui.BlueprintScene;
+import simkit.blueprint.ui.FamilyDraft;
+import simkit.blueprint.ui.ProjectSessionVariants;
+import simkit.blueprint.ui.ProjectSessionVariants.SessionContributorHost;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
 import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
 import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
 import simkit.ui.SensorConfiguration;
+import simkit.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import std.Observable;
 import std.collections.ReadonlyArray;
@@ -106,7 +111,7 @@ import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements ExtrusionFrameSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements RecipeSessionSurface implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements BimOpenHost implements BlueprintOpenHost implements RecipeOpenHost implements SessionContributorHost implements ExtrusionFrameSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements RecipeSessionSurface implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -138,7 +143,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
   public private(set) var projectVariant:Null<String> = null;
   /** Open `materia.project.hxon` manifest path when this session belongs to a project, or null. */
   public var projectFilePath:Null<String> {
-    get return ProjectSessionVariants.projectFilePath(this);
+    get return ProjectSessionVariants.projectFilePath(designProject?.path, projectReference);
   }
   /** Resolved active design variant ID (e.g. `"mount-plate"`, `"calibration-cube"`), or null for the bare root. */
   public var activeVariantId:Null<String> {
@@ -146,7 +151,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
   }
   /** Declarative variants declared by the open `materia.project.hxon` design project. */
   public var availableVariants:Array<ProjectVariantSummary> {
-    get return ProjectSessionVariants.availableVariants(designProject);
+    get return ProjectDocumentLoader.availableVariants(designProject);
   }
   /** Optional listener notified after `switchDesignVariant(...)` installs a new variant (or bare root). */
   public var onVariantChanged:Null<(Null<String>) -> Void> = null;
@@ -251,14 +256,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
   internal function setSensors(value:SensorConfiguration):Void sensors = value;
-  internal function setArchitecture(value:Null<ArchitectureSession>):Void
-    extensions.set(ArchitectureSession.DOC_KEY, value);
-  internal function setSite(value:Null<SiteSession>):Void extensions.set(SiteSession.DOC_KEY, value);
   internal function setMechanical(value:Null<RecipeProject>):Void extensions.set(RecipeProject.DOC_KEY, value);
   internal function setDesignProject(value:Null<DesignProject>):Void extensions.set(DESIGN_PROJECT_KEY, value);
-  internal function setAssemblyRefreshError(value:Null<String>):Void assemblyRefreshError = value;
-  internal function setPlacementReport(value:Null<InterferenceReport>):Void placementReport = value;
-  internal function bumpInterferenceRevision():Void interferenceRevision++;
   internal function setLoadedMaterialsAndMotions(materials:Array<MaterialDef>, motions:Array<RobotMotionTrack>):Void {
     customMaterials = materials;
     robotMotions = motions;
@@ -267,14 +266,40 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
   internal function setRecipeDocument(value:Null<cadkit.parametric.Document>):Void recipeDocument = value;
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
   internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
-  internal function setAttachedContributors(records:Array<AttachedDocumentRecord>):Void
+  public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void
     attachedContributors = records.copy();
 
-  internal function attachOverlayDocument(filePath:String, ?kind:String, ?source:String):AttachedDocumentRecord
-    return ProjectSessionVariants.attachOverlayDocument(this, filePath, kind, source);
+  public function openProjectPath():Null<String> return designProject?.path;
+
+  @:borrowed public function blueprintCache():CompiledBlueprintCache return sharedBlueprintCache;
+
+  public function installSceneRecords(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
+      absolute:Null<String>, viewOnly:Bool = false):Void
+    ProjectSceneInstaller.installSceneRecords(this, records, meshes, absolute, viewOnly);
+
+  public function installEmptyOverlay(absolute:Null<String>):Void
+    ProjectSceneInstaller.installEmptyOverlay(this, absolute);
+
+  public function attachOverlay(filePath:String, kind:String, ?source:String):AttachedDocumentRecord
+    return ProjectSessionVariants.attachOverlayDocument(this, this, filePath, kind, source);
+
+  public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget
+    return ProjectSceneInstaller.installBlueprintScene(this, install);
+
+  public function applyBlueprintAssembly(definition:Null<AssemblyDefinition>, state:Null<AssemblyState>,
+      centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float,
+      physical:Null<AssemblyPhysicalData>):Void
+    ProjectSceneInstaller.applyBlueprintAssembly(this, definition, state, centers, metresPerUnit, physical);
+
+  public function assemblyLocalCenters():Null<Map<String, Array<Float>>> return assemblyLocalCentersByDefinition;
+
+  public function recipeDesignFor(owner:Null<HxonProjectOwner>):Null<RecipeDesignSurface> {
+    if (owner is DesignProjectHxonOwner) return adaptRecipeDesign(owner.project);
+    return adaptRecipeDesign(designProject);
+  }
 
   internal function attachOverlayDocuments(specs:Array<{path:String, kind:String}>):Void
-    ProjectSessionVariants.attachOverlayDocuments(this, specs);
+    ProjectSessionVariants.attachOverlayDocuments(this, this, specs);
 
   internal function setPresentationGeometryFingerprint(value:String):Void presentationGeometryFingerprint = value;
   internal function setNavigation(value:Null<Array<SceneNavigation>>):Void navigation = value;
@@ -283,14 +308,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
     projectAssemblyDefinition = value;
   internal function setProjectAssemblyState(value:Null<AssemblyStateRecord>):Void projectAssemblyState = value;
   internal function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
-  internal function setBlueprintAssembly(value:Null<BlueprintAssemblySession>):Void
-    extensions.set(BlueprintAssemblySession.DOC_KEY, value);
-  internal function setBlueprintAssetStore(value:Null<AssetStore>):Void {
-    if (blueprintAssetStore != null && blueprintAssetStore != value) blueprintAssetStore.close();
-    blueprintAssetStore = value;
-  }
-  internal function setBlueprintGeometryCache(value:Null<BlueprintGeometryCache>):Void blueprintGeometryCache = value;
-  internal function setBlueprintSimModel(value:Null<AssemblySimModel>):Void blueprintSimModel = value;
   internal function setExternalChangeNotice(value:Null<String>):Void externalChangeNotice = value;
   internal function bumpGeneration():Void generation++;
 
@@ -385,11 +402,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
   internal static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String>
     return DesignFiles.loadVariant(absolute);
 
-  /** Opens a design file or, for a variant, the document that its files make together. */
-  function openLayers(absolute:String, source:String, layers:Null<DocumentVariant>,
-      ?parts:Map<String, String>, ?isPart:Bool, ?owner:DesignProject):Void
-    ProjectDocumentLoader.openLayers(this, absolute, source, layers, parts, isPart, owner);
-
   /** The text of the design file when it was last read or written here. A variant keeps the text of each layer instead. */
   internal var savedSource:Null<String>;
 
@@ -399,12 +411,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
     default: null;
   };
 
-  internal function openBuilding(absolute:Null<String>, source:String, ?importBase:String):Void
-    HxonDocumentOpenerRegistry.openBuilding(this, absolute, source, importBase);
-
-  internal function openSite(absolute:Null<String>, source:String):Void
-    HxonDocumentOpenerRegistry.openSite(this, absolute, source);
-
   @:borrowed public var mechanical:Null<RecipeProject> {
     get return extensions.get(RecipeProject.DOC_KEY);
   }
@@ -412,12 +418,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
   @:borrowed public var blueprintAssembly:Null<BlueprintAssemblySession> {
     get return extensions.get(BlueprintAssemblySession.DOC_KEY);
   }
-  @:unobservable public private(set) var blueprintAssetStore:Null<AssetStore> = null;
-  @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
-  public private(set) var blueprintSimModel:Null<AssemblySimModel> = null;
-  @:unobservable internal var blueprintSceneRevision:Int = 0;
-  @:unobservable internal var blueprintSyncedRevision:Int = -1;
-  @:unobservable internal var blueprintSyncedParameterPreviewRevision:Int = -1;
   public var insertion:Null<PartInsertion>;
 
   /** The unapplied pattern edit of this document, previewed in the viewport. */
@@ -460,9 +460,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
   internal function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject,
       ?importBase:String):Void ProjectDocumentLoader.openDesign(this, absolute, source, parts, owner, importBase);
 
-  internal function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void
-    ProjectBlueprintController.openBlueprintAssembly(this, absolute, source, owner);
-
   /** Scene object ID for an assembly occurrence (`blueprint:<id>` for blueprint assemblies, `project:<id>` otherwise). */
   public function assemblySceneId(occurrenceId:String):String
     return blueprintAssembly != null ? BlueprintScene.objectId(occurrenceId) : ProjectSceneId.of(occurrenceId);
@@ -478,7 +475,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
 
   /** Re-discover project `.part.hxon` files and retry unresolved packages in the active blueprint assembly. */
   public function retryBlueprintRegistry():Result<EvaluatedAssembly, String>
-    return ProjectBlueprintController.retryBlueprintRegistry(this);
+    return BlueprintAssemblyController.retryBlueprintRegistry(this);
 
   /** Dismiss any pending external-file-change notice without overwriting unsaved edits. */
   public function dismissExternalChangeNotice():Void externalChangeNotice = null;
@@ -521,11 +518,11 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
 
   /** Target occurrence or variant ID for the active blueprint assembly, or null. */
   public function selectedBlueprintTarget():Null<String>
-    return ProjectBlueprintController.selectedBlueprintTarget(this);
+    return BlueprintAssemblyController.selectedBlueprintTarget(this);
 
   /** Inspect the currently selected occurrence or variant when a blueprint assembly is active. */
   public function inspectSelected():Null<Result<Array<AssemblyParameterState>, String>>
-    return ProjectBlueprintController.inspectSelected(this);
+    return BlueprintAssemblyController.inspectSelected(this);
 
   internal function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
       background:Bool = false, ?owner:DesignProject):Void
@@ -771,63 +768,15 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
 
   public function extrusionAssemblyRuntime():Null<AssemblyState> return assemblyRuntime;
 
-  public function extrusionFrameResizeContext():ExtrusionFrameResizeContext {
-    final reference = projectReference;
-    if (reference == null) throw "Frame project has no source reference";
-    final saved = projectSaveData(path ?? reference + ".materia");
-    final baseline = projectBaseline;
-    final definitionBefore = projectAssemblyDefinition;
-    final centers = assemblyLocalCentersByDefinition;
-    final recipeBefore = recipeDocument;
-    final runtime = assemblyRuntime;
-    final physical = projectPhysical;
-    if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
-      || runtime == null || physical == null) {
-      throw "Frame project snapshot is incomplete";
-    }
-    final before = GeneratedAssemblyScene {
-      objects = baseline,
-      geometryBySnapshot = scene.generatedGeometry.copy(),
-      assemblyDefinition = definitionBefore,
-      assemblyState = runtime.record(),
-      localCentersByDefinition = centers,
-      metresPerUnit = assemblyMetresPerUnit,
-      physical,
-      recipeDocument = RecipeDocuments.encode(recipeBefore),
-      faceDescriptorsByDefinition = assemblyFaceDescriptors
-    };
-    return {
-      saved: saved,
-      before: before,
-      recipeBefore: recipeBefore,
-      runtime: runtime,
-      materials: customMaterials
-    };
-  }
+  public function extrusionFrameResizeContext():ExtrusionFrameResizeContext
+    return ProjectSceneInstaller.extrusionFrameResizeContext(this);
 
   public function retainFrameRecipe(recipe:cadkit.parametric.Document):Void {
     if (!retainedFrameRecipes.contains(recipe)) retainedFrameRecipes.push(recipe);
   }
 
-  public function applyResizedFrame(payload:ResizedFramePayload):Void {
-    final oldRecipe = recipeDocument;
-    try {
-      scene.refreshGenerated(payload.data, payload.evaluated.geometryBySnapshot);
-      setRecipeDocument(payload.recipe);
-      projectBaseline = payload.evaluated.objects;
-      configureAssembly(scene, payload.definition);
-      installAssemblyRuntime(payload.definition, payload.state, payload.evaluated.localCentersByDefinition,
-        payload.evaluated.metresPerUnit, {
-          dependentJointIds: payload.dependentJointIds,
-          faceDescriptors: payload.evaluated.faceDescriptorsByDefinition
-        });
-      setProjectPhysical(payload.evaluated.physical);
-      scene.refreshAssemblyProperties();
-    } catch (failure:Exception) {
-      setRecipeDocument(oldRecipe);
-      throw failure;
-    }
-  }
+  public function applyResizedFrame(payload:ResizedFramePayload):Void
+    ProjectSceneInstaller.applyResizedFrame(this, payload);
 
   public function refreshRecipeSceneForEdit():Void ProjectPersistence.refreshRecipeScene(this);
 
@@ -855,30 +804,4 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Extrus
 
   internal static function createDocument():EditorDocument return EditorDocument("project",
     EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));
-}
-
-private class DesignProjectRecipeAdapter implements RecipeDesignSurface {
-  public final path:String;
-  public private(set) var links:Array<ProjectLink>;
-
-  public function new(final project:DesignProject) {
-    this.path = project.path;
-    this.links = project.links;
-  }
-
-  public function location(link:ProjectLink):String return project.location(link);
-
-  public function readLinked(id:String, ?revision:std.document.Document):LinkedDocument
-    return project.read(id, revision).item;
-
-  public function publishesFamily(link:ProjectLink):Bool return ProjectFamilies.isLinkPublished(project, link);
-
-  public function familyType(link:ProjectLink, source:String):Result<Null<ComponentType>, String> {
-    final family = try ProjectFamilies.resolveFamily(source, link.family);
-    if (family == null) return Ok(null);
-    return Ok(try ProjectFamilies.bind(project, link.id, source, family));
-  }
-
-  public function familyRegistry(document:std.document.Document, parts:Map<String, String>):Null<ComponentRegistry>
-    return ProjectFamilies.registry(project, document, parts);
 }

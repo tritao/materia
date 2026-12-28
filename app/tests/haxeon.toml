@@ -11,7 +11,10 @@ machinekit-process = { workspace = true }
 humankit-ui = { workspace = true }
 machinekit-recipe-ui = { workspace = true }
 machinekit-ui = { workspace = true }
+materia-extensions = { workspace = true }
 haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-schema = { workspace = true }
 "processkit.moonraker" = { workspace = true }
 "processkit.foam" = { workspace = true }
 "processkit.modbus" = { workspace = true }
@@ -20,6 +23,7 @@ haxeon-document = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
+"componentkit.commands" = { workspace = true }
 "componentkit.extensions" = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }

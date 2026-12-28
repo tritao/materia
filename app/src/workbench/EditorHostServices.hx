@@ -27,6 +27,7 @@ import materialkit.MaterialDef;
 import nativekit.sim.SimulationFidelity;
 import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.ui.BlueprintAssemblyCommands;
+import simkit.blueprint.ui.BlueprintAssemblyController;
 import simkit.blueprint.ui.BlueprintHostService;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 import simkit.blueprint.ui.ProjectVariantModel;
@@ -107,7 +108,8 @@ private class DocumentServices implements CadHostService implements BlueprintHos
   public function canExportAssemblyStep():Bool return BlueprintAssemblyCommands.exportable(app) != null;
   public function exportAssemblyStep():Void BlueprintAssemblyCommands.exportBlueprint(app, Step);
 
-  public function reusableSimModel():Null<AssemblySimModel> return app.session.blueprintSimModel;
+  public function reusableSimModel():Null<AssemblySimModel>
+    return BlueprintAssemblyController.simModelOf(app.session);
   public function retryBlueprintRegistry():Void _ = app.session.retryBlueprintRegistry();
 
   public function createVariantModel():ProjectVariantModel return ProjectVariantModel(() -> app.session,

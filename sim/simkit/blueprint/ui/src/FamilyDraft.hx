@@ -1,7 +1,5 @@
-package app.project;
+package simkit.blueprint.ui;
 
-import app.headless.DesignProject;
-import app.headless.ProjectFamilies;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PartComponent;
 import projectkit.authoring.ProjectReader;
@@ -9,6 +7,23 @@ import simkit.blueprint.ui.FamilyPublishPanel.FamilyPublishDraft;
 import std.Observable;
 import std.expression.Units;
 import std.schema.HxonPath;
+
+/** Resolved published family metadata inspected from a `.part.hxon` file. */
+typedef PublishedFamilyInfo = {
+  final base:Bool;
+  final inputs:Map<String, String>;
+}
+
+/** Narrow host contract isolating `FamilyDraft` from `app.headless.DesignProject` and `ProjectDocumentSession`. */
+interface FamilyPublishHost {
+  public function matches(projectKey:String, linkId:String, source:String):Bool;
+  public function isCurrent(draft:FamilyDraft):Bool;
+  public function isDirty():Bool;
+  public function diskSource():String;
+  public function resolveFamily(source:String, ?legacy:Bool):Result<Null<PublishedFamilyInfo>, String>;
+  public function bindFamily(nextSource:String, info:PublishedFamilyInfo):Result<String, String>;
+  public function applyAndSave(nextSource:String):Void;
+}
 
 /** A selection on a specific part revision. Publishing writes the self-describing interface into `.part.hxon`. */
 class FamilyDraft implements FamilyPublishDraft implements Observable {
@@ -21,8 +36,7 @@ class FamilyDraft implements FamilyPublishDraft implements Observable {
   var chosen:Array<String> = [];
   var source:String;
 
-  public function new(final owner:ProjectDocumentSession, final project:DesignProject, final id:String,
-      part:DocumentHxon) {
+  public function new(final host:FamilyPublishHost, final id:String, part:DocumentHxon) {
     source = part.source;
     final recipe = ProjectReader.PROJECT_PART + id;
     final doc = part.hxon;
@@ -38,8 +52,7 @@ class FamilyDraft implements FamilyPublishDraft implements Observable {
         default:
       }
     }
-    final legacy = project.links.find(link -> link.id == id)?.family;
-    if (ProjectFamilies.resolveFamily(source, legacy) is Ok(found)) {
+    if (host.resolveFamily(source, true) is Ok(found)) {
       if (found != null) {
         published = true;
         base = found.base;
@@ -53,8 +66,8 @@ class FamilyDraft implements FamilyPublishDraft implements Observable {
     }
   }
 
-  public function matches(current:DesignProject, link:String, text:String):Bool
-    return project == current && id == link && source == text;
+  public function matches(projectKey:String, link:String, text:String):Bool
+    return host.matches(projectKey, link, text);
 
   public function selected(key:String):Bool return chosen.contains(key);
 
@@ -66,12 +79,12 @@ class FamilyDraft implements FamilyPublishDraft implements Observable {
 
   public function publish():Void {
     try {
-      if (owner.familyDraft() != this
-        || owner.isDirty()) {
+      if (!host.isCurrent(this) || host.isDirty()) {
         throw Exception("Save the current part before publishing.");
       }
-      if (project.read(id).item.document.source != source)
+      if (host.diskSource() != source) {
         throw Exception("The part changed on disk. Reopen it before publishing.");
+      }
       final mapping:Map<String, String> = [];
       final selectedIds:Array<String> = [];
       for (input in inputs) {
@@ -88,7 +101,7 @@ class FamilyDraft implements FamilyPublishDraft implements Observable {
           message = reason;
           return;
       };
-      final resolved = switch ProjectFamilies.resolveFamily(nextSource) {
+      final resolved = switch host.resolveFamily(nextSource, false) {
         case Ok(family): family;
         case Err(reason):
           failed = true;
@@ -102,28 +115,16 @@ class FamilyDraft implements FamilyPublishDraft implements Observable {
       }
       var boundId = ProjectReader.PROJECT_PART + id;
       if (resolved != null) {
-        switch ProjectFamilies.bind(project, id, nextSource, resolved) {
+        switch host.bindFamily(nextSource, resolved) {
           case Err(reason):
             failed = true;
             message = reason;
             return;
-          case Ok(type):
-            boundId = type.id;
+          case Ok(typeId):
+            boundId = typeId;
         }
       }
-      final part = owner.scene.part ?? throw Exception("No open part");
-      final changed = switch part.applySource("Update part interface", nextSource) {
-        case Ok(didChange): didChange;
-        case Err(reason): throw Exception(reason);
-      };
-      if (changed) {
-        try {
-          owner.save();
-        } catch (saveFailure:Exception) {
-          if (owner.document.canUndo) _ = owner.document.undo();
-          throw saveFailure;
-        }
-      }
+      host.applyAndSave(nextSource);
       source = nextSource;
       published = resolved != null;
       failed = false;

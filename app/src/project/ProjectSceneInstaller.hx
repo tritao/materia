@@ -1,5 +1,6 @@
 package app.project;
 
+import app.core.ui.SceneSurface;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectDeltas.ProjectSaveData;
 import app.headless.ProjectManifestSnapshot;
@@ -9,10 +10,17 @@ import app.headless.RecipeDocuments;
 import app.headless.SceneCodec;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
+import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
+import machinekit.ui.ExtrusionFrameEditing.ResizedFramePayload;
 import machinekit.ui.ProcessJobCapabilities;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.project.FileAccess;
 import materialkit.MaterialDef;
+import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
+import simkit.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneInstall;
+import simkit.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
 import simkit.ui.SensorConfiguration;
 import std.json.JsonObject;
 
@@ -256,4 +264,147 @@ class ProjectSceneInstaller {
         faceDescriptors: generated.faceDescriptorsByDefinition
       });
   }
+
+  public static function installSceneRecords(session:ProjectDocumentSession, records:Array<SceneObjectData>,
+      meshes:Map<String, GeometryData>, absolute:Null<String>, viewOnly:Bool = false):Void {
+    final owner = ProjectDocumentSession.createDocument();
+    var next:Null<EditorScene> = null;
+    var nextSensors:Null<SensorConfiguration> = null;
+    var handedOff = false;
+    try {
+      next = EditorScene(records, owner, null, meshes, viewOnly:);
+      nextSensors = SensorConfiguration(null, owner);
+      handedOff = true;
+      session.replace(next, nextSensors, absolute, null, owner);
+    } catch (error:Exception) {
+      if (!handedOff) {
+        next?.dispose();
+        nextSensors?.dispose();
+      }
+      throw error;
+    }
+  }
+
+  public static function installEmptyOverlay(session:ProjectDocumentSession, absolute:Null<String>):Void {
+    final doc = ProjectDocumentSession.createDocument();
+    session.replace(EditorScene([], doc), SensorConfiguration(null, doc), absolute, null, doc);
+  }
+
+  public static function installBlueprintScene(session:ProjectDocumentSession,
+      install:BlueprintSceneInstall):BlueprintSceneTarget {
+    final ownerDoc = ProjectDocumentSession.createDocument();
+    var next:Null<EditorScene> = null;
+    var nextSensors:Null<SensorConfiguration> = null;
+    var handedOff = false;
+    try {
+      next = EditorScene(install.records, ownerDoc, null, install.meshes, viewOnly: true);
+      next.prepareCadDetails();
+      nextSensors = SensorConfiguration(null, ownerDoc);
+      handedOff = true;
+      session.replace(next, nextSensors, install.absolute, null, ownerDoc);
+      applyBlueprintAssembly(session, install.definition, install.state, install.localCentersByDefinition,
+        install.metresPerUnit, install.physical);
+    } catch (error:Exception) {
+      if (!handedOff) {
+        next?.dispose();
+        nextSensors?.dispose();
+      }
+      throw error;
+    }
+    return EditorBlueprintSceneTarget(next);
+  }
+
+  public static function applyBlueprintAssembly(session:ProjectDocumentSession,
+      definition:Null<AssemblyDefinition>, state:Null<AssemblyState>,
+      centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float,
+      physical:Null<AssemblyPhysicalData>):Void {
+    session.setProjectPhysical(physical);
+    session.configureAssembly(session.scene, definition);
+    session.installAssemblyRuntime(definition, state, centers, metresPerUnit);
+  }
+
+  public static function extrusionFrameResizeContext(session:ProjectDocumentSession):ExtrusionFrameResizeContext {
+    final reference = session.projectReference;
+    if (reference == null) throw "Frame project has no source reference";
+    final saved = session.projectSaveData(session.path ?? reference + ".materia");
+    final baseline = session.projectBaseline;
+    final definitionBefore = session.projectAssemblyDefinition;
+    final centers = session.assemblyLocalCentersByDefinition;
+    final recipeBefore = session.recipeDocument;
+    final runtime = session.assemblyRuntime;
+    final physical = session.projectPhysical;
+    if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
+      || runtime == null || physical == null) {
+      throw "Frame project snapshot is incomplete";
+    }
+    final before = GeneratedAssemblyScene {
+      objects = baseline,
+      geometryBySnapshot = session.scene.generatedGeometry.copy(),
+      assemblyDefinition = definitionBefore,
+      assemblyState = runtime.record(),
+      localCentersByDefinition = centers,
+      metresPerUnit = session.assemblyMetresPerUnit,
+      physical,
+      recipeDocument = RecipeDocuments.encode(recipeBefore),
+      faceDescriptorsByDefinition = session.assemblyFaceDescriptors
+    };
+    return {
+      saved: saved,
+      before: before,
+      recipeBefore: recipeBefore,
+      runtime: runtime,
+      materials: session.customMaterials
+    };
+  }
+
+  public static function applyResizedFrame(session:ProjectDocumentSession, payload:ResizedFramePayload):Void {
+    final oldRecipe = session.recipeDocument;
+    try {
+      session.scene.refreshGenerated(payload.data, payload.evaluated.geometryBySnapshot);
+      session.setRecipeDocument(payload.recipe);
+      session.projectBaseline = payload.evaluated.objects;
+      session.configureAssembly(session.scene, payload.definition);
+      session.installAssemblyRuntime(payload.definition, payload.state, payload.evaluated.localCentersByDefinition,
+        payload.evaluated.metresPerUnit, {
+          dependentJointIds: payload.dependentJointIds,
+          faceDescriptors: payload.evaluated.faceDescriptorsByDefinition
+        });
+      session.setProjectPhysical(payload.evaluated.physical);
+      session.scene.refreshAssemblyProperties();
+    } catch (failure:Exception) {
+      session.setRecipeDocument(oldRecipe);
+      throw failure;
+    }
+  }
+}
+
+private class EditorBlueprintSceneTarget implements BlueprintSceneTarget {
+  public var sceneSurface:SceneSurface {
+    get return scene;
+  }
+
+  public function new(final scene:EditorScene) {}
+
+  public function hasObject(id:String):Bool return scene.object(id) != null;
+
+  public function copyVisibilityOnto(records:Array<SceneObjectData>):Void {
+    for (record in records) {
+      final previous = scene.object(record.id);
+      if (previous != null) {
+        record.visible = previous.visible;
+        record.hiddenBy = previous.hiddenBy.copy();
+      }
+    }
+  }
+
+  public function replaceGeneratedGeometry(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void
+    scene.replaceGeneratedGeometry(records, meshes);
+
+  public function setOccurrenceTransforms(transforms:Array<{
+    id:String,
+    x:Float,
+    y:Float,
+    z:Float,
+    rotation:Array<Float>
+  }>):Void scene.setAssemblyOccurrenceTransforms(transforms);
 }

@@ -2,6 +2,7 @@ package app.project;
 
 import bimkit.ui.ArchitectureSession;
 import projectkit.scene.HxonFileWatcher;
+import simkit.blueprint.ui.BlueprintAssemblyController;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 /**
  * External `.hxon` OS file-watcher management and disk hot-reload orchestration extracted from
@@ -85,13 +86,13 @@ class ProjectExternalReloadController {
         case Ok(content): content;
         case Err(_): return false;
       };
-      final built = switch ProjectBlueprintController.buildBlueprintRegistry(currentPath, session.designProject,
-        diskText) {
+      final built = switch BlueprintAssemblyController.buildBlueprintRegistry(currentPath,
+        session.designProject?.path, diskText) {
           case Ok(v): v;
           case Err(_): return false;
         };
       if (bp.reloadExternal(diskText, built.registry, built.assetStore).isOk()) {
-        session.setBlueprintAssetStore(built.assetStore);
+        BlueprintAssemblyController.setAssetStore(session, built.assetStore);
         session.document.markSaved();
         session.scene.markSaved();
         session.setExternalChangeNotice(null);
@@ -194,10 +195,10 @@ class ProjectExternalReloadController {
         switch std.fs.Files.readText(currentPath) {
           case Ok(diskText) if (diskText != bp.source):
             if (!session.isDirty()) {
-              if (ProjectBlueprintController.buildBlueprintRegistry(currentPath, session.designProject,
+              if (BlueprintAssemblyController.buildBlueprintRegistry(currentPath, session.designProject?.path,
                 diskText) is Ok(built)) {
                 if (bp.reloadExternal(diskText, built.registry, built.assetStore).isOk()) {
-                  session.setBlueprintAssetStore(built.assetStore);
+                  BlueprintAssemblyController.setAssetStore(session, built.assetStore);
                   session.setExternalChangeNotice(null);
                   return true;
                 }
@@ -214,7 +215,7 @@ class ProjectExternalReloadController {
         }
       }
       if (dependencyChanged) {
-        if (ProjectBlueprintController.retryBlueprintRegistry(session).isOk()) updated = true;
+        if (BlueprintAssemblyController.retryBlueprintRegistry(session).isOk()) updated = true;
       }
       return updated;
     }

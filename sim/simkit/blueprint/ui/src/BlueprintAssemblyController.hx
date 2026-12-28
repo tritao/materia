@@ -1,0 +1,253 @@
+package simkit.blueprint.ui;
+
+import app.core.project.DocumentSessionSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import cadkit.modeling.AssemblyState;
+import cadkit.parametric.AssetStore;
+import cadkit.parametric.BlueprintCompiler;
+import cadkit.scene.CadSceneGeometry;
+import componentkit.ComponentRegistry;
+import materia.assembly.AssemblyFrames;
+import materia.extensions.MateriaExtensions;
+import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
+import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.authoring.ComponentProjectDiscovery;
+import simkit.assembly.AssemblySimModel;
+import simkit.blueprint.BlueprintSimulationBridge;
+import simkit.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
+import simkit.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHost;
+import simkit.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
+import std.Disposable;
+import std.fs.Path;
+
+/** Per-document blueprint runtime resources owned via `DocumentSessionSurface.extensions`. */
+class BlueprintSessionResources implements Disposable {
+  public static final DOC_KEY = ExtensionKey<BlueprintSessionResources>("blueprint.session-resources",
+    raw -> raw as? BlueprintSessionResources);
+
+  @:unobservable public private(set) var assetStore:Null<AssetStore> = null;
+  @:unobservable public var geometryCache:Null<BlueprintGeometryCache> = null;
+  public var simModel:Null<AssemblySimModel> = null;
+  @:unobservable public var sceneRevision:Int = 0;
+  @:unobservable public var syncedRevision:Int = -1;
+  @:unobservable public var syncedParameterPreviewRevision:Int = -1;
+
+  public function new() {}
+
+  public function setAssetStore(value:Null<AssetStore>):Void {
+    if (assetStore != null && assetStore != value) assetStore.close();
+    assetStore = value;
+  }
+
+  public function reset():Void {
+    setAssetStore(null);
+    geometryCache?.clear();
+    geometryCache = null;
+    simModel = null;
+    sceneRevision = 0;
+    syncedRevision = -1;
+    syncedParameterPreviewRevision = -1;
+  }
+
+  public function dispose():Void reset();
+}
+
+/**
+ * Blueprint assembly session lifecycle, registry/asset setup, and live 3D scene projection
+ * owned by `simkit.blueprint.ui`.
+ */
+class BlueprintAssemblyController {
+  @:borrowed public static function resourcesOf(session:DocumentSessionSurface):Null<BlueprintSessionResources>
+    return session.extensions.get(BlueprintSessionResources.DOC_KEY);
+
+  public static function simModelOf(session:DocumentSessionSurface):Null<AssemblySimModel>
+    return session.extensions.get(BlueprintSessionResources.DOC_KEY)?.simModel;
+
+  @:borrowed public static function geometryCacheOf(session:DocumentSessionSurface):Null<BlueprintGeometryCache>
+    return session.extensions.get(BlueprintSessionResources.DOC_KEY)?.geometryCache;
+
+  public static function clearResources(session:DocumentSessionSurface):Void
+    session.extensions.get(BlueprintSessionResources.DOC_KEY)?.reset();
+
+  public static function setAssetStore(session:DocumentSessionSurface, value:Null<AssetStore>):Void {
+    final resources = session.extensions.get(BlueprintSessionResources.DOC_KEY);
+    if (resources != null) {
+      resources.setAssetStore(value);
+      return;
+    }
+    value?.close();
+  }
+
+  public static function openBlueprintAssembly(host:BlueprintOpenHost, absolute:Null<String>, source:String,
+      ?projectPath:String):Void {
+    final built = switch buildBlueprintRegistry(absolute, projectPath, source) {
+      case Ok(v): v;
+      case Err(reason): throw Exception(reason);
+    };
+    final bpSession = BlueprintAssemblySession(null, null, host.document.history, host.blueprintCache());
+    final resources = BlueprintSessionResources();
+    final geomCache = BlueprintGeometryCache();
+    var handedOff = false;
+    try {
+      if (bpSession.open(source, built.registry, built.assetStore) is Err(reason)) {
+        throw Exception(reason);
+      }
+      if (absolute != null) bpSession.attachPath(absolute, projectPath == null ? null : [projectPath]);
+      resources.sceneRevision = host.generation + 1;
+      final prepared = BlueprintSimulationBridge.prepare(bpSession, resources.sceneRevision, geomCache);
+      final assemblyState = definitionOrNullState(prepared);
+      final target = host.installBlueprintScene({
+        records: prepared.records,
+        meshes: prepared.meshes,
+        absolute: absolute,
+        definition: prepared.assemblyDefinition,
+        state: assemblyState,
+        stateRecord: prepared.assemblyState,
+        localCentersByDefinition: prepared.localCentersByDefinition,
+        metresPerUnit: prepared.metresPerUnit,
+        physical: prepared.physical
+      });
+      handedOff = true;
+      resources.setAssetStore(built.assetStore);
+      resources.geometryCache = geomCache;
+      resources.simModel = prepared.simModel;
+      resources.syncedRevision = bpSession.revision;
+      resources.syncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
+      host.extensions.set(BlueprintAssemblySession.DOC_KEY, bpSession);
+      host.extensions.set(BlueprintSessionResources.DOC_KEY, resources);
+      bpSession.onChanged = () -> syncBlueprintScene(host, bpSession, target);
+      bpSession.onIntegrityOverlayChanged = () -> {
+        if (host.extensions.get(BlueprintAssemblySession.DOC_KEY) == bpSession && !bpSession.closed) {
+          BlueprintScene.applyIntegrityHighlights(target.sceneSurface, bpSession.integrityOverlay);
+        }
+      };
+    } catch (error:Exception) {
+      if (!handedOff) {
+        built.assetStore.close();
+        geomCache.clear();
+        resources.dispose();
+        bpSession.close();
+      } else {
+        resources.dispose();
+        bpSession.close();
+      }
+      throw error;
+    }
+  }
+
+  public static function syncBlueprintScene(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession,
+      target:BlueprintSceneTarget):Void {
+    if (host.extensions.get(BlueprintAssemblySession.DOC_KEY) != bpSession || bpSession.closed) return;
+    final resources = host.extensions.get(BlueprintSessionResources.DOC_KEY);
+    if (resources == null) return;
+    final geomCache = resources.geometryCache;
+
+    // Fast path for live kinematic joint preview (`setJointPreview` / `resetJointsToHome`):
+    // geometry and topology are unchanged, so update occurrence transforms in-place without
+    // rebuilding meshes or recompiling `AssemblyArticulationCompiler`.
+    if (!bpSession.fastPreviewActive && bpSession.revision == resources.syncedRevision
+      && bpSession.parameterPreviewRevision == resources.syncedParameterPreviewRevision
+      && tryApplyJointPreviewTransforms(host, bpSession, target)) {
+      geomCache?.recordPoseOnlySync();
+      BlueprintScene.applyIntegrityHighlights(target.sceneSurface, bpSession.integrityOverlay);
+      return;
+    }
+
+    final livePreview = bpSession.fastPreviewActive;
+    final prepared = BlueprintSimulationBridge.prepare(bpSession, ++resources.sceneRevision, geomCache,
+      livePreview);
+    target.copyVisibilityOnto(prepared.records);
+    target.replaceGeneratedGeometry(prepared.records, prepared.meshes);
+    resources.syncedRevision = bpSession.revision;
+    resources.syncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
+    if (!livePreview) {
+      resources.simModel = prepared.simModel;
+      final definition = prepared.assemblyDefinition;
+      final physical = prepared.physical;
+      if (definition != null && physical != null) {
+        host.applyBlueprintAssembly(definition, AssemblyState(definition, prepared.assemblyState),
+          prepared.localCentersByDefinition, prepared.metresPerUnit, physical);
+      } else {
+        host.applyBlueprintAssembly(null, null, null, prepared.metresPerUnit, null);
+      }
+    }
+    BlueprintScene.applyIntegrityHighlights(target.sceneSurface, bpSession.integrityOverlay);
+  }
+
+  static function tryApplyJointPreviewTransforms(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession,
+      target:BlueprintSceneTarget):Bool {
+    final assembly = bpSession.assembly;
+    final centers = host.assemblyLocalCenters();
+    if (assembly == null || centers == null || assembly.resolved.length == 0) return false;
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    final transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
+    for (occ in assembly.resolved) {
+      if (bpSession.compiled(occ.id) == null) continue;
+      final sceneId = BlueprintScene.objectId(occ.id);
+      final center = centers.get(occ.id);
+      if (center == null || center.length != 3 || !target.hasObject(sceneId)) return false;
+      final frame = BlueprintCompiler.poseToFrame(occ.pose);
+      final world = AssemblyFrames.transformPoint(frame, center[0], center[1], center[2]);
+      transforms.push({
+        id: sceneId,
+        x: world.x * scale,
+        y: world.y * scale,
+        z: world.z * scale,
+        rotation: [frame.qx, frame.qy, frame.qz, frame.qw]
+      });
+    }
+    if (transforms.length == 0) return false;
+    target.setOccurrenceTransforms(transforms);
+    return true;
+  }
+
+  public static function retryBlueprintRegistry(host:BlueprintOpenHost):Result<EvaluatedAssembly, String> {
+    final bp = host.extensions.get(BlueprintAssemblySession.DOC_KEY);
+    if (bp == null) return Err("No open blueprint assembly");
+    final built = try buildBlueprintRegistry(host.path, host.openProjectPath(), bp.source);
+    final res = bp.retryWithRegistry(built.registry, built.assetStore);
+    if (res.isOk()) setAssetStore(host, built.assetStore)
+    else built.assetStore.close();
+    return res;
+  }
+
+  public static function selectedBlueprintTarget(session:DocumentSessionSurface):Null<String> {
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
+    if (bp == null) return null;
+    return BlueprintScene.targetId(bp, session.sceneSurface.selectedId);
+  }
+
+  public static function inspectSelected(session:DocumentSessionSurface):Null<Result<Array<AssemblyParameterState>, String>> {
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
+    final target = selectedBlueprintTarget(session);
+    return (bp == null || target == null) ? null : bp.inspect(target);
+  }
+
+  public static function buildBlueprintRegistry(absolute:Null<String>, projectPath:Null<String>,
+      ?assemblySource:String):Result<{
+        registry:ComponentRegistry,
+        assetStore:AssetStore
+      }, String> {
+    final registry = ComponentRegistry();
+    _ = try MateriaExtensions.builtin().registerBlueprints(registry);
+    final projectDir = projectPath == null ? null : Path.of(projectPath).parent()?.toString();
+    final assemblyDir = absolute == null ? null : Path.of(absolute).parent()?.toString();
+    final scanDir = projectDir ?? assemblyDir;
+    if (scanDir != null) {
+      _ = try ComponentProjectDiscovery.registerProjectContext(registry, scanDir, assemblySource, absolute);
+    }
+    return Ok({registry: registry, assetStore: blueprintAssetStore(scanDir, assemblyDir)});
+  }
+
+  static function definitionOrNullState(prepared:BlueprintSimulationBridge.PreparedBlueprintScene):Null<AssemblyState> {
+    final definition = prepared.assemblyDefinition;
+    return (definition != null && prepared.physical != null) ? AssemblyState(definition, prepared.assemblyState) : null;
+  }
+
+  static function blueprintAssetStore(baseDir:Null<String>, assemblyDir:Null<String>):AssetStore {
+    final dirs:Array<String> = [];
+    if (baseDir != null) dirs.push(baseDir);
+    if (assemblyDir != null && assemblyDir != baseDir) dirs.push(assemblyDir);
+    return AssetStore.fromDirectories(dirs, true);
+  }
+}
