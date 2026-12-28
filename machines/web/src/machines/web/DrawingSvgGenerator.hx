@@ -4,6 +4,7 @@ import cadkit.ir.FeatureGraphProgram;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
+import componentkit.MassBudget.AssemblyMassSummary;
 import drawingkit.Sheet;
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.MarkStyle;
@@ -16,6 +17,7 @@ import drawingkit.SheetAnnotations.AutoBalloonAnchor;
 import drawingkit.SheetAnnotations.LinearDimSpec;
 import drawingkit.SheetSvg;
 import drawingkit.Table;
+import projectkit.authoring.AssemblyMassEvaluator;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.Comparison;
 
@@ -92,10 +94,14 @@ class DrawingSvgGenerator {
     final spanY = Math.max(1.0, overall.maxY - overall.minY);
     final spanZ = Math.max(1.0, overall.maxZ - overall.minZ);
     final bomLines = evaluated.billOfMaterials();
+    final mass = AssemblyMassEvaluator.evaluate(evaluated, registry);
+    final massByPart = AssemblyMassEvaluator.massByPartNumber(evaluated, registry);
 
     final block = TitleBlock([
       'Machine: $machineTitle ($machineId)',
-      'Units: ${evaluated.lengthUnit} · Occurrences: ${evaluated.resolved.length} · BOM lines: ${bomLines.length}'
+      'Units: ${evaluated.lengthUnit} · Occurrences: ${evaluated.resolved.length} · BOM lines: ${bomLines.length}',
+      'MASS: ${formatMass(mass.totalMassKg)}${isEstimated(mass) ? " (estimated)" : ""}',
+      'MATERIAL: ${dominantMaterial(mass)}'
     ],
       [
         'Projection: 3rd Angle (Front / Right / Top / ISO)',
@@ -207,16 +213,23 @@ class DrawingSvgGenerator {
         '${i + 1}',
         truncate(line.partNumber, 16),
         truncate(line.description, 22),
-        '${formatQty(line.quantity)} ${line.unit}'
+        '${formatQty(line.quantity)} ${line.unit}',
+        formatMass(massByPart.get(line.partNumber) ?? 0.0)
       ]);
     }
     final footer:Null<Array<String>> = if (bomLines.length > shownRows) {
-      ['...', '+${bomLines.length - shownRows} more', 'See BOM CSV/JSON', '${bomLines.length} lines'];
+      [
+        '...',
+        '+${bomLines.length - shownRows} more',
+        'See BOM CSV/JSON',
+        '${bomLines.length} lines',
+        formatMass(mass.totalMassKg)
+      ];
     } else {
-      ['', 'TOTAL', '${bomLines.length} line item(s)', ''];
+      ['', 'TOTAL', '${bomLines.length} line item(s)', '', formatMass(mass.totalMassKg)];
     };
-    final tablePages = Table.layout("BILL OF MATERIALS", ["#", "Part No", "Description", "Qty"], rows, footer, 238.0,
-      true);
+    final tablePages = Table.layout("BILL OF MATERIALS", ["#", "Part No", "Description", "Qty", "Mass"], rows, footer,
+      238.0, true);
     switch tablePages {
       case Ok(pages) if (pages.length > 0):
         final tbl = pages[0];
@@ -652,6 +665,20 @@ class DrawingSvgGenerator {
     if (absV >= 100.0) return '${Math.round(v)}';
     final tenths = v.roundTo(1);
     return '$tenths';
+  }
+
+  /** Whether any part was weighed from its bounding box rather than a stated mass. */
+  static function isEstimated(mass:AssemblyMassSummary):Bool
+    return mass.bodies.any(b -> b.source == AnalyticEstimate && b.massKg > 0.0);
+
+  /** The material that carries the most mass. */
+  static function dominantMaterial(mass:AssemblyMassSummary):String
+    return mass.byMaterial.length > 0 ? mass.byMaterial[0].materialName : "—";
+
+  static function formatMass(massKg:Float):String {
+    if (massKg <= 0.0) return "—";
+    if (massKg < 1.0) return '${(massKg * 1000.0).roundTo(1)} g';
+    return '${massKg.roundTo(massKg < 100.0 ? 2 : 1)} kg';
   }
 
   static function formatQty(v:Float):String {

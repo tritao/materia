@@ -4,6 +4,7 @@ import app.core.ui.SceneCollisionPair;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import cadkit.parametric.BlueprintIntegrity.BlueprintMateContact;
 import cadkit.scene.CadSceneGeometry;
+import componentkit.MassBudget.AssemblyMassSummary;
 import projectkit.authoring.ComponentAssembly.AssemblyCoupling;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -137,13 +138,16 @@ class BlueprintIntegrityOverlay {
 
   public private(set) var inferredDofVisuals:Array<InferredDofVisual> = [];
   public private(set) var couplingArcs:Array<CouplingArcVisual> = [];
+  /** Labelled segments painted under the mate conflicts: implied mates, then the centre-of-gravity reticle. */
   public private(set) var impliedMateVisuals:Array<MateHealthVisual> = [];
+  public private(set) var massVisuals:Array<MateHealthVisual> = [];
   public private(set) var conflictingMateVisuals:Array<MateHealthVisual> = [];
   public private(set) var previewMateVisuals:Array<MateHealthVisual> = [];
   public private(set) var dragInterferencePairs:Array<DragInterferencePair> = [];
   public private(set) var dragCollisionCount:Int = 0;
   public private(set) var dragClearanceCount:Int = 0;
   public private(set) var revision:Int = 0;
+  var impliedMates:Array<MateHealthVisual> = [];
 
   public function new() {}
 
@@ -318,8 +322,17 @@ class BlueprintIntegrityOverlay {
 
     inferredDofVisuals = nextInferred;
     couplingArcs = nextCouplings;
-    impliedMateVisuals = nextImplied;
+    impliedMates = nextImplied;
+    impliedMateVisuals = impliedMates.concat(massVisuals);
     conflictingMateVisuals = nextConflicting;
+    revision++;
+  }
+
+  /** Show the centre-of-gravity reticle for `summary`, or remove it when null. */
+  public function setMassSummary(summary:Null<AssemblyMassSummary>):Void {
+    if (summary == null && massVisuals.length == 0) return;
+    massVisuals = BlueprintMassOverlay.visuals(summary);
+    impliedMateVisuals = impliedMates.concat(massVisuals);
     revision++;
   }
 
@@ -459,6 +472,8 @@ class BlueprintIntegrityOverlay {
     final hadState = hasConstraintOverlays();
     inferredDofVisuals = [];
     couplingArcs = [];
+    impliedMates = [];
+    massVisuals = [];
     impliedMateVisuals = [];
     conflictingMateVisuals = [];
     previewMateVisuals = [];

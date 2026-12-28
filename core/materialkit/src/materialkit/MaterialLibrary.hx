@@ -336,8 +336,61 @@ class MaterialLibrary {
     enclosureMaterial("panel-adhesive",
       "Panel adhesive",
       1200,
-      false)
+      false),
+    aluminiumAlloy("aluminium-6063", "Aluminium 6063", 2700),
+    aluminiumAlloy("aluminium-7075", "Aluminium 7075", 2810),
+    aluminiumAlloy("aluminium-a356", "Cast aluminium A356", 2680),
+    steelGrade("steel-1018", "Steel 1018", 7870),
+    steelGrade("steel-a36", "Steel A36", 7850),
+    steelGrade("steel-s355", "Steel S355", 7850),
+    steelGrade("steel-4130", "Steel 4130", 7850),
+    steelGrade("steel-4140", "Steel 4140", 7850),
+    steelGrade("stainless-304", "Stainless steel 304", 8000),
+    steelGrade("stainless-316", "Stainless steel 316", 8000),
+    material("titanium-6al4v", "Titanium 6Al-4V", {baseColor: [0.76, 0.74, 0.71], metallic: 1.0, roughness: 0.40}, {
+      density: 4430,
+      spec: "titanium 6Al-4V",
+      friction: 0.4,
+      conductive: true
+    }),
+    material("carbon-fiber", "Carbon fibre laminate", {
+      baseColor: [0.09, 0.09, 0.10],
+      metallic: 0.0,
+      roughness: 0.38
+    }, {
+      density: 1600,
+      spec: "carbon fibre laminate",
+      friction: 0.35,
+      conductive: true
+    }),
+    polymer("delrin-pom", "Delrin (POM)", 1410, [0.92, 0.92, 0.90]),
+    polymer("pla", "PLA", 1240, [0.82, 0.83, 0.84]),
+    polymer("petg", "PETG", 1270, [0.74, 0.79, 0.82])
   ];
+
+  static function aluminiumAlloy(id:String, name:String, density:Float):MaterialDef
+    return material(id, name, {baseColor: [0.88, 0.89, 0.90], metallic: 1.0, roughness: 0.38}, {
+      density: density,
+      spec: name.toLowerCase(),
+      friction: 0.6,
+      conductive: true
+    });
+
+  static function steelGrade(id:String, name:String, density:Float):MaterialDef
+    return material(id, name, {baseColor: [0.77, 0.78, 0.79], metallic: 1.0, roughness: 0.34}, {
+      density: density,
+      spec: name.toLowerCase(),
+      friction: 0.6,
+      conductive: true
+    });
+
+  static function polymer(id:String, name:String, density:Float, baseColor:Array<Float>):MaterialDef
+    return material(id, name, {baseColor: baseColor, metallic: 0.0, roughness: 0.55}, {
+      density: density,
+      spec: name,
+      friction: 0.35,
+      conductive: false
+    });
 
   static function routerMaterial(id:String,
       name:String,
@@ -490,8 +543,65 @@ class MaterialLibrary {
     return result;
   }
 
-  /** A project's own material, or else a built-in one. */
-  public static function resolve(id:String, custom:Null<Array<MaterialDef>>):MaterialDef {
+  /**
+   * The built-in material an authored name refers to: its ID, a common alias or trade name, its specification or its
+   * display name. Case, spaces, dots and underscores do not matter, and "aluminum" is read as "aluminium".
+   */
+  public static function resolve(query:String):Null<MaterialDef> {
+    final key = lookupKey(query);
+    if (key == "") return null;
+    final id = canonicalId(key);
+    final items = all();
+    for (item in items) {
+      if (item.id == id) return item;
+    }
+    for (item in items) {
+      if (lookupKey(item.physical.spec) == key || lookupKey(item.name) == key) return item;
+    }
+    return null;
+  }
+
+  /** Density in kg/m3 of the material `query` resolves to, or `fallback` when it is missing or unknown. */
+  public static function densityKgPerM3(query:Null<String>, fallback:Float = 1000.0):Float {
+    final item = query == null ? null : resolve(query);
+    return item == null ? fallback : item.physical.density;
+  }
+
+  static function lookupKey(text:String):String return text.trim().toLowerCase().replace(" ", "-").replace("_", "-")
+    .replace(".", "-").replace("aluminum", "aluminium");
+
+  /** The library ID behind an alias, or the key itself. */
+  static function canonicalId(key:String):String return switch key {
+    case "aluminium-6061", "aluminium-6061-t6", "6061", "6061-t6": "aluminium";
+    case "aluminium-6063-t5", "aluminium-6063-t6", "6063", "6063-t5", "6063-t6": "aluminium-6063";
+    case "aluminium-7075-t6", "7075", "7075-t6": "aluminium-7075";
+    case "cast-aluminium-a356", "a356": "aluminium-a356";
+    case "1018", "aisi-1018": "steel-1018";
+    case "a36", "astm-a36": "steel-a36";
+    case "s355", "s355jr", "s355j2": "steel-s355";
+    case "4130", "aisi-4130": "steel-4130";
+    case "4140", "aisi-4140", "42crmo4", "steel-42crmo4": "steel-4140";
+    case "52100", "steel-52100": "bearing-steel";
+    case "steel-mild", "steel-sheet", "steel-galvanized": "mild-steel";
+    case "304", "aisi-304", "steel-304", "stainless", "stainless-steel": "stainless-304";
+    case "316", "316l", "aisi-316", "steel-316", "stainless-316l": "stainless-316";
+    case "gg25", "cast-iron-gg25": "cast-iron";
+    case "c360", "brass-c360": "brass";
+    case "c110", "copper-c110": "copper";
+    case "titanium", "ti-6al-4v", "ti6al4v", "titanium-grade-5": "titanium-6al4v";
+    case "delrin", "pom", "acetal": "delrin-pom";
+    case "carbon-fibre", "cfrp": "carbon-fiber";
+    case "epoxy-granite": "mineral-cast";
+    case "abs", "abs-esd-black": "abs-black";
+    case "eps-foam", "eps-foam-20": "eps";
+    case "polycarbonate-clear": "polycarbonate";
+    case "nbr", "nbr-rubber": "nitrile-rubber";
+    case "nylon", "pa12": "pa12-nylon";
+    default: key;
+  };
+
+  /** A project's own material, or else a built-in one, by exact ID. */
+  public static function requireIn(id:String, custom:Null<Array<MaterialDef>>):MaterialDef {
     if (custom != null) {
       for (item in custom) {
         if (item.id == id) return item;

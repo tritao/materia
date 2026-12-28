@@ -16,7 +16,7 @@ import robotkit.model.CollisionShape.ContactSurface;
 class SimulationContactSurfaces {
   /** The dry friction coefficient of a part's material; a part without one is the neutral material. */
   public static function materialFriction(materialId:Null<String>, custom:Null<Array<MaterialDef>>):Float {
-    final friction = MaterialLibrary.resolve(materialId ?? "neutral", custom).physical.friction;
+    final friction = MaterialLibrary.requireIn(materialId ?? "neutral", custom).physical.friction;
     return friction ?? 0.5;
   }
 

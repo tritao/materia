@@ -5,6 +5,7 @@ import componentkit.ComponentRegistry;
 import componentkit.QuantityUnits;
 import componentkit.extensions.CamPostProcessor;
 import machines.web.MachineCatalog.MachineCatalogEntry;
+import projectkit.authoring.AssemblyMassEvaluator;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.AssemblyParam;
@@ -934,10 +935,31 @@ class MachineConfigurator {
       JsonField("movableOccurrences", List(movableJson)),
       JsonField("freeDofs", Integer(Int64.ofInt(evaluated.freeDofs))),
       JsonField("bom", List(bomJson)),
+      JsonField("massBudget", massBudgetJson(evaluated)),
       JsonField("lockfile", lockJson),
       JsonField("diagnostics", List(diagnosticsJson(evaluated))),
       JsonField("previewScene", sceneJson),
       JsonField("assemblySource", Text(assemblySource))
+    ]));
+  }
+
+  /** Mass, centre of gravity and mass by material; `estimatedParts` counts those weighed from their bounding box. */
+  function massBudgetJson(evaluated:EvaluatedAssembly):JsonValue {
+    final mass = AssemblyMassEvaluator.evaluate(evaluated, registry);
+    final cog = mass.worldCogMm;
+    final estimated = [for (b in mass.bodies) if (b.source == AnalyticEstimate) b].length;
+    return Object(JsonObject.of([
+      JsonField("totalMassKg", numJson(mass.totalMassKg)),
+      JsonField("cogMm", List([numJson(cog.x), numJson(cog.y), numJson(cog.z)])),
+      JsonField("estimatedParts", Integer(Int64.ofInt(estimated))),
+      JsonField("byMaterial", List([
+        for (item in mass.byMaterial) Object(JsonObject.of([
+          JsonField("materialId", Text(item.materialId)),
+          JsonField("materialName", Text(item.materialName)),
+          JsonField("totalMassKg", numJson(item.totalMassKg)),
+          JsonField("occurrenceCount", Integer(Int64.ofInt(item.occurrenceCount)))
+        ]))
+      ]))
     ]));
   }
 

@@ -120,6 +120,15 @@ class MachinesWebConfiguratorTests {
       final bom = asList(snap.field("bom") ?? Null);
       Expect.that(bom.length >= 3);
 
+      // Live mass budget whose materials add up to the total
+      final budget = asObject(snap.field("massBudget") ?? Null);
+      final total = getFloat(budget, "totalMassKg");
+      Expect.that(total > 0.0, '$id: no mass');
+      Expect.equal(asList(budget.field("cogMm") ?? Null).length, 3);
+      var byMaterial = 0.0;
+      for (item in asList(budget.field("byMaterial") ?? Null)) byMaterial += getFloat(asObject(item), "totalMassKg");
+      Expect.that(Math.abs(byMaterial - total) <= 1e-6 * total, '$id: materials add up to $byMaterial, not $total');
+
       // Non-empty previewScene with valid primitives AND exact FeatureGraph part programs
       final scene = asObject(snap.field("previewScene") ?? Null);
       final primitives = asList(scene.field("primitives") ?? Null);
@@ -1411,6 +1420,9 @@ class MachinesWebConfiguratorTests {
       Expect.that(svg.contains("TOP (XY)"), '$id: missing Top view');
       Expect.that(svg.contains("ISOMETRIC (3D)"), '$id: missing Isometric view');
       Expect.that(svg.contains("BILL OF MATERIALS"), '$id: missing BOM table');
+      Expect.that(svg.contains("MASS: ") && svg.contains("MATERIAL: "), '$id: missing title block mass or material');
+      Expect.that(!svg.contains("MASS: —"), '$id: title block has no mass');
+      Expect.that(svg.contains(">Mass<"), '$id: missing BOM mass column');
       Expect.that(svg.contains('class="dimensions"'), '$id: missing dimensions layer');
       Expect.that(svg.contains('class="callouts"'), '$id: missing BOM balloons layer');
     }

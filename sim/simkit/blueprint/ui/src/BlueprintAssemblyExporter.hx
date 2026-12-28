@@ -246,7 +246,7 @@ class BlueprintAssemblyExporter {
     if (assembly == null) return Err("No open blueprint assembly");
     final prepared = BlueprintMjcfExport.collectOcctSimInputs(assembly, id -> session.compiled(id));
     return BlueprintSimulationBridge.compileArticulation(assembly, session.registry, prepared.compiledBoundsByOccId,
-      prepared.resolvedPortPoses);
+      prepared.resolvedPortPoses, prepared.exactSolids);
   }
 
   /**

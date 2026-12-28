@@ -198,7 +198,7 @@ class AssemblyRobotBuilder {
       if (part.physicalMassDeclared != true && record.materialId != null
         && record.materialId != part.materialId && Math.abs(record.mass - baseMass) <= 1e-9 * Math.max(1.0,
         baseMass)) {
-        final density = MaterialLibrary.resolve(record.materialId, session.customMaterials).physical.density;
+        final density = MaterialLibrary.requireIn(record.materialId, session.customMaterials).physical.density;
         chosenMass = part.volume * density * Math.pow(physical.metresPerUnit, 3);
       }
       if (!Math.isFinite(chosenMass)

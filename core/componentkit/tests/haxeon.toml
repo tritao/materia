@@ -7,3 +7,4 @@ name = "componentkit-tests"
 
 [dependencies]
 "componentkit" = { workspace = true }
+"spatialkit" = { workspace = true }

@@ -3,6 +3,7 @@ package simkit.blueprint;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
+import componentkit.MassBudget.BodyMassProps;
 import componentkit.commands.BlueprintAssemblyExport;
 import componentkit.commands.BlueprintAssemblyExport.BlueprintMjcfExportCapability;
 import componentkit.commands.BlueprintAssemblyExport.BlueprintMjcfExportSummary;
@@ -14,11 +15,12 @@ import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import std.fs.Files;
 import std.units.Length;
 
-/** OCCT-measured collision bounds and resolved port frames for Layer 3 articulation compilation. */
+/** OCCT-measured collision bounds, solid mass properties and resolved port frames for Layer 3 articulation compilation. */
 typedef BlueprintSimInputs = {
   final compiledBoundsByOccId:Map<String, AssemblyProxyBox>;
   final resolvedPortPoses:Map<String, BlueprintPose>;
   final portsByBodyId:Map<String, Map<String, BlueprintPose>>;
+  final exactSolids:Map<String, BodyMassProps>;
 }
 
 /**
@@ -72,21 +74,23 @@ class BlueprintMjcfExport {
     return {
       compiledBoundsByOccId: compiledBoundsByOccId,
       resolvedPortPoses: resolvedPortPoses,
-      portsByBodyId: portsByBodyId
+      portsByBodyId: portsByBodyId,
+      exactSolids: BlueprintSolidMass().collect(assembly, compiledOf)
     };
   }
 
-  /** Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic joints via Layer 3 `simkit-assembly`. */
+  /** Compile rigid-body rest poses, exact masses, OCCT-measured proxy bounds, and kinematic joints via Layer 3 `simkit-assembly`. */
   public static function compileArticulation(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
-      resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String> {
+      resolvedPortPoses:Map<String, BlueprintPose>,
+      exactSolids:Map<String, BodyMassProps>):Result<AssemblySimModel, String> {
     return AssemblyArticulationCompiler.compile(assembly, registry, {
       expandSubAssemblies: false,
       defaultDensityKgM3: DEFAULT_DENSITY_KG_M3,
       minMassKg: 1e-3,
       maxMassKg: 1e6,
       resolvedPortPoses: resolvedPortPoses
-    }, compiledBoundsByOccId);
+    }, compiledBoundsByOccId, exactSolids);
   }
 
   /** Export a MuJoCo MJCF `.xml` simulation model (reusing `precompiledSimModel` when supplied). */
@@ -100,7 +104,7 @@ class BlueprintMjcfExport {
     } else {
       final prepared = collectOcctSimInputs(assembly, compiledOf);
       final compiledSim = try compileArticulation(assembly, registry, prepared.compiledBoundsByOccId,
-        prepared.resolvedPortPoses);
+        prepared.resolvedPortPoses, prepared.exactSolids);
       {simModel: compiledSim, portsByBodyId: prepared.portsByBodyId};
     };
     final simModel = resolved.simModel;

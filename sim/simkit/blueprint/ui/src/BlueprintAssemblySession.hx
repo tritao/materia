@@ -16,9 +16,11 @@ import cadkit.ui.MechanicalDrawingSession.DrawingSourceSnapshot;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
+import componentkit.MassBudget.AssemblyMassSummary;
 import componentkit.commands.BuiltinBlueprints;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
+import projectkit.authoring.AssemblyMassEvaluator;
 import projectkit.authoring.BlueprintLockfileController;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
@@ -36,6 +38,7 @@ import projectkit.authoring.ConstrainedAssemblyDrag;
 import projectkit.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
 import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintSceneSource;
+import simkit.blueprint.BlueprintSolidMass;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
 import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
@@ -190,6 +193,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public private(set) var exportRevision:Int = 0;
   public private(set) var explodeFactor:Float = 0.0;
   public private(set) var explodeRevision:Int = 0;
+  /** Whether the 3D viewport shows the centre-of-gravity reticle. */
+  public private(set) var massOverlayVisible:Bool = false;
   public private(set) var displayUnitSystem:DisplayUnitSystem = Metric;
   public private(set) var snapFromPort:Null<String> = null;
   public private(set) var snapToPort:Null<String> = null;
@@ -247,6 +252,32 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   @:unobservable var history:EditHistory;
   @:unobservable var savedSource:Null<String>;
   @:unobservable var integrityState:Null<{revision:Int, report:BlueprintIntegrityReport}> = null;
+
+  @:unobservable final solidMass:BlueprintSolidMass = BlueprintSolidMass();
+  @:unobservable var massState:Null<{assembly:EvaluatedAssembly, summary:AssemblyMassSummary}> = null;
+
+  /**
+   * Mass, centre of gravity and inertia of the assembly as posed now, or null when none is open. Worked out on first
+   * use after a change, from solids measured once per blueprint hash. A part in live preview counts as its box.
+   */
+  public var massSummary:Null<AssemblyMassSummary> {
+    get {
+      _ = revision;
+      final current = assembly;
+      if (closed || current == null) return null;
+      final held = massState;
+      if (held != null && held.assembly == current) return held.summary;
+      final exact = solidMass.collect(current, id -> previewMesh(id) == null ? compiled(id) : null);
+      final summary = AssemblyMassEvaluator.evaluate(current, registry, {exact: exact});
+      massState = {assembly: current, summary: summary};
+      return summary;
+    }
+  }
+
+  /** How many solids this session has measured for its mass properties. */
+  public var massMeasurements:Int {
+    get return solidMass.measurements;
+  }
 
   public var canUndo:Bool {
     get {
@@ -947,6 +978,15 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       if (current != null) runLiveJointClashCheck(current);
     }
     authoringToolRevision++;
+  }
+
+  /** Show or hide the centre-of-gravity reticle and principal axes in the 3D viewport. */
+  public function setMassOverlayVisible(visible:Bool):Void {
+    if (closed || massOverlayVisible == visible) return;
+    massOverlayVisible = visible;
+    integrityOverlay.setMassSummary(visible ? massSummary : null);
+    authoringToolRevision++;
+    notifyIntegrityOverlayChanged();
   }
 
   /** Clear all active 3D clash & floating-mate highlights without discarding the assembly state. */
@@ -1715,6 +1755,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     lockfile.close();
     syncLockfileFields();
     integrityState = null;
+    massState = null;
     clearLiveJointClashState();
     integrityOverlay.clearAll();
     mateTool.cancel();
@@ -2016,6 +2057,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   }
 
   function notifyChanged():Void {
+    // The reticle follows every edit, undo and joint move while it is shown.
+    if (massOverlayVisible) integrityOverlay.setMassSummary(massSummary);
     final cb = onChanged;
     if (cb != null) cb();
   }

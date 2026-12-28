@@ -9,6 +9,7 @@ import cadkit.scene.CadModelDimensions;
 import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
+import componentkit.MassBudget.BodyMassProps;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
@@ -28,6 +29,7 @@ import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import nativekit.scene.GeometryData;
 import nativekit.sim.MotionType;
+import projectkit.authoring.AssemblyMassEvaluator;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.scene.SceneObjectData;
@@ -74,6 +76,7 @@ private typedef CachedPartGeometry = {
  */
 class BlueprintGeometryCache {
   var entries:Map<String, CachedPartGeometry> = Map();
+  public final solidMass:BlueprintSolidMass = BlueprintSolidMass();
   public private(set) var hits:Int = 0;
   public private(set) var occtTessellations:Int = 0;
   public private(set) var previewBuilds:Int = 0;
@@ -158,8 +161,10 @@ class BlueprintSimulationBridge {
    */
   public static function compileArticulation(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
-      resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String> {
-    return BlueprintMjcfExport.compileArticulation(assembly, registry, compiledBoundsByOccId, resolvedPortPoses);
+      resolvedPortPoses:Map<String, BlueprintPose>,
+      exactSolids:Map<String, BodyMassProps>):Result<AssemblySimModel, String> {
+    return BlueprintMjcfExport.compileArticulation(assembly, registry, compiledBoundsByOccId, resolvedPortPoses,
+      exactSolids);
   }
 
   public static function prepare(session:BlueprintSceneSource, generation:Int,
@@ -253,11 +258,18 @@ class BlueprintSimulationBridge {
     // Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic tree joints
     // through Layer 3 `simkit-assembly` (`AssemblyArticulationCompiler`). Skipped during live
     // Manifold parameter drag (`skipSimulationCompile == true`) and rebuilt once on commit/cancel.
+    final compiledByOccId = Map<String, CompiledBlueprint>();
+    for (entry in sceneOccurrences) {
+      if (entry.compiled != null) compiledByOccId.set(entry.occ.id, entry.compiled);
+    }
+    final exactSolids = skipSimulationCompile
+      ? Map<String, BodyMassProps>():cache.solidMass.collect(assembly, id -> compiledByOccId.get(id));
     final simModel:Null<AssemblySimModel> = if (skipSimulationCompile) {
       null;
     } else {
       cache.recordArticulationCompile();
-      switch compileArticulation(assembly, session.registry, compiledBoundsByOccId, resolvedPortPoses) {
+      switch compileArticulation(assembly, session.registry, compiledBoundsByOccId, resolvedPortPoses,
+        exactSolids) {
         case Ok(model): model;
         case Err(_): null;
       }
@@ -288,9 +300,15 @@ class BlueprintSimulationBridge {
       final worldCenter = AssemblyFrames.transformPoint(currentFrame, cached.localCenter[0], cached.localCenter[1],
         cached.localCenter[2]);
       final bodySpec = simModel?.body(occ.id);
-      final occtMassKg = cached.volume * DEFAULT_DENSITY * scale * scale * scale;
+      final volumeM3 = cached.volume * scale * scale * scale;
+      final ownMassKg = skipSimulationCompile ? 0.0
+        : AssemblyMassEvaluator.evaluateOccurrence(occ, session.registry, {
+          exact: exactSolids,
+          defaultDensityKgM3: DEFAULT_DENSITY
+        }).totalMassKg;
+      final density = ownMassKg > 0.0 && volumeM3 > 0.0 ? ownMassKg / volumeM3 : DEFAULT_DENSITY;
       final massKg = (bodySpec != null && bodySpec.motionType == MotionType.Dynamic && bodySpec.massKg > 0.0)
-        ? bodySpec.massKg : occtMassKg;
+        ? bodySpec.massKg : volumeM3 * density;
 
       final record = SceneObjectData {
         id = objectId(occ.id),
@@ -333,7 +351,7 @@ class BlueprintSimulationBridge {
         volume: cached.volume,
         centerOfMass: cached.centerOfMass.copy(),
         inertia: cached.inertia.copy(),
-        density: DEFAULT_DENSITY,
+        density: density,
         collisionHull: cached.collisionHull.copy(),
         collisionWarning: cached.collisionWarning,
         collisionErrorRatio: cached.collisionErrorRatio

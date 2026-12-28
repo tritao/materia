@@ -3,6 +3,7 @@ package simkit.blueprint.ui;
 import app.core.editor.chrome.StyledBox;
 import app.core.ui.MachineControlSlider;
 import componentkit.Blueprint.BlueprintPatternKind;
+import componentkit.MassBudget.AssemblyMassSummary;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -381,8 +382,46 @@ class BlueprintInspectorSections {
       else session.setIntegrityHighlightsEnabled(true);
     }, enabled && (highlightActive || overlay.hasIssues() || !overlay.enabled), ButtonVariant.Secondary))];
     sectionRows.push(Keyed("integrity-action", Row(actions, rowStyle(6.0))));
+    final summary = session.massSummary;
+    if (summary != null) {
+      sectionRows.push(Keyed("mass-card", buildMassCard(session, summary, enabled, tokens, wrap, caption)));
+    }
 
     return Column(sectionRows, compactColumnStyle(4.0));
+  }
+
+  /** Mass & Inertia card: total mass, centre of gravity, principal moments, mass by material and the 3D reticle. */
+  static function buildMassCard(session:BlueprintAssemblySession, summary:AssemblyMassSummary, enabled:Bool,
+      tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
+    final cog = summary.worldCogMm;
+    final moments = [
+      for (m in summary.principalMomentsKgM2.toArray()) BlueprintMassOverlay.formatInertia(m)
+    ].join(" / ");
+    final estimated = [for (b in summary.bodies) if (b.source == AnalyticEstimate) b].length;
+    final rows:Array<Keyed> = [
+      Keyed("mass-header", Row([
+        Keyed("heading", Text("Mass & Inertia", null, tokens.textPrimary)),
+        Keyed("badge", badge(BlueprintMassOverlay.formatMass(summary.totalMassKg), tokens.accent, tokens))
+      ], rowStyle(6.0))),
+      Keyed("mass-cog", Text('CoG (${BlueprintQuantityInput.formatNumber(cog.x, 2)}, '
+        + '${BlueprintQuantityInput.formatNumber(cog.y, 2)}, ${BlueprintQuantityInput.formatNumber(cog.z, 2)}) mm',
+        null, tokens.textSecondary, wrap)),
+      Keyed("mass-moments", Text('Principal moments $moments', null, tokens.textSecondary, wrap))
+    ];
+    for (item in summary.byMaterial) {
+      rows.push(Keyed('mass-material-${item.materialId}',
+        Text('${item.materialName}: ${BlueprintMassOverlay.formatMass(item.totalMassKg)} · ${item.occurrenceCount} part(s)',
+        null, tokens.textSecondary, caption)));
+    }
+    if (estimated > 0) {
+      rows.push(Keyed("mass-estimated",
+        Text('$estimated part(s) have no exact solid and are weighed as their bounding box', null, tokens.warning,
+        caption)));
+    }
+    rows.push(Keyed("mass-reticle", Checkbox("Show CoG in 3D", session.massOverlayVisible, next -> {
+      if (enabled) session.setMassOverlayVisible(next);
+    }, enabled:)));
+    return Column(rows, cardStyle(tokens));
   }
 
   /**

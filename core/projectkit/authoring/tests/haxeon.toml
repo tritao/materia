@@ -9,5 +9,6 @@ name = "project-authoring-tests"
 "projectkit.authoring" = { workspace = true }
 "projectkit" = { workspace = true }
 "componentkit" = { workspace = true }
+"haxeon-expression" = { workspace = true }
 "kinematicskit" = { workspace = true }
 "spatialkit" = { workspace = true }

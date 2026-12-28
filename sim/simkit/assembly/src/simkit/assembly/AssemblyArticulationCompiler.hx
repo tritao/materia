@@ -1,12 +1,13 @@
 package simkit.assembly;
 
-import cadkit.ir.FeatureGraphLowerer;
-import cadkit.ir.FeatureGraphProgram;
 import componentkit.Blueprint;
 import componentkit.ComponentRegistry;
+import componentkit.MassBudget.BodyMassProps;
+import componentkit.MassBudget.InertiaTensor6;
 import kinematicskit.AssemblyMateInference.InferredJointKind;
 import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import nativekit.sim.MotionType;
+import projectkit.authoring.AssemblyMassEvaluator;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
@@ -23,6 +24,12 @@ import std.expression.Value;
 import std.units.Angle;
 import std.units.Length;
 
+private typedef BodyInertial = {
+  final massKg:Float;
+  final centerOfMassM:Array<Float>;
+  final inertiaTensorKgM2:Array<Float>;
+}
+
 /**
  * Pure-data compiler transforming an `EvaluatedAssembly` directly into an SI `AssemblySimModel`
  * (rigid body hierarchy, kinematic joints with SI limits & axes, expanded `SubAssembly` trees,
@@ -33,10 +40,18 @@ class AssemblyArticulationCompiler {
   static inline final MIN_HALF_EXTENT_M = 0.005;
   static inline final MIN_OVERRIDE_HALF_EXTENT_M = 0.001;
   static inline final MIN_INERTIA_KG_M2 = 1e-4;
+  static inline final MIN_EXACT_INERTIA_KG_M2 = 1e-9;
+  static inline final MIN_MASS_KG = 1e-3;
+  static final DEFAULT_BOX = AssemblyProxyBox(0.0, 0.0, 0.0, 0.02, 0.02, 0.02);
 
+  /**
+   * `exactSolids` holds the measured solids by body ID (see `MassEvaluationOptions.exact`). A body with one gets its
+   * exact centre of gravity and full inertia tensor; any other is a box filling its collision proxy.
+   */
   public static function compile(assembly:EvaluatedAssembly, ?registry:ComponentRegistry,
       ?options:AssemblySimOptions,
-      ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>):Result<AssemblySimModel, String> {
+      ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
+      ?exactSolids:Map<String, BodyMassProps>):Result<AssemblySimModel, String> {
     if (assembly.resolved.length == 0)
       return Err('Assembly "${assembly.name}" has no resolved occurrences to simulate');
 
@@ -56,6 +71,7 @@ class AssemblyArticulationCompiler {
     final useHome = options?.useHomeAsInitial ?? false;
     final resolvedPortPoses = options?.resolvedPortPoses;
 
+    final massOptions = {exact: exactSolids, defaultDensityKgM3: density};
     final warnings:Array<String> = [];
     if (assembly.unresolved.length > 0) {
       warnings.push('Assembly "${assembly.name}" has ${assembly.unresolved.length} unresolved occurrence(s); simulating resolved occurrences only');
@@ -245,6 +261,12 @@ class AssemblyArticulationCompiler {
       return next;
     }
 
+    function densityOf(bp:Null<Blueprint>, inputs:Map<String, Value>):Float
+      return AssemblyMassEvaluator.densityKgM3(bp, inputs, density);
+
+    // Masses of expanded sub-assembly children, which share any mass their parent states.
+    final childBodies = Map<String, BodyMassProps>();
+
     function appendSubAssemblyChildren(parentId:String, parentWorldBpPose:BlueprintPose, parentWorldT:Transform3,
         children:std.collections.ReadonlyArray<BlueprintChild>, depth:Int,
         ?parentBp:Blueprint):Void {
@@ -280,7 +302,11 @@ class AssemblyArticulationCompiler {
           ? null
           : (sanitizeProxyBox(compiledBoundsByOccId?.get(childId))
           ?? deriveProxyBox(childBp, child.inputs, defaultHalf));
-        final inertial = deriveInertial(childBp, child.inputs, proxy, MotionType.Dynamic, density, minMass, maxMass);
+        final weighed = childBodies.get(childId);
+        final stated = weighed?.source == ExplicitFacet ? weighed?.massKg : null;
+        final inertial = if (isContainer) containerInertial(minMass)
+          else if (weighed != null && exactSolids?.exists(childId) == true) solidInertial(weighed)
+          else boxInertial(proxy, stated ?? boxMassKg(proxy, densityOf(childBp, child.inputs), minMass, maxMass));
 
         bodySpecs.push(AssemblyBodySpec(childId, child.id, child.componentId, parentId, isContainer,
           MotionType.Dynamic, childWorldT, inertial.massKg, inertial.centerOfMassM, inertial.inertiaTensorKgM2,
@@ -354,7 +380,15 @@ class AssemblyArticulationCompiler {
         ? null
         : (sanitizeProxyBox(compiledBoundsByOccId?.get(bodyId))
         ?? deriveProxyBox(occ.blueprint, occ.resolvedInputs, defaultHalf));
-      final inertial = deriveInertial(occ.blueprint, occ.resolvedInputs, proxy, motion, density, minMass, maxMass);
+      // A measured part, or a sub-assembly kept as one rigid body.
+      final measured = (motion != MotionType.Static && !isContainer
+        && (exactSolids?.exists(bodyId) == true || extractSubAssemblyChildren(occ.blueprint) != null))
+        ? AssemblyMassEvaluator.evaluateOccurrence(occ, registry, massOptions) : null;
+      final inertial = if (motion == MotionType.Static) staticInertial()
+        else if (isContainer) containerInertial(minMass)
+        else if (measured != null && measured.totalMassKg > 0.0) solidInertial(measured.asBody())
+        else boxInertial(proxy, AssemblyMassEvaluator.statedMassKg(occ.blueprint, occ.resolvedInputs)
+        ?? boxMassKg(proxy, densityOf(occ.blueprint, occ.resolvedInputs), minMass, maxMass));
 
       bodySpecs.push(AssemblyBodySpec(bodyId, occ.label, occ.componentId, incoming?.parentId, isContainer,
         motion, worldT, inertial.massKg, inertial.centerOfMassM, inertial.inertiaTensorKgM2, proxy));
@@ -446,6 +480,8 @@ class AssemblyArticulationCompiler {
       }
 
       if (subChildren != null && subChildren.length > 0) {
+        for (item in AssemblyMassEvaluator.evaluateOccurrence(occ, registry, massOptions).bodies)
+          childBodies.set(item.occurrenceId, item);
         appendSubAssemblyChildren(bodyId, occ.pose, worldT, subChildren, 1, occ.blueprint);
       }
     }
@@ -629,197 +665,68 @@ class AssemblyArticulationCompiler {
 
   static function deriveProxyBox(bp:Null<Blueprint>, inputs:Map<String, Value>,
       defaultHalfM:Float):AssemblyProxyBox {
-    var minX = Math.POSITIVE_INFINITY;
-    var minY = Math.POSITIVE_INFINITY;
-    var minZ = Math.POSITIVE_INFINITY;
-    var maxX = Math.NEGATIVE_INFINITY;
-    var maxY = Math.NEGATIVE_INFINITY;
-    var maxZ = Math.NEGATIVE_INFINITY;
-    var hasBounds = false;
-
-    function expand(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float):Void {
-      if (!Math.isFinite(x0) || !Math.isFinite(y0) || !Math.isFinite(z0)
-        || !Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(z1)) {
-        return;
-      }
-      final lx = Math.min(x0, x1);
-      final hx = Math.max(x0, x1);
-      final ly = Math.min(y0, y1);
-      final hy = Math.max(y0, y1);
-      final lz = Math.min(z0, z1);
-      final hz = Math.max(z0, z1);
-      if (!hasBounds) {
-        minX = lx;
-        maxX = hx;
-        minY = ly;
-        maxY = hy;
-        minZ = lz;
-        maxZ = hz;
-        hasBounds = true;
-      } else {
-        if (lx < minX) minX = lx;
-        if (hx > maxX) maxX = hx;
-        if (ly < minY) minY = ly;
-        if (hy > maxY) maxY = hy;
-        if (lz < minZ) minZ = lz;
-        if (hz > maxZ) maxZ = hz;
-      }
-    }
-
-    // 1. Unified single-part bounds via Layer-1 cadkit.ir (in millimetres).
-    final partSource = bp?.partSource();
-    if (partSource != null) {
-      if (FeatureGraphLowerer.lowerPartProgram(partSource) is Ok(program)) {
-        if (program != null) {
-          final b = FeatureGraphProgram.estimateBounds(program);
-          if (b != null) expand(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
-        }
-      }
-      final hxon = !hasBounds ? bp?.hxonSource() : null;
-      if (hxon != null) {
-        final params = hxon.params;
-        final sx = readDimensionHintMm(params, inputs, [
-          "width",
-          "widthMm",
-          "length",
-          "plate_width",
-          "panel_width",
-          "tote_length",
-          "tray_width",
-          "bed_width",
-          "base_size",
-          "finger_width",
-          "x"
-        ]);
-        final sy = readDimensionHintMm(params, inputs, [
-          "depth",
-          "depthMm",
-          "plate_depth",
-          "panel_thickness",
-          "tote_width",
-          "tray_depth",
-          "bed_depth",
-          "base_size",
-          "reach_length",
-          "y"
-        ]);
-        final sz = readDimensionHintMm(params, inputs, [
-          "height",
-          "heightMm",
-          "plate_thickness",
-          "panel_height",
-          "tote_height",
-          "tray_height",
-          "bed_height",
-          "pedestal_height",
-          "bowl_height",
-          "barrel_length",
-          "thickness",
-          "step_height",
-          "z"
-        ]);
-        if (sx != null && sy != null && sz != null) {
-          expand(-sx * 0.5, -sy * 0.5, 0.0, sx * 0.5, sy * 0.5, sz);
-        }
-      }
-    }
-
-    // 2. Fallback: datum port bounding box + origin.
-    if (!hasBounds && bp != null && bp.ports.length > 0) {
-      expand(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-      for (port in bp.ports) {
-        if (port.anchor is DatumFrame(p)) {
-          expand(p.ox, p.oy, p.oz, p.ox, p.oy, p.oz);
-        }
-      }
-    }
-
-    if (!hasBounds) {
+    final part = bp == null ? null : AssemblyMassEvaluator.partBoundsMm(bp, inputs);
+    if (part != null) return boxFromMm(Vec3(part.minX, part.minY, part.minZ), Vec3(part.maxX, part.maxY, part.maxZ));
+    if (bp == null || bp.ports.length == 0)
       return AssemblyProxyBox(0.0, 0.0, 0.0, defaultHalfM, defaultHalfM, defaultHalfM);
-    }
 
-    final cxM = Length.mm((minX + maxX) * 0.5).toM();
-    final cyM = Length.mm((minY + maxY) * 0.5).toM();
-    final czM = Length.mm((minZ + maxZ) * 0.5).toM();
-    final hxM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxX - minX) * 0.5).toM());
-    final hyM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxY - minY) * 0.5).toM());
-    final hzM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxZ - minZ) * 0.5).toM());
-    return AssemblyProxyBox(cxM, cyM, czM, hxM, hyM, hzM);
+    // Without geometry, the box around the origin and the datum ports.
+    var low = Vec3.zero();
+    var high = Vec3.zero();
+    for (port in bp.ports) {
+      if (port.anchor is DatumFrame(p)) {
+        if (!Math.isFinite(p.ox) || !Math.isFinite(p.oy) || !Math.isFinite(p.oz)) continue;
+        low = Vec3(Math.min(low.x, p.ox), Math.min(low.y, p.oy), Math.min(low.z, p.oz));
+        high = Vec3(Math.max(high.x, p.ox), Math.max(high.y, p.oy), Math.max(high.z, p.oz));
+      }
+    }
+    return boxFromMm(low, high);
   }
 
-  static function deriveInertial(bp:Null<Blueprint>, inputs:Map<String, Value>, proxy:Null<AssemblyProxyBox>,
-      motion:MotionType, densityKgM3:Float, minMassKg:Float, maxMassKg:Float):{
-        massKg:Float,
-        centerOfMassM:Array<Float>,
-        inertiaTensorKgM2:Array<Float>
-      } {
-    if (motion == MotionType.Static) {
-      return {
-        massKg: 0.0,
-        centerOfMassM: [0.0, 0.0, 0.0],
-        inertiaTensorKgM2: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-      };
-    }
+  static function boxFromMm(low:Vec3, high:Vec3):AssemblyProxyBox {
+    final centre = low.add(high).scale(0.5);
+    final half = high.sub(low).scale(0.5);
+    return AssemblyProxyBox(Length.mm(centre.x).toM(), Length.mm(centre.y).toM(), Length.mm(centre.z).toM(),
+      Math.max(MIN_HALF_EXTENT_M, Length.mm(half.x).toM()), Math.max(MIN_HALF_EXTENT_M, Length.mm(half.y).toM()),
+      Math.max(MIN_HALF_EXTENT_M, Length.mm(half.z).toM()));
+  }
 
-    var mass:Null<Float> = null;
-    if (bp != null) {
-      for (facet in bp.facets) {
-        for (key in ["mass", "massKg"]) {
-          final v = readFinitePositive(facet.fields.get(key));
-          if (v != null) {
-            mass = v;
-            break;
-          }
-        }
-        if (mass != null) break;
-      }
-    }
-    if (mass == null) {
-      for (key in ["mass", "massKg"]) {
-        final v = readFinitePositive(inputs.get(key));
-        if (v != null) {
-          mass = v;
-          break;
-        }
-      }
-    }
+  static function staticInertial():BodyInertial
+    return {massKg: 0.0, centerOfMassM: [0.0, 0.0, 0.0], inertiaTensorKgM2: InertiaTensor6().toRowMajor()};
 
-    final hx = proxy != null ? proxy.halfX : 0.02;
-    final hy = proxy != null ? proxy.halfY : 0.02;
-    final hz = proxy != null ? proxy.halfZ : 0.02;
-    if (mass == null) {
-      final volumeM3 = (2.0 * hx) * (2.0 * hy) * (2.0 * hz);
-      mass = clamp(volumeM3 * densityKgM3, minMassKg, maxMassKg);
-    }
-    final finalMass = Math.max(1e-3, mass);
+  /** An expanded sub-assembly's frame: its children carry the mass, but solvers need it to have some of its own. */
+  static function containerInertial(minMassKg:Float):BodyInertial return {
+    massKg: minMassKg,
+    centerOfMassM: [0.0, 0.0, 0.0],
+    inertiaTensorKgM2: InertiaTensor6(MIN_INERTIA_KG_M2, MIN_INERTIA_KG_M2, MIN_INERTIA_KG_M2).toRowMajor()
+  };
 
-    final sx = 2.0 * hx;
-    final sy = 2.0 * hy;
-    final sz = 2.0 * hz;
-    final ixx = Math.max(MIN_INERTIA_KG_M2, (finalMass / 12.0) * (sy * sy + sz * sz));
-    final iyy = Math.max(MIN_INERTIA_KG_M2, (finalMass / 12.0) * (sx * sx + sz * sz));
-    final izz = Math.max(MIN_INERTIA_KG_M2, (finalMass / 12.0) * (sx * sx + sy * sy));
-    final com = proxy != null ? [proxy.centerX, proxy.centerY, proxy.centerZ] : [0.0, 0.0, 0.0];
+  static function solidInertial(body:BodyMassProps):BodyInertial {
+    final cog = body.localCogMm;
     return {
-      massKg: finalMass,
-      centerOfMassM: com,
-      inertiaTensorKgM2: [ixx, 0.0, 0.0, 0.0, iyy, 0.0, 0.0, 0.0, izz]
+      massKg: Math.max(MIN_MASS_KG, body.massKg),
+      centerOfMassM: [Length.mm(cog.x).toM(), Length.mm(cog.y).toM(), Length.mm(cog.z).toM()],
+      inertiaTensorKgM2: body.localInertiaKgM2.positiveDefinite(MIN_EXACT_INERTIA_KG_M2).toRowMajor()
     };
   }
 
-  static function readDimensionHintMm(primary:Map<String, Value>, secondary:Map<String, Value>,
-      keys:Array<String>):Null<Float> {
-    for (k in keys) {
-      final v = readFinitePositive(primary.get(k)) ?? readFinitePositive(secondary.get(k));
-      if (v != null) return v;
-    }
-    return null;
+  static function boxMassKg(proxy:Null<AssemblyProxyBox>, densityKgM3:Float, minMassKg:Float, maxMassKg:Float):Float {
+    final box = proxy ?? DEFAULT_BOX;
+    return clamp(8.0 * box.halfX * box.halfY * box.halfZ * densityKgM3, minMassKg, maxMassKg);
   }
 
-  static function readFinitePositive(val:Null<Value>):Null<Float> {
-    if (val == null) return null;
-    if (val is Number(n, _)) return (Math.isFinite(n) && n > 0.0) ? n : null;
-    return null;
+  /** A uniform box filling `proxy`. */
+  static function boxInertial(proxy:Null<AssemblyProxyBox>, massKg:Float):BodyInertial {
+    final box = proxy ?? DEFAULT_BOX;
+    final mass = Math.max(MIN_MASS_KG, massKg);
+    final sizeMm = Vec3(box.halfX, box.halfY, box.halfZ).scale(2.0 * AssemblyPoseMath.M_TO_MM);
+    final inertia = InertiaTensor6.solidBox(mass, sizeMm);
+    return {
+      massKg: mass,
+      centerOfMassM: [box.centerX, box.centerY, box.centerZ],
+      inertiaTensorKgM2: InertiaTensor6(Math.max(MIN_INERTIA_KG_M2, inertia.ixx),
+        Math.max(MIN_INERTIA_KG_M2, inertia.iyy), Math.max(MIN_INERTIA_KG_M2, inertia.izz)).toRowMajor()
+    };
   }
 
   static function authoringValueToSi(kind:AssemblyJointKind, value:Float):Float {

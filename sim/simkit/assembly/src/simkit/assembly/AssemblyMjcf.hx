@@ -2,6 +2,7 @@ package simkit.assembly;
 
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
+import componentkit.MassBudget.InertiaTensor6;
 import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import simkit.assembly.AssemblySimModel.AssemblyBodySpec;
@@ -11,6 +12,7 @@ import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import simkit.assembly.AssemblySimModel.AssemblySimOptions;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.text.StringBuilder;
 
 /** Configuration options for emitting MuJoCo MJCF XML from an `AssemblySimModel`. */
@@ -62,7 +64,8 @@ class AssemblyMjcf {
   static inline final DEFAULT_ACTUATOR_KP = 200.0;
   static inline final DEFAULT_ACTUATOR_FORCE = 500.0;
   static inline final MIN_STATIC_MASS_KG = 1.0;
-  static inline final MIN_DIAG_INERTIA = 1e-4;
+  static inline final MIN_INERTIA = 1e-9;
+  static inline final MIN_STATIC_INERTIA = 1e-4;
 
   /** Compiles an `EvaluatedAssembly` and emits valid MJCF XML in one step. */
   public static function emitFromEvaluated(assembly:EvaluatedAssembly, ?registry:ComponentRegistry,
@@ -156,9 +159,9 @@ class AssemblyMjcf {
 
       sb.append('$indent<body name="${escapeXmlAttr(bName)}" pos="${fmt3(relPose.x, relPose.y, relPose.z)}" quat="${fmt4(q.w, q.x, q.y, q.z)}">\n');
 
-      // Inertial block (always positive finite mass and diagonal inertia).
+      // Inertial block (always positive finite mass and positive-definite inertia).
       final inert = computeMjcfInertial(body);
-      sb.append('$indent  <inertial pos="${fmt3(inert.cx, inert.cy, inert.cz)}" mass="${fmt(inert.mass)}" diaginertia="${fmt3(inert.ixx, inert.iyy, inert.izz)}"/>\n');
+      sb.append('$indent  <inertial pos="${fmt3(inert.cx, inert.cy, inert.cz)}" mass="${fmt(inert.mass)}" fullinertia="${fmtInertia(inert.inertia)}"/>\n');
 
       // Freejoint for unattached dynamic roots; hinge/slide joint for actuated tree edges.
       if (incoming == null && body.motionType == MotionType.Dynamic) {
@@ -540,34 +543,38 @@ class AssemblyMjcf {
     cy:Float,
     cz:Float,
     mass:Float,
-    ixx:Float,
-    iyy:Float,
-    izz:Float
+    inertia:InertiaTensor6
   } {
+    final tensor = body.inertiaTensorKgM2;
     if (body.motionType == MotionType.Dynamic && Math.isFinite(body.massKg) && body.massKg > 0.0
-      && body.inertiaTensorKgM2.length == 9) {
-      final ixx = Math.max(MIN_DIAG_INERTIA, body.inertiaTensorKgM2[0]);
-      final iyy = Math.max(MIN_DIAG_INERTIA, body.inertiaTensorKgM2[4]);
-      final izz = Math.max(MIN_DIAG_INERTIA, body.inertiaTensorKgM2[8]);
-      final cx = body.centerOfMassM.length == 3 && Math.isFinite(body.centerOfMassM[0]) ? body.centerOfMassM[0] : 0.0;
-      final cy = body.centerOfMassM.length == 3 && Math.isFinite(body.centerOfMassM[1]) ? body.centerOfMassM[1] : 0.0;
-      final cz = body.centerOfMassM.length == 3 && Math.isFinite(body.centerOfMassM[2]) ? body.centerOfMassM[2] : 0.0;
-      return {cx: cx, cy: cy, cz: cz, mass: body.massKg, ixx: ixx, iyy: iyy, izz: izz};
+      && tensor.length == 9) {
+      final com = [for (v in body.centerOfMassM) Math.isFinite(v) ? v : 0.0];
+      final hasCom = com.length == 3;
+      return {
+        cx: hasCom ? com[0] : 0.0,
+        cy: hasCom ? com[1] : 0.0,
+        cz: hasCom ? com[2] : 0.0,
+        mass: body.massKg,
+        inertia: InertiaTensor6(tensor[0], tensor[4], tensor[8], tensor[1], tensor[2], tensor[5])
+          .positiveDefinite(MIN_INERTIA)
+      };
     }
 
     // Static bodies still get positive finite inertial properties for strict MJCF validity.
     if (body.proxyBox != null) {
       final box = body.proxyBox;
-      final sx = 2.0 * box.halfX;
-      final sy = 2.0 * box.halfY;
-      final sz = 2.0 * box.halfZ;
-      final estMass = Math.max(MIN_STATIC_MASS_KG, sx * sy * sz * 500.0);
-      final ixx = Math.max(MIN_DIAG_INERTIA, (estMass / 12.0) * (sy * sy + sz * sz));
-      final iyy = Math.max(MIN_DIAG_INERTIA, (estMass / 12.0) * (sx * sx + sz * sz));
-      final izz = Math.max(MIN_DIAG_INERTIA, (estMass / 12.0) * (sx * sx + sy * sy));
-      return {cx: box.centerX, cy: box.centerY, cz: box.centerZ, mass: estMass, ixx: ixx, iyy: iyy, izz: izz};
+      final size = Vec3(box.halfX, box.halfY, box.halfZ).scale(2.0);
+      final estMass = Math.max(MIN_STATIC_MASS_KG, size.x * size.y * size.z * 500.0);
+      final inertia = InertiaTensor6.solidBox(estMass, size.scale(AssemblyPoseMath.M_TO_MM));
+      return {
+        cx: box.centerX,
+        cy: box.centerY,
+        cz: box.centerZ,
+        mass: estMass,
+        inertia: inertia.positiveDefinite(MIN_STATIC_INERTIA)
+      };
     }
-    return {cx: 0.0, cy: 0.0, cz: 0.0, mass: MIN_STATIC_MASS_KG, ixx: 0.01, iyy: 0.01, izz: 0.01};
+    return {cx: 0.0, cy: 0.0, cz: 0.0, mass: MIN_STATIC_MASS_KG, inertia: InertiaTensor6(0.01, 0.01, 0.01)};
   }
 
   static function computeWorldAabb(body:AssemblyBodySpec):Null<{
@@ -692,6 +699,13 @@ class AssemblyMjcf {
     final rounded = clean.roundTo(6);
     return '${Math.abs(rounded) < 1e-12 ? 0.0 : rounded}';
   }
+
+  /**
+   * MuJoCo's `fullinertia` order. Printed in full, because rounding to `fmt`'s six decimals would erase the inertia of
+   * a small part.
+   */
+  static function fmtInertia(t:InertiaTensor6):String
+    return [for (v in [t.ixx, t.iyy, t.izz, t.ixy, t.ixz, t.iyz]) v == 0.0 ? "0" : '$v'].join(" ");
 
   static function fmt3(a:Float, b:Float, c:Float):String return '${fmt(a)} ${fmt(b)} ${fmt(c)}';
 

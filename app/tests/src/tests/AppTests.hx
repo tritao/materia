@@ -55,6 +55,7 @@ class AppTests {
       {name: "BlueprintEditorTests", run: BlueprintEditorTests.run},
       {name: "BlueprintDirectAssemblyTests", run: BlueprintDirectAssemblyTests.run},
       {name: "AssemblyWave2Tests", run: AssemblyWave2Tests.run},
+      {name: "MaterialMassInertiaTests", run: MaterialMassInertiaTests.run},
       {name: "AecProductizationTests", run: AecProductizationTests.run},
       {name: "AecSourceLinkTests", run: AecSourceLinkTests.run},
       {name: "ProviderEditorTests", run: ProviderEditorTests.run},
