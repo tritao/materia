@@ -2,6 +2,7 @@ package machinekit.extrusion;
 
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata;
+import machinekit.extrusion.ExtrusionSeriesCatalog.ExtrusionSeriesBlock;
 
 typedef ExtrusionSeries = {
   var id:String;
@@ -29,59 +30,19 @@ typedef ExtrusionProfileSpec = {
  */
 class ExtrusionCatalog {
   static final profiles = machinekit.cache.Once<Catalog<ExtrusionProfileSpec>>();
+  static final seriesTable = machinekit.cache.Once<Array<ExtrusionSeriesBlock>>();
 
-  public static function seriesIds():Array<String> return ["I5", "I6", "I8", "B6", "B8", "B10"];
+  public static function seriesIds():Array<String> return [for (row in seriesRows()) row.header.labels[0]];
 
-  public static function series(id:String):ExtrusionSeries return switch id {
-    case "I5": {
-      id: id, grid: 20, opening: 5, undercut: 11.5, depth: 6.35, lip: 1.8, bore: 4.3, threads: [
-        "M3",
-        "M4",
-        "M5"
-      ],
-      bracketThread: "M4"
-    };
-    case "I6": {
-      id: id, grid: 30, opening: 6.2, undercut: 16.3, depth: 9.75, lip: 3, bore: 5, threads: [
-        "M3",
-        "M4",
-        "M5",
-        "M6"
-      ],
-      bracketThread: "M5"
-    };
-    case "I8": {
-      id: id, grid: 40, opening: 8, undercut: 20, depth: 12.25, lip: 4.5, bore: 6.8, threads: [
-        "M4",
-        "M5",
-        "M6",
-        "M8"
-      ],
-      bracketThread: "M8"
-    };
-    case "B6": {
-      id: id, grid: 20, opening: 6, undercut: 11, depth: 5.5, lip: 1.8, bore: 4.2, threads: ["M3", "M4", "M5"],
-      bracketThread: "M5"
-    };
-    case "B8": {
-      id: id, grid: 30, opening: 8, undercut: 16.5, depth: 9, lip: 2.2, bore: 6.8, threads: [
-        "M4",
-        "M5",
-        "M6",
-        "M8"
-      ],
-      bracketThread: "M6"
-    };
-    case "B10": {
-      id: id, grid: 45, opening: 10, undercut: 20.5, depth: 14, lip: 4.5, bore: 10.2, threads: [
-        "M5",
-        "M6",
-        "M8"
-      ],
-      bracketThread: "M8"
-    };
-    default: throw 'Unknown extrusion series "$id"';
-  };
+  public static function series(id:String):ExtrusionSeries {
+    for (row in seriesRows()) {
+      if (row.header.labels[0] == id) return row.definition();
+    }
+    throw 'Unknown extrusion series "$id"';
+  }
+
+  static function seriesRows():Array<ExtrusionSeriesBlock> return seriesTable.get(() -> ExtrusionSeriesCatalog.builtIn()
+    .series);
 
   public static function catalog():Catalog<ExtrusionProfileSpec> {
     return profiles.get(() -> {

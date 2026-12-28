@@ -1,0 +1,50 @@
+// T-slot extrusion profiles, embedded at compile time by `TSlotProfileCatalog`: nominal cross-section dimensions.
+tslotProfiles {
+  profile "HFS5-2020" {
+    family = "MISUMI HFS5"
+    width = 20mm
+    height = 20mm
+    slotWidth = 6mm
+    slotDepth = 6mm
+    throatDepth = 4mm
+    tWidth = 12mm
+    headDepth = 2mm
+    boreDiameter = 4.2mm
+  }
+
+  profile "HFS5-2040" {
+    family = "MISUMI HFS5"
+    width = 20mm
+    height = 40mm
+    slotWidth = 6mm
+    slotDepth = 6mm
+    throatDepth = 4mm
+    tWidth = 12mm
+    headDepth = 2mm
+    boreDiameter = 4.2mm
+  }
+
+  profile "HFS5-2060" {
+    family = "MISUMI HFS5"
+    width = 20mm
+    height = 60mm
+    slotWidth = 6mm
+    slotDepth = 6mm
+    throatDepth = 4mm
+    tWidth = 12mm
+    headDepth = 2mm
+    boreDiameter = 4.2mm
+  }
+
+  profile "HFS5-4040" {
+    family = "MISUMI HFS5"
+    width = 40mm
+    height = 40mm
+    slotWidth = 6mm
+    slotDepth = 6mm
+    throatDepth = 4mm
+    tWidth = 12mm
+    headDepth = 2mm
+    boreDiameter = 4.2mm
+  }
+}

@@ -49,35 +49,10 @@ class DeepGrooveBearing extends MachineComponent {
     get return spec.width;
   }
 
-  static function rows():Array<DeepGrooveBearingSpec> return [
-    {designation: "625", bore: 5, outside: 16, width: 5, chamfer: 0.3},
-    {designation: "626", bore: 6, outside: 19, width: 6, chamfer: 0.3},
-    {designation: "608", bore: 8, outside: 22, width: 7, chamfer: 0.3},
-    {designation: "6000", bore: 10, outside: 26, width: 8, chamfer: 0.3},
-    {designation: "6001", bore: 12, outside: 28, width: 8, chamfer: 0.3},
-    {designation: "6002", bore: 15, outside: 32, width: 9, chamfer: 0.3},
-    {designation: "6003", bore: 17, outside: 35, width: 10, chamfer: 0.3},
-    {designation: "6004", bore: 20, outside: 42, width: 12, chamfer: 0.6},
-    {designation: "6200", bore: 10, outside: 30, width: 9, chamfer: 0.6},
-    {designation: "6201", bore: 12, outside: 32, width: 10, chamfer: 0.6},
-    {designation: "6202", bore: 15, outside: 35, width: 11, chamfer: 0.6},
-    {designation: "6203", bore: 17, outside: 40, width: 12, chamfer: 0.6},
-    {designation: "6204", bore: 20, outside: 47, width: 14, chamfer: 1.0},
-    {designation: "6205", bore: 25, outside: 52, width: 15, chamfer: 1.0},
-    {designation: "6206", bore: 30, outside: 62, width: 16, chamfer: 1.0},
-    {designation: "6207", bore: 35, outside: 72, width: 17, chamfer: 1.1},
-    {designation: "6208", bore: 40, outside: 80, width: 18, chamfer: 1.1},
-    {designation: "6209", bore: 45, outside: 85, width: 19, chamfer: 1.1},
-    {designation: "6210", bore: 50, outside: 90, width: 20, chamfer: 1.1},
-    {designation: "6211", bore: 55, outside: 100, width: 21, chamfer: 1.5},
-    {designation: "6212", bore: 60, outside: 110, width: 22, chamfer: 1.5},
-    {designation: "6213", bore: 65, outside: 120, width: 23, chamfer: 1.5},
-  ];
-
   public static function catalog():Catalog<DeepGrooveBearingSpec> {
     return table.get(() -> Catalog("deep groove bearing",
       spec -> spec.designation,
-      rows(),
+      [for (row in BearingCatalog.builtIn().deepGroove) row.definition()],
       _ -> ({
         source: "https://www.skf.com/binaries/pub12/Images/0901d196807026e8-100-700_SKF_bearings_and_mounted_products_2018_tcm_12-314117.pdf",
         standard: "ISO 15",

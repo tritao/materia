@@ -11,6 +11,7 @@ sources = [
   "src/DesignInterfaceTests.hx",
   "src/ErobActuatorTests.hx",
   "src/GantryChecks.hx",
+  "src/HardwareCatalogTests.hx",
   "src/HmiPartsTests.hx",
   "src/JointFastenerTests.hx",
   "src/LeadshineServoTests.hx",

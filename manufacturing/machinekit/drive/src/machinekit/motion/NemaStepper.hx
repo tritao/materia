@@ -33,111 +33,57 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   public final spec:NemaFrameInterface;
   public final bodyLength:Float;
 
+  static function frames():Array<NemaFrameInterface> return [
+    for (row in StepperCatalog.builtIn().frame) row.definition()
+  ];
+
+  static function variants():Array<StepperMotorVariant> return [
+    for (row in StepperCatalog.builtIn().motor) row.definition()
+  ];
+
+  /** Of the motors that have ratings. */
+  static function ratings():Array<StepperMotorRating> return [for (row in StepperCatalog.builtIn().motor) {
+    final rating = row.rating;
+    if (rating != null) rating.definition(row.header.labels[0]);
+  }];
+
   public static function catalog():Catalog<NemaFrameInterface> {
-    return frameTable.get(() -> Catalog("NEMA frame", spec -> '${spec.frame}', [
-      {frame: 17, face: 42.3, boltSpacing: 31.0, pilotDiameter: 22.0},
-      {frame: 23, face: 56.4, boltSpacing: 47.14, pilotDiameter: 38.1},
-      {frame: 34, face: 86.0, boltSpacing: 69.6, pilotDiameter: 73.0},
-    ], spec -> ({source: switch (spec.frame) {
-      case 17 | 23:
-        "https://www.nanotec.com/fileadmin/files/Katalog/linear-actuators-en.pdf";
-      default:
-        "https://www.nanotec.com/fileadmin/files/Baureihenuebersichten/Plug_Drive/Product_Overview_PD6-C.pdf";
-    }, standard: null, standardEdition: null, dimensionKind: Mixed, conformance: NominalEnvelope, verifiedFields: [
-      "face",
-      "boltSpacing",
-      "pilotDiameter"
-    ]})));
+    return frameTable.get(() -> Catalog("NEMA frame", spec -> '${spec.frame}', frames(),
+      spec -> ({source: switch (spec.frame) {
+        case 17 | 23:
+          "https://www.nanotec.com/fileadmin/files/Katalog/linear-actuators-en.pdf";
+        default:
+          "https://www.nanotec.com/fileadmin/files/Baureihenuebersichten/Plug_Drive/Product_Overview_PD6-C.pdf";
+      }, standard: null, standardEdition: null, dimensionKind: Mixed, conformance: NominalEnvelope, verifiedFields: [
+        "face",
+        "boltSpacing",
+        "pilotDiameter"
+      ]})));
   }
 
   public static function variantCatalog():Catalog<StepperMotorVariant> {
-    return variantTable.get(() -> Catalog("stepper motor variant", spec -> spec.designation, [
-      {
-        designation: "17HS19-1684S1",
-        frame: 17,
-        bodyFace: 42.0,
-        bodyLength: 48.0,
-        shaftDiameter: 5.0,
-        shaftLength: 24.0,
-        pilotHeight: 2.0,
-        mountScrew: "M3",
-        tappedMount: true,
-        mountHoleDepth: 4.5
-      },
-      {
-        designation: "23HS22-2804S",
-        frame: 23,
-        bodyFace: 57.0,
-        bodyLength: 56.0,
-        shaftDiameter: 6.35,
-        shaftLength: 21.0,
-        pilotHeight: 1.6,
-        mountScrew: "M5",
-        tappedMount: false,
-        mountHoleDepth: 5.0,
-        mountHoleDiameter: 5.1,
-        housingProfile: StepperOnline23Geometry.PROFILE
-      },
-      {
-        designation: "OPENBUILDS-NEMA23-56",
-        frame: 23,
-        bodyFace: 56.4,
-        bodyLength: 56,
-        shaftDiameter: 6.35,
-        shaftLength: 20.6,
-        pilotHeight: 1.6,
-        mountScrew: "M5",
-        tappedMount: false,
-        mountHoleDepth: 4.8,
-        mountHoleDiameter: 5.1,
-        housingProfile: "openbuilds-nema23-v1"
-      },
-      {
-        designation: "34HS31-5504S",
-        frame: 34,
-        bodyFace: 86.0,
-        bodyLength: 80.0,
-        shaftDiameter: 14.0,
-        shaftLength: 35.0,
-        pilotHeight: 1.6,
-        mountScrew: "M6",
-        tappedMount: false,
-        mountHoleDepth: 8.0
-      },
-      // The 20 mm "pancake" 17, as used on extruders. Rated values are assumptions (below).
-      {
-        designation: "17HS08-1004S",
-        frame: 17,
-        bodyFace: 42.0,
-        bodyLength: 20.0,
-        shaftDiameter: 5.0,
-        shaftLength: 24.0,
-        pilotHeight: 2.0,
-        mountScrew: "M3",
-        tappedMount: true,
-        mountHoleDepth: 4.5
-      },
-    ], spec -> ({source: switch (spec.designation) {
-      case "17HS08-1004S":
-        "https://www.omc-stepperonline.com/nema-17-bipolar-1-8deg-13ncm-18-4oz-in-1a-4-2v-42x42x20mm-4-wires-17hs08-1004s";
-      case "17HS19-1684S1":
-        "https://www.omc-stepperonline.com/nema-17-bipolar-1-8deg-45ncm-64oz-in-1-68a-2-8v-42x42x48mm-4-wires-17hs19-1684s1";
-      case "OPENBUILDS-NEMA23-56":
-        "https://github.com/gumyr/bd_warehouse/blob/e6ae6e7bae74cb3a50cbde395930ba24a1051f88/src/bd_warehouse/open_builds.py";
-      case "23HS22-2804S":
-        "https://www.omc-stepperonline.com/nema-23-bipolar-1-8deg-1-26nm-178-4oz-in-2-8a-2-5v-57x57x56mm-4-wires-23hs22-2804s";
-      default:
-        "https://www.omc-stepperonline.com/nema-34-cnc-stepper-motor-4-5nm-637-25oz-in-5-5a-86x86x80mm-key-way-shaft-34hs31-5504s";
-    }, standard: null, standardEdition: null, dimensionKind: spec.designation == "23HS22-2804S" ? Mixed : Unverified,
-      conformance: NominalEnvelope, sources: spec.designation == "23HS22-2804S" ? [
-        "https://www.oyostepper.es/download.php?act=download&filename=23HS22-2804S.STEP",
-        "https://www.stepperonline.ca/image/catalog/dimensions/23HS22-2804S_Dimension.svg"
-      ] : [], verifiedFields: [
-        "bodyFace",
-        "bodyLength",
-        "shaftDiameter",
-        "shaftLength"
-      ]})));
+    return variantTable.get(() -> Catalog("stepper motor variant", spec -> spec.designation, variants(),
+      spec -> ({source: switch (spec.designation) {
+        case "17HS08-1004S":
+          "https://www.omc-stepperonline.com/nema-17-bipolar-1-8deg-13ncm-18-4oz-in-1a-4-2v-42x42x20mm-4-wires-17hs08-1004s";
+        case "17HS19-1684S1":
+          "https://www.omc-stepperonline.com/nema-17-bipolar-1-8deg-45ncm-64oz-in-1-68a-2-8v-42x42x48mm-4-wires-17hs19-1684s1";
+        case "OPENBUILDS-NEMA23-56":
+          "https://github.com/gumyr/bd_warehouse/blob/e6ae6e7bae74cb3a50cbde395930ba24a1051f88/src/bd_warehouse/open_builds.py";
+        case "23HS22-2804S":
+          "https://www.omc-stepperonline.com/nema-23-bipolar-1-8deg-1-26nm-178-4oz-in-2-8a-2-5v-57x57x56mm-4-wires-23hs22-2804s";
+        default:
+          "https://www.omc-stepperonline.com/nema-34-cnc-stepper-motor-4-5nm-637-25oz-in-5-5a-86x86x80mm-key-way-shaft-34hs31-5504s";
+      }, standard: null, standardEdition: null, dimensionKind: spec.designation == "23HS22-2804S" ? Mixed : Unverified,
+        conformance: NominalEnvelope, sources: spec.designation == "23HS22-2804S" ? [
+          "https://www.oyostepper.es/download.php?act=download&filename=23HS22-2804S.STEP",
+          "https://www.stepperonline.ca/image/catalog/dimensions/23HS22-2804S_Dimension.svg"
+        ] : [], verifiedFields: [
+          "bodyFace",
+          "bodyLength",
+          "shaftDiameter",
+          "shaftLength"
+        ]})));
   }
 
   /**
@@ -148,40 +94,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   public static function ratingCatalog():Catalog<StepperMotorRating> {
     return ratingTable.get(() -> Catalog("stepper motor rating",
       spec -> spec.designation,
-      [
-        {
-          designation: "17HS19-1684S1",
-          holdingTorque: 0.45,
-          ratedCurrent: 1.68,
-          phaseInductance: 2.8e-3,
-          rotorInertia: 8.2e-6,
-          stepAngle: 1.8
-        },
-        {
-          designation: "23HS22-2804S",
-          holdingTorque: 1.26,
-          ratedCurrent: 2.8,
-          phaseInductance: 2.5e-3,
-          rotorInertia: 3.0e-5,
-          stepAngle: 1.8
-        },
-        {
-          designation: "34HS31-5504S",
-          holdingTorque: 4.5,
-          ratedCurrent: 5.5,
-          phaseInductance: 3.2e-3,
-          rotorInertia: 1.4e-4,
-          stepAngle: 1.8
-        },
-        {
-          designation: "17HS08-1004S",
-          holdingTorque: 0.13,
-          ratedCurrent: 1.0,
-          phaseInductance: 3.5e-3,
-          rotorInertia: 2.0e-6,
-          stepAngle: 1.8
-        },
-      ],
+      ratings(),
       spec -> ({
         source: variantCatalog().metadata(spec.designation).source,
         standard: null,

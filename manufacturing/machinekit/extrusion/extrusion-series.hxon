@@ -1,0 +1,69 @@
+// Generic slot systems of aluminium extrusions, embedded at compile time by `ExtrusionSeriesCatalog`. `threads` are the ones a
+// slot nut comes in.
+extrusionSeries {
+  series "I5" {
+    grid = 20mm
+    opening = 5mm
+    undercut = 11.5mm
+    depth = 6.35mm
+    lip = 1.8mm
+    bore = 4.3mm
+    threads = ["M3", "M4", "M5"]
+    bracketThread = "M4"
+  }
+
+  series "I6" {
+    grid = 30mm
+    opening = 6.2mm
+    undercut = 16.3mm
+    depth = 9.75mm
+    lip = 3mm
+    bore = 5mm
+    threads = ["M3", "M4", "M5", "M6"]
+    bracketThread = "M5"
+  }
+
+  series "I8" {
+    grid = 40mm
+    opening = 8mm
+    undercut = 20mm
+    depth = 12.25mm
+    lip = 4.5mm
+    bore = 6.8mm
+    threads = ["M4", "M5", "M6", "M8"]
+    bracketThread = "M8"
+  }
+
+  series "B6" {
+    grid = 20mm
+    opening = 6mm
+    undercut = 11mm
+    depth = 5.5mm
+    lip = 1.8mm
+    bore = 4.2mm
+    threads = ["M3", "M4", "M5"]
+    bracketThread = "M5"
+  }
+
+  series "B8" {
+    grid = 30mm
+    opening = 8mm
+    undercut = 16.5mm
+    depth = 9mm
+    lip = 2.2mm
+    bore = 6.8mm
+    threads = ["M4", "M5", "M6", "M8"]
+    bracketThread = "M6"
+  }
+
+  series "B10" {
+    grid = 45mm
+    opening = 10mm
+    undercut = 20.5mm
+    depth = 14mm
+    lip = 4.5mm
+    bore = 10.2mm
+    threads = ["M5", "M6", "M8"]
+    bracketThread = "M8"
+  }
+}

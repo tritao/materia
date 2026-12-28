@@ -52,90 +52,10 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     get return spec.acrossFlats / Math.cos(Math.PI / 6);
   }
 
-  static function rows():Array<HexBoltSpec> return [
-    {
-      size: "M3",
-      diameter: 3,
-      pitch: 0.5,
-      acrossFlats: 5.5,
-      headHeight: 2,
-      tapDrill: 2.5,
-      clearanceFine: 3.2,
-      clearanceMedium: 3.4,
-      clearanceCoarse: 3.6
-    },
-    {
-      size: "M4",
-      diameter: 4,
-      pitch: 0.7,
-      acrossFlats: 7,
-      headHeight: 2.8,
-      tapDrill: 3.3,
-      clearanceFine: 4.3,
-      clearanceMedium: 4.5,
-      clearanceCoarse: 4.8
-    },
-    {
-      size: "M5",
-      diameter: 5,
-      pitch: 0.8,
-      acrossFlats: 8,
-      headHeight: 3.5,
-      tapDrill: 4.2,
-      clearanceFine: 5.3,
-      clearanceMedium: 5.5,
-      clearanceCoarse: 5.8
-    },
-    {
-      size: "M6",
-      diameter: 6,
-      pitch: 1.0,
-      acrossFlats: 10,
-      headHeight: 4,
-      tapDrill: 5.0,
-      clearanceFine: 6.4,
-      clearanceMedium: 6.6,
-      clearanceCoarse: 7
-    },
-    {
-      size: "M8",
-      diameter: 8,
-      pitch: 1.25,
-      acrossFlats: 13,
-      headHeight: 5.3,
-      tapDrill: 6.8,
-      clearanceFine: 8.4,
-      clearanceMedium: 9,
-      clearanceCoarse: 10
-    },
-    {
-      size: "M10",
-      diameter: 10,
-      pitch: 1.5,
-      acrossFlats: 16,
-      headHeight: 6.4,
-      tapDrill: 8.5,
-      clearanceFine: 10.5,
-      clearanceMedium: 11,
-      clearanceCoarse: 12
-    },
-    {
-      size: "M12",
-      diameter: 12,
-      pitch: 1.75,
-      acrossFlats: 18,
-      headHeight: 7.5,
-      tapDrill: 10.2,
-      clearanceFine: 13,
-      clearanceMedium: 13.5,
-      clearanceCoarse: 14.5
-    },
-  ];
-
   public static function catalog():Catalog<HexBoltSpec> {
     return table.get(() -> Catalog("hex bolt size",
       spec -> spec.size,
-      rows(),
+      [for (row in FastenerCatalog.builtIn().hexBolt) row.definition()],
       spec -> spec.size == "M5" ? ({
         source: "https://catalogue.wurth.com.au/frontend/catalogs/803200/10/pdf/save/bk_1563.pdf",
         standard: "ISO 4017",

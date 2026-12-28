@@ -38,20 +38,10 @@ class HexNut extends MachineComponent {
     get return spec.height;
   }
 
-  static function rows():Array<HexNutSpec> return [
-    {size: "M3", diameter: 3, acrossFlats: 5.5, height: 2.4},
-    {size: "M4", diameter: 4, acrossFlats: 7, height: 3.2},
-    {size: "M5", diameter: 5, acrossFlats: 8, height: 4.7},
-    {size: "M6", diameter: 6, acrossFlats: 10, height: 5.2},
-    {size: "M8", diameter: 8, acrossFlats: 13, height: 6.8},
-    {size: "M10", diameter: 10, acrossFlats: 16, height: 8.4},
-    {size: "M12", diameter: 12, acrossFlats: 18, height: 10.8},
-  ];
-
   public static function catalog():Catalog<HexNutSpec> {
     return table.get(() -> Catalog("hex nut size",
       spec -> spec.size,
-      rows(),
+      [for (row in FastenerCatalog.builtIn().hexNut) row.definition()],
       _ -> ({
         source: "https://www.bossard.com/in-en/eshop/hex-nuts/hex-nuts-type-1/p/1984/",
         standard: "ISO 4032",

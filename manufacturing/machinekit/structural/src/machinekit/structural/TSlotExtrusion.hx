@@ -190,62 +190,11 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   /** Portable detailed sections use a self-contained geometry recipe, never a local supplier path. */
   public function drawingSection():Null<DrawingExtrusionProfile> return sectionVariant as? DrawingExtrusionProfile;
 
-  static function rows():Array<TSlotProfileSpec> return [
-    {
-      designation: "HFS5-2020",
-      family: "MISUMI HFS5",
-      width: 20,
-      height: 20,
-      slotWidth: 6,
-      slotDepth: 6,
-      throatDepth: 4,
-      tWidth: 12,
-      headDepth: 2,
-      boreDiameter: 4.2
-    },
-    {
-      designation: "HFS5-2040",
-      family: "MISUMI HFS5",
-      width: 20,
-      height: 40,
-      slotWidth: 6,
-      slotDepth: 6,
-      throatDepth: 4,
-      tWidth: 12,
-      headDepth: 2,
-      boreDiameter: 4.2
-    },
-    {
-      designation: "HFS5-2060",
-      family: "MISUMI HFS5",
-      width: 20,
-      height: 60,
-      slotWidth: 6,
-      slotDepth: 6,
-      throatDepth: 4,
-      tWidth: 12,
-      headDepth: 2,
-      boreDiameter: 4.2
-    },
-    {
-      designation: "HFS5-4040",
-      family: "MISUMI HFS5",
-      width: 40,
-      height: 40,
-      slotWidth: 6,
-      slotDepth: 6,
-      throatDepth: 4,
-      tWidth: 12,
-      headDepth: 2,
-      boreDiameter: 4.2
-    },
-  ];
-
   /** MISUMI HFS5 profile catalog, with nominal cross-section dimensions in millimetres. */
   public static function catalog():Catalog<TSlotProfileSpec> {
     return table.get(() -> Catalog("T-slot profile",
       spec -> spec.designation,
-      rows(),
+      [for (row in TSlotProfileCatalog.builtIn().profile) row.definition()],
       _ -> ({
         source: "https://sg.misumi-ec.com/pdf/fa/2013/p1839.pdf",
         standard: null,

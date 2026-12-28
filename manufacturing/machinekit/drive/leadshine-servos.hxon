@@ -1,0 +1,389 @@
+// Larger Leadshine ELM2 servos, embedded at compile time by `LeadshineServoLargeCatalog` and transcribed from
+// `LeadshineServo.SOURCE` pp. 7-16. Dimension and rating tables distinguish voltage and connector variants, so each has its own
+// family. Every motor is sold with and without a brake; the `brake` values are those of the braked one.
+leadshineServos {
+  family "ELM2H" {
+    suffix = "-HD"
+    windingFrame = "LD130"
+    voltage = 220V
+    face = 130mm
+    boltCircle = 145mm
+    holeDiameter = 8.5mm
+    flangeThickness = 17.5mm
+    pilotDiameter = 110mm
+    pilotHeight = 6mm
+    connectorHeight = 106mm
+    ratedRpm = 1500
+
+    motor {
+      power = 850W
+      length = 147mm
+      brakeLength = 172mm
+      shaftDiameter = 19mm
+      shaftLength = 57mm
+      keyLength = 30mm
+      keyWidth = 5mm
+      keyHeight = 5mm
+      keyFloor = 16mm
+      ratedTorque = 5.4Nm
+      peakTorque = 16.2Nm
+      ratedCurrent = 6.5A
+      peakCurrent = 19.5A
+      maxRpm = 3000
+      inertiaKgCm2 = 13.88
+      brakeInertiaKgCm2 = 15.78
+      mass = 5.6kg
+      brakeMass = 6.9kg
+    }
+
+    motor {
+      power = 1300W
+      length = 168mm
+      brakeLength = 192mm
+      shaftDiameter = 22mm
+      shaftLength = 57mm
+      keyLength = 30mm
+      keyWidth = 6mm
+      keyHeight = 6mm
+      keyFloor = 18.5mm
+      ratedTorque = 8.4Nm
+      peakTorque = 25.2Nm
+      ratedCurrent = 9.5A
+      peakCurrent = 28.5A
+      maxRpm = 3000
+      inertiaKgCm2 = 20.59
+      brakeInertiaKgCm2 = 22.26
+      mass = 7.5kg
+      brakeMass = 8.8kg
+    }
+
+    motor {
+      power = 1800W
+      length = 195mm
+      brakeLength = 219mm
+      shaftDiameter = 24mm
+      shaftLength = 57mm
+      keyLength = 30mm
+      keyWidth = 8mm
+      keyHeight = 8mm
+      keyFloor = 19mm
+      ratedTorque = 11.5Nm
+      peakTorque = 34.5Nm
+      ratedCurrent = 9A
+      peakCurrent = 28.4A
+      maxRpm = 2000
+      inertiaKgCm2 = 23.69
+      brakeInertiaKgCm2 = 25.36
+      mass = 8.1kg
+      brakeMass = 9.4kg
+    }
+  }
+
+  family "ELM2M" {
+    suffix = "-H"
+    windingFrame = "LB130"
+    voltage = 220V
+    face = 131mm
+    boltCircle = 145mm
+    holeDiameter = 9mm
+    flangeThickness = 14mm
+    pilotDiameter = 110mm
+    pilotHeight = 5mm
+    connectorHeight = 111mm
+    ratedRpm = 2500
+
+    motor {
+      power = 1000W
+      length = 166mm
+      brakeLength = 223mm
+      shaftDiameter = 22mm
+      shaftLength = 57mm
+      keyLength = 40mm
+      keyWidth = 6mm
+      keyHeight = 6mm
+      keyFloor = 18.5mm
+      ratedTorque = 4Nm
+      peakTorque = 12Nm
+      ratedCurrent = 4A
+      peakCurrent = 12A
+      maxRpm = 2600
+      inertiaKgCm2 = 8.5
+      brakeInertiaKgCm2 = 8.95
+      mass = 6.2kg
+      brakeMass = 8.3kg
+    }
+
+    motor {
+      power = 1500W
+      length = 179mm
+      brakeLength = 236mm
+      shaftDiameter = 22mm
+      shaftLength = 57mm
+      keyLength = 40mm
+      keyWidth = 6mm
+      keyHeight = 6mm
+      keyFloor = 18.5mm
+      ratedTorque = 6Nm
+      peakTorque = 18Nm
+      ratedCurrent = 6A
+      peakCurrent = 18A
+      maxRpm = 2600
+      inertiaKgCm2 = 12.6
+      brakeInertiaKgCm2 = 12.6
+      mass = 7.4kg
+      brakeMass = 9.5kg
+    }
+
+    motor {
+      power = 2000W
+      length = 192mm
+      brakeLength = 270mm
+      shaftDiameter = 22mm
+      shaftLength = 57mm
+      keyLength = 40mm
+      keyWidth = 6mm
+      keyHeight = 6mm
+      keyFloor = 18.5mm
+      ratedTorque = 7.7Nm
+      peakTorque = 22Nm
+      ratedCurrent = 7.5A
+      peakCurrent = 22A
+      maxRpm = 2800
+      inertiaKgCm2 = 15.3
+      brakeInertiaKgCm2 = 16.8
+      mass = 8.3kg
+      brakeMass = 11kg
+    }
+  }
+
+  family "ELM2L" {
+    suffix = "T-H"
+    windingFrame = "LA100"
+    voltage = 380V
+    face = 100mm
+    boltCircle = 115mm
+    holeDiameter = 9mm
+    flangeThickness = 12mm
+    pilotDiameter = 95mm
+    pilotHeight = 5mm
+    connectorHeight = 111mm
+    ratedRpm = 3000
+
+    motor {
+      power = 1000W
+      length = 154mm
+      brakeLength = 194mm
+      shaftDiameter = 24mm
+      shaftLength = 45mm
+      keyLength = 36mm
+      keyWidth = 8mm
+      keyHeight = 7mm
+      keyFloor = 20mm
+      ratedTorque = 3.2Nm
+      peakTorque = 9.6Nm
+      ratedCurrent = 3.9A
+      peakCurrent = 11.7A
+      maxRpm = 6000
+      inertiaKgCm2 = 2.43
+      brakeInertiaKgCm2 = 2.63
+      mass = 4.6kg
+      brakeMass = 5.9kg
+    }
+
+    motor {
+      power = 1500W
+      length = 178mm
+      brakeLength = 218mm
+      shaftDiameter = 24mm
+      shaftLength = 45mm
+      keyLength = 36mm
+      keyWidth = 8mm
+      keyHeight = 7mm
+      keyFloor = 20mm
+      ratedTorque = 4.9Nm
+      peakTorque = 14.7Nm
+      ratedCurrent = 5.1A
+      peakCurrent = 14.4A
+      maxRpm = 5000
+      inertiaKgCm2 = 3.503
+      brakeInertiaKgCm2 = 3.503
+      mass = 5.8kg
+      brakeMass = 7.1kg
+    }
+  }
+
+  family "ELM2H" {
+    suffix = "T-H"
+    windingFrame = "LD130"
+    voltage = 380V
+    face = 130mm
+    boltCircle = 145mm
+    holeDiameter = 8.5mm
+    flangeThickness = 17.5mm
+    pilotDiameter = 110mm
+    pilotHeight = 4mm
+    connectorHeight = 106mm
+    ratedRpm = 1500
+
+    motor {
+      power = 850W
+      length = 147mm
+      brakeLength = 172mm
+      shaftDiameter = 19mm
+      shaftLength = 55mm
+      keyLength = 30mm
+      keyWidth = 5mm
+      keyHeight = 5mm
+      keyFloor = 16mm
+      ratedTorque = 5.4Nm
+      peakTorque = 16.2Nm
+      ratedCurrent = 3.5A
+      peakCurrent = 10.5A
+      maxRpm = 3000
+      inertiaKgCm2 = 13.88
+      brakeInertiaKgCm2 = 15.78
+      mass = 5.6kg
+      brakeMass = 6.9kg
+    }
+
+    motor {
+      power = 1300W
+      length = 168mm
+      brakeLength = 192mm
+      shaftDiameter = 22mm
+      shaftLength = 55mm
+      keyLength = 30mm
+      keyWidth = 6mm
+      keyHeight = 6mm
+      keyFloor = 18.5mm
+      ratedTorque = 8.4Nm
+      peakTorque = 25.2Nm
+      ratedCurrent = 4.8A
+      peakCurrent = 14.4A
+      maxRpm = 3000
+      inertiaKgCm2 = 20.59
+      brakeInertiaKgCm2 = 22.26
+      mass = 7.5kg
+      brakeMass = 8.8kg
+    }
+
+    motor {
+      power = 1800W
+      length = 195mm
+      brakeLength = 219mm
+      shaftDiameter = 24mm
+      shaftLength = 55mm
+      keyLength = 30mm
+      keyWidth = 8mm
+      keyHeight = 8mm
+      keyFloor = 19mm
+      ratedTorque = 11.5Nm
+      peakTorque = 34.5Nm
+      ratedCurrent = 6.5A
+      peakCurrent = 19.5A
+      maxRpm = 3000
+      inertiaKgCm2 = 23.69
+      brakeInertiaKgCm2 = 25.36
+      mass = 8.1kg
+      brakeMass = 9.4kg
+    }
+  }
+
+  family "ELM2M" {
+    suffix = "T-H"
+    windingFrame = "LD180"
+    voltage = 380V
+    face = 180mm
+    boltCircle = 200mm
+    holeDiameter = 13.5mm
+    flangeThickness = 18mm
+    pilotDiameter = 114mm
+    pilotHeight = 3.2mm
+    connectorHeight = 134mm
+    ratedRpm = 1500
+
+    motor {
+      power = 2900W
+      length = 201mm
+      brakeLength = 249mm
+      shaftDiameter = 35mm
+      shaftLength = 79mm
+      keyLength = 65mm
+      keyWidth = 10mm
+      keyHeight = 8mm
+      keyFloor = 30mm
+      ratedTorque = 18.6Nm
+      peakTorque = 55.8Nm
+      ratedCurrent = 11.8A
+      peakCurrent = 35.4A
+      maxRpm = 3000
+      inertiaKgCm2 = 56.8
+      brakeInertiaKgCm2 = 65.3
+      mass = 16.3kg
+      brakeMass = 21.8kg
+    }
+
+    motor {
+      power = 4400W
+      length = 230mm
+      brakeLength = 278mm
+      shaftDiameter = 35mm
+      shaftLength = 79mm
+      keyLength = 65mm
+      keyWidth = 10mm
+      keyHeight = 8mm
+      keyFloor = 30mm
+      ratedTorque = 28.4Nm
+      peakTorque = 85Nm
+      ratedCurrent = 15.7A
+      peakCurrent = 47.1A
+      maxRpm = 3000
+      inertiaKgCm2 = 78.2
+      brakeInertiaKgCm2 = 86
+      mass = 21.4kg
+      brakeMass = 26.5kg
+    }
+
+    motor {
+      power = 5500W
+      length = 257mm
+      brakeLength = 305mm
+      shaftDiameter = 42mm
+      shaftLength = 113mm
+      keyLength = 96mm
+      keyWidth = 12mm
+      keyHeight = 8mm
+      keyFloor = 37mm
+      ratedTorque = 35Nm
+      peakTorque = 87.5Nm
+      ratedCurrent = 20.6A
+      peakCurrent = 51.5A
+      maxRpm = 3000
+      inertiaKgCm2 = 109
+      brakeInertiaKgCm2 = 118
+      mass = 25.8kg
+      brakeMass = 31.1kg
+    }
+
+    motor {
+      power = 7500W
+      length = 297mm
+      brakeLength = 345mm
+      shaftDiameter = 42mm
+      shaftLength = 113mm
+      keyLength = 96mm
+      keyWidth = 12mm
+      keyHeight = 8mm
+      keyFloor = 37mm
+      ratedTorque = 48Nm
+      peakTorque = 119Nm
+      ratedCurrent = 25.7A
+      peakCurrent = 64.5A
+      maxRpm = 3000
+      inertiaKgCm2 = 130
+      brakeInertiaKgCm2 = 140
+      mass = 32.3kg
+      brakeMass = 37.6kg
+    }
+  }
+}

@@ -9,6 +9,7 @@ import machinekit.component.Bom;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import machinekit.motion.LinearRailProfile.LinearRailRating;
+import machinekit.motion.MiniatureRailCatalog.MiniatureCarriageBlock;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Catalog-backed profile-rail guide assembly. This is an alternative to the round-rod
@@ -66,88 +67,17 @@ class LinearRailSystem {
   public final travelMax:Float;
   public final stroke:Float;
 
-  static function hiwinMg(c:Float, c0:Float, roll:Float, pitch:Float, yaw:Float):LinearRailRating return {
+  static function hiwinMg(row:MiniatureCarriageBlock):LinearRailRating return {
     source: "HIWIN MG catalogue 2023",
     reference: HIWIN_MG,
-    dynamicLoad: c,
-    staticLoad: c0,
+    dynamicLoad: row.dynamicLoad,
+    staticLoad: row.staticLoad,
     lifeBasisKm: 50,
-    rollMoment: roll,
-    pitchMoment: pitch,
-    yawMoment: yaw,
+    rollMoment: row.rollMoment,
+    pitchMoment: row.pitchMoment,
+    yawMoment: row.yawMoment,
     original: true
   };
-
-  /** HIWIN's MGN miniature guides: dimensions, masses and ratings from the 2023 MG catalogue (tables 3.78, 3.79, rails p. 99). */
-  static function miniature():Array<LinearRailProfileSpec> {
-    final mgnr12 = {through: 3.5, counterbore: 6.0, depth: 4.5};
-    final mgnr9 = {through: 3.5, counterbore: 6.0, depth: 3.5};
-    return [
-      {
-        designation: "MGN12C",
-        rail: "MGNR12R",
-        family: "HIWIN",
-        railWidth: 12,
-        railHeight: 8,
-        blockWidth: 27,
-        blockHeight: 13,
-        blockLength: 34.7,
-        blockHoleSpacingAlong: 15,
-        blockHoleSpacingAcross: 20,
-        blockMountThread: "M3",
-        blockMountThreadDepth: 3.5,
-        railHolePitch: 25,
-        railEndMargin: 10,
-        railMountScrew: {size: "M3", length: 10},
-        railBore: mgnr12,
-        blockMassKg: 0.030,
-        railMassKgPerMetre: 0.65,
-        ratings: [hiwinMg(2840, 3920, 25.5, 13.7, 13.7)]
-      },
-      {
-        designation: "MGN12H",
-        rail: "MGNR12R",
-        family: "HIWIN",
-        railWidth: 12,
-        railHeight: 8,
-        blockWidth: 27,
-        blockHeight: 13,
-        blockLength: 45.4,
-        blockHoleSpacingAlong: 20,
-        blockHoleSpacingAcross: 20,
-        blockMountThread: "M3",
-        blockMountThreadDepth: 3.5,
-        railHolePitch: 25,
-        railEndMargin: 10,
-        railMountScrew: {size: "M3", length: 10},
-        railBore: mgnr12,
-        blockMassKg: 0.050,
-        railMassKgPerMetre: 0.65,
-        ratings: [hiwinMg(3720, 5880, 38.2, 36.3, 36.3)]
-      },
-      {
-        designation: "MGN9C",
-        rail: "MGNR9R",
-        family: "HIWIN",
-        railWidth: 9,
-        railHeight: 6.5,
-        blockWidth: 20,
-        blockHeight: 10,
-        blockLength: 28.9,
-        blockHoleSpacingAlong: 10,
-        blockHoleSpacingAcross: 15,
-        blockMountThread: "M3",
-        blockMountThreadDepth: 3,
-        railHolePitch: 20,
-        railEndMargin: 7.5,
-        railMountScrew: {size: "M3", length: 10},
-        railBore: mgnr9,
-        blockMassKg: 0.020,
-        railMassKgPerMetre: 0.38,
-        ratings: [hiwinMg(1860, 2550, 11.8, 7.4, 7.4)]
-      }
-    ];
-  }
 
   /**
    * HIWIN's own figures where we have them, after the Vallder rating that sizing uses: Vallder (and the HG clones
@@ -179,7 +109,7 @@ class LinearRailSystem {
   }
 
   static function rows():Array<LinearRailProfileSpec> {
-    final result = miniature();
+    final result = MiniatureRailCatalog.builtIn().profiles(hiwinMg);
     for (model in HgReferenceData.blocks()) {
       final spec = HgReferenceData.carriage(model);
       final updated:LinearRailProfileSpec = {

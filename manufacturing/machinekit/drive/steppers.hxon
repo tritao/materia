@@ -1,0 +1,93 @@
+// NEMA stepper frames and motors, embedded at compile time by `StepperCatalog`.
+steppers {
+  // Nominal mounting interface of each frame; bodies and shafts vary by motor.
+  frame {
+    number = 17
+    face = 42.3mm
+    boltSpacing = 31mm
+    pilotDiameter = 22mm
+  }
+  frame {
+    number = 23
+    face = 56.4mm
+    boltSpacing = 47.14mm
+    pilotDiameter = 38.1mm
+  }
+  frame {
+    number = 34
+    face = 86mm
+    boltSpacing = 69.6mm
+    pilotDiameter = 73mm
+  }
+
+  // Holding torque and rated current are the ones the products are named by. Inductance and rotor inertia are typical
+  // datasheet values, not checked against the linked pages.
+  motor "17HS19-1684S1" {
+    frame = 17
+    bodyFace = 42mm
+    bodyLength = 48mm
+    shaftDiameter = 5mm
+    shaftLength = 24mm
+    pilotHeight = 2mm
+    mountScrew = "M3"
+    tappedMount = true
+    mountHoleDepth = 4.5mm
+    rating = {holdingTorque = 0.45Nm, ratedCurrent = 1.68A, phaseInductanceH = 0.0028, rotorInertiaKgM2 = 0.0000082, stepAngleDeg = 1.8}
+  }
+
+  motor "23HS22-2804S" {
+    frame = 23
+    bodyFace = 57mm
+    bodyLength = 56mm
+    shaftDiameter = 6.35mm
+    shaftLength = 21mm
+    pilotHeight = 1.6mm
+    mountScrew = "M5"
+    tappedMount = false
+    mountHoleDepth = 5mm
+    mountHoleDiameter = 5.1mm
+    housingProfile = "stepperonline-23hs22-cad2018-v1"
+    rating = {holdingTorque = 1.26Nm, ratedCurrent = 2.8A, phaseInductanceH = 0.0025, rotorInertiaKgM2 = 0.00003, stepAngleDeg = 1.8}
+  }
+
+  motor "OPENBUILDS-NEMA23-56" {
+    frame = 23
+    bodyFace = 56.4mm
+    bodyLength = 56mm
+    shaftDiameter = 6.35mm
+    shaftLength = 20.6mm
+    pilotHeight = 1.6mm
+    mountScrew = "M5"
+    tappedMount = false
+    mountHoleDepth = 4.8mm
+    mountHoleDiameter = 5.1mm
+    housingProfile = "openbuilds-nema23-v1"
+  }
+
+  motor "34HS31-5504S" {
+    frame = 34
+    bodyFace = 86mm
+    bodyLength = 80mm
+    shaftDiameter = 14mm
+    shaftLength = 35mm
+    pilotHeight = 1.6mm
+    mountScrew = "M6"
+    tappedMount = false
+    mountHoleDepth = 8mm
+    rating = {holdingTorque = 4.5Nm, ratedCurrent = 5.5A, phaseInductanceH = 0.0032, rotorInertiaKgM2 = 0.00014, stepAngleDeg = 1.8}
+  }
+
+  // The 20 mm "pancake" 17, as used on extruders. Its rated values are assumptions.
+  motor "17HS08-1004S" {
+    frame = 17
+    bodyFace = 42mm
+    bodyLength = 20mm
+    shaftDiameter = 5mm
+    shaftLength = 24mm
+    pilotHeight = 2mm
+    mountScrew = "M3"
+    tappedMount = true
+    mountHoleDepth = 4.5mm
+    rating = {holdingTorque = 0.13Nm, ratedCurrent = 1A, phaseInductanceH = 0.0035, rotorInertiaKgM2 = 0.000002, stepAngleDeg = 1.8}
+  }
+}

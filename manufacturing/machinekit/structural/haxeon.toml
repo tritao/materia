@@ -6,6 +6,7 @@ rootPackage = "machinekit.structural"
 name = "machinekit-structural"
 
 [dependencies]
+"haxeon-schema" = { workspace = true }
 drawingkit = { workspace = true }
 materialkit = { workspace = true }
 cadkit = { workspace = true }

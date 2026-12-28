@@ -32,20 +32,10 @@ class FlatWasher extends MachineComponent {
     get return spec.thickness;
   }
 
-  static function rows():Array<FlatWasherSpec> return [
-    {size: "M3", innerDiameter: 3.2, outerDiameter: 7, thickness: 0.5},
-    {size: "M4", innerDiameter: 4.3, outerDiameter: 9, thickness: 0.8},
-    {size: "M5", innerDiameter: 5.3, outerDiameter: 10, thickness: 1.0},
-    {size: "M6", innerDiameter: 6.4, outerDiameter: 12, thickness: 1.6},
-    {size: "M8", innerDiameter: 8.4, outerDiameter: 16, thickness: 1.6},
-    {size: "M10", innerDiameter: 10.5, outerDiameter: 20, thickness: 2.0},
-    {size: "M12", innerDiameter: 13, outerDiameter: 24, thickness: 2.5},
-  ];
-
   public static function catalog():Catalog<FlatWasherSpec> {
     return table.get(() -> Catalog("flat washer size",
       spec -> spec.size,
-      rows(),
+      [for (row in FastenerCatalog.builtIn().flatWasher) row.definition()],
       _ -> ({
         source: "https://www.bossard.com/eshop/global-en/washers/washers-flat-without-chamfer/flat-washers-without-chamfer/p/713/",
         standard: "ISO 7089",

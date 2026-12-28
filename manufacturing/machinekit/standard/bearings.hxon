@@ -1,0 +1,136 @@
+// Rolling bearing boundary dimensions, embedded at compile time by `BearingCatalog`.
+bearings {
+  // ISO 15 deep groove ball bearings; `chamfer` is the minimum corner radius r_s.
+  deepGroove "625" {
+    bore = 5mm
+    outside = 16mm
+    width = 5mm
+    chamfer = 0.3mm
+  }
+  deepGroove "626" {
+    bore = 6mm
+    outside = 19mm
+    width = 6mm
+    chamfer = 0.3mm
+  }
+  deepGroove "608" {
+    bore = 8mm
+    outside = 22mm
+    width = 7mm
+    chamfer = 0.3mm
+  }
+  deepGroove "6000" {
+    bore = 10mm
+    outside = 26mm
+    width = 8mm
+    chamfer = 0.3mm
+  }
+  deepGroove "6001" {
+    bore = 12mm
+    outside = 28mm
+    width = 8mm
+    chamfer = 0.3mm
+  }
+  deepGroove "6002" {
+    bore = 15mm
+    outside = 32mm
+    width = 9mm
+    chamfer = 0.3mm
+  }
+  deepGroove "6003" {
+    bore = 17mm
+    outside = 35mm
+    width = 10mm
+    chamfer = 0.3mm
+  }
+  deepGroove "6004" {
+    bore = 20mm
+    outside = 42mm
+    width = 12mm
+    chamfer = 0.6mm
+  }
+  deepGroove "6200" {
+    bore = 10mm
+    outside = 30mm
+    width = 9mm
+    chamfer = 0.6mm
+  }
+  deepGroove "6201" {
+    bore = 12mm
+    outside = 32mm
+    width = 10mm
+    chamfer = 0.6mm
+  }
+  deepGroove "6202" {
+    bore = 15mm
+    outside = 35mm
+    width = 11mm
+    chamfer = 0.6mm
+  }
+  deepGroove "6203" {
+    bore = 17mm
+    outside = 40mm
+    width = 12mm
+    chamfer = 0.6mm
+  }
+  deepGroove "6204" {
+    bore = 20mm
+    outside = 47mm
+    width = 14mm
+    chamfer = 1mm
+  }
+  deepGroove "6205" {
+    bore = 25mm
+    outside = 52mm
+    width = 15mm
+    chamfer = 1mm
+  }
+  deepGroove "6206" {
+    bore = 30mm
+    outside = 62mm
+    width = 16mm
+    chamfer = 1mm
+  }
+  deepGroove "6207" {
+    bore = 35mm
+    outside = 72mm
+    width = 17mm
+    chamfer = 1.1mm
+  }
+  deepGroove "6208" {
+    bore = 40mm
+    outside = 80mm
+    width = 18mm
+    chamfer = 1.1mm
+  }
+  deepGroove "6209" {
+    bore = 45mm
+    outside = 85mm
+    width = 19mm
+    chamfer = 1.1mm
+  }
+  deepGroove "6210" {
+    bore = 50mm
+    outside = 90mm
+    width = 20mm
+    chamfer = 1.1mm
+  }
+  deepGroove "6211" {
+    bore = 55mm
+    outside = 100mm
+    width = 21mm
+    chamfer = 1.5mm
+  }
+  deepGroove "6212" {
+    bore = 60mm
+    outside = 110mm
+    width = 22mm
+    chamfer = 1.5mm
+  }
+  deepGroove "6213" {
+    bore = 65mm
+    outside = 120mm
+    width = 23mm
+    chamfer = 1.5mm
+  }
+}

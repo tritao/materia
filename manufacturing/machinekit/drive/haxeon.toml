@@ -6,6 +6,7 @@ rootPackage = "machinekit.motion"
 name = "machinekit-drive"
 
 [dependencies]
+"haxeon-schema" = { workspace = true }
 cadkit = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }

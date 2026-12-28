@@ -32,6 +32,7 @@ class MachineKitCoreTests {
       {name: "PartNumberKeyTests", run: PartNumberKeyTests.run},
       {name: "DesignInterfaceTests", run: DesignInterfaceTests.run},
       {name: "ErobActuatorTests", run: ErobActuatorTests.main},
+      {name: "HardwareCatalogTests", run: HardwareCatalogTests.run},
       {name: "HmiPartsTests", run: HmiPartsTests.run},
       {name: "JointFastenerTests", run: JointFastenerTests.run},
       {name: "LeadshineServoTests", run: LeadshineServoTests.main},

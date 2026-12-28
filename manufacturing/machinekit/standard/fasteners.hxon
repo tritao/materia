@@ -1,0 +1,345 @@
+// Metric fastener dimensions, embedded at compile time by `FastenerCatalog`. Rows are named by thread size and keep this order.
+fasteners {
+  // ISO 4762 socket head cap screws: clearance holes to ISO 273, counterbores to DIN 974-1. `threadLength` is the reference
+  // length b; shorter screws are fully threaded.
+  socketHeadCapScrew "M3" {
+    diameter = 3mm
+    pitch = 0.5mm
+    headDiameter = 5.5mm
+    headHeight = 3mm
+    socketSize = 2.5mm
+    socketDepth = 1.3mm
+    threadLength = 18mm
+    tapDrill = 2.5mm
+    clearanceFine = 3.2mm
+    clearanceMedium = 3.4mm
+    clearanceCoarse = 3.6mm
+    counterboreDiameter = 6.5mm
+    counterboreDepth = 3.4mm
+  }
+
+  socketHeadCapScrew "M4" {
+    diameter = 4mm
+    pitch = 0.7mm
+    headDiameter = 7mm
+    headHeight = 4mm
+    socketSize = 3mm
+    socketDepth = 2mm
+    threadLength = 20mm
+    tapDrill = 3.3mm
+    clearanceFine = 4.3mm
+    clearanceMedium = 4.5mm
+    clearanceCoarse = 4.8mm
+    counterboreDiameter = 8mm
+    counterboreDepth = 4.4mm
+  }
+
+  socketHeadCapScrew "M5" {
+    diameter = 5mm
+    pitch = 0.8mm
+    headDiameter = 8.5mm
+    headHeight = 5mm
+    socketSize = 4mm
+    socketDepth = 2.5mm
+    threadLength = 22mm
+    tapDrill = 4.2mm
+    clearanceFine = 5.3mm
+    clearanceMedium = 5.5mm
+    clearanceCoarse = 5.8mm
+    counterboreDiameter = 10mm
+    counterboreDepth = 5.4mm
+  }
+
+  socketHeadCapScrew "M6" {
+    diameter = 6mm
+    pitch = 1mm
+    headDiameter = 10mm
+    headHeight = 6mm
+    socketSize = 5mm
+    socketDepth = 3mm
+    threadLength = 24mm
+    tapDrill = 5mm
+    clearanceFine = 6.4mm
+    clearanceMedium = 6.6mm
+    clearanceCoarse = 7mm
+    counterboreDiameter = 11mm
+    counterboreDepth = 6.4mm
+  }
+
+  socketHeadCapScrew "M8" {
+    diameter = 8mm
+    pitch = 1.25mm
+    headDiameter = 13mm
+    headHeight = 8mm
+    socketSize = 6mm
+    socketDepth = 4mm
+    threadLength = 28mm
+    tapDrill = 6.8mm
+    clearanceFine = 8.4mm
+    clearanceMedium = 9mm
+    clearanceCoarse = 10mm
+    counterboreDiameter = 15mm
+    counterboreDepth = 8.6mm
+  }
+
+  socketHeadCapScrew "M10" {
+    diameter = 10mm
+    pitch = 1.5mm
+    headDiameter = 16mm
+    headHeight = 10mm
+    socketSize = 8mm
+    socketDepth = 5mm
+    threadLength = 32mm
+    tapDrill = 8.5mm
+    clearanceFine = 10.5mm
+    clearanceMedium = 11mm
+    clearanceCoarse = 12mm
+    counterboreDiameter = 18mm
+    counterboreDepth = 10.6mm
+  }
+
+  socketHeadCapScrew "M12" {
+    diameter = 12mm
+    pitch = 1.75mm
+    headDiameter = 18mm
+    headHeight = 12mm
+    socketSize = 10mm
+    socketDepth = 6mm
+    threadLength = 36mm
+    tapDrill = 10.2mm
+    clearanceFine = 13mm
+    clearanceMedium = 13.5mm
+    clearanceCoarse = 14.5mm
+    counterboreDiameter = 20mm
+    counterboreDepth = 12.6mm
+  }
+
+  socketHeadCapScrew "M14" {
+    diameter = 14mm
+    pitch = 2mm
+    headDiameter = 21mm
+    headHeight = 14mm
+    socketSize = 12mm
+    socketDepth = 7mm
+    threadLength = 40mm
+    tapDrill = 12mm
+    clearanceFine = 15mm
+    clearanceMedium = 15.5mm
+    clearanceCoarse = 16.5mm
+    counterboreDiameter = 24mm
+    counterboreDepth = 14.6mm
+  }
+
+  socketHeadCapScrew "M16" {
+    diameter = 16mm
+    pitch = 2mm
+    headDiameter = 24mm
+    headHeight = 16mm
+    socketSize = 14mm
+    socketDepth = 8mm
+    threadLength = 44mm
+    tapDrill = 14mm
+    clearanceFine = 17mm
+    clearanceMedium = 17.5mm
+    clearanceCoarse = 18.5mm
+    counterboreDiameter = 26mm
+    counterboreDepth = 16.6mm
+  }
+
+  socketHeadCapScrew "M20" {
+    diameter = 20mm
+    pitch = 2.5mm
+    headDiameter = 30mm
+    headHeight = 20mm
+    socketSize = 17mm
+    socketDepth = 10mm
+    threadLength = 52mm
+    tapDrill = 17.5mm
+    clearanceFine = 21mm
+    clearanceMedium = 22mm
+    clearanceCoarse = 24mm
+    counterboreDiameter = 33mm
+    counterboreDepth = 20.6mm
+  }
+
+  // ISO 4017 fully threaded hex bolts, clearance holes to ISO 273.
+  hexBolt "M3" {
+    diameter = 3mm
+    pitch = 0.5mm
+    acrossFlats = 5.5mm
+    headHeight = 2mm
+    tapDrill = 2.5mm
+    clearanceFine = 3.2mm
+    clearanceMedium = 3.4mm
+    clearanceCoarse = 3.6mm
+  }
+
+  hexBolt "M4" {
+    diameter = 4mm
+    pitch = 0.7mm
+    acrossFlats = 7mm
+    headHeight = 2.8mm
+    tapDrill = 3.3mm
+    clearanceFine = 4.3mm
+    clearanceMedium = 4.5mm
+    clearanceCoarse = 4.8mm
+  }
+
+  hexBolt "M5" {
+    diameter = 5mm
+    pitch = 0.8mm
+    acrossFlats = 8mm
+    headHeight = 3.5mm
+    tapDrill = 4.2mm
+    clearanceFine = 5.3mm
+    clearanceMedium = 5.5mm
+    clearanceCoarse = 5.8mm
+  }
+
+  hexBolt "M6" {
+    diameter = 6mm
+    pitch = 1mm
+    acrossFlats = 10mm
+    headHeight = 4mm
+    tapDrill = 5mm
+    clearanceFine = 6.4mm
+    clearanceMedium = 6.6mm
+    clearanceCoarse = 7mm
+  }
+
+  hexBolt "M8" {
+    diameter = 8mm
+    pitch = 1.25mm
+    acrossFlats = 13mm
+    headHeight = 5.3mm
+    tapDrill = 6.8mm
+    clearanceFine = 8.4mm
+    clearanceMedium = 9mm
+    clearanceCoarse = 10mm
+  }
+
+  hexBolt "M10" {
+    diameter = 10mm
+    pitch = 1.5mm
+    acrossFlats = 16mm
+    headHeight = 6.4mm
+    tapDrill = 8.5mm
+    clearanceFine = 10.5mm
+    clearanceMedium = 11mm
+    clearanceCoarse = 12mm
+  }
+
+  hexBolt "M12" {
+    diameter = 12mm
+    pitch = 1.75mm
+    acrossFlats = 18mm
+    headHeight = 7.5mm
+    tapDrill = 10.2mm
+    clearanceFine = 13mm
+    clearanceMedium = 13.5mm
+    clearanceCoarse = 14.5mm
+  }
+
+  // ISO 4162 small-series flange bolts, not serrated. The bearing diameters bound the guaranteed flat annulus (type F).
+  hexFlangeBolt "M5" {
+    diameter = 5mm
+    pitch = 0.8mm
+    acrossFlats = 7mm
+    headHeight = 5.6mm
+    flangeDiameter = 11.4mm
+    flangeThickness = 1mm
+    bearingInnerDiameter = 5.7mm
+    bearingOuterDiameter = 9.4mm
+    threadLength = 16mm
+  }
+
+  hexFlangeBolt "M6" {
+    diameter = 6mm
+    pitch = 1mm
+    acrossFlats = 8mm
+    headHeight = 6.8mm
+    flangeDiameter = 13.6mm
+    flangeThickness = 1.1mm
+    bearingInnerDiameter = 6.8mm
+    bearingOuterDiameter = 11.6mm
+    threadLength = 18mm
+  }
+
+  hexFlangeBolt "M8" {
+    diameter = 8mm
+    pitch = 1.25mm
+    acrossFlats = 10mm
+    headHeight = 8.5mm
+    flangeDiameter = 17mm
+    flangeThickness = 1.2mm
+    bearingInnerDiameter = 9.2mm
+    bearingOuterDiameter = 14.9mm
+    threadLength = 22mm
+  }
+
+  hexFlangeBolt "M10" {
+    diameter = 10mm
+    pitch = 1.5mm
+    acrossFlats = 13mm
+    headHeight = 9.7mm
+    flangeDiameter = 20.8mm
+    flangeThickness = 1.5mm
+    bearingInnerDiameter = 11.2mm
+    bearingOuterDiameter = 18.7mm
+    threadLength = 26mm
+  }
+
+  hexFlangeBolt "M12" {
+    diameter = 12mm
+    pitch = 1.75mm
+    acrossFlats = 15mm
+    headHeight = 11.9mm
+    flangeDiameter = 24.7mm
+    flangeThickness = 1.8mm
+    bearingInnerDiameter = 13.7mm
+    bearingOuterDiameter = 22.5mm
+    threadLength = 30mm
+  }
+
+  hexFlangeBolt "M14" {
+    diameter = 14mm
+    pitch = 2mm
+    acrossFlats = 18mm
+    headHeight = 12.9mm
+    flangeDiameter = 28.6mm
+    flangeThickness = 2.1mm
+    bearingInnerDiameter = 15.7mm
+    bearingOuterDiameter = 26.4mm
+    threadLength = 34mm
+  }
+
+  hexFlangeBolt "M16" {
+    diameter = 16mm
+    pitch = 2mm
+    acrossFlats = 21mm
+    headHeight = 15.1mm
+    flangeDiameter = 32.8mm
+    flangeThickness = 2.4mm
+    bearingInnerDiameter = 17.7mm
+    bearingOuterDiameter = 30.6mm
+    threadLength = 38mm
+  }
+
+  // ISO 4032 hex nuts.
+  hexNut "M3" { diameter = 3mm acrossFlats = 5.5mm height = 2.4mm }
+  hexNut "M4" { diameter = 4mm acrossFlats = 7mm height = 3.2mm }
+  hexNut "M5" { diameter = 5mm acrossFlats = 8mm height = 4.7mm }
+  hexNut "M6" { diameter = 6mm acrossFlats = 10mm height = 5.2mm }
+  hexNut "M8" { diameter = 8mm acrossFlats = 13mm height = 6.8mm }
+  hexNut "M10" { diameter = 10mm acrossFlats = 16mm height = 8.4mm }
+  hexNut "M12" { diameter = 12mm acrossFlats = 18mm height = 10.8mm }
+
+  // ISO 7089 plain washers.
+  flatWasher "M3" { innerDiameter = 3.2mm outerDiameter = 7mm thickness = 0.5mm }
+  flatWasher "M4" { innerDiameter = 4.3mm outerDiameter = 9mm thickness = 0.8mm }
+  flatWasher "M5" { innerDiameter = 5.3mm outerDiameter = 10mm thickness = 1mm }
+  flatWasher "M6" { innerDiameter = 6.4mm outerDiameter = 12mm thickness = 1.6mm }
+  flatWasher "M8" { innerDiameter = 8.4mm outerDiameter = 16mm thickness = 1.6mm }
+  flatWasher "M10" { innerDiameter = 10.5mm outerDiameter = 20mm thickness = 2mm }
+  flatWasher "M12" { innerDiameter = 13mm outerDiameter = 24mm thickness = 2.5mm }
+}

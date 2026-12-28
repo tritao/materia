@@ -1,0 +1,74 @@
+// HIWIN MGN miniature guides, embedded at compile time by `MiniatureRailCatalog`: dimensions, masses and ratings from the 2023
+// MG catalogue (tables 3.78 and 3.79, rails p. 99).
+miniatureRails {
+  rail "MGNR12R" {
+    width = 12mm
+    height = 8mm
+    holePitch = 25mm
+    endMargin = 10mm
+    mountScrew = {size = "M3", length = 10mm}
+    bore = {through = 3.5mm, counterbore = 6mm, depth = 4.5mm}
+    linearMass = 0.65kg/m
+  }
+
+  rail "MGNR9R" {
+    width = 9mm
+    height = 6.5mm
+    holePitch = 20mm
+    endMargin = 7.5mm
+    mountScrew = {size = "M3", length = 10mm}
+    bore = {through = 3.5mm, counterbore = 6mm, depth = 3.5mm}
+    linearMass = 0.38kg/m
+  }
+
+  carriage "MGN12C" {
+    rail = "MGNR12R"
+    width = 27mm
+    height = 13mm
+    length = 34.7mm
+    holeSpacingAlong = 15mm
+    holeSpacingAcross = 20mm
+    mountThread = "M3"
+    mountThreadDepth = 3.5mm
+    mass = 0.03kg
+    dynamicLoad = 2840N
+    staticLoad = 3920N
+    rollMoment = 25.5Nm
+    pitchMoment = 13.7Nm
+    yawMoment = 13.7Nm
+  }
+
+  carriage "MGN12H" {
+    rail = "MGNR12R"
+    width = 27mm
+    height = 13mm
+    length = 45.4mm
+    holeSpacingAlong = 20mm
+    holeSpacingAcross = 20mm
+    mountThread = "M3"
+    mountThreadDepth = 3.5mm
+    mass = 0.05kg
+    dynamicLoad = 3720N
+    staticLoad = 5880N
+    rollMoment = 38.2Nm
+    pitchMoment = 36.3Nm
+    yawMoment = 36.3Nm
+  }
+
+  carriage "MGN9C" {
+    rail = "MGNR9R"
+    width = 20mm
+    height = 10mm
+    length = 28.9mm
+    holeSpacingAlong = 10mm
+    holeSpacingAcross = 15mm
+    mountThread = "M3"
+    mountThreadDepth = 3mm
+    mass = 0.02kg
+    dynamicLoad = 1860N
+    staticLoad = 2550N
+    rollMoment = 11.8Nm
+    pitchMoment = 7.4Nm
+    yawMoment = 7.4Nm
+  }
+}
