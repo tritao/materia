@@ -1,5 +1,11 @@
 # CAD authoring roadmap
 
+> **Active kernel & direct-modeling roadmap:** see
+> [`core/cadkit/ROADMAP.md`](../../core/cadkit/ROADMAP.md) for current status
+> of `C-1..C-4` and Direct Modeling Waves 1–2 (`S-1..S-10`, including in-context
+> part editing `S-5`, tape measure guides `S-6`, live section plane `S-7`,
+> paint-bucket materials `S-8`, X-Ray `S-9`, and protractor/emboss `S-10`).
+
 The first end-to-end target is a mounting bracket. Draw and constrain its profile,
 extrude it, drill mounting holes and finish the edges. Change the profile width,
 rebuild the bracket and reopen the saved file. The holes and edge treatments

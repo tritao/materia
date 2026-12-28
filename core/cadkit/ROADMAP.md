@@ -8,7 +8,7 @@ Manifold preview) are summarized in [README.md](README.md) and
 
 ---
 
-## C-1 — Converge `DocumentHxon` onto ONE `FeatureGraph` Execution Engine *(Queued)*
+## C-1 — Converge `DocumentHxon` onto ONE `FeatureGraph` Execution Engine *(Done — `1a247f77a`)*
 
 ### Problem
 Two parametric execution stacks currently coexist in
@@ -52,7 +52,7 @@ first-class `block "import"` + `AssetStore`).
 
 ---
 
-## C-2 — Multi-Body `.part.hxon` & Master-Modeling *(Implemented)*
+## C-2 — Multi-Body `.part.hxon` & Master-Modeling *(Done — `ab529f1de`)*
 
 ### Problem
 A `.part.hxon` currently evaluates to a single active solid (`split` discards
@@ -129,14 +129,14 @@ and N3 bounded 1-level neighbour stems):
 
 ---
 
-## Direct Modeling & 3D Spatial Inference UX Wave (`S-1` .. `S-4`) *(Queued)*
+## Direct Modeling & 3D Spatial Inference UX Wave 1 (`S-1` .. `S-4`) *(In Progress)*
 
 Turns Materia's OCCT B-Rep + 60fps Manifold + `.part.hxon` stack into
 Shapr3D / Plasticity-speed direct modeling — **zero destructive mesh soup, zero
 duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 `.part.hxon` / `.assembly.hxon` AST edits.
 
-### S-1 — Shared 3D Spatial Inference Engine & VCB Shorthand *(Queued)*
+### S-1 — Shared 3D Spatial Inference Engine & VCB Shorthand *(Done — `a96fbee9a`)*
 - Build ONE pure-math `SpatialInference3D` engine (`core/spatialkit` /
   `app/core`) shared across Part Push/Pull, Modeless On-Face Sketching, and
   Assembly Drag/Patterning:
@@ -147,7 +147,7 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 - Extend `DraftInput` with VCB multiplier/divider shorthand (`*5` / `5x` repeat
   at spacing, `/5` divide dragged span evenly).
 
-### S-2 — 1-Click Face Push/Pull & Direct 3D Face Offset *(Queued)*
+### S-2 — 1-Click Face Push/Pull & Direct 3D Face Offset *(In Progress)*
 - Add `FaceTopologyQuery` (`core/cadkit/src/cadkit/parametric/`) extracting a
   picked planar face's workplane, outer/inner boundary loops, and opposite
   parallel face distance (by persistent `ElementMap` name).
@@ -159,7 +159,7 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
   outer/inner perimeter inward/outward directly in 3D to create instant walls
   and recesses ready for immediate Push/Pull.
 
-### S-3 — Modeless "Draw on Any Face" & Instant Region Pull *(Queued)*
+### S-3 — Modeless "Draw on Any Face" & Instant Region Pull *(In Progress)*
 - Expose `Line (L)`, `Rect (R)`, `Circle (C)`, `Arc (A)`, `Offset (O)` directly
   in `CadWorkbench` with zero workbench switching.
 - Hovering any 3D planar face auto-locks onto its plane (`Shift` holds it beyond
@@ -169,10 +169,62 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
   `constrained` sketch + `extrude` (`pad`/`pocket`) pair in one undoable edit
   (with full `SketchWorkbench` still 1 click away).
 
-### S-4 — Move-Copy (`Ctrl`-Drag) & VCB Pattern Gestures (`*N` / `/N`) *(Queued)*
+### S-4 — Move-Copy (`Ctrl`-Drag) & VCB Pattern Gestures (`*N` / `/N`) *(In Progress)*
 - **Assemblies:** `Ctrl`-drag any occurrence along an S-1 axis to copy at
   spacing `d`; typing `*5` promotes it to `block "pattern"` (`linear`,
   `count = 5`, `spacing = d`), `/5` divides the span (`spacing = d / 4`), and
   rotational `Ctrl`-drag + `*N`/`/N` creates circular `block "pattern"`.
 - **Parts:** `Ctrl`-drag feature/body handle + `*N`/`/N` emits `linearPattern`
   / `circularPattern` in `.part.hxon`.
+
+---
+
+## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(Backlog)*
+
+Builds directly on `S-1` (`SpatialInference3D` + VCB), `S-2..S-4`, `C-2`
+(multi-body), `M-Mat` (`materials.hxon` via `Embed.hxon<T>`), and Drawings
+Wave 3 without adding any destructive mesh editing:
+
+### S-5 — In-Context Part Editing ("Double-Click in Assembly")
+- Double-click any occurrence in `AssemblyWorkbench` to edit its `.part.hxon`
+  in-place at its world `Transform3` while the rest of the assembly renders as
+  translucent ghost context.
+- Expose neighbouring occurrences' faces, edges, and bore centers as read-only
+  `SpatialInference3D` snap targets so Push/Pull and modeless face sketches
+  snap directly flush/coaxial to adjacent components; `Esc` returns to the
+  assembly and updates every patterned/shared instance live.
+
+### S-6 — Tape Measure & Construction Guides (`T` Key)
+- **3D Caliper:** click two vertices, edges, or faces for instant live
+  readouts (`distance`, `ΔX / ΔY / ΔZ`, diameter, angle).
+- **Offset Construction Guides:** drag off any edge or face and type a VCB
+  distance (`15mm`) to drop a dashed guide line or `datumPlane` in `.part.hxon`
+  whose intersections serve as first-class `SpatialInference3D` snap targets.
+
+### S-7 — Live 3D Section Plane Gizmo → 2D Section View
+- Drop a movable clip plane onto any face and drag it live through a part or
+  assembly to inspect internal clearances, bearings, O-rings, and fasteners in
+  real time.
+- Expose a 1-click **"Create Drawing Section View"** action that emits a
+  declarative `section_view` (`DrawingSectionViewInput`) directly into Wave 3
+  2D engineering drawings.
+
+### S-8 — Paint-Bucket Material Dropper (`B` Key)
+- Pick any material from `core/materialkit/materials.hxon` (or a project
+  `materials.hxon` overlay) and 1-click apply it to any part, multi-body
+  (`#base` / `#lid`), or assembly occurrence directly in the 3D viewport —
+  updating PBR appearance, `.part.hxon` / `.assembly.hxon` `material`, BOM,
+  mass/CoG reticle, and MuJoCo `<inertial>` atomically.
+
+### S-9 — X-Ray / Back-Edges Toggle (`K` Key) Mid-Drag
+- Toggle dashed hidden back-edges or translucent X-Ray while Push/Pulling,
+  click-to-mating, or snapping so hidden internal bores and rear faces can be
+  picked and flush-snapped without orbiting around.
+
+### S-10 — Protractor (`Q` Key) & 1-Click 3D Emboss / Engrave Text
+- **Protractor (`Q`):** click pivot (auto-aligns to hovered 3D face or RGB
+  axis) → reference arm → drag angle (or type degrees / slope) + `Ctrl`-drag
+  `*N` / `/N` to author angled `datumPlane`s or circular patterns.
+- **3D Emboss / Engrave:** click any planar face, type label text (e.g.
+  `"REV B"`), and drag depth to author clean engraved/embossed markings via
+  `StrokeText` + `extrude` (`pad` / `pocket`).
