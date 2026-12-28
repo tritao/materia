@@ -1,0 +1,23 @@
+rootPackage = "machinekit.process.foam"
+
+[package]
+name = "machinekit-process-foam"
+
+[dependencies]
+cadkit = { workspace = true }
+cnckit = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit-session = { workspace = true }
+"processkit.foam" = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.scene" = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-serial = { workspace = true }
+robotkit-sim = { workspace = true }
+scenekit = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }
+toolpathkit-motion = { workspace = true }

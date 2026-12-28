@@ -1,22 +1,17 @@
 rootPackage = "machinekit.process"
+
 [package]
 name = "machinekit-process"
 
 [dependencies]
-"processkit.foam" = { workspace = true }
-"processkit.pressbrake" = { workspace = true }
-"processkit.screwdriving" = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 kinematicskit = { workspace = true }
-machinekit = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-drive = { workspace = true }
 machinekit-power = { workspace = true }
-machinekit-pressbrake = { workspace = true }
 machinekit-transmission = { workspace = true }
 machinekit-welding = { workspace = true }
 materialkit = { workspace = true }
@@ -28,16 +23,10 @@ projectkit = { workspace = true }
 "projectkit.scene" = { workspace = true }
 robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
-robotkit-serial = { workspace = true }
 robotkit-sim = { workspace = true }
 scenekit = { workspace = true }
-"sensorkit.laser" = { workspace = true }
-"sensorkit.render" = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
 stockkit-cad = { workspace = true }
 toolpathkit = { workspace = true }
-toolpathkit-motion = { workspace = true }
-machinekit-screwdriving = { workspace = true }
-machinekit-standard = { workspace = true }

@@ -1,0 +1,12 @@
+rootPackage = "machinekit.process.screwdriving"
+
+[package]
+name = "machinekit-process-screwdriving"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-screwdriving = { workspace = true }
+machinekit-standard = { workspace = true }
+"processkit.screwdriving" = { workspace = true }
+projectkit = { workspace = true }

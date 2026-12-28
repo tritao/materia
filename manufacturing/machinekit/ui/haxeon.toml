@@ -20,6 +20,9 @@ machinekit-extrusion = { workspace = true }
 machinekit-pendant-native = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-process = { workspace = true }
+machinekit-process-foam = { workspace = true }
+machinekit-process-pressbrake = { workspace = true }
+machinekit-process-session = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 materialkit = { workspace = true }
 "processkit.foam" = { workspace = true }

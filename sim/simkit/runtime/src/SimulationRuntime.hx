@@ -2,8 +2,8 @@ package simkit.runtime;
 
 import RobotKitRuntime;
 import machinekit.process.AssemblyToolRuntimes;
-import machinekit.process.assembly.BeltVisuals;
-import machinekit.process.assembly.CableChainVisuals;
+import machinekit.process.BeltVisuals;
+import machinekit.process.CableChainVisuals;
 import motionkit.robot.ProgramPlanner;
 import nativekit.scene.SceneRenderer;
 import nativekit.sim.SimObject;

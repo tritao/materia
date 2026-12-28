@@ -41,7 +41,7 @@ typedef SimulatedSheetProperties = {
 
 /** Physical developed stock: free rigid bodies outside the press, measured-depth motion inside it. */
 class SimulatedSheet implements std.Disposable {
-  public final root:SimObject;
+  @:borrowed public final root:SimObject;
   public final mass:Float;
   final sheet:Sheet;
   final mechanical:MaterialMechanical;

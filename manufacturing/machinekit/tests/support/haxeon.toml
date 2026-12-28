@@ -24,6 +24,7 @@ machinekit-pneumatic = { workspace = true }
 machinekit-power = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-process = { workspace = true }
+machinekit-process-screwdriving = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-screwdriving = { workspace = true }

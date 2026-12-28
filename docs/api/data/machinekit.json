@@ -47742,6 +47742,62 @@
      ]
     },
     {
+     "name": "BeltVisuals",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/BeltVisuals.hx",
+     "doc": "Shows each belt running from its own physical attachments and driver, as rigid parts rebuilt only for a new route.",
+     "fields": [
+      {
+       "name": "updates",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(project:SessionBuildContext, robot:AssemblyRobot, simulation:Simulation, belts:Array<SceneArtifactBeltVisual>)"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "(?poses:SimulationPresentationSnapshot):Void"
+      }
+     ]
+    },
+    {
+     "name": "CableChainVisuals",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/CableChainVisuals.hx",
+     "doc": "Runtime replacement of the exported static mesh, from both live end poses.",
+     "fields": [
+      {
+       "name": "updates",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(project:SessionBuildContext, robot:AssemblyRobot, simulation:Simulation, chains:Array<SceneArtifactCableChainVisual>)"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "(?poses:SimulationPresentationSnapshot):Void"
+      }
+     ]
+    },
+    {
      "name": "CellCollisionSnapshotCapture",
      "kind": "class",
      "file": "manufacturing/machinekit/process/src/MissionCellAdapters.hx",
@@ -48068,856 +48124,6 @@
    ]
   },
   {
-   "name": "machinekit.process.assembly",
-   "types": [
-    {
-     "name": "AssemblyCheck",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyRecipe.hx",
-     "fields": [
-      {
-       "name": "angleToleranceRad",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "fasteningLeadInM",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "fasteningPolicy",
-       "kind": "var",
-       "signature": ":FasteningConfig",
-       "optional": true
-      },
-      {
-       "name": "fasteningRetention",
-       "kind": "var",
-       "signature": ":AssemblyRetentionPolicy",
-       "optional": true
-      },
-      {
-       "name": "fasteningScope",
-       "kind": "var",
-       "signature": ":AssemblyFasteningScope",
-       "optional": true
-      },
-      {
-       "name": "fasteningTorqueSource",
-       "kind": "var",
-       "signature": ":FasteningTorqueSource",
-       "optional": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "planningFastening",
-       "kind": "var",
-       "signature": ":PlanningFasteningPolicy",
-       "optional": true
-      },
-      {
-       "name": "positionToleranceMm",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "subject",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyEvidence",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyRecipe.hx",
-     "fields": [
-      {
-       "name": "angleErrorRad",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "checkId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "fasteningAcquisitions",
-       "kind": "var",
-       "signature": ":Array<FasteningAcquisition>",
-       "optional": true
-      },
-      {
-       "name": "fasteningRetentionAcquisitions",
-       "kind": "var",
-       "signature": ":Array<FasteningRetentionAcquisition>",
-       "optional": true
-      },
-      {
-       "name": "fasteningStart",
-       "kind": "var",
-       "signature": ":ScrewStartObservation",
-       "optional": true
-      },
-      {
-       "name": "passed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "planningFastening",
-       "kind": "var",
-       "signature": ":PlanningFasteningReceipt",
-       "optional": true
-      },
-      {
-       "name": "positionErrorMm",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ]
-    },
-    {
-     "name": "AssemblyFasteningCapture",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyFasteningCapture.hx",
-     "doc": "Passive recipe-bound collection through drive stop and tool withdrawal.\nThe tool owner supplies every frame; this adapter never commands the tool,\nchanges acceptance limits or infers completion from mission success.",
-     "fields": [
-      {
-       "name": "fastenerId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "requiresMeasuredStart",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "phase",
-       "kind": "var",
-       "signature": "(get, never):FasteningPhase"
-      },
-      {
-       "name": "failure",
-       "kind": "var",
-       "signature": "(get, never):Null<String>"
-      },
-      {
-       "name": "operationId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(run:AssemblyRun, operationId:String, checkId:String)"
-      },
-      {
-       "name": "refuse",
-       "kind": "method",
-       "signature": "(reason:String, ?sample:FasteningRetentionAcquisition):FasteningPhase",
-       "doc": "Invalidates this capture without commanding its tool owner. Reset and\nobservation-transport faults cannot leave a reusable accepted capture."
-      },
-      {
-       "name": "observe",
-       "kind": "method",
-       "signature": "(sample:Null<FasteningRetentionAcquisition>, ?measuredStart:ScrewStartObservation):FasteningPhase",
-       "doc": "Call once for each new owner acquisition, starting at the first drive\nframe. Supply measured start geometry only with that first frame when the\nrecipe requires it. Never skip the interval between stopping and retreat."
-      },
-      {
-       "name": "driveAcquisitions",
-       "kind": "method",
-       "signature": "():Array<FasteningAcquisition>"
-      },
-      {
-       "name": "withdrawalAcquisitions",
-       "kind": "method",
-       "signature": "():Array<FasteningRetentionAcquisition>"
-      },
-      {
-       "name": "rejectedDriveAcquisition",
-       "kind": "method",
-       "signature": "():Null<FasteningAcquisition>"
-      },
-      {
-       "name": "rejectedWithdrawalAcquisition",
-       "kind": "method",
-       "signature": "():Null<FasteningRetentionAcquisition>"
-      },
-      {
-       "name": "evidence",
-       "kind": "method",
-       "signature": "():AssemblyEvidence"
-      },
-      {
-       "name": "complete",
-       "kind": "method",
-       "signature": "(?otherChecks:Array<AssemblyEvidence>):Void",
-       "doc": "Other operation checks remain mandatory; completion replays every trace\nagainst the run's immutable recipe before recording the whole operation."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyFasteningScope",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyRecipe.hx",
-     "underlying": "String",
-     "doc": "Installed connections require tool withdrawal; isolated drive-stop references\nmust declare their narrower scope explicitly.",
-     "fields": [
-      {
-       "name": "Installed",
-       "kind": "var",
-       "signature": ":AssemblyFasteningScope",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DriveStop",
-       "kind": "var",
-       "signature": ":AssemblyFasteningScope",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "AssemblyOperation",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyRecipe.hx",
-     "fields": [
-      {
-       "name": "approachMm",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "checks",
-       "kind": "var",
-       "signature": ":Array<AssemblyCheck>"
-      },
-      {
-       "name": "executor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "pick",
-       "kind": "var",
-       "signature": ":{connector:String, part:String}",
-       "optional": true
-      },
-      {
-       "name": "place",
-       "kind": "var",
-       "signature": ":{connector:String, part:String}",
-       "optional": true
-      },
-      {
-       "name": "recovery",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "requires",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "skill",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyPoseEstimate",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyPoseInput.hx",
-     "doc": "Qualified full 3D input, with provenance and conservative error bounds.\nIt supplies a planning target; it does not move the observed member or\nqualify grip/seating forces. Detection/image processing remains upstream.",
-     "fields": [
-      {
-       "name": "frameId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "calibrationId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "clockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "sequence",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "acquiredAtNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "positionErrorM",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "angleErrorRad",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":Transform3",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(member:String, pose:Transform3, policy:AssemblyPosePolicy, source:SensorFrame, position:Float, angle:Float)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyPoseInput",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyPoseInput.hx",
-     "doc": "Validates detector/CAD registration inputs in one calibrated frame and clock.\nA batch commits sequence history only after all estimates qualify. Static\nfixtures/trays retain these poses for the operation; this is not visual servo.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(frames:FrameTree3, policy:AssemblyPosePolicy)"
-      },
-      {
-       "name": "qualify",
-       "kind": "method",
-       "signature": "(observation:AssemblyPoseObservation, nowNs:std.Int64):AssemblyPoseEstimate"
-      },
-      {
-       "name": "qualifyBatch",
-       "kind": "method",
-       "signature": "(observations:Array<AssemblyPoseObservation>, nowNs:std.Int64):Array<AssemblyPoseEstimate>"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyPoseObservation",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyPoseInput.hx",
-     "fields": [
-      {
-       "name": "angleErrorRad",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "confidence",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":SensorFrame"
-      },
-      {
-       "name": "frameTmember",
-       "kind": "var",
-       "signature": ":Transform3"
-      },
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "positionErrorM",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyPosePolicy",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyPoseInput.hx",
-     "fields": [
-      {
-       "name": "calibrationAngleErrorRad",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "calibrationId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "calibrationPositionErrorM",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "clockId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maximumAgeNs",
-       "kind": "var",
-       "signature": ":std.Int64"
-      },
-      {
-       "name": "maximumAngleErrorRad",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumPositionErrorM",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumConfidence",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sensorId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sourceFrame",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "targetFrame",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyRecipe",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyRecipe.hx",
-     "doc": "Product operation graph. Evidence is an external observation, never inferred from a move.",
-     "fields": [
-      {
-       "name": "VERSION",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "data",
-       "kind": "var",
-       "signature": ":AssemblyRecipeData",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(data:AssemblyRecipeData)"
-      },
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(text:String):AssemblyRecipe",
-       "static": true
-      },
-      {
-       "name": "operation",
-       "kind": "method",
-       "signature": "(id:String):AssemblyOperation"
-      },
-      {
-       "name": "boundFasteningPolicy",
-       "kind": "method",
-       "signature": "(check:AssemblyCheck, start:Null<ScrewStartObservation>, first:Null<FasteningAcquisition>):FasteningPolicy",
-       "static": true,
-       "doc": "Live collection and persisted replay bind the same nominal policy."
-      },
-      {
-       "name": "ordered",
-       "kind": "method",
-       "signature": "():Array<AssemblyOperation>"
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "():Void"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyRecipeData",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyRecipe.hx",
-     "fields": [
-      {
-       "name": "connections",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "operations",
-       "kind": "var",
-       "signature": ":Array<AssemblyOperation>"
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "product",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "version",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyRetentionPolicy",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyRecipe.hx",
-     "fields": [
-      {
-       "name": "minimumClearanceM",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "toolId",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyRun",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/assembly/AssemblyRecipe.hx",
-     "doc": "One execution has one evidence domain; a walkthrough can never become a physical completion.",
-     "fields": [
-      {
-       "name": "REPORT_VERSION",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "recipe",
-       "kind": "var",
-       "signature": "(get, never):AssemblyRecipe",
-       "doc": "A detached view; editing it cannot change this execution's acceptance rules."
-      },
-      {
-       "name": "recipeSha256",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "generation",
-       "kind": "var",
-       "signature": "(default, null):Int",
-       "doc": "Rework invalidates in-flight captures as well as recorded completions."
-      },
-      {
-       "name": "mode",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(recipe:AssemblyRecipe, mode:String)"
-      },
-      {
-       "name": "ready",
-       "kind": "method",
-       "signature": "():Array<AssemblyOperation>"
-      },
-      {
-       "name": "complete",
-       "kind": "method",
-       "signature": "(id:String, source:String, evidence:Array<AssemblyEvidence>):Void",
-       "doc": "Validate the whole result before recording anything; failed checks leave the operation pending."
-      },
-      {
-       "name": "finished",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "invalidate",
-       "kind": "method",
-       "signature": "(id:String):Array<String>",
-       "doc": "Rework invalidates every dependent acceptance record, including testing and final acceptance."
-      },
-      {
-       "name": "completed",
-       "kind": "method",
-       "signature": "():Array<String>"
-      },
-      {
-       "name": "report",
-       "kind": "method",
-       "signature": "():String"
-      }
-     ]
-    },
-    {
-     "name": "BeltVisuals",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/assembly/BeltVisuals.hx",
-     "doc": "Shows each belt running from its own physical attachments and driver, as rigid parts rebuilt only for a new route.",
-     "fields": [
-      {
-       "name": "updates",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(project:SessionBuildContext, robot:AssemblyRobot, simulation:Simulation, belts:Array<SceneArtifactBeltVisual>)"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "present",
-       "kind": "method",
-       "signature": "(?poses:SimulationPresentationSnapshot):Void"
-      }
-     ]
-    },
-    {
-     "name": "CableChainVisuals",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/assembly/CableChainVisuals.hx",
-     "doc": "Runtime replacement of the exported static mesh, from both live end poses.",
-     "fields": [
-      {
-       "name": "updates",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(project:SessionBuildContext, robot:AssemblyRobot, simulation:Simulation, chains:Array<SceneArtifactCableChainVisual>)"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "present",
-       "kind": "method",
-       "signature": "(?poses:SimulationPresentationSnapshot):Void"
-      }
-     ]
-    },
-    {
-     "name": "PlanningFasteningEvidence",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/assembly/PlanningFasteningEvidence.hx",
-     "fields": [
-      {
-       "name": "validatePolicy",
-       "kind": "method",
-       "signature": "(policy:PlanningFasteningPolicy):Void",
-       "static": true
-      },
-      {
-       "name": "programHash",
-       "kind": "method",
-       "signature": "(program:TighteningSettings):String",
-       "static": true
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "(fastener:String, policy:PlanningFasteningPolicy, receipt:Null<PlanningFasteningReceipt>, generation:Int):Void",
-       "static": true
-      },
-      {
-       "name": "copy",
-       "kind": "method",
-       "signature": "(receipt:PlanningFasteningReceipt):PlanningFasteningReceipt",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PlanningFasteningPolicy",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/PlanningFasteningEvidence.hx",
-     "fields": [
-      {
-       "name": "fastening",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maximumSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":TighteningSettings"
-      }
-     ]
-    },
-    {
-     "name": "PlanningFasteningReceipt",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/assembly/PlanningFasteningEvidence.hx",
-     "fields": [
-      {
-       "name": "attachedTo",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "fastener",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "finishedAt",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "generation",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "programSha256",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "result",
-       "kind": "var",
-       "signature": ":TighteningResult"
-      },
-      {
-       "name": "socketReleased",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "startedAt",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Controller/process result plus the executed attachment observation. This is\nplanning evidence, never a clamp-force or hardware-stop acquisition trace."
-    }
-   ]
-  },
-  {
    "name": "machinekit.process.cnc",
    "types": [
     {
@@ -49074,7 +48280,7 @@
     {
      "name": "DeclarativeWireCutAxis",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/DeclarativeWireCutPlayer.hx",
+     "file": "manufacturing/machinekit/process/foam/src/DeclarativeWireCutPlayer.hx",
      "doc": "Tower axis-to-joint binding (`x`, `y`, `u`, `v`) for a declarative hot-wire foam cutting job.",
      "fields": [
       {
@@ -49106,7 +48312,7 @@
     {
      "name": "DeclarativeWireCutJob",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/DeclarativeWireCutPlayer.hx",
+     "file": "manufacturing/machinekit/process/foam/src/DeclarativeWireCutPlayer.hx",
      "doc": "Pure domain specification for running a declarative `wireCutJob` `.job.hxon` in Play Mode.",
      "fields": [
       {
@@ -49150,7 +48356,7 @@
     {
      "name": "DeclarativeWireCutPath",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/DeclarativeWireCutPlayer.hx",
+     "file": "manufacturing/machinekit/process/foam/src/DeclarativeWireCutPlayer.hx",
      "doc": "Named 4-axis cut path for a declarative hot-wire job.",
      "fields": [
       {
@@ -49182,7 +48388,7 @@
     {
      "name": "DeclarativeWireCutPlayer",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/DeclarativeWireCutPlayer.hx",
+     "file": "manufacturing/machinekit/process/foam/src/DeclarativeWireCutPlayer.hx",
      "implements": [
       "SessionMember"
      ],
@@ -49316,7 +48522,7 @@
     {
      "name": "DeclarativeWireCutStock",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/DeclarativeWireCutPlayer.hx",
+     "file": "manufacturing/machinekit/process/foam/src/DeclarativeWireCutPlayer.hx",
      "doc": "Foam blank dimensions (mm) for a declarative hot-wire job.",
      "fields": [
       {
@@ -49366,7 +48572,7 @@
     {
      "name": "DeclarativeWireCutWaypoint",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/DeclarativeWireCutPlayer.hx",
+     "file": "manufacturing/machinekit/process/foam/src/DeclarativeWireCutPlayer.hx",
      "doc": "Synchronized 4-axis waypoint (`left = [x, y]`, `right = [u, v]` in mm).",
      "fields": [
       {
@@ -49398,7 +48604,7 @@
     {
      "name": "DeclarativeWireCutWire",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/DeclarativeWireCutPlayer.hx",
+     "file": "manufacturing/machinekit/process/foam/src/DeclarativeWireCutPlayer.hx",
      "doc": "Hot-wire process parameters (mm, °C, mm/min) for a declarative hot-wire job.",
      "fields": [
       {
@@ -49442,7 +48648,7 @@
     {
      "name": "WireCutEnvironment",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireCutEnvironment.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCutEnvironment.hx",
      "doc": "Conservative envelopes of fixed CAD stock and stationary collision pieces,\nin the assembly's machine frame. Moving workholding requires a new placed setup.",
      "fields": [
       {
@@ -49461,7 +48667,7 @@
     {
      "name": "WireCutProgramPlayer",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireCutProgramPlayer.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCutProgramPlayer.hx",
      "extends": [
       "ToolpathPlayer"
      ],
@@ -49609,7 +48815,7 @@
     {
      "name": "WireCutProjectSource",
      "kind": "interface",
-     "file": "manufacturing/machinekit/process/src/foam/WireCutProjectSource.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCutProjectSource.hx",
      "doc": "Minimal project contract read by hot-wire cutting preflight, guide observation, and playback.\nImplemented directly by the host document session without coupling `machinekit.process.foam` to `app`.",
      "fields": [
       {
@@ -49652,7 +48858,7 @@
     {
      "name": "WireCutSceneObjectFlags",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/foam/WireCutProjectSource.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCutProjectSource.hx",
      "fields": [
       {
        "name": "collisionEnabled",
@@ -49670,7 +48876,7 @@
     {
      "name": "WireCutSessionProvider",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireCutSessionProvider.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCutSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -49775,7 +48981,7 @@
     {
      "name": "WireCuttingStock",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireCuttingStock.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCuttingStock.hx",
      "implements": [
       "Disposable"
      ],
@@ -49878,7 +49084,7 @@
     {
      "name": "WireGuideObserver",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireGuideObserver.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireGuideObserver.hx",
      "doc": "Observe physical CAD guide seats, including motion/deflection between a\ndrive's encoder and its comb. Board targets do not determine cut geometry.",
      "fields": [
       {
@@ -49907,7 +49113,7 @@
     {
      "name": "WireGuideSample",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/foam/WireGuideSample.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireGuideSample.hx",
      "fields": [
       {
        "name": "positions",
@@ -49935,7 +49141,7 @@
     {
      "name": "WireOffcutPhysics",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireOffcutPhysics.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireOffcutPhysics.hx",
      "doc": "Owner-side material/physics publication. Each published native cut batch\nupdates collision and mass; disconnected material gets independent bodies.\nNo tick runs between candidate creation, root replacement and material\ncommit. Failed preparation leaves current ownership and root identity intact.",
      "fields": [
       {
@@ -49992,7 +49198,7 @@
     {
      "name": "WireStock",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireCuttingStock.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCuttingStock.hx",
      "implements": [
       "Disposable"
      ],
@@ -50163,7 +49369,7 @@
     {
      "name": "WireStockPose",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/foam/WireCuttingStock.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCuttingStock.hx",
      "fields": [
       {
        "name": "position",
@@ -50180,7 +49386,7 @@
     {
      "name": "WireStockSplit",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireCuttingStock.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireCuttingStock.hx",
      "implements": [
       "Disposable"
      ],
@@ -50213,7 +49419,7 @@
     {
      "name": "WireStockVisuals",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireStockVisuals.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireStockVisuals.hx",
      "implements": [
       "Disposable"
      ],
@@ -50258,7 +49464,7 @@
     {
      "name": "WireVisuals",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/foam/WireVisuals.hx",
+     "file": "manufacturing/machinekit/process/foam/src/WireVisuals.hx",
      "implements": [
       "Disposable"
      ],
@@ -50315,7 +49521,7 @@
     {
      "name": "EnclosureGuardObservation",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/guard/EnclosureGuardStatus.hx",
+     "file": "manufacturing/machinekit/process/session/src/guard/EnclosureGuardStatus.hx",
      "fields": [
       {
        "name": "allowCut",
@@ -50397,7 +49603,7 @@
     {
      "name": "EnclosureGuardPlayer",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/guard/EnclosureGuardPlayer.hx",
+     "file": "manufacturing/machinekit/process/session/src/guard/EnclosureGuardPlayer.hx",
      "implements": [
       "SessionMember",
       "SessionRunState"
@@ -50486,7 +49692,7 @@
     {
      "name": "EnclosureGuardSessionProvider",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/guard/EnclosureGuardSessionProvider.hx",
+     "file": "manufacturing/machinekit/process/session/src/guard/EnclosureGuardSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -50554,7 +49760,7 @@
     {
      "name": "EnclosureGuardStatus",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/guard/EnclosureGuardStatus.hx",
+     "file": "manufacturing/machinekit/process/session/src/guard/EnclosureGuardStatus.hx",
      "doc": "Immutable published controller image, including presentation state and permitted operator actions.",
      "fields": [
       {
@@ -50718,7 +49924,7 @@
     {
      "name": "EnclosureRuntimeState",
      "kind": "abstract",
-     "file": "manufacturing/machinekit/process/src/guard/EnclosureGuardStatus.hx",
+     "file": "manufacturing/machinekit/process/session/src/guard/EnclosureGuardStatus.hx",
      "underlying": "String",
      "doc": "Transport and initialization are separate from the guard's mechanical phase.",
      "fields": [
@@ -50756,7 +49962,7 @@
     {
      "name": "GuardedProcess",
      "kind": "interface",
-     "file": "manufacturing/machinekit/process/src/guard/GuardedProcess.hx",
+     "file": "manufacturing/machinekit/process/session/src/guard/GuardedProcess.hx",
      "doc": "A machine process behind an enclosure guard: the guard grants or withdraws permission to move,\nstarts it once the door is secured and reads its state for the operator.",
      "fields": [
       {
@@ -50793,7 +49999,7 @@
     {
      "name": "GuardedProcessState",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/guard/GuardedProcess.hx",
+     "file": "manufacturing/machinekit/process/session/src/guard/GuardedProcess.hx",
      "doc": "Where a guarded process stands, as its enclosure guard reports it.",
      "fields": [
       {
@@ -50845,14 +50051,14 @@
     {
      "name": "LaserFrameCapture",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/perception/SimulatedLaserProfiles.hx",
+     "file": "manufacturing/machinekit/process/session/src/perception/SimulatedLaserProfiles.hx",
      "alias": "(SceneLaserSource<Transform3>, Float, SceneRenderer, Transform, Transform3) -> Void",
      "doc": "Captures one depth-rendered laser profile frame against the host scene."
     },
     {
      "name": "LaserProfileSessionProvider",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/perception/LaserProfileSessionProvider.hx",
+     "file": "manufacturing/machinekit/process/session/src/perception/LaserProfileSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -50928,7 +50134,7 @@
     {
      "name": "LaserProfileSubscription",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/perception/SimulatedLaserProfiles.hx",
+     "file": "manufacturing/machinekit/process/session/src/perception/SimulatedLaserProfiles.hx",
      "implements": [
       "MissionLaserSubscription",
       "Disposable"
@@ -50944,7 +50150,7 @@
     {
      "name": "SimulatedLaserProfiles",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/perception/SimulatedLaserProfiles.hx",
+     "file": "manufacturing/machinekit/process/session/src/perception/SimulatedLaserProfiles.hx",
      "implements": [
       "SessionMember",
       "SessionOwnerThread",
@@ -51032,7 +50238,7 @@
     {
      "name": "AssemblyPressBrakeMachine",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/AssemblyPressBrakeMachine.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/AssemblyPressBrakeMachine.hx",
      "implements": [
       "PressBrakeMachine"
      ],
@@ -51187,7 +50393,7 @@
     {
      "name": "BendMissionSkill",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/BendMissionSkill.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/BendMissionSkill.hx",
      "implements": [
       "BendOperation"
      ],
@@ -51245,7 +50451,7 @@
     {
      "name": "DeclarativePressBrakeAxis",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/DeclarativePressBrakePlayer.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/DeclarativePressBrakePlayer.hx",
      "doc": "Backgauge or ram axis-to-joint/stage binding for a declarative press-brake job.",
      "fields": [
       {
@@ -51277,7 +50483,7 @@
     {
      "name": "DeclarativePressBrakeBend",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/DeclarativePressBrakePlayer.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/DeclarativePressBrakePlayer.hx",
      "doc": "Single bend station specification (deg, mm, metric tonnes) for a declarative press-brake job.",
      "fields": [
       {
@@ -51363,7 +50569,7 @@
     {
      "name": "DeclarativePressBrakeJob",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/DeclarativePressBrakePlayer.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/DeclarativePressBrakePlayer.hx",
      "doc": "Pure domain specification for running a declarative `pressBrakeJob` `.job.hxon` in Play Mode.",
      "fields": [
       {
@@ -51401,7 +50607,7 @@
     {
      "name": "DeclarativePressBrakePlayer",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/DeclarativePressBrakePlayer.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/DeclarativePressBrakePlayer.hx",
      "implements": [
       "SessionMember"
      ],
@@ -51528,7 +50734,7 @@
     {
      "name": "DeclarativePressBrakeSheet",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/DeclarativePressBrakePlayer.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/DeclarativePressBrakePlayer.hx",
      "doc": "Sheet-metal blank specification (mm, MPa) for a declarative press-brake job.",
      "fields": [
       {
@@ -51578,7 +50784,7 @@
     {
      "name": "PressAxis",
      "kind": "enum",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressBrakeMachine.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressBrakeMachine.hx",
      "doc": "A positioned press axis other than the ram, which the hydraulic valve drives.",
      "fields": [
       {
@@ -51601,7 +50807,7 @@
     {
      "name": "PressAxisTarget",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressBrakeMachine.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressBrakeMachine.hx",
      "fields": [
       {
        "name": "axis",
@@ -51625,7 +50831,7 @@
     {
      "name": "PressBendFollowTarget",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressBendFollowTarget.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressBendFollowTarget.hx",
      "implements": [
       "BendFollowTarget"
      ],
@@ -51654,7 +50860,7 @@
     {
      "name": "PressBrakeControllerPlayer",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressBrakeControllerPlayer.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressBrakeControllerPlayer.hx",
      "implements": [
       "SessionMember"
      ],
@@ -51727,7 +50933,7 @@
     {
      "name": "PressBrakeHost",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressBrakeHost.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressBrakeHost.hx",
      "doc": "Hosts the press controller program on a machine's clock: step selection and axis positioning,\nbackgauge withdrawal, the declared unloading model, and the ram valve. Only this host writes the\nram coils. Robot requests arrive through the controller's wired inputs.",
      "fields": [
       {
@@ -51772,7 +50978,7 @@
     {
      "name": "PressBrakeMachine",
      "kind": "interface",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressBrakeMachine.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressBrakeMachine.hx",
      "doc": "The measured press and its actuators as a hosted press controller sees them, whatever simulates or\ndrives them. Positions are millimetres of travel, forces newtons and time seconds.",
      "fields": [
       {
@@ -51907,7 +51113,7 @@
     {
      "name": "PressBrakeMissionAdapter",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressBrakeMissionAdapter.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressBrakeMissionAdapter.hx",
      "implements": [
       "MissionBendingAdapter"
      ],
@@ -51933,7 +51139,7 @@
     {
      "name": "PressBrakeSessionProvider",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressBrakeSessionProvider.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressBrakeSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -52022,7 +51228,7 @@
     {
      "name": "PressCarrier",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressCarrier.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressCarrier.hx",
      "doc": "The live press body that carries stock through a stroke, bound to the session that owns it.",
      "fields": [
       {
@@ -52061,7 +51267,7 @@
     {
      "name": "PressGaugeRoute",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressGaugeRoute.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressGaugeRoute.hx",
      "doc": "Lift before crossing a die; lower only at the checked withdrawn X, then approach the registered edge.",
      "fields": [
       {
@@ -52075,7 +51281,7 @@
     {
      "name": "PressRamBraking",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressRamBraking.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressRamBraking.hx",
      "doc": "Nominal rigid ram-group facts. Contact/constraint uncertainty needs a separate bound before admission.",
      "fields": [
       {
@@ -52119,7 +51325,7 @@
     {
      "name": "PressRamStandstill",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/PressRamStandstill.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/PressRamStandstill.hx",
      "doc": "Fresh measured speed and position must remain inside their bands during a neutral hold.",
      "fields": [
       {
@@ -52142,7 +51348,7 @@
     {
      "name": "SheetRegistrationError",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheetStroke.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheetStroke.hx",
      "doc": "Measured displacement from the installed contact pose, in world metres and radians.",
      "fields": [
       {
@@ -52174,7 +51380,7 @@
     {
      "name": "SheetStockCarrier",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheetStock.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheetStock.hx",
      "extends": [
       "NativePartFixture"
      ],
@@ -52227,7 +51433,7 @@
     {
      "name": "SheetStockPresentation",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SheetStockPresentation.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SheetStockPresentation.hx",
      "doc": "Complete sheet geometry for one captured frame; later captures never mutate these meshes.",
      "fields": [
       {
@@ -52252,7 +51458,7 @@
     {
      "name": "SheetStockSessionProvider",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SheetStockSessionProvider.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SheetStockSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -52327,7 +51533,7 @@
     {
      "name": "SheetSuctionPayload",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SheetSuctionPayload.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SheetSuctionPayload.hx",
      "implements": [
       "SimulatedSuctionPayload"
      ],
@@ -52353,7 +51559,7 @@
     {
      "name": "SimulatedSheet",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheet.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheet.hx",
      "implements": [
       "Disposable"
      ],
@@ -52453,7 +51659,7 @@
     {
      "name": "SimulatedSheetContact",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheet.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheet.hx",
      "fields": [
       {
        "name": "bend",
@@ -52486,7 +51692,7 @@
     {
      "name": "SimulatedSheetPart",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheet.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheet.hx",
      "fields": [
       {
        "name": "geometry",
@@ -52504,7 +51710,7 @@
     {
      "name": "SimulatedSheetProperties",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheet.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheet.hx",
      "fields": [
       {
        "name": "actualMechanical",
@@ -52529,7 +51735,7 @@
     {
      "name": "SimulatedSheetStock",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheetStock.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheetStock.hx",
      "implements": [
       "SessionMember"
      ],
@@ -52622,7 +51828,7 @@
     {
      "name": "SimulatedSheetStroke",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheetStroke.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheetStroke.hx",
      "implements": [
       "BendFollowTarget"
      ],
@@ -52715,7 +51921,7 @@
     {
      "name": "SimulatedStrokeBend",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheetStroke.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheetStroke.hx",
      "fields": [
       {
        "name": "baseFromWorld",
@@ -52758,7 +51964,7 @@
     {
      "name": "SimulatedStrokeGrip",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheetStroke.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheetStroke.hx",
      "fields": [
       {
        "name": "grip",
@@ -52776,7 +51982,7 @@
     {
      "name": "SimulatedStrokeRegistration",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/pressbrake/SimulatedSheetStroke.hx",
+     "file": "manufacturing/machinekit/process/pressbrake/src/SimulatedSheetStroke.hx",
      "fields": [
       {
        "name": "angle",
@@ -52799,7 +52005,7 @@
     {
      "name": "MachineDigitalProgramPlayer",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/program/MachineDigitalProgramPlayer.hx",
+     "file": "manufacturing/machinekit/process/session/src/program/MachineDigitalProgramPlayer.hx",
      "implements": [
       "SessionMember"
      ],
@@ -52855,7 +52061,7 @@
     {
      "name": "MachineDigitalProgramSessionProvider",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/program/MachineDigitalProgramSessionProvider.hx",
+     "file": "manufacturing/machinekit/process/session/src/program/MachineDigitalProgramSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -52915,7 +52121,7 @@
     {
      "name": "MachineProgramPlayer",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/program/MachineProgramPlayer.hx",
+     "file": "manufacturing/machinekit/process/session/src/program/MachineProgramPlayer.hx",
      "implements": [
       "SessionMember"
      ],
@@ -52976,7 +52182,7 @@
     {
      "name": "MachineProgramSessionProvider",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/program/MachineProgramSessionProvider.hx",
+     "file": "manufacturing/machinekit/process/session/src/program/MachineProgramSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -53035,222 +52241,6 @@
        "name": "machineOf",
        "kind": "method",
        "signature": "(build:SessionBuild):Null<SceneArtifactMachineMotion>",
-       "static": true
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "machinekit.process.screwdriving",
-   "types": [
-    {
-     "name": "ScrewAccess",
-     "kind": "interface",
-     "file": "manufacturing/machinekit/process/src/screwdriving/ScrewdrivingMission.hx",
-     "doc": "The cell owns reach and clearance; the generator asks about every named connection.",
-     "fields": [
-      {
-       "name": "problem",
-       "kind": "method",
-       "signature": "(fastening:Fastening):Null<String>",
-       "doc": "Why the bit and arm cannot approach, drive and retract at this connection, or null."
-      }
-     ]
-    },
-    {
-     "name": "ScrewJobSettings",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/screwdriving/ScrewdrivingScene.hx",
-     "fields": [
-      {
-       "name": "approach",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "policy",
-       "kind": "var",
-       "signature": ":TighteningPolicy"
-      },
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":ScrewSimulationSettings"
-      }
-     ],
-     "doc": "Tightening policy, simulation model and approach distance for `ScrewdrivingScene.fromFastening`."
-    },
-    {
-     "name": "ScrewStaging",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/screwdriving/ScrewStaging.hx",
-     "fields": [
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "like",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "template",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Start-of-run supply placement: free this identified body at its presenter\ntemplate, using the component definition of `like`. Never a runtime pose change."
-    },
-    {
-     "name": "ScrewSupplySource",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/screwdriving/ScrewdrivingScene.hx",
-     "fields": [
-      {
-       "name": "presentSensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "presentedScrew",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "presenter",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "slot",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "Presented screw supply source for `ScrewdrivingScene.fromFastening`."
-    },
-    {
-     "name": "ScrewdrivingMission",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/screwdriving/ScrewdrivingMission.hx",
-     "doc": "Fresh connections become presenter trips; a proved bolt circle is driven in cross order.",
-     "fields": [
-      {
-       "name": "steps",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMissionStep>",
-       "final": true
-      },
-      {
-       "name": "fastenings",
-       "kind": "var",
-       "signature": ":Array<Fastening>",
-       "final": true
-      },
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": ":Diagnostics",
-       "final": true
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "():Array<SceneArtifactMissionStep>"
-      },
-      {
-       "name": "generate",
-       "kind": "method",
-       "signature": "(found:FasteningsResult, job:(Fastening) -> SceneScrew, ?access:ScrewAccess, ?snugSlot:(Fastening) -> Int):ScrewdrivingMission",
-       "static": true,
-       "doc": "The cell derives each qualified job and binds its actual supply; access failures prevent partial missions."
-      },
-      {
-       "name": "order",
-       "kind": "method",
-       "signature": "(found:Array<Fastening>):Array<Fastening>",
-       "static": true,
-       "doc": "Stable source order outside circles; group only common members, direction and seat plane."
-      }
-     ]
-    },
-    {
-     "name": "ScrewdrivingScene",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/screwdriving/ScrewdrivingScene.hx",
-     "doc": "Fresh mission geometry from a qualified connection and the exported named thread packet.",
-     "fields": [
-      {
-       "name": "fromFastening",
-       "kind": "method",
-       "signature": "(source:MachineAssembly, fastening:Fastening, prefix:String, scene:SceneArtifactData, supply:ScrewSupplySource, settings:ScrewJobSettings):SceneScrew",
-       "static": true
-      },
-      {
-       "name": "stage",
-       "kind": "method",
-       "signature": "(scene:SceneArtifactData, supplies:Array<ScrewStaging>):SceneArtifactData",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "TighteningPolicy",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/process/src/screwdriving/TighteningPrograms.hx",
-     "fields": [
-      {
-       "name": "finalSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "finalTorqueLimit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumRunDownAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumStroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumStroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "runDownSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "runDownTorqueLimit",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Explicit process settings; target torque and angle qualification belong to the CAD fastening."
-    },
-    {
-     "name": "TighteningPrograms",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/screwdriving/TighteningPrograms.hx",
-     "doc": "Builds a fresh process program from the current fastening, refusing absent qualification.",
-     "fields": [
-      {
-       "name": "fromFastening",
-       "kind": "method",
-       "signature": "(fastening:Fastening, policy:TighteningPolicy):TighteningProgram",
        "static": true
       }
      ]

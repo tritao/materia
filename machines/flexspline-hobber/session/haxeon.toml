@@ -5,7 +5,7 @@ name = "flexspline-hobber-session"
 [dependencies]
 camkit = { workspace = true }
 gearkit = { workspace = true }
-machinekit-process = { workspace = true }
+machinekit-process-session = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit-session = { workspace = true }

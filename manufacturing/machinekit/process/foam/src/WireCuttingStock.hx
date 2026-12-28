@@ -63,7 +63,7 @@ class WireStockSplit implements std.Disposable {
   public private(set) var committed:Bool = false;
   var disposed = false;
 
-  internal function new(public final source:WireStock, parts:Array<WireStock>) {
+  internal function new(@:borrowed public final source:WireStock, parts:Array<WireStock>) {
     ownedParts = parts.copy();
     partHistories = [for (part in parts) part.stock.history.length];
     partRevisions = [for (part in parts) part.stock.tileRevisions().join(",")];

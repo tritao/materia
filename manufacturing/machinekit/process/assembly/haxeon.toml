@@ -1,0 +1,11 @@
+rootPackage = "machinekit.process.assembly"
+
+[package]
+name = "machinekit-process-assembly"
+
+[dependencies]
+"processkit.screwdriving" = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+spatialkit = { workspace = true }

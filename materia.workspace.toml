@@ -174,6 +174,11 @@ machinekit-press-brake-testing = { path = "manufacturing/machinekit/tests/press-
 machinekit-pressbrake = { path = "manufacturing/machinekit/pressbrake" }
 machinekit-printing = { path = "manufacturing/machinekit/printing" }
 machinekit-process = { path = "manufacturing/machinekit/process" }
+machinekit-process-assembly = { path = "manufacturing/machinekit/process/assembly" }
+machinekit-process-foam = { path = "manufacturing/machinekit/process/foam" }
+machinekit-process-pressbrake = { path = "manufacturing/machinekit/process/pressbrake" }
+machinekit-process-screwdriving = { path = "manufacturing/machinekit/process/screwdriving" }
+machinekit-process-session = { path = "manufacturing/machinekit/process/session" }
 machinekit-robot = { path = "manufacturing/machinekit/robot" }
 machinekit-robotics = { path = "manufacturing/machinekit/robotics" }
 machinekit-routing = { path = "manufacturing/machinekit/routing" }
@@ -280,7 +285,7 @@ layers = [
   # L8: Session, CAD & framing UI bridges
   ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion", "framingkit.ui"],
   # L9: Cell/motion/human simulation integration
-  ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "simkit-runtime"],
+  ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "machinekit-process-assembly", "machinekit-process-foam", "machinekit-process-pressbrake", "machinekit-process-screwdriving", "machinekit-process-session", "simkit-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
   ["machines/**", "app-headless", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "robotd", "simkit-ui", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses
@@ -313,7 +318,7 @@ app = [
   "machinekit-document",
   "machinekit-extrusion",
   "machinekit-pendant-native",
-  "machinekit-process",
+  "machinekit-process*",
   "materia-extensions",
   "motionkit",
   "motionkit-robot",

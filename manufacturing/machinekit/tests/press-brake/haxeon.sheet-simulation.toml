@@ -15,7 +15,8 @@ haxeon-platform = { workspace = true }
 machinekit-hydraulic = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-pressbrake = { workspace = true }
-machinekit-process = { workspace = true }
+machinekit-process-pressbrake = { workspace = true }
+machinekit-welding = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 robotkit = { workspace = true }

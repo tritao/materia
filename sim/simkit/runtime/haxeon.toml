@@ -12,6 +12,9 @@ collisionkit-native = { workspace = true }
 "componentkit.extensions" = { workspace = true }
 humankit-sim = { workspace = true }
 machinekit-process = { workspace = true }
+machinekit-process-foam = { workspace = true }
+machinekit-process-pressbrake = { workspace = true }
+machinekit-process-session = { workspace = true }
 materialkit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }

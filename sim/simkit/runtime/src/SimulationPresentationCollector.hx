@@ -1,7 +1,7 @@
 package simkit.runtime;
 
-import machinekit.process.assembly.BeltVisuals;
-import machinekit.process.assembly.CableChainVisuals;
+import machinekit.process.BeltVisuals;
+import machinekit.process.CableChainVisuals;
 import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.pressbrake.SheetStockPresentation;
 import machinekit.process.pressbrake.SheetStockSessionProvider;

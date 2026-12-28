@@ -31,7 +31,9 @@ machinekit-box-mold-example = { workspace = true }
 machinekit-machine-tending-testing = { workspace = true }
 machinekit-motor-shaft-example = { workspace = true }
 machinekit-press-brake-testing = { workspace = true }
-machinekit-process = { workspace = true }
+machinekit-process-assembly = { workspace = true }
+machinekit-process-pressbrake = { workspace = true }
+machinekit-process-screwdriving = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-sheet-router-testing = { workspace = true }
 machinekit-testing = { workspace = true }
@@ -91,7 +93,9 @@ allowUnusedDependencies = [
   "machinekit-press-brake-testing",
   "machinekit-pressbrake",
   "machinekit-printing",
-  "machinekit-process",
+  "machinekit-process-assembly",
+  "machinekit-process-pressbrake",
+  "machinekit-process-screwdriving",
   "machinekit-routing",
   "machinekit-screwdriving",
   "machinekit-sheet-router-testing",

@@ -5,6 +5,9 @@ name = "app-tests"
 
 [dependencies]
 machinekit-process = { workspace = true }
+machinekit-process-foam = { workspace = true }
+machinekit-process-pressbrake = { workspace = true }
+machinekit-process-session = { workspace = true }
 humankit-ui = { workspace = true }
 machinekit-ui = { workspace = true }
 materia-extensions = { workspace = true }

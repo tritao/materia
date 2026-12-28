@@ -14,7 +14,8 @@ cadkit = { workspace = true }
 collisionkit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
-machinekit-process = { workspace = true }
+machinekit-process-assembly = { workspace = true }
+machinekit-process-screwdriving = { workspace = true }
 machinekit-robot = { workspace = true }
 motionkit-robot = { workspace = true }
 projectkit = { workspace = true }
