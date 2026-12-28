@@ -12,6 +12,7 @@ import materia.casting.CastingRegion.CastingRegionCodec;
  * close on success and failure; zero-volume contacts are not solid material.
  */
 class CastingRegionCad {
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final localSolidCache = machinekit.cache.Memos.parts("casting-region-local", 256);
 
   public static function part(region:CastingRegion):Part {

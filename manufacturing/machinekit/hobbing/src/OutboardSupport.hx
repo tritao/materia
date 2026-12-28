@@ -51,6 +51,7 @@ class OutboardSupport extends MachineComponent {
     OutboardSupport.housingMountFrame(),
     [for (y in [-22.0, 22.0]) {x: -30.0, y: y, z: 15.0}], 4, 6);
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
     P.quantity("radialRunout", OutboardSupport.RADIAL_BUDGET, "mm"),

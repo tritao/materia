@@ -1,5 +1,7 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
 typedef DoubleCircularArcParams = {
   r1:Float,
   c1:Float,
@@ -25,7 +27,7 @@ typedef DoubleCircularArcParams = {
 class DoubleCircularArc implements ToothForm {
   /** Liu 2025 Table 2 optimum (m 0.5), with c2 and e2 un-swapped (Table 2 lists them the wrong way round). */
   public static final LIU_MODULE = 0.5;
-  public static final LIU = [
+  public static final LIU:ReadonlyArray<Float> = [
     0.68517449,
     0.33183981,
     0.15535155,

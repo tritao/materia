@@ -9,6 +9,7 @@ import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import machinekit.facets.PneumaticFacet;
 import machinekit.mechanisms.MechanismHelpers.Vec3;
+import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.units.Angle;
 import std.units.AngularVelocity;
@@ -60,7 +61,7 @@ class ScrewdriverHeadBlueprint {
   static final RATED_SPEED:AngularVelocity = AngularVelocity.rpm(800.0);
   static final MAX_SPEED:AngularVelocity = AngularVelocity.rpm(1200.0);
 
-  static final SCREW_SPECS:Array<ScrewSizeSpec> = [
+  static final SCREW_SPECS:ReadonlyArray<ScrewSizeSpec> = [
     ScrewSizeSpec("M3", Length.mm(3.0), Length.mm(5.5), Torque.nm(0.2), Torque.nm(1.1), Torque.nm(2.5),
       Torque.nm(1.8)),
     ScrewSizeSpec("M4", Length.mm(4.0), Length.mm(7.0), Torque.nm(0.8), Torque.nm(3.5), Torque.nm(5.5),

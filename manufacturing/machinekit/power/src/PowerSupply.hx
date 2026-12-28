@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
  * represents an integrated shunt and braking resistor, with an assumed envelope.
  */
 class PowerSupply extends MachineComponent implements ElectricalSource {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final voltage:DcVoltage,

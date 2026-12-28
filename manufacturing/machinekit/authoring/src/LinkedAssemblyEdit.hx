@@ -1,6 +1,7 @@
 package machinekit.authoring;
 
 import componentkit.ComponentContract;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
 import std.document.StructureEdit;
@@ -21,7 +22,7 @@ typedef LinkedAssemblyProposal = {
  */
 class LinkedAssemblyEdit {
   /** The fields of a `placement` block. */
-  public static final AXES = ["x", "y", "z", "roll", "pitch", "yaw"];
+  public static final AXES:ReadonlyArray<String> = ["x", "y", "z", "roll", "pitch", "yaw"];
 
   static function isContainer(source:RecipeDocument, id:String):Bool
     return source.document.byId(id)?.kind == NestedAssembly.KIND;

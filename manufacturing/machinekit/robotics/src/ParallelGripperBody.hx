@@ -16,6 +16,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 /** Fixed housing and design interface for a two-jaw gripper. The complete
  * mechanism, moving jaws and pneumatic drive live in `ParallelGripper`. */
 class ParallelGripperBody extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final spec:ParallelGripperSpec) {

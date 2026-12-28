@@ -13,6 +13,7 @@ import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
 
 /** Rebuildable exact finished tooling volume, in mold coordinates (mm). */
 class ToolingVolume extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   internal final volume:MoldVolume;

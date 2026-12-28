@@ -6,6 +6,7 @@ import bimkit.core.Roof;
 import bimkit.core.RoofSurface.RoofVertex;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
+import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
 
 /** One straight member. Its section lies in the plane of across and up, and is swept from origin along the third axis. */
@@ -76,7 +77,7 @@ class PurlinRoof {
   /** Section axis that keeps a member swept across the ridge upright. */
   function sideways():RoofVertex return vertex(alongX ? -1 : 1, 0, 0);
 
-  static function find(sections:Array<RoofSection>, profile:String):RoofSection
+  static function find(sections:ReadonlyArray<RoofSection>, profile:String):RoofSection
     return sections.find(s -> s.profile == profile) ?? throw Exception('Unknown roof section $profile');
 
   function new(public final roof:Roof, public final spec:PurlinSpec, final storey:Storey) {

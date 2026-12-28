@@ -27,6 +27,7 @@ class HobberFoundationSizing {
   static inline final LIFT_POINT_COUNT = 4;
   static inline final COLUMN_LIFT_PROPOSED_Y_MM = 60;
 
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final resolvedCache = machinekit.cache.Memo<HobberSizedFoundation>("hobber-foundation-sizing", 16,
     value -> {
       body: value.body.copy(),

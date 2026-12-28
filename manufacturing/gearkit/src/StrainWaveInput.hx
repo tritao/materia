@@ -1,5 +1,7 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
 typedef StrainWaveInputSpec = {
   name:String,
   form:String,
@@ -20,7 +22,7 @@ typedef StrainWaveInputSpec = {
     radians. The deformation is `w0 = kappa * module * (circularTeeth - flexTeeth) / 2`. Validation
     here covers only the inputs; whether the resulting pair meshes is the meshing analysis's job. */
 class StrainWaveInput {
-  public static final FORMS = ["involute", "double-circular-arc"];
+  public static final FORMS:ReadonlyArray<String> = ["involute", "double-circular-arc"];
 
   public final name:String;
   public final form:String;

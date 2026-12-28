@@ -104,6 +104,7 @@ class Rack extends MachineComponent {
     return b.label(b.extrude(b.polygon(points, Plane.YZ()), faceWidth), "Rack");
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

@@ -29,11 +29,12 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import std.collections.ReadonlyArray;
 
 /** The Sketch dock panel, viewport corner controls and tool strip on keyless Haxeon UI. */
 class SketchPanel {
   /** The tools the strip over the viewport offers; the Sketch panel has them all. */
-  static final STRIP_TOOLS:Array<String> = [
+  static final STRIP_TOOLS:ReadonlyArray<String> = [
     "select", "line", "rectangle", "circle", "arc", "ellipse", "slot", "polygon",
     "fillet", "trim", "offset", "mirror", "linear-pattern", "circular-pattern",
     "project-edge", "dimension"

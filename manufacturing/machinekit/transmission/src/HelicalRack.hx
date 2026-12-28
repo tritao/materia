@@ -20,6 +20,7 @@ class HelicalRack extends AssumedCatalogComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
     .lengthAlongZ();
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("normalModule", 1.5),

@@ -206,7 +206,7 @@ class WallEdit {
           final source = edited.document.byId(w.id) ?? throw Exception("Missing split source");
           final bytes = std.bytes.Bytes.ofString(edited.document.source);
           for (name in ["steelBase", "studSpacing", "steelPreset", "steelTrack", "steelExterior",
-            "steelRoofHead"].concat(Authoring.fasteningFields).concat(Authoring.bracingFields)) {
+            "steelRoofHead"].concat(Authoring.fasteningFields.copy()).concat(Authoring.bracingFields.copy())) {
             final field = source.field(name);
             if (field != null) text += "\n  " + name + " = " + bytes.getString(field.start, field.end - field.start);
           }

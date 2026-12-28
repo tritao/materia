@@ -26,16 +26,14 @@ enum ClearanceLevel implements Equatable {
   Clash;
 }
 
-/** What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Every open building shares it. */
+/** What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Owned per session. */
 class CabinetToolState implements Observable {
-  public static final shared = CabinetToolState();
-
   public var countText:String = "3";
   public var side:String = "positive";
   public var kind:MillworkKind = Base;
   public var boardSpec:SheetBoardSpec = SheetBoardSpec.euroStandard();
 
-  function new() {}
+  public function new() {}
 
   /** The typed number of cabinets, or zero when it is not a positive whole number. */
   public function count():Int {

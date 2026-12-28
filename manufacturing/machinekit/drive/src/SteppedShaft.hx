@@ -477,6 +477,7 @@ class SteppedShaft extends MachineComponent {
     return SteppedShaft(sections, faces, rebuilt, grooves, detail);
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

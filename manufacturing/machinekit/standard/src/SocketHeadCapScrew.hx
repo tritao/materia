@@ -31,9 +31,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * Hole tools share the convention: the seat surface is z=0 and material lies at z<0.
  */
 class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<MetricScrewSpec>>();
 
   // Private vertex data only. CollisionHullFacet copies every hull into the screw.
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final socketRings = machinekit.cache.Memo<CollisionHullFacet>("socket-head-rings", 64);
 
   public final drive:ScrewDrive;
@@ -404,6 +406,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     };
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

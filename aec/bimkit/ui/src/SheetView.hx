@@ -41,6 +41,7 @@ import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
 import std.Observable;
+import std.collections.ReadonlyArray;
 
 class SheetState implements Observable implements Disposable {
   public final cache = SheetCache();
@@ -233,7 +234,7 @@ private class SheetAnnotationMoves {
 /** The active sheet. While it has no views, a card over the paper offers the active floor plan or a full drawing set. */
 struct SheetView implements View {
   /** Tried in order after the scale in the sheet's form, until the plan fits the paper. */
-  static final SCALES = [50, 75, 100, 125, 150, 200, 250, 500, 1000, 2000, 5000];
+  static final SCALES:ReadonlyArray<Int> = [50, 75, 100, 125, 150, 200, 250, 500, 1000, 2000, 5000];
 
   public function new(final editor:ArchitectureSession, final id:String) {}
 

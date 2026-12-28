@@ -33,6 +33,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * with +Y along +Z. Envelope approximates the head as its across-corners cylinder.
  */
 class HexBolt extends MachineComponent implements ScrewFastener {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<HexBoltSpec>>();
 
   public final drive:ScrewDrive;
@@ -212,6 +213,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     };
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

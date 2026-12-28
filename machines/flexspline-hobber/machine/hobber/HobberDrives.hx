@@ -50,6 +50,7 @@ class HobberDrives {
   static function partStart(centre:Float):Float return centre - BallNut().bodyLength / 2;
 
   /** The three axes of each skeleton, each built once and shared: no caller changes them. */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final axes = machinekit.cache.Memo<HobberDriveAxis>("hobber-drive-axes", 12);
 
   /** X: screw along -x from the motor end at the back of the bed, supports on pads 15 mm above the bed insert. */
@@ -114,6 +115,7 @@ class HobberDrives {
     axis.drive.floating.footPinned = true;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final zDriveCache = machinekit.cache.Once<SupportedScrewDrive>();
 
   /** Z with its screw at `y` across the machine (not cached). */
@@ -258,6 +260,7 @@ class HobberDrives {
 
   /** Reliefs by the mount's geometry and pose: the saddle's pad and pieces ask for the same mount's relief, and each answer
    * cuts the supplier body. */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final reliefs = machinekit.cache.Memo<Array<Float>>("hobber-mount-reliefs", 64, bounds -> bounds.copy());
 
   static function measureRelief(mount:machinekit.component.MachineComponent,

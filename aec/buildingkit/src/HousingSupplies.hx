@@ -5,6 +5,7 @@ import archkit.Plan;
 import archkit.ServiceLayout;
 import bimkit.core.Opening;
 import framingkit.authoring.FramingAuthoring;
+import std.collections.ReadonlyArray;
 import std.regex.Regex;
 import supplykit.SupplyBudget;
 import supplykit.SupplyBudget.AllowanceComparison;
@@ -14,7 +15,7 @@ import supplykit.SupplyPlan.SupplyMeasures;
 
 /** What a house needs to buy: its cost measures, and counts of openings, fixtures, devices and rooms from the model. */
 class HousingSupplies implements SupplyMeasures {
-  static final counts = [
+  static final counts:ReadonlyArray<String> = [
     "wall_base_m",
     "wall_height_mm",
     "fixture_sink",
@@ -45,7 +46,7 @@ class HousingSupplies implements SupplyMeasures {
     "room_bedroom",
     "room_bath"
   ];
-  static final purchases = [
+  static final purchases:ReadonlyArray<String> = [
     "window_",
     "door_",
     "internal_door_",

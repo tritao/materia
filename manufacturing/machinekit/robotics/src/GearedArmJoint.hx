@@ -11,6 +11,7 @@ import materia.assembly.AssemblyFrames;
  * its clearance does not contribute mass a second time when the gearhead is installed.
  */
 class GearedArmJoint extends ArmJoint {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(diameter:Float,

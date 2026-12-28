@@ -32,7 +32,9 @@ typedef ExtruderSpec = {
  * nozzle is on), filament along +Z downwards towards -Z; the drive shaft runs along +Y behind it.
  */
 class Extruder extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<ExtruderSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:ExtruderSpec;
 

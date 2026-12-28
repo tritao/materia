@@ -61,6 +61,7 @@ class CastingCavityCad {
    * A casting's solid, mass and sizing passes rebuild the same non-box cavities (a socket's lofted tail, its opening
    * checks) for every insert layout tried, and the result depends on nothing else.
    */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final exact = machinekit.cache.Memos.parts("casting-exact-cavities", 256);
 
   /** Names the solid `part(cavity)` builds: its prisms, or the body, feature and opening targets of its exact region. */

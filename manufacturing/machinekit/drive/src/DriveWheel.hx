@@ -45,6 +45,7 @@ class DriveWheel extends MachineComponent {
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, hubLength + width / 2));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

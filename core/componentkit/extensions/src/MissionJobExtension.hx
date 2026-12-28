@@ -2,6 +2,7 @@ package componentkit.extensions;
 
 import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.json.JsonField;
 import std.json.JsonValue;
@@ -174,8 +175,8 @@ class MissionJobExtension {
 
 /** `DocumentKindContribution` for `"robot-mission"` (`*.job.hxon` / `*.mission.hxon`, root block `robotMission`). */
 class MissionJobDocumentKind implements DocumentKindContribution {
-  static final VALID_TOOL_MODES = ["welder", "nutrunner", "gripper", "mobile", "tending"];
-  static final VALID_STEP_KINDS = [
+  static final VALID_TOOL_MODES:ReadonlyArray<String> = ["welder", "nutrunner", "gripper", "mobile", "tending"];
+  static final VALID_STEP_KINDS:ReadonlyArray<String> = [
     "move",
     "pick",
     "place",
@@ -186,7 +187,7 @@ class MissionJobDocumentKind implements DocumentKindContribution {
     "dwell",
     "home"
   ];
-  static final VALID_JOINT_KINDS = ["prismatic", "revolute"];
+  static final VALID_JOINT_KINDS:ReadonlyArray<String> = ["prismatic", "revolute"];
 
   public function new() {}
 

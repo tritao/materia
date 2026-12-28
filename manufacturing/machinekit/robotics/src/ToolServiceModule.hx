@@ -144,6 +144,7 @@ class ToolServiceModule extends MachineComponent {
     }
     return current;
   }
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<machinekit.component.ComponentType>();
   public static function recipeType():machinekit.component.ComponentType {
     return recipe.get(() -> machinekit.component.ComponentType("machinekit.robotics.tool-service-module",

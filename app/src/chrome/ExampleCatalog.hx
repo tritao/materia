@@ -12,13 +12,14 @@ import app.project.BrowserExamples;
 import app.EditorAppHost;
 import app.headless.ProjectSourceLoader;
 import app.project.SetupScriptRegistry;
+import std.collections.ReadonlyArray;
 
 /** Opens the examples of ExampleCatalogData in the editor, and tells which of them can open here. */
 class ExampleCatalog {
   /** The Start page's categories in the order it lists them. */
-  public static final categories:Array<ExampleCategory> = ExampleCatalogData.categories;
+  public static final categories:ReadonlyArray<ExampleCategory> = ExampleCatalogData.categories;
 
-  public static final entries:Array<ExampleEntry> = ExampleCatalogData.entries;
+  public static final entries:ReadonlyArray<ExampleEntry> = ExampleCatalogData.entries;
 
   /** The project the editor was launched with, at `variantId` when given (else the project's default). */
   public static function launchEntry(projectPath:String, ?variantId:String):ExampleEntry

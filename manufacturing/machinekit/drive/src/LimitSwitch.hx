@@ -25,7 +25,9 @@ typedef LimitSwitchSpec = {
 
 /** Housing, lever and roller envelope. Local +Z is the approaching trigger direction. */
 class LimitSwitch extends MachineComponent implements SwitchPart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<LimitSwitchSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:LimitSwitchSpec;
 

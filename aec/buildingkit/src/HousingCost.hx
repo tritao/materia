@@ -1,5 +1,6 @@
 package buildingkit;
 
+import std.collections.ReadonlyArray;
 import supplykit.SupplyAccounting.QuantityBasis;
 import supplykit.SupplyBudget;
 
@@ -78,7 +79,7 @@ class HousingCost {
   public final totals:Map<String, Float> = [];
   public static function money(n:Float):Float return SupplyBudget.money(n);
   public function get(key:String):Float return totals.get(key) ?? 0;
-  public static final summary = [
+  public static final summary:ReadonlyArray<String> = [
     "roof_package",
     "wall_package",
     "foundation_package",

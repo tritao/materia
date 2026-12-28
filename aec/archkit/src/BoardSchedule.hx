@@ -5,6 +5,7 @@ import archkit.ElectricalLayout.CableTrace;
 import bimkit.core.ServiceBox;
 import drawingkit.Sheet.PaperContent;
 import drawingkit.Table;
+import std.collections.ReadonlyArray;
 
 /** Starting sizes for one kind of final circuit. The electrical designer confirms them. */
 struct CircuitType {
@@ -14,7 +15,7 @@ struct CircuitType {
   /** Copper section in mm². */
   public final cable:Float;
 
-  public static final all = [
+  public static final all:ReadonlyArray<CircuitType> = [
     CircuitType("lighting", "Lighting", 10, 1.5),
     CircuitType("sockets", "Sockets", 16, 2.5),
     CircuitType("appliance", "Appliance", 16, 2.5),
@@ -124,7 +125,7 @@ class BoardSchedule {
 
   static function decimal(value:Float):String return '${value.roundTo(1)}';
 
-  static final headings = [
+  static final headings:ReadonlyArray<String> = [
     "Circuit",
     "Name",
     "Type",
@@ -174,7 +175,7 @@ class BoardSchedule {
   }
 
   public function layout():Result<PaperContent, String> {
-    final pages = try Table.layout(box.label, headings, rows(), total());
+    final pages = try Table.layout(box.label, headings.copy(), rows(), total());
     return Ok(pages[0]);
   }
 

@@ -23,6 +23,7 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
   public final outputPeakTorque:Float;
   /** Assumed amplifier classes, with headroom above each module's phase RMS peak. */
   public final driverCurrent:machinekit.power.PhaseRmsCurrent;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final size:Int,

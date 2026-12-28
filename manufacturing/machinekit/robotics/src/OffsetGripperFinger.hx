@@ -17,6 +17,7 @@ import materia.assembly.AssemblyFrames;
 class OffsetGripperFinger extends MachineComponent {
   public final spec:OffsetFingerSpec;
   public final variant:ManufacturingVariant;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final familyCache = machinekit.cache.Once<ComponentFamily>();
   public static function variants():Array<ManufacturingVariant> return [
     ManufacturingVariant("cnc-aluminium",

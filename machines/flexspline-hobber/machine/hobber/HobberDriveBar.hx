@@ -21,6 +21,7 @@ import hobber.HobberDrives.HobberDriveAxis;
  * bar towards the support.
  */
 class HobberDriveBar extends HobberMadePart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final barRecipe = machinekit.cache.Once<ComponentType>();
 
   /** Its own recipe: which axis and which end; every dimension follows from the drive and its support. */

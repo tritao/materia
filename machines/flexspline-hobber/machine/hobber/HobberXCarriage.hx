@@ -18,6 +18,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * steps and its interfaces are expressed in that frame. Owns its stock, interfaces and manufacturing route.
  */
 class HobberXCarriage extends HobberMadePart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final carriageRecipe = machinekit.cache.Once<ComponentType>();
 
   /**

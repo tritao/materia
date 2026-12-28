@@ -40,6 +40,7 @@ import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
+import std.collections.ReadonlyArray;
 import haxeon.ui.widgets.text.TextField;
 import std.Exception;
 
@@ -54,7 +55,7 @@ class ArchKitPanel {
   /** The plan pane width from which the view, level and labelled level buttons fit on one row. */
   static inline final WIDE_PLAN = 460.0;
 
-  static final DOCUMENT_VIEWS:Array<{id:String, label:String}> = [
+  static final DOCUMENT_VIEWS:ReadonlyArray<{final id:String, final label:String}> = [
     {id: "Plan", label: "Plan"},
     {id: "Section", label: "Section"},
     {id: "Elevation", label: "Elevation"},

@@ -38,7 +38,9 @@ class SimulationRobotDescBuilder {
    */
   @:processWide("guards the shared scratch description")
   static final descMutex = Mutex();
+  @:processWide("shared native scratch description guarded by descMutex")
   static final descScratch = new rk_simulation_robot_desc();
+  @:processWide("immutable zeroed native pose template, never mutated")
   static final zeroPose = createZeroPose();
   @:processWide("what the last call left in the scratch description, under descMutex")
   static var prevVirtualDevice:Bool = false;

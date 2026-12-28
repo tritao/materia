@@ -4,6 +4,7 @@ import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetHem;
 import cadkit.ui.HxonPartAuthoring.SheetEdgeFrame;
 import cadkit.ui.PartFeatureDraft.PartDraftFields;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 
 /** What one `block "sheetHem"` authors; `gapMm` is null for a closed hem, which has none. */
@@ -29,7 +30,7 @@ typedef SheetHemDraftOptions = {
  * `"teardrop"`), return `length`, `gap` and `flip`.
  */
 class SheetHemDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
-  public static final STYLES:Array<String> = ["closed", "open", "teardrop"];
+  public static final STYLES:ReadonlyArray<String> = ["closed", "open", "teardrop"];
 
   public final kind:String = "sheetHem";
   public final frame:SheetEdgeFrame;

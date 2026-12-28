@@ -17,6 +17,7 @@ import materia.assembly.AssemblyFrames;
  * design or separately made shaft is implied. The taper is MAS BT30; rotor,
  * rear stub, drawbar/gripper envelope and mass partition are ASSUMED. */
 class HobSpindlePart extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters()
     .concat([ComponentRecipeSupport.text("role", "rotor")]);

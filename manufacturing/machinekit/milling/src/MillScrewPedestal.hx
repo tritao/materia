@@ -10,6 +10,7 @@ import materia.assembly.AssemblyFrames;
 
 /** Bearing riser: Z up, +Y toward motor. Rear base bolts leave room for front motor anchors. */
 class MillScrewPedestal extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [

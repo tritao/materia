@@ -8,11 +8,12 @@ import bimkit.core.Storey;
 import bimkit.core.Wall;
 import codes.pt.Rule.LegalText;
 import codes.pt.Rule.RuleResult;
+import std.collections.ReadonlyArray;
 
 /** Least areas in m² for a home with this many bedrooms, RGEU art. 66 and 67. */
 private struct HomeType {
   /** Largest bedroom first. */
-  public final bedrooms:Array<Float>;
+  public final bedrooms:ReadonlyArray<Float>;
   public final living:Float;
   /** Shared out between the kitchen and the living room. */
   public final extra:Float;
@@ -30,7 +31,7 @@ private typedef RuleFinding = {
 
 /** Room sizes, daylight, heights and wheelchair space in a new single-family house. */
 class RoomRules {
-  static final homes = [
+  static final homes:ReadonlyArray<HomeType> = [
     HomeType([], 10, 6, 3.5, 35),
     HomeType([10.5], 10, 4, 3.5, 52),
     HomeType([10.5, 9], 12, 6, 3.5, 72),

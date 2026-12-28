@@ -27,6 +27,7 @@ class OutboardBearingPart extends MachineComponent {
   },
     {x: 0, y: 0, z: into}, {x: 1, y: 0, z: 0});
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [P.choice("role", [
     "sleeve",

@@ -41,7 +41,9 @@ typedef HotendSpec = {
  * the top of the heatsink and the cartridge and thermistor seats are in the block.
  */
 class Hotend extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<HotendSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:HotendSpec;
 

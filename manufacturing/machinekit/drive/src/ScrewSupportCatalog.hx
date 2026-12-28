@@ -49,6 +49,7 @@ typedef ScrewSupportRow = {
 
 /** BK/BF/EF/FK/FF supports from the Vallder tables and pinned CAD, with HZMotion's reviewed drawings and STEP files. */
 class ScrewSupportCatalog {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final cache = machinekit.cache.Once<Map<String, ScrewSupportRow>>();
 
   public static function models():Array<String> return VallderSupportData.models().concat(["EF12"]);

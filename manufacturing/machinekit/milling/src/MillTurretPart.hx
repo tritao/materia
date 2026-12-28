@@ -38,6 +38,7 @@ class MillTurretPart extends MachineComponent {
   /** The bracket sits above the carrier arm (60–90 above the pocket plane). */
   public static inline final BRACKET_BOTTOM:Float = 100;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
 

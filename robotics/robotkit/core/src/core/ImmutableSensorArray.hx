@@ -8,6 +8,7 @@ class ImmutableSensorArray {
   }
 
   /** Shared empty immutable sensor frame sequence. */
+  @:processWide("immutable empty sensor frame sequence sentinel, never mutated")
   internal static final EMPTY:ImmutableSensorArray = ImmutableSensorArray([],
     false);
 

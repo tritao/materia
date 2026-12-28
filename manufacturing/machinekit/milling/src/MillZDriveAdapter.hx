@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
  * Stem clears both rails. Plate strength and casting anchors remain unqualified.
  */
 class MillZDriveAdapter extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function parameters():Array<ComponentParameter> return [
     P.length("motorOffset", 60),

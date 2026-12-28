@@ -27,6 +27,7 @@ class ToolingBlock extends MachineComponent {
     return world;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   static function parameters():Array<machinekit.component.ComponentParameter> return [

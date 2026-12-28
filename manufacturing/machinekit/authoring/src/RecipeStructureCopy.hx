@@ -5,6 +5,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.expression.Value;
 import std.json.Json;
@@ -61,7 +62,7 @@ class RecipeStructureCopy {
   /** Equivalence report: the recipe rebuilt from `header` and `blocks`, compared with the original. */
   public final report:Array<CopyCheck> = [];
 
-  static final referenceFields = ["type", "member", "parent", "child", "document", "seed"];
+  static final referenceFields:ReadonlyArray<String> = ["type", "member", "parent", "child", "document", "seed"];
 
   function new(public final definition:AssemblyDefinition, public final state:AssemblyStateRecord,
       public final header:CopiedBlock, public final blocks:Array<CopiedBlock>,

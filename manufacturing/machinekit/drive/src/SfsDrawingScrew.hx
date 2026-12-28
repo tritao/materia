@@ -20,6 +20,7 @@ class SfsDrawingScrew extends LeadScrew {
   public static inline final LOCK_ROOT:Float = 23.4;
   /** Floating journal beyond the bearing and the ring groove. */
   public static inline final FLOAT_MARGIN:Float = 5;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final journalDiameter:Float;
   /** Screw top to the race shoulder; screw bottom to the race end. */

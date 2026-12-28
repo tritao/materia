@@ -15,8 +15,11 @@ import std.schema.Schema;
 
 /** Domain-free editor state for HXON code views: active schema, hover/completion, diagnostics, and source-link focus. */
 class HxonCodeState implements Observable {
+  @:processWide("compiled read-only regex constant")
   static final POSITION = Patterns.compile("\\(byte ([0-9]+)\\)");
+  @:processWide("compiled read-only regex constant")
   static final BLOCK_ID = Patterns.compile("#([A-Za-z0-9][A-Za-z0-9_-]*)");
+  @:processWide("immutable compiled schema constant, never mutated")
   static final EMPTY_SCHEMA = switch Schema.fromFields("document", []) {
     case Ok(value): value;
     case Err(error): throw Exception('Invalid empty schema: $error');

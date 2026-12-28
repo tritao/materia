@@ -14,6 +14,7 @@ import machinekit.milling.MillDirectSpindle as D;
  * cylinder and piston on the motor's rear, and the reserved rotary-union envelope above them.
  */
 class MillDirectSpindlePart extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
 

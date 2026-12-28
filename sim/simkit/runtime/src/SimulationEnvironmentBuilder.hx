@@ -16,6 +16,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import std.collections.ReadonlyArray;
 import materia.assembly.AssemblyPhysical;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -319,7 +320,7 @@ internal class SimulationEnvironmentBuilder {
   }
 
   /** Retires the members of the kinds in `orders`, kind by kind in that order. */
-  public static function retire(retired:Array<SessionEntry>, orders:Array<Int>,
+  public static function retire(retired:Array<SessionEntry>, orders:ReadonlyArray<Int>,
       ?releases:Array<() -> Void>):Void {
     for (order in orders) {
       for (entry in retired) {

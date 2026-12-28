@@ -18,6 +18,7 @@ import materia.casting.InsertMountHoleRequirement.InsertMountHoleRequirements;
  * Welded host pads remain separate parts; this member is bolted to them.
  */
 class LinearMountSteel extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final width:Float;
   public final length:Float;

@@ -18,6 +18,7 @@ import materia.casting.InsertSpec.InsertRole;
 
 /** Cast-in steel design envelope; local +Z is the finished mounting-plane normal. */
 class CastInsert extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   final sourceDesign:machinekit.design.DesignInterfaces;
 

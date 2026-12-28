@@ -24,6 +24,7 @@ import machinekit.component.MachineComponent;
  * keyway connector shares this convention, so mating the two with a fixed joint seats the key flush.
  */
 class ParallelKey extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<ParallelKeySpec>>();
 
   static function rows():Array<ParallelKeySpec> return [
@@ -98,6 +99,7 @@ class ParallelKey extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.boxBetween(-spec.width / 2, spec.width / 2, 0, spec.height, 0, length), "Key");
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

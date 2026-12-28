@@ -16,6 +16,7 @@ import std.collections.ReadonlyArray;
 class MachiningOverlay {
   @:processWide("immutable empty sentinel array, never mutated")
   static final EMPTY_CUTS:ReadonlyArray<HoleSpec> = [];
+  @:processWide("immutable empty overlay sentinel, never mutated")
   static final EMPTY_OVERLAY = MachiningOverlay();
 
   final byInstance:Map<String, ReadonlyArray<HoleSpec>>;

@@ -23,6 +23,7 @@ typedef RuntimeHomingOptions = {
 
 /** Execute seek/backoff/approach as bounded homing plans and native controlled stops. */
 class RuntimeHomingDriver implements HomingGroupDriver {
+  @:processWide("thread-safe monotonic plan tag counter via Guarded")
   static final tags = PlanTagCounter(Int64.ofInt(200000000));
   final observer:RuntimeHomingObserver;
   final planner:AxisPlanner;

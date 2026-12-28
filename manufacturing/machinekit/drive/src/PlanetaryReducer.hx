@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class planetary reducer. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class PlanetaryReducer extends AssumedCatalogComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.scalar("ratio", 5, 1),

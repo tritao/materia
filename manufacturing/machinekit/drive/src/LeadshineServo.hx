@@ -9,6 +9,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyFrames;
+import std.collections.ReadonlyMap;
 
 /** 50–7500 W ELM1/ELM2, 220/380 VAC. Face at z=0, housing -Z, separate rotating shaft +Z.
  * Interfaces follow datasheet pp. 3–16; extrusion, rear cover and connector shapes are approximations.
@@ -23,32 +24,38 @@ class LeadshineServo extends ServoMotor {
     N m/A, back-EMF V/krpm, line resistance Ω (±10 %) and inductance mH (±20 %). The pages do not say whether the back
     EMF is RMS or peak; it is read as line-to-line RMS, as `ServoElectricalRating` states it.
    **/
-  static final WINDINGS:Map<String, {kt:Float, keVPerKrpm:Float, lineOhms:Float, lineMh:Float,
-    page:String}> = [
-      "ELM2H-0850LD130E-HD" => {
-        kt: 0.84,
-        keVPerKrpm: 64,
-        lineOhms: 1.1,
-        lineMh: 5.2,
-        page: "https://www.leadshine.com/product-detail/ELM2H-0850LD130E-HD.html"
-      },
-      "ELM2H-0850LD130F-HD" => {
-        kt: 0.84,
-        keVPerKrpm: 64,
-        lineOhms: 1.1,
-        lineMh: 5.2,
-        page: "https://www.leadshine.com/product-detail/ELM2H-0850LD130F-HD.html"
-      },
-      "ELM2H-1300LD130F-HD" => {
-        kt: 0.88,
-        keVPerKrpm: 62.5,
-        lineOhms: 0.56,
-        lineMh: 3.4,
-        page: "https://www.leadshine.com/product-detail/ELM2H-1300LD130F-HD.html"
-      }
-    ];
+  static final WINDINGS:ReadonlyMap<String, {
+    final kt:Float,
+    final keVPerKrpm:Float,
+    final lineOhms:Float,
+    final lineMh:Float,
+    final page:String
+  }> = [
+    "ELM2H-0850LD130E-HD" => {
+      kt: 0.84,
+      keVPerKrpm: 64,
+      lineOhms: 1.1,
+      lineMh: 5.2,
+      page: "https://www.leadshine.com/product-detail/ELM2H-0850LD130E-HD.html"
+    },
+    "ELM2H-0850LD130F-HD" => {
+      kt: 0.84,
+      keVPerKrpm: 64,
+      lineOhms: 1.1,
+      lineMh: 5.2,
+      page: "https://www.leadshine.com/product-detail/ELM2H-0850LD130F-HD.html"
+    },
+    "ELM2H-1300LD130F-HD" => {
+      kt: 0.88,
+      keVPerKrpm: 62.5,
+      lineOhms: 0.56,
+      lineMh: 3.4,
+      page: "https://www.leadshine.com/product-detail/ELM2H-1300LD130F-HD.html"
+    }
+  ];
   /** Bearing and seal losses outside the copper loss: not published, assumed as for the generic servos. */
   public static inline final ASSUMED_MECHANICAL_EFFICIENCY:Float = 0.95;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<LeadshineServoSpec>>();
   /** Whether the winding constants are an assumed high-voltage estimate, so a driver and a supply can be wired to it. */
   public final assumedWinding:Bool;

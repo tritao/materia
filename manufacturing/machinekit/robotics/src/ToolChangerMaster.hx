@@ -44,6 +44,7 @@ class ToolChangerMaster extends MachineComponent {
     addFacet(machinekit.component.CouplingFacet('generic:$airChannels:${Dimension.format(diameter)}', "tool"));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

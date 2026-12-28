@@ -1,5 +1,7 @@
 package codes.pt;
 
+import std.collections.ReadonlyArray;
+
 /** One project of a licence application, with its own author and folder. */
 struct Specialty {
   /** The `discipline` of its sheets. */
@@ -8,7 +10,7 @@ struct Specialty {
   /** Completes "projeto de". */
   public final label:String;
 
-  public static final all = [
+  public static final all:ReadonlyArray<Specialty> = [
     Specialty("general", "00-geral", "coordenação"),
     Specialty("architecture", "01-arquitetura", "arquitetura"),
     Specialty("structure", "02-estabilidade", "estabilidade"),

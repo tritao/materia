@@ -15,7 +15,9 @@ class ControlCatalogs {
   public static inline final VALLDER:String = "VALLDER-1165001";
   public static inline final XB2:String = "XB2-ES542";
   public static inline final EAO:String = "EAO-84-COMPACT";
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final wheelCatalog = machinekit.cache.Once<Catalog<ControlRow>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final eStopCatalog = machinekit.cache.Once<Catalog<ControlRow>>();
 
   static function custom():ControlRow return {

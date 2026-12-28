@@ -23,6 +23,7 @@ import materia.assembly.AssemblyFrames as F;
  */
 class GearRack extends MachineComponent {
   public final spec:GearRackSpec;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [P.choice("designation",
     GearRackCatalog.catalog().designations(),

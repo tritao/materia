@@ -7,6 +7,7 @@ import materia.project.CabinetKind;
 
 /** CNC cabinet with drive references, digital inputs, general outputs and valve coils. */
 class CncController extends ControllerCabinet {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(axes:Int = 4,

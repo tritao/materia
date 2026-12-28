@@ -2,6 +2,7 @@ package componentkit.extensions;
 
 import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.json.JsonField;
 import std.json.JsonValue;
@@ -152,7 +153,7 @@ class WireCutJobExtension {
 
 /** `DocumentKindContribution` for `"wirecut-job"` (`*.job.hxon` / `*.wirecut.hxon`, root block `wireCutJob`). */
 class WireCutJobDocumentKind implements DocumentKindContribution {
-  static final VALID_AXES = ["x", "y", "u", "v"];
+  static final VALID_AXES:ReadonlyArray<String> = ["x", "y", "u", "v"];
 
   public function new() {}
 

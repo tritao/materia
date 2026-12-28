@@ -32,6 +32,7 @@ typedef BayonetChangerMasterRow = {
 /** The robot-side half of a manual bayonet tool changer (no lock actuator or signals, unlike `ToolChangerMaster`),
  * from a maker's catalogue, with its pneumatic passages. Box envelope and mass centre are estimates from published bounds. */
 class BayonetChangerMaster extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<BayonetChangerMasterRow>>();
   public final spec:BayonetChangerMasterRow;
 
@@ -97,6 +98,7 @@ class BayonetChangerMaster extends MachineComponent {
       InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

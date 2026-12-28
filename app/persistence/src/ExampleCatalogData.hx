@@ -1,5 +1,7 @@
 package app.persistence;
 
+import std.collections.ReadonlyArray;
+
 import projectkit.authoring.ProjectReader;
 
 enum ExampleKind {
@@ -31,7 +33,7 @@ typedef ExampleEntry = {
   final id:String;
   final title:String;
   /** Short lines of description; each is shown on its own line so cards need no text wrapping. */
-  final description:Array<String>;
+  final description:ReadonlyArray<String>;
   final tag:String;
   final category:Null<ExampleCategory>;
   final kind:ExampleKind;
@@ -49,7 +51,7 @@ class ExampleCatalogData {
   public static inline final WORKER_GALLERY = "app/examples/worker-gallery.materia";
 
   /** The Start page's categories in the order it lists them. */
-  public static final categories:Array<ExampleCategory> = [
+  public static final categories:ReadonlyArray<ExampleCategory> = [
     ExampleCategory.RoboticsAndHandling,
     ExampleCategory.GearCutting,
     ExampleCategory.CadAndDesign,
@@ -58,7 +60,7 @@ class ExampleCatalogData {
     ExampleCategory.Architecture
   ];
 
-  public static final entries:Array<ExampleEntry> = [
+  public static final entries:ReadonlyArray<ExampleEntry> = [
     {
       id: "extrusion-frame",
       title: "Aluminium extrusion frame",

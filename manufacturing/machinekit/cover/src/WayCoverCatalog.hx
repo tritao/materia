@@ -51,6 +51,7 @@ typedef WayCoverRow = {
 
 /** The way covers a design can choose from. */
 class WayCoverCatalog {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final cached = machinekit.cache.Once<ReadonlyArray<WayCoverRow>>();
 
   public static function rows():ReadonlyArray<WayCoverRow> {

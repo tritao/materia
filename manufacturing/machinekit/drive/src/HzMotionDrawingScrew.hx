@@ -24,6 +24,7 @@ class HzMotionDrawingScrew extends LeadScrew {
   public static inline final BF12_BEARING_WIDTH:Float = 8;
   /** Screw tip to the BF12 support centre on the standard floating end (shoulder at 11 mm, bearing 8 wide: 7 mm). */
   public static inline final BF12_SUPPORT_CENTRE:Float = FLOAT_END - BF12_BEARING_WIDTH / 2;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final fixedEnd:Float;
   public final floatingEnd:Float;

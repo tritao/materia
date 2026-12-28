@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class ISO30 ATC spindle. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class AtcSpindle extends AssumedCatalogComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("diameter", 125),

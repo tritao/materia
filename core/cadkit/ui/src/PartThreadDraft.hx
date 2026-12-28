@@ -5,6 +5,7 @@ import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPartThread;
 import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.DimensionInput;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 
 /** ISO 261 / 724 coarse metric thread entry inferred from cylindrical/conical face diameter. */
@@ -34,7 +35,7 @@ typedef PartThreadDraftOptions = {
  */
 class PartThreadDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
   /** Standard ISO metric coarse thread series (`M3`..`M24`). */
-  public static final ISO_COARSE_TABLE:Array<IsoMetricThread> = [
+  public static final ISO_COARSE_TABLE:ReadonlyArray<IsoMetricThread> = [
     {nominal: 3.0, pitch: 0.5, designation: "M3×0.5"},
     {nominal: 4.0, pitch: 0.7, designation: "M4×0.7"},
     {nominal: 5.0, pitch: 0.8, designation: "M5×0.8"},

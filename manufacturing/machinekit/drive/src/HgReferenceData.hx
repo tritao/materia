@@ -25,6 +25,7 @@ private typedef HgReferenceTables = {
 }
 
 class HgReferenceData {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final CACHE = Once<HgReferenceTables>();
 
   static function tables():HgReferenceTables return CACHE.get(() -> {

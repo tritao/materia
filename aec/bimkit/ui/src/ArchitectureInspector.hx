@@ -27,6 +27,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import std.Exception;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.expression.Value;
 import std.schema.Schema;
@@ -42,7 +43,7 @@ typedef InspectContext = {
 
 class ArchitectureInspector {
   /** The authored blocks whose first label is a name. Other labels, such as a layer's material, mean something else. */
-  static final NAMED = [
+  static final NAMED:ReadonlyArray<String> = [
     "level",
     "room",
     "space",

@@ -109,9 +109,12 @@ class ProjectReader {
     return cursor.skipText(PROJECT_PART) ? id.slice(cursor.index()) : null;
   }
 
+  @:processWide("compiled read-only regex constant")
   static final inputName = ProjectModel.pattern("[A-Za-z_][A-Za-z0-9_]*");
+  @:processWide("compiled read-only regex constant")
   static final paramId = ProjectModel.pattern("[a-fA-F0-9]+");
 
+  @:processWide("immutable compiled schema constant, never mutated")
   static final parsedSchema = switch Schema.fromType<ProjectSchemaInput>("project") {
     case Ok(parsed): parsed;
     case Err(error): throw Exception('Invalid ProjectSchemaInput: $error');

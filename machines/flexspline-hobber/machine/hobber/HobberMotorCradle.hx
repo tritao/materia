@@ -12,6 +12,7 @@ import machinekit.component.ManufacturingRoute;
 import machinekit.component.RouteHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /** GE-motor-cradle: the B servo's milled cradle on the spindle seat; recorded in the seat's frame (see `record`). */
 class HobberMotorCradle extends HobberMadePart {
@@ -76,7 +77,7 @@ class HobberMotorCradle extends HobberMadePart {
   public static inline final CRADLE_REST_CLEAR = 0.5;
   /** The floor's two dowels into the seat block's top: 8 mm at these x, y 190, reamed through the 8 mm floor and 12 mm into the seat. */
   public static final CRADLE_PIN_Y = 190.0;
-  public static final CRADLE_PIN_X = [-40.0, 24.0];
+  public static final CRADLE_PIN_X:ReadonlyArray<Float> = [-40.0, 24.0];
   /** The floor's four M8 into the seat block's top and its tongue: two rows 67 apart along the spindle, 60 apart across it. */
   public static function cradleFloorBolts():Array<{x:Float, y:Float}> return [
     {x: -30.0, y: CRADLE_FRONT_BOLT_Y},
@@ -294,6 +295,7 @@ class HobberMotorCradle extends HobberMadePart {
     });
     return list;
   }
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final cradleRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function cradleType():ComponentType return cradleRecipe.get(() -> ComponentType("machinekit.hobbing.motor-cradle",

@@ -32,7 +32,9 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
    * c_min, da(Type F)_max, dw_min, b and the M14/M16 rows. The manufacturer's
    * current ISO 4162 table confirms the M5..M12 head/flange dimensions. */
   public static inline final STANDARD_SOURCE = "https://law.resource.org/pub/in/bis/S01/is.15582.2005.pdf";
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<HexFlangeBoltSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final thread:ThreadSpec;
 

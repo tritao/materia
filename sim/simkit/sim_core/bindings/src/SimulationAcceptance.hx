@@ -11,6 +11,7 @@ import std.thread.ThreadLocal;
  * constructing a simulation is then an error. Mixed cases may explicitly retain
  * Test comparisons, but those observations never satisfy engineering minima. */
 class SimulationAcceptance {
+  @:threadScoped("per-thread state via ThreadLocal")
   static final current = ThreadLocal<SimulationAcceptance>();
   final minimum:Null<SimulationFidelity>;
   final diagnosticComparison:Bool;

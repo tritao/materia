@@ -12,6 +12,7 @@ typedef BracketBlock = {min:Array<Float>, max:Array<Float>};
  */
 class BlockBracket extends MachineComponent {
   final label:String;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<machinekit.component.ComponentType>();
   public final blocks:Array<BracketBlock>;
 

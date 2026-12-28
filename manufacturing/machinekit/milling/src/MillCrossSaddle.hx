@@ -17,6 +17,7 @@ class MillCrossSaddle extends MachineComponent {
   public static inline final BLOCK_SEAT:Float = 12;
   public static inline final BLOCK_SCREW_LENGTH:Float = 16;
   public static inline final WRENCH_HEIGHT:Float = 34;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [

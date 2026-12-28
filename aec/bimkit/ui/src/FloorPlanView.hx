@@ -248,7 +248,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
   /** Adds a corner to the open route. The second click of a double-click lands on the last corner and finishes it. */
   function routeService(frame:PlanFrame, x:Float, y:Float):Void {
     if (y >= frame.height) return;
-    final service = ServiceToolState.shared;
+    final service = editor.serviceTool;
     final points = service.draft(editor);
     final last = points.length == 0 ? null : points[points.length - 1];
     if (last != null && Math.abs(frame.x(last.x) - x) <= 5 && Math.abs(frame.y(last.y) - y) <= 5) {
@@ -1145,7 +1145,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         return;
       }
       if (editor.tool == "Service" && !command) {
-        final service = ServiceToolState.shared;
+        final service = editor.serviceTool;
         final open = service.draft(editor).length > 0;
         final handled = switch event.key {
           case UiKey.Enter, UiKey.KpEnter:
@@ -1287,7 +1287,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     final creation = state.creation ?? (if (hover != null && hover.matchesWall(editor, frame)) hover else null);
     final pointer = state.draftPointer;
     final polygonTarget = if (pointer != null && editor.tool == "Service")
-      ServiceToolState.shared.target(editor, frame, pointer.x, pointer.y) else if (pointer != null
+      editor.serviceTool.target(editor, frame, pointer.x, pointer.y) else if (pointer != null
       && editor.tool == "Polygon") archkit.PolygonSnap.pick(level, frame.view.worldX(pointer.x),
       frame.view.worldY(pointer.y),
       frame.view.scale, editor.camera.snap ? 100 : 1, {draft: editor.polygonDraft, guides: frame.guides}) else null;
@@ -1302,6 +1302,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     final renderer = FloorPlanRenderer(surface, canvas, fonts, t, {
       plan: plan, level: level, frame: frame, active: active, drag: drag, entry: entry,
       wallTools: editor.wallTools,
+      serviceTool: editor.serviceTool,
       guideTarget: (editor.tool == "Guides"
         && pointer != null) ? editor.guides.target(frame, pointer.x, pointer.y, editor.camera.snap) : null,
       removingGuide: editor.guides.mode == "Remove",
@@ -1331,7 +1332,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       objectTarget: objectTarget,
       wallStart: editor.wallStart, beamStart: editor.beamStart,
       creation: creation, services: shownRoutes(plan),
-      serviceDraft: editor.tool == "Service" ? ServiceToolState.shared.draft(editor) : [],
+      serviceDraft: editor.tool == "Service" ? editor.serviceTool.draft(editor) : [],
       cabinetGhost: state.ghost, message: state.creation == null ? editor.message : ""
     });
     renderer.paint(width, height);

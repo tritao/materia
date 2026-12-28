@@ -3,9 +3,10 @@ package bimkit.ui;
 import archkit.WallDraft;
 import bimkit.core.Wall;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
+import std.collections.ReadonlyArray;
 
 class WallTools implements std.Observable {
-  public static final modes = ["Offset", "Trim", "Extend", "Join"];
+  public static final modes:ReadonlyArray<String> = ["Offset", "Trim", "Extend", "Join"];
   public var mode = "Offset";
   public var distance = "1000";
   public var source:Null<Wall>;

@@ -30,6 +30,7 @@ class SupplierCadComponent extends MachineComponent implements std.Disposable {
    * per process (each `geometry()` of a support or mount reads its asset), so each file is hashed and parsed once.
    * Each component gets its own copy.
    */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final imports = machinekit.cache.Memos.shapes("supplier-step-imports", 32);
 
   static function imported(path:String, expectedSha256:String):Shape return imports.get(path + "|" + expectedSha256,

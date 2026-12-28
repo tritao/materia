@@ -22,6 +22,7 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
   public final bodyHeight:Float = 30;
   /** Outside diameter (mm) of the tube its push-in ports take. */
   static inline final TUBE_DIAMETER = 6;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public function new(public final doubleSolenoid:Bool = false, public final normallyToA:Bool = false,
       pilotChecks:Bool = false) {

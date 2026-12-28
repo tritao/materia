@@ -1,5 +1,7 @@
 package machinekit.power;
 
+import std.collections.ReadonlyArray;
+
 import machinekit.component.BomItem;
 import machinekit.component.BomRevision;
 import machinekit.component.ComponentNumberKey;
@@ -16,7 +18,7 @@ class PowerCable {
    * Current a flexible PVC cord's conductor carries in free air, by cross-section (mm², A): the usual appliance-cord
    * ratings (EN 60335-1 table 11 class), taken as assumed rather than a derating for a particular installation.
    */
-  static final RATINGS:Array<{area:Float, amps:Float}> = [
+  static final RATINGS:ReadonlyArray<{final area:Float, final amps:Float}> = [
     {area: 0.75, amps: 6},
     {area: 1.0, amps: 10},
     {area: 1.5, amps: 16},

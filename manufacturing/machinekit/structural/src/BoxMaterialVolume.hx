@@ -25,9 +25,13 @@ class BoxMaterialVolume {
    * share inside a material box. Sizing integrates many layouts holding the same cavities and anchor screws at the same
    * places; a keyed solid is built only when one of these is not yet known.
    */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final keptBounds = machinekit.cache.Memo<PartBox>("box-volume-bounds", 2048);
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final keptWhole = machinekit.cache.Memo<cadkit.PhysicalProperties>("box-volume-whole", 2048);
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final keptOverlaps = machinekit.cache.Memo<Bool>("box-volume-overlaps", 2048);
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final keptShares = machinekit.cache.Memo<Null<cadkit.PhysicalProperties>>("box-volume-shares", 2048);
 
   /** `boxes` must be pairwise disjoint (as `BoxAlgebra.material` returns them). The caller owns `tools`. */

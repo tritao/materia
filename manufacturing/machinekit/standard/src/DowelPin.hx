@@ -22,6 +22,7 @@ import machinekit.component.MachineComponent;
  * The preferred length series is `standardLengths()`; `standardLengthAtLeast` picks from it like a screw's.
  */
 class DowelPin extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<DowelPinSpec>>();
 
   static function rows():Array<DowelPinSpec> return [
@@ -114,6 +115,7 @@ class DowelPin extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.cylinderZ(spec.diameter / 2, 0, length), "Pin");
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

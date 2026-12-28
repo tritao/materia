@@ -17,6 +17,7 @@ import materia.project.SceneContactSurface;
  * assumptions, not material ratings.
  */
 class GaugeFinger extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static inline final WIDTH_MM = 20.0;
   public static inline final DEPTH_MM = 60.0;

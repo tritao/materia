@@ -14,10 +14,13 @@ import materia.assembly.AssemblyFrames as F;
 
 /** Reviewed solid groups from pinned supplier STEP. Coordinates: X closes jaws, Y across jaws, Z up. */
 class ZppComponent extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   /** Supplier STEP imports by model, read once per file. */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final sources = machinekit.cache.Memos.shapes("zpp-step-imports", 8);
   /** A role's solids, unplaced, by model and role: a role's members are drawn many times, each from its own copy. */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final groups = machinekit.cache.Memos.parts("zpp-role-solids", 32);
   public static inline final VISE_BOTTOM:Float = 23.3172156163821;
   public static inline final BED:Float = VISE_BOTTOM + 11.684;

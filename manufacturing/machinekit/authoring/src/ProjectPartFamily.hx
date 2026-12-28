@@ -25,6 +25,7 @@ private typedef LengthInput = {name:String, field:Field};
 
 /** A host-approved mechanical family backed by a snapshot of a project CAD part. */
 class ProjectPartFamily {
+  @:processWide("compiled read-only regex constant")
   static final identifier = Patterns.compile("[a-zA-Z_][a-zA-Z0-9_]*");
 
   /** Map public length names to persistent param IDs. A canonical manifest path authorizes refresh within that project. Omit it for a frozen snapshot. */

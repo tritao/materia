@@ -13,8 +13,11 @@ import std.collections.ReadonlyMap;
  */
 class MaterialLibrary {
   // The type is written in the call because an inferred `T` leaves its constructors out of programs that name them nowhere else.
+  @:processWide("immutable compile-time embedded material catalog; every public accessor returns a fresh copy")
   static final catalog = Embed.hxon<MaterialCatalog>("../materials.hxon");
+  @:processWide("immutable index over compile-time embedded material catalog")
   static final byId:ReadonlyMap<String, MaterialBlock> = [for (block in catalog.material) block.id() => block];
+  @:processWide("immutable lookup index over compile-time embedded material catalog")
   static final byLookupKey:ReadonlyMap<String, MaterialBlock> = indexLookupKeys();
 
   public static function all():Array<MaterialDef> return [for (block in catalog.material) block.definition()];

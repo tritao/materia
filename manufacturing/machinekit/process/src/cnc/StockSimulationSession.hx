@@ -13,6 +13,7 @@ import cnckit.CncDialect;
 import cnckit.CncWriter;
 import nativekit.scene.GeometryData;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import stockkit.CutMove;
 import stockkit.CutMoves;
 import stockkit.Stock;
@@ -41,7 +42,7 @@ class StockSimulationSession implements std.Disposable {
   public static inline final KIND = "stock-simulation";
   /** Ray spacing of the simulation: 0.25 mm. */
   public static inline final SPACING = 0.00025;
-  static final OPERATION_COLOURS = [0x3A86C8FF, 0xE0A030FF, 0x5DB36AFF, 0xC0504DFF, 0x8E6CC0FF];
+  static final OPERATION_COLOURS:ReadonlyArray<Int> = [0x3A86C8FF, 0xE0A030FF, 0x5DB36AFF, 0xC0504DFF, 0x8E6CC0FF];
   static inline final UNTOUCHED = 0xC8C8C8FF;
   static inline final ON_TARGET = 0x6FB66FFF;
   static inline final LEFTOVER = 0xE0C040FF;

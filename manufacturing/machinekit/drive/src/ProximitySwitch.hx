@@ -22,7 +22,9 @@ typedef ProximitySwitchSpec = {
 
 /** Assumed generic M8/M12 inductive sensor envelope, with an explicit sensing gap. */
 class ProximitySwitch extends MachineComponent implements SwitchPart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<ProximitySwitchSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:ProximitySwitchSpec;
 

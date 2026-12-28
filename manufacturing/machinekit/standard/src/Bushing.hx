@@ -49,6 +49,7 @@ class Bushing extends MachineComponent {
       [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)], ["Bore"]),
       "Bushing");
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

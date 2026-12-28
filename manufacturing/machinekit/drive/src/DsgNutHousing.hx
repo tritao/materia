@@ -19,6 +19,7 @@ import materia.assembly.AssemblyFrames as F;
  * Published tables omit blind thread depths: caller supplies them for clearance/engagement modelling.
  */
 class DsgNutHousing extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:DsgHousingReference;
   public function new(model:String = "DSG16H", public final baseThreadDepth:Float = 0,

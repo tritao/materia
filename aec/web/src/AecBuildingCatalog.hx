@@ -1,5 +1,7 @@
 package aec.web;
 
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 import std.document.ImportResolver;
 
 /** One canonical embedded AEC building or multi-building site preset. */
@@ -30,7 +32,7 @@ class AecBuildingCatalog {
   static final SRC_WAREHOUSE_500 = Embed.text("../../buildingkit/examples/warehouse-500.hxon");
   static final SRC_SITE_ESTATE = Embed.text("../../buildingkit/examples/plot-two-houses-warehouse.hxon");
 
-  static final PRESETS:Array<AecBuildingPreset> = [
+  static final PRESETS:ReadonlyArray<AecBuildingPreset> = [
     AecBuildingPreset("housing-t1",
       "Casa Pátio T1",
       "Residential LGS",
@@ -75,7 +77,7 @@ class AecBuildingCatalog {
       "site")
   ];
 
-  static final EMBEDDED_FILES:Map<String, String> = [
+  static final EMBEDDED_FILES:ReadonlyMap<String, String> = [
     "aec/archkit/examples/kits/casa-patio-lgs.hxon" => KIT_CASA_PATIO_LGS,
     "../../archkit/examples/kits/casa-patio-lgs.hxon" => KIT_CASA_PATIO_LGS,
     "kits/casa-patio-lgs.hxon" => KIT_CASA_PATIO_LGS,
@@ -94,7 +96,7 @@ class AecBuildingCatalog {
     "aec/buildingkit/examples/plot-two-houses-warehouse.hxon" => SRC_SITE_ESTATE
   ];
 
-  public static function all():Array<AecBuildingPreset> return PRESETS;
+  public static function all():Array<AecBuildingPreset> return PRESETS.copy();
 
   public static function find(id:String):Null<AecBuildingPreset> {
     for (p in PRESETS) {

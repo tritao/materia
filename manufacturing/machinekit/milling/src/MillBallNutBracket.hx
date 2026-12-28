@@ -12,6 +12,7 @@ import materia.assembly.AssemblyFrames;
 
 /** SFU1605 flange bracket, shaft +Z, up +Y. Optional top foot attaches under a table. */
 class MillBallNutBracket extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [P.flag("tableFoot", false)];

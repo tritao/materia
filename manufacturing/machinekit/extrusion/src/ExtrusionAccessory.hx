@@ -32,8 +32,11 @@ typedef ExtrusionAccessoryNominal = {
 class ExtrusionAccessory extends MachineComponent {
   public final series:ExtrusionSeries;
   final nominal:Null<ExtrusionAccessoryNominal>;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final nutRecipe = machinekit.cache.Once<ComponentType>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final bracketRecipe = machinekit.cache.Once<ComponentType>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final capRecipe = machinekit.cache.Once<ComponentType>();
 
   function new(public final kind:String,

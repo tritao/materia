@@ -50,6 +50,7 @@ class Sprocket extends MachineComponent {
     return result;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final chainTable = machinekit.cache.Once<Catalog<RollerChainSpec>>();
   public final chain:Null<String>;
 
@@ -157,6 +158,7 @@ class Sprocket extends MachineComponent {
     return result;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final chainRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function chainRecipeType():ComponentType {
@@ -172,6 +174,7 @@ class Sprocket extends MachineComponent {
       .procured(_ -> Buy(null, null, "ANSI B29.1")));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final genericRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function genericRecipeType():ComponentType {

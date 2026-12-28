@@ -34,6 +34,7 @@ typedef HotWireSpec = {
  * wire's line comes from the guides' poses.
  */
 class HotWire {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<HotWireSpec>>();
   public final spec:HotWireSpec;
   /** Length between the guides with the axes at zero, millimetres. */

@@ -14,6 +14,7 @@ import haxeon.ui.host.UiHostOptions.UiFontAsset;
 import haxeon.ui.theme.Theme;
 import materia.project.CanonicalJson;
 import std.StackTrace;
+import std.collections.ReadonlyArray;
 
 /**
  * Browser entry point for the reference editor. The page calls the exposed `configure`, then `main` once, which starts
@@ -134,7 +135,7 @@ class MainWeb {
   }
 
   /** Commands whose availability the browser tests check. */
-  static final REPORTED_COMMANDS = [
+  static final REPORTED_COMMANDS:ReadonlyArray<String> = [
     "editor.new",
     "editor.undo",
     "editor.redo",

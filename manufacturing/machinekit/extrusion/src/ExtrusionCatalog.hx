@@ -29,7 +29,9 @@ typedef ExtrusionProfileSpec = {
  * Verification is per row; generic chambers, mass and stiffness are not vendor accurate.
  */
 class ExtrusionCatalog {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final profiles = machinekit.cache.Once<Catalog<ExtrusionProfileSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final seriesTable = machinekit.cache.Once<Array<ExtrusionSeriesBlock>>();
 
   public static function seriesIds():Array<String> return [for (row in seriesRows()) row.header.labels[0]];

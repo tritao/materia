@@ -10,6 +10,7 @@ import materia.assembly.AssemblyFrames;
 
 /** Reference tooling clamp. Dimensions are an assumed envelope, with no inferred holding rating. */
 class ToolClamp extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final mode:ToolClampMode, public final width:Float = 50, public final depth:Float = 40,

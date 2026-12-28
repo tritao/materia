@@ -35,6 +35,7 @@ typedef RoutedHoseOptions = {
  * (`stock`) or from custom tube sizes. The solid envelope follows the route; mass follows centreline length. */
 class RoutedHose extends MachineComponent {
   public static inline final CUSTOM = "custom";
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<HoseStockRow>>();
 
   public static function catalog():Catalog<HoseStockRow> {
@@ -224,6 +225,7 @@ class RoutedHose extends MachineComponent {
     return result;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

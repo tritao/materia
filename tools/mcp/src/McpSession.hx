@@ -32,6 +32,7 @@ import projectkit.commands.ProjectCommandHandler;
 import projectkit.commands.ProjectCommandService;
 import projectkit.commands.ProjectCommandService.projectCommands;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import std.document.DocumentVariant;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 import stockkit.commands.StockCommandHandler;
@@ -102,7 +103,7 @@ class McpSession implements std.Disposable {
     domainContributors.push({name: name.trim().toLowerCase(), build: build});
   }
 
-  public static final ALL_DOMAINS = [
+  public static final ALL_DOMAINS:ReadonlyArray<String> = [
     "project",
     "arch",
     "aec",

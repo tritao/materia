@@ -97,6 +97,7 @@ typedef PlanPresentation = {
   objectTarget:Null<archkit.ObjectSnap>,
   transform:Null<archkit.PlanTransform>,
   wallTools:WallTools,
+  serviceTool:ServiceToolState,
   guideTarget:Null<archkit.PlanGuide>,
   removingGuide:Bool,
   selectionBox:Null<archkit.TransformBox>,
@@ -842,7 +843,7 @@ class FloorPlanRenderer {
         case "Transform": "Shift-drag to select · Drag to offset · R rotates · Enter applies · Esc cancels";
         case "Polygon": view.level.polygons.length > 0 ? "Snap to walls or corners · Enter to close · Backspace to undo"
           : "Click corners · First point or Enter to close · Backspace to undo";
-        case "Service": if (view.serviceDraft.length == 0) ServiceToolState.shared.startHint(view.plan)
+        case "Service": if (view.serviceDraft.length == 0) view.serviceTool.startHint(view.plan)
           else view.serviceDraft.length
           + (if (view.serviceDraft.length == 1) " point" else " points")
           + "  ·  Enter or double-click to finish  ·  Backspace to undo  ·  Esc clears";

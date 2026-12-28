@@ -7,6 +7,7 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
+import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.units.Angle;
 import std.units.AngularVelocity;
@@ -56,7 +57,7 @@ struct ServoFrameCatalogRow {
   public final busVoltage:Voltage;
   public final baseMass:Mass;
   public final brakeMass:Mass;
-  public final sealingChoices:Array<String>;
+  public final sealingChoices:ReadonlyArray<String>;
 }
 
 /**
@@ -73,7 +74,7 @@ class ServoBlueprint {
   public static inline final LABEL = "AC Servo Motor";
   public static inline final DEFAULT_VERSION = "1.0.0";
 
-  static final FRAMES:Array<ServoFrameCatalogRow> = [
+  static final FRAMES:ReadonlyArray<ServoFrameCatalogRow> = [
     ServoFrameCatalogRow("40mm", Length.mm(40.0), Length.mm(5.0), Length.mm(30.0), Length.mm(3.0), Length.mm(46.0),
       Length.mm(4.5), Power.watts(50.0), Power.watts(200.0), Power.watts(100.0), Length.mm(6.0), Length.mm(8.0),
       Length.mm(11.0), Length.mm(25.0), Length.mm(56.0), Length.mm(160.0), Length.mm(27.0),

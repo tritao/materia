@@ -12,6 +12,7 @@ import machinekit.motion.SfuFamilyData.SfuNutReference;
  * Root diameter is an explicit engineering input, not inferred from nominal size/lead.
  */
 class SfuNut extends LeadScrewNut {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:SfuNutReference;
   public function new(model:String = "SFU1605", raceRootDiameter:Float = 0) {

@@ -19,6 +19,7 @@ import buildingkit.BuildingWarnings.BuildingWarning;
 import cadkit.parametric.CompiledBlueprintCache;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
@@ -28,7 +29,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     raw -> raw as? ArchitectureSession);
 
   static inline final CODE_EDIT = "architecture-code";
-  static final SIMPLE_TOOLS = [
+  static final SIMPLE_TOOLS:ReadonlyArray<String> = [
     "Select",
     "Room",
     "Partition",
@@ -285,6 +286,8 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   public var fitScene:Bool = false;
   public final guides = ConstructionGuides();
   public final wallTools = WallTools();
+  public final cabinetTool = CabinetToolState();
+  public final serviceTool = ServiceToolState();
   public final wallLengthInput = SizeInput("");
   public var wallLength:String {
     get return wallLengthInput.digits();
@@ -414,6 +417,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     roofPlacement = "";
     groupEdit = TransformSelection();
     wallTools.clear();
+    serviceTool.clear();
     tool = name;
     if (name == "Quantities") quantities.refresh(plan, session.sceneSurface);
     if (name == "Verify") buildingState.refreshFromPlan(plan, session.path);
@@ -548,6 +552,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     wallStart = null;
     groupEdit = TransformSelection();
     wallTools.clear();
+    serviceTool.clear();
     floorIndex = index;
     if (plan.levels[index].id == referenceId) referenceId = "";
     if (plan.levels[index].id == unseenLevel) {
@@ -875,6 +880,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     elevation.reconcile(plan, candidate);
     groupEdit = TransformSelection();
     wallTools.clear();
+    serviceTool.clear();
     planClipboard = null;
     plan = candidate;
     if (checksOpen && warningCount() == 0) checksOpen = false;

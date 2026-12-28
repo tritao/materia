@@ -2,6 +2,7 @@ package simkit.blueprint.ui;
 
 import componentkit.QuantityUnits;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
+import std.collections.ReadonlyMap;
 import std.expression.Value;
 
 /** Display unit system for formatting and bare-number entry in the ADR-006 Blueprint Inspector. */
@@ -11,8 +12,8 @@ enum DisplayUnitSystem {
 }
 
 private typedef UnitDef = {
-  var factor:Float;
-  var dimension:String;
+  final factor:Float;
+  final dimension:String;
 }
 
 /**
@@ -24,7 +25,7 @@ private typedef UnitDef = {
  */
 class BlueprintQuantityInput {
   /** Ergonomic UI-only suffixes that alias directly onto a canonical `QuantityUnits` suffix. */
-  static final UI_CANONICAL_ALIASES:Map<String, String> = [
+  static final UI_CANONICAL_ALIASES:ReadonlyMap<String, String> = [
     "°" => "deg",
     "N·m" => "Nm",
     "lbf·ft" => "lbf_ft",
@@ -40,7 +41,7 @@ class BlueprintQuantityInput {
   ];
 
   /** UI-only display/entry units outside the canonical HXON `QuantityUnits` registry. */
-  static final UI_EXTRA_UNITS:Map<String, UnitDef> = [
+  static final UI_EXTRA_UNITS:ReadonlyMap<String, UnitDef> = [
     "yd" => {factor: 914.4, dimension: "length"},
     "mil" => {factor: 0.0254, dimension: "length"},
     "hp" => {factor: 745.6998715822702, dimension: "power"},
@@ -56,7 +57,7 @@ class BlueprintQuantityInput {
     "ft/s" => {factor: 0.3048, dimension: "linear_velocity"}
   ];
 
-  static final lowercaseAliases:Map<String, String> = buildLowercaseAliases();
+  static final lowercaseAliases:ReadonlyMap<String, String> = buildLowercaseAliases();
 
   /** Short display name for the active unit system. */
   public static function systemLabel(system:DisplayUnitSystem):String {
@@ -370,9 +371,12 @@ class BlueprintQuantityInput {
   static function lookupUnit(unitText:String):Null<UnitDef> {
     if (unitText == "") return null;
     final canonical = QuantityUnits.unitFactorToDisplay(unitText);
-    if (canonical != null) return canonical;
+    if (canonical != null) return {factor: canonical.factor, dimension: canonical.dimension};
     final alias = resolveCanonicalAlias(unitText);
-    if (alias != null) return QuantityUnits.unitFactorToDisplay(alias);
+    if (alias != null) {
+      final resolved = QuantityUnits.unitFactorToDisplay(alias);
+      return resolved == null ? null : {factor: resolved.factor, dimension: resolved.dimension};
+    }
     return lookupExtraUnit(unitText);
   }
 

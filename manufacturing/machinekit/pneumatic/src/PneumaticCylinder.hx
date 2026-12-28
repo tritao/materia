@@ -22,6 +22,7 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
   public final bodyLength:Float;
   public final bodyWidth:Float;
   public final stemLength:Float;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final family:String, public final bore:Float, public final stroke:Float,

@@ -35,6 +35,7 @@ typedef VacuumGeneratorRow = {
  */
 class VacuumGenerator extends MachineComponent {
   public static inline final CUSTOM = "custom";
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<VacuumGeneratorRow>>();
 
   public static function catalog():Catalog<VacuumGeneratorRow> {
@@ -136,6 +137,7 @@ class VacuumGenerator extends MachineComponent {
   /** Its envelope box: width, depth and length along z from the mount. */
   function box():Array<Float> return row == null ? [18.0, 14, 30] : [row.widthMm, row.heightMm, row.envelopeLengthMm];
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

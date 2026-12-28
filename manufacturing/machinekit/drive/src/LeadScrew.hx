@@ -196,6 +196,7 @@ class LeadScrew extends MachineComponent {
       "Race thread");
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

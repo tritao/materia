@@ -28,6 +28,7 @@ import machinekit.component.MachineComponent;
 class HexNut extends MachineComponent {
   override public function fastensByForm():Bool return true;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<HexNutSpec>>();
 
   public final thread:ThreadSpec;
@@ -117,6 +118,7 @@ class HexNut extends MachineComponent {
     return super.buildTool(name, values);
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

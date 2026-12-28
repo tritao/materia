@@ -1,6 +1,7 @@
 package robotkit.navigation;
 
 import spatialkit.Pose2;
+import std.collections.ReadonlyArray;
 
 /**
  * Deterministic 8-connected A* over a Costmap2.
@@ -16,7 +17,16 @@ import spatialkit.Pose2;
 class AStarPlanner implements Planner {
 
   static final SQRT_TWO:Float = 1.4142135623730951;
-  static final DIRECTIONS:Array<Array<Int>> = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+  static final DIRECTIONS:ReadonlyArray<ReadonlyArray<Int>> = [
+    [-1, -1],
+    [0, -1],
+    [1, -1],
+    [-1, 0],
+    [1, 0],
+    [-1, 1],
+    [0, 1],
+    [1, 1]
+  ];
 
   public function new(public final costmap:Costmap2) {
     if (costmap == null) throw "AStarPlanner requires a costmap";

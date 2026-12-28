@@ -7,6 +7,7 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ProfileFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.ui.PartFeatureDraft.PartDraftFields;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 
 /** What one `block "rib"` authors; `depthMm` is null for a closed gusset, which takes its height from the profile. */
@@ -43,7 +44,7 @@ typedef PartRibDraftOptions = {
  * path), `draft` angle and `side` (`"both"` | `"positive"` | `"negative"`).
  */
 class PartRibDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
-  public static final SIDES:Array<String> = ["both", "positive", "negative"];
+  public static final SIDES:ReadonlyArray<String> = ["both", "positive", "negative"];
 
   public final kind:String = "rib";
   public final targetId:String;

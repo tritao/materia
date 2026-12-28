@@ -15,6 +15,7 @@ import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /** One sampled joint state of a sweep: the bodies' motion from rest, the joint values, and the pairs already reported. */
 typedef SweepSample = {moved:Map<String, AssemblyFrame>, sample:Map<String, Float>, reported:Map<String, Bool>};
@@ -770,7 +771,14 @@ class AssemblyIntegrity {
 
   // ---- fixed mates ------------------------------------------------------------------------------------------------
 
-  static final PUSHES:Array<Array<Float>> = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  static final PUSHES:ReadonlyArray<ReadonlyArray<Float>> = [
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+    [0, 0, -1]
+  ];
 
   /**
    * A fixed mate whose child carries other members must touch its parent over `minContactArea`: a block on a plate's edge

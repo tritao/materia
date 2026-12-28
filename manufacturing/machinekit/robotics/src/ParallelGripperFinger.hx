@@ -10,6 +10,7 @@ import materia.assembly.AssemblyFrames;
 
 /** Assumed replaceable contact pad sized for the bearing-block blank. */
 class ParallelGripperFinger extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final spec:ParallelGripperSpec, public final side:Int = -1) {

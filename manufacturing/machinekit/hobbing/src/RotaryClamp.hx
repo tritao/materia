@@ -25,6 +25,7 @@ class RotaryClamp extends MachineComponent implements machinekit.motion.MotorBra
     P.quantity("holdingTorque", 100, "N m"),
     P.quantity("releaseTime", 0.1, "s")
   ]);
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.rotary-clamp",

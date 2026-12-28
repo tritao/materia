@@ -2,6 +2,7 @@ package framingkit;
 
 import framingkit.SheetPiece.SectionPoint;
 import framingkit.SteelReconciliation.SupplyRoute;
+import std.collections.ReadonlyArray;
 
 /** Bought-in roof section. The outline is centred on the web, with its underside at zero. */
 struct RoofSection {
@@ -11,7 +12,7 @@ struct RoofSection {
   public final kgM:Float;
   /** Longest bay in mm accepted before an engineer sizes the member. */
   public final reach:Float;
-  public final outline:Array<SectionPoint>;
+  public final outline:ReadonlyArray<SectionPoint>;
   public final route:SupplyRoute;
 
   /** Z purlin with its top flange pointing up the slope. Coil mass before bend deductions. */
@@ -58,8 +59,8 @@ struct RoofSection {
     ], BoughtChannel);
   }
 
-  public static final purlins = [zed("Z150-2.0", 150, 60, 20, 2, 4000)];
-  public static final girders = [
+  public static final purlins:ReadonlyArray<RoofSection> = [zed("Z150-2.0", 150, 60, 20, 2, 4000)];
+  public static final girders:ReadonlyArray<RoofSection> = [
     rolled("IPE160", 160, 82, 5, 7.4, 15.8, 4500),
     rolled("IPE200", 200, 100, 5.6, 8.5, 22.4, 6000)
   ];

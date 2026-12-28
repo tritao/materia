@@ -15,6 +15,7 @@ import std.thread.Mutex;
  * entries beyond it are never observed.
  */
 class TrajectoryStateBuffer {
+  @:processWide("shared native output buffer guarded by mutex from acquire to release")
   static final state = createState();
 
   #if (target.threaded && !eval)

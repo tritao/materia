@@ -5,6 +5,7 @@ import framingkit.ManufacturingAudit;
 import framingkit.ProductionPlan;
 import framingkit.ResolvedFraming;
 import framingkit.SteelReconciliation;
+import std.collections.ReadonlyArray;
 import supplykit.SupplyAccounting.AccountedItem;
 import supplykit.SupplyAccounting.MeasuredQuantity;
 import supplykit.SupplyAccounting.QuantityAccount;
@@ -17,7 +18,7 @@ import supplykit.SupplyPlan;
  * and one assembly option (`"self"` or `"hired"`).
  */
 class HousingAccounting {
-  static final steelMemberLines = ["PT02", "PT03", "PT75", "PT76", "PT77"];
+  static final steelMemberLines:ReadonlyArray<String> = ["PT02", "PT03", "PT75", "PT76", "PT77"];
 
   /**
    * When `bars` is supplied, ordered shop bars replace net shop channel pricing, so any positive `PT04` stock-loss

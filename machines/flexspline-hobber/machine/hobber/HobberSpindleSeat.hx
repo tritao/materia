@@ -20,6 +20,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * head's clearance, its clamp holes, and datums for its back face, its top faces and their dowels.
  */
 class HobberSpindleSeat extends HobberMadePart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final seatRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function spindleSeatType():ComponentType return seatRecipe.get(() -> ComponentType("machinekit.hobbing.spindle-seat",

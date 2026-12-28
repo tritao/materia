@@ -18,6 +18,7 @@ import spatialkit.Vec2;
 class ToolSegment extends MachineComponent {
   public final horn:Null<ToolHorn>;
   final catalogueProfile:Null<String>;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function standardLengths():Array<Float> return [10, 15, 20, 40, 50, 100, 200, 300];

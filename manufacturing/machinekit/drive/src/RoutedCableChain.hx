@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Initial routed chain body. The machine owns the axis coordinate and asks
  * the source chain for posed geometry when updating its preview. */
 class RoutedCableChain extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final endConnector:String;
   public function new(public final chain:CableChain,

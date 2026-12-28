@@ -21,6 +21,7 @@ import machinekit.process.KinematicPreview;
 import nativekit.sim.SimulationCheck;
 import nativekit.sim.SimulationFidelity;
 import std.Observable;
+import std.collections.ReadonlyArray;
 
 /** Minimal snapshot of a geometry preview cursor read by `FidelityPanel`. */
 typedef FidelityPreviewCursorState = {
@@ -51,7 +52,7 @@ interface FidelityPreviewHost extends WorkbenchHost {
 /** Preview level, and the scrubbing of an open geometry preview. */
 class FidelityPanel {
   /** Every preview level, in the order they are offered. */
-  public static final LEVELS:Array<SimulationFidelity> = [
+  public static final LEVELS:ReadonlyArray<SimulationFidelity> = [
     SimulationFidelity.Kinematic,
     SimulationFidelity.Ideal,
     SimulationFidelity.Physical

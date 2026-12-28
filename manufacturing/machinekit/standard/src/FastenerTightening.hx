@@ -27,6 +27,7 @@ class FastenerTightening {
     "https://optimas.com/technical-resources/pre-load-and-tightening-torques-of-metric-thread-steel-fasteners/";
   public static inline final STAINLESS_SOURCE =
     "https://international.optimas.com/technical-resources/stainless-steel-fasteners-pre-load-and-tightening-torques/";
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<TighteningTableRow>>();
 
   public static function catalog():Catalog<TighteningTableRow> {

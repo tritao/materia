@@ -14,6 +14,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * saddle face, with datums at the saddle face and the housing seat.
  */
 class HobberOutboardCarrier extends HobberMadePart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final carrierRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function carrierType():ComponentType return carrierRecipe.get(() -> ComponentType("machinekit.hobbing.outboard-carrier",

@@ -496,6 +496,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   // Recipe -------------------------------------------------------------------------------------------------
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

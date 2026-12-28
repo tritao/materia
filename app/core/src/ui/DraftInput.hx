@@ -2,6 +2,7 @@ package app.core.ui;
 
 import haxeon.ui.core.UiKey;
 import spatialkit.LengthUnit;
+import std.collections.ReadonlyArray;
 
 /**
  * A parsed Value Control Box entry typed during a drag gesture.
@@ -19,7 +20,7 @@ class DraftInput {
   /** Largest `*N` / `/N` count accepted, so a stray keypress cannot spawn an unbounded pattern. */
   public static inline final MAX_VCB_COUNT:Int = 1000;
 
-  static final VCB_UNITS = ["mm", "cm", "m", "in", "ft"];
+  static final VCB_UNITS:ReadonlyArray<String> = ["mm", "cm", "m", "in", "ft"];
 
   public static function integer(value:String):Result<Int, String> return Int.parse(value)
     .mapErr(_ -> "Expected an integer");

@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames;
  * P is the regulated feed, T the tank return, and A/B the cylinder work outlets.
  */
 class HydraulicValve extends MachineComponent implements ValveSpec {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public function new() {
     super("HYDRAULIC-VALVE-CLOSED-CENTRE", "Assumed closed-centre hydraulic valve block", "steel", true);

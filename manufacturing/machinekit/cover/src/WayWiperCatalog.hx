@@ -31,6 +31,7 @@ typedef WayWiperRow = {
 
 /** The block wipers a design can choose from, and the BOM line for a set of them. */
 class WayWiperCatalog {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final cached = machinekit.cache.Once<ReadonlyArray<WayWiperRow>>();
 
   public static function rows():ReadonlyArray<WayWiperRow> {

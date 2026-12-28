@@ -35,7 +35,9 @@ typedef TensionSpringSpec = {
  * that up; its pull at an extension is `tension(extension)`.
  */
 class TensionSpring extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<TensionSpringSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:TensionSpringSpec;
 

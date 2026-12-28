@@ -13,6 +13,7 @@ import framingkit.ShopPanels.ShopPanel;
 import framingkit.authoring.FramingPipeline;
 import projectkit.authoring.ComponentAssembly;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.document.DocumentVariant;
 import std.fs.Files;
@@ -28,7 +29,7 @@ import supplykit.SupplyPlan;
 /** CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports. */
 class BuildingCli {
   /** Default canonical houses checked by `--check-all` when no explicit paths are supplied. */
-  public static final defaultHouses:Array<String> = [
+  public static final defaultHouses:ReadonlyArray<String> = [
     "housing-t1.hxon",
     "housing-t2.hxon",
     "housing-t3.hxon",

@@ -24,7 +24,9 @@ typedef HeaterCartridgeSpec = {
 
 /** A resistive cartridge heater. Its resistance follows from its rating: R = V^2 / P. */
 class HeaterCartridge extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<HeaterCartridgeSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:HeaterCartridgeSpec;
 

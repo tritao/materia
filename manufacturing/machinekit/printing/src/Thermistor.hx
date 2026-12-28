@@ -26,7 +26,9 @@ typedef ThermistorSpec = {
 
 /** An NTC temperature sensor. Rows are assumed values for the common 100k, beta 3950 part. */
 class Thermistor extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<ThermistorSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static inline final KELVIN:Float = 273.15;
   public final spec:ThermistorSpec;

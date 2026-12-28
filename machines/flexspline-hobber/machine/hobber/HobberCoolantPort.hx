@@ -16,6 +16,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * choices, so they are its recipe inputs.
  */
 class HobberCoolantPort extends HobberMadePart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final portRecipe = machinekit.cache.Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [

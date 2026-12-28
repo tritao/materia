@@ -138,7 +138,9 @@ class EndEffectorPlate extends MachineComponent {
     }
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final toolScrewCatalogCache = machinekit.cache.Once<CatalogIndex>();
 
   static function toolScrewCatalog():CatalogIndex {

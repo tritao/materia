@@ -22,6 +22,7 @@ typedef SpindleBearingRow = {
 class SpindleBearingData {
   public static inline final SKF_SOURCE = "https://docs.rs-online.com/4857/A700000013821392.pdf";
   public static inline final SKF_MODEL = "7002 CDGA/P4A";
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<SpindleBearingRow>>();
   public static function catalog():Catalog<SpindleBearingRow> {
     return table.get(() -> Catalog("super-precision spindle bearing", r -> r.model, [{

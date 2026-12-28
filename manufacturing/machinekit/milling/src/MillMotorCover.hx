@@ -12,6 +12,7 @@ import materia.assembly.AssemblyFrames;
  * Mounting screw details depend on the selected motor cage; 2 mm sheet is assumed.
  */
 class MillMotorCover extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 118),

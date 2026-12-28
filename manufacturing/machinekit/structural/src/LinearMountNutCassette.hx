@@ -25,6 +25,7 @@ typedef MountNutStation = {
  * Frame: XY stock centred on origin, bottom z=0, washer mouths at z=10.
  */
 class LinearMountNutCassette extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final length:Float;
   public final width:Float;

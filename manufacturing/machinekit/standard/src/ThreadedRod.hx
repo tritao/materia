@@ -17,6 +17,7 @@ import materia.assembly.AssemblyFrames as F;
  * screw's shank. The cut length is not a catalogue size, so any positive length is accepted.
  */
 class ThreadedRod extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final thread:ThreadSpec;
   public final length:Float;

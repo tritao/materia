@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
  * Root diameter is an explicit engineering assumption. Catalogue end option, not custom machining.
  */
 class SfuDrawingScrew extends LeadScrew {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function models():Array<String> return [
     "SFU1605",

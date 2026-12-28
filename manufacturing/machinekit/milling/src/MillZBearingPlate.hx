@@ -12,6 +12,7 @@ import materia.assembly.AssemblyFrames;
  * Origin at plate centre X/Y and bottom Z. Mounting holes are nominal clearances.
  */
 class MillZBearingPlate extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("bearingTapDepth", 0),

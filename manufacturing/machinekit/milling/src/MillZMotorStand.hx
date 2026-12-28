@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
  * The caller supplies the selected motor hole pitch and pilot recess.
  */
 class MillZMotorStand extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.flag("anchored", false),

@@ -10,6 +10,7 @@ typedef MetricThreadRow = {
 
 /** ISO metric coarse thread lookup table (M3-M20), matching `SocketHeadCapScrew.catalog()`. */
 class MetricThreadCatalog {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<MetricThreadRow>>();
 
   public static function catalog():Catalog<MetricThreadRow> {

@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames;
  * Tap bores are nominal machining requirements, not a joint strength calculation.
  */
 class MillYDriveSeat extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.hzmotion-y-drive-seat",

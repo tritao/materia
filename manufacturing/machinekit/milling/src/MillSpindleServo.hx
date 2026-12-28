@@ -24,6 +24,7 @@ class MillSpindleServo extends ServoMotor {
   public static inline final BORE:Float = 14;
   public static inline final HOLE_PITCH:Float = 141.4;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

@@ -10,6 +10,7 @@ import materia.assembly.AssemblyFrames;
 
 /** Two-bolt removable cover across the front of the open motor stand. */
 class MillZCouplingGuard extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 100),

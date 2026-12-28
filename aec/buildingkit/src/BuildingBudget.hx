@@ -189,7 +189,7 @@ private typedef BuildingBudgetTotals = {
  * verified `supplykit.SupplyAccounting.QuantityAccount`.
  */
 class BuildingBudget {
-  static final categoryOrder = [
+  static final categoryOrder:ReadonlyArray<BudgetCategory> = [
     BudgetCategory.StructuralSteel,
     BudgetCategory.FoundationsAndSlabs,
     BudgetCategory.FloorFinishes,

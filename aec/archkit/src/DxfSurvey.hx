@@ -1,6 +1,7 @@
 package archkit;
 
 import archkit.BuildingInput.DxfImportInput;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 
 class DxfLayer {
@@ -13,7 +14,7 @@ class DxfLayer {
 /** Model-space survey entities. Keep raw rows so a mapping change can
     rebuild the candidate without touching the source file or the plan. */
 class DxfSurvey {
-  public static final roles = ["ignore", "points", "boundary", "breaklines", "contours"];
+  public static final roles:ReadonlyArray<String> = ["ignore", "points", "boundary", "breaklines", "contours"];
   public final file:String;
   public final layers:Array<DxfLayer> = [];
   final names:Map<String, DxfLayer> = [];

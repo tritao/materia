@@ -4,6 +4,7 @@ import cadkit.scene.CadSceneGeometry;
 import componentkit.MassBudget.AssemblyMassSummary;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /**
  * The centre-of-gravity reticle: a marker labelled with the total mass, crossed by three ticks along the principal
@@ -11,8 +12,12 @@ import spatialkit.Vec3;
  */
 class BlueprintMassOverlay {
   public static inline final ID_PREFIX = "mass:";
-  public static final COG_RGB:Array<Float> = [0.96, 0.96, 0.96];
-  public static final AXIS_RGB:Array<Array<Float>> = [[0.92, 0.26, 0.24], [0.30, 0.78, 0.33], [0.27, 0.52, 0.96]];
+  public static final COG_RGB:ReadonlyArray<Float> = [0.96, 0.96, 0.96];
+  public static final AXIS_RGB:ReadonlyArray<ReadonlyArray<Float>> = [
+    [0.92, 0.26, 0.24],
+    [0.30, 0.78, 0.33],
+    [0.27, 0.52, 0.96]
+  ];
   static inline final MIN_TICK_M = 0.02;
 
   /** Segments for `summary` in scene metres, or none when the assembly has no mass. */
@@ -42,7 +47,7 @@ class BlueprintMassOverlay {
     : '${BlueprintQuantityInput.formatNumber(kgM2 * 1e6, 2)} kg·mm²';
 
   static function segment(name:String, from:Vec3, to:Vec3, labelAt:Vec3, label:String,
-      rgb:Array<Float>):MateHealthVisual return {
+      rgb:ReadonlyArray<Float>):MateHealthVisual return {
         mateId: ID_PREFIX + name,
         health: Implied,
         fromOccurrence: "",

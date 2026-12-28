@@ -33,6 +33,7 @@ class SpindleMotor extends ServoMotor {
     },
       Assumed);
   }
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final spindleMotorRecipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return spindleMotorRecipe.get(() -> ComponentType("machinekit.milling.spindle-motor",

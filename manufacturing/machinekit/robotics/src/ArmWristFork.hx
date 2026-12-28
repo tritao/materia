@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
  * face's lateral offset. Dimensions are assumed engineering geometry in mm.
  */
 class ArmWristFork extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final length:Float, public final span:Float, public final wall:Float = 8,

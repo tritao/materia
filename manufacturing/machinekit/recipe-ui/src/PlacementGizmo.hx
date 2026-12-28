@@ -20,6 +20,7 @@ import nativekit.scene.SceneView;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Live drag and readout state rendered by `PlacementGizmo.paint`. */
 typedef PlacementPaintState = {
@@ -35,7 +36,7 @@ typedef PlacementPaintState = {
 
 /** World or parent-frame axes and a rotation ring about their Z. Geometry and picking share the same projection. */
 class PlacementGizmo {
-  public static final axes = ["x", "y", "z", "yaw"];
+  public static final axes:ReadonlyArray<String> = ["x", "y", "z", "yaw"];
   final travel:Null<Array<Float>>;
   /** The parent frame's X, Y and Z in world space, or null for world axes. */
   final basis:Null<Array<Array<Float>>>;

@@ -32,6 +32,7 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
     P.quantity("backEmfConstant", 0.6928203230275509, "V/(rad/s)"),
     P.quantity("phaseResistance", 0.3, "ohm")
   ]);
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.torque-motor",

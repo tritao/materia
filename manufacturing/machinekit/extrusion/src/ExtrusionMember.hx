@@ -10,6 +10,7 @@ import machinekit.structural.ProfileMember;
  */
 class ExtrusionMember extends ProfileMember {
   public final section:ExtrusionProfile;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(profile:String = "I5-1x1", length:Float = 100, public final station:Float = 0.5) {

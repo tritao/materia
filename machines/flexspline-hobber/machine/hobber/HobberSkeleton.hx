@@ -128,6 +128,7 @@ typedef HobberHeightStack = {
  */
 class HobberSkeleton {
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final referenceCache = machinekit.cache.Once<HobberSkeleton>();
   final heightsCache = machinekit.cache.Once<HobberHeightStack>();
   /** The reference machine's skeleton. */

@@ -193,6 +193,7 @@ class SpurGear extends MachineComponent {
     return b.label(b.cutAll(body, [bore], ["Bore"]), "Bored gear");
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

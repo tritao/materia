@@ -27,6 +27,7 @@ class FrameBar extends MachineComponent {
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

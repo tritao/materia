@@ -15,6 +15,7 @@ class MachineKitComponents {
   @:processWide("registered builtin providers, under providerLock")
   static var providers:Null<Array<(ComponentRegistry) -> Void>>;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final shared = machinekit.cache.Once<ComponentRegistry>();
 
   static function __init__():Void sharedLock();

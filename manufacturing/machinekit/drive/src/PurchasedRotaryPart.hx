@@ -19,6 +19,7 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
   public static inline final PURCHASE_ID = "PURCHASED-DD-200-210";
   public final axis:RotaryAxisSpec;
   public final variant:String;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return RotaryAxisSpec.parameters().concat([
     P.choice("variant", ["body", "rotor", "adapter"], "body"),

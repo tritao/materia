@@ -30,7 +30,9 @@ typedef NozzleSpec = {
 
 /** A brass M6 nozzle. Origin: the orifice, with the nozzle standing up along +Z; `tip` is there. */
 class Nozzle extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<NozzleSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:NozzleSpec;
 

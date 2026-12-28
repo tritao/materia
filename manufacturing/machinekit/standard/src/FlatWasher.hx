@@ -20,6 +20,7 @@ import machinekit.component.MachineComponent;
  * Connectors: `front`, `back` (faces) and `axis` (mid-thickness), all with +Y along +Z.
  */
 class FlatWasher extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<FlatWasherSpec>>();
 
   public var innerDiameter:Float {
@@ -77,6 +78,7 @@ class FlatWasher extends MachineComponent {
     return b.label(b.cutAll(b.label(b.cylinderZ(outerDiameter / 2, 0, thickness), "Body"),
       [b.cylinderZ(innerDiameter / 2, -0.1, thickness + 0.1)], ["Bore"]), "Washer");
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

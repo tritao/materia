@@ -19,6 +19,7 @@ import materia.assembly.AssemblyFrames;
  * A series name alone never establishes a fit or a load rating.
  */
 class SlideInSlotNut extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final width:Float, public final length:Float, public final height:Float,

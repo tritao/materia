@@ -35,6 +35,7 @@ typedef SuctionCupRow = {
  */
 class SuctionCup extends MachineComponent {
   public static inline final CUSTOM = "custom";
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<SuctionCupRow>>();
 
   public static function catalog():Catalog<SuctionCupRow> {
@@ -185,6 +186,7 @@ class SuctionCup extends MachineComponent {
   /** The cup's outside diameter: a catalogue cup's lip may exceed its nominal diameter. */
   function outside():Float return row?.envelopeDiameterMm ?? diameter;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

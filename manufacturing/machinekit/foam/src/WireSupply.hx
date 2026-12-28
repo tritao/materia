@@ -30,7 +30,9 @@ typedef WireSupplySpec = {
  * its only protection. All wires hang on it in parallel through the comb bars.
  */
 class WireSupply extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<WireSupplySpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:WireSupplySpec;
 

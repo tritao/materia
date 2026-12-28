@@ -280,7 +280,7 @@ class StartPanel {
     final title = variant ? ExampleBrowser.variantTitle(entry) : entry.title;
     var details = [Keyed("title",
       Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
-    details = details.concat(description(app, entry.description, exampleBadge(entry)));
+    details = details.concat(description(app, entry.description.copy(), exampleBadge(entry)));
     final actionLabel = switch (entry.kind) {
       case Project(_) | DocumentProject(_):
         "Open project";

@@ -13,6 +13,7 @@ import machinekit.motion.ServoMotor;
 /** Assumed compact 2.2 kW / 8000 rpm motor, including its mounting flange.
  * This is not the much larger motor in the Automation Technology kit. */
 class Bt30SpindleMotor extends ServoMotor {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.bt30-spindle-motor-study",

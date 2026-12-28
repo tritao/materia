@@ -21,8 +21,7 @@ class CabinetGhost {
 
   /** `asked` is where the pointer wants the run to start. */
   function new(public final plan:Plan, level:bimkit.core.Storey, public final wall:bimkit.core.Wall,
-      public final asked:Int) {
-    final tool = CabinetToolState.shared;
+      public final asked:Int, tool:CabinetToolState) {
     count = tool.count();
     side = tool.side;
     final spot:Result<Int, String> = if (count < 1) Err("Enter one cabinet or more")
@@ -61,12 +60,12 @@ class CabinetGhost {
       last:Null<CabinetGhost>):Null<CabinetGhost> {
     final spot = spot(editor, frame, px, py);
     if (spot == null) return null;
-    final tool = CabinetToolState.shared;
+    final tool = editor.cabinetTool;
     if (last != null && last.plan == editor.plan && last.wall.id == spot.wall.id && last.asked == spot.along
       && last.count == tool.count() && last.side == tool.side) {
       return last;
     }
-    return CabinetGhost(editor.plan, frame.level, spot.wall, spot.along);
+    return CabinetGhost(editor.plan, frame.level, spot.wall, spot.along, tool);
   }
 }
 
@@ -359,7 +358,7 @@ class PlanCreation implements Observable {
     if (editor.tool == "Cabinets") {
       final spot = CabinetGhost.spot(editor, frame, px, py);
       if (spot == null) return Err("Click a standalone wall to place cabinets");
-      final next = CabinetToolState.shared;
+      final next = editor.cabinetTool;
       return archkit.CabinetEdit.placeAt(editor.plan, spot.wall.id, spot.along, next.count(), next.side);
     }
     if (editor.tool == "Column") {

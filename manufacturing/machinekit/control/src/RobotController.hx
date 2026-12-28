@@ -7,6 +7,7 @@ import materia.project.CabinetKind;
 
 /** Robot cabinet with one drive reference per axis and separately wired digital I/O. */
 class RobotController extends ControllerCabinet {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(axes:Int = 6,

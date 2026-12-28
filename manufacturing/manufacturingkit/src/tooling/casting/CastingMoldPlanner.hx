@@ -46,6 +46,7 @@ class CastingMoldPlanner {
   }
 
   /** Application-owned exact kernel. A pure box-only process leaves it unset. */
+  @:processWide("optional process-wide exact CAD kernel registered by the tooling layer")
   public static private(set) var geometry:Null<CastingMoldKernel>;
 
   public static function setGeometry(kernel:Null<CastingMoldKernel>):Void geometry = kernel;

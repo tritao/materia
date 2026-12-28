@@ -1356,6 +1356,7 @@ class EvaluatedAssembly {
  * HXON assembly grammar (`assembly.schema.hxon`). Has zero native CAD and zero MachineKit dependency.
  */
 class ComponentAssembly {
+  @:processWide("immutable compiled schema constant, never mutated")
   static final parsedSchema = switch Schema.fromType<AssemblySchemaInput>("assembly") {
     case Ok(s): s;
     case Err(error): throw Exception('Invalid AssemblySchemaInput: $error');

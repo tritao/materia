@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
 class FluidCylinderRod extends MachineComponent {
   /** The cylinder purchase this rod comes in (its part number), or "" for a rod bought on its own. */
   public final purchasedWith:String;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final kind:PortKind, public final diameter:Float, public final length:Float,

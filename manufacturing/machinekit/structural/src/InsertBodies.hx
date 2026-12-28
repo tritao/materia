@@ -14,6 +14,7 @@ class InsertBodies {
    * Realized bodies by their record: sizing places the same steel (a lofted socket tail among them) in every layout and
    * candidate it tries. The caller owns the copy it gets.
    */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final realized = machinekit.cache.Memos.parts("insert-bodies", 256);
 
   public static function part(body:InsertBody):Part {

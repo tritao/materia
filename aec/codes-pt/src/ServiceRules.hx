@@ -8,6 +8,7 @@ import archkit.ServiceLayout.ServiceSegment;
 import archkit.ServiceReview;
 import codes.pt.Rule.LegalText;
 import codes.pt.Rule.RuleResult;
+import std.collections.ReadonlyArray;
 
 /** Power and telecom rules for homes. */
 class ServiceRules {
@@ -82,7 +83,7 @@ class ServiceRules {
     return top == Math.NEGATIVE_INFINITY ? Math.POSITIVE_INFINITY : top;
   }
 
-  static final factors = [1.0, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5];
+  static final factors:ReadonlyArray<Float> = [1.0, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5];
 
   static function grouping(circuits:Int):Float
     return if (circuits <= factors.length) factors[circuits - 1] else if (circuits <= 12) 0.45 else 0.38;

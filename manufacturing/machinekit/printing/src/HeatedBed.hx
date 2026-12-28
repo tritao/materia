@@ -32,7 +32,9 @@ typedef HeatedBedSpec = {
  * face, whose normal is +Z; `surface` is there. The plate's underside carries `mount`.
  */
 class HeatedBed extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<HeatedBedSpec>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:HeatedBedSpec;
 

@@ -11,12 +11,14 @@ import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import machinekit.motion.LinearRailProfile.LinearRailRating;
 import machinekit.motion.MiniatureRailCatalog.MiniatureCarriageBlock;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import std.collections.ReadonlyArray;
 
 /** Catalog-backed profile-rail guide assembly. This is an alternative to the round-rod
  * `LinearGuideSystem`: the rail is fixed and one or more blocks travel along its axis. Rows are
  * keyed by carriage designation; each names its rail, the tables it comes from, and the load
  * ratings published for it. */
 class LinearRailSystem {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<LinearRailProfileSpec>>();
 
   public static inline final HIWIN_MG =
@@ -25,7 +27,7 @@ class LinearRailSystem {
     "https://www.lm76.com/Hiwin%20Linear%20Guideway%20Catalog_G99TE13-0809_opt.pdf";
   public static inline final HIWIN_2024 = "https://www.hiwin.com/wp-content/uploads/HIWIN-Linear-Guideway-Catalog.pdf";
 
-  static final HG_TABLE_FIELDS = [
+  static final HG_TABLE_FIELDS:ReadonlyArray<String> = [
     "railWidth",
     "railHeight",
     "blockWidth",
@@ -43,7 +45,7 @@ class LinearRailSystem {
     "ratings"
   ];
 
-  static final MG_TABLE_FIELDS = [
+  static final MG_TABLE_FIELDS:ReadonlyArray<String> = [
     "railWidth",
     "railHeight",
     "blockWidth",
@@ -150,7 +152,7 @@ class LinearRailSystem {
         dimensionKind: Nominal,
         conformance: NominalEnvelope,
         // Every field checked against the 2023 catalogue on 2026-10-22.
-        verifiedFields: MG_TABLE_FIELDS
+        verifiedFields: MG_TABLE_FIELDS.copy()
       }) : ({
         source: "Vallder HG tables ("
           + spec.ratings[0].reference + ", https://vallder.com/product/hgr-linear-guideways/)",
@@ -160,7 +162,7 @@ class LinearRailSystem {
         dimensionKind: Nominal,
         conformance: NominalEnvelope,
         // tools/suppliers/hg.py emits every one of these from the reviewed table rows.
-        verifiedFields: HG_TABLE_FIELDS
+        verifiedFields: HG_TABLE_FIELDS.copy()
       })));
   }
 

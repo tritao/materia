@@ -30,6 +30,7 @@ enum PowerSwitchKind {
  * Sizes are typical module widths, assumed.
  */
 class PowerSwitch extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final width:Float;
   public final height:Float;

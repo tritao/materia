@@ -2,6 +2,7 @@ package componentkit.extensions;
 
 import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.json.JsonField;
 import std.json.JsonValue;
@@ -128,7 +129,7 @@ class PressBrakeJobExtension {
 
 /** `DocumentKindContribution` for `"press-brake-job"` (`*.job.hxon` / `*.bend.hxon`, root block `pressBrakeJob`). */
 class PressBrakeJobDocumentKind implements DocumentKindContribution {
-  static final VALID_AXES = ["x", "r", "ram"];
+  static final VALID_AXES:ReadonlyArray<String> = ["x", "r", "ram"];
   static inline final AIR_BEND_FACTOR = 1.33;
   static inline final KN_PER_TONNE = 9.80665;
 

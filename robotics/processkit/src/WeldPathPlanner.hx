@@ -128,7 +128,7 @@ class WeldPathPlanner {
   /** How many distinct IK branches are useful before sweeping each around the wrist. */
   static inline final GOALS:Int = 4;
   /** The rolls about the wire tried for a segment, in radians: a quarter turns, and the eighths between. */
-  public static final ROLLS:Array<Float> = [
+  public static final ROLLS:ReadonlyArray<Float> = [
     0.0,
     Math.PI / 4,
     -Math.PI / 4,

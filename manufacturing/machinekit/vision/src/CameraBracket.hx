@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames;
  * The post starts at `mount`; the camera bolts to the bar's outer face at Z = standOffMm + thicknessMm.
  */
 class CameraBracket extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final reachMm:Float, public final widthMm:Float = 20, public final thicknessMm:Float = 5,

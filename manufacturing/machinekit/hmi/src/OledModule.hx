@@ -29,6 +29,7 @@ import materia.assembly.AssemblyFrames;
  * links moved from the SPI default.
  */
 class OledModule extends HmiPart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   // Vendor drawing 2_42inch_oled_module-sku25742 (millimetres).

@@ -18,6 +18,7 @@ class PendantCasePlate extends PanelSolid {
     });
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

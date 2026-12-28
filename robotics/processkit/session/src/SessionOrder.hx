@@ -1,5 +1,7 @@
 package processkit.session;
 
+import std.collections.ReadonlyArray;
+
 /**
  * Where each kind of session member stands in its session's lifecycle: the order members are fed and
  * presented in, and when each is retired as its session is replaced, cleared or abandoned half built.
@@ -41,10 +43,10 @@ class SessionOrder {
    * Retired on replace before the old robots leave the world: a mission finishes its planning while the
    * native worlds it plans in are still there.
    */
-  public static final REPLACE_BEFORE_WORLD:Array<Int> = [MISSIONS];
+  public static final REPLACE_BEFORE_WORLD:ReadonlyArray<Int> = [MISSIONS];
 
   /** Retired on replace once the new session is installed, in this order. */
-  public static final REPLACE_AFTER_INSTALL:Array<Int> = [
+  public static final REPLACE_AFTER_INSTALL:ReadonlyArray<Int> = [
     SHEETS,
     CNC,
     GUARD,
@@ -59,13 +61,13 @@ class SessionOrder {
   ];
 
   /** Retired on replace after the scene's worker visuals are hidden again, before the old space is released. */
-  public static final REPLACE_AFTER_VISUALS:Array<Int> = [WORKFORCE];
+  public static final REPLACE_AFTER_VISUALS:ReadonlyArray<Int> = [WORKFORCE];
 
   /** Retired first when the session is cleared, before its participants leave. */
-  public static final CLEAR_FIRST:Array<Int> = [MISSIONS];
+  public static final CLEAR_FIRST:ReadonlyArray<Int> = [MISSIONS];
 
   /** Retired after the participants have left a cleared session, in this order. */
-  public static final CLEAR_AFTER:Array<Int> = [
+  public static final CLEAR_AFTER:ReadonlyArray<Int> = [
     WORKFORCE,
     SHEETS,
     CNC,
@@ -81,5 +83,5 @@ class SessionOrder {
   ];
 
   /** Retired when a build fails after creating them: those that hold native resources of their own. */
-  public static final FAILED_BUILD:Array<Int> = [SHEETS, HOBBING, WIRE_CUTTING, LASERS, WORKFORCE];
+  public static final FAILED_BUILD:ReadonlyArray<Int> = [SHEETS, HOBBING, WIRE_CUTTING, LASERS, WORKFORCE];
 }

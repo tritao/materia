@@ -24,6 +24,7 @@ typedef ComponentTypeOptions = {
 
 /** Stable recipe for one kind of single part. */
 class ComponentType {
+  @:processWide("lock-free monotonic sequence counter via AtomicInt")
   static final nextToken = std.thread.AtomicInt(1);
   /** Only for in-memory caches. Different providers can implement the same saved recipe ID. */
   public final cacheIdentity:Int;
@@ -61,10 +62,12 @@ class ComponentType {
    * so a per-instance cache never hit across compiles. `MassProperties` never changes, so one value is shared by every such
    * component.
    */
+  @:processWide("bounded thread-safe process-wide memo cache")
   public static final masses:machinekit.cache.Memo<MassProperties> =
     machinekit.cache.Memo<MassProperties>("component-masses", 8192);
 
   /** The recipes whose default part the calling thread is building, outermost first; null before its first. */
+  @:threadScoped("per-thread state via ThreadLocal")
   static final settling = ThreadLocal<Array<ComponentType>>();
 
   public function new(public final id:String,

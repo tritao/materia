@@ -56,6 +56,7 @@ class Hob extends MachineComponent {
     P.length("axialRunout", 0.002),
     P.length("profileError", 0.001)
   ]);
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.hob", parameters(), v -> Hob(v))

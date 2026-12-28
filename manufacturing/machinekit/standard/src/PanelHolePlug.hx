@@ -21,6 +21,7 @@ class PanelHolePlug extends MachineComponent {
   public static inline final FLANGE_THICKNESS = 1.5;
   public static inline final STEM = 9.8;
   public static inline final STEM_LENGTH = 3.0;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters();
   public static function recipeType():ComponentType {

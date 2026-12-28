@@ -15,6 +15,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed precision needle/roller radial support. No flanges or axial locating
     stiffness: the inner race slides +/- axialFloat on the arbor journal. */
 class FloatingRadialBearing extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
     P.length("outside", 32),

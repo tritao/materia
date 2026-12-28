@@ -64,6 +64,7 @@ import materia.project.FileAccess;
 import simkit.runtime.SimulationRuntime;
 import simkit.ui.MachineControlModel;
 import simkit.ui.SimulationWorkbench;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 
 /** Startup options passed from `EditorApp.new` into `EditorSessionManager.initializeHost`. */
@@ -638,7 +639,7 @@ class EditorSessionManager {
    * (launch, or the Show Start page command) and are left out of every saved layout, so switching modes
    * or restarting can never bring them back on their own.
    */
-  public static final TRANSIENT_PANELS:Array<String> = ["start", "sketch"];
+  public static final TRANSIENT_PANELS:ReadonlyArray<String> = ["start", "sketch"];
 
   /** The current layout without the transient panels, for the per-mode memory and the workspace file. */
   public static function layoutSnapshot(app:EditorApp):DockWorkspaceSnapshot {

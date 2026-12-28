@@ -588,6 +588,7 @@ class TimingBelt extends MachineComponent {
     return sum / 2;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final pairRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   /** Belt round a driver and an idler, in plain tooth counts and a centre distance. */

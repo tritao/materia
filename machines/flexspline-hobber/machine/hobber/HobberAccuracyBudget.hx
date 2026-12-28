@@ -3,6 +3,7 @@ package hobber;
 import gearkit.GearSpec;
 import gearkit.Iso1328;
 import spatialkit.LengthUnit;
+import std.collections.ReadonlyArray;
 
 /** A linear axis as the budget needs it: its sealed scale and the distance from the scale's line to the hob centre (Abbe offset). */
 class AccuracyAxis {
@@ -302,7 +303,7 @@ class AccuracyResult {
  * Nothing here is a simulation of a cut. The hobbing error budget (`stockkit.hobbing.errors`) runs the cut; this one ranks the machine.
  */
 class HobberAccuracyBudget {
-  public static final PARAMETERS = ["fp", "Fp", "Fr", "Falpha", "Fbeta"];
+  public static final PARAMETERS:ReadonlyArray<String> = ["fp", "Fp", "Fr", "Falpha", "Fbeta"];
   /** ISO 1328 class the machine is gated on. PLAN.md HB12: "the reference flexspline grades ISO 5-6 on every parameter"; the gate is class 6. */
   public static inline final TARGET_CLASS = 6;
   static inline final ARC = Math.PI / 648000;

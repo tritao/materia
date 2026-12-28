@@ -1,13 +1,14 @@
 package machinekit.operator;
 import materia.project.JsonText;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** The single saved operator profile format. Other schema versions are rejected. */
 class OperatorProfileCodec {
-  static final FIELDS:Array<String> = [
+  static final FIELDS:ReadonlyArray<String> = [
     "schemaVersion",
     "name",
     "axes",

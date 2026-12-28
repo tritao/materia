@@ -713,11 +713,13 @@ class AssemblyPreview {
 
   static function copyPart(value:SceneArtifactPart):SceneArtifactPart return withIdentity(value, value.id, value.name);
 
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final componentParts:machinekit.cache.Memo<SceneArtifactPart> =
     machinekit.cache.Memo<SceneArtifactPart>("scene-component-part",
     256,
     copyPart);
 
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final parts:machinekit.cache.Memo<SceneArtifactPart> =
     machinekit.cache.Memo<SceneArtifactPart>("scene-part",
     256,

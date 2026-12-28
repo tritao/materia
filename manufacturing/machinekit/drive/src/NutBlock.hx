@@ -214,6 +214,7 @@ class NutBlock extends MachineComponent {
     return out.concat(derivedRouteHoles());
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeCache = machinekit.cache.Once<ComponentType>();
 
   /** The recipe for a block on a ball nut (SFU1605 flange); a block on another nut is code-only. */

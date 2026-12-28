@@ -9,6 +9,7 @@ import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
 import componentkit.extensions.PrintJobExtension.PrintJobAttachment;
 import componentkit.extensions.PrintJobExtension.PrintJobRegion;
 import componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
+import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
 
 /** Deterministic cycle-time and process-distance estimate shared by CAM post-processing and verification gates. */
@@ -68,7 +69,7 @@ class CamPostProcessor {
   static inline final DEFAULT_SAFE_Z_MM = 15.0;
   static inline final RETRACT_CLEARANCE_MM = 2.0;
 
-  static final SUPPORTED_CAM_FORMATS = [
+  static final SUPPORTED_CAM_FORMATS:ReadonlyArray<String> = [
     "auto",
     "gcode",
     "grbl",

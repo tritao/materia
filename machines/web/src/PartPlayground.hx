@@ -4,6 +4,7 @@ import cadkit.ir.FeatureGraphLowerer;
 import cadkit.ir.FeatureGraphProgram;
 import componentkit.QuantityUnits;
 import std.Int64;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
 import std.expression.Evaluator;
@@ -207,7 +208,7 @@ class PartPlayground {
     + '  }\n'
     + '}\n';
 
-  static final PRESETS:Array<PartPresetEntry> = [
+  static final PRESETS:ReadonlyArray<PartPresetEntry> = [
     PartPresetEntry("cbore-bracket",
       "Bracket with CBore Holes",
       "Machined",

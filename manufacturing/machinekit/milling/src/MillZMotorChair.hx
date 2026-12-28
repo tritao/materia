@@ -21,6 +21,7 @@ import machinekit.component.MachineComponent;
 class MillZMotorChair extends MachineComponent {
   public static inline final BAR:Float = 40;
   public static inline final SHELF:Float = 20;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter>

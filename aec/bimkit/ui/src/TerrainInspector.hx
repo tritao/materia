@@ -9,6 +9,7 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 
 /**
@@ -16,7 +17,7 @@ import std.document.Block;
  * functions say how the fields of a `terrain` or `platform` block are shown, and `append` adds the site's measurements.
  */
 class TerrainInspector {
-  static final SITE_DRAINAGE = [
+  static final SITE_DRAINAGE:ReadonlyArray<String> = [
     "showRunoff",
     "cutChannels",
     "channelWidth",
@@ -28,7 +29,7 @@ class TerrainInspector {
    * Fields that are drawn on the plan or set by an import, so the Inspector does not list them. Outlets and channels are
    * stored as survey point IDs; `drainagePoints` lists them by name instead.
    */
-  static final UNLISTED = [
+  static final UNLISTED:ReadonlyArray<String> = [
     "drainOutlets",
     "drainChannels",
     "platformRings",
@@ -45,7 +46,7 @@ class TerrainInspector {
   ];
 
   /** Slopes and batters, which are stored without a unit. */
-  static final RATIOS = ["slopeX", "slopeY", "pitBatter", "platformBatter", "channelBatter"];
+  static final RATIOS:ReadonlyArray<String> = ["slopeX", "slopeY", "pitBatter", "platformBatter", "channelBatter"];
 
   final plan:Plan;
 

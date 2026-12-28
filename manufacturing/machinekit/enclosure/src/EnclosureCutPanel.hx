@@ -28,6 +28,7 @@ class EnclosureCutPanel extends EnclosurePanel {
   public final openingX:Float;
   public final openingZ:Float;
   public final diameter:Float;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final cutRecipe = machinekit.cache.Once<ComponentType>();
   public function new(width:Float,
       height:Float,

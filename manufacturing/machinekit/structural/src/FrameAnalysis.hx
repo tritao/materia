@@ -6,9 +6,9 @@ import std.collections.ReadonlyArray;
 
 /** A frame material: Young's and shear moduli (N/mm², MPa) and density (kg/m³). */
 typedef FrameMaterial = {
-  var youngs:Float;
-  var shear:Float;
-  var density:Float;
+  final youngs:Float;
+  final shear:Float;
+  final density:Float;
 }
 
 /** A load at a node: a force (N) and a moment (N mm), in world axes. */

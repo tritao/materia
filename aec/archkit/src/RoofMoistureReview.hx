@@ -2,6 +2,7 @@ package archkit;
 
 import bimkit.core.Assembly;
 import bimkit.core.Roof;
+import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
 
 struct RoofClimate {
@@ -29,7 +30,7 @@ struct LoftSection {
     It covers neither junctions, clear-sky cooling, nor moisture stored in materials. */
 class RoofMoistureReview {
   public static inline final INSIDE = 20.0;
-  static final CLIMATES = [
+  static final CLIMATES:ReadonlyArray<RoofClimate> = [
     RoofClimate("coldest-month-mean", 10.3, 80),
     RoofClimate("cold-spell", 5, 100),
     RoofClimate("freezing-night", 0, 100)

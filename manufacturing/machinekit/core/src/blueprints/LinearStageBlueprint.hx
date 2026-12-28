@@ -7,6 +7,7 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
+import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.units.AngularVelocity;
 import std.units.Current;
@@ -70,7 +71,7 @@ class LinearStageBlueprint {
 
   static final BALLSCREW_WHIP_THRESHOLD:Length = Length.mm(1200.0);
 
-  static final SERIES:Array<LinearStageSeriesRow> = [
+  static final SERIES:ReadonlyArray<LinearStageSeriesRow> = [
     LinearStageSeriesRow("nema17", Length.mm(42.0), Length.mm(48.0), Length.mm(50.0), Length.mm(26.0),
       Length.mm(70.0), Length.mm(18.0), Length.mm(32.0), Length.mm(12.0), Length.mm(5.0), Length.mm(40.0),
       Power.watts(60.0), AngularVelocity.rpm(1000.0), AngularVelocity.rpm(2500.0), Voltage.volts(24.0),

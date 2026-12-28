@@ -85,6 +85,7 @@ class HobberScales {
   public static inline final HEAD_CARRIER_MARGIN = 6.0;
 
   /** Each axis' scale, derived once per skeleton and axis and shared: no caller changes it. */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final cache = machinekit.cache.Memo<HobberScaleAxis>("hobber-scales", 8);
 
   static function overtravel(skeleton:HobberSkeleton):Float return skeleton.overtravel;

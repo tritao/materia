@@ -1,5 +1,6 @@
 package supplykit;
 
+import std.collections.ReadonlyArray;
 import std.document.ImportResolver;
 import std.expression.Context;
 import std.schema.BlockHeader;
@@ -181,9 +182,10 @@ struct SupplyCatalogInput {
 
 /** Suppliers, what they offer and what a design needs. Real offers belong in private files. */
 class SupplyCatalog {
-  internal static final customsUnion =
+  internal static final customsUnion:ReadonlyArray<String> =
     "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK"
     .split(" ");
+  @:processWide("immutable compiled schema constant, never mutated")
   static final contract = Schema.fromType<SupplyCatalogInput>("SupplyCatalog");
 
   final suppliers:Map<String, SupplierInput> = [];

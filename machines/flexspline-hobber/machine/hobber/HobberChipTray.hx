@@ -15,6 +15,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * Recorded in its own frame, the table axis at the table seat (`frameFor`). Its inputs are the table it fits.
  */
 class HobberChipTray extends HobberMadePart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final trayRecipe = machinekit.cache.Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [

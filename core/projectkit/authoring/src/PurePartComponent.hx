@@ -192,6 +192,7 @@ private typedef ExportedParam = {
  * `Blueprint`s (`BlueprintBody.Part(HxonSource(...))`).
  */
 class PurePartComponent {
+  @:processWide("immutable compiled schema constant, never mutated")
   static final partSchema = switch Schema.parse(Embed.text("../../../cadkit/schemas/parametric.schema.hxon")) {
     case Ok(s): s;
     case Err(e): throw Exception('Invalid parametric.schema.hxon: $e');

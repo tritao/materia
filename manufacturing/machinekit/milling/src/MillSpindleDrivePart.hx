@@ -31,7 +31,9 @@ class MillSpindleDrivePart extends MachineComponent {
       251 + motor.rating.shaftLength).setNumber("mountBottom",
       Bt30Cartridge.SEAT + headHeight));
   }
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final guardRecipe = machinekit.cache.Once<ComponentType>();
   public static function parameters(role:String = "carrier"):Array<ComponentParameter> return [
     P.choice("role", [role], role),

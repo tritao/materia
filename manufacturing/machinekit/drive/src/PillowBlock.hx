@@ -24,6 +24,7 @@ import materia.assembly.AssemblyFrames;
  * `axis` at the shaft centre, `input`/`output` at the housing ends, `base` on the mounting face,
  * and `bolt1`/`bolt2` at the two mounting-hole centres. */
 class PillowBlock extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<PillowBlockSpec>>();
 
   public final bearing:DeepGrooveBearing;
@@ -292,6 +293,7 @@ class PillowBlock extends MachineComponent {
     return result;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

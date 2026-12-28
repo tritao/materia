@@ -6,6 +6,7 @@ import archkit.TypeLibrary.TypeFamily;
 import bimkit.core.Opening;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterHints;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.expression.Value;
 import std.json.Json;
@@ -15,7 +16,8 @@ import std.schema.Schema;
 /** HXON evaluates shared properties as ordinary dependencies. Position,
     handing and opening percentage stay on the individual opening. */
 class OpeningTypes {
-  static final families = [TypeFamily("doorType", "door"), TypeFamily("windowType", "window")];
+  static final families:ReadonlyArray<TypeFamily> = [TypeFamily("doorType", "door"),
+    TypeFamily("windowType", "window")];
 
   static function family(kind:String):TypeFamily {
     for (item in families) {
@@ -24,7 +26,7 @@ class OpeningTypes {
     throw Exception("Unknown opening family " + kind);
   }
 
-  public static function library(plan:Plan):TypeLibrary return TypeLibrary(plan, families);
+  public static function library(plan:Plan):TypeLibrary return TypeLibrary(plan, families.copy());
 
   /** The values that the building schema allows for a field, or an empty array when any text will do. */
   public static function choices(kind:String, name:String):Array<String>

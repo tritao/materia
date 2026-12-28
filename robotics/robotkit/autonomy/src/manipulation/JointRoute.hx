@@ -1,5 +1,7 @@
 package robotkit.manipulation;
 
+import std.collections.ReadonlyArray;
+
 private struct RouteNode {
   public final q:Array<Float>;
   public final parent:Int;
@@ -7,7 +9,7 @@ private struct RouteNode {
 
 /** Bounded, deterministic bidirectional joint-space search. The caller verifies directed motion edges. */
 class JointRoute {
-  static final PRIMES:Array<Int> = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
+  static final PRIMES:ReadonlyArray<Int> = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
 
   static function halton(index:Int, base:Int):Float {
     var value = 0.0;

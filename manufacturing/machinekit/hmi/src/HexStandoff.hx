@@ -8,6 +8,7 @@ import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.standard.FastenerThreads;
+import std.collections.ReadonlyArray;
 
 /**
  * A male-female hex standoff, brass: a hex body `length` long with an internal thread in its bottom end and an external stud
@@ -17,7 +18,8 @@ import machinekit.standard.FastenerThreads;
  */
 class HexStandoff extends MachineComponent {
   /** Lengths of the standard stock, millimetres. */
-  public static final STANDARD_LENGTHS:Array<Float> = [6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0];
+  public static final STANDARD_LENGTHS:ReadonlyArray<Float> = [6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 35.0,
+    40.0];
 
   public final thread:ThreadSpec;
 

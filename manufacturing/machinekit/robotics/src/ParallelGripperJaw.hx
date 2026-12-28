@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames;
 /** One moving carriage. The second jaw uses the same part and the mirrored
  * prismatic coupling; its handed finger seat is derived from `side`. */
 class ParallelGripperJaw extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final spec:ParallelGripperSpec, public final side:Int) {

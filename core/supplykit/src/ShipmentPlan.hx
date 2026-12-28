@@ -1,5 +1,6 @@
 package supplykit;
 
+import std.collections.ReadonlyArray;
 import std.text.Numbers;
 import supplykit.SupplyCatalog.ShipmentInput;
 import supplykit.SupplyPlan.DeliveredOffer;
@@ -34,7 +35,7 @@ struct ShipmentOrder {
 
 /** Compares a shared shipment with buying the same goods nearby. The freight is paid for whole loads, full or not. */
 class ShipmentPlan {
-  static final sizes = [1, 2, 5, 10];
+  static final sizes:ReadonlyArray<Int> = [1, 2, 5, 10];
 
   public final orders:Array<ShipmentOrder> = [];
   /** Products left out, and why. */

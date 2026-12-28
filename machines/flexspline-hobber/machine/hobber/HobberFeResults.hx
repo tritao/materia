@@ -1,5 +1,7 @@
 package hobber;
 
+import std.collections.ReadonlyArray;
+
 /**
  * Stored results of the finite element checks of the hobber's structure (`examples/flexspline-hobber/fem/`, C3D10 tetrahedra, gmsh + scipy; the full table is
  * `fem/results/hobber-fem-results.json`, re-run with `fem/run_fem.sh`). The routine checks read these numbers; `HobberFrameChecks.spindleDrive` throws when the cradle's
@@ -16,12 +18,12 @@ class HobberFeResults {
    * unpreloaded = bolt springs and dowels with the contact closed / open; bonded. `FACE_FLANGE` couples the whole flange (upper bracket), `NO_REST` is the same cradle without the rest
    * block's support (what the floor alone gives), `JACK_SCREW` a pair of M8 screws (600 N/um) instead of the shim pack. The first four rows are the design's gates.
    */
-  public static final CRADLE_PRELOADED_HZ = [775.0, 750.0];
-  public static final CRADLE_UNPRELOADED_HZ = [743.0, 575.0];
+  public static final CRADLE_PRELOADED_HZ:ReadonlyArray<Float> = [775.0, 750.0];
+  public static final CRADLE_UNPRELOADED_HZ:ReadonlyArray<Float> = [743.0, 575.0];
   public static final CRADLE_BONDED_HZ = 810.0;
-  public static final CRADLE_FACE_FLANGE_PRELOADED_HZ = [800.0, 773.0];
-  public static final CRADLE_NO_REST_PRELOADED_HZ = [352.0, 339.0];
-  public static final CRADLE_JACK_SCREW_PRELOADED_HZ = [708.0, 689.0];
+  public static final CRADLE_FACE_FLANGE_PRELOADED_HZ:ReadonlyArray<Float> = [800.0, 773.0];
+  public static final CRADLE_NO_REST_PRELOADED_HZ:ReadonlyArray<Float> = [352.0, 339.0];
+  public static final CRADLE_JACK_SCREW_PRELOADED_HZ:ReadonlyArray<Float> = [708.0, 689.0];
 
   /** Shim pack and contact of the rest block, series stiffness N/mm (assumed; the FE sensitivity to a jack-screw pair at 6e5 is in the table). */
   public static final REST_PACK_N_PER_MM = 3.0e6;
@@ -46,9 +48,9 @@ class HobberFeResults {
   public static final SEAT_UNDER_REST_N_PER_MM = 3.5e5;
 
   /** Z saddle (13 mm plate, head as a rigid 36.7 kg mass on the eRob seat: upper bounds, the eRob's bearing and housing compliance are not in the model): first three modes, Hz, supports at the block bolt patches / whole block footprints. */
-  public static final SADDLE_MODES_BOLTS_HZ = [121.0, 154.4, 359.7];
-  public static final SADDLE_MODES_BLOCKS_HZ = [125.1, 161.1, 384.2];
+  public static final SADDLE_MODES_BOLTS_HZ:ReadonlyArray<Float> = [121.0, 154.4, 359.7];
+  public static final SADDLE_MODES_BLOCKS_HZ:ReadonlyArray<Float> = [125.1, 161.1, 384.2];
   /** Seat tilt stiffness about y, kN m/rad (bolt patches, block footprints), and the hob tip displacement per 100 N of cutting force. */
-  public static final SADDLE_TILT_KNM_PER_RAD = [346.6, 380.5];
+  public static final SADDLE_TILT_KNM_PER_RAD:ReadonlyArray<Float> = [346.6, 380.5];
   public static final SADDLE_TIP_UM_PER_100N = 5.68;
 }

@@ -5,16 +5,16 @@ import machinekit.structural.FrameAssembly.StructuralProfile;
 /** A profile's section as a beam sees it, millimetres: what `FrameAnalysis` stiffens and loads a member with. */
 typedef SectionProperties = {
   /** Area, mm². */
-  var area:Float;
+  final area:Float;
   /** The centroid in the profile's local X and Y. */
-  var centroidX:Float;
-  var centroidY:Float;
+  final centroidX:Float;
+  final centroidY:Float;
   /** Second moments about centroidal axes parallel to local X (∫y² dA) and local Y (∫x² dA), and their product, mm⁴. */
-  var ixx:Float;
-  var iyy:Float;
-  var ixy:Float;
+  final ixx:Float;
+  final iyy:Float;
+  final ixy:Float;
   /** Saint-Venant torsion constant, mm⁴. */
-  var torsion:Float;
+  final torsion:Float;
 }
 
 /**

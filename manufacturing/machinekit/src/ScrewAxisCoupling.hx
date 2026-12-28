@@ -10,6 +10,7 @@ import materia.assembly.AssemblyFrames;
  * 8.6 mm motor and 11.5 mm screw; 19.9 mm gap. Reference design, no supplier SKU.
  */
 class ScrewAxisCoupling extends ShaftCoupling {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public function new(public final motorShaftLength:Float = 20.6) {
     super(6.35, 10, 25, 40, [{z: 6.0, angle: Math.PI / 2}, {z: 34.0, angle: Math.PI / 2}]);

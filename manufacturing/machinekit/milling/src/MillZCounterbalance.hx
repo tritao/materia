@@ -23,6 +23,7 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
   public static inline final END_CAPS:Float = 60;
   public static inline final LUG:Float = 30;
   public static inline final PISTON:Float = 10;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
 

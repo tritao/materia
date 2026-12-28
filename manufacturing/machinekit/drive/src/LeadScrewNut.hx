@@ -321,6 +321,7 @@ class LeadScrewNut extends MachineComponent {
     return outline.to("top", bore, top).close("bore");
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

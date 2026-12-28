@@ -11,6 +11,7 @@ import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallFastening;
 import drawingkit.Sheet.Viewport;
+import std.collections.ReadonlyArray;
 
 /** Nominal web and flange dimensions of a steel floor or ceiling framing profile in millimetres. */
 struct FloorProfileSpec {
@@ -53,7 +54,7 @@ interface FramingExtension extends BuildingExtension {
 class FramingDefaults {
   public static inline final STEEL_CONTRIBUTION = "lgs-90";
   public static inline final CUSTOM_STEEL_ASSEMBLY = "Custom";
-  static final LATTICE_PATTERNS = ["PRATT", "HOWE", "WARREN"];
+  static final LATTICE_PATTERNS:ReadonlyArray<String> = ["PRATT", "HOWE", "WARREN"];
   static inline final FLOOR_BASE_MIN_DEPTH = 110.0;
   static inline final FLOOR_ANCHOR_CLEARANCE = 25.0;
   static inline final EAVE_BEARING_CLEARANCE = 25.0;

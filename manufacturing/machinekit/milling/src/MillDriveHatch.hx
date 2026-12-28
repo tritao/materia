@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames;
  * Four holes land on dedicated steel anchors rather than the mineral casting.
  */
 class MillDriveHatch extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [P.length("lowerZ",
     74), P.length("upperZ", 170)];

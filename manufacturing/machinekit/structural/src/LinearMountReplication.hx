@@ -15,6 +15,7 @@ import materia.assembly.AssemblyFrames;
 /** Physical study layer. It cannot supply steel threads, a product selection,
  * thickness/creep qualification or machining accuracy evidence. */
 class LinearMountReplication extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final width:Float;
   public final length:Float;

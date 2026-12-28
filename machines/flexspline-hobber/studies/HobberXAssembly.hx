@@ -1,6 +1,7 @@
 import hobber.HobberCarriageRib;
 import hobber.HobberSkeleton;
 import hobber.HobberXCarriage;
+import std.collections.ReadonlyArray;
 
 /** Assembly instructions are keyed to the actual derived joints, never a second bolt list.
  * Tool IDs are shared with the LM6 tooling BOM. Support seat layers are held by the same through-stack fasteners. */
@@ -9,7 +10,7 @@ typedef XAssemblyStep = {
   joints:Array<{member:String, face:String, method:String}>
 }
 class HobberXAssembly {
-  public static final METHODS = [
+  public static final METHODS:ReadonlyArray<String> = [
     "reference edge",
     "indicate then match-pin",
     "shim or adjust",

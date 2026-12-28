@@ -22,6 +22,7 @@ class TablePlaten extends MachineComponent {
     P.quantity("stemBore", 0, "mm"),
     P.quantity("stemHeight", 0, "mm")
   ]);
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.table-platen",

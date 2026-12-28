@@ -7,6 +7,7 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.BoltedFaceFacet.BoltHole2D;
+import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.units.Area;
 import std.units.Length;
@@ -58,7 +59,7 @@ class ExtrusionFrameBlueprint {
   static final LIGHT_DUTY_SPAN_THRESHOLD:Length = Length.mm(1200.0);
   static final FOOT_UNIT_MASS:Mass = Mass.kg(0.15);
 
-  static final SERIES:Array<ExtrusionSeriesRow> = [
+  static final SERIES:ReadonlyArray<ExtrusionSeriesRow> = [
     ExtrusionSeriesRow("2020", Length.mm(20.0), Length.mm(6.0), Area.mm2(165.0), Mass.kg(0.45), Length.mm(25.0),
       Length.mm(26.0), "M5", Length.mm(5.5)),
     ExtrusionSeriesRow("3030", Length.mm(30.0), Length.mm(8.0), Area.mm2(350.0), Mass.kg(0.95), Length.mm(30.0),

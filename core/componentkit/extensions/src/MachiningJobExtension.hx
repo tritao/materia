@@ -3,6 +3,7 @@ package componentkit.extensions;
 import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
 import std.expression.Evaluator;
@@ -147,8 +148,8 @@ class MachiningJobExtension {
 
 /** `DocumentKindContribution` for `"machining-job"` (`*.job.hxon`, root block `machiningJob`). */
 class MachiningJobDocumentKind implements DocumentKindContribution {
-  static final VALID_OP_KINDS = ["facing", "pocket", "profile", "drill"];
-  static final VALID_AXES = ["x", "y", "z"];
+  static final VALID_OP_KINDS:ReadonlyArray<String> = ["facing", "pocket", "profile", "drill"];
+  static final VALID_AXES:ReadonlyArray<String> = ["x", "y", "z"];
 
   public function new() {}
 

@@ -24,6 +24,7 @@ import machinekit.standard.BearingFit.BearingShaftFit;
  * along +Z.
  */
 class LinearBearing extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<LinearBearingSpec>>();
 
   public var boreDiameter:Float {
@@ -123,6 +124,7 @@ class LinearBearing extends MachineComponent {
     return PartRecordings.evaluate(b -> b.cylinderZ(housingSeatDiameter(fit) / 2, 0, seatDepth));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

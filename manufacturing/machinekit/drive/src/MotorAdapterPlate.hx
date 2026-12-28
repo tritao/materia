@@ -92,6 +92,7 @@ class MotorAdapterPlate extends MachineComponent {
     return b.label(b.holes(body, holes), "Bore, pilot and bolts");
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

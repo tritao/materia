@@ -1,6 +1,7 @@
 package archkit;
 
 import bimkit.core.FootprintPart;
+import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
 import std.json.Json;
 
@@ -254,7 +255,7 @@ class Authoring {
     return option(plan, id, name, scalar);
   }
 
-  public static final bracingFields = [
+  public static final bracingFields:ReadonlyArray<String> = [
     "steelBrace",
     "steelBraceWidth",
     "steelBraceGauge",
@@ -262,7 +263,7 @@ class Authoring {
     "steelBlockHeight",
     "steelBlockSpacing"
   ];
-  public static final fasteningFields = [
+  public static final fasteningFields:ReadonlyArray<String> = [
     "steelRivet",
     "steelPitch",
     "steelEndDistance",

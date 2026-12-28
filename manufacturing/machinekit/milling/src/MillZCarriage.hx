@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
 class MillZCarriage extends MachineComponent {
   public static inline final GUSSET_HEIGHT:Float = 20;
   public static inline final SHELF_MARGIN:Float = 6;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.choice("nutModel", ["generic1605", "SFU2005"].concat(machinekit.motion.SfsFamilyData.models()), "generic1605"),

@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class hinged spring-preloaded pinion mount. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class PreloadedPinionMount extends AssumedCatalogComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.choice("layout", ["plate", "radial-fork"], "plate"),

@@ -7,6 +7,7 @@ import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.AssemblyPatternOptions;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import spatialkit.Transform3;
+import std.collections.ReadonlyArray;
 
 /** Which kind of `pattern` block an open `BlueprintPatternDraft` will author. */
 enum PatternKindOption {
@@ -32,8 +33,8 @@ class BlueprintPatternDraft implements std.Observable implements ViewportToolHan
   public static inline final ID:String = "simkit.blueprint-pattern";
   static final SCENE_KEY = ExtensionKey<BlueprintPatternDraft>("simkit.blueprint-pattern-draft",
     raw -> raw as? BlueprintPatternDraft);
-  public static final KINDS:Array<PatternKindOption> = [Linear, Circular, Mirror];
-  public static final AXES:Array<String> = ["X", "Y", "Z"];
+  public static final KINDS:ReadonlyArray<PatternKindOption> = [Linear, Circular, Mirror];
+  public static final AXES:ReadonlyArray<String> = ["X", "Y", "Z"];
   /** Instances one pattern may preview, so that a mistyped count cannot stall the viewport. */
   public static inline final MAX_INSTANCES:Int = 500;
 

@@ -13,6 +13,7 @@ import machinekit.component.PartNumbers;
 /** Fabricated base, risers, carriage and motor bracket for a standard purchased SFU20 stack. */
 class Sfu20AxisPart extends MachineComponent {
   public final layout:Sfu20AxisLayout;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "carriage", "motorBracket"];
   public function new(public final kind:String = "base", ?layout:Sfu20AxisLayout) {

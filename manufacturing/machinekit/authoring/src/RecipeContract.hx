@@ -21,6 +21,7 @@ struct RecipeFamily {
 /** One schema and evaluator for the host's allowlist. Each recipe owns
     a distinct pair of type and occurrence rules and its own parameter hints. */
 class RecipeContract {
+  @:processWide("compiled read-only regex constant")
   static final validAlias = Patterns.compile("[a-zA-Z_][a-zA-Z0-9_]*");
   public final validation:AssemblyValidation;
   internal final partSources:Map<String, String>;

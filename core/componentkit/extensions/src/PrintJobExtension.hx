@@ -2,6 +2,7 @@ package componentkit.extensions;
 
 import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.json.JsonField;
 import std.json.JsonValue;
@@ -171,9 +172,17 @@ class PrintJobExtension {
 
 /** `DocumentKindContribution` for `"print-job"` (`*.job.hxon` / `*.print.hxon`, root block `printJob`). */
 class PrintJobDocumentKind implements DocumentKindContribution {
-  static final VALID_AXES = ["x", "y", "z"];
-  static final VALID_REGION_KINDS = ["box", "cylinder"];
-  static final VALID_FEATURES = ["perimeter", "external", "infill", "solid", "top", "skirt", "travel"];
+  static final VALID_AXES:ReadonlyArray<String> = ["x", "y", "z"];
+  static final VALID_REGION_KINDS:ReadonlyArray<String> = ["box", "cylinder"];
+  static final VALID_FEATURES:ReadonlyArray<String> = [
+    "perimeter",
+    "external",
+    "infill",
+    "solid",
+    "top",
+    "skirt",
+    "travel"
+  ];
 
   public function new() {}
 

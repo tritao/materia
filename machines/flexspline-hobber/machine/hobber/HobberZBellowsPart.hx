@@ -16,6 +16,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 /** Custom RFQ version of the shared bellows: trim the end flanges to the
  * declared host face, never the nested skins. All dimensions remain ASSUMED. */
 class HobberZBellowsPart extends WayCoverSection {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return WayCoverSection.recipeType().parameters()
     .filter(p -> p.name != "material").map(p -> switch p.name {

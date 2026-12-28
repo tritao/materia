@@ -138,7 +138,10 @@ class PlanCheck {
     }
   }
 
-  static final EMPTY_GEAR_CONTRIBUTIONS:{velocity:ReadonlyMap<Int, Float>, acceleration:ReadonlyMap<Int, Float>} = {
+  static final EMPTY_GEAR_CONTRIBUTIONS:{
+    final velocity:ReadonlyMap<Int, Float>,
+    final acceleration:ReadonlyMap<Int, Float>
+  } = {
     velocity: Map<Int, Float>(),
     acceleration: Map<Int, Float>()
   };
@@ -187,8 +190,8 @@ class PlanCheck {
   }
 
   function gearContributions(segments:StreamSegments, segment:Int, tau:Float):{
-    velocity:ReadonlyMap<Int, Float>,
-    acceleration:ReadonlyMap<Int, Float>
+    final velocity:ReadonlyMap<Int, Float>,
+    final acceleration:ReadonlyMap<Int, Float>
   } {
     var hasActive = false;
     for (_ in gears.active.keys()) {

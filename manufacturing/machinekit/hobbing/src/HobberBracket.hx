@@ -19,6 +19,7 @@ class HobberBracket extends MachineComponent {
     P.length("height", 100),
     P.flag("cantilever", false)
   ]);
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.hobber-bracket",

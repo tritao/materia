@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed full-bore, spring-return vacuum isolation valve with pneumatic actuator.
  * No pressure/flow or failure behaviour is inferred from this nominal envelope. */
 class VacuumZoneValve extends AssumedCatalogComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("bore", 50),

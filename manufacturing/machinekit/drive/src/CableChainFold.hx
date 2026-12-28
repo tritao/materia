@@ -19,6 +19,7 @@ import materia.assembly.AssemblyFrames;
  * `center` connector is the ring's centre, its +Y (a connector's axis) along the travel, local +X.
  */
 class CableChainFold extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final chain:CableChain;
 

@@ -94,6 +94,7 @@ class MotorMount extends MachineComponent {
   public final pilotDiameter:Float;
   public final underhang:Float;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final rbkCache = machinekit.cache.Once<Array<JsonObject>>();
 
   public static function rbkModels():Array<String> return ["RBK12-57", "RBK15-57", "RBK15-86", "RBK17-86"];
@@ -613,6 +614,7 @@ class MotorMount extends MachineComponent {
     return HzMotionCatalog.get(support).pilot / 2;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

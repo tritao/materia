@@ -23,6 +23,7 @@ class ThreePhaseRectifier extends PowerSupply {
       kind: ElectricalPower, role: Consumer, iface: Plug("three-phase-mains", 4), required: true});
     for (index in 1...outlets + 1) addConversion("mains", 'power$index');
   }
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final rectifierRecipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return rectifierRecipe.get(() -> ComponentType("machinekit.power.three-phase-rectifier",

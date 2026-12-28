@@ -13,6 +13,7 @@ import componentkit.commands.ExtensionCatalog;
 import componentkit.commands.ExtensionCatalog.MateriaExtension;
 import componentkit.extensions.ExtensionCapability;
 import materia.extensions.MateriaExtensions;
+import std.collections.ReadonlyArray;
 
 /**
  * Direct headless CLI (`check`, `inspect`, `render`, `export`) dispatching across a single
@@ -20,7 +21,7 @@ import materia.extensions.MateriaExtensions;
  * (`DocumentKindContribution` + `CliHandlerCapability`) — zero MCP server overhead.
  */
 class MateriaCli {
-  static final builtinHandlers:Array<CliDocumentHandler> = [
+  static final builtinHandlers:ReadonlyArray<CliDocumentHandler> = [
     ProjectCliHandler(),
     PartCliHandler(),
     BlueprintAssemblyCliHandler(),
@@ -34,7 +35,7 @@ class MateriaCli {
   /** Register built-in CLI document handlers as a `MateriaExtension` capability on `catalog` (idempotent). */
   public static function installBuiltinHandlers(?catalog:ExtensionCatalog):ExtensionCatalog {
     final target = catalog ?? MateriaExtensions.createBuiltin();
-    target.register(BuiltinCliExtension(builtinHandlers));
+    target.register(BuiltinCliExtension(builtinHandlers.copy()));
     return target;
   }
 

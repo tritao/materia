@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class bleeder spoilboard. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class Spoilboard extends AssumedCatalogComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("width", 1600),

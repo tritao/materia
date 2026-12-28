@@ -7,6 +7,7 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
+import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.units.AngularVelocity;
 import std.units.Current;
@@ -68,7 +69,7 @@ class BeltDriveBlueprint {
   static final CARRIAGE_DEPTH:Length = Length.mm(50.0);
   static final CARRIAGE_HEIGHT:Length = Length.mm(22.0);
 
-  static final BELTS:Array<BeltSpecRow> = [
+  static final BELTS:ReadonlyArray<BeltSpecRow> = [
     BeltSpecRow("GT2-6", Length.mm(2.0), Length.mm(6.0), Length.mm(500.0), "nema17", Length.mm(42.0),
       Length.mm(48.0), Power.watts(60.0), AngularVelocity.rpm(1200.0), AngularVelocity.rpm(2500.0),
       Voltage.volts(24.0), Mass.kg(0.015)),

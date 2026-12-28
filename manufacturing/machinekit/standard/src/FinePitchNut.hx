@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
  */
 class FinePitchNut extends MachineComponent {
   override public function fastensByForm():Bool return true;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public function new(public final diameter:Float = 15, public final pitch:Float = 1,
       public final acrossFlats:Float = 22, public final height:Float = 6) {

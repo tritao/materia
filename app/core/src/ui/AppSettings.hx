@@ -6,6 +6,7 @@ import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
+import std.collections.ReadonlyArray;
 
 /** Every editor setting Materia defines, by path. */
 class AppSettings {
@@ -34,7 +35,7 @@ class AppSettings {
   /** How close two objects count as near, in millimetres. */
   public static inline final COLLISION_NEAR:String = "editors/3d/collision/near_mm";
 
-  public static final LIGHTING_PRESETS:Array<String> = haxeon.editor.ViewportLook.PresetNames;
+  public static final LIGHTING_PRESETS:ReadonlyArray<String> = haxeon.editor.ViewportLook.PresetNames;
 
   /** A registry holding every setting the editor defines. */
   public static function registry():SettingsRegistry {

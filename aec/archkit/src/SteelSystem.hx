@@ -4,12 +4,13 @@ import bimkit.core.Assembly;
 import bimkit.core.Wall;
 import bimkit.core.WallBracing;
 import bimkit.core.WallFastening;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 
 /** Assembly defaults. Authored wall fields win even when set to a schema default. */
 class SteelSystem {
-  public static final fields = ["steelPreset", "steelTrack", "studSpacing"]
-    .concat(Authoring.fasteningFields).concat(Authoring.bracingFields);
+  public static final fields:ReadonlyArray<String> = ["steelPreset", "steelTrack", "studSpacing"]
+    .concat(Authoring.fasteningFields.copy()).concat(Authoring.bracingFields.copy());
 
   final fastening:WallFastening;
   final bracing:WallBracing;

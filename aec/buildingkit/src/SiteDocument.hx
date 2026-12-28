@@ -260,6 +260,7 @@ struct SiteAccessRoute {
 
 /** Authored multi-building site document resolved into a validated bimkit.core.Site. */
 class SiteDocument {
+  @:processWide("immutable compiled schema constant, never mutated")
   static final contract = Schema.fromStruct(typeInfo<SiteInput>(), "Site");
 
   function new(public final site:Site, public final input:SiteInput, public final sourcePath:String,

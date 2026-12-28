@@ -4,7 +4,7 @@ import std.collections.ReadonlyArray;
 
 /** Owning, read-only view over a finite sequence of floating-point values. */
 class ImmutableFloatArray {
-  final values:Array<Float>;
+  final values:ReadonlyArray<Float>;
 
   public var length:Int {
     inline get return values.length;

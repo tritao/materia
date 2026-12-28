@@ -21,6 +21,7 @@ class SpindleHousing extends MachineComponent {
   ]);
   public static inline final CLAMP_FROM = Bt30SpindleData.CLAMP_FROM;
   public static inline final CLAMP_TO = Bt30SpindleData.CLAMP_TO;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(

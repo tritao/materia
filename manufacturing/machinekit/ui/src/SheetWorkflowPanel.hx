@@ -211,6 +211,7 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
 class SheetWorkflowPanel {
   @:processWide("the inventory open in the panel, on the editor's thread")
   static var workflow:Null<SheetWorkflowState> = null;
+  @:processWide("observable revision for sheet plan files on the editor's thread")
   static final files = SheetPlanFiles();
 
   /** The dock panel: the document's cutting plan, or how to make one. */

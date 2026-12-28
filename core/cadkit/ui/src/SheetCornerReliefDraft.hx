@@ -4,6 +4,7 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetCorner;
 import cadkit.ui.PartFeatureDraft.PartDraftFields;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 
 /** Where two bend seams of one parent wall meet, in mm. `inward` points into the parent wall. */
@@ -35,7 +36,7 @@ typedef SheetCornerReliefDraftOptions = {
  * `"rectangular"` | `"obround"`) and `radius`, half the authored `relief_size` (a rectangular relief's half width).
  */
 class SheetCornerReliefDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
-  public static final KINDS:Array<String> = ["circular", "rectangular", "obround"];
+  public static final KINDS:ReadonlyArray<String> = ["circular", "rectangular", "obround"];
 
   public final kind:String = "sheetCorner";
   public final sourceId:String;

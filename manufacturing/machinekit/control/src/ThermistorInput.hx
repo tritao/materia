@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
  * assignments belong to a concrete controller. All electrical values are explicit.
  */
 class ThermistorInput extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final pullupOhm:Float, public final reference:DcVoltage, public final channels:Int,

@@ -12,6 +12,7 @@ import materia.assembly.AssemblyFrames;
 
 /** One required inlet and N bridged outlets of the same fluid service. */
 class FluidManifold extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final kind:PortKind, public final outlets:Int) {

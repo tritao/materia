@@ -260,6 +260,7 @@ class WayCoverSection extends MachineComponent {
     return b.label(b.unionAll(parts), role == Moving ? "Moving flange" : "Fixed flange");
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

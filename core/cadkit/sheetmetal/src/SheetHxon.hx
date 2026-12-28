@@ -37,6 +37,7 @@ import drawingkit.dxf.Svg;
 import materialkit.MaterialLibrary;
 import materialkit.sheetmetal.KFactorTable;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.expression.Context;
 import std.expression.Evaluator;
@@ -46,7 +47,15 @@ import std.schema.Schema;
 /** Sheet-metal `.part.hxon` extension and flat-pattern helpers layered above `cadkit`. */
 class SheetHxon implements PartHxonExtension {
   static final instance = SheetHxon();
-  static final KINDS = ["sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetJog", "sheetRip", "sheetCorner"];
+  static final KINDS:ReadonlyArray<String> = [
+    "sheetBase",
+    "sheetFlange",
+    "sheetCut",
+    "sheetHem",
+    "sheetJog",
+    "sheetRip",
+    "sheetCorner"
+  ];
 
   function new() {}
 
@@ -58,7 +67,7 @@ class SheetHxon implements PartHxonExtension {
 
   public function id():String return "cadkit.sheetmetal";
 
-  public function blockKinds():Array<String> return KINDS;
+  public function blockKinds():Array<String> return KINDS.copy();
 
   /** Convenience wrapper parsing `.part.hxon` with sheet-metal blocks enabled. */
   public static function parse(source:String, ?schema:Schema, ?context:Context,

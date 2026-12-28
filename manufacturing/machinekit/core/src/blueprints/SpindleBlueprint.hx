@@ -7,6 +7,7 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
+import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.units.AngularVelocity;
 import std.units.Current;
@@ -55,7 +56,7 @@ class SpindleBlueprint {
   static final MEDIUM_POWER_MAX:Power = Power.watts(2000.0);
   static final HIGH_VOLTAGE_THRESHOLD:Power = Power.watts(3000.0);
 
-  static final COLLETS:Array<ColletSeriesRow> = [
+  static final COLLETS:ReadonlyArray<ColletSeriesRow> = [
     ColletSeriesRow("ER11", Length.mm(19.0), Length.mm(24.0), Length.mm(7.0)),
     ColletSeriesRow("ER16", Length.mm(28.0), Length.mm(30.0), Length.mm(10.0)),
     ColletSeriesRow("ER20", Length.mm(34.0), Length.mm(36.0), Length.mm(13.0))

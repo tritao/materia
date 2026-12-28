@@ -9,6 +9,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyFrames as F;
+import std.collections.ReadonlyArray;
 
 /** Separate unwelded X-carriage rib, sawn from bright drawn steel flat stock.
  * The scale carrier is a deliberate height interface derived from its head seat.
@@ -18,10 +19,11 @@ class HobberCarriageRib extends MachineComponent {
    * mu=0.50 for bare blast-cleaned steel; qualify these small metric joints
    * with a coupon before release. No coating, oil or adhesive on the lands. */
   public static inline final ASSUMED_FAYING_FRICTION = 0.40;
-  public static final ROLES = ["leftOuter", "leftInner", "rightInner", "scale"];
+  public static final ROLES:ReadonlyArray<String> = ["leftOuter", "leftInner", "rightInner", "scale"];
   public final role:String;
   /** The layout this rib is made for. */
   public final skeleton:HobberSkeleton;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType return recipe.get(() -> ComponentType("machinekit.hobbing.carriage-rib",
     [P.choice("role", ROLES, "leftInner")], v -> HobberCarriageRib(HobberSkeleton.reference(), v))

@@ -7,6 +7,7 @@ import materia.project.CabinetKind;
 
 /** Press cabinet with axis references, measured inputs and simulation valve outputs. */
 class PressBrakeController extends ControllerCabinet {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(axes:Int = 3,

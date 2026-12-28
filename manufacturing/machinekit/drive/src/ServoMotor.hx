@@ -73,6 +73,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       mechanicalEfficiency: 0.95
     };
   }
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Array<ServoRating>>();
 
   public static function ratings():Array<ServoRating> {
@@ -149,6 +150,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     });
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final namedRecipe = machinekit.cache.Once<machinekit.component.ComponentType>();
   public static function namedRecipeType():machinekit.component.ComponentType {
     return namedRecipe.get(() -> machinekit.component.ComponentType("machinekit.motion.servo-motor",

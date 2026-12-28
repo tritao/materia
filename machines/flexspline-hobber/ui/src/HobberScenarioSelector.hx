@@ -20,10 +20,11 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
+import std.collections.ReadonlyArray;
 
 /** Compact scenario selection, independent of the simulation and document lifecycle. */
 class HobberScenarioSelector {
-  static final choices:Array<{id:String, label:String}> = [
+  static final choices:ReadonlyArray<{final id:String, final label:String}> = [
     {id: "idle", label: "Idle / doors"},
     {id: "cutting", label: "Cutting"},
     {id: "loading", label: "Load / cut / unload"}

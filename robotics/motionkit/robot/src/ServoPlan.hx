@@ -57,6 +57,7 @@ class ServoPlanOptions {
  * moving, and the runtime or device brakes each joint at its limit.
  */
 class ServoPlan {
+  @:processWide("thread-safe monotonic plan tag counter via Guarded")
   static final ids = PlanTagCounter(Int64.ofInt(0x40000001));
 
   final indices:ReadonlyArray<Int>;

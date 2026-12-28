@@ -13,7 +13,8 @@ class SteelPreset extends Channel {
   }
 
   public function sku():String return "lsf_profile_" + profile.toLowerCase();
-  static final sections = [for (s in ChannelCatalog.freecad.all().concat(ChannelCatalog.fermac.all()))
+  static final sections:ReadonlyArray<SteelPreset> =
+    [for (s in ChannelCatalog.freecad.all().concat(ChannelCatalog.fermac.all()))
     SteelPreset(s.profile, s.web, s.flange, s.lip, s.thickness, 400, {
       manufacturer: s.manufacturer,
       product: s.product

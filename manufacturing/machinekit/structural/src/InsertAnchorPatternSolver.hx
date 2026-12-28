@@ -22,9 +22,12 @@ private typedef PatternSelectionContext = {
 
 /** Memoized anchor pattern derivation, window cropping, and native containment confirmation. */
 class InsertAnchorPatternSolver {
+  @:processWide("bounded thread-safe process-wide memo cache")
   internal static final derived:machinekit.cache.Memo<InsertAnchorDerivation> =
     machinekit.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final windows = machinekit.cache.Memos.parts("anchor-windows", 128);
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final confirmations = machinekit.cache.Memo<Bool>("anchor-confirmations", 512);
 
   internal static function derive(id:String,

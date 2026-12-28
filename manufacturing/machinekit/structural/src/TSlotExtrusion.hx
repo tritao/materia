@@ -35,6 +35,7 @@ typedef TSlotProfileSpec = {
  * approximation; `forProfile()` selects a catalog-backed profile with vendor dimensions.
  */
 class TSlotExtrusion implements FrameAssembly.RecordedProfile {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<TSlotProfileSpec>>();
 
   public final designation:String;

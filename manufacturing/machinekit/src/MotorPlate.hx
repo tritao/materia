@@ -32,6 +32,7 @@ class MotorPlate extends MachineComponent {
   final axis:AxisMotor;
   public final size:Float;
   final profileMount:Null<ProfilePlateMount>;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final motor:MachineComponent, public final thickness:Float, public final margin:Float = 10,

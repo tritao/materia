@@ -14,6 +14,7 @@ import std.json.JsonValue;
 /** Haxeon-owned parametric feature document. */
 class Document implements Observable implements std.Disposable {
   /** Documents are made on several threads, and caches key their entries by this token. */
+  @:processWide("lock-free monotonic sequence counter via AtomicInt")
   static final nextToken = std.thread.AtomicInt(1);
 
   internal var nextId:Int;

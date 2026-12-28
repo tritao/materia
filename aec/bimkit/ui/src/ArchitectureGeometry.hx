@@ -29,6 +29,8 @@ import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.PurlinGeometry;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 
 typedef TerrainRecordSpec = {
   final meshPrefix:String;
@@ -39,8 +41,8 @@ typedef TerrainRecordSpec = {
 }
 
 class ArchitectureGeometry {
-  static final wallContributions:Map<String, WallContribution> = [SteelFraming.ID => SteelFraming()];
-  static final additiveWallContributions:Array<WallContribution> = [BaseCabinets()];
+  static final wallContributions:ReadonlyMap<String, WallContribution> = [SteelFraming.ID => SteelFraming()];
+  static final additiveWallContributions:ReadonlyArray<WallContribution> = [BaseCabinets()];
   var cache = Map<String, CenteredSceneMesh>();
   final previewCache:FastPreviewCache;
   var previewMeshes = new Map<String, {final contentKey:String;

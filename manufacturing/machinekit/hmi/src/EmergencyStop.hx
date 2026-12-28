@@ -20,6 +20,7 @@ import materia.assembly.AssemblyFrames;
  * from photos. A compact maker's part (EAO Series 84, APEM EC Compact) is the same recipe with a thin base.
  */
 class EmergencyStop extends HmiPart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   /** Depth of the counterbore each terminal screw head sits in. */

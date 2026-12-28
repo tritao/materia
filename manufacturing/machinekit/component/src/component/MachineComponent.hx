@@ -379,7 +379,9 @@ class MachineComponent {
     }
   }
 
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final recordedSolids = machinekit.cache.Memos.parts("recorded-geometry", 512);
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final recordedHistories = machinekit.cache.Memo<RecordedHistory>("recorded-history", 512);
 
   /** What this part records by detail (`PartRecordings.content`), until its machining or material changes. */

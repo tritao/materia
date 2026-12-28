@@ -25,8 +25,11 @@ import materia.assembly.AssemblyDefinition.AssemblyActuator;
  * CAD frame: mounting face at z=0, body toward -Z, shaft along +Z.
  */
 class NemaStepper extends MachineComponent implements MotorDrive {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final frameTable = machinekit.cache.Once<Catalog<NemaFrameInterface>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final variantTable = machinekit.cache.Once<Catalog<StepperMotorVariant>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final ratingTable = machinekit.cache.Once<Catalog<StepperMotorRating>>();
 
   /** Frame mounting dimensions; kept as `spec` for existing callers. */
@@ -439,6 +442,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     return super.buildTool(name, values);
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final namedRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function namedRecipeType():ComponentType {
@@ -469,6 +473,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       }));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final genericRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function genericRecipeType():ComponentType {

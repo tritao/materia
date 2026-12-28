@@ -1048,6 +1048,7 @@ struct HxonPart {
 class DocumentHxonSchema {
   public static final SCHEMA_SOURCE:String = Embed.text("../../schemas/parametric.schema.hxon");
 
+  @:processWide("immutable compiled schema constant, never mutated")
   static final parsedSchema:Schema = switch Schema.parse(SCHEMA_SOURCE) {
     case Ok(parsed): parsed;
     case Err(error): throw Exception('Invalid parametric.schema.hxon: $error');

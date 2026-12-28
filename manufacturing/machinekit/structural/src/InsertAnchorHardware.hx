@@ -16,6 +16,7 @@ private class HoleClearanceFailure extends Exception {
 
 /** Source back-pattern authoring, screw selection, hole-ligament checks, and embedded anchor solids. */
 class InsertAnchorHardware {
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final holeClearance = machinekit.cache.Memo<Null<String>>("anchor-hole-clearance", 512);
 
   internal static function backPattern(source:CastInsert,

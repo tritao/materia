@@ -15,6 +15,7 @@ import machinekit.fluid.PressureSource;
  * vents what flows back, so a counterbalance's cylinders keep one pressure as the head moves. Body envelope assumed.
  */
 class PressureRegulator extends MachineComponent implements PressureSource {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final pressurePa:Float) {

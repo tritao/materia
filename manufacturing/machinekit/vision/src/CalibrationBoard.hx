@@ -16,6 +16,7 @@ import materia.assembly.AssemblyFrames;
  * right along +X. Origin at the centre of the plate's underside; `mount` there.
  */
 class CalibrationBoard extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final columns:Int,

@@ -50,6 +50,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import projectkit.scene.SceneObjectData;
 import std.Observable;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 
 /** Panels ask for the overlay while they build, when the workbench's own observed fields cannot be written. */
@@ -74,7 +75,7 @@ private class OverlayCache {
 /** Document-local LGS workbench. Changes are committed through the owning architecture session. */
 class LgsWorkbench implements Workbench implements ArchitectureProjector implements FramingFindingInspector implements Observable {
   /** The view modes, in the order they are offered. */
-  static final VIEWS = ["Architecture", "Steel", "Combined", "Isolate"];
+  static final VIEWS:ReadonlyArray<String> = ["Architecture", "Steel", "Combined", "Isolate"];
   /** How tall the controls grow before they scroll, which leaves the selected element's properties in sight below. */
   static inline final CONTROLS_HEIGHT = 300.0;
   /** How narrow a menu becomes before its row breaks. */

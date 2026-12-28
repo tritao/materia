@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 /** Process-independent opaque identifiers used by persisted document records. */
 class PersistentId {
+  @:processWide("lock-free monotonic sequence counter via AtomicInt")
   static final sequence = std.thread.AtomicInt();
 
   public static function create(prefix:String):String {

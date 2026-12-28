@@ -16,6 +16,7 @@ class Bt30Cartridge extends MachineComponent {
   public static inline final DIAMETER:Float = 90;
   public static inline final SEAT:Float = 60;
   public static inline final REAR:Float = 242;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.bt30-cartridge-study",

@@ -30,6 +30,7 @@ class CobotArmLink extends MachineComponent {
   public final input:CobotJoint;
   public final output:CobotJoint;
   /** Collision hulls by the link's drawing numbers; shared, never changed. */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final collisionCache = machinekit.cache.Memo<Array<Array<Float>>>("cobot-link-hulls", 64);
   final inputPad:Float;
   final outputPad:Float;

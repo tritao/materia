@@ -12,10 +12,10 @@ import spatialkit.Transform3;
  */
 typedef MissionCellServices = {
   /** A new collision capture for `controller`, rooted at `root` and leaving out `ignored`. */
-  var cellCollision:(controller:String, root:Transform3, ignored:Array<String>) -> CellCollisionCapture;
+  final cellCollision:(controller:String, root:Transform3, ignored:Array<String>) -> CellCollisionCapture;
 
   /** The registration sequence that measures `job`'s work frame around `nominalRootWork`. */
-  var contactSequence:(job:SceneContactWork, planner:ProbeMotionPlanner, positions:() -> Array<Float>,
+  final contactSequence:(job:SceneContactWork, planner:ProbeMotionPlanner, positions:() -> Array<Float>,
     toolOccurrence:Null<String>, toolMember:Null<String>, nominalRootWork:Transform3) -> ContactRegistrationSequence;
 }
 

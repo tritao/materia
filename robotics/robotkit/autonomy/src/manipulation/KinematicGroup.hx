@@ -234,6 +234,7 @@ class KinematicGroup {
     else if (profile.mobileBase != null) RootMotion.Planar else RootMotion.Fixed;
 
   /** Each thread's working data for the groups it evaluated most recently, the latest first. */
+  @:threadScoped("per-thread state via ThreadLocal")
   static final threadData = ThreadLocal<Array<KinematicGroupData>>();
   static inline final THREAD_CACHED_GROUPS = 8;
 

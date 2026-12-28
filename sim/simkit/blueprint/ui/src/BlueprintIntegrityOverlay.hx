@@ -11,6 +11,7 @@ import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import simkit.blueprint.ui.BlueprintDragInterference.DragInterferenceKind;
 import simkit.blueprint.ui.BlueprintDragInterference.DragInterferencePair;
 import spatialkit.LengthUnit;
+import std.collections.ReadonlyArray;
 
 /** Category of a 3D physical integrity issue highlighted on an occurrence. */
 enum IntegrityIssueKind {
@@ -119,12 +120,12 @@ typedef MateHealthVisual = {
  */
 class BlueprintIntegrityOverlay {
   public static inline final SEVERE_OVERLAP_MM3:Float = 100.0;
-  public static final CLASH_TINT_RGB:Array<Float> = [0.92, 0.22, 0.20];
-  public static final FLOATING_TINT_RGB:Array<Float> = [0.95, 0.65, 0.16];
-  public static final TEAL_INFERRED_DOF_RGB:Array<Float> = [0.08, 0.80, 0.78];
-  public static final PURPLE_COUPLING_RGB:Array<Float> = [0.64, 0.36, 0.94];
-  public static final AMBER_IMPLIED_RGB:Array<Float> = [0.95, 0.65, 0.16];
-  public static final RED_CONFLICT_RGB:Array<Float> = [0.92, 0.22, 0.20];
+  public static final CLASH_TINT_RGB:ReadonlyArray<Float> = [0.92, 0.22, 0.20];
+  public static final FLOATING_TINT_RGB:ReadonlyArray<Float> = [0.95, 0.65, 0.16];
+  public static final TEAL_INFERRED_DOF_RGB:ReadonlyArray<Float> = [0.08, 0.80, 0.78];
+  public static final PURPLE_COUPLING_RGB:ReadonlyArray<Float> = [0.64, 0.36, 0.94];
+  public static final AMBER_IMPLIED_RGB:ReadonlyArray<Float> = [0.95, 0.65, 0.16];
+  public static final RED_CONFLICT_RGB:ReadonlyArray<Float> = [0.92, 0.22, 0.20];
 
   public private(set) var enabled:Bool = true;
   public private(set) var active:Bool = false;

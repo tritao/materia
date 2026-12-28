@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
 class FiducialMarker extends MachineComponent {
   /** VisionKit's dictionary codes: 1 ArUco 4x4_50, 2 ArUco 5x5_100, 3 AprilTag 36h11. */
   public final dictionary:Int;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(dictionary:Int, public final markerId:Int, public final markerMm:Float,

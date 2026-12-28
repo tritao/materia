@@ -28,6 +28,7 @@ import machinekit.component.MachineComponent;
 class RetainingRing extends MachineComponent {
   override public function carriesJournal():Bool return true;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<RetainingRingSpec>>();
   static inline final GAP:Float = Math.PI * 2 / 9;
 
@@ -104,6 +105,7 @@ class RetainingRing extends MachineComponent {
     width: spec.grooveWidth
   };
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

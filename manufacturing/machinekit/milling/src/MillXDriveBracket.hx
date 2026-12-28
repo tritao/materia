@@ -21,6 +21,7 @@ import machinekit.component.PartNumbers;
  * Holes are nominal; plate strength is not qualified.
  */
 class MillXDriveBracket extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
 

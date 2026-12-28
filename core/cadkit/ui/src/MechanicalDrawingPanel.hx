@@ -41,8 +41,6 @@ import haxeon.ui.widgets.text.TextField;
  * BOM callout balloons, ISO 1101 GD&T frames, linear dimensions, undo/redo, and `.drawing.hxon` persistence.
  */
 class MechanicalDrawingPanel {
-  static final exports = BackgroundExport();
-
   /**
    * Per-frame presentation hook for the `"drawing"` dock.
    * Skips all extraction and HLR projection work while the dock is closed/hidden or while a live
@@ -189,8 +187,8 @@ class MechanicalDrawingPanel {
     final scheduler = host.files?.host?.scheduler;
     final sheetResult = drawing.syncForDock(true, scene, activeBp, scheduler, () -> host.invalidateView())
       ?? Err("Open a .part.hxon part or .assembly.hxon assembly to generate a 2D engineering drawing.");
-    final statusMsg = if (exports.label != "") exports.label else if (drawing.projecting) "Updating 2D projection…"
-      else "";
+    final statusMsg = if (drawing.exports.label != "") drawing.exports.label else if (drawing.projecting)
+      "Updating 2D projection…" else "";
     final hint = switch drawing.activeTool {
       case Select: "Drag views or annotations (1 mm snap, Alt free) · Scroll to zoom · Middle-drag to pan";
       case Balloon: "Click on a view to place a numbered BOM callout balloon · Esc to cancel";
@@ -281,7 +279,7 @@ class MechanicalDrawingPanel {
   static function exportDrawingPack(host:WorkbenchHost, drawing:MechanicalDrawingSession, scene:DrawingSceneSource,
       activeBp:Null<DrawingAssemblySource>):Void {
     final chooser = host.files;
-    if (chooser == null || exports.running) return;
+    if (chooser == null || drawing.exports.running) return;
     chooser.chooseExport("Export Multi-Sheet Drawing Pack (PDF)", drawing.sheetNumber + "-pack.pdf", (path, error) -> {
       if (error != null) {
         host.reportFailure(error);
@@ -295,7 +293,7 @@ class MechanicalDrawingPanel {
           return;
       };
       final startRevision = drawing.revision;
-      exports.runOn(chooser.host.scheduler, 'Exporting ${pages.length}-sheet PDF…',
+      drawing.exports.runOn(chooser.host.scheduler, 'Exporting ${pages.length}-sheet PDF…',
         () -> SheetPdf.write(pages, path),
         result -> {
           switch result {
@@ -352,7 +350,7 @@ class MechanicalDrawingPanel {
   static function exportDrawing(host:WorkbenchHost, drawing:MechanicalDrawingSession, scene:DrawingSceneSource,
       activeBp:Null<DrawingAssemblySource>, ext:String):Void {
     final chooser = host.files;
-    if (chooser == null || exports.running) return;
+    if (chooser == null || drawing.exports.running) return;
     final baseName = activeBp?.suggestedDrawingFileName(ext) ?? (drawing.sheetNumber + "." + ext);
     chooser.chooseExport("Export 2D Engineering Drawing (" + ext.toUpperCase() + ")", baseName, (path, error) -> {
       if (error != null) {
@@ -370,7 +368,7 @@ class MechanicalDrawingPanel {
       if (activeBp != null && activeBp.suggestedDrawingFileName(ext) != null) {
         final fallbackName = drawing.sheetNumber;
         final bomLineCount = drawing.currentBomRows().length;
-        exports.runOn(chooser.host.scheduler, "Exporting " + ext.toUpperCase() + "…",
+        drawing.exports.runOn(chooser.host.scheduler, "Exporting " + ext.toUpperCase() + "…",
           () -> activeBp.exportComposedDrawing(sheet, path, ext, fallbackName, bomLineCount)
           ?? MechanicalDrawingSession.writeSheetToFile(sheet, path),
           result -> {
@@ -386,7 +384,7 @@ class MechanicalDrawingPanel {
           });
         return;
       }
-      exports.runOn(chooser.host.scheduler, "Exporting " + ext.toUpperCase() + "…",
+      drawing.exports.runOn(chooser.host.scheduler, "Exporting " + ext.toUpperCase() + "…",
         () -> MechanicalDrawingSession.writeSheetToFile(sheet, path),
         result -> {
           switch result {

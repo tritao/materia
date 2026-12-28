@@ -34,6 +34,7 @@ typedef MotedisProduct = {
  * The snapshot covers the public CAD/technical database, not all shop inventory.
  */
 class MotedisCatalog {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final snapshot = machinekit.cache.Once<MotedisSnapshot>();
 
   static function read():MotedisSnapshot return snapshot.get(() -> {

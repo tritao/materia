@@ -4,6 +4,7 @@ import NativeKitScene;
 
 import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.CutterSegment;
 
@@ -13,7 +14,7 @@ class CutterGeometry {
   /** Pieces each profile arc is drawn with. */
   static inline final ARC_STEPS = 8;
   /** Steel grey, as RGBA bytes in vertex order. */
-  static final STEEL = [0x9E, 0xA3, 0xA8, 0xFF];
+  static final STEEL:ReadonlyArray<Int> = [0x9E, 0xA3, 0xA8, 0xFF];
 
   /**
    * `profile` in the tool's frame (metres, tip at the origin, axis along +Z). `place` maps a point of

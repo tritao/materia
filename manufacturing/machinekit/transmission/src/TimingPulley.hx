@@ -126,6 +126,7 @@ class TimingPulley extends MachineComponent {
     return result;
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final standardRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function profileFromToken(value:String):TimingBeltProfile return switch value {
@@ -163,6 +164,7 @@ class TimingPulley extends MachineComponent {
       .procured(_ -> Buy(null, null, null)));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final customRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function customRecipeType():ComponentType {

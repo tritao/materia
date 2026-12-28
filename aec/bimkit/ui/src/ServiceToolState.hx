@@ -4,13 +4,12 @@ import archkit.ServiceEdit;
 import archkit.ServiceLayout.ServiceRoutes;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 import std.Observable;
+import std.collections.ReadonlyArray;
 
-/** What the Services tool draws next. Every open building shares the settings, and one of them holds the open route. */
+/** What the Services tool draws next. Owned per session, including the open route. */
 class ServiceToolState implements Observable {
-  public static final shared = ServiceToolState();
-
   /** The systems that the tool offers, with their names. */
-  public static final SYSTEMS:Array<{id:String, name:String}> = [
+  public static final SYSTEMS:ReadonlyArray<{final id:String, final name:String}> = [
     {id: "cold", name: "Cold water"},
     {id: "hot", name: "Hot water"},
     {id: "waste", name: "Waste"},
@@ -29,7 +28,7 @@ class ServiceToolState implements Observable {
   var owner:Null<ArchitectureSession>;
   var levelId:String = "";
 
-  function new() {}
+  public function new() {}
 
   /** Takes the usual size and height of the system. Drains start low and the others run below the ceiling. */
   public function choose(next:String):Void {

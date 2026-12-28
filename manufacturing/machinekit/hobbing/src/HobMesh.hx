@@ -7,6 +7,7 @@ import machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData;
     No independent tooth, core or end-cap construction lives in the renderer. */
 class HobMesh {
   /** Building the detailed mesh costs about a minute and depends only on the hob's parameters. */
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final meshes:machinekit.cache.Memo<ComponentDisplayMeshData> =
     machinekit.cache.Memo<ComponentDisplayMeshData>("hob-display-mesh",
     16,

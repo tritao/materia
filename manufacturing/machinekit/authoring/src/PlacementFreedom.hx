@@ -48,7 +48,7 @@ struct JointMotion {
  * without twist leaves one turn, yet yaw stays editable: the mate realigns the part after applying it.
  */
 class PlacementFreedom {
-  static final HANDLES = ["x", "y", "z", "yaw"];
+  static final HANDLES:ReadonlyArray<String> = ["x", "y", "z", "yaw"];
 
   /** Freedoms left by the mates, without the one that `joint` controls. Empty for a jointed part. */
   public final freedoms:ReadonlyArray<MateFreedom>;

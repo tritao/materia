@@ -22,6 +22,7 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
     P.quantity("angularAccuracy", 2 * Math.PI / (180 * 3600), "rad"),
     P.quantity("eccentricity", 0.001, "mm")
   ]);
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.rotary-encoder-ring",

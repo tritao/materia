@@ -19,6 +19,7 @@ import materia.image.Png;
 import materia.project.FileAccess;
 import materialkit.MaterialLibrary;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonValue;
 
@@ -38,7 +39,7 @@ class DocsComponents {
   /** The catalogue's views: one turn about the vertical, and the angles down from it a part can get (see `view`). */
   static inline final THETA = 35.0;
 
-  static final PHIS = [50.0, 62.0, 72.0];
+  static final PHIS:ReadonlyArray<Float> = [50.0, 62.0, 72.0];
 
   /** The editor's default lighting, which the catalogue reproduces. A function, not a static initialiser, so it
    * does not depend on another class's static initialisation order. */

@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames;
  * Pressure is gauge Pa. The envelope declares no pump flow or power rating.
  */
 class HydraulicSupply extends MachineComponent implements PressureSource {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public function new(public final pressurePa:Float) {
     if (!Math.isFinite(pressurePa) || pressurePa < 0) throw "Hydraulic supply pressure must be finite and nonnegative";

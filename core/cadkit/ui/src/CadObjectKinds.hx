@@ -95,7 +95,7 @@ typedef StepPropertyContributor = (CadSessionModel, String, Array<PropertyDescri
 
 /** CAD scene object kinds (`cad-part`, `cad-plate`, `cad-bracket`, `cad-step`, `cad-preview`) owned by `CadWorkbench`. */
 class CadObjectKinds {
-  static final shared:Array<ObjectKindProvider> = [
+  static final shared:ReadonlyArray<ObjectKindProvider> = [
     CadObjectKind("cad-part", "CAD", "Empty CAD part", "scene.create-part", true, true, []),
     CadObjectKind("cad-plate", "CAD", "Mounting plate", "scene.create-plate", true, true, []),
     CadObjectKind("cad-bracket", "CAD", "L bracket", "scene.create-bracket", true, true, []),

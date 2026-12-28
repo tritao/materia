@@ -15,6 +15,7 @@ import materia.assembly.AssemblyFrames;
  * published; internal slides, mounting accessories and recesses are nominal.
  */
 class Rke92VisePart extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   static function parameters():Array<ComponentParameter> return [
     P.choice("role", ["body", "jaw-back", "slide", "jaw-plate", "drive", "stop", "clamp", "key"], "body"),

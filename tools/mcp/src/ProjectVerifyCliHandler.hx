@@ -7,6 +7,7 @@ import componentkit.commands.ExtensionCatalog;
 import componentkit.commands.ProjectVerificationGate;
 import componentkit.commands.ProjectVerificationGate.ProjectVerifyRequest;
 import materia.project.HxonInput;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.fs.Files;
 import std.json.Json;
@@ -33,9 +34,9 @@ private typedef VerifyArgs = {
  */
 class ProjectVerifyCliHandler {
   /** Flags that only the project gate can honour. Ignoring one would pass a limit that was never checked. */
-  static final projectOnlyFlags = ["variant", "sweep-samples", "floor-z", "max-cycle-time"];
+  static final projectOnlyFlags:ReadonlyArray<String> = ["variant", "sweep-samples", "floor-z", "max-cycle-time"];
   /** Flags that do not apply to pure-data `.ifc` validation. */
-  static final ifcRejectedFlags = [
+  static final ifcRejectedFlags:ReadonlyArray<String> = [
     "variant",
     "sweep-samples",
     "floor-z",

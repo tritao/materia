@@ -11,6 +11,7 @@ import materia.assembly.AssemblyFrames;
  * Fits a machined saddle recess; its pilot and bolt holes follow the selected motor's flange.
  */
 class MillBeltMotorPlate extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.belt-motor-plate",

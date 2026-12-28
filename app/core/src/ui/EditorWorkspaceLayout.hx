@@ -4,11 +4,12 @@ import haxeon.ui.docking.DockNode;
 import haxeon.ui.docking.DockNode.DockDropZone;
 import haxeon.ui.docking.DockNode.DockSplitAxis;
 import haxeon.ui.docking.DockWorkspaceModel;
+import std.collections.ReadonlyArray;
 
 /** Default editor dock layout. */
 class EditorWorkspaceLayout {
   /** The panels every document has, in menu order: the name their `workspace.show.` command ends in, and their ID. */
-  public static final GENERAL_PANELS:Array<{name:String, panel:String}> = [
+  public static final GENERAL_PANELS:ReadonlyArray<{final name:String, final panel:String}> = [
     {name: "hierarchy", panel: "hierarchy"},
     {name: "inspector", panel: "inspector"},
     {name: "project-variants", panel: "project-variants"},

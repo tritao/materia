@@ -18,6 +18,7 @@ import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthKind;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Alignment policy for 3D mating. */
 enum PortSnapAlignMode {
@@ -156,9 +157,9 @@ class BlueprintMateTool implements ViewportToolHandle {
   public static inline final ID:String = "simkit.blueprint-mate";
 
   public static inline final DEFAULT_PICK_RADIUS_M:Float = 0.05;
-  static final ROLL_STEPS:Array<Float> = [0.0, 90.0, 180.0, -90.0];
+  static final ROLL_STEPS:ReadonlyArray<Float> = [0.0, 90.0, 180.0, -90.0];
 
-  public static final ALL_MATE_KINDS:Array<MateKindOption> = [
+  public static final ALL_MATE_KINDS:ReadonlyArray<MateKindOption> = [
     Fixed,
     Coaxial,
     Planar,

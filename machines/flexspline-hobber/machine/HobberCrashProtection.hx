@@ -3,6 +3,7 @@ import machinekit.motion.BallNut;
 import machinekit.motion.ServoMotor;
 import machinekit.motion.CrashProtection;
 import machinekit.motion.CrashProtection.CrashLimit;
+import std.collections.ReadonlyArray;
 
 /** One linear axis's crash protection (see `CrashProtection`), with the weight the axis carries along its screw. */
 typedef AxisCrash = {id:String, limit:CrashLimit, motorPeakThrust:Float, gravityN:Float, movingKg:Float, note:String};
@@ -17,7 +18,7 @@ typedef AxisCrash = {id:String, limit:CrashLimit, motorPeakThrust:Float, gravity
  * the repository does not hold, so they are not named here; the limit must be written to the drive at commissioning and read back.
  */
 class HobberCrashProtection {
-  public static final AXES = ["X", "Y", "Z"];
+  public static final AXES:ReadonlyArray<String> = ["X", "Y", "Z"];
 
   /** The duty and the crash protection of axis `id` on `machine`. */
   public static function axis(machine:FlexsplineHobber, id:String):AxisCrash {

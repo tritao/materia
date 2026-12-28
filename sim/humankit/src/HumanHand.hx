@@ -5,6 +5,7 @@ import haxeon.animation.AnimationInstance;
 import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
 import haxeon.animation.rig.HumanoidRig;
+import std.collections.ReadonlyArray;
 
 /**
  * One hand's fingers, each curled between open (0) and a fist (1). A finger is each child of the
@@ -25,8 +26,8 @@ class HumanHand {
   public static inline final FINGERS:Int = 5;
 
   /** Largest turn of each segment of a finger, knuckle outward, in radians. */
-  static final FINGER_ANGLES:Array<Float> = [1.35, 1.6, 1.1];
-  static final THUMB_ANGLES:Array<Float> = [0.4, 0.6, 0.6];
+  static final FINGER_ANGLES:ReadonlyArray<Float> = [1.35, 1.6, 1.1];
+  static final THUMB_ANGLES:ReadonlyArray<Float> = [0.4, 0.6, 0.6];
 
   /** The joint-turn source the curl is applied under, so it never overwrites another feature's turns. */
   final source:Int;

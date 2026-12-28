@@ -7,6 +7,7 @@ import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
+import std.collections.ReadonlyArray;
 
 typedef OrientationTarget = {
   final id:String;
@@ -18,7 +19,7 @@ typedef OrientationTarget = {
 
 private typedef CubeFaceSpec = {
   final target:OrientationTarget;
-  final corners:Array<Int>;
+  final corners:ReadonlyArray<Int>;
   final nx:Float;
   final ny:Float;
   final nz:Float;
@@ -98,7 +99,7 @@ class ViewportOrientationCube implements std.Disposable {
   static inline final ISO_H:Float = 18.0;
 
   // 8 corners of [-1, 1]^3 in Z-up world coordinates.
-  static final VERTICES:Array<Array<Float>> = [
+  static final VERTICES:ReadonlyArray<ReadonlyArray<Float>> = [
     [-1, -1, -1], // 0
     [1, -1, -1], // 1
     [1, 1, -1], // 2
@@ -109,7 +110,7 @@ class ViewportOrientationCube implements std.Disposable {
     [-1, 1, 1] // 7
   ];
 
-  static final FACES:Array<CubeFaceSpec> = [
+  static final FACES:ReadonlyArray<CubeFaceSpec> = [
     {target: TOP, corners: [4, 5, 6, 7], nx: 0, ny: 0, nz: 1},
     {target: BOTTOM, corners: [3, 2, 1, 0], nx: 0, ny: 0, nz: -1},
     {target: FRONT, corners: [0, 1, 5, 4], nx: 0, ny: -1, nz: 0},

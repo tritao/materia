@@ -411,6 +411,7 @@ missing-root-package = true
 cross-package-source-roots = true
 overlapping-source-roots = true
 redundant-package-dirs = true
+kebab-case-package-names = true
 redundant-defaults = true
 
 [lint.allow]
@@ -418,6 +419,45 @@ redundant-defaults = true
 redundant-package-dirs = [
   "robotics/trajectorykit",
   "sim/humankit/sim",
+]
+# Legacy dotted package names scheduled for removal in the *kit -> materia-* rename.
+kebab-case-package-names = [
+  "archkit.commands",
+  "bimkit.core",
+  "bimkit.geometry",
+  "bimkit.ifc",
+  "bimkit.ui",
+  "buildingkit.commands",
+  "cadkit.commands",
+  "cadkit.ir",
+  "cadkit.scene",
+  "cadkit.sheetmetal",
+  "cadkit.sheetmetal.commands",
+  "cadkit.ui",
+  "cnckit.commands",
+  "componentkit.commands",
+  "componentkit.extensions",
+  "framingkit.authoring",
+  "framingkit.geometry",
+  "framingkit.ui",
+  "machinekit.authoring",
+  "manufacturingkit.sheet",
+  "processkit.foam",
+  "processkit.modbus",
+  "processkit.moonraker",
+  "processkit.pressbrake",
+  "processkit.screwdriving",
+  "projectkit.authoring",
+  "projectkit.commands",
+  "projectkit.drawing",
+  "projectkit.presentation",
+  "projectkit.scene",
+  "scenekit.gizmo",
+  "sensorkit.laser",
+  "sensorkit.render",
+  "sensorkit.wire",
+  "simkit.commands",
+  "stockkit.commands",
 ]
 
 [lint.allowUndeclaredDependencies]

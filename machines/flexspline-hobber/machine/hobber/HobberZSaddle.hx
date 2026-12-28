@@ -77,6 +77,7 @@ class HobberZSaddle extends HobberMadePart {
   }
   /** The ring's end screws into the output flange are heads sunk this deep (the head is 4: flush with the plate end, 0.2 over). */
   public static inline final RING_HEAD_RECESS = 4.2;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final saddleRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function saddleType():ComponentType return saddleRecipe.get(() -> ComponentType("machinekit.hobbing.z-saddle",

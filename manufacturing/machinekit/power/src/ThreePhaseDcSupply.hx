@@ -37,6 +37,7 @@ class ThreePhaseDcSupply extends PowerSupply {
     for (index in 1...outlets + 1) addConversion("mains", 'power$index');
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final dcRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

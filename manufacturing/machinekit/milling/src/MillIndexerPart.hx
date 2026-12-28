@@ -28,6 +28,7 @@ class MillIndexerPart extends MachineComponent {
   /** Centre point and quill ahead of the tailstock body. */
   public static inline final QUILL_REACH:Float = 40;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
   public final spec:MillIndexerSpec;

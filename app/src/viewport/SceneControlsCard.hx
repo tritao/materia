@@ -32,6 +32,7 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import simkit.ui.MissionStatusView;
+import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -49,7 +50,7 @@ class SceneCardModel {
   public static inline final TOP_RIGHT:String = "top-right";
   public static inline final BOTTOM_LEFT:String = "bottom-left";
   public static inline final BOTTOM_RIGHT:String = "bottom-right";
-  public static final CORNERS:Array<String> = [TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT];
+  public static final CORNERS:ReadonlyArray<String> = [TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT];
   /** Gap between the card and the viewport edges, matching the view-angle control's inset. */
   public static inline final MARGIN:Float = 10.0;
   public static inline final STATE_KEY:String = "sceneCard";

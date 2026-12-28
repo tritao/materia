@@ -9,7 +9,9 @@ import simkit.ui.TwoRobotSetupScript;
 /** Explicit allow-list of compiled, unsandboxed Haxe setup scripts. */
 class SetupScriptRegistry {
   public static inline final TWO_ROBOT_SOURCE_SHA256 = ScriptSourceManifest.TWO_ROBOT_SHA256;
+  @:processWide("explicit allow-list of compiled setup script providers registered on the main thread")
   static final providers:Map<String, Void -> SetupScript> = builtins();
+  @:processWide("explicit allow-list of compiled setup script package identities registered on the main thread")
   static final identities:Map<String, ScriptPackageIdentity> = builtinIdentities();
   static function builtinIdentities():Map<String, ScriptPackageIdentity> {
     final result = Map<String, ScriptPackageIdentity>();

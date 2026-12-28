@@ -390,6 +390,7 @@ class JointFasteners {
     return Math.max(EDGE_DIAMETERS * screwDiameter, bearingDiameter / 2 + HEAD_EDGE_WALL);
   }
 
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final edgeRingCache = machinekit.cache.Memos.parts("fastener-edge-rings", 256);
 
   static function edgeRing(innerRadius:Float, outerRadius:Float, from:Float, to:Float,

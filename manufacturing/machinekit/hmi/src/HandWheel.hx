@@ -27,6 +27,7 @@ import materia.assembly.AssemblyFrames;
  * recipe with other values. The body's flare and the dial recess are drawn to look right, not measured.
  */
 class HandWheel extends HmiPart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   /** The black seal round the flange's foot. */

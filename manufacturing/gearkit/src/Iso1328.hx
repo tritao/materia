@@ -1,10 +1,22 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
 /** ISO 1328-1:2013, 5.2/5.3 and Annex E. Inputs mm, tolerances micrometres.
     Outside scope these numbers are engineering extrapolations, never ISO classes.
     Source and qualification requirements: gearkit/METROLOGY.md. */
 class Iso1328 {
-  public static final parameters = ["fp", "Fp", "Fr", "Falpha", "ffalpha", "fHalpha", "Fbeta", "ffbeta", "fHbeta"];
+  public static final parameters:ReadonlyArray<String> = [
+    "fp",
+    "Fp",
+    "Fr",
+    "Falpha",
+    "ffalpha",
+    "fHalpha",
+    "Fbeta",
+    "ffbeta",
+    "fHbeta"
+  ];
 
   public static function outsideScope(s:GearSpec):Array<String> {
     final out:Array<String> = [];

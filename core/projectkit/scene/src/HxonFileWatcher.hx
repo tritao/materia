@@ -1,5 +1,6 @@
 package projectkit.scene;
 
+import std.collections.ReadonlyArray;
 import std.fs.Files;
 import std.fs.Path;
 #if !wasm
@@ -35,7 +36,7 @@ private class HxonWatcherState {
  * `dispose()` wakes the worker, waits for it to exit, and closes the native handle cleanly.
  */
 class HxonFileWatcher implements std.Disposable {
-  static final EXCLUDED_DIRS = ["build", ".git", "out", "node_modules", "vendor"];
+  static final EXCLUDED_DIRS:ReadonlyArray<String> = ["build", ".git", "out", "node_modules", "vendor"];
 
   final onWake:Null<() -> Void>;
   var watchedDirs:Array<String> = [];

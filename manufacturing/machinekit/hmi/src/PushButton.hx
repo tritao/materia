@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
  * terminals) are on the body's rear end, where the wires leave backward.
  */
 class PushButton extends HmiPart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [

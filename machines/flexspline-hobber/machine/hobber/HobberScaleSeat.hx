@@ -21,6 +21,7 @@ import hobber.HobberScales.HobberScaleAxis;
  * `housing` datum. Its four tapped housing holes are a recorded step; its hole table and its bolted face read the same holes.
  */
 class HobberScaleSeat extends HobberMadePart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final seatRecipe = machinekit.cache.Once<ComponentType>();
 
   /** Its own recipe: which axis; the bar follows from the scale and its housing. */

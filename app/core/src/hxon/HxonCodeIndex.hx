@@ -55,6 +55,7 @@ class HxonCodeIndex {
   final blocks:Array<HxonCodeBlock> = [];
   final definitions:Map<String, HxonCodeBlock> = [];
 
+  @:processWide("compiled read-only regex constant")
   static final scan =
     Patterns.compile('\\s+|//[^\\r\\n]*|/\\*[\\s\\S]*?(?:\\*/|$)|"(?:\\\\[\\s\\S]|[^"\\\\\\r\\n])*"?|#[A-Za-z0-9][A-Za-z0-9_-]*|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*|[\\s\\S]');
 

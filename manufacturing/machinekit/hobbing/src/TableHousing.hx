@@ -21,6 +21,7 @@ class TableHousing extends MachineComponent {
     P.quantity("bearingSeat", 120, "mm"),
     P.quantity("bearingWidth", 16, "mm")
   ]);
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.table-housing",

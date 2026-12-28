@@ -10,6 +10,7 @@ import machinekit.motion.SfsFamilyData.SfsNutReference;
 /** High-lead SFS flange nut from the pinned spec sheet (`SfsFamilyData`): barrel, flange with two flats at the screw
  * end, six clearance holes. The race root is the nominal less one ball, an engineering assumption as for SFU nuts. */
 class SfsNut extends LeadScrewNut {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:SfsNutReference;
   public static function mountScrewFor(hole:Float):String return if (hole <= 5.5) "M5" else if (hole <= 6.6) "M6"

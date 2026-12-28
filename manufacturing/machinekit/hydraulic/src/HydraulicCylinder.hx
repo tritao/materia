@@ -16,6 +16,7 @@ import materia.assembly.AssemblyFrames;
  * Dimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.
  */
 class HydraulicCylinder extends MachineComponent implements CylinderSpec {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public var bodyLength:Float {
     get return stroke + 2 * capLength;

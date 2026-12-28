@@ -1,5 +1,6 @@
 package cadkit.ui;
 
+import app.core.project.BackgroundExport;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.Shape;
@@ -156,6 +157,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   static inline final MAX_HISTORY:Int = 64;
 
   public final camera = DrawingCamera();
+  public final exports = BackgroundExport();
 
   // Sheet layout & view options
   public var sourcePath:String = "";

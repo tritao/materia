@@ -22,6 +22,7 @@ import machinekit.component.MachineComponent;
  * `front`, `back` (faces) and `axis` (mid-width), all with +Y along +Z.
  */
 class ShaftCollar extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<ShaftCollarSpec>>();
 
   public var boreDiameter:Float {
@@ -84,6 +85,7 @@ class ShaftCollar extends MachineComponent {
     return b.label(b.cutAll(b.label(b.cylinderZ(spec.outerDiameter / 2, 0, spec.width), "Body"),
       [b.cylinderZ(spec.boreDiameter / 2, -0.1, spec.width + 0.1)], ["Bore"]), "Collar");
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

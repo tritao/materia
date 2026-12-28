@@ -185,7 +185,7 @@ class PlanToolbars {
         onClick: () -> {
           state.closePopovers();
           if (id == "Service") {
-            if (state.tool != id) ServiceToolState.shared.clear();
+            if (state.tool != id) state.serviceTool.clear();
             // The new route has to show, in the plan and in 3D.
             if (!state.servicesVisible) state.toggleServices();
           }
@@ -987,7 +987,7 @@ class PlanToolbars {
   /** The names differ from those of the Inspector, which shows the selected wall's run beside this strip. */
   static function cabinetControls(state:ArchitectureSession):Array<Keyed> {
     final controls:Array<Keyed> = [];
-    final cabinets = CabinetToolState.shared;
+    final cabinets = state.cabinetTool;
     controls.push(Keyed("cabinetCountLabel", Text("Count")));
     controls.push(Keyed("cabinetCount", TextField(cabinets.countText, value -> cabinets.countText = value,
       selectStyle(46.0), "Number of cabinets to place", placeholder: "3")));
@@ -1004,7 +1004,7 @@ class PlanToolbars {
 
   /** Flips the run on the selected wall, which is the one just placed, and the side of the next one. */
   static function flipCabinets(state:ArchitectureSession):Void {
-    final cabinets = CabinetToolState.shared;
+    final cabinets = state.cabinetTool;
     final level = state.plan.levels[state.floorIndex];
     final run = PlanHandles.cabinetHost(level, state.currentScene().selectedId)?.cabinetRun;
     if (run == null) {
@@ -1016,7 +1016,7 @@ class PlanToolbars {
 
   static function serviceControls(state:ArchitectureSession):Array<Keyed> {
     final controls:Array<Keyed> = [];
-    final service = ServiceToolState.shared;
+    final service = state.serviceTool;
     final points = service.draft(state).length;
     controls.push(Keyed("serviceSystem", Select<String>([
       for (s in ServiceToolState.SYSTEMS) SelectOption<String>(s.id, s.name, s.id)

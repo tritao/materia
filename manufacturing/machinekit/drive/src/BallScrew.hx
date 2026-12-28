@@ -98,6 +98,7 @@ class BallScrew extends LeadScrew {
 
   public static function sfu1605(length:Float):BallScrew return BallScrew(length);
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final ballRecipe = machinekit.cache.Once<ComponentType>();
   public static function ballRecipeType():ComponentType {
     return ballRecipe.get(() -> ComponentType("machinekit.motion.ball-screw",

@@ -24,6 +24,7 @@ class MineralCasting extends MachineComponent {
     CastingCollisionQualification(CastingCollisionStatus.Unsupported, "");
   final features:Array<CastingFeature>;
   final envelope:Array<CastingPrism>;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [
@@ -251,6 +252,7 @@ class MineralCasting extends MachineComponent {
       cavities));
   }
 
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final materials = machinekit.cache.Memo<Array<materia.casting.Box3>>("casting-material-boxes", 512,
     copyBoxes);
 

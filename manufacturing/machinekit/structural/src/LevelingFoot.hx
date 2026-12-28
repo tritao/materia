@@ -20,6 +20,7 @@ import machinekit.structural.LevelingFootSpec.FootStemEnvelope;
  * Saved dimensions are layout assumptions. Supplier geometry and load qualification remain pending.
  */
 class LevelingFoot extends AssumedCatalogComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   final spec:LevelingFootSpec;
 

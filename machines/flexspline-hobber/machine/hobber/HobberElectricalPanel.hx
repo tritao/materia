@@ -14,6 +14,7 @@ import machinekit.component.ManufacturingRoute;
 class HobberElectricalPanel extends HobberMadePart {
   public static inline final ELECTRICAL_HEIGHT = MineralCastBed.PLINTH_HEIGHT - machinekit.enclosure.TraySeat.DEPTH
     - 6;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final panelRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function panelType():ComponentType return panelRecipe.get(() -> ComponentType("machinekit.hobbing.electrical-panel",

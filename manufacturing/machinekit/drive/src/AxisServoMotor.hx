@@ -16,6 +16,7 @@ import materia.assembly.AssemblyFrames;
  * The rotating steel shaft is a separate part on the driven joint. */
 class AxisServoMotor extends ServoMotor {
   final source:ServoMotor;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public function new(designation:String) {
     final selected = ServoMotor.model(designation);

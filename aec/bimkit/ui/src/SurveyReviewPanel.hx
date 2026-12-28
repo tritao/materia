@@ -124,7 +124,7 @@ class SurveyReviewPanel {
       for (i in 0...drawing.layers.length) {
         final item = drawing.layers[i];
         final counts = item.points + " points · " + item.lines + " lines";
-        row("layer" + i, [menu("role", item.name, archkit.DxfSurvey.roles,
+        row("layer" + i, [menu("role", item.name, archkit.DxfSurvey.roles.copy(),
           ["Ignore", "Points", "Boundary", "Breaklines", "Contours"], item.role, 136, v -> {
             item.role = v;
             data.anchor = "";

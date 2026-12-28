@@ -3,6 +3,7 @@ package archkit;
 import archkit.BuildingInput.SheetInput;
 import bimkit.core.Boundary.Face;
 import drawingkit.Sheet;
+import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
 import std.json.Json;
 
@@ -54,7 +55,7 @@ class DrawingSet {
   static inline final RIGHT = 12;
   static inline final BOTTOM = 33;
 
-  static final FORMATS = [
+  static final FORMATS:ReadonlyArray<SetFormat> = [
     SetFormat("A3", 50, true),
     SetFormat("A3", 100, false),
     SetFormat("A3", 200, false),
@@ -65,7 +66,7 @@ class DrawingSet {
     SetFormat("A1", 5000, false)
   ];
 
-  static final TABLE_FORMATS = [
+  static final TABLE_FORMATS:ReadonlyArray<SetFormat> = [
     SetFormat("A3", 1, true),
     SetFormat("A2", 1, true),
     SetFormat("A1", 1, true),

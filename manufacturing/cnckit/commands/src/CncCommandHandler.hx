@@ -25,7 +25,7 @@ private class OpenProgram {
 
 /** Holds the open program and the machine it is read with, and carries out the CNC commands on them. */
 class CncCommandHandler implements CncCommandService {
-  static final OFFSETS = [WorkOffset.G54, G55, G56, G57, G58, G59];
+  static final OFFSETS:ReadonlyArray<WorkOffset> = [WorkOffset.G54, G55, G56, G57, G58, G59];
 
   /** The program that is open, for a caller to simulate or show. */
   public var program:Null<ToolpathProgram> {

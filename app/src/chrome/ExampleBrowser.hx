@@ -3,6 +3,7 @@ package app.chrome;
 import std.Observable;
 
 import app.persistence.ExampleCatalogData.ExampleEntry;
+import std.collections.ReadonlyArray;
 
 typedef ExampleFamily = {
   final id:String;
@@ -14,7 +15,7 @@ typedef ExampleFamily = {
 /** Start-page navigation state and searchable groups; opening still uses the original catalogue entries. */
 class ExampleBrowser implements Observable {
   /** "All", then every category in the order the Start page lists them. */
-  public static final categories:Array<String> = ["All"].concat([
+  public static final categories:ReadonlyArray<String> = ["All"].concat([
     for (category in ExampleCatalog.categories)(category:String)
   ]);
   public var query:String = "";
@@ -30,7 +31,7 @@ class ExampleBrowser implements Observable {
     query = value;
   }
 
-  public static function families(entries:Array<ExampleEntry>):Array<ExampleFamily> {
+  public static function families(entries:ReadonlyArray<ExampleEntry>):Array<ExampleFamily> {
     final result:Array<ExampleFamily> = [];
     final groups:Map<String, ExampleFamily> = Map();
     for (entry in entries) {
@@ -48,7 +49,7 @@ class ExampleBrowser implements Observable {
     return result;
   }
 
-  public function filtered(entries:Array<ExampleEntry>):Array<ExampleFamily> {
+  public function filtered(entries:ReadonlyArray<ExampleEntry>):Array<ExampleFamily> {
     final words = [for (word in query.trim().toLowerCase().split(" ")) if (word != "") word];
     final result:Array<ExampleFamily> = [];
     for (family in families(entries)) {

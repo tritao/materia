@@ -114,6 +114,7 @@ class NativeStreamSegments implements StreamSegments {
 
 /** Bounded owner-clock stream shared by machine motion and validated programs. */
 class TrajectoryStream {
+  @:processWide("thread-safe monotonic plan tag counter via Guarded")
   static final programTagCounter = PlanTagCounter(Int64.ofInt(1000000));
 
   public final robot:Robot;

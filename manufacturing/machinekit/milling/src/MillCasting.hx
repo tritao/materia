@@ -473,6 +473,7 @@ class MillCasting extends MachineComponent {
     default:
       throw 'Unknown mill casting "$value"';
   };
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final castingRecipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return castingRecipe.get(() -> ComponentType("machinekit.milling.casting",

@@ -16,6 +16,7 @@ import materia.assembly.AssemblyFrames;
  * on local z = 0, its walls high enough for the upper run, open on top. Its `base` connector is under its start.
  */
 class CableChainTrough extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final chain:CableChain;
   public static inline final SHEET:Float = 2;

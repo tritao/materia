@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
  * Motor receiving pattern follows the 60 mm Leadshine catalog interface.
  */
 class MillServoMount extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [

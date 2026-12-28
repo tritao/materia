@@ -1,6 +1,7 @@
 package machinekit.authoring;
 
 import componentkit.ComponentContract;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
 import std.expression.Value;
@@ -21,8 +22,16 @@ typedef PatternSpec = {
 
 /** Source edits of `linearPattern` and `circularPattern` blocks, evaluated by `OccurrencePattern`. */
 class PatternEdit {
-  static final LINEAR_FIELDS = ["space", "count", "dx", "dy", "dz"];
-  static final CIRCULAR_FIELDS = ["space", "count", "angle", "axis", "centerX", "centerY", "centerZ"];
+  static final LINEAR_FIELDS:ReadonlyArray<String> = ["space", "count", "dx", "dy", "dz"];
+  static final CIRCULAR_FIELDS:ReadonlyArray<String> = [
+    "space",
+    "count",
+    "angle",
+    "axis",
+    "centerX",
+    "centerY",
+    "centerZ"
+  ];
 
   /** The fields an editor shows, in order. `seed` and `suppress` are handled separately. */
   public static function keys(kind:String):Array<String>

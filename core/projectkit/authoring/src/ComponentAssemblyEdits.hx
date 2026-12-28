@@ -11,6 +11,7 @@ import projectkit.authoring.ComponentAssembly.AssemblyPatternOptions;
 import projectkit.authoring.ComponentAssembly.AssemblyPoseRotation;
 import projectkit.authoring.ComponentAssembly.AssemblySnapMateOptions;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
 import std.document.StructureEdit;
@@ -531,7 +532,7 @@ internal class ComponentAssemblyEdits {
     return Ok(doc.source);
   }
 
-  static final POSE_FIELDS = ["x", "y", "z", "yaw", "pitch", "roll"];
+  static final POSE_FIELDS:ReadonlyArray<String> = ["x", "y", "z", "yaw", "pitch", "roll"];
 
   internal static function clearPose(source:String, occurrenceId:String):Result<String, String> {
     if (occurrenceId.trim() == "") return Err("Component ID must not be empty");

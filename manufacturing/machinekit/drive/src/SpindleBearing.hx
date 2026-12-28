@@ -18,6 +18,7 @@ import materia.assembly.AssemblyFrames;
  * Two GA bearings mounted DB form the outboard's preloaded pair. */
 class SpindleBearing extends MachineComponent {
   public final row:SpindleBearingRow;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
     P.choice("model", SpindleBearingData.catalog().designations(), SpindleBearingData.SKF_MODEL),

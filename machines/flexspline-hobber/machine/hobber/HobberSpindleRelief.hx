@@ -66,6 +66,7 @@ class HobberSpindleRelief {
   /** How far the pocket's box rises above the casting's top, so the cut is clean, mm. */
   public static inline final ABOVE_TOP = 10.0;
 
+  @:processWide("bounded thread-safe process-wide memo cache")
   static final cache = machinekit.cache.Memo<Null<SpindleRelief>>("hobber-spindle-reliefs", 8);
 
   /** The relief for the servo's clocking `HobSpindle.MOTOR_CLOCKING`, or null if the servo never comes within the running gap of the casting. */

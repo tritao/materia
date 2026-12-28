@@ -14,6 +14,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * above its carrier plane, stepping down to a pad under the head. Recorded in its own frame, the head's seat (`frameFor`).
  */
 class HobberZScaleArm extends HobberMadePart {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final armRecipe = machinekit.cache.Once<ComponentType>();
 
   /** Its own recipe: the arm follows from the scale layout, so it has no inputs. */

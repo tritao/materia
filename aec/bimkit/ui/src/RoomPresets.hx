@@ -1,6 +1,7 @@
 package bimkit.ui;
 
 import bimkit.core.Storey;
+import std.collections.ReadonlyArray;
 
 /** What the Room tool draws next: a name, a use, and the size in mm that a click without a drag places. */
 struct RoomPreset {
@@ -25,7 +26,7 @@ struct RoomPreset {
 class RoomPresets {
   public static final CUSTOM = RoomPreset("Custom", "room", 0, 0);
 
-  public static final ALL:Array<RoomPreset> = [
+  public static final ALL:ReadonlyArray<RoomPreset> = [
     CUSTOM,
     RoomPreset("Living", "living", 5000, 4000),
     RoomPreset("Bedroom", "bedroom", 4000, 3500),

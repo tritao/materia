@@ -64,9 +64,13 @@ class RobotRuntime implements std.Disposable {
    */
   @:processWide("guards the shared native scratch buffers")
   static final scratchMutex = Mutex();
+  @:processWide("shared native snapshot scratch buffer guarded by scratchMutex")
   static final snapshotScratch = new rk_robot_snapshot();
+  @:processWide("shared native event batch scratch buffer guarded by scratchMutex")
   static final eventBatchScratch = new rk_event_record_batch();
+  @:processWide("shared native plan header scratch buffer guarded by scratchMutex")
   static final planHeaderScratch = new rk_plan_header();
+  @:processWide("shared native joint map scratch arena guarded by scratchMutex")
   static final jointMapScratch = NativeArena(256);
   static final EMPTY_FLOATS:ReadonlyArray<Float> = ReadonlyArray.fromArray([]);
   var disposed:Bool = false;

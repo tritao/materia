@@ -43,6 +43,7 @@ import haxeon.ui.widgets.text.TextField;
 import std.schema.Schema;
 
 struct HxonCodePanel implements View {
+  @:processWide("immutable compiled schema constant, never mutated")
   static final BUILDING_SCHEMA = switch Plan.schema() {
     case Ok(value): value;
     case Err(error): throw Exception('Invalid building schema: $error');

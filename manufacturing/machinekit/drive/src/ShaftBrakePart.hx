@@ -22,6 +22,7 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   public final hubRadius:Float;
   public final discRadius:Float;
   public final bodyRadius:Float;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final bore:Float, public final role:String, public final sector:Int = 0) {

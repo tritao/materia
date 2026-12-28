@@ -1,18 +1,22 @@
 package steelkit;
 
 import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 
 /** An isolated set of products. Names are unique within each catalog. */
 class ChannelCatalog {
-  final entries:Array<Channel>;
-  final index:Map<String, Channel> = [];
+  final entries:ReadonlyArray<Channel>;
+  final index:ReadonlyMap<String, Channel>;
 
   public function new(sections:Array<Channel>) {
-    entries = sections.copy();
-    for (s in entries) {
-      if (index.exists(s.profile)) throw Exception('Duplicate channel ${s.profile}');
-      index.set(s.profile, s);
+    final copied = sections.copy();
+    final map:Map<String, Channel> = [];
+    for (s in copied) {
+      if (map.exists(s.profile)) throw Exception('Duplicate channel ${s.profile}');
+      map.set(s.profile, s);
     }
+    entries = copied;
+    index = map;
   }
 
   public function all():ReadonlyArray<Channel> return entries;

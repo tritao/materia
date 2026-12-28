@@ -28,6 +28,7 @@ typedef PushInFittingRow = {
 /** A threaded push-in fitting from a maker's catalogue: thread to tube OD. Cylindrical envelope and centre/inertia
  * are approximations; the published weight is retained. */
 class PushInFitting extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<PushInFittingRow>>();
   public final spec:PushInFittingRow;
 
@@ -74,6 +75,7 @@ class PushInFitting extends MachineComponent {
     declareMass(m, Vector(0, 0, -h / 2), InertiaTensor(transverse, 0, 0, transverse, 0, m * r * r / 2));
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

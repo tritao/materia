@@ -41,6 +41,7 @@ class FlexsplineCupBlank extends MachineComponent {
     P.quantity("boreCylindricity", 0.003, "mm"),
     P.quantity("wallVariation", 0.010, "mm")
   ]);
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.flexspline-cup-blank",

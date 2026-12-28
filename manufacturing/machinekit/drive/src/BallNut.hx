@@ -102,6 +102,7 @@ class BallNut extends LeadScrewNut {
     return b.label(b.cutAll(body, tools, labels), "Seal seats, flats and shoulder relief");
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final ballRecipe = machinekit.cache.Once<ComponentType>();
   public static function ballRecipeType():ComponentType {
     return ballRecipe.get(() -> ComponentType("machinekit.motion.ball-nut",

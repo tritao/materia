@@ -8,10 +8,11 @@ import bimkit.core.Boundary.Face;
 import bimkit.core.Space;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 import haxeon.ui.Rect;
+import std.collections.ReadonlyArray;
 
 /** The visible room handles and their pointer hit areas share one projection. */
 class PlanHandles {
-  public static final faces:Array<Face> = [East, West, North, South];
+  public static final faces:ReadonlyArray<Face> = [East, West, North, South];
 
   public static function polygonCorners(level:bimkit.core.Storey,
       selected:String):Array<bimkit.core.PolygonRoom.Corner> {

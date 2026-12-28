@@ -12,6 +12,7 @@ import processkit.session.AssemblyRobot;
 import robotkit.control.DoubleSolenoidDriver;
 import robotkit.execution.ProcessEventValue;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 internal typedef InterfaceSensorIds = {
   doorOpen:String,
@@ -28,7 +29,7 @@ internal typedef InterfaceSensorIds = {
  * drivers, and cell-signal I/O handshakes.
  */
 class CncRobotInterfaceBridge {
-  static final INTERFACE_ALARM_CODE_BITS = RobotInterfaceChannels.alarmCodeBits();
+  static final INTERFACE_ALARM_CODE_BITS:ReadonlyArray<String> = RobotInterfaceChannels.alarmCodeBits();
 
   var robotInterface:RobotInterface;
   internal var lastOutputs:Null<RobotInterfaceOutputs> = null;

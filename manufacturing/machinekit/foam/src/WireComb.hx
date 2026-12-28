@@ -29,6 +29,7 @@ class WireComb extends MachineComponent {
   public final height:Float;
   /** Height of a slit, millimetres. */
   public static inline final SLIT:Float = 1.0;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(pitch:Float = 10, public final slots:Int = 26, public final width:Float = 30,

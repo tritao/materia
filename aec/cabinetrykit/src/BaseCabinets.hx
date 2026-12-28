@@ -46,6 +46,7 @@ private typedef CabinetPlacement = {
 
 /** Straight base-cabinet runs and CNC panel-blank extraction powered by `CabinetModel`. */
 class BaseCabinets implements WallContribution {
+  @:processWide("immutable standard base cabinet plan constant, never mutated")
   static final STANDARD_PLAN = CabinetModel.plan(CabinetModel.standardBaseSpec());
 
   public function new() {}

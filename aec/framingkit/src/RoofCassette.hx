@@ -4,6 +4,7 @@ import bimkit.core.Roof;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.RoofTopology.RoofEdgeRole;
 import framingkit.RoofTopology.RoofFaceNode;
+import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
 
 struct InsulationPanel {
@@ -29,7 +30,7 @@ class RoofCassette extends RoofFace {
   public final joint:RidgeJoint;
   public final cuts:Array<CassetteOpening> = [];
   public final panels:Array<InsulationPanel> = [];
-  public static final edges = ["RAKE", "RAKE", "EAVE", "RIDGE"];
+  public static final edges:ReadonlyArray<String> = ["RAKE", "RAKE", "EAVE", "RIDGE"];
 
   public function supported():Bool return bearings.exists(b -> !b.high)
     && (neighbor != 0 || bearings.exists(b -> b.high));

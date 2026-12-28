@@ -76,6 +76,7 @@ class HobSpindle extends MachineAssembly {
   public final belt:TimingBelt;
   /** Motor turns per spindle turn (the belt's reduction as the transmission solves it). */
   public private(set) var ratio:Float = 0.0;
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final centresCache = machinekit.cache.Once<Float>();
 
   /** Whole-tooth belt centre distance, nearest the nominal, mm. */

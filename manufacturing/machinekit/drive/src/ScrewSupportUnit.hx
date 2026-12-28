@@ -395,6 +395,7 @@ class ScrewSupportUnit extends MachineComponent {
     return b.label(b.cutAll(body, tools, labels), "Bore and bolts");
   }
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final supportRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {

@@ -10,6 +10,7 @@ import machinekit.component.MachineComponent;
 
 /** Tray with nominal seal clearance around the two bed support strips. */
 class MillSupportTray extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 1100),

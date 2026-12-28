@@ -182,6 +182,7 @@ struct LockTransition {
 class ComponentLockfile {
   public static inline final FORMAT_VERSION = 1;
 
+  @:processWide("immutable compiled schema constant, never mutated")
   static final parsedSchema = switch Schema.fromType<LockfileSchemaInput>("lockfile") {
     case Ok(s): s;
     case Err(error): throw Exception('Invalid LockfileSchemaInput: $error');

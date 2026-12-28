@@ -18,7 +18,9 @@ class ProfileMember extends MachineComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
     .lengthAlongZ();
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final tslotRecipe = machinekit.cache.Once<ComponentType>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final drawingRecipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final profile:StructuralProfile, public final length:Float, material:String = "steel") {

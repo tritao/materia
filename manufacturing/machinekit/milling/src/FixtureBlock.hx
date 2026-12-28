@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
  * Z zero. It locates and clamps stock, so it meets it with a hard holding contact.
  */
 class FixtureBlock extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(public final width:Float, public final depth:Float, public final height:Float,

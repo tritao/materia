@@ -2,6 +2,7 @@ package projectkit.authoring;
 
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.fs.EntryKind;
 import std.fs.Files;
@@ -16,7 +17,7 @@ import std.fs.Path;
 class ComponentProjectDiscovery {
   public static inline final MAX_SUBASSEMBLY_DEPTH = 16;
 
-  static final BLUEPRINT_CHILDREN = [
+  static final BLUEPRINT_CHILDREN:ReadonlyArray<String> = [
     "use",
     "param",
     "variant",
@@ -27,8 +28,8 @@ class ComponentProjectDiscovery {
     "bomItem",
     "port"
   ];
-  static final BLUEPRINT_MARKERS = ["use", "variant", "couple", "connection", "bomItem", "port"];
-  static final LEGACY_BLOCKS = [
+  static final BLUEPRINT_MARKERS:ReadonlyArray<String> = ["use", "variant", "couple", "connection", "bomItem", "port"];
+  static final LEGACY_BLOCKS:ReadonlyArray<String> = [
     "recipe",
     "linkedPart",
     "linkedAssembly",

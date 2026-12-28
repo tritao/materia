@@ -15,6 +15,7 @@ import materia.tooling.panel.PanelPlan.PanelOperationKind;
 
 /** Rebuildable exact panel; material is an explicit CAD/BOM material selection. */
 class ToolingPanel extends MachineComponent {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   final panelPlan:PanelPlan;
   static function parameters():Array<machinekit.component.ComponentParameter> return [P.text("plan",

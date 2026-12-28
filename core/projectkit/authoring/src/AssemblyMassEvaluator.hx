@@ -46,7 +46,7 @@ class AssemblyMassEvaluator {
   /** Aluminium, the default CadKit and SimKit use for a part with no material. */
   public static inline final DEFAULT_DENSITY_KG_M3 = 2700.0;
   static inline final MAX_DEPTH = 16;
-  static final massKeys = ["mass", "massKg", "mass_kg"];
+  static final massKeys:ReadonlyArray<String> = ["mass", "massKg", "mass_kg"];
 
   public static function evaluate(assembly:EvaluatedAssembly, registry:Null<ComponentRegistry>,
       ?options:MassEvaluationOptions):AssemblyMassSummary {
@@ -119,7 +119,7 @@ class AssemblyMassEvaluator {
     return FeatureGraphBounds(-sx * 0.5, -sy * 0.5, 0.0, sx * 0.5, sy * 0.5, sz);
   }
 
-  static final widthKeys = [
+  static final widthKeys:ReadonlyArray<String> = [
     "width",
     "widthMm",
     "length",
@@ -132,7 +132,7 @@ class AssemblyMassEvaluator {
     "finger_width",
     "x"
   ];
-  static final depthKeys = [
+  static final depthKeys:ReadonlyArray<String> = [
     "depth",
     "depthMm",
     "plate_depth",
@@ -144,7 +144,7 @@ class AssemblyMassEvaluator {
     "reach_length",
     "y"
   ];
-  static final heightKeys = [
+  static final heightKeys:ReadonlyArray<String> = [
     "height",
     "heightMm",
     "plate_thickness",
@@ -297,7 +297,7 @@ class AssemblyMassEvaluator {
     default: null;
   };
 
-  static function firstPositive(fields:Map<String, Value>, keys:Array<String>):Null<Float> {
+  static function firstPositive(fields:Map<String, Value>, keys:ReadonlyArray<String>):Null<Float> {
     for (key in keys) {
       final value = positive(fields.get(key));
       if (value != null) return value;

@@ -32,6 +32,7 @@ private typedef SupplierSectionTables = {
  * Each segment is [startXY,endXY] or [startXY,midXY,endXY] for a circular arc.
  */
 class SupplierSectionData {
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final CACHE = Once<SupplierSectionTables>();
 
   static function tables():SupplierSectionTables return CACHE.get(() -> {

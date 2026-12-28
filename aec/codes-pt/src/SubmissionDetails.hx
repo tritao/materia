@@ -1,11 +1,22 @@
 package codes.pt;
 
+import std.collections.ReadonlyArray;
+
 /**
   What the house model cannot know: the plot, the owner and the authors. It lives in a file of its own, because one
   design serves many plots and personal details do not belong in the model.
  **/
 class SubmissionDetails {
-  static final keys = ["requerente", "morada", "local", "data", "obra", "pedido", "titulo", "coordenador"];
+  static final keys:ReadonlyArray<String> = [
+    "requerente",
+    "morada",
+    "local",
+    "data",
+    "obra",
+    "pedido",
+    "titulo",
+    "coordenador"
+  ];
   static inline final blank = "____________";
 
   final values:Map<String, String> = [];

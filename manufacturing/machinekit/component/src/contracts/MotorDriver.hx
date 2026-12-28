@@ -61,7 +61,9 @@ class MotorDriver extends MachineComponent {
   static inline final EROB_BUS_TOLERANCE = 0.10;
   static inline final EROB_MOTOR_MAX_CURRENT = 56.7;
 
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final table = machinekit.cache.Once<Catalog<MotorDriverRating>>();
+  @:processWide("lazy thread-safe process-wide cache via Once")
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final rating:MotorDriverRating;
   public final statedVoltage:Null<DcVoltage>;

@@ -2,6 +2,7 @@ import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingLimits;
 import motionkit.planner.ToppraPathTiming;
 import motionkit.trajectory.Trajectory;
+import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -14,19 +15,19 @@ class PathsVsTrajectories {
   static inline final RADIUS = 0.2;
   static inline final PATH_SAMPLES = 121;
   static inline final SAMPLE_SECONDS = 0.005;
-  static final MAX_VELOCITY = [0.5, 0.5];
-  static final MAX_ACCELERATION = [2.0, 2.0];
-  static final MAX_JERK = [40.0, 40.0];
+  static final MAX_VELOCITY:ReadonlyArray<Float> = [0.5, 0.5];
+  static final MAX_ACCELERATION:ReadonlyArray<Float> = [2.0, 2.0];
+  static final MAX_JERK:ReadonlyArray<Float> = [40.0, 40.0];
 
   public static function compute():JsonValue {
-    final path = ToppraPathTiming().time(arc(), PathTimingLimits(MAX_VELOCITY, MAX_ACCELERATION));
+    final path = ToppraPathTiming().time(arc(), PathTimingLimits(MAX_VELOCITY.copy(), MAX_ACCELERATION.copy()));
     final free = Trajectory.generateStateToState({
       position: [RADIUS, 0.0],
       velocity: [0.0, 0.0],
       acceleration: [0.0, 0.0]
     },
       [0.0, RADIUS],
-      {velocity: MAX_VELOCITY, acceleration: MAX_ACCELERATION, jerk: MAX_JERK},
+      {velocity: MAX_VELOCITY.copy(), acceleration: MAX_ACCELERATION.copy(), jerk: MAX_JERK.copy()},
       {phase: true});
     final result = JsonValue.Object(JsonObject.of([
       JsonField("figure", JsonValue.Text("paths-vs-trajectories")),
@@ -59,7 +60,7 @@ class PathsVsTrajectories {
     return result;
   }
 
-  static function numbers(values:Array<Float>):JsonValue
+  static function numbers(values:ReadonlyArray<Float>):JsonValue
     return JsonValue.List([for (v in values) DocsFigures.jsonNumber(v)]);
 
   /** Quarter circle about the origin from (r, 0) to (0, r), parameterised by arc length s = rθ. */
