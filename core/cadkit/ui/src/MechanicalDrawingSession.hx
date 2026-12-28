@@ -1,6 +1,7 @@
 package cadkit.ui;
 
 import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
+import app.core.drawing.SheetAnnotationDrag;
 import app.core.drawing.SheetToolController;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
@@ -646,77 +647,52 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   /** Hit-test draggable annotations (balloons, GD&T frames, surface finish, datums, dimensions) in paper mm. */
   public function hitTestAnnotation(paperX:Float, paperY:Float,
       toleranceMm:Float = 5.0):Null<DraggableAnnotationRef> {
-    for (i in 0...balloons.length) {
-      final b = balloons[balloons.length - 1 - i];
-      final dx = paperX - b.x;
-      final dy = paperY - b.y;
-      if (dx * dx + dy * dy <= (3.6 + toleranceMm * 0.5) * (3.6 + toleranceMm * 0.5)) {
-        return Balloon(b.id);
-      }
-    }
-    for (i in 0...datums.length) {
-      final d = datums[datums.length - 1 - i];
-      if (Math.abs(paperX - d.x) <= 2.8 + toleranceMm * 0.5
-        && Math.abs(paperY - d.y) <= 2.8 + toleranceMm * 0.5) {
-        return Datum(d.id);
-      }
-    }
-    for (i in 0...gdtFrames.length) {
-      final g = gdtFrames[gdtFrames.length - 1 - i];
+    final balloonRadius = 3.6 + toleranceMm * 0.5;
+    final balloon = SheetAnnotationDrag.topmost(balloons,
+      b -> SheetAnnotationDrag.withinRadiusSq(paperX, paperY, b.x, b.y, balloonRadius * balloonRadius));
+    if (balloon != null) return Balloon(balloon.id);
+    final datumHalf = 2.8 + toleranceMm * 0.5;
+    final datum = SheetAnnotationDrag.topmost(datums,
+      d -> SheetAnnotationDrag.withinBox(paperX, paperY, d.x, d.y, datumHalf, datumHalf));
+    if (datum != null) return Datum(datum.id);
+    final gdt = SheetAnnotationDrag.topmost(gdtFrames, g -> {
       final frameW = Math.max(24.0, (g.tolerance.codePointCount() + 4) * 2.5 + 14.0);
-      if (paperX >= g.x - 1.5 && paperX <= g.x + frameW && paperY >= g.y - 1.5 && paperY <= g.y + 7.5) {
-        return Gdt(g.id);
-      }
+      return SheetAnnotationDrag.withinRect(paperX, paperY, g.x - 1.5, g.y - 1.5, g.x + frameW, g.y + 7.5);
+    });
+    if (gdt != null) return Gdt(gdt.id);
+    final finish = SheetAnnotationDrag.topmost(surfaceFinishes,
+      sf -> SheetAnnotationDrag.withinRect(paperX, paperY, sf.x - 3.0, sf.y - 9.0, sf.x + 14.0, sf.y + 2.0));
+    if (finish != null) return SurfaceFinish(finish.id);
+    final dimRadiusSq = toleranceMm * toleranceMm + 16.0;
+    function onDimLabel(x1:Float, y1:Float, x2:Float, y2:Float, offsetMm:Float):Bool {
+      final at = SheetAnnotationDrag.linearDimMidpoint(x1, y1, x2, y2, offsetMm);
+      return at != null && SheetAnnotationDrag.withinRadiusSq(paperX, paperY, at.x, at.y, dimRadiusSq);
     }
-    for (i in 0...surfaceFinishes.length) {
-      final sf = surfaceFinishes[surfaceFinishes.length - 1 - i];
-      if (paperX >= sf.x - 3.0 && paperX <= sf.x + 14.0 && paperY >= sf.y - 9.0 && paperY <= sf.y + 2.0) {
-        return SurfaceFinish(sf.id);
-      }
-    }
-    for (i in 0...dimensions.length) {
-      final d = dimensions[dimensions.length - 1 - i];
-      final pt = linearDimMidpoint(d.x1, d.y1, d.x2, d.y2, d.offsetMm);
-      if (pt != null) {
-        final dx = paperX - pt.x;
-        final dy = paperY - pt.y;
-        if (dx * dx + dy * dy <= toleranceMm * toleranceMm + 16.0) return Dim(d.id);
-      }
-    }
+    final dim = SheetAnnotationDrag.topmost(dimensions, d -> onDimLabel(d.x1, d.y1, d.x2, d.y2, d.offsetMm));
+    if (dim != null) return Dim(dim.id);
     final sheet = cachedSheet ?? lastComposedSheet;
-    if (sheet != null) {
-      for (i in 0...assocDimensions.length) {
-        final ad = assocDimensions[assocDimensions.length - 1 - i];
-        final vp = sheet.viewportById(ad.viewId);
-        if (vp == null) continue;
-        final p1 = vp.modelToPaper(ad.x1Model, ad.y1Model);
-        final p2 = vp.modelToPaper(ad.x2Model, ad.y2Model);
-        if (p1 == null || p2 == null) continue;
-        final pt = linearDimMidpoint(p1.x, p1.y, p2.x, p2.y, ad.offsetMm);
-        if (pt != null) {
-          final dx = paperX - pt.x;
-          final dy = paperY - pt.y;
-          if (dx * dx + dy * dy <= toleranceMm * toleranceMm + 16.0) return AssocDim(ad.id);
-        }
-      }
-      for (i in 0...diameterDims.length) {
-        final dd = diameterDims[diameterDims.length - 1 - i];
-        final vp = sheet.viewportById(dd.viewId);
-        final tr = vp?.transform;
-        if (vp == null || tr == null) continue;
-        final center = vp.modelToPaper(dd.cxModel, dd.cyModel);
-        if (center == null) continue;
-        final paperR = dd.radiusModel * tr.scaleFactor;
-        final ang = Math.atan2(dd.leaderDy, dd.leaderDx);
-        final endX = center.x + Math.cos(ang) * paperR + dd.leaderDx;
-        final endY = center.y + Math.sin(ang) * paperR + dd.leaderDy;
-        final landingX = endX + (dd.leaderDx >= 0.0 ? 6.0 : -6.0);
-        if (Math.abs(paperX - landingX) <= 8.0 + toleranceMm && Math.abs(paperY - endY) <= 4.0 + toleranceMm) {
-          return DiameterDim(dd.id);
-        }
-      }
-    }
-    return null;
+    if (sheet == null) return null;
+    final assoc = SheetAnnotationDrag.topmost(assocDimensions, ad -> {
+      final vp = sheet.viewportById(ad.viewId);
+      final p1 = vp?.modelToPaper(ad.x1Model, ad.y1Model);
+      final p2 = vp?.modelToPaper(ad.x2Model, ad.y2Model);
+      return p1 != null && p2 != null && onDimLabel(p1.x, p1.y, p2.x, p2.y, ad.offsetMm);
+    });
+    if (assoc != null) return AssocDim(assoc.id);
+    final diameter = SheetAnnotationDrag.topmost(diameterDims, dd -> {
+      final vp = sheet.viewportById(dd.viewId);
+      final tr = vp?.transform;
+      if (vp == null || tr == null) return false;
+      final center = vp.modelToPaper(dd.cxModel, dd.cyModel);
+      if (center == null) return false;
+      final paperR = dd.radiusModel * tr.scaleFactor;
+      final ang = Math.atan2(dd.leaderDy, dd.leaderDx);
+      final endX = center.x + Math.cos(ang) * paperR + dd.leaderDx;
+      final endY = center.y + Math.sin(ang) * paperR + dd.leaderDy;
+      final landingX = endX + (dd.leaderDx >= 0.0 ? 6.0 : -6.0);
+      return SheetAnnotationDrag.withinBox(paperX, paperY, landingX, endY, 8.0 + toleranceMm, 4.0 + toleranceMm);
+    });
+    return diameter == null ? null : DiameterDim(diameter.id);
   }
 
   /** Begin an interactive live drag on `ref` starting at `(paperX, paperY)`. */
@@ -817,21 +793,19 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   function applyAnnotationPosition(ref:DraggableAnnotationRef, targetX:Float, targetY:Float,
       dx:Float, dy:Float, origOffsetMm:Float, snapGridMm:Float):Bool {
-    function snapVal(v:Float):Float {
-      return snapGridMm > 1e-4 ? Math.fround(v / snapGridMm) * snapGridMm : v;
-    }
+    function snapVal(v:Float):Float
+      return SheetAnnotationDrag.snapMm(v, snapGridMm, 1e-4);
     final sheet = cachedSheet ?? lastComposedSheet;
     final maxW = sheet != null ? sheet.width - 10.0 : 410.0;
     final maxH = sheet != null ? sheet.height - 32.0 : 265.0;
-    final clampedX = Math.max(10.0, Math.min(maxW, snapVal(targetX)));
-    final clampedY = Math.max(10.0, Math.min(maxH, snapVal(targetY)));
+    final at = SheetAnnotationDrag.clampToRect(snapVal(targetX), snapVal(targetY), 10.0, 10.0, maxW, maxH);
 
     return switch ref {
       case Balloon(id):
         for (i in 0...balloons.length) {
           final b = balloons[i];
           if (b.id != id) continue;
-          balloons[i] = BalloonSpec(b.id, b.itemNumber, clampedX, clampedY, b.targetX, b.targetY);
+          balloons[i] = BalloonSpec(b.id, b.itemNumber, at.x, at.y, b.targetX, b.targetY);
           return true;
         }
         false;
@@ -839,7 +813,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         for (i in 0...gdtFrames.length) {
           final g = gdtFrames[i];
           if (g.id != id) continue;
-          gdtFrames[i] = GdtSpec(g.id, g.symbol, g.tolerance, g.datumA, g.datumB, clampedX, clampedY,
+          gdtFrames[i] = GdtSpec(g.id, g.symbol, g.tolerance, g.datumA, g.datumB, at.x, at.y,
             g.targetX, g.targetY, g.datumC, g.modifier);
           return true;
         }
@@ -848,7 +822,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         for (i in 0...surfaceFinishes.length) {
           final sf = surfaceFinishes[i];
           if (sf.id != id) continue;
-          surfaceFinishes[i] = SurfaceFinishSpec(sf.id, sf.ra, sf.process, clampedX, clampedY,
+          surfaceFinishes[i] = SurfaceFinishSpec(sf.id, sf.ra, sf.process, at.x, at.y,
             sf.targetX, sf.targetY);
           return true;
         }
@@ -857,7 +831,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         for (i in 0...datums.length) {
           final d = datums[i];
           if (d.id != id) continue;
-          datums[i] = DatumSpec(d.id, d.label, clampedX, clampedY, d.targetX, d.targetY);
+          datums[i] = DatumSpec(d.id, d.label, at.x, at.y, d.targetX, d.targetY);
           return true;
         }
         false;
@@ -865,14 +839,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         for (i in 0...dimensions.length) {
           final d = dimensions[i];
           if (d.id != id) continue;
-          final sdx = d.x2 - d.x1;
-          final sdy = d.y2 - d.y1;
-          final len = Math.sqrt(sdx * sdx + sdy * sdy);
-          if (len < 1e-4) return false;
-          final nx = -sdy / len;
-          final ny = sdx / len;
-          final newOff = snapVal(origOffsetMm + dx * nx + dy * ny);
-          dimensions[i] = LinearDimSpec(d.id, d.x1, d.y1, d.x2, d.y2, newOff, d.label);
+          final moved = SheetAnnotationDrag.normalOffset(d.x1, d.y1, d.x2, d.y2, dx, dy);
+          if (moved == null) return false;
+          dimensions[i] = LinearDimSpec(d.id, d.x1, d.y1, d.x2, d.y2, snapVal(origOffsetMm + moved), d.label);
           return true;
         }
         false;
@@ -884,15 +853,10 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           final p1 = vp?.modelToPaper(ad.x1Model, ad.y1Model);
           final p2 = vp?.modelToPaper(ad.x2Model, ad.y2Model);
           if (p1 == null || p2 == null) return false;
-          final sdx = p2.x - p1.x;
-          final sdy = p2.y - p1.y;
-          final len = Math.sqrt(sdx * sdx + sdy * sdy);
-          if (len < 1e-4) return false;
-          final nx = -sdy / len;
-          final ny = sdx / len;
-          final newOff = snapVal(origOffsetMm + dx * nx + dy * ny);
+          final moved = SheetAnnotationDrag.normalOffset(p1.x, p1.y, p2.x, p2.y, dx, dy);
+          if (moved == null) return false;
           assocDimensions[i] = AssocDimSpec(ad.id, ad.viewId, ad.x1Model, ad.y1Model, ad.x2Model, ad.y2Model,
-            newOff);
+            snapVal(origOffsetMm + moved));
           return true;
         }
         false;
@@ -905,20 +869,6 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           return true;
         }
         false;
-    };
-  }
-
-  static function linearDimMidpoint(x1:Float, y1:Float, x2:Float, y2:Float,
-      offsetMm:Float):Null<{x:Float, y:Float}> {
-    final dx = x2 - x1;
-    final dy = y2 - y1;
-    final len = Math.sqrt(dx * dx + dy * dy);
-    if (len < 1e-4) return null;
-    final nx = -dy / len;
-    final ny = dx / len;
-    return {
-      x: (x1 + x2) * 0.5 + nx * offsetMm,
-      y: (y1 + y2) * 0.5 + ny * offsetMm - 2.0
     };
   }
 
