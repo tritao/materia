@@ -1278,6 +1278,8 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS 2u
 /* Per-op flag for CAD_FEATURE_OP_MIRROR: retain and fuse/combine original solid with mirrored copy. */
 #define CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL 1u
+/* The imported shape keeps the names it has, as when a run continues from an earlier checkpoint. */
+#define CAD_FEATURE_OP_FLAG_IMPORT_KEEP_NAMES 1u
 /* Per-op flags for CAD_FEATURE_OP_RIB. */
 #define CAD_FEATURE_RIB_FLAG_NONE 0u
 #define CAD_FEATURE_RIB_FLAG_OPEN_WEB 1u
@@ -1333,7 +1335,13 @@ typedef struct cad_feature_op {
 /* Evaluates a flat FeatureGraph op array in one native call and returns the final
  * owned shape handle (with its bounding box pre-populated in the shape cache).
  * All intermediate solids remain RAII-owned inside C++ (zero intermediate handles).
- * `feature_tags` is a newline-separated UTF-8 string (empty or one tag per op).
+ * `feature_tags` is a newline-separated UTF-8 string (empty or one tag per op). A tag `a:b` names part `b` of
+ * feature `a`. Tab-separated fields may follow it:
+ * - for CAD_FEATURE_OP_REVOLVE, and CAD_FEATURE_OP_EXTRUDE without draft, names of the profile: the tag of its sketch,
+ *   its face, then the curve each profile edge lies on, loop after loop. A run of edges on one curve is built as the
+ *   exact arc or circle through its points;
+ * - for CAD_FEATURE_OP_FILLET, _CHAMFER and _SHELL, the indices of the target's edges to finish or faces to open, in
+ *   place of the selector in `flags`.
  * `output_op_index` selects a specific op when >= 0, or auto-selects the single
  * unconsumed solid / compound of unconsumed solids when < 0. */
 CADKIT_API cad_result cad_feature_graph_execute(

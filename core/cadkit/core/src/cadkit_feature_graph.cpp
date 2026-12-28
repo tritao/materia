@@ -118,20 +118,26 @@ bool unpack_profile_loops(
     return true;
 }
 
-std::vector<std::string> split_tags(const char* tags) {
-    std::vector<std::string> out;
-    if (tags == nullptr || tags[0] == '\0') return out;
-    std::string current;
+// One line per op: its tag, then optionally, after tabs, what it names or picks (FeatureGraphRequest::tag_fields).
+void read_tags(const char* tags, cadkit::FeatureGraphRequest& request) {
+    if (tags == nullptr || tags[0] == '\0') return;
+    std::vector<std::string> fields(1);
+    auto finish = [&]() {
+        request.feature_tags.push_back(std::move(fields[0]));
+        fields.erase(fields.begin());
+        request.tag_fields.push_back(std::move(fields));
+        fields.assign(1, std::string());
+    };
     for (const char* p = tags; *p != '\0'; ++p) {
         if (*p == '\n') {
-            out.push_back(std::move(current));
-            current.clear();
+            finish();
+        } else if (*p == '\t') {
+            fields.emplace_back();
         } else if (*p != '\r') {
-            current.push_back(*p);
+            fields.back().push_back(*p);
         }
     }
-    out.push_back(std::move(current));
-    return out;
+    finish();
 }
 
 // The tag each op stamps its new names with. An op without one is a step of the feature whose tagged op follows it (a
@@ -298,7 +304,7 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_inputs(
         request.path_xyz_count = path_xyz_count;
         request.import_shapes = import_shapes;
         request.import_shape_count = import_shape_count;
-        request.feature_tags = split_tags(feature_tags);
+        read_tags(feature_tags, request);
         request.output_op_index = output_op_index;
         request.flags = flags;
 
@@ -411,7 +417,7 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_inputs(
         request.path_xyz_count = path_xyz_count;
         request.import_shapes = import_shapes;
         request.import_shape_count = import_shape_count;
-        request.feature_tags = split_tags(feature_tags);
+        read_tags(feature_tags, request);
         request.output_op_index = output_op_index;
         request.flags = flags;
         if (export_count > 0) {
@@ -567,7 +573,7 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_checkpointed(
         request.path_xyz_count = path_xyz_count;
         request.import_shapes = import_shapes;
         request.import_shape_count = import_shape_count;
-        request.feature_tags = split_tags(feature_tags);
+        read_tags(feature_tags, request);
         request.output_op_index = output_op_index;
         request.flags = flags;
         request.export_indices = export_indices;

@@ -2,6 +2,9 @@ package cadkit.parametric;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentHxonSchema.HxonPartShell;
+import cadkit.parametric.DocumentHxonSchema.HxonPartChamfer;
+import cadkit.parametric.DocumentHxonSchema.HxonPartFillet;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.DocumentHxonSchema.HxonPartBody;
 import cadkit.parametric.features.BlockFeature;
@@ -168,6 +171,11 @@ class DocumentHxonCompiler {
 
     final cadDoc = Document(null, true, part.length_unit);
     cadDoc.assetStore = assetStore;
+    // The solids come from one checkpointed run; features it cannot do are evaluated here on top of them.
+    final checkpoints = producer == null ? FeatureGraphCheckpoints.lower(binding, {documentNames: true}) : null;
+    defer checkpoints?.close();
+    if (checkpoints != null) cadDoc.checkpoints = checkpoints.documentShapes();
+    defer cadDoc.checkpoints = Map();
     final entriesByPath = Map<String, FeatureEntry>();
     final entriesByBlockId = Map<String, FeatureEntry>();
     final featureLookup = Map<String, Feature>();
@@ -494,16 +502,8 @@ class DocumentHxonCompiler {
             final projections = [for (p in data.projectEdge) {
               final key = p.header.id ?? throw ParametricError("Missing persistent ID on projectEdge");
               final source = compileByRef(p.source, 'projectEdge #$key');
-              final recipe = buildEdgeSelection({
-                geometry: p.edge_geometry,
-                name: p.edge_name,
-                parallel: p.edge_parallel,
-                position: p.edge_position,
-                axis: p.edge_axis,
-                expectedCount: 1
-              }, 'projectEdge #$key') ?? throw ParametricError('Missing selector for projectEdge #$key');
               {
-                key: key, source: source, recipe: recipe
+                key: key, source: source, recipe: HxonSketch.projectionRecipe(p)
               };
             }];
             if (attachment != null || projections.length > 0) cadDoc.recompute();
@@ -860,15 +860,7 @@ class DocumentHxonCompiler {
                 case Ok(v): v;
                 case Err(reason): throw ParametricError('fillet "${labelOf(data.header)}" $reason');
               };
-            final sel = buildEdgeSelection({
-              geometry: data.edge_geometry,
-              name: data.edge_name,
-              parallel: data.edge_parallel,
-              position: data.edge_position,
-              axis: data.edge_axis,
-              expectedCount: data.expected_count,
-              edges: data.edge
-            }, 'fillet "${labelOf(data.header)}"');
+            final sel = filletSelection(data);
             final feat = cadDoc.add(FilletFeature(src, radiusVal, null, null, sel));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
@@ -882,15 +874,7 @@ class DocumentHxonCompiler {
                 case Ok(v): v;
                 case Err(reason): throw ParametricError('chamfer "${labelOf(data.header)}" $reason');
               };
-            final sel = buildEdgeSelection({
-              geometry: data.edge_geometry,
-              name: data.edge_name,
-              parallel: data.edge_parallel,
-              position: data.edge_position,
-              axis: data.edge_axis,
-              expectedCount: data.expected_count,
-              edges: data.edge
-            }, 'chamfer "${labelOf(data.header)}"');
+            final sel = chamferSelection(data);
             final feat = cadDoc.add(ChamferFeature(src, distVal, null, null, sel));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
@@ -1139,16 +1123,9 @@ class DocumentHxonCompiler {
           case "shell":
             final data = shells.get(path) ?? throw ParametricError('Missing shell at $path');
             final source = bodySolid(data.source, path);
-            final shellAxis = resolveVector(data.face_axis, "opening normal");
             final rawThick = data.thickness.value / mmPerUnit;
             final hasOpenFaces = data.open_faces != null && data.open_faces.length > 0;
-            final selection:SelectionRecipe = if (data.face_name != null) {
-              HxonFaceSupport.recipe(shellAxis, data.face_name, "all", false);
-            } else if (hasOpenFaces) {
-              resolveShellOpenFaces(data.open_faces ?? [], shellAxis);
-            } else {
-              SelectionRecipe("face", "plane", shellAxis, "max", shellAxis, 1);
-            };
+            final selection = shellSelection(data);
             final shellThick = switch PartFeatureSemantics.resolveShellThickness(rawThick, data.outward, hasOpenFaces) {
               case Ok(v): v;
               case Err(reason): throw ParametricError('shell "${labelOf(data.header)}": $reason');
@@ -1536,14 +1513,47 @@ class DocumentHxonCompiler {
         continue;
       }
       final change = after.volume() - before.volume();
-      if (!Math.isFinite(change) || (cutLike ? change >= 0 : change <= 0)) {
+      final least = FeatureGraphCheckpoints.LEAST_CHANGE * before.volume();
+      if (!Math.isFinite(change) || (cutLike ? -change : change) <= least) {
         throw ParametricError(hole
           ? "Hole misses the supporting solid" : "The profile must overlap the supporting solid");
       }
     }
   }
 
-  static function buildEdgeSelection(input:{
+  internal static function filletSelection(data:HxonPartFillet):Null<SelectionRecipe> {
+    return buildEdgeSelection({
+      geometry: data.edge_geometry,
+      name: data.edge_name,
+      parallel: data.edge_parallel,
+      position: data.edge_position,
+      axis: data.edge_axis,
+      expectedCount: data.expected_count,
+      edges: data.edge
+    }, 'fillet "${labelOf(data.header)}"');
+  }
+
+  internal static function chamferSelection(data:HxonPartChamfer):Null<SelectionRecipe> {
+    return buildEdgeSelection({
+      geometry: data.edge_geometry,
+      name: data.edge_name,
+      parallel: data.edge_parallel,
+      position: data.edge_position,
+      axis: data.edge_axis,
+      expectedCount: data.expected_count,
+      edges: data.edge
+    }, 'chamfer "${labelOf(data.header)}"');
+  }
+
+  internal static function shellSelection(data:HxonPartShell):SelectionRecipe {
+    final axis = resolveVector(data.face_axis, "opening normal");
+    final open = data.open_faces;
+    if (data.face_name != null) return HxonFaceSupport.recipe(axis, data.face_name, "all", false);
+    if (open != null && open.length > 0) return resolveShellOpenFaces(open, axis);
+    return SelectionRecipe("face", "plane", axis, "max", axis, 1);
+  }
+
+  internal static function buildEdgeSelection(input:{
     ?geometry:String,
     ?name:String,
     ?parallel:Array<Float>,

@@ -10,6 +10,7 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.parametric.FeatureGraph.MarshaledFeatureGraph;
 import cadkit.parametric.FeatureGraph.MultiBodyShapes;
+import cadkit.parametric.FeatureGraphCheckpoints.CheckpointOptions;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFacet;
@@ -17,7 +18,6 @@ import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.Blueprint.PartBodySource;
-import componentkit.Blueprint.PortAnchor;
 import componentkit.Blueprint.TopologyKind;
 import componentkit.Blueprint.TopologySelector;
 import componentkit.ComponentRegistry;
@@ -188,10 +188,14 @@ private typedef FastPreviewContext = {
   inPassCache:Map<String, FastPreviewMesh>
 }
 
-private typedef PreloadedImportShapes = {
-  boundsByKey:Map<String, FeatureGraphImportedMesh>,
-  shapesByKey:Map<String, Shape>,
-  ownedShapes:Array<Shape>
+/** The solids a part imports, by key. This owns the shapes. */
+private class PreloadedImportShapes {
+  public function new(public final boundsByKey:Map<String, FeatureGraphImportedMesh>,
+      public final shapesByKey:Map<String, Shape>, final ownedShapes:Array<Shape>) {}
+
+  public function close():Void {
+    for (shape in ownedShapes) shape.close();
+  }
 }
 
 private typedef BatchCompileRequest = {
@@ -438,11 +442,20 @@ class BlueprintCompiler {
         } else {
           null;
         };
-        final lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketches(effectiveSource, null, 32,
-          importedBySha, assetStore, bodyName != null) {
-            case Ok(l): l;
-            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-          };
+        final importedShapes = if (importedBySha != null && effectiveSource.contains("constrained")) {
+          try preloadImportedShapes(effectiveSource, assetStore);
+        } else {
+          null;
+        };
+        defer importedShapes?.close();
+        final lowered = switch FeatureGraphLowerer.tryLowerSourceForPreview(effectiveSource, {
+          allBodies: bodyName != null,
+          importedMeshes: importedBySha,
+          importedShapes: importedShapes?.shapesByKey
+        }) {
+          case Ok(l): l;
+          case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+        };
         if (lowered == null) {
           return Err('Blueprint "${blueprint.componentId}" HxonPart uses B-Rep operations outside the fast-preview FeatureGraph subset');
         }
@@ -581,7 +594,7 @@ class BlueprintCompiler {
       }
     }
     committed = true;
-    return Ok({boundsByKey: boundsByKey, shapesByKey: shapesByKey, ownedShapes: ownedShapes});
+    return Ok(PreloadedImportShapes(boundsByKey, shapesByKey, ownedShapes));
   }
 
   /**
@@ -1007,13 +1020,13 @@ class BlueprintCompiler {
     var document:Null<DocumentHxon> = null;
     var executed:Null<MultiBodyShapes> = null;
     var preloaded:Null<PreloadedImportShapes> = null;
+    var checkpoints:Null<FeatureGraphCheckpoints> = null;
     var committed = false;
     defer {
       document?.close();
       executed?.close();
-      if (preloaded != null) {
-        for (shape in preloaded.ownedShapes) shape.close();
-      }
+      checkpoints?.close();
+      preloaded?.close();
       if (!committed) {
         for (body in bodies) body.close();
       }
@@ -1025,9 +1038,26 @@ class BlueprintCompiler {
     final solids = Map<String, Shape>();
     final featureShapes = Map<String, Shape>();
     var mmPerUnit = 1.0;
-    final lowered = try FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(source, null,
-      preloaded?.boundsByKey, true);
-    if (lowered != null) {
+    final options:CheckpointOptions = {
+      allBodies: true,
+      importedMeshes: preloaded?.boundsByKey,
+      importedShapes: preloaded?.shapesByKey
+    };
+    final exact = try lowerNamed(source, options);
+    checkpoints = exact;
+    final graph = exact?.graph;
+    final lowered = graph != null ? null : try FeatureGraphLowerer.tryLowerSource(source, null,
+      null, options.importedMeshes, true);
+    if (exact != null && graph != null) {
+      for (body in graph.bodies) {
+        if (body.metadata.export) solids.set(body.name, try exact.shape(body.featureId));
+      }
+      for (port in part.ports) {
+        if (port.anchor is TopologyAnchor(target)) {
+          if (exact.shape(target.feature) is Ok(shape)) featureShapes.set(target.feature, shape);
+        }
+      }
+    } else if (lowered != null) {
       final program = try FeatureGraphProgram.fromFeatures(lowered.features, 0, lowered.tagPrefix,
         lowered.outputFeatureId, hxon.documentId, lowered.importedMeshes, lowered.bodies);
       final portFeatures:Array<String> = [];
@@ -1101,10 +1131,9 @@ class BlueprintCompiler {
   }
 
   /**
-   * Unified single-part OCCT compiler handling BOTH `PartBodySource.Features` and
-   * `PartBodySource.HxonSource` through ONE checkpointed `FeatureGraphProgramData` execution
-   * path, falling back to `DocumentHxon` only when an `HxonSource` requires sheet-metal
-   * flat-pattern or curved constrained sketches.
+   * Compile one part, from its feature list or its document. A document runs on the FeatureGraph with the names
+   * `DocumentHxon` gives; one that does not lower at all, such as a sweep of a curved sketch, is evaluated by
+   * `DocumentHxon`.
    */
   static function compilePart(blueprint:Blueprint, partSource:PartBodySource,
       assetStore:Null<AssetStore>):Result<CompiledPartOutput, String> {
@@ -1112,11 +1141,7 @@ class BlueprintCompiler {
     var preloadedImports:Null<PreloadedImportShapes> = null;
     var fallbackSource:Null<String> = null;
 
-    defer {
-      if (preloadedImports != null) {
-        for (shape in preloadedImports.ownedShapes) shape.close();
-      }
-    }
+    defer preloadedImports?.close();
 
     switch partSource {
       case Features(features):
@@ -1134,11 +1159,23 @@ class BlueprintCompiler {
             case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
           };
         }
-        lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(effectiveSource, null,
-          preloadedImports?.boundsByKey) {
-            case Ok(l): l;
-            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-          };
+        final options:CheckpointOptions = {
+          importedMeshes: preloadedImports?.boundsByKey,
+          importedShapes: preloadedImports?.shapesByKey
+        };
+        final exact = switch lowerNamed(effectiveSource, options) {
+          case Ok(found): found;
+          case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+        };
+        if (exact != null) {
+          defer exact.close();
+          final graph = exact.graph;
+          if (graph != null) return Ok(try checkpointOutput(exact, graph, blueprint.ports));
+        }
+        lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource, null, null, options.importedMeshes) {
+          case Ok(l): l;
+          case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+        };
     }
 
     if (lowered != null) {
@@ -1169,6 +1206,62 @@ class BlueprintCompiler {
       case Ok(document): Ok(documentOutput(document));
       case Err(e): Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
     };
+  }
+
+  /**
+   * The part run on the FeatureGraph with the names `DocumentHxon` gives: for every feature or, failing that, for those
+   * that have them, so a hole keeps its name when a sweep is added. Null when some feature needs the document or the
+   * plain batch.
+   */
+  static function lowerNamed(source:String,
+      options:CheckpointOptions):Result<Null<FeatureGraphCheckpoints>, String> {
+    final hxon = switch DocumentHxonSchema.open(source, Units.metricMm()) {
+      case Ok(opened): opened;
+      case Err(_): return Ok(null);
+    };
+    for (everyName in [true, false]) {
+      final checkpoints = FeatureGraphCheckpoints.lower(hxon.binding, {
+        documentNames: everyName,
+        allBodies: options.allBodies,
+        importedMeshes: options.importedMeshes,
+        importedShapes: options.importedShapes
+      });
+      // Features without names of their own, such as a sweep, take a curved sketch as short edges.
+      if (checkpoints.graph != null && (everyName || checkpoints.hasStraightSketches())
+        && checkpoints.finish().isOk()) {
+        return Ok(checkpoints);
+      }
+      checkpoints.close();
+    }
+    return Ok(null);
+  }
+
+  static function checkpointOutput(checkpoints:FeatureGraphCheckpoints, graph:LoweredFeatureGraph,
+      ports:ReadonlyArray<BlueprintPort>):Result<CompiledPartOutput, String> {
+    final outputId = graph.outputFeatureId;
+    final outputs = [for (body in graph.bodies) if (outputId == null || body.featureId == outputId) body.featureId];
+    if (outputs.length == 0) return Err("The part has no output body");
+    final solids = [for (id in outputs) try checkpoints.shape(id)];
+    final finalFeatureIds = Map<String, Bool>();
+    final featureShapes = Map<String, Shape>();
+    for (port in ports) {
+      if (port.anchor is TopologyAnchor(target)) {
+        final id = target.feature;
+        if (outputs.length == 1 && id == outputs[0]) {
+          finalFeatureIds.set(id, true);
+        } else if (!featureShapes.exists(id)) {
+          if (checkpoints.shape(id) is Ok(shape)) featureShapes.set(id, shape.cloneShape());
+        }
+      }
+    }
+    return Ok({
+      part: Part(solids.length == 1 ? solids[0].cloneShape() : Shape.compound(solids)),
+      document: null,
+      mmPerUnit: 1.0,
+      featuresById: Map(),
+      exportedFeatureShapes: featureShapes,
+      finalFeatureIds: finalFeatureIds
+    });
   }
 
   static function documentOutput(docHxon:DocumentHxon):CompiledPartOutput {

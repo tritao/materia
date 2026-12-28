@@ -7,9 +7,11 @@ import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.DocumentHxonSchema;
 import cadkit.parametric.FeatureGraph;
 import cadkit.parametric.FeatureGraph.ManifoldPreview;
 import cadkit.parametric.FeatureGraph.ManifoldPreviewSession;
+import cadkit.parametric.FeatureGraphCheckpoints;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartComponent;
 import cadkit.parametric.PreparedManifoldGraph;
@@ -464,17 +466,17 @@ part "Boss Plate" #bp1 {
       if (boolTop != null) near(boolTop.frame.z, 25.0, "lowered boolean top Z = 25mm", 1e-3);
     }
 
-    // 5. Verify advanced `.part.hxon` (sketch + extrude + fillet) falls back cleanly to DocumentHxon.
+    // 5. A constrained sketch lowers only once solved; `BlueprintCompiler` solves it on the FeatureGraph.
     {
       final advancedPart = Embed.text("../../examples/lug.part.hxon");
       final loweredAdv = FeatureGraphLowerer.tryLowerSource(advancedPart).unwrap();
-      check(loweredAdv == null, "constrained-sketch lug returns null from FeatureGraphLowerer (clean fallback)");
-      final advBp = PartComponent.describe("test/lug-fallback", advancedPart).unwrap().build(Map()).unwrap();
+      check(loweredAdv == null, "constrained-sketch lug needs its sketch solved to lower");
+      final advBp = PartComponent.describe("test/lug", advancedPart).unwrap().build(Map()).unwrap();
       final compiledAdv = BlueprintCompiler.compile(advBp).unwrap();
       defer compiledAdv.close();
-      check(compiledAdv.document != null, "fallback HxonPart uses DocumentHxon");
+      check(compiledAdv.document == null, "constrained-sketch lug compiles through the FeatureGraph");
       near(compiledAdv.part.volume(), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 12.0,
-        "fallback lug exact volume", 0.5);
+        "lug exact volume", 1e-3);
 
       // 5b. With pre-solved constrained sketch profile supplied (live-drag fast preview path),
       //     the same lug.part.hxon lowers cleanly and compiles through Manifold with <1.5% volume parity!
@@ -2241,6 +2243,205 @@ part "Drafted Housing" #dh01 {
     println("Mirror & Draft / Tapered Extrude parity: PASS!");
   }
 
+  /** Sketches on faces that earlier sketches made: each needs the solids before it, and a projected edge of one. */
+  static final STAGED_SKETCHES = 'part "Staged" #p1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 60mm y = 40mm z = 10mm }
+  constrained "Boss outline" #s1 {
+    support = #b1
+    face_axis = [0, 0, 1]
+    point #1 { x = -10mm y = -8mm }
+    point #2 { x = 9mm y = -8mm }
+    point #3 { x = 10mm y = 7mm }
+    point #4 { x = -10mm y = 8mm }
+    line #11 { start = "1" end = "2" }
+    line #12 { start = "2" end = "3" }
+    line #13 { start = "3" end = "4" }
+    line #14 { start = "4" end = "1" }
+    fixed #21 { point = "1" }
+    horizontal #22 { line = "11" }
+    vertical #23 { line = "12" }
+    horizontal #24 { line = "13" }
+    vertical #25 { line = "14" }
+    distance "Width" #31 { start = "1" end = "2" length = 20mm }
+    distance "Depth" #32 { start = "1" end = "4" length = 16mm }
+  }
+  extrude "Boss" #e1 { source = #s1 target = #b1 operation = "fuse" amount = 8mm }
+  constrained "Bore outline" #s2 {
+    support = #e1
+    face_axis = [0, 0, 1]
+    point #41 { x = 1mm y = 0mm }
+    circle #42 { center = "41" radius = 3mm }
+    fixed #43 { point = "41" }
+    radius "Bore radius" #44 { entity = "42" length = 4mm }
+  }
+  extrude "Bore" #e2 { source = #s2 target = #e1 operation = "pocket" amount = 5mm }
+}
+';
+
+  /** A part with every kind of step the desktop and `BlueprintCompiler` have to name alike. */
+  static final NAMED_STEPS = 'part "Named" #p1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 60mm y = 40mm z = 20mm }
+  constrained "Pad outline" #s1 {
+    support = #b1
+    face_axis = [0, 0, 1]
+    point #1 { x = -10mm y = -8mm }
+    point #2 { x = 10mm y = -8mm }
+    point #3 { x = 10mm y = 8mm }
+    point #4 { x = -10mm y = 8mm }
+    line #11 { start = "1" end = "2" }
+    line #12 { start = "2" end = "3" }
+    line #13 { start = "3" end = "4" }
+    line #14 { start = "4" end = "1" }
+    fixed #21 { point = "1" }
+    horizontal #22 { line = "11" }
+    vertical #23 { line = "12" }
+    horizontal #24 { line = "13" }
+    vertical #25 { line = "14" }
+    distance "Width" #31 { start = "1" end = "2" length = 20mm }
+    distance "Depth" #32 { start = "1" end = "4" length = 16mm }
+  }
+  extrude "Pad" #e1 { source = #s1 target = #b1 operation = "fuse" amount = 6mm }
+  hole "Bore" #h1 { target = #e1 mode = "through-all" x = 0mm y = 0mm diameter = 6mm face_axis = [0, 0, 1] }
+  fillet "Round" #f1 { source = #h1 radius = 1mm edge_position = "max" edge_axis = [0, 0, 1] expected_count = 5 }
+  shell "Hollow" #sh1 { source = #f1 face_axis = [0, 0, -1] thickness = -0.8mm }
+}
+';
+
+  /** Upward faces at two heights, so the outermost edges and faces are not all those that face up. */
+  static final STEPPED_PICKS =
+    'part "Stepped" #p1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 60mm y = 40mm z = 20mm }
+  chamfer "Corner" #c1 { source = #b1 distance = 1mm edge_geometry = "line" edge_name = "E(hxon-b1:box.+x|hxon-b1:box.-y)" }
+  block "Step" #b2 { x = 20mm y = 40mm z = 30mm }
+  boolean "Join" #u1 { operation = "fuse" first = #c1 second = #b2 }
+  fillet "Top" #f1 { source = #u1 radius = 2mm edge_parallel = [0, 1, 0] edge_position = "max" edge_axis = [0, 0, 1] expected_count = 2 }
+}
+';
+
+  static function sortedNames(shape:Shape, kind:CadKit.ShapeKind):String {
+    final names = shape.elementNames(kind).copy();
+    names.sort((a, b) -> std.Comparison.compare(a, b));
+    return names.join("\n");
+  }
+
+  static function sameSolid(actual:Shape, expected:Shape, label:String):Void {
+    near(actual.volume(), expected.volume(), '$label volume', 1e-9 * expected.volume());
+    for (kind in [CadKit.ShapeKind.Face, CadKit.ShapeKind.Edge]) {
+      final a = sortedNames(actual, kind);
+      final b = sortedNames(expected, kind);
+      check(a == b, '$label element names:\n$a\n-- expected --\n$b');
+    }
+  }
+
+  static function lowerNamed(source:String):FeatureGraphCheckpoints {
+    final hxon = expectOk(DocumentHxonSchema.open(source, Units.metricMm()), "open the part");
+    return FeatureGraphCheckpoints.lower(hxon.binding, {documentNames: true});
+  }
+
+  /** The document of `source` evaluated by its own features, without the FeatureGraph's checkpoints. */
+  static function evaluatedAlone(source:String):DocumentHxon {
+    final doc = expectOk(DocumentHxon.parse(source), "parse the part");
+    for (i in 0...doc.document.featureCount()) doc.document.featureAt(i).dirty = true;
+    doc.document.recompute();
+    return doc;
+  }
+
+  /** Each face-attached sketch is solved on the solids lowered before it; no document is evaluated for them. */
+  static function testStagedFaceSketches():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      final lowered = expectOk(FeatureGraphLowerer.tryLowerSourceForPreview(STAGED_SKETCHES), "lower the staged part");
+      check(lowered != null, "a part with a sketch on a sketched boss lowers to a FeatureGraph");
+
+      final stages = lowerNamed(STAGED_SKETCHES);
+      defer stages.close();
+      check(stages.graph != null, "the staged part lowers with the document's names");
+      check(stages.solvedSketches.exists("s1") && stages.solvedSketches.exists("s2"), "both sketches are solved");
+      _ = expectOk(stages.finish(), "run the staged part");
+      final base = 60.0 * 40.0 * 10.0;
+      final boss = base + 20.0 * 16.0 * 8.0;
+      final bored = boss - Math.PI * 16.0 * 5.0;
+      near(expectOk(stages.shape("b1"), "base").volume(), base, "base volume", 1e-6);
+      near(expectOk(stages.shape("e1"), "boss").volume(), boss, "boss volume", 1e-6);
+      near(expectOk(stages.shape("e2"), "bore").volume(), bored, "bore volume", 1e-6);
+
+      final blueprint = expectOk(expectOk(PartComponent.describe("test/staged", STAGED_SKETCHES),
+        "describe").build(Map()),
+        "build");
+      final compiled = expectOk(BlueprintCompiler.compile(blueprint), "compile the staged part");
+      defer compiled.close();
+      check(compiled.document == null, "the staged part compiles without a document");
+      final alone = evaluatedAlone(STAGED_SKETCHES);
+      defer alone.close();
+      sameSolid(compiled.part.shape, alone.result(), "staged part");
+
+      final preview = expectOk(BlueprintCompiler.compileFastPreviewMesh(blueprint, 128, true),
+        "preview the staged part");
+      near(preview.volume, bored, "preview volume", 0.005 * bored);
+
+      // A cut goes out of the face its sketch is on, so this one only touches the solid.
+      final missing = STAGED_SKETCHES.replace('"pocket"', '"cut"');
+      final missed = lowerNamed(missing);
+      defer missed.close();
+      check(missed.graph != null && missed.finish().isErr(), "a cut that removes nothing is an error");
+      check(DocumentHxon.parse(missing).isErr(), "the document refuses it too");
+    }
+    checkNoHandleLeaks(before, "testStagedFaceSketches");
+  }
+
+  /** `DocumentHxon`, its own feature evaluation and `BlueprintCompiler` agree on every step's solid and names. */
+  static function testDocumentCheckpointNames():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      final checkpoints = lowerNamed(NAMED_STEPS);
+      defer checkpoints.close();
+      check(checkpoints.graph != null, "every named step lowers");
+      _ = expectOk(checkpoints.finish(), "run the named steps");
+      final doc = expectOk(DocumentHxon.parse(NAMED_STEPS), "parse the named steps");
+      defer doc.close();
+      final alone = evaluatedAlone(NAMED_STEPS);
+      defer alone.close();
+      for (id in ["b1", "e1", "h1", "f1", "sh1"]) {
+        final own = alone.featureByBlockId(id)?.currentShape() ?? throw Exception('no solid for $id');
+        final kept = doc.featureByBlockId(id)?.currentShape() ?? throw Exception('no checkpoint for $id');
+        sameSolid(kept, own, 'document checkpoint $id');
+        sameSolid(expectOk(checkpoints.shape(id), id), own, 'FeatureGraph checkpoint $id');
+      }
+      final blueprint = expectOk(expectOk(PartComponent.describe("test/named", NAMED_STEPS), "describe").build(Map()),
+        "build");
+      final compiled = expectOk(BlueprintCompiler.compile(blueprint), "compile the named steps");
+      defer compiled.close();
+      check(compiled.document == null, "the named steps compile through the FeatureGraph");
+      sameSolid(compiled.part.shape, doc.result(), "compiled part");
+
+      final picked = lowerNamed(STEPPED_PICKS);
+      defer picked.close();
+      check(picked.graph != null, "queried and named edges lower");
+      final stepped = evaluatedAlone(STEPPED_PICKS);
+      defer stepped.close();
+      for (id in ["c1", "f1"]) {
+        sameSolid(expectOk(picked.shape(id), id), stepped.featureByBlockId(id)?.currentShape()
+          ?? throw Exception('no solid for $id'), 'stepped $id');
+      }
+
+      // A draft is named by the batch; the hole and the pad keep the document's names beside it.
+      final finished =
+        NAMED_STEPS.replace('shell "Hollow" #sh1 { source = #f1 face_axis = [0, 0, -1] thickness = -0.8mm }',
+        'draft "Taper" #d1 { source = #f1 face_axis = [0, 1, 0] face_name = "hxon-b1:box.+y" pull = [0, 0, 1] offset = 0mm angle = 5deg }');
+      final other =
+        expectOk(BlueprintCompiler.compile(expectOk(expectOk(PartComponent.describe("test/tapered", finished),
+        "describe").build(Map()), "build")), "compile the tapered part");
+      defer other.close();
+      final faces = other.part.shape.elementNames(CadKit.ShapeKind.Face);
+      for (name in ["hxon-h1-tool:bore:cyl.side", "hxon-e1-tool:side(hxon-s1:e.11)"])
+        check(faces.contains(name), 'a draft leaves $name: ${faces.join(" ; ")}');
+    }
+    checkNoHandleLeaks(before, "testDocumentCheckpointNames");
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
@@ -2263,6 +2464,8 @@ part "Drafted Housing" #dh01 {
     testWave7SketchPrimitivesAndSheetMetalParity();
     testConstrainedSketchOcctBatchConvergence();
     testPostMachinedImportOcctBatchConvergence();
+    testStagedFaceSketches();
+    testDocumentCheckpointNames();
   }
 
   /** Wave 4: Parametric Helix Sweep + Structural Rib (OCCT vs Manifold strict parity + .part.hxon). */

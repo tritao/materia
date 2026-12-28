@@ -34,6 +34,10 @@ struct FeatureGraphRequest {
     const cad_shape_ref* import_shapes = nullptr;
     std::uint32_t import_shape_count = 0;
     std::vector<std::string> feature_tags;
+    // Per op: the profile's feature tag, its face name, then the curve each profile edge lies on, loop after loop.
+    // For an edge finish or a shell, the indices of the edges or faces of its target to use instead of its selector.
+    // Empty for an op with neither.
+    std::vector<std::vector<std::string>> tag_fields;
     std::int32_t output_op_index = -1;
     std::uint32_t flags = 0;
     std::vector<std::uint32_t> export_indices;

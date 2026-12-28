@@ -102,7 +102,7 @@ class HxonSheetLowerer {
   public static function lowerSheetBase(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
     final srcKey = HxonLowererValues.fieldRefId(node, "source");
-    final prof = srcKey != null ? state.profileLookup.get(srcKey) : null;
+    final prof = srcKey != null ? state.profileOf(srcKey) : null;
     if (prof == null) return false;
 
     final thickness = HxonLowererValues.resolveOptNum(eval, '$prefix.thickness');
@@ -648,7 +648,7 @@ class HxonSheetLowerer {
     if (srcModel == null) return false;
 
     final profKey = HxonLowererValues.fieldRefId(node, "profile");
-    final prof = profKey != null ? state.profileLookup.get(profKey) : null;
+    final prof = profKey != null ? state.profileOf(profKey) : null;
     if (prof == null) return false;
 
     final wallFloat = HxonLowererValues.resolveNum(eval, '$prefix.wall', 1.0);

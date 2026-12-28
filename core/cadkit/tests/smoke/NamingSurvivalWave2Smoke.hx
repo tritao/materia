@@ -156,7 +156,7 @@ class NamingSurvivalWave2Smoke {
         'names change with the dimensions:\n${names.join("\n")}\n--\n${widened.join("\n")}');
     }
     final faces = small.part.shape.elementNames(CadKit.ShapeKind.Face);
-    for (tag in ["hxon-b1", "hxon-h1", "hxon-f1", "hxon-m1"])
+    for (tag in ["hxon-b1", "hxon-h1-tool", "hxon-f1", "hxon-m1"])
       check(faces.find(n -> n.contains('$tag:')) != null, 'no face is named by $tag: ${faces.join(" ; ")}');
   }
 
@@ -177,7 +177,7 @@ class NamingSurvivalWave2Smoke {
     defer original.close();
     check(original.document == null, "BRACKET compiles through FeatureGraph");
     // The +X end face and the bore wall, as an editor picks them.
-    final ported = withPorts(original, "hxon-b1:box.+x", "hxon-h1:");
+    final ported = withPorts(original, "hxon-b1:box.+x", "hxon-h1-tool:bore:");
     final before = compile(ported);
     defer before.close();
     check(before.document == null, "ported BRACKET compiles through FeatureGraph");
@@ -228,7 +228,7 @@ class NamingSurvivalWave2Smoke {
     final axis = capture(original, BRACKET, Axis, faceIndex(original.part.shape, n -> n.startsWith(bore)));
     check(end.startsWith("name:hxon-b1:box.+x;") && end.contains(";surface=plane;") && end.contains(";dx=1.0;"),
       'the face port stores its name and hints: $end');
-    check(axis.startsWith("name:hxon-h1:") && axis.contains(";surface=cylinder;"),
+    check(axis.startsWith("name:hxon-h1-tool:bore:") && axis.contains(";surface=cylinder;"),
       'the bore port stores its name and hints: $axis');
     return addPort(addPort(BRACKET, "end", "face", end), "bore", "axis", axis);
   }
@@ -339,8 +339,8 @@ class NamingSurvivalWave2Smoke {
     check(original.document == null, "LUG compiles through FeatureGraph");
     final wall = findFace(original.part.shape, 0, -1);
     final selector = capture(original, LUG, Face, wall);
-    check(selector.startsWith("name:") && selector.contains("hxon-b1:side(seg."),
-      'the wall is named by its FeatureGraph extrude side: $selector');
+    check(selector.startsWith("name:") && selector.contains("hxon-b1:side(hxon-a1:e."),
+      'the wall is named by the sketch line it was extruded from: $selector');
 
     final ported = addPort(LUG, "wall", "face", selector);
     final edited = compile(ported.replace("length = 60mm", "length = 75mm").replace("amount = 12mm", "amount = 20mm"));

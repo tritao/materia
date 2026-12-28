@@ -65,6 +65,22 @@ class SelectionRecipe {
     this.axis = axis?.normalized() ?? Vector.Z();
   }
 
+  /** The indices in `shape` of what `resolve` returns. */
+  public function indices(shape:Shape):Array<Int> {
+    final found = resolve(shape);
+    defer {
+      for (element in found) element.close();
+    }
+    final target = kind == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
+    final result:Array<Int> = [];
+    for (i in 0...shape.subshapeCount(target)) {
+      final candidate = shape.subshape(target, i);
+      defer candidate.close();
+      if (found.any(element -> element.sameAs(candidate))) result.push(i);
+    }
+    return result;
+  }
+
   /** Returns owned shapes; throws on changed cardinality, preserving ambiguity. */
   public function resolve(shape:Shape):Array<Shape> {
     if (selectionSet != null) return selectionSet.resolve(shape);

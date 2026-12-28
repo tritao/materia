@@ -237,6 +237,11 @@ class FeatureGraph {
     return Ok(result);
   }
 
+  /** Run `program` once on OCCT and keep the solid of every feature, so that a later run can continue from any. */
+  public static function executeCheckpointed(program:FeatureGraphProgramData, ownerLabel:String = "FeatureGraph",
+      ?importedShapes:Map<String, Shape>):Result<MultiBodyShapes, String>
+    return executeMultiBody(program, ownerLabel, [for (id in program.idToOpIndex.keys()) id], importedShapes);
+
   /** Mesh each body of `program` on Manifold, running the ops they share once. `circularSegments` of 0 uses 64. */
   public static function executeMultiBodyMesh(program:FeatureGraphProgramData, circularSegments:Int = 0,
       strictBrepOps:Bool = false):Result<Map<String, ManifoldSolid>, String> {
@@ -398,7 +403,7 @@ class FeatureGraph {
         op.set_profileLoopCount(opData.profileLoopCount);
       }
       ops.push(op);
-      tags.push(opData.tag);
+      tags.push([opData.tag].concat([for (field in opData.tagFields) field]).join("\t"));
     }
     final profileXy = [for (v in program.profileXy) v];
     final profileLoops:Array<CadKit.FeatureProfileLoop> = [];

@@ -1194,7 +1194,7 @@ static FeatureGraphStatus validate_import_mesh_op(
     const FeatureGraphRequest& request,
     std::uint32_t i,
     const cad_feature_op& op) {
-    if (op.flags != 0u) {
+    if ((op.flags & ~CAD_FEATURE_OP_FLAG_IMPORT_KEEP_NAMES) != 0u) {
         return FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,
             op_prefix(i, op.opcode) + "unknown import_mesh flags " + std::to_string(op.flags));

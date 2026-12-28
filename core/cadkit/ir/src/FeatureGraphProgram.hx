@@ -49,6 +49,8 @@ class FeatureGraphOpCode {
   public static inline final FLAG_SWEEP_CLOSED = 1;
   public static inline final FLAG_SWEEP_LOCK_AXIS = 2;
   public static inline final FLAG_MIRROR_KEEP_ORIGINAL = 1;
+  /** The imported shape keeps its names, as when a run continues from an earlier checkpoint. */
+  public static inline final FLAG_IMPORT_KEEP_NAMES = 1;
   public static inline final RIB_FLAG_NONE = 0;
   public static inline final RIB_FLAG_OPEN_WEB = 1;
   public static inline final RIB_FLAG_SIDE_POSITIVE = 2;
@@ -98,6 +100,11 @@ struct FeatureGraphOpData {
   public final profileLoopOffset:Int;
   public final profileLoopCount:Int;
   public final tag:String;
+  /**
+   * What follows the tag: for a profile the tag of its sketch, its face, then the curve of each edge; for a finish or
+   * a shell the indices of the edges or faces it picks. Empty for a faceted profile or a selector.
+   */
+  public final tagFields:ReadonlyArray<String> = [];
 }
 
 /** Axis-aligned 3D bounding box in millimetres. */
@@ -167,7 +174,8 @@ class FeatureGraphProgram {
 
     for (f in features) {
       final kind = f.kind.trim().toLowerCase();
-      final tag = f.id != "" ? tagPrefix + f.id : "";
+      final named = FeatureGraphFieldReader.readString(f.fields, ["name_tag"]) ?? f.id;
+      final tag = named != "" ? tagPrefix + named : "";
       final opIndex = switch kind {
         case "box", "block":
           try FeatureGraphOpBuilders.encodeBox(state, f, tag);

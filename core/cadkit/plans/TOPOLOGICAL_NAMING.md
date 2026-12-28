@@ -996,15 +996,24 @@ fuse, and the hob is built unnamed (editor hob 41 s / 2.48 GB -> 37 s / 2.18 GB)
   `name:hxon-b1:box.+x;surface=plane;...;naming=2`, the fields a document's
   fingerprint has. `;` cannot occur in a name. A selector from another naming
   scheme drops its name and resolves by geometry (TN-D13).
-- **A part with a name port compiles through `DocumentHxon`.** The batch and the
-  document name most holes, extrusions and sketch walls differently
-  (`hxon-h1:cyl.side`, `hxon-h1-tool:bore:cyl.side`), and which one a part takes
-  depends on its features: a fillet under a hole moves it to the document. One
-  path keeps names through such edits. The batch remains for the few sources the
-  document cannot evaluate, such as a multi-edge fillet without
-  `expected_count`; an edit that crosses that line reports `Missing`.
-  - `captureTopologySelector` reads a picked element's name from that path.
-  - A part that already has `index:` ports keeps its path, because the other may
-    order faces differently, and gets another `index:` port.
+- **The FeatureGraph and the document give one set of names.** A
+  `FeatureGraphCheckpoints` run names faces and edges as `DocumentHxon` does:
+  walls by their sketch curve (`hxon-e1:side(hxon-s1:e.11)`), holes by their
+  cutter (`hxon-h1-tool:bore:cyl.side`). `BlueprintCompiler` returns those
+  solids, and a document takes the same checkpoints for its own steps, so the
+  desktop and a compiled blueprint agree.
+  - It covers blocks, cylinders, extrusions, pockets, revolves, holes and bolt
+    circles, patterns, shells, mirrors, splits, booleans, fillets and chamfers.
+    The document's own selection picks the edges and open faces, by index.
+  - From the first other feature on, a document evaluates its own features:
+    sweep, loft, helix, rib, thread, draft (and drafted extrusions), sheet
+    metal, imports, sketches with ellipses,
+    splines, conics or several regions, planes on a face, overlapping pattern
+    copies, suppressed features, and parts not in millimetres.
+  - `BlueprintCompiler` still runs a part with one of those on the FeatureGraph
+    when it lowers there. Its walls, holes and other named features keep these
+    names, so a port on a hole survives a sweep added next to it; the features
+    listed above are named by the batch, which the document may not match.
+    Naming those alike is what remains.
   - Bolt-circle bores are named by their place on the circle
     (`hxon-h1-bc2:bore:cyl.side`), not by feature number.

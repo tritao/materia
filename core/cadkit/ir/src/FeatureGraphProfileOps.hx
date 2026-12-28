@@ -727,6 +727,16 @@ class FeatureGraphProfileOps {
     })));
   }
 
+  /** The `curves` of a profile feature: its sketch, its face, then a curve per edge. Empty when it names none. */
+  static function readProfileNames(f:BlueprintFeature, outer:Array<Pt2>,
+      holes:Array<Array<Pt2>>):Result<Array<String>, String> {
+    final names = FeatureGraphFieldReader.readStringList(f.fields, ["curves"]) ?? [];
+    var edgeCount = outer.length;
+    for (hole in holes) edgeCount += hole.length;
+    return names.length == 0 || names.length == edgeCount + 2 ? Ok(names)
+      : Err('FeatureGraph ${f.kind} "${f.id}" curves must give a sketch, a face and one curve per profile edge');
+  }
+
   public static function encodeExtrude(state:FeatureGraphBuildState, f:BlueprintFeature,
       tag:String):Result<Int, String> {
     final fields = f.fields;
@@ -849,6 +859,7 @@ class FeatureGraphProfileOps {
       FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
         FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
     }
+    final names = try readProfileNames(f, outerLoop, holeLoops);
     final extTag = combineOpCode != 0 ? "" : tag;
     final extIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.EXTRUDE, {
       a: {x: ox, y: oy, z: oz},
@@ -858,7 +869,8 @@ class FeatureGraphProfileOps {
       p1: draftDeg,
       profileLoopOffset: loopOffset,
       profileLoopCount: 1 + holeLoops.length,
-      tag: extTag
+      tag: extTag,
+      tagFields: names
     }));
     if (combineOpCode != 0 && targetIdx >= 0) {
       state.consumed.set(targetIdx, true);
@@ -909,6 +921,7 @@ class FeatureGraphProfileOps {
     } else {
       {x: 0.0, y: 0.0, z: 0.0};
     };
+    final names = try readProfileNames(f, outerLoop, holeLoops);
     final loopOffset = state.profileLoopCounts.length;
     FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
       FeatureGraphGeometry2D.normalizeLoopWinding(outerLoop, true), 0.0);
@@ -924,7 +937,8 @@ class FeatureGraphProfileOps {
       p1: segs,
       profileLoopOffset: loopOffset,
       profileLoopCount: 1 + holeLoops.length,
-      tag: tag
+      tag: tag,
+      tagFields: names
     })));
   }
 }

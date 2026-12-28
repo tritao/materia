@@ -71,7 +71,8 @@ typedef FeatureGraphOpSpec = {
   ?profileLoopOffset:Int,
   ?profileLoopCount:Int,
   ?flags:Int,
-  ?tag:String
+  ?tag:String,
+  ?tagFields:Array<String>
 }
 
 /**
@@ -87,7 +88,8 @@ class FeatureGraphOpBuilders {
       spec.tool ?? FeatureGraphOpCode.NO_INPUT, a != null ? a.x : 0.0, a != null ? a.y : 0.0, a != null ? a.z : 0.0,
       b != null ? b.x : 0.0, b != null ? b.y : 0.0, b != null ? b.z : 0.0, c != null ? c.x : 0.0,
       c != null ? c.y : 0.0, c != null ? c.z : 0.0, spec.p0 ?? 0.0, spec.p1 ?? 0.0, spec.p2 ?? 0.0,
-      spec.p3 ?? 0.0, spec.profileLoopOffset ?? 0, spec.profileLoopCount ?? 0, spec.tag ?? "");
+      spec.p3 ?? 0.0, spec.profileLoopOffset ?? 0, spec.profileLoopCount ?? 0, spec.tag ?? "",
+      spec.tagFields ?? []);
   }
 
   public static function packBoxOp(fields:Map<String, Value>, owner:String,
@@ -213,6 +215,9 @@ class FeatureGraphOpBuilders {
       c: zAxis,
       p0: meshIdx,
       p1: scale,
+      flags: FeatureGraphFieldReader.readBool(fields, ["keep_names"], false)
+        ? FeatureGraphOpCode.FLAG_IMPORT_KEEP_NAMES
+        : 0,
       tag: tag
     })));
   }
@@ -469,6 +474,9 @@ class FeatureGraphOpBuilders {
     })));
   }
 
+  static function readPicks(fields:Map<String, Value>):Array<String>
+    return FeatureGraphFieldReader.readStringList(fields, ["picks"]) ?? [];
+
   public static function encodeFinish(state:FeatureGraphBuildState, kind:String, f:BlueprintFeature,
       tag:String):Result<Int, String> {
     final fields = f.fields;
@@ -519,7 +527,8 @@ class FeatureGraphOpBuilders {
       p0: amount,
       p1: expectedCount,
       flags: opFlags,
-      tag: tag
+      tag: tag,
+      tagFields: readPicks(fields)
     })));
   }
 
@@ -572,7 +581,8 @@ class FeatureGraphOpBuilders {
       b: xDir,
       p0: thickness,
       flags: opFlags,
-      tag: tag
+      tag: tag,
+      tagFields: readPicks(fields)
     })));
   }
 

@@ -33,6 +33,19 @@ class FaceWorkplane {
       offset:Float = 0,
       flip:Bool = false,
       ?context:EvaluationContext):Plane {
+    return resolveOn(shape, selection, xDirection, offset, flip, context == null ? null : tag -> {
+      final creator = context.owner().featureByTag(tag);
+      creator == null ? null : context.shape(creator);
+    });
+  }
+
+  /** `resolve` where `creatorShape` gives the shape of the feature with a tag. */
+  public static function resolveOn(shape:Shape,
+      selection:SelectionRecipe,
+      xDirection:Vector,
+      offset:Float,
+      flip:Bool,
+      creatorShape:Null<(String) -> Null<Shape>>):Plane {
     if (selection.kind != "face" || selection.geometry != "plane" || selection.expectedCount
       != 1) {
       throw ParametricError("an attached sketch requires a selection for exactly one planar face");
@@ -44,12 +57,11 @@ class FaceWorkplane {
     final plane = fromFace(face, xDirection, offset, flip);
     final name = selection.elementName;
     if (name == null) return plane;
-    if (context == null) throw ParametricError("A named support needs its document");
+    if (creatorShape == null) throw ParametricError("A named support needs its document");
     // A later trim changes the remaining face's centroid. Anchor X/Y on the creator's
     // untrimmed face, but keep the support's current plane and outward normal (cuts flip it).
-    final creator = context.owner().featureByTag(cadkit.ElementNames.creatorTag(name))
+    final original = creatorShape(cadkit.ElementNames.creatorTag(name))
       ?? throw ParametricError("The support feature is missing", ReferenceState.Unresolved);
-    final original = context.shape(creator);
     if (original == shape) return plane;
     final found = TopologyResolver.resolveName(original, CadKit.ShapeKind.Face, name);
     if (found.state != ReferenceState.Resolved)

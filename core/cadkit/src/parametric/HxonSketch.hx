@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 import cadkit.modeling.Plane;
 import cadkit.parametric.DocumentHxonSchema.HxonPartConstrained;
+import cadkit.parametric.DocumentHxonSchema.HxonPartProjectEdge;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExternalGeometry;
 import cadkit.parametric.features.ExternalProjection;
@@ -10,6 +11,14 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import std.schema.BlockHeader;
+
+/** A model edge to project into a sketch, on the shape it is found on. */
+typedef SketchProjection = {
+  key:String,
+  shape:cadkit.Shape,
+  recipe:SelectionRecipe,
+  ?source:Feature
+}
 
 /** Project the typed part schema onto the same authored model used by SketchEditor. */
 class HxonSketch {
@@ -39,27 +48,58 @@ class HxonSketch {
     return Plane(plane.origin.scale(spatialkit.LengthUnit.millimetresPerUnit(units)), plane.xDirection,
       plane.normal);
 
+  /** How a `projectEdge` block finds its edge on its source. */
+  public static function projectionRecipe(edge:HxonPartProjectEdge):SelectionRecipe {
+    final owner = 'projectEdge #${edge.header.id ?? ""}';
+    return DocumentHxonCompiler.buildEdgeSelection({
+      geometry: edge.edge_geometry,
+      name: edge.edge_name,
+      parallel: edge.edge_parallel,
+      position: edge.edge_position,
+      axis: edge.edge_axis,
+      expectedCount: 1
+    }, owner) ?? throw ParametricError('Missing selector for $owner');
+  }
+
   public static function build(data:HxonPartConstrained, plane:Plane, units:String,
       projections:Array<{key:String, source:Feature, recipe:SelectionRecipe}>,
       ?attachment:{source:Feature, recipe:SelectionRecipe, x:cadkit.modeling.Vector},
       ?owner:std.document.Block):ConstrainedSketchFeature {
+    final externals:Array<ExternalGeometry> = [];
+    final sketch = author(data, plane, units, [for (p in projections) {
+      key: p.key,
+      shape: p.source.currentShape() ?? throw ParametricError('Missing source shape for projectEdge #${p.key}'),
+      recipe: p.recipe,
+      source: p.source
+    }], owner, externals);
+    final feature = attachment == null ? ConstrainedSketchFeature(sketch, {openPath: data.open_path})
+      : ConstrainedSketchFeature(sketch, {
+        support: attachment.source,
+        selection: attachment.recipe,
+        xDirection: attachment.x,
+        openPath: data.open_path
+      });
+    if (externals.length > 0) feature.restoreExternals(externals);
+    return feature;
+  }
+
+  /** The sketch of a `constrained` block on `plane`, unsolved. The edges it projects are added to `externals`. */
+  public static function author(data:HxonPartConstrained, plane:Plane, units:String,
+      projections:Array<SketchProjection>, ?owner:std.document.Block,
+      ?externals:Array<ExternalGeometry>):ConstrainedSketch {
     // SketchProfile scales its local coordinates to mm. DocumentHxon already
     // normalizes all geometry (including the plane and extrusion) to model
     // coordinates, so the profile must have a scale of one here.
     final sketch = ConstrainedSketch(plane, "mm");
-    final externals:Array<ExternalGeometry> = [];
     for (p in projections) {
-      final key = p.key;
-      final source = p.source;
-      final shape = source.currentShape() ?? throw ParametricError('Missing source shape for projectEdge #$key');
-      final edge = p.recipe.resolve(shape)[0];
+      final edge = p.recipe.resolve(p.shape)[0];
       defer edge.close();
       final curve = ExternalProjection.edge(edge, plane, 1);
-      final external = ExternalGeometry(key, "edge", curve.shape, source, "reference", {
+      final external = ExternalGeometry(p.key, "edge", curve.shape, p.source, "reference", {
         fingerprint: TopologyFingerprint.capture(edge)
       });
       ExternalProjection.build(external, curve, sketch);
-      externals.push(external);
+      externals?.push(external);
     }
     for (p in data.point)
       sketch.addPoint(SketchPoint(id(p.header), toModel(p.x.value, units), toModel(p.y.value, units)));
@@ -155,14 +195,6 @@ class HxonSketch {
     for (c in data.g2) sketch.addConstraint(SketchConstraint.g2(id(c.header), c.first, c.second, c.joint));
     for (p in data.pattern)
       sketch.addPattern(cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
-    final feature = attachment == null ? ConstrainedSketchFeature(sketch, {openPath: data.open_path})
-      : ConstrainedSketchFeature(sketch, {
-        support: attachment.source,
-        selection: attachment.recipe,
-        xDirection: attachment.x,
-        openPath: data.open_path
-      });
-    if (externals.length > 0) feature.restoreExternals(externals);
-    return feature;
+    return sketch;
   }
 }

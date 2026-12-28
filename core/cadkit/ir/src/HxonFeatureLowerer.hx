@@ -1,9 +1,11 @@
 package cadkit.ir;
 
 import cadkit.ir.FeatureGraphCurveOps.Vec3;
+import cadkit.ir.FeatureGraphLowerer.LoweredHoleFace;
 import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
 import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
 import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
+import cadkit.ir.FeatureGraphLowerer.PartGeometry;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.HxonLowererValues.HxonBlockEntry;
@@ -23,7 +25,7 @@ import std.expression.Value;
 /** Inputs required to initialize `HxonLowererState`. */
 typedef HxonLowererStateInit = {
   eval:Evaluator,
-  profileLookup:Map<String, LoweredProfile2D>,
+  profileOf:(String) -> Null<LoweredProfile2D>,
   pathLookup:Map<String, HxonLoweredPath3D>,
   profileSupportLookup:Map<String, String>,
   loweredFeatures:Array<BlueprintFeature>,
@@ -35,7 +37,18 @@ typedef HxonLowererStateInit = {
   resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>,
   resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>,
   bodies:PartBodyTable,
-  ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>
+  ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>,
+  ?geometry:PartGeometry
+}
+
+/** Holes to drill in one face. A null `depth` goes through. */
+private typedef FaceDrill = {
+  final face:LoweredHoleFace;
+  final radius:Float;
+  final depth:Null<Float>;
+  final recess:PartFeatureSemantics.HoleRecess;
+  final centers:Array<{x:Float, y:Float}>;
+  final boltCircle:Bool;
 }
 
 /** Shared lowering state passed across 3D feature lowerer helpers during a document pass. */
@@ -46,12 +59,13 @@ class HxonLowererState {
   /** The feature and names of the negative half, when the feature being lowered keeps both. */
   public var negativeHalf:Null<{id:String, names:SplitBodyNames}> = null;
   public final bodies:PartBodyTable;
-  public final importedMeshes:Array<FeatureGraphImportedMesh> = [];
+  public final importedMeshes:Array<FeatureGraphImportedMesh>;
   public final importedMeshIndexByKey:Map<String, Int> = Map();
   public final sheetMetaById:Map<String, LoweredSheetModel> = Map();
   public final extrudeCapMetaById:Map<String, HxonExtrudeCapMeta> = Map();
   public final eval:Evaluator;
-  public final profileLookup:Map<String, LoweredProfile2D>;
+  /** The profile of a sketch block, solving the sketch if that has not been done. */
+  public final profileOf:(String) -> Null<LoweredProfile2D>;
   public final pathLookup:Map<String, HxonLoweredPath3D>;
   public final profileSupportLookup:Map<String, String>;
   public final loweredFeatures:Array<BlueprintFeature>;
@@ -63,10 +77,12 @@ class HxonLowererState {
   public final resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>;
   public final resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>;
   public final importedMeshesBySha:Null<Map<String, FeatureGraphImportedMesh>>;
+  /** When set, features are named as in the part document. */
+  public final geometry:Null<PartGeometry>;
 
   public function new(init:HxonLowererStateInit) {
     this.eval = init.eval;
-    this.profileLookup = init.profileLookup;
+    this.profileOf = init.profileOf;
     this.pathLookup = init.pathLookup;
     this.profileSupportLookup = init.profileSupportLookup;
     this.loweredFeatures = init.loweredFeatures;
@@ -78,6 +94,8 @@ class HxonLowererState {
     this.resolveDatumPlaneRef = init.resolveDatumPlaneRef;
     this.resolveDatumAxisRef = init.resolveDatumAxisRef;
     this.importedMeshesBySha = init.importedMeshesBySha;
+    this.geometry = init.geometry;
+    this.importedMeshes = init.geometry?.importedMeshes() ?? [];
     this.bodies = init.bodies;
   }
 
@@ -134,6 +152,8 @@ class HxonFeatureLowerer {
   public static function lowerFeature(state:HxonLowererState, rec:HxonBlockEntry, featId:String):Bool {
     final node = rec.node;
     final prefix = rec.prefix;
+    if ((state.geometry?.requiresDocumentNames() ?? false) && (node.id == null || !hasDocumentNames(node.kind)))
+      return false;
     return switch node.kind {
       case "block": lowerBlock(state, prefix, featId);
       case "cylinder": lowerCylinder(state, node, prefix, featId);
@@ -161,6 +181,16 @@ class HxonFeatureLowerer {
       case "sheetHem": HxonSheetLowerer.lowerSheetHem(state, node, prefix, featId);
       case "sheetJog": HxonSheetLowerer.lowerSheetJog(state, node, prefix, featId);
       case "sheetCorner": HxonSheetLowerer.lowerSheetCorner(state, node, prefix, featId);
+      default: false;
+    };
+  }
+
+  /** Whether the faces of a lowered `kind` are named exactly as `DocumentHxon` names them. */
+  static function hasDocumentNames(kind:String):Bool {
+    return switch kind {
+      case "block", "cylinder", "extrude", "revolve", "hole", "linearPattern", "circularPattern", "shell", "mirror",
+        "split",
+        "fillet", "chamfer", "boolean", "combine": true;
       default: false;
     };
   }
@@ -386,7 +416,7 @@ class HxonFeatureLowerer {
     final depth = resolvedDepth.depth;
     final facePos = HxonLowererValues.resolveText(eval, '$prefix.face_position', "max");
     if (!doCut || (style != "plain" && style != "counterbore" && style != "countersink")
-      || node.field("face_name") != null
+      || (node.field("face_name") != null && state.geometry == null)
       || (facePos != "max" && facePos != "min")) {
       return false;
     }
@@ -396,7 +426,10 @@ class HxonFeatureLowerer {
     final targetCyl = targetBox == null ? state.cylMetaById.get(targetId) : null;
     final targetCap = (targetBox == null && targetCyl == null) ? state.extrudeCapMetaById.get(targetId) : null;
     final rawAxis = HxonLowererValues.resolveUnitVec3(eval, '$prefix.face_axis', {x: 0.0, y: 0.0, z: 1.0});
-    if (rawAxis == null || (targetBox == null && targetCyl == null && targetCap == null)) return false;
+    if (rawAxis == null
+      || (targetBox == null && targetCyl == null && targetCap == null && state.geometry == null)) {
+      return false;
+    }
 
     final diameter = HxonLowererValues.resolveOptNum(eval, '$prefix.diameter');
     final hxOff = HxonLowererValues.resolveNum(eval, '$prefix.x', 0.0);
@@ -465,6 +498,39 @@ class HxonFeatureLowerer {
     final incAngleDeg:Null<Float> = (style == "countersink" || node.field("included_angle") != null)
       ? HxonLowererValues.resolveAngleDeg(eval, '$prefix.included_angle', 90.0)
       : null;
+
+    final recessInput:PartFeatureSemantics.HoleRecessInput = {
+      style: style,
+      recessDiameter: recessDia,
+      recessDepth: recessDep,
+      includedAngleDeg: incAngleDeg,
+      cboreRadius: cboreRad,
+      cboreDiameter: cboreDia,
+      cboreDepth: cboreDep,
+      csinkRadius: csinkRad,
+      csinkDiameter: csinkDia,
+      csinkAngleDeg: csinkAng
+    };
+    final centers = boltCircle != null
+      ? PartFeatureSemantics.boltCircleHoleCenters(hxOff, hyOff, boltCircle)
+      : [{x: hxOff, y: hyOff}];
+    final geometry = state.geometry;
+    if (geometry != null) {
+      final face = geometry.holeFace(node, targetId);
+      if (face == null) return false;
+      final recess = switch PartFeatureSemantics.resolveHoleRecess(hr, isThrough ? face.span : depth, recessInput) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+      return drillFace(state, featId, targetId, {
+        face: face,
+        radius: hr,
+        depth: isThrough ? null : depth,
+        recess: recess,
+        centers: centers,
+        boltCircle: boltCircle != null
+      });
+    }
 
     var normal:Vec3;
     var faceCenter:Vec3;
@@ -545,18 +611,7 @@ class HxonFeatureLowerer {
     if (!isThrough && (!Math.isFinite(depth) || depth <= 0.0 || depth >= span - 1e-3)) return false;
 
     final availableDepth = isThrough ? span : depth;
-    final recess = switch PartFeatureSemantics.resolveHoleRecess(hr, availableDepth, {
-      style: style,
-      recessDiameter: recessDia,
-      recessDepth: recessDep,
-      includedAngleDeg: incAngleDeg,
-      cboreRadius: cboreRad,
-      cboreDiameter: cboreDia,
-      cboreDepth: cboreDep,
-      csinkRadius: csinkRad,
-      csinkDiameter: csinkDia,
-      csinkAngleDeg: csinkAng
-    }) {
+    final recess = switch PartFeatureSemantics.resolveHoleRecess(hr, availableDepth, recessInput) {
       case Ok(v): v;
       case Err(_): return false;
     };
@@ -583,10 +638,6 @@ class HxonFeatureLowerer {
     if (remainingArea <= 1e-6) return false;
     final centroidU = -sumAu / remainingArea;
     final centroidV = -sumAv / remainingArea;
-
-    final centers = boltCircle != null
-      ? PartFeatureSemantics.boltCircleHoleCenters(hxOff, hyOff, boltCircle)
-      : [{x: hxOff, y: hyOff}];
 
     final placedUV:Array<{u:Float, v:Float}> = [];
     for (idx in 0...centers.length) {
@@ -748,6 +799,104 @@ class HxonFeatureLowerer {
     return true;
   }
 
+  /** Drill holes in a face found on the solid itself, as tools named the way the document names its hole tools. */
+  static function drillFace(state:HxonLowererState, featId:String, targetId:String, drill:FaceDrill):Bool {
+    final plane = drill.face.plane;
+    final normal:Vec3 = {x: plane.nx, y: plane.ny, z: plane.nz};
+    final into = FeatureGraphCurveOps.scale3(normal, -1.0);
+    final span = drill.face.span;
+    final margin = 1e-7 * Math.max(1.0, span);
+    final available = drill.depth ?? span;
+    final entryRadius = switch drill.recess {
+      case HolePlain: drill.radius;
+      case HoleCounterbore(radius, depth):
+        if (drill.depth != null && depth >= available) return false;
+        radius;
+      case HoleCountersink(radius, _, depth):
+        if (depth >= available) return false;
+        radius;
+    };
+    // The document numbers the joins of overlapping holes by feature, which this cannot know.
+    for (i in 0...drill.centers.length) {
+      for (k in 0...i) {
+        final dx = drill.centers[i].x - drill.centers[k].x;
+        final dy = drill.centers[i].y - drill.centers[k].y;
+        if (Math.sqrt(dx * dx + dy * dy) <= 2.0 * entryRadius + 1e-6) return false;
+      }
+    }
+
+    function push(id:String, kind:String, fields:Map<String, Value>, tag:String):Void {
+      fields.set("name_tag", Text(tag));
+      state.loweredFeatures.push(BlueprintFeature(id, kind, fields));
+    }
+    function join(id:String, kind:String, first:String, second:String):Void {
+      push(id, kind, ["first" => Text(first), "second" => Text(second)], id);
+      state.consumed.set(first, true);
+      state.consumed.set(second, true);
+    }
+
+    var tool:Null<String> = null;
+    for (index in 0...drill.centers.length) {
+      final center = drill.centers[index];
+      final origin:Vec3 = {
+        x: plane.ox + plane.xx * center.x + plane.yx * center.y + normal.x * margin,
+        y: plane.oy + plane.xy * center.x + plane.yy * center.y + normal.y * margin,
+        z: plane.oz + plane.xz * center.x + plane.yz * center.y + normal.z * margin
+      };
+      final holeId = drill.boltCircle ? '$featId-bc$index' : '$featId-tool';
+      function cylinder(id:String, radius:Float, length:Float, part:String):Void {
+        push(id, "cylinder", [
+          "radius" => Number(radius, "length"),
+          "from" => Number(0.0, "length"),
+          "to" => Number(length, "length"),
+          "origin_x" => Number(origin.x, "length"),
+          "origin_y" => Number(origin.y, "length"),
+          "origin_z" => Number(origin.z, "length"),
+          "axis" => List([Number(into.x, ""), Number(into.y, ""), Number(into.z, "")])
+        ], '$holeId:$part');
+      }
+      final plain = drill.recess.match(HolePlain);
+      final boreId = plain ? holeId : holeId + "-bore";
+      final depth = drill.depth;
+      cylinder(boreId, drill.radius, depth == null ? span + 2.0 * margin : depth + margin, "bore");
+      switch drill.recess {
+        case HolePlain:
+        case HoleCounterbore(radius, recessDepth):
+          cylinder(holeId + "-recess", radius, recessDepth + margin, "counterbore");
+          join(holeId, "fuse", boreId, holeId + "-recess");
+        case HoleCountersink(radius, _, sinkDepth):
+          final bottom = sinkDepth + margin;
+          push(holeId + "-recess", "revolve", [
+            "points" => HxonLowererValues.encodePoint2DList([
+              {x: 0.0, y: 0.0},
+              {x: radius, y: 0.0},
+              {x: radius, y: margin},
+              {x: drill.radius, y: bottom},
+              {x: 0.0, y: bottom}
+            ]),
+            "angle" => Number(360.0, ""),
+            "x" => Number(origin.x, "length"),
+            "y" => Number(origin.y, "length"),
+            "z" => Number(origin.z, "length"),
+            "axis" => List([Number(into.x, ""), Number(into.y, ""), Number(into.z, "")]),
+            "xAxis" => List([Number(plane.xx, ""), Number(plane.xy, ""), Number(plane.xz, "")])
+          ], '$holeId:countersink');
+          join(holeId, "fuse", boreId, holeId + "-recess");
+      }
+      final previous = tool;
+      if (previous == null) {
+        tool = holeId;
+      } else {
+        final joined = '$featId-bolts$index';
+        join(joined, "fuse", previous, holeId);
+        tool = joined;
+      }
+    }
+    if (tool == null) return false;
+    join(featId, "cut", targetId, tool);
+    return true;
+  }
+
   static function lowerLinearPattern(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
     final countVal = switch PartFeatureSemantics.validatePatternCount(HxonLowererValues.resolveOptNum(eval,
@@ -839,13 +988,13 @@ class HxonFeatureLowerer {
 
   static function lowerShell(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    // Preserve clean Ok(null) fallback to DocumentHxon when explicit persistent face_name is set.
-    if (node.field("face_name") != null) {
-      final fn = HxonLowererValues.resolveText(eval, '$prefix.face_name', "");
-      if (fn != "") return false;
-    }
     final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
+    final picks = documentPicks(state, node, sourceId);
+    if (picks == null && ((state.geometry?.requiresDocumentNames() ?? false)
+      || (node.field("face_name") != null && HxonLowererValues.resolveText(eval, '$prefix.face_name', "") != ""))) {
+      return false;
+    }
 
     final hasOpenFacesField = node.field("open_faces") != null || node.field("openFaces") != null
       || node.field("faces") != null || node.field("selector") != null;
@@ -862,6 +1011,12 @@ class HxonFeatureLowerer {
       "thickness" => Number(shellThick.thickness, "length"),
       "outward" => Boolean(shellThick.outward)
     ];
+    if (picks != null) {
+      shellFields.set("picks", picks);
+      state.loweredFeatures.push(BlueprintFeature(featId, "shell", shellFields));
+      state.consumed.set(sourceId, true);
+      return true;
+    }
     final openKey = if (node.field("open_faces") != null) '$prefix.open_faces' else if (node.field("openFaces") != null)
       '$prefix.openFaces' else if (node.field("faces") != null) '$prefix.faces' else if (node.field("selector") != null)
       '$prefix.selector' else null;
@@ -1141,9 +1296,35 @@ class HxonFeatureLowerer {
     return true;
   }
 
+  /** The elements the document picks for `node`, or null to leave them to the selector of its fields. */
+  static function documentPicks(state:HxonLowererState, node:Block, sourceId:String):Null<Value> {
+    final picks = state.geometry?.pickedElements(node, sourceId);
+    return picks == null ? null : List([for (index in picks) Text('$index')]);
+  }
+
   static function lowerFinish(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
     final isFillet = node.kind == "fillet";
+    final sourceId = state.solidInput(node, "source");
+    if (sourceId == null) return false;
+    final picks = documentPicks(state, node, sourceId);
+    if (picks != null) {
+      final amountField = isFillet ? "radius" : "distance";
+      final amount = PartFeatureSemantics.validateFinishAmount(node.kind,
+        HxonLowererValues.resolveOptNum(eval, '$prefix.$amountField'));
+      return switch amount {
+        case Ok(value):
+          state.loweredFeatures.push(BlueprintFeature(featId, node.kind, [
+            "source" => Text(sourceId),
+            amountField => Number(value, "length"),
+            "picks" => picks
+          ]));
+          state.consumed.set(sourceId, true);
+          true;
+        case Err(_): false;
+      };
+    }
+    if (state.geometry?.requiresDocumentNames() ?? false) return false;
     // Preserve clean Ok(null) fallback to DocumentHxon for explicit edge-ID picks,
     // edge geometry predicates, vertex picks, or variable radius tables.
     if (node.children.length > 0
@@ -1165,13 +1346,11 @@ class HxonFeatureLowerer {
       final geom = HxonLowererValues.resolveText(eval, '$prefix.edge_geometry', "any");
       if (geom != "any") return false;
     }
-    final sourceId = state.solidInput(node, "source");
     final amount = switch PartFeatureSemantics.validateFinishAmount(node.kind,
       HxonLowererValues.resolveOptNum(eval, isFillet ? '$prefix.radius' : '$prefix.distance')) {
         case Ok(v): v;
         case Err(_): return false;
       };
-    if (sourceId == null) return false;
 
     final finishFields:Map<String, Value> = [
       "source" => Text(sourceId),

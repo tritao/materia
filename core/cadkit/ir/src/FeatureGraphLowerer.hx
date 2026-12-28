@@ -17,6 +17,7 @@ import componentkit.Blueprint.PartBodySource;
 import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
+import std.expression.Context;
 import std.expression.Evaluator;
 import std.expression.Expression;
 import std.expression.Units;
@@ -90,7 +91,7 @@ struct LoweredFeatureGraph {
   }
 
   /** Every feature `feature` names: the solids it takes and the one its edge or face selector is limited to. */
-  static function inputsOf(feature:BlueprintFeature):Array<String> {
+  public static function inputsOf(feature:BlueprintFeature):Array<String> {
     final ids:Array<String> = [];
     for (key in ["target", "source", "first", "second", "tool", "feature"]) {
       if (feature.fields.get(key) is Text(id)) ids.push(id);
@@ -188,6 +189,102 @@ typedef LoweredProfile2D = {
   final outer:Array<LoweredPoint2D>;
   final holes:Array<Array<LoweredPoint2D>>;
   final ?outerEdgeIds:Array<String>;
+  /** Null when the document gives the profile no persistent names. */
+  final ?names:LoweredProfileNames;
+}
+
+/**
+ * Persistent names of a profile: the tag of its sketch, its face, and the curve each edge of each loop lies on.
+ * `outline` is the outer loop `outer` names, counter-clockwise; `holes` names the edges of the profile's own holes.
+ */
+struct LoweredProfileNames {
+  public final sketch:String;
+  public final face:String;
+  public final outline:Array<LoweredPoint2D>;
+  public final outer:Array<String>;
+  public final holes:Array<Array<String>> = [];
+
+  /**
+   * Names for a profile of block `id`, or null when the block has no ID to name it by or two of its loops have a
+   * curve of the same name, which the document tells apart by the order it builds them in.
+   */
+  public static function of(id:Null<String>, face:String, outline:Array<LoweredPoint2D>, outer:Array<String>,
+      ?holes:Array<Array<String>>):Null<LoweredProfileNames> {
+    if (id == null) return null;
+    final loopOf = Map<String, Int>();
+    for (index => loop in [outer].concat(holes ?? [])) {
+      for (curve in loop) {
+        if ((loopOf.get(curve) ?? index) != index) return null;
+        loopOf.set(curve, index);
+      }
+    }
+    return LoweredProfileNames("hxon-" + id, face, outline, outer, holes ?? []);
+  }
+
+  /** The names after the profile is mirrored and each loop turned back to its own direction. */
+  public function reversedLoops():LoweredProfileNames
+    return LoweredProfileNames(sketch, face, outline, reversed(outer), [for (hole in holes) reversed(hole)]);
+
+  /** The names of a loop's edges after its points are reversed. */
+  public static function reversed(edges:Array<String>):Array<String> {
+    final count = edges.length;
+    return [for (i in 0...count) edges[(2 * count - 2 - i) % count]];
+  }
+
+  /** The name of a face bounded by the curves `ids`. */
+  public static function regionOf(ids:Array<String>):String {
+    final sorted = ids.copy();
+    std.Comparison.sort(sorted);
+    return "r." + sorted.join("+");
+  }
+
+  /** Whether every edge is a curve of its own, so none is a piece of an arc. */
+  public function isStraight():Bool {
+    for (loop in [outer].concat(holes)) {
+      for (i in 0...loop.length) {
+        if (loop[i] == loop[(i + 1) % loop.length]) return false;
+      }
+    }
+    return true;
+  }
+
+  /** The `curves` field of an `extrude` feature. */
+  public function encode():Value {
+    final all = [sketch, face].concat(outer);
+    for (hole in holes) {
+      for (curve in hole) all.push(curve);
+    }
+    return List([for (name in all) Text(name)]);
+  }
+}
+
+/** The planar face a hole enters: its workplane with the outward normal, and how deep the solid is behind it. */
+struct LoweredHoleFace {
+  public final plane:LoweredPlane3D;
+  public final span:Float;
+}
+
+/**
+ * Exact geometry of the features lowered so far, for what pure data cannot give: a sketch on a face and a hole in a
+ * named face. A lowering that has it names every face as the part document does.
+ */
+interface PartGeometry {
+  /** Where the lowering puts its features, so after a failure these are the ones before it. */
+  function features():Array<BlueprintFeature>;
+  /** Likewise for the imported meshes its features number. */
+  function importedMeshes():Array<FeatureGraphImportedMesh>;
+  function expressionContext():Context;
+  /** Whether to refuse the features whose faces the document may name otherwise. */
+  function requiresDocumentNames():Bool;
+  /** Solve sketch `node`, which lies on `plane` unless it has a support. `resolve` lowers a feature it refers to. */
+  function solveSketch(node:Block, plane:Null<LoweredPlane3D>,
+      resolve:(String) -> Null<String>):Null<SolvedSketchProfile>;
+  function holeFace(node:Block, targetId:String):Null<LoweredHoleFace>;
+  /**
+   * The indices of the edges a finish `node`, or the faces a shell, picks on `sourceId`: none for all edges. Null when
+   * the document has no such elements.
+   */
+  function pickedElements(node:Block, sourceId:String):Null<Array<Int>>;
 }
 
 /** Pre-solved constrained sketch profile supplied during live drag fast previews. */
@@ -282,17 +379,18 @@ class FeatureGraphLowerer {
 
   /**
    * Attempt to lower an already-parsed `std.document.Document` into `LoweredFeatureGraph`. The result leaves out
-   * bodies the part does not export, unless `allBodies`.
+   * bodies the part does not export, unless `allBodies`. With `geometry` it also lowers what depends on earlier faces.
    */
   public static function tryLowerParsedDocument(doc:Document, ?params:Map<String, Value>,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
       ?targetOutputId:String,
       ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>,
-      allBodies:Bool = false):Null<LoweredFeatureGraph> {
+      allBodies:Bool = false,
+      ?geometry:PartGeometry):Null<LoweredFeatureGraph> {
     if (doc.roots.length != 1 || doc.roots[0].kind != "part") return null;
     final root = doc.roots[0];
 
-    final ctx = Units.metricMm();
+    final ctx = geometry?.expressionContext() ?? Units.metricMm();
     final bindings = Map<String, Expression>();
     final aliases = Map<String, String>();
     final prefixOf = Map<Block, String>();
@@ -394,6 +492,8 @@ class FeatureGraphLowerer {
     final profileLookup = Map<String, LoweredProfile2D>();
     final pathLookup = Map<String, HxonLoweredPath3D>();
     final profileSupportLookup = Map<String, String>();
+    final unsolvedSketches = Map<String, HxonBlockEntry>();
+    final sketchesInOrder:Array<HxonBlockEntry> = [];
 
     function registerProfile(prefix:String, blockPath:String, id:Null<String>, profile:LoweredProfile2D,
         ?supportId:String):Void {
@@ -461,9 +561,19 @@ class FeatureGraphLowerer {
             registerProfile(prefix, blockPath, node.id, cached.profile, cached.supportId);
             return true;
           }
+          final openPath = HxonLowererValues.resolveBool(eval, '$prefix.open_path', false);
+          if (geometry != null && !openPath) {
+            // Solved when a feature first needs it, once the faces it refers to exist.
+            final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
+            sketchesInOrder.push(rec);
+            unsolvedSketches.set(prefix, rec);
+            unsolvedSketches.set(blockPath, rec);
+            if (node.id != null) unsolvedSketches.set(node.id, rec);
+            return true;
+          }
           final plane = resolveBlockPlane(node, prefix);
           if (plane == null) return false;
-          if (HxonLowererValues.resolveBool(eval, '$prefix.open_path', false)) {
+          if (openPath) {
             final loweredPath = HxonSketchLowerer.lowerUnconstrainedOpenPathSketch(eval, node, prefixOf, plane);
             if (loweredPath == null) return false;
             registerPath(prefix, blockPath, node.id, loweredPath);
@@ -510,7 +620,7 @@ class FeatureGraphLowerer {
 
     if (nodesInOrder.length == 0) return null;
 
-    final loweredFeatures:Array<BlueprintFeature> = [];
+    final loweredFeatures = geometry?.features() ?? [];
     final idByPrefix = Map<String, String>();
     final idByRef = Map<String, String>();
     final boxMetaById = Map<String, HxonBoxTrackMeta>();
@@ -538,9 +648,23 @@ class FeatureGraphLowerer {
       return lowerRecord(targetRec);
     }
 
+    function profileOf(key:String):Null<LoweredProfile2D> {
+      final known = profileLookup.get(key);
+      if (known != null || geometry == null) return known;
+      final rec = unsolvedSketches.get(key);
+      if (rec == null) return null;
+      final attached = rec.node.field("support") != null;
+      final plane = attached ? null : resolveBlockPlane(rec.node, rec.prefix);
+      if (!attached && plane == null) return null;
+      final solved = geometry.solveSketch(rec.node, plane, ref -> resolveRef(ref));
+      if (solved == null) return null;
+      registerProfile(rec.prefix, rec.blockPath, rec.node.id, solved.profile, solved.supportId);
+      return solved.profile;
+    }
+
     final state = HxonLowererState({
       eval: eval,
-      profileLookup: profileLookup,
+      profileOf: profileOf,
       pathLookup: pathLookup,
       profileSupportLookup: profileSupportLookup,
       loweredFeatures: loweredFeatures,
@@ -552,7 +676,8 @@ class FeatureGraphLowerer {
       resolveDatumPlaneRef: resolveDatumPlaneRef,
       resolveDatumAxisRef: resolveDatumAxisRef,
       bodies: bodies,
-      importedMeshesBySha: importedMeshesBySha
+      importedMeshesBySha: importedMeshesBySha,
+      geometry: geometry
     });
 
     // A feature that starts a solid can describe its body, unless a `body` block does. Sheet metal names its stock.
@@ -618,6 +743,12 @@ class FeatureGraphLowerer {
 
     for (rec in nodesInOrder) {
       if (lowerRecord(rec) == null || failed) return null;
+    }
+    if (geometry != null && geometry.requiresDocumentNames()) {
+      // The document also fails on a broken sketch that nothing uses.
+      for (rec in sketchesInOrder) {
+        if (profileOf(rec.prefix) == null || failed) return null;
+      }
     }
 
     final outputRef = HxonLowererValues.fieldRefId(root, "output");

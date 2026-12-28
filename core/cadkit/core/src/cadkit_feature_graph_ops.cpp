@@ -8,8 +8,10 @@
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBndLib.hxx>
+#include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
+#include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepClass_FaceClassifier.hxx>
@@ -33,6 +35,8 @@
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
+#include <GC_MakeArcOfCircle.hxx>
+#include <GC_MakeCircle.hxx>
 #include <GProp_GProps.hxx>
 #include <GeomAbs_CurveType.hxx>
 #include <GeomAbs_SurfaceType.hxx>
@@ -65,9 +69,11 @@
 #include <gp_Vec.hxx>
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace cadkit_internal;
@@ -367,6 +373,35 @@ bool is_linear_edge_parallel_to_axis(const TopoDS_Edge& edge, const cad_vec3& un
     return std::isfinite(dot) && std::abs(dot) >= 0.95;
 }
 
+const std::vector<std::string>& tag_fields_of(const cadkit::FeatureGraphRequest& request, std::uint32_t op_index) {
+    static const std::vector<std::string> none;
+    return op_index < request.tag_fields.size() ? request.tag_fields[op_index] : none;
+}
+
+// Resolves the element indices an op picks (FeatureGraphRequest::tag_fields) on `source`.
+cadkit::FeatureGraphStatus read_picks(
+    std::uint32_t op_index,
+    const cad_feature_op& op,
+    const std::vector<std::string>& fields,
+    const TopoDS_Shape& source,
+    TopAbs_ShapeEnum kind,
+    std::vector<TopoDS_Shape>& out_picks) {
+    NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> elements;
+    TopExp::MapShapes(source, kind, elements);
+    for (const auto& field : fields) {
+        int index = -1;
+        const char* end = field.data() + field.size();
+        const auto parsed = std::from_chars(field.data(), end, index);
+        if (parsed.ec != std::errc() || parsed.ptr != end || index < 0 || index >= elements.Extent()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "picks an unknown element \"" + field + "\"");
+        }
+        out_picks.push_back(elements(index + 1));
+    }
+    return cadkit::FeatureGraphStatus::success();
+}
+
 template <typename Builder>
 cadkit::FeatureGraphStatus run_edge_finish_op(
     std::uint32_t op_index,
@@ -411,7 +446,14 @@ cadkit::FeatureGraphStatus run_edge_finish_op(
     using ShapeIndexMap = NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher>;
     using ShapeListMap = NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>, TopTools_ShapeMapHasher>;
 
-    if (flags == CAD_FEATURE_EDGE_SELECT_ALL) {
+    const auto& picked = tag_fields_of(request, op_index);
+    if (!picked.empty()) {
+        std::vector<TopoDS_Shape> edges;
+        auto st = read_picks(op_index, op, picked, source.shape, TopAbs_EDGE, edges);
+        if (!st.ok()) return st;
+        for (const auto& edge : edges) operation.Add(amount, TopoDS::Edge(edge));
+        matched_edges = edges.size();
+    } else if (flags == CAD_FEATURE_EDGE_SELECT_ALL) {
         ShapeIndexMap edge_map;
         TopExp::MapShapes(source.shape, TopAbs_EDGE, edge_map);
         for (int e = 1; e <= edge_map.Extent(); ++e) {
@@ -936,7 +978,13 @@ cadkit::FeatureGraphStatus run_shell_op(
     }
 
     NCollection_List<TopoDS_Shape> removed;
-    if (select_flags != CAD_FEATURE_FACE_SELECT_NONE) {
+    const auto& picked = tag_fields_of(request, op_index);
+    if (!picked.empty()) {
+        std::vector<TopoDS_Shape> faces;
+        auto st = read_picks(op_index, op, picked, source.shape, TopAbs_FACE, faces);
+        if (!st.ok()) return st;
+        for (const auto& face : faces) removed.Append(face);
+    } else if (select_flags != CAD_FEATURE_FACE_SELECT_NONE) {
         const cad_vec3 z_ref = (vec3_len_sq(op.a) > 1e-24) ? vec3_normalize(op.a) : cad_vec3{0.0, 0.0, 1.0};
         const cad_vec3* opt_x = (vec3_len_sq(op.b) > 1e-24) ? &op.b : nullptr;
         const auto ref_frame = cadkit::build_feature_graph_frame(z_ref, opt_x);
@@ -1217,7 +1265,59 @@ void stamp_op(
     const std::vector<naming::NamedShape>& inputs,
     bool unnamed) {
     if (unnamed || !entry.names) return;
-    entry.names = naming::stamp(entry.shape, *entry.names, tag, inputs);
+    // `cut:bore` names a part of the feature `cut`, innermost part first.
+    std::size_t end = tag.size();
+    while (true) {
+        const std::size_t colon = end == 0 ? std::string::npos : tag.rfind(':', end - 1);
+        const std::size_t begin = colon == std::string::npos ? 0 : colon + 1;
+        entry.names = naming::stamp(entry.shape, *entry.names, tag.substr(begin, end - begin), inputs);
+        if (begin == 0) return;
+        end = colon;
+    }
+}
+
+// The wire of `loop` as exact curves: a run of edges on one curve is the arc through its points, and a loop on one
+// curve is a circle. `out_edges` gets each edge of the wire with the curve it is.
+bool build_curve_wire(
+    const std::vector<gp_Pnt>& points,
+    const std::string* curves,
+    TopoDS_Wire& out_wire,
+    std::vector<std::pair<TopoDS_Edge, std::string>>& out_edges) {
+    const std::size_t n = points.size();
+    std::size_t first = 0;
+    while (first < n && curves[first] == curves[(first + n - 1) % n]) ++first;
+    if (first == n) {
+        GC_MakeCircle circle(points[0], points[n / 3], points[(2 * n) / 3]);
+        if (!circle.IsDone()) return false;
+        const TopoDS_Edge edge = BRepBuilderAPI_MakeEdge(circle.Value());
+        out_edges.emplace_back(edge, curves[0]);
+        out_wire = BRepBuilderAPI_MakeWire(edge);
+        return true;
+    }
+    BRepBuilderAPI_MakeWire wire;
+    for (std::size_t done = 0; done < n;) {
+        const std::size_t from = (first + done) % n;
+        std::size_t count = 1;
+        while (done + count < n && curves[(from + count) % n] == curves[from]) ++count;
+        const gp_Pnt& start = points[from];
+        const gp_Pnt& end = points[(from + count) % n];
+        TopoDS_Edge edge;
+        if (count == 1) {
+            BRepBuilderAPI_MakeEdge line(start, end);
+            if (!line.IsDone()) return false;
+            edge = line.Edge();
+        } else {
+            GC_MakeArcOfCircle arc(start, points[(from + count / 2) % n], end);
+            if (!arc.IsDone()) return false;
+            edge = BRepBuilderAPI_MakeEdge(arc.Value()).Edge();
+        }
+        wire.Add(edge);
+        if (!wire.IsDone()) return false;
+        out_edges.emplace_back(wire.Edge(), curves[from]);
+        done += count;
+    }
+    out_wire = wire.Wire();
+    return out_wire.Closed();
 }
 
 cadkit::FeatureGraphStatus build_planar_profile_face(
@@ -1228,6 +1328,7 @@ cadkit::FeatureGraphStatus build_planar_profile_face(
     const cad_vec3& v_dir,
     const cad_vec3& plane_normal,
     const std::vector<std::vector<cad_vec2>>& loops,
+    const std::vector<std::string>& profile_names,
     bool unnamed,
     naming::NamedShape& out_face) {
     auto point_3d = [&](const cad_vec2& uv) -> gp_Pnt {
@@ -1243,10 +1344,35 @@ cadkit::FeatureGraphStatus build_planar_profile_face(
         gp_Dir(u_dir.x, u_dir.y, u_dir.z));
     const gp_Pln plane(ax3);
 
+    std::size_t edge_count = 0;
+    for (const auto& loop : loops) edge_count += loop.size();
+    const bool has_curves = !profile_names.empty();
+    if (has_curves && profile_names.size() != edge_count + 2) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(op_index, opcode) + "profile names must give a tag, a face and one curve per profile edge");
+    }
+
     std::vector<TopoDS_Wire> wires;
     wires.reserve(loops.size());
+    std::vector<std::pair<TopoDS_Edge, std::string>> curve_edges;
+    std::size_t curve_offset = 2;
     for (std::size_t l = 0; l < loops.size(); ++l) {
         const auto& loop = loops[l];
+        if (has_curves) {
+            std::vector<gp_Pnt> points;
+            points.reserve(loop.size());
+            for (const auto& uv : loop) points.push_back(point_3d(uv));
+            TopoDS_Wire wire;
+            if (!build_curve_wire(points, &profile_names[curve_offset], wire, curve_edges)) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_OPERATION_FAILED,
+                    op_prefix(op_index, opcode) + "failed to build the curves of profile loop " + std::to_string(l));
+            }
+            curve_offset += loop.size();
+            wires.push_back(wire);
+            continue;
+        }
         BRepBuilderAPI_MakePolygon poly;
         for (const auto& uv : loop) {
             poly.Add(point_3d(uv));
@@ -1325,6 +1451,15 @@ cadkit::FeatureGraphStatus build_planar_profile_face(
         naming::ShapeIndex vertex_index;
         TopExp::MapShapes(final_face, TopAbs_EDGE, edge_index);
         TopExp::MapShapes(final_face, TopAbs_VERTEX, vertex_index);
+        if (has_curves) {
+            if (!map->faces.empty()) map->faces[0] = naming::atom(profile_names[1]);
+            for (const auto& [edge, curve] : curve_edges) {
+                const int found = edge_index.FindIndex(edge);
+                if (found > 0) map->edges[static_cast<std::size_t>(found - 1)] = naming::atom(curve);
+            }
+            out_face.names = naming::stamp(final_face, *map, profile_names[0], {});
+            return cadkit::FeatureGraphStatus::success();
+        }
 
         for (int e = 1; e <= edge_index.Extent(); ++e) {
             TopoDS_Vertex va, vb;
@@ -1378,12 +1513,13 @@ cadkit::FeatureGraphStatus build_occt_extrude_solid(
     const std::vector<std::vector<cad_vec2>>& loops,
     double height,
     double draft_deg,
+    const std::vector<std::string>& profile_names,
     bool unnamed,
     naming::NamedShape& out_produced) {
     if (std::abs(draft_deg) <= 1e-12) {
         naming::NamedShape profile_face;
         auto face_st = build_planar_profile_face(
-            op_index, op.opcode, origin, frame.dx, frame.dy, frame.dz, loops, unnamed, profile_face);
+            op_index, op.opcode, origin, frame.dx, frame.dy, frame.dz, loops, profile_names, unnamed, profile_face);
         if (!face_st.ok()) return face_st;
 
         const gp_Vec delta(frame.dz.x * height, frame.dz.y * height, frame.dz.z * height);
@@ -1547,7 +1683,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             const cad_vec3 neg_dy{-frame.dy.x, -frame.dy.y, -frame.dy.z};
             naming::NamedShape profile_face;
             auto face_st = build_planar_profile_face(
-                op_index, op.opcode, op.a, frame.dx, frame.dz, neg_dy, {meridian}, unnamed, profile_face);
+                op_index, op.opcode, op.a, frame.dx, frame.dz, neg_dy, {meridian}, {}, unnamed, profile_face);
             if (!face_st.ok()) return face_st;
 
             const gp_Ax1 axis(
@@ -1666,8 +1802,9 @@ cadkit::FeatureGraphStatus execute_occt_op(
     case CAD_FEATURE_OP_EXTRUDE: {
         const auto loops = cadkit::extract_oriented_profile_loops(request, op, loop_offsets);
         const auto frame = cadkit::build_feature_graph_frame(op.c, &op.b);
+        const auto& profile_names = tag_fields_of(request, op_index);
         auto st = build_occt_extrude_solid(
-            op_index, op, frame, op.a, loops, op.p0, op.p1, unnamed, out_produced);
+            op_index, op, frame, op.a, loops, op.p0, op.p1, profile_names, unnamed, out_produced);
         if (!st.ok()) return st;
         stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
@@ -1680,7 +1817,8 @@ cadkit::FeatureGraphStatus execute_occt_op(
         const cad_vec3 neg_dy{-frame.dy.x, -frame.dy.y, -frame.dy.z};
         naming::NamedShape profile_face;
         auto face_st = build_planar_profile_face(
-            op_index, op.opcode, op.a, frame.dx, frame.dz, neg_dy, loops, unnamed, profile_face);
+            op_index, op.opcode, op.a, frame.dx, frame.dz, neg_dy, loops, tag_fields_of(request, op_index), unnamed,
+            profile_face);
         if (!face_st.ok()) return face_st;
 
         const gp_Ax1 axis(
@@ -1936,7 +2074,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         }
         naming::NamedShape rib_solid;
         auto st = build_occt_extrude_solid(
-            op_index, op, geom.frame, geom.origin, geom.loops, geom.height, geom.draft_deg, unnamed, rib_solid);
+            op_index, op, geom.frame, geom.origin, geom.loops, geom.height, geom.draft_deg, {}, unnamed, rib_solid);
         if (!st.ok()) return st;
 
         if (op.target >= 0) {
@@ -2127,7 +2265,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         }
 
         out_produced = std::move(current);
-        stamp_op(out_produced, tag, {}, unnamed);
+        if ((op.flags & CAD_FEATURE_OP_FLAG_IMPORT_KEEP_NAMES) == 0u) stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 

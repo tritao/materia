@@ -74,6 +74,12 @@ class Document implements Observable implements std.Disposable {
   /** Optional explicit external geometry asset store borrowed by `ImportFeature` / `PinnedAssetFeature`. */
   public var assetStore:Null<AssetStore> = null;
 
+  /**
+   * Solids already computed for features that have not been evaluated, by tag, with their persistent names. Borrowed,
+   * and only set while a document is being built.
+   */
+  internal var checkpoints:Map<String, Shape> = Map();
+
   /** Group name given to features added while it is set; authoring metadata for history views. */
   public var currentGroup:String = "";
 

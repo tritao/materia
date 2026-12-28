@@ -4,6 +4,7 @@ import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
 import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
 import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
+import cadkit.ir.FeatureGraphLowerer.LoweredProfileNames;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import std.document.Block;
@@ -18,6 +19,7 @@ class HxonSketchLowerer {
     if (outerPrim == null) return null;
 
     final holes:Array<Array<LoweredPoint2D>> = [];
+    final holeCurves:Array<Array<String>> = [];
     for (ch in node.children) {
       if (ch.kind != "cutout") return null;
       final cp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
@@ -31,8 +33,70 @@ class HxonSketchLowerer {
       ];
       if (!isValidSimpleLoop(cutPts)) return null;
       holes.push(FeatureGraphProgram.normalizeLoopWinding(cutPts, false));
+      holeCurves.push(LoweredProfileNames.reversed(primitiveCurves(cutPrim, cutPts.length, false)));
     }
+    final profile = lowerPrimitive(outerPrim, holes, plane);
+    final outline = [
+      for (pt in PartFeatureSemantics.tessellateSketchPrimitive2D(outerPrim,
+        FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS))
+        {x: pt.x, y: pt.y}
+    ];
+    final plainRectangle = holes.length == 0 && profile.isRectangle && node.field("width") != null
+      && !["length", "diameter", "x1", "y1", "x2", "y2"].any(name -> node.field(name) != null)
+      && !HxonLowererValues.resolveBool(eval, '$prefix.center_to_center', false);
+    final curves = primitiveCurves(outerPrim, outline.length, plainRectangle);
+    // The document draws an ellipse as one, which a loop of points cannot be.
+    final exact = curves.length > 0 && !holeCurves.any(hole -> hole.length == 0);
+    final names = exact ? LoweredProfileNames.of(node.id, "face", outline, curves, holeCurves) : null;
+    return {
+      plane: profile.plane,
+      shapeKind: profile.shapeKind,
+      isRectangle: profile.isRectangle,
+      isCircle: profile.isCircle,
+      width: profile.width,
+      height: profile.height,
+      radius: profile.radius,
+      outer: profile.outer,
+      holes: profile.holes,
+      outerEdgeIds: profile.outerEdgeIds,
+      names: names
+    };
+  }
 
+  /** The curve each of the `count` edges of a tessellated primitive lies on, as `Sketch` names it. Empty for an ellipse. */
+  static function primitiveCurves(prim:PartFeatureSemantics.ResolvedSketchPrimitive2D, count:Int,
+      plainRectangle:Bool):Array<String> {
+    /** Sides of `count` edges in all: each an arc, given first, then the line after it. */
+    function rounded(sides:Array<{arc:String, line:String}>):Array<String> {
+      final perSide = Math.floor(count / sides.length);
+      final curves:Array<String> = [];
+      for (side in sides) {
+        for (_ in 1...perSide) curves.push(side.arc);
+        curves.push(side.line);
+      }
+      return curves;
+    }
+    return switch prim {
+      case PrimRect(_, _, _, _, _) if (!plainRectangle): ["rect.bottom", "rect.right", "rect.top", "rect.left"];
+      case PrimRect(_, _, _, _, _), PrimPolygon(_): [for (k in 0...count) 'seg.$k'];
+      case PrimCircle(_, _, _): [for (_ in 0...count) "circle"];
+      case PrimSlot(slot) if (slot.isCircle || slot.overallLength - slot.width <= 1e-9):
+        [for (_ in 0...count) "circle"];
+      case PrimSlot(_):
+        rounded([{arc: "slot.right", line: "slot.top"}, {arc: "slot.left", line: "slot.bottom"}]);
+      case PrimRoundedRect(_, _, _, _, _, _):
+        rounded([
+          {arc: "rounded.corner-br", line: "rounded.right"},
+          {arc: "rounded.corner-tr", line: "rounded.top"},
+          {arc: "rounded.corner-tl", line: "rounded.left"},
+          {arc: "rounded.corner-bl", line: "rounded.bottom"}
+        ]);
+      case PrimEllipse(_): [];
+    };
+  }
+
+  static function lowerPrimitive(outerPrim:PartFeatureSemantics.ResolvedSketchPrimitive2D,
+      holes:Array<Array<LoweredPoint2D>>, plane:LoweredPlane3D):LoweredProfile2D {
     final edgeIds = PartFeatureSemantics.primitiveEdgeIds(outerPrim);
     final hasHoles = holes.length > 0;
     return switch outerPrim {
@@ -279,7 +343,7 @@ class HxonSketchLowerer {
   public static function lowerProfileBlock(eval:Evaluator, node:Block, prefixOf:Map<Block, String>,
       plane:LoweredPlane3D):Null<LoweredProfile2D> {
     final outer:Array<LoweredPoint2D> = [];
-    final rawEdgeIds:Array<String> = [];
+    final curveIds:Array<String> = [];
     for (ch in node.children) {
       if (ch.kind != "vertex") return null;
       final vp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
@@ -287,24 +351,13 @@ class HxonSketchLowerer {
       final v = HxonLowererValues.resolveOptNum(eval, '$vp.v');
       if (u == null || v == null || !Math.isFinite(u) || !Math.isFinite(v)) return null;
       outer.push({x: u, y: v});
-      final label = ch.labels.length > 0 ? ch.labels[0] : (ch.id ?? 'v${rawEdgeIds.length}');
-      rawEdgeIds.push("sketch:" + HxonPath.slug(label));
+      final label = ch.labels.length > 0 ? ch.labels[0] : (ch.id ?? 'v${curveIds.length}');
+      curveIds.push(HxonPath.slug(label));
     }
     if (!isValidSimpleLoop(outer)) return null;
     final ccwOuter = FeatureGraphProgram.normalizeLoopWinding(outer, true);
     final wasReversed = FeatureGraphProgram.signedArea2D(outer) < 0.0;
-    final edgeIds:Array<String> = if (wasReversed) {
-      final rev:Array<String> = [];
-      var idx = rawEdgeIds.length - 1;
-      while (idx >= 0) {
-        final origEdge = idx == 0 ? (rawEdgeIds.length - 1) : (idx - 1);
-        rev.push(rawEdgeIds[origEdge]);
-        idx--;
-      }
-      rev;
-    } else {
-      rawEdgeIds;
-    };
+    final edgeIds = [for (curve in wasReversed ? LoweredProfileNames.reversed(curveIds) : curveIds) "sketch:" + curve];
     return {
       plane: plane,
       shapeKind: "",
@@ -315,7 +368,9 @@ class HxonSketchLowerer {
       radius: 0.0,
       outer: ccwOuter,
       holes: [],
-      outerEdgeIds: edgeIds
+      outerEdgeIds: edgeIds,
+      names: LoweredProfileNames.of(node.id, LoweredProfileNames.regionOf(curveIds), ccwOuter,
+        [for (curve in wasReversed ? LoweredProfileNames.reversed(curveIds) : curveIds) "e." + curve])
     };
   }
 
@@ -406,18 +461,8 @@ class HxonSketchLowerer {
     final rawOuter = loops[outerIdx];
     final rawOuterEids = loopEdgeIds[outerIdx];
     final outer = FeatureGraphProgram.normalizeLoopWinding(rawOuter, true);
-    final outerEdgeIds:Array<String> = if (FeatureGraphProgram.signedArea2D(rawOuter) < 0.0) {
-      final rev:Array<String> = [];
-      var idx = rawOuterEids.length - 1;
-      while (idx >= 0) {
-        final origEdge = idx == 0 ? (rawOuterEids.length - 1) : (idx - 1);
-        rev.push(rawOuterEids[origEdge]);
-        idx--;
-      }
-      rev;
-    } else {
-      rawOuterEids;
-    };
+    final outerEdgeIds = FeatureGraphProgram.signedArea2D(rawOuter) < 0.0
+      ? LoweredProfileNames.reversed(rawOuterEids) : rawOuterEids;
     final holes:Array<Array<LoweredPoint2D>> = [];
     for (i in 0...loops.length) {
       if (i == outerIdx) continue;

@@ -151,7 +151,10 @@ class DocumentRecompute {
         if (!feature.active || !feature.dirty) continue;
 
         evaluatedFeatureCount++;
-        final result:EvaluationResult = stampNames(feature, feature.evaluate(context), context);
+        final checkpoint = doc.checkpoints.get(Document.tagOf(feature));
+        final result:EvaluationResult = checkpoint != null
+          ? EvaluationResult.fromShape(checkpoint.cloneShape())
+          : stampNames(feature, feature.evaluate(context), context);
         stagedFeatures.push(feature);
         stagedResults.push(result);
         stagedByFeature.set(feature.id.toInt(), result);
