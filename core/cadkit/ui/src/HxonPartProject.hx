@@ -180,6 +180,12 @@ class HxonPartProject implements std.Observable {
   public var sheetCornerDraft:Null<SheetCornerReliefDraft> {
     get return featureDraft?.sheetCorner;
   }
+  public var pushPullDraft:Null<PartPushPullDraft> {
+    get return featureDraft?.pushPull;
+  }
+  public var faceOffsetDraft:Null<PartFaceOffsetDraft> {
+    get return featureDraft?.faceOffset;
+  }
   public var editingFeature:Bool {
     get return recovering || editingSketch || featureDraft != null;
   }
@@ -683,6 +689,14 @@ class HxonPartProject implements std.Observable {
   /** Open a live `PartRibDraft` standing on the picked planar face. */
   public function beginRib():Bool
     return HxonPartAuthoring.beginRib(this);
+
+  /** Open a live `PartPushPullDraft` on the picked planar face. */
+  public function beginPushPull():Bool
+    return HxonPartAuthoring.beginPushPull(this);
+
+  /** Open a live `PartFaceOffsetDraft` on the picked planar face. */
+  public function beginFaceOffset():Bool
+    return HxonPartAuthoring.beginFaceOffset(this);
 
   /** Open a live `SheetJogDraft` on the picked free sheet edge (or wall-side face). */
   public function beginSheetJog(?edgeIndex:Int):Bool

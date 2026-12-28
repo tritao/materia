@@ -16,6 +16,11 @@ spatialkit = { workspace = true }
 "cadkit.ir" = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "cadkit.commands" = { workspace = true }
+"cadkit.ui" = { workspace = true }
+app-core = { workspace = true }
+haxeon-ui = { workspace = true }
+"projectkit.scene" = { workspace = true }
+scenekit = { workspace = true }
 componentkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
 materialkit = { workspace = true }

@@ -46,8 +46,18 @@ class PartFeatureDraft implements std.Observable {
   public var sheetCorner:Null<SheetCornerReliefDraft> {
     get return input as? SheetCornerReliefDraft;
   }
+  public var pushPull:Null<PartPushPullDraft> {
+    get return input as? PartPushPullDraft;
+  }
+  public var faceOffset:Null<PartFaceOffsetDraft> {
+    get return input as? PartFaceOffsetDraft;
+  }
   public var replacement:Null<PartReferenceDraft> {
     get return input as? PartReferenceDraft;
+  }
+  /** The feature the draft writes now. Only a push/pull can switch, between the extrusion it deepens and a new one. */
+  public var featureId:String {
+    get return pushPull?.targetId ?? input.id;
   }
   public var validSource:Null<String>;
   public private(set) var pending:Bool = false;

@@ -147,7 +147,14 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 - Extend `DraftInput` with VCB multiplier/divider shorthand (`*5` / `5x` repeat
   at spacing, `/5` divide dragged span evenly).
 
-### S-2 — 1-Click Face Push/Pull & Direct 3D Face Offset *(In Progress)*
+### S-2 — 1-Click Face Push/Pull & Direct 3D Face Offset *(Core landed; viewport wiring open)*
+- Landed: `FaceTopologyQuery`, `PartPushPullDraft`, `PartFaceOffsetDraft`, their
+  context-bar actions and Manifold previews. A pull is drawn on `projectEdge`
+  points, so it follows later edits of its base; a through cut is `through_all`
+  only when nothing lies behind the wall it cuts.
+- Open: drag handles in `PartHandles` (feeding `updateFromDragRay`), the `P` / `O`
+  keys, and a status line in `CadWorkbench`. Until then the context bar steps,
+  flips and applies the open draft.
 - Add `FaceTopologyQuery` (`core/cadkit/src/cadkit/parametric/`) extracting a
   picked planar face's workplane, outer/inner boundary loops, and opposite
   parallel face distance (by persistent `ElementMap` name).
@@ -169,7 +176,7 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
   `constrained` sketch + `extrude` (`pad`/`pocket`) pair in one undoable edit
   (with full `SketchWorkbench` still 1 click away).
 
-### S-4 — Move-Copy (`Ctrl`-Drag) & VCB Pattern Gestures (`*N` / `/N`) *(In Progress)*
+### S-4 — Move-Copy (`Ctrl`-Drag) & VCB Pattern Gestures (`*N` / `/N`) *(Done — `82da87211`)*
 - **Assemblies:** `Ctrl`-drag any occurrence along an S-1 axis to copy at
   spacing `d`; typing `*5` promotes it to `block "pattern"` (`linear`,
   `count = 5`, `spacing = d`), `/5` divides the span (`spacing = d / 4`), and

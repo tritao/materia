@@ -10,6 +10,8 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.FaceTopologyQuery.FaceLoop;
+import cadkit.parametric.FaceTopologyQuery.FaceProfileInfo;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.FeatureGraphLowerer.SolvedSketchProfile;
 import cadkit.parametric.ParameterKind;
@@ -111,7 +113,7 @@ private class CachedHolePrefix {
  * Accelerates live feature drags with:
  *  1. Zero-reparse `PreparedManifoldGraph` template mutation on drag ticks #2..#N (extrude/pad/pocket,
  *     split offset/flip, mirror offset/merge, rib thickness/height/side, sheetJog offset/height, sheetHem length,
- *     sheetCorner relief, hole plain/CBore/CSink/bolt-circle/through_all, sheetFlange length/angle, thread).
+ *     sheetCorner relief, face push/pull distance and offset outline, hole plain/CBore/CSink/bolt-circle/through_all, sheetFlange length/angle, thread).
  *  2. `OP_MESH_INPUT` frozen-parent prefix caching downstream of B-Rep ops (`fillet`, `chamfer`, `face_name`).
  *  3. Serialized off-thread execution with latest-wins coalescing when `previewScheduler != null`.
  */
@@ -123,6 +125,8 @@ internal class HxonPartFastPreview {
   static inline final SPLIT_FLAG_KEEP_NEGATIVE:Int = 1;
   /** Vertices of a round corner-relief tool in the preview; the committed relief is an exact arc. */
   static inline final RELIEF_SEGMENTS:Int = 32;
+  /** How deep a face offset's outline is marked into the preview. */
+  static inline final IMPRINT_DEPTH_MM:Float = 0.2;
 
   final fastWorker = LatestWinsAsyncWorker<Result<FastPreviewMesh, String>>();
   final occtWorker = LatestWinsAsyncWorker<Result<HxonDocumentSession, String>>();
@@ -469,6 +473,126 @@ internal class HxonPartFastPreview {
       return withProfile(tmpl.prepared, tmpl.baseProfileXy.map(value -> value * radius));
     }
     return null;
+  }
+
+  /**
+   * A push/pull or face offset drawn straight onto the output mesh: the face outline extruded by the drag distance, or the
+   * offset outline as a shallow imprint, since the sketch it commits leaves the solid as it is. Null when the mesh or
+   * outline cannot be used.
+   */
+  static function tryPrepareFacePrism(part:HxonPartProject, doc:DocumentHxon,
+      draft:PartFeatureDraft):Null<CachedFastTemplate> {
+    final prism = facePrism(draft);
+    if (prism == null) return null;
+    final mesh:Null<cadkit.Mesh> = try doc.result().tessellate(0.12, 0.45) catch (_:Exception) null;
+    if (mesh == null) return null;
+    final profile = prism.profile;
+    function points(loop:FaceLoop):Array<LoweredPoint2D> return [for (point in loop.points) {x: point.x, y: point.y}];
+    final prepared = switch PreparedManifoldGraph.forPrefixExtrude(part.objectId, mesh, {
+      plane: LoweredPlane3D.fromOriginXNormal({x: profile.origin.x, y: profile.origin.y, z: profile.origin.z},
+        {x: profile.xAxis.x, y: profile.xAxis.y, z: profile.xAxis.z},
+        {x: profile.normal.x, y: profile.normal.y, z: profile.normal.z}),
+      shapeKind: "polygon",
+      isRectangle: false,
+      isCircle: false,
+      width: 0.0,
+      height: 0.0,
+      radius: 0.0,
+      outer: points(prism.outer),
+      holes: prism.holes.map(points)
+    }, prism.depth, prism.cut) {
+      case Ok(p): p;
+      case Err(_): return null;
+    };
+    part.recordPrefixCacheHit();
+    return CachedFastTemplate({
+      draftId: draft.input.kind,
+      draftKind: draft.input.kind,
+      prepared: prepared,
+      toolOpIndex: 1,
+      isPrefixCache: true,
+      symmetric: false,
+      planeOrigin: Vector(profile.origin.x, profile.origin.y, profile.origin.z),
+      planeNormal: Vector(profile.normal.x, profile.normal.y, profile.normal.z),
+      nudge: prism.cut ? 0.02 : 0.01,
+      shapeKey: prism.key
+    });
+  }
+
+  /** The prism a push/pull or face offset previews with; `key` changes when the cached graph can no longer be adjusted. */
+  static function facePrism(draft:PartFeatureDraft):Null<{
+    profile:FaceProfileInfo,
+    outer:FaceLoop,
+    holes:Array<FaceLoop>,
+    depth:Float,
+    cut:Bool,
+    key:String
+  }> {
+    final pull = draft.pushPull;
+    if (pull != null) {
+      final cut = pull.signedDistanceMm < 0.0;
+      final profile = pull.face.profile;
+      // Run past the far side, or the two coincident faces leave a skin.
+      return {
+        profile: profile,
+        outer: profile.outer,
+        holes: profile.holes.copy(),
+        depth: Math.abs(pull.signedDistanceMm) + (pull.throughAll ? 0.05 : 0.0),
+        cut: cut,
+        key: cut ? "cut" : "pad"
+      };
+    }
+    final offset = draft.faceOffset;
+    final contour = offset?.contour;
+    if (offset == null || contour == null) return null;
+    final cut = offset.signedOffsetMm < 0.0;
+    return {
+      profile: offset.face.profile,
+      outer: contour,
+      holes: [],
+      depth: IMPRINT_DEPTH_MM,
+      cut: cut,
+      key: (cut ? "cut" : "pad") + contour.points.length
+    };
+  }
+
+  /** Put the current distance or outline into the cached graph; null when it has to be built again. */
+  static function facePrismSnapshot(tmpl:CachedFastTemplate, draft:PartFeatureDraft):Null<PreparedManifoldGraph> {
+    final prism = facePrism(draft);
+    if (prism == null || tmpl.draftKind != draft.input.kind || tmpl.shapeKey != prism.key) return null;
+    if (draft.faceOffset != null) {
+      final profileXy:Array<Float> = [];
+      for (point in prism.outer.points) {
+        profileXy.push(point.x);
+        profileXy.push(point.y);
+      }
+      return withProfile(tmpl.prepared, profileXy);
+    }
+    final sign = prism.cut ? -1.0 : 1.0;
+    final snapshot = tmpl.prepared.clone();
+    final origin = tmpl.planeOrigin.add(tmpl.planeNormal.scale(-sign * tmpl.nudge));
+    return snapshot.setExtrudeDepth(tmpl.toolOpIndex, (prism.depth + tmpl.nudge) * sign, origin) ? snapshot : null;
+  }
+
+  function previewFacePrism(part:HxonPartProject, doc:DocumentHxon, draft:PartFeatureDraft):Bool {
+    // Refuse here what would be refused on commit, so that the preview never shows it.
+    if (draft.candidate(doc) is Err(reason)) {
+      HxonPartDraftSupport.failEdit(part, draft.featureId, reason);
+      return false;
+    }
+    final hit = cachedTemplate;
+    final warm = hit == null ? null : facePrismSnapshot(hit, draft);
+    if (warm != null) {
+      part.recordFastTemplateHit();
+      return submitSnapshot(part, draft, warm, null);
+    }
+    final built = tryPrepareFacePrism(part, doc, draft);
+    if (built == null) {
+      part.recordExactFallback();
+      return part.previewFeature();
+    }
+    cachedTemplate = built;
+    return submitSnapshot(part, draft, built.prepared.clone(), null);
   }
 
   function submitSnapshot(part:HxonPartProject, draft:PartFeatureDraft, snapshot:PreparedManifoldGraph,
@@ -986,6 +1110,8 @@ internal class HxonPartFastPreview {
     occtWorker.cancel();
     part.setExactReconciling(false);
 
+    if (draft.pushPull != null || draft.faceOffset != null) return previewFacePrism(part, doc, draft);
+
     // 1a. Zero-reparse hole prefix fast path (handles plain, CBore, CSink, through_all, and bolt-circle!).
     final hole = draft.hole;
     if (hole != null) {
@@ -1155,7 +1281,7 @@ internal class HxonPartFastPreview {
       case Ok(value): value;
       case Err(reason):
         part.setBrokenPicks(draft.replacement?.before ?? []);
-        HxonPartDraftSupport.failEdit(part, draft.input.id, reason);
+        HxonPartDraftSupport.failEdit(part, draft.featureId, reason);
         if (onDone != null) onDone(false);
         return;
     };
@@ -1174,16 +1300,16 @@ internal class HxonPartFastPreview {
             try {
               final solid = draft.solid;
               solid?.validate(trial.partDocument ?? throw Exception("Missing preview"));
-              HxonPartDraftSupport.showFeature(part, trial, draft.input.id);
+              HxonPartDraftSupport.showFeature(part, trial, draft.featureId);
               draft.validSource = source;
               part.setFastPreviewActive(false);
               if (onDone != null) onDone(true);
             } catch (failure:Exception) {
-              HxonPartDraftSupport.failEdit(part, draft.input.id, failure.message);
+              HxonPartDraftSupport.failEdit(part, draft.featureId, failure.message);
               if (onDone != null) onDone(false);
             }
           case Err(reason):
-            if (part.featureDraft == draft) HxonPartDraftSupport.failEdit(part, draft.input.id, reason);
+            if (part.featureDraft == draft) HxonPartDraftSupport.failEdit(part, draft.featureId, reason);
             if (onDone != null) onDone(false);
         }
       },

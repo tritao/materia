@@ -708,10 +708,6 @@ name = "mcp"
 tags = ["cadkit", "native"]
 
 [[projects]]
-path = "app/core/tests/haxeon.toml"
-name = "app-core"
-
-[[projects]]
 path = "sim/simkit/blueprint/tests/haxeon.toml"
 name = "simkit-blueprint"
 tags = ["cadkit"]

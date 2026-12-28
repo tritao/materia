@@ -22,22 +22,27 @@ typedef PartContextAction = {
   final id:String;
   final label:String;
   final primary:Bool;
+  /** Keyboard hint shown after the label. */
+  final ?shortcut:String;
 }
 
 /**
  * Floating bottom-center 3D viewport contextual action bar for `.part.hxon` topology & datum picks.
  * Surface-aware direct-modeling actions:
- * - Planar face -> Sketch on face / Hole / Split body / Mirror body / Add Rib / + Offset plane /
+ * - Planar face -> Push / Pull / Offset face / Sketch on face / Hole / Split body / Mirror body / Add Rib / + Offset plane /
  *   (+ Sheet Flange / Hem / Jog on a wall-side face) / Shell / Draft
  * - Bend face between two flanges -> Corner Relief
  * - Cylindrical or conical face -> Thread (auto ISO coarse pitch) / Coaxial Hole
  * - Edge -> (+ Sheet Flange / Hem / Jog, Corner Relief on sheet-metal parts) / Fillet / Chamfer / Sweep edge
  * - Datum plane -> Sketch on plane / Split body / Mirror body
+ * - Open push/pull or face offset -> its distance, 1 mm steps, Flip, Through cut, Apply and Cancel
  */
 class PartContextPopover {
   /** Compute the contextual actions applicable to the current face, edge, or datum-plane selection on `scene`. */
   public static function describe(scene:CadPartSceneSurface):Null<{title:String, actions:Array<PartContextAction>}> {
     final part = scene.activePart();
+    final live = part == null ? null : describeLive(part);
+    if (live != null) return live;
     if (part == null || part.editingSketch || part.editingFeature || part.pickingReference || part.pickingEdges) {
       return null;
     }
@@ -89,7 +94,12 @@ class PartContextPopover {
 
       final actions:Array<PartContextAction> = [];
       final canSketch = scene.canCreateFaceSketch();
-      if (canSketch) actions.push({id: "sketch-on-face", label: "Sketch on face", primary: true});
+      final canPull = canSketch && part.hasSolid;
+      if (canPull) {
+        actions.push({id: "push-pull", label: "Push / Pull", primary: true, shortcut: "P"});
+        actions.push({id: "offset-face", label: "Offset face", primary: false, shortcut: "O"});
+      }
+      if (canSketch) actions.push({id: "sketch-on-face", label: "Sketch on face", primary: !canPull});
       if (canSketch && face.pointMm != null) actions.push({id: "hole", label: "Hole", primary: false});
       if (canSketch && part.hasSolid) {
         actions.push({id: "split", label: "Split body", primary: false});
@@ -126,6 +136,32 @@ class PartContextPopover {
     return null;
   }
 
+  /** The controls of an open push/pull or face offset, or null when neither is open. */
+  static function describeLive(part:HxonPartProject):Null<{title:String, actions:Array<PartContextAction>}> {
+    final pull = part.pushPullDraft;
+    final offset = part.faceOffsetDraft;
+    if (pull == null && offset == null) return null;
+    final name = pull != null ? "Push / Pull" : "Offset face";
+    final cue = pull != null ? pull.snapCue : offset?.snapCue;
+    final value = pull != null ? pull.text() : offset?.text() ?? "";
+    final actions:Array<PartContextAction> = [
+      {id: "live-decrease", label: "−1 mm", primary: false},
+      {id: "live-increase", label: "+1 mm", primary: false},
+      {id: "live-flip", label: "Flip", primary: false}
+    ];
+    if (pull != null && pull.face.profile.oppositeFaceDistanceMm != null)
+      actions.push({id: "live-through", label: "Through cut", primary: false});
+    actions.push({id: "live-apply", label: "Apply", primary: true});
+    actions.push({id: "live-cancel", label: "Cancel", primary: false});
+    return {title: '$name • $value' + (cue == null ? "" : ' • $cue'), actions: actions};
+  }
+
+  static function stepLive(part:HxonPartProject, deltaMm:Float):Bool {
+    part.pushPullDraft?.setDistance((part.pushPullDraft?.signedDistanceMm ?? 0.0) + deltaMm);
+    _ = part.faceOffsetDraft?.setOffset((part.faceOffsetDraft?.signedOffsetMm ?? 0.0) + deltaMm);
+    return part.previewFeatureFast();
+  }
+
   /** Execute one contextual action by id against `scene`'s open `.part.hxon` project. */
   public static function execute(scene:CadPartSceneSurface, actionId:String):Bool {
     final part = scene.activePart();
@@ -134,6 +170,25 @@ class PartContextPopover {
       case "sketch-on-face":
         scene.createFaceSketch();
         part.editingSketch;
+      case "push-pull":
+        part.beginPushPull();
+      case "offset-face":
+        part.beginFaceOffset();
+      case "live-decrease":
+        stepLive(part, -1.0);
+      case "live-increase":
+        stepLive(part, 1.0);
+      case "live-flip":
+        part.pushPullDraft?.flip();
+        part.faceOffsetDraft?.flip();
+        part.previewFeatureFast();
+      case "live-through":
+        part.pushPullDraft?.cutThrough() == true && part.previewFeatureFast();
+      case "live-apply":
+        part.applyFeature().isOk();
+      case "live-cancel":
+        part.cancelFeature();
+        true;
       case "sketch-on-plane":
         final datumId = selectedDatumId(part);
         datumId != null && part.beginDatumPlaneSketch(datumId);
@@ -210,10 +265,11 @@ class PartContextPopover {
     ];
     for (act in info.actions) {
       final id = act.id;
-      items.push(Keyed("ctx-" + id, Button(act.label, null, () -> {
-        _ = execute(scene, id);
-        host.invalidateView();
-      }, true, act.primary ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+      items.push(Keyed("ctx-" + id,
+        Button(act.shortcut == null ? act.label : '${act.label}  ${act.shortcut}', null, () -> {
+          _ = execute(scene, id);
+          host.invalidateView();
+        }, true, act.primary ? ButtonVariant.Primary : ButtonVariant.Secondary)));
     }
     final card = ViewportOverlayCard.card([Keyed("ctx-row", Row(items, rowStyle))], tokens,
       LayoutAxis.fit(0.0, 560.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);

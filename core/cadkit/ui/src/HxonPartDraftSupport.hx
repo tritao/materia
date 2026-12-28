@@ -380,7 +380,7 @@ internal class HxonPartDraftSupport {
       case Ok(value): value;
       case Err(reason):
         part.setBrokenPicks(draft.replacement?.before ?? []);
-        failEdit(part, draft.input.id, reason);
+        failEdit(part, draft.featureId, reason);
         return false;
     };
     try {
@@ -390,7 +390,7 @@ internal class HxonPartDraftSupport {
       solid?.validate(trial.partDocument ?? throw Exception("Missing preview"));
       final replacement = draft.replacement;
       if (replacement == null) {
-        showFeature(part, trial, draft.input.id);
+        showFeature(part, trial, draft.featureId);
       } else {
         final preview = project(trial, part.revision, {withSketch: false, serial: part.nextPreviewSerial()});
         part.scene.replacePartGeometry(preview.item, preview.meshes);
@@ -415,7 +415,7 @@ internal class HxonPartDraftSupport {
         }
         part.setBrokenPicks(replacement.before);
       }
-      failEdit(part, draft.input.id, failure.message);
+      failEdit(part, draft.featureId, failure.message);
       return false;
     }
   }
@@ -447,11 +447,11 @@ internal class HxonPartDraftSupport {
     if (draft.replacement == null) {
       label = (part.historyStep == null ? "Add " : "Edit ") + draft.input.kind;
     }
-    final result = part.publishEdit(label, source, null, draft.input.id);
+    final result = part.publishEdit(label, source, null, draft.featureId);
     switch result {
       case Ok(false): cancelFeature(part);
       case Ok(true): clearFailure(part);
-      case Err(reason): failEdit(part, draft.input.id, reason);
+      case Err(reason): failEdit(part, draft.featureId, reason);
     }
     return result;
   }

@@ -343,7 +343,7 @@ internal class HxonPartAuthoring {
     return appendOutputTo(doc.hxon, id, block);
   }
 
-  static function appendOutputTo(hxon:HxonDocument<HxonPart>, id:String, block:String):Result<String, String> {
+  internal static function appendOutputTo(hxon:HxonDocument<HxonPart>, id:String, block:String):Result<String, String> {
     var staged = try hxon.restructure([StructureEdit.Insert(hxon.document.roots[0], block)]);
     final output = staged.document.roots[0].field("output");
     if (output != null) {
@@ -1434,6 +1434,32 @@ internal class HxonPartAuthoring {
     } catch (problem:Exception) {
       part.report(problem.message);
       return false;
+    }
+  }
+
+  /** Open a live push/pull of the picked planar face. It starts at rest, so it previews from the first drag or typed distance. */
+  internal static function beginPushPull(part:HxonPartProject):Bool {
+    if (!part.flatFacePicked) return false;
+    return openResting(part, PartPushPullDraft.open(part.current, part.scene.pickedFaceInfo()?.index ?? -1));
+  }
+
+  /** Open a live offset of the picked planar face's outer boundary, starting at rest. */
+  internal static function beginFaceOffset(part:HxonPartProject):Bool {
+    if (!part.flatFacePicked) return false;
+    return openResting(part, PartFaceOffsetDraft.open(part.current, part.scene.pickedFaceInfo()?.index ?? -1));
+  }
+
+  static function openResting<T:PartFeatureDraft.PartFeatureInput>(part:HxonPartProject,
+      opened:Result<T, String>):Bool {
+    switch opened {
+      case Ok(input):
+        _ = part.focusStep(-1);
+        HxonPartDraftSupport.holdFailure(part);
+        part.setFeatureDraft(PartFeatureDraft(input));
+        return true;
+      case Err(reason):
+        part.report(reason);
+        return false;
     }
   }
 
