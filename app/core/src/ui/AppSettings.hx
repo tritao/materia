@@ -34,11 +34,6 @@ class AppSettings {
   /** How close two objects count as near, in millimetres. */
   public static inline final COLLISION_NEAR:String = "editors/3d/collision/near_mm";
 
-  /** Where a Klipper printer's Moonraker listens, `host` or `host:port`; empty until one is set. */
-  public static inline final PRINTER_ENDPOINT:String = "machine/printer/moonraker_endpoint";
-  /** The Klipper `printer.cfg` that Install Klipper config sends (the printer example exports one); empty until one is set. */
-  public static inline final PRINTER_CONFIG:String = "machine/printer/klipper_config_file";
-
   public static final LIGHTING_PRESETS:Array<String> = haxeon.editor.ViewportLook.PresetNames;
 
   /** A registry holding every setting the editor defines. */
@@ -78,19 +73,6 @@ class AppSettings {
       ]
     };
     registry.define(LIGHTING, PropertyType.Enum, PropertyValue.Enum("studio"), lighting);
-
-    final printer = SettingOptions {
-      label = "Moonraker Address",
-      tooltip =
-        "The host (and port, 7125 unless given) of the Klipper printer that Upload G-code and Upload and print… talk to."
-    };
-    registry.define(PRINTER_ENDPOINT, PropertyType.Text, PropertyValue.Text(""), printer);
-    final config = SettingOptions {
-      label = "Klipper Config File",
-      tooltip =
-        "The printer.cfg that Install Klipper config uploads to the printer, restarts Klipper on, and reads back."
-    };
-    registry.define(PRINTER_CONFIG, PropertyType.Text, PropertyValue.Text(""), config);
 
     registry.define(GRID_VISIBLE, PropertyType.Bool, PropertyValue.Bool(true));
     final threads = SettingOptions {

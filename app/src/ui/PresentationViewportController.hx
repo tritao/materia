@@ -2,8 +2,9 @@ package app.ui;
 
 import app.Main.ReferenceEditorApp;
 import app.core.ui.AppSettings;
+import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
-import app.core.ui.ViewportAnnotations;
+import app.editor.viewport.ViewportAnnotations;
 import app.simulation.ApplicationPresentationSnapshot;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation.PartSelector;
@@ -64,7 +65,7 @@ class PresentationViewportController {
         sim.syncedPerspectiveActive = active;
       }
       viewport.setSimulationOverlays(app.simulationOverlaysVisible);
-      final inspectedSensor = ViewportAnnotations.panelVisible(app.workspace.root, "sensors")
+      final inspectedSensor = EditorWorkspaceLayout.panelVisible(app.workspace.root, "sensors")
         ? app.sensors.selected() : null;
       final annotationSettings = app.preferences.store;
       viewport.setAnnotations(ViewportAnnotations({

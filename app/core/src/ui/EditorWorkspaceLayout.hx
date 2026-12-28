@@ -55,6 +55,15 @@ class EditorWorkspaceLayout {
     workspace.dock(id, "perspective", edge);
   }
 
+  /** Hidden dock tabs do not count as inspection, even though they remain open. */
+  public static function panelVisible(node:DockNode, id:String):Bool
+    return switch node {
+      case Empty: false;
+      case Panel(panel): panel == id;
+      case Tabs(_, active): active == id;
+      case Split(_, _, first, second): panelVisible(first, id) || panelVisible(second, id);
+    };
+
   public static function syncDrawingPanels(workspace:DockWorkspaceModel, enabled:Bool):Void {
     if (!enabled) {
       workspace.close("floor-plan");

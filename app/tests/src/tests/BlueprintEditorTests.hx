@@ -1,8 +1,8 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.PerspectiveCamera;
-import app.core.ui.ViewportAnnotations;
 import app.editor.InspectorPanel;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
@@ -3832,7 +3832,8 @@ assembly "Locked Drive Cell" {
       final drawing = cadkit.ui.MechanicalDrawingSession.of(editor);
 
       // 1. Lazy skip when the 2D Drawing dock is closed (zero HLR work during hidden frames or live drags!)
-      check(!editor.workspace.isOpen("drawing") && !ViewportAnnotations.panelVisible(editor.workspace.root, "drawing"),
+      check(!editor.workspace.isOpen("drawing") && !EditorWorkspaceLayout.panelVisible(editor.workspace.root,
+        "drawing"),
         "2D Drawing dock starts closed by default");
       editor.updatePresentation(0.016);
       check(bp.previewParameter("frame", "width", Units.lengthMm(720.0)).unwrap(),
@@ -3847,7 +3848,7 @@ assembly "Locked Drive Cell" {
 
       // 2. Opening the 2D Drawings dock immediately composes & renders current revision's orthographic sheet + BOM!
       check(editor.commands.execute("workspace.show.drawing"), "workspace.show.drawing command opens 2D Drawing dock");
-      check(editor.workspace.isOpen("drawing") && ViewportAnnotations.panelVisible(editor.workspace.root, "drawing"),
+      check(editor.workspace.isOpen("drawing") && EditorWorkspaceLayout.panelVisible(editor.workspace.root, "drawing"),
         "2D Drawing dock is open and visible");
       editor.updatePresentation(0.016);
       final revInitial = bp.drawingRevision;
@@ -4001,7 +4002,7 @@ assembly "Locked Drive Cell" {
 
       // 6. Closing the dock skips HLR on subsequent edits, and switching away clears stale blueprint drawing state!
       editor.workspace.close("drawing");
-      check(!ViewportAnnotations.panelVisible(editor.workspace.root, "drawing"), "2D Drawing dock closed");
+      check(!EditorWorkspaceLayout.panelVisible(editor.workspace.root, "drawing"), "2D Drawing dock closed");
       check(bp.setInput("frame", "width", Units.lengthMm(650.0)).unwrap(), "edit frame width while dock closed");
       editor.updatePresentation(0.016);
       check(drawing.sourceExtractCount == 3 && drawing.projectionRunCount == 12,

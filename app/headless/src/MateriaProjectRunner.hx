@@ -13,6 +13,7 @@ import materia.project.SceneArtifact;
 import projectkit.scene.PreparedSceneCaches;
 import projectkit.scene.ProjectLoadControl;
 import projectkit.scene.ProjectVariants;
+import projectkit.scene.RepositoryFiles;
 import projectkit.scene.SceneObjectData;
 import std.Int64;
 import std.bytes.Bytes;
@@ -713,9 +714,10 @@ class MateriaProjectRunner {
     };
   }
 
-  /** The checkout the editor runs from (`RepositoryRoot`), which holds the pinned Haxeon that builds projects. */
+  /** The checkout the editor runs from (`MATERIA_ROOT` or `RepositoryFiles.root()`), which holds the pinned Haxeon that builds projects. */
   public static function installationRoot():Path {
-    final found = machinekit.catalog.RepositoryRoot.find();
+    final configured = #if wasm null #else Environment.variable("MATERIA_ROOT") #end;
+    final found = configured != null && configured != "" ? configured : RepositoryFiles.root();
     if (found == null)
       throw "Materia's checkout was not found above the program or the working directory; set MATERIA_ROOT";
     final root = switch Files.canonical(found) {

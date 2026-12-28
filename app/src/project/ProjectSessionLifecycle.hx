@@ -117,7 +117,7 @@ internal class ProjectSessionLifecycle {
   }
 
   public static function newBuilding(session:ProjectDocumentSession, name:String):Void {
-    BimDocumentOpeners.openBuilding(session, null, DesignProject.buildingTemplate(name));
+    BimDocumentOpeners.openBuilding(session, null, BimDocumentOpeners.buildingTemplate(name));
     // A new building starts with the basic tools; the ribbon's All tools button shows the rest.
     final created = session.architecture;
     if (created != null) created.simpleMode = true;

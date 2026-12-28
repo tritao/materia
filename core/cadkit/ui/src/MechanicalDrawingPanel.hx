@@ -3,7 +3,7 @@ package cadkit.ui;
 import app.core.drawing.PaperSheetCanvas;
 import app.core.drawing.PaperSheetCanvas.PaperSheetCanvasConfig;
 import app.core.project.BackgroundExport;
-import app.core.ui.ViewportAnnotations;
+import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
@@ -51,7 +51,7 @@ class MechanicalDrawingPanel {
    */
   public static function update(host:WorkbenchHost, drawing:MechanicalDrawingSession, scene:DrawingSceneSource,
       bp:Null<DrawingAssemblySource>):Void {
-    final visible = ViewportAnnotations.panelVisible(host.workspace.root, "drawing");
+    final visible = EditorWorkspaceLayout.panelVisible(host.workspace.root, "drawing");
     if (!visible) {
       drawing.clearIfBlueprintInactive(bp);
       return;

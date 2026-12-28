@@ -87,15 +87,9 @@ class DesignProject implements Observable {
     case Err(reason): throw Exception('$failure: $reason');
   };
 
-  /** The source of the building template `name`. */
-  public static function buildingTemplate(name:String):String return switch archkit.Authoring.template(name) {
-    case Ok(plan): plan.binding.document.source;
-    case Err(reason): throw Exception('Could not make the "$name" building: $reason');
-  };
-
   static function template(kind:DocumentKind):String {
     return switch kind {
-      case Building: buildingTemplate("Empty");
+      case Building: Embed.text("../../templates/empty.building.hxon");
       case Assembly: Embed.text("../../templates/motor.assembly.hxon");
       case Part: Embed.text("../../../core/cadkit/examples/lug.part.hxon");
     };

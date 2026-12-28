@@ -26,9 +26,12 @@ import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
 import cadkit.ui.CadRenderContributor;
 import cadkit.ui.SketchLaunchContributor;
 import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import humankit.ui.HumanLaunchContributor;
 import humankit.ui.HumanWorkerRenderContributor;
 import machinekit.ui.ExtrusionRenderContributor;
+import machinekit.ui.MachiningCommands;
 import machinekit.ui.StockSimulationRenderContributor;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
@@ -63,7 +66,9 @@ class EditorPluginBundleTests {
       .withFileOpener(StubFileOpener("file-custom", ".custom"))
       .withDefaultFileOpener(StubFileOpener("file-default", ".default"))
       .withViewportInputHandler(() -> StubInputHandler("ih-one", ViewportInputHandlers.PRIORITY_SKETCH))
-      .withLaunchContributor(StubLaunchContributor("lc-one", "--one"));
+      .withLaunchContributor(StubLaunchContributor("lc-one", "--one"))
+      .withSettingsContributor(registry -> registry.define("test/plugin/flag", PropertyType.Bool,
+      PropertyValue.Bool(true)));
 
     check(base.createWorkbenches().all().length == 0, "base bundle must have no workbenches");
     check(base.createObjectKinds().all().length == 1, "base bundle must contain only the built-in rectangle kind");
@@ -76,6 +81,10 @@ class EditorPluginBundleTests {
       "base bundle must have no file openers");
     check(base.createViewportInputHandlers().all().length == 0, "base bundle must have no input handlers");
     check(base.createLaunchContributors().all().length == 0, "base bundle must have no launch contributors");
+    check(base.createSettingsRegistry().get("test/plugin/flag") == null,
+      "base bundle must have no plugin-contributed settings");
+    check(base.createSettingsRegistry().get(MachiningCommands.PRINTER_ENDPOINT) == null,
+      "empty bundle must not register printer settings");
 
     check(derived.createWorkbenches().byId("wb-one") != null, "derived bundle missing workbench");
     check(derived.createWorkbenchesFor(StubOwner()).length == 1, "derived bundle missing owner workbench");
@@ -84,6 +93,8 @@ class EditorPluginBundleTests {
     check(derived.createRenderContributors().find("rc-one") != null, "derived bundle missing render contributor");
     check(derived.createViewportInputHandlers().find("ih-one") != null, "derived bundle missing input handler");
     check(derived.createLaunchContributors().ownsArgument("--one"), "derived bundle missing launch contributor");
+    check(derived.createSettingsRegistry().get("test/plugin/flag") != null,
+      "derived bundle missing contributed setting");
 
     final openerIds = [for (opener in derived.hxonOpeners()) opener.id()];
     check(openerIds.join(",") == "custom-one,ext-one,default-one",
@@ -292,6 +303,10 @@ class EditorPluginBundleTests {
     final objectKinds = bundle.createObjectKinds(workbenches);
     check(objectKinds.find("rectangle") != null && objectKinds.find("cad-part") != null
       && objectKinds.find("human-worker") != null, "Default bundle missing built-in object kinds");
+    final settings = bundle.createSettingsRegistry();
+    check(settings.get(MachiningCommands.PRINTER_ENDPOINT) != null
+      && settings.get(MachiningCommands.PRINTER_CONFIG) != null,
+      "Default bundle missing contributed printer settings");
   }
 }
 

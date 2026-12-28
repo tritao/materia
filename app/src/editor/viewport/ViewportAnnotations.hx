@@ -1,4 +1,4 @@
-package app.core.ui;
+package app.editor.viewport;
 
 /** Visibility and selection flags for `ViewportAnnotations`. */
 typedef ViewportAnnotationOptions = {
@@ -54,15 +54,6 @@ class ViewportAnnotations {
 
   public function key():String
     return '$enabled:$sensors:$readings:$links:$throughGeometry:$robotId:$sensorId:$collisions';
-
-  /** Hidden dock tabs do not count as inspection, even though they remain open. */
-  public static function panelVisible(node:haxeon.ui.docking.DockNode, id:String):Bool
-    return switch node {
-      case Empty: false;
-      case Panel(panel): panel == id;
-      case Tabs(_, active): active == id;
-      case Split(_, _, first, second): panelVisible(first, id) || panelVisible(second, id);
-    };
 
   /** Compare distances along the same picking ray; tolerate surface roundoff. */
   public static function unobstructed(targetDistance:Float, hitDistance:Null<Float>, tolerance:Float):Bool

@@ -43,6 +43,7 @@ import machinekit.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import machinekit.ui.ExtrusionObjectKind;
 import machinekit.ui.ExtrusionRenderContributor;
+import machinekit.ui.MachiningCommands;
 import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import machinekit.ui.SheetWorkflowPanel;
 import machinekit.ui.StockSimulationRenderContributor;
@@ -85,6 +86,7 @@ class BuiltinWorkbenches {
       .withLaunchContributor(SketchLaunchContributor())
       .withLaunchContributor(RobotLaunchContributor())
       .withLaunchContributor(HumanLaunchContributor())
+      .withSettingsContributor(MachiningCommands.defineSettings)
       .withViewportInputHandler(() -> RecipeMateViewportHandler())
       .withViewportInputHandler(() -> SketchViewportInputHandler())
       .withViewportInputHandler(() -> ModelessFaceSketchInput())

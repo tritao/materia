@@ -8,11 +8,13 @@ import app.core.project.FileDocumentOpener;
 import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
+import app.core.ui.AppSettings;
 import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchContributors;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import haxeon.ui.settings.SettingsRegistry;
 
 private typedef BundleData = {
   final workbenchFactories:Array<() -> Workbench>;
@@ -26,6 +28,7 @@ private typedef BundleData = {
   final defaultFileOpeners:Array<FileDocumentOpener>;
   final viewportInputHandlerFactories:Array<() -> ViewportInputHandler>;
   final launchContributors:Array<LaunchContributor>;
+  final settingsContributors:Array<(SettingsRegistry) -> Void>;
 }
 
 /**
@@ -51,7 +54,8 @@ class EditorPluginBundle {
       customFileOpeners: [],
       defaultFileOpeners: [],
       viewportInputHandlerFactories: [],
-      launchContributors: []
+      launchContributors: [],
+      settingsContributors: []
     });
 
   /** Return a copy with an additional standard workbench factory appended. */
@@ -67,7 +71,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
 
   /** Return a copy with an additional document-owner workbench factory appended. */
@@ -83,7 +88,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
 
   /** Return a copy with the listener invoked when a document-local workbench is registered. */
@@ -99,7 +105,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
 
   /** Return a copy with an additional per-scene render contributor factory appended. */
@@ -115,7 +122,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
 
   /**
@@ -135,7 +143,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
   }
 
@@ -155,7 +164,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
   }
 
@@ -172,7 +182,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
 
   /**
@@ -192,7 +203,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners.concat([opener]),
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
   }
 
@@ -212,7 +224,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners.concat([opener]),
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
   }
 
@@ -229,7 +242,8 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories.concat([factory]),
-      launchContributors: data.launchContributors
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors
     });
 
   /** Return a copy with an additional launch contributor appended. */
@@ -245,7 +259,25 @@ class EditorPluginBundle {
       customFileOpeners: data.customFileOpeners,
       defaultFileOpeners: data.defaultFileOpeners,
       viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors.concat([contributor])
+      launchContributors: data.launchContributors.concat([contributor]),
+      settingsContributors: data.settingsContributors
+    });
+
+  /** Return a copy with an additional settings contributor appended. */
+  public function withSettingsContributor(escaping contributor:(SettingsRegistry) -> Void):EditorPluginBundle
+    return EditorPluginBundle({
+      workbenchFactories: data.workbenchFactories,
+      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
+      onWorkbenchRegistered: data.onWorkbenchRegistered,
+      renderContributorFactories: data.renderContributorFactories,
+      customHxonOpeners: data.customHxonOpeners,
+      defaultHxonOpeners: data.defaultHxonOpeners,
+      extensionOpenersProvider: data.extensionOpenersProvider,
+      customFileOpeners: data.customFileOpeners,
+      defaultFileOpeners: data.defaultFileOpeners,
+      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
+      launchContributors: data.launchContributors,
+      settingsContributors: data.settingsContributors.concat([contributor])
     });
 
   /** Create a fresh `WorkbenchRegistry` populated by this bundle's workbench factories. */
@@ -298,6 +330,18 @@ class EditorPluginBundle {
   public function createLaunchContributors():LaunchContributors {
     final registry = LaunchContributors();
     for (contributor in data.launchContributors) registry.register(contributor);
+    return registry;
+  }
+
+  /** Register all plugin-contributed settings into `registry` in registration order. */
+  public function defineSettings(registry:SettingsRegistry):Void {
+    for (contributor in data.settingsContributors) contributor(registry);
+  }
+
+  /** Create a fresh `SettingsRegistry` seeded with `AppSettings` plus this bundle's settings contributors. */
+  public function createSettingsRegistry():SettingsRegistry {
+    final registry = AppSettings.registry();
+    defineSettings(registry);
     return registry;
   }
 

@@ -22,6 +22,12 @@ class BimDocumentOpeners {
   public static function buildingOpener():HxonDocumentOpener return BuildingDocumentOpener();
   public static function siteOpener():HxonDocumentOpener return SiteDocumentOpener();
 
+  /** The source of the building template `name`. */
+  public static function buildingTemplate(name:String):String return switch archkit.Authoring.template(name) {
+    case Ok(plan): plan.binding.document.source;
+    case Err(reason): throw Exception('Could not make the "$name" building: $reason');
+  };
+
   /** Open a building `.hxon` source directly on `host`. */
   public static function openBuilding(host:BimOpenHost, absolute:Null<String>, source:String,
       ?importBase:String):Void {

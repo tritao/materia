@@ -540,7 +540,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     semanticRecordPath = recordPath;
     workspacePath = workspaceFile == null || workspaceFile == ""
       ? EditorSessionManager.defaultWorkspacePath() : workspaceFile;
-    preferences = AppPreferences.besideWorkspace(workspacePath);
+    preferences = AppPreferences.besideWorkspace(workspacePath, plugins.createSettingsRegistry());
     thumbnails = app.editor.chrome.DocumentThumbnails(workspacePath);
     sceneCard.attach(preferences.store);
     appearance = EditorAppearance(theme ?? EditorSessionManager.savedThemeFor(preferences));

@@ -1,9 +1,11 @@
 package machinekit.ui;
 
-import app.core.ui.AppSettings;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.settings.SettingDefinition.SettingOptions;
+import haxeon.ui.settings.SettingsRegistry;
 import machinekit.printing.KlipperConfig;
 import machinekit.ui.CncWorkbench.PrinterHostState;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
@@ -16,6 +18,26 @@ import materia.project.FileAccess;
  * for by its command (`PrinterLink.confirmation`), and done when the user agrees.
  */
 class MachiningCommands {
+  /** Where a Klipper printer's Moonraker listens, `host` or `host:port`; empty until one is set. */
+  public static inline final PRINTER_ENDPOINT:String = "machine/printer/moonraker_endpoint";
+  /** The Klipper `printer.cfg` that Install Klipper config sends (the printer example exports one); empty until one is set. */
+  public static inline final PRINTER_CONFIG:String = "machine/printer/klipper_config_file";
+
+  public static function defineSettings(registry:SettingsRegistry):Void {
+    final printer = SettingOptions {
+      label = "Moonraker Address",
+      tooltip =
+        "The host (and port, 7125 unless given) of the Klipper printer that Upload G-code and Upload and print… talk to."
+    };
+    registry.define(PRINTER_ENDPOINT, Text, PropertyValue.Text(""), printer);
+    final config = SettingOptions {
+      label = "Klipper Config File",
+      tooltip =
+        "The printer.cfg that Install Klipper config uploads to the printer, restarts Klipper on, and reads back."
+    };
+    registry.define(PRINTER_CONFIG, Text, PropertyValue.Text(""), config);
+  }
+
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     // Asked again each time: a new document replaces the scene and keeps the commands.
     function stockScene():Null<StockSimulationSceneSurface> return host.sceneSurface as? StockSimulationSceneSurface;
@@ -39,7 +61,7 @@ class MachiningCommands {
       host.invalidateView();
     };
     function configured():String {
-      final endpoint = setting(AppSettings.PRINTER_ENDPOINT);
+      final endpoint = setting(PRINTER_ENDPOINT);
       if (endpoint == "") throw "Set the printer's address under Editor Settings > Machine > Printer first";
       return endpoint;
     }
@@ -105,7 +127,7 @@ class MachiningCommands {
       null,
       () -> available() && hasJob() && !link.connecting() && !link.printing() && link.sendProgress() == null));
     commands.register(Command("printer.install-config", "Printer: Install Klipper config…", guarded(() -> {
-      final path = setting(AppSettings.PRINTER_CONFIG);
+      final path = setting(PRINTER_CONFIG);
       if (path == "") throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
       final text = FileAccess.readText(path);
       final expected = KlipperConfig.parse(text);

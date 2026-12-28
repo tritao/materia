@@ -1,6 +1,7 @@
 package tests;
 
-import app.core.ui.ViewportAnnotations;
+import app.core.ui.EditorWorkspaceLayout;
+import app.editor.viewport.ViewportAnnotations;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import haxeon.platform.event.EventPump;
@@ -160,10 +161,10 @@ class ViewportAnnotationsTests {
     ], authored);
     check(beforeReading[0].sensors[0].id == configured.id && beforeReading[0].sensors[0].reading == null,
       "live mounts are inspectable before their first observation");
-    check(!ViewportAnnotations.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "machine"),
+    check(!EditorWorkspaceLayout.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "machine"),
       "sensors"),
       "a background Sensors tab does not reveal markers");
-    check(ViewportAnnotations.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "sensors"),
+    check(EditorWorkspaceLayout.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "sensors"),
       "sensors"),
       "a visible Sensors tab enables contextual inspection");
     final measured = ViewportRobotAnnotations.measured(robots);

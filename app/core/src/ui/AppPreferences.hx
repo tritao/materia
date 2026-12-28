@@ -6,6 +6,7 @@ import std.Observable;
 import haxeon.ui.Path;
 
 import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.settings.SettingsRegistry;
 import haxeon.ui.settings.SettingsStore;
 import std.json.JsonValue;
 
@@ -30,8 +31,8 @@ class AppPreferences implements Observable {
   public var recent:Array<String> = [];
   final recentAvailability:Map<String, RecentAvailability> = Map();
 
-  public function new(file:String) {
-    store = SettingsStore(AppSettings.registry(), file);
+  public function new(file:String, ?registry:SettingsRegistry) {
+    store = SettingsStore(registry ?? AppSettings.registry(), file);
     showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
     store.onChanged(AppSettings.SHOW_START_PAGE, _ -> {
       showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
@@ -39,11 +40,11 @@ class AppPreferences implements Observable {
     readRecent(store.getState(RECENT_STATE), recent);
   }
 
-  public static function besideWorkspace(workspacePath:String):AppPreferences {
+  public static function besideWorkspace(workspacePath:String, ?registry:SettingsRegistry):AppPreferences {
     final directory = ({final _p = std.fs.Path.of(workspacePath).parent();
     _p?.toString() ?? "";
     });
-    return AppPreferences(std.fs.Path.of(directory).join("settings.json").toString());
+    return AppPreferences(std.fs.Path.of(directory).join("settings.json").toString(), registry);
   }
 
   public function setShowStartPage(value:Bool):Void store.set(AppSettings.SHOW_START_PAGE, PropertyValue.Bool(value));

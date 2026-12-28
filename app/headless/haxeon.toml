@@ -6,13 +6,11 @@ rootPackage = "app.headless"
 name = "app-headless"
 
 [dependencies]
-archkit = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }
 haxeon-document = { workspace = true }
 humankit = { workspace = true }
 "machinekit.authoring" = { workspace = true }
-machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-extrusion = { workspace = true }
