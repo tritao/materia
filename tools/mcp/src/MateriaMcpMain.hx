@@ -1,6 +1,5 @@
 import McpSession.absolute;
 import archkit.Plan;
-import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -27,8 +26,6 @@ struct OpenedPlan {
 
 struct OpenedProject {
   public final document:ProjectDocument;
-  /** The files that make up the assembly, when it is a variant. */
-  public final variant:Null<DocumentVariant> = null;
 }
 
 /**
@@ -84,18 +81,13 @@ function openPlan(building:Null<String>):Result<Null<OpenedPlan>, String> {
     null));
 }
 
-struct OpenedPart {
-  public final document:Null<Document>;
-  public final hxon:Null<DocumentHxon>;
-}
-
-function openPart(part:Null<String>):Result<Null<OpenedPart>, String> {
+function openPart(part:Null<String>):Result<Null<DocumentHxon>, String> {
   if (part == null) return Ok(null);
   if (!part.endsWith(".hxon")) {
     return Err('Unsupported part file "$part" (expected a .part.hxon file)');
   }
   final source = try Files.readText(part).mapErr(error -> 'Cannot read $part: $error');
-  return Ok(OpenedPart(null, try MateriaExtensions.builtin().parsePart(source)));
+  return Ok(try MateriaExtensions.builtin().parsePart(source));
 }
 
 function parseDomains(raw:Null<String>):Result<Null<Array<String>>, String> {
@@ -138,8 +130,7 @@ function run():Result<Void, String> {
   final project = try openProject(given.value("project"));
   final plan = try openPlan(given.value("building"));
   final openedPart = try openPart(given.value("part"));
-  final session = McpSession(project?.document, openedPart?.document, plan?.plan, plan?.variant,
-    openedPart?.hxon);
+  final session = McpSession(project?.document, null, plan?.plan, plan?.variant, openedPart);
   defer session.dispose();
   Stdio.setBinary();
   return serve(session.protocol(domains), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');

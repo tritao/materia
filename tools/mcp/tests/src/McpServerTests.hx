@@ -147,8 +147,7 @@ function problem(server:McpProtocol, name:String, args:String):String {
   _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
   _ = call(server, "arch.save_plan", '{"path":"$building"}');
   final reopenedPart = openPart(path).unwrap();
-  final again = McpSession(null, reopenedPart?.document, openPlan(building).unwrap()?.plan, null,
-    reopenedPart?.hxon);
+  final again = McpSession(null, null, openPlan(building).unwrap()?.plan, null, reopenedPart);
   defer again.dispose();
   Expect.near(width(again.protocol()), 50, 1e-4);
   Expect.that((call(again.protocol(), "arch.read_hxon").field("source")?.asText() ?? "")
@@ -426,7 +425,7 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final hxonPath = '${directory.path}/plate.part.hxon';
   _ = call(server, "cad.save_document", '{"path":"$hxonPath"}');
   final reopenedPart = openPart(hxonPath).unwrap();
-  final reopenedSession = McpSession(null, reopenedPart?.document, null, null, reopenedPart?.hxon);
+  final reopenedSession = McpSession(null, null, null, null, reopenedPart);
   defer reopenedSession.dispose();
   Expect.near(call(reopenedSession.protocol(), "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0,
     80.0, 1e-4);

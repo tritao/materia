@@ -5,7 +5,6 @@ import archkit.commands.ArchCommandService.ListRoomsRequest;
 import archkit.commands.ArchCommandService.PlanInput;
 import archkit.commands.ArchCommandService.ValidatePlanRequest;
 import buildingkit.BuildingState;
-import buildingkit.commands.AecCommandHandler;
 import buildingkit.commands.AecCommandService.AecExportIfcRequest;
 import buildingkit.commands.AecCommandService.AecExportPackageRequest;
 import buildingkit.commands.AecCommandService.AecExportSheetsRequest;
@@ -32,16 +31,14 @@ class SiteCliHandler implements CliDocumentHandler {
     return false;
   }
 
-  public function check(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
-    final aec = AecCommandHandler();
-    final res = try aec.siteCheck(AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
+  public function check(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    final res = try session.aec.siteCheck(AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
     final out = args.flags.exists("human") ? formatSiteHuman(res) : siteJson(args.path, res);
     return res.ok ? Ok(out) : Err(out);
   }
 
-  public function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
-    final aec = AecCommandHandler();
-    final res = try aec.siteCheck(AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
+  public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    final res = try session.aec.siteCheck(AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
     return Ok(args.flags.exists("human") ? formatSiteHuman(res) : siteJson(args.path, res));
   }
 
@@ -139,7 +136,7 @@ class BuildingCliHandler implements CliDocumentHandler {
     ])));
   }
 
-  public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
+  public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     final outPath = args.flags.get("out");
     final rawFormat = (args.flags.get("format") ?? "").trim().toLowerCase();
     final packageFlag = args.flags.get("package");
@@ -153,8 +150,7 @@ class BuildingCliHandler implements CliDocumentHandler {
       final rawFormats = args.flags.get("formats");
       final formats = rawFormats == null ? null
         : [for (entry in rawFormats.split(",")) if (entry.trim() != "") entry.trim()];
-      final aec = AecCommandHandler();
-      final res = try aec.exportPackage(AecExportPackageRequest(args.path, null, null, dest, catalogPath,
+      final res = try session.aec.exportPackage(AecExportPackageRequest(args.path, null, null, dest, catalogPath,
         formats)).mapErr(e -> e.toString());
       return Ok(Json.encode(res));
     }
@@ -163,8 +159,7 @@ class BuildingCliHandler implements CliDocumentHandler {
       if (outPath == null || outPath == "") {
         return Err("export --format ifc requires --out <destination.ifc>");
       }
-      final aec = AecCommandHandler();
-      final res = try aec.exportIfc(AecExportIfcRequest(args.path, null, null, outPath))
+      final res = try session.aec.exportIfc(AecExportIfcRequest(args.path, null, null, outPath))
         .mapErr(e -> e.toString());
       return Ok(Json.print(CliJson.obj([
         JsonField("path", Text(res.output_path ?? outPath)),
@@ -183,8 +178,7 @@ class BuildingCliHandler implements CliDocumentHandler {
     final fmt = if (lowerOut.endsWith(".pdf")) "pdf" else if (lowerOut.endsWith(".svg")) "svg"
       else if (lowerOut.endsWith(".dxf")) "dxf" else (rawFormat != "" ? rawFormat : "pdf");
     final isFile = lowerOut.endsWith(".pdf") || lowerOut.endsWith(".svg") || lowerOut.endsWith(".dxf");
-    final aec = AecCommandHandler();
-    final res = try aec.exportSheets(AecExportSheetsRequest(args.path, null, null, isFile ? outPath : null,
+    final res = try session.aec.exportSheets(AecExportSheetsRequest(args.path, null, null, isFile ? outPath : null,
       isFile ? null : outPath, fmt, sheetId)).mapErr(e -> e.toString());
     return Ok(Json.print(CliJson.obj([
       JsonField("path", Text(outPath)),

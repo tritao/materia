@@ -138,15 +138,7 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
             + (variant != null ? ' (variant "$variant")' : "")));
         }
 
-        final posted = try CamPostProcessor.post(selectedPayload, format)
-          .mapErr(e -> CommandError("post_failed", e));
-        final writtenPath = outputPath != null && outputPath.trim() != "" ? outputPath.trim() : null;
-        if (writtenPath != null) {
-          try CliJson.writeTextFile(writtenPath, posted.programText)
-            .mapErr(e -> CommandError("io_error", e));
-        }
-        Ok(ExportCamResult(posted.kind, posted.format, posted.extension, writtenPath, posted.lineCount,
-          posted.estimatedCycleTimeSec, CamPostProcessor.previewHead(posted.programText), true));
+        return finishCamExport(selectedPayload, format, outputPath);
     };
   }
 
@@ -176,6 +168,11 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
       return Err(CommandError("unsupported_document",
         'Document kind "${contrib.kind()}" does not support CAM post-processor export'));
     }
+    return finishCamExport(payload, format, outputPath);
+  }
+
+  function finishCamExport(payload:ExtensionCapability, format:String,
+      outputPath:Null<String>):Result<ExportCamResult, CommandError> {
     final posted = try CamPostProcessor.post(payload, format)
       .mapErr(e -> CommandError("post_failed", e));
     final writtenPath = outputPath != null && outputPath.trim() != "" ? outputPath.trim() : null;

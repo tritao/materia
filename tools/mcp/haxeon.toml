@@ -10,36 +10,22 @@ haxeon-document = { workspace = true }
 haxeon-mcp = { workspace = true }
 archkit = { workspace = true }
 "archkit.commands" = { workspace = true }
-"bimkit.core" = { workspace = true }
-cabinetrykit = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "cadkit.commands" = { workspace = true }
-cnckit = { workspace = true }
 "cnckit.commands" = { workspace = true }
-codes-pt = { workspace = true }
-componentkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
 "componentkit.extensions" = { workspace = true }
 buildingkit = { workspace = true }
 "buildingkit.commands" = { workspace = true }
-drawingkit = { workspace = true }
-framingkit = { workspace = true }
-"framingkit.authoring" = { workspace = true }
-haxeon-platform = { workspace = true }
-machinekit-core = { workspace = true }
 materia-extensions = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "projectkit.commands" = { workspace = true }
 "projectkit.drawing" = { workspace = true }
-simkit = { workspace = true }
-simkit-assembly = { workspace = true }
 "simkit.commands" = { workspace = true }
 spatialkit = { workspace = true }
-stockkit = { workspace = true }
 "stockkit.commands" = { workspace = true }
-supplykit = { workspace = true }
 toolpathkit = { workspace = true }
 
 [native]
