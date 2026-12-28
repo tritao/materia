@@ -1,6 +1,8 @@
 package machinekit.tooling;
 
 import cadkit.Shape;
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Model;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
@@ -34,8 +36,7 @@ class CastingFillGeometry implements std.Disposable {
     padding = Math.max(1, high.subtract(low).length());
     final cloned = part.shape.cloneShape();
     cloned.setThreadedFaces([]);
-    final unnamed = cloned.withoutNames();
-    cloned.close();
+    final unnamed = GeometryNamingPolicy.applyToShape(cloned, DisplayOnly);
     unnamed.key = null;
     source = Part(unnamed);
   }
@@ -128,8 +129,7 @@ class CastingFillGeometry implements std.Disposable {
 
   function clipBox(minZ:Float, maxZ:Float):Part {
     final raw = Shape.box(high.x - low.x + 2 * padding, high.y - low.y + 2 * padding, maxZ - minZ);
-    final unnamed = raw.withoutNames();
-    raw.close();
+    final unnamed = GeometryNamingPolicy.applyToShape(raw, DisplayOnly);
     final shifted = unnamed.translate(Vector(low.x - padding, low.y - padding, minZ).native());
     unnamed.close();
     shifted.key = null;

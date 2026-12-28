@@ -1,5 +1,7 @@
 package machinekit.assembly;
 
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Part;
 import cadkit.parametric.HoleSpec;
 import machinekit.assembly.Diagnostics.DiagnosticSeverity;
@@ -405,14 +407,12 @@ class JointFasteners {
     return edgeRingCache.get(ringKey, () -> {
       if (slot == null) {
         final outerRaw = cadkit.Shape.cylinder(outerRadius, to - from);
-        final outerUnnamed = outerRaw.withoutNames();
-        outerRaw.close();
+        final outerUnnamed = GeometryNamingPolicy.applyToShape(outerRaw, DisplayOnly);
         final outer = outerUnnamed.translate(cadkit.modeling.Vector(0, 0, from).native());
         outerUnnamed.close();
         outer.key = null;
         final innerRaw = cadkit.Shape.cylinder(innerRadius, to - from + 2);
-        final innerUnnamed = innerRaw.withoutNames();
-        innerRaw.close();
+        final innerUnnamed = GeometryNamingPolicy.applyToShape(innerRaw, DisplayOnly);
         final inner = innerUnnamed.translate(cadkit.modeling.Vector(0, 0, from - 1).native());
         innerUnnamed.close();
         inner.key = null;
@@ -425,10 +425,9 @@ class JointFasteners {
       final evaluated =
         machinekit.component.PartRecordings.evaluate(b -> b.cutAll(edgeCapsule(b, outerRadius, slot, from, to),
         [edgeCapsule(b, Math.max(innerRadius, slot.width / 2 + 0.01), slot, from - 1, to + 1)]));
-      final stripped = evaluated.shape.withoutNames();
-      evaluated.close();
-      stripped.key = null;
-      return Part(stripped);
+      final stripped = GeometryNamingPolicy.applyToPart(evaluated, DisplayOnly);
+      stripped.shape.key = null;
+      return stripped;
     });
   }
 

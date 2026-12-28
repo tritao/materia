@@ -1,6 +1,8 @@
 package machinekit.assembly;
 
 import cadkit.Shape;
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts.PartBox;
 
@@ -158,9 +160,8 @@ class InterferenceCheck {
    */
   public static function plain(shape:Shape):Shape {
     final copy = shape.cloneShape();
-    defer copy.close();
     copy.setThreadedFaces([]);
-    return copy.withoutNames().unkeyed("interference-preview");
+    return GeometryNamingPolicy.applyToShape(copy, DisplayOnly).unkeyed("interference-preview");
   }
 
   /** The box of a borrowed solid. Throws when it holds no solid. */

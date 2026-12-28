@@ -949,21 +949,20 @@ carry no names (`Shape.withoutNames`; every operation on unnamed shapes keeps
 the state and booleans skip OCCT history), unnamed parts fuse in one general
 fuse, and the hob is built unnamed (editor hob 41 s / 2.48 GB -> 37 s / 2.18 GB).
 
-- **N1 (decision pending): the naming gate checks referenced faces only.** The
-  hobber's equivalence gate fails on any weak or repeated face name of a
-  recorded part. That asks for every face to be named strongly, which the
-  agreed authoring rule (name what something refers to; label the steps people
-  look for) does not. Relaxed to referenced faces, the alike-pieces pass that
-  exists to satisfy it (naming split pieces after their neighbours) can be
-  deleted rather than bounded.
-- **N2: unnamed unless referenced, decided in one place.** Today naming is the
-  default and a construction opts out (`withoutNames`). MachineKit's geometry
-  recording decides instead: a component's geometry carries names when it is
-  recorded or declares faces others refer to, and is built unnamed otherwise
-  (display-only solids, cutting tools, imports trimmed for display). Needs an
-  audit of every reader of names: connectors found by name, mates, drawings,
-  CAM, edge picks, the naming audit. Named parts then also take the general
-  fuse; their names and cached fuse keys change once.
+- **N1 (done 2026-12-28): the naming gate checks contract faces only.**
+  `MachineKitNamingAudit` requires a strong, unique name, with no allowlist, on
+  each face a component declares something on: planar faces holding the origin
+  of a connector, mounting, bolted or pinned face and square to its axis; round
+  faces on those axes, their holes' axes or the spin axis; and faces with a
+  thread or surface detail. It finds them by geometry, so a face that a mate
+  can be picked on but that nothing declares is not gated.
+  `MACHINEKIT_NAMING_AUDIT=all` (or `print`) lists the other weak names without
+  failing on them. The alike-pieces pass stays: N3 bounds it, and it is what
+  addresses the pieces of a split face.
+- **N2 (done 2026-12-28): two naming modes, chosen at one boundary.** Names stay
+  the default; see "Two naming modes" below. The proposal to build every
+  component unnamed unless recorded was not taken: any face of an authorable
+  part can be clicked and referred to.
 - **N3: bounded names (done 2026-12-28, naming scheme 2).** A name that tells
   pieces apart by their neighbours quotes each neighbour's stem (its name
   without any `{...}`), so no name holds more than one level, however many
@@ -981,6 +980,26 @@ fuse, and the hob is built unnamed (editor hob 41 s / 2.48 GB -> 37 s / 2.18 GB)
   - `MachineKitNamingAudit` still finds every component's faces strongly named.
     Over the brake resistor, helical pinion and axis servo, the longest name
     went from 6440 to 472 characters and the mean from 248 to 59.
+
+## Two naming modes (2026-12-28)
+
+`cadkit.modeling.GeometryNamingMode` says whether a solid's faces can be
+referred to, and `GeometryNamingPolicy` is where one gives its names up:
+
+- **`Authorable`** (default): interactive `.part.hxon` parts, authored
+  components, and any shape with pickable or referred-to faces. Persistent
+  names, bounded by N3.
+- **`DisplayOnly`**: cutting tools, interference previews, stock-simulation
+  blanks and thousands-of-tooth-face bodies. No names, no OCCT history, one
+  general fuse.
+
+`applyToShape` and `applyToPart` take ownership of their input and return what
+the caller then owns. `forBody(exported, hasReferences)` is `DisplayOnly` only
+for a body that is neither. MachineKit's name-dropping goes through the policy.
+
+The blueprint compiler needs no call to it: a body that is not exported either
+feeds an exported one, whose faces take their names from it, or is left out of
+the compiled solids.
 
 ## ADR-006 blueprints: ports by name (2026-12-28)
 

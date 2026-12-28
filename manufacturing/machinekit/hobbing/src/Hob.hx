@@ -1,5 +1,7 @@
 package machinekit.hobbing;
 
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Part;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
@@ -196,9 +198,7 @@ class Hob extends MachineComponent {
     if (parameterNumber("faceKeyWidth") == 0) return body;
     defer body.close();
     // The detailed solid carries no names (HobSolid); its slot cut stays unnamed with it.
-    final key = PartRecordings.evaluate(recordFaceKey);
-    defer key.close();
-    final bare = key.withoutNames();
+    final bare = GeometryNamingPolicy.applyToPart(PartRecordings.evaluate(recordFaceKey), DisplayOnly);
     defer bare.close();
     final keyed = body.subtractAll([bare]);
     return keyed;

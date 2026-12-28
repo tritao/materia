@@ -1,5 +1,7 @@
 package machinekit.tooling;
 
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Model;
 import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
@@ -123,7 +125,7 @@ class CastingWallReview {
     return obstacles;
   }
   static function transient(shape:cadkit.Shape):cadkit.Shape {
-    final s = shape.withoutNames();
+    final s = GeometryNamingPolicy.applyToShape(shape.cloneShape(), DisplayOnly);
     s.key = null;
     s.gap = "wall-review";
     return s;

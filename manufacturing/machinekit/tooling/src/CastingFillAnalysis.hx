@@ -1,5 +1,7 @@
 package machinekit.tooling;
 
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Model;
 import cadkit.modeling.Part;
 import materia.tooling.ToolingCodec;
@@ -234,7 +236,7 @@ class CastingFillAnalysis {
     }
     final openArea = open.shape.area();
     if (openArea <= EPS) throw "Fill face has zero open area";
-    final openUnnamed = own(resources, Model(open.shape.withoutNames()));
+    final openUnnamed = own(resources, Model(GeometryNamingPolicy.applyToShape(open.shape.cloneShape(), DisplayOnly)));
     openUnnamed.shape.key = null;
     final pockets:Array<AirPocket> = [];
     final trapped:Array<Part> = [];

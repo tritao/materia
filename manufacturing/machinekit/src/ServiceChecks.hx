@@ -1,6 +1,8 @@
 package machinekit.assembly;
 
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.design.DesignRequirement;
@@ -174,8 +176,7 @@ class ServiceChecks {
         owned.push(part);
         final stripped = part.shape.cloneShape();
         stripped.setThreadedFaces([]);
-        final unnamed = stripped.withoutNames();
-        stripped.close();
+        final unnamed = GeometryNamingPolicy.applyToShape(stripped, DisplayOnly);
         unnamed.key = null;
         ownedShapes.push(unnamed);
         movers.push({id: member.id, part: part, unnamed: unnamed, box: PosedParts.boxOf(part), base: world});

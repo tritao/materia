@@ -1,6 +1,8 @@
 package machinekit.hobbing;
 
 import cadkit.modeling.Curve;
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
@@ -11,14 +13,10 @@ import spatialkit.Vec3;
 /** Detailed B-rep from the generating cutter, not an ornamental thread texture.
     One comb-shaped land is lofted, then repeated by the exact gash screw transform.
     The solid carries no face names: it is tessellated for display and measured, and nothing refers to a face of a hob's
-    thousands of tooth faces, so its booleans skip OCCT history and naming (`Part.withoutNames`). */
+    thousands of tooth faces, so it is `DisplayOnly`: its booleans skip OCCT history and naming. */
 class HobSolid {
-  /** `part` without names, closing `part`. */
-  static function unnamed(part:Part):Part {
-    defer part.close();
-    final result = part.withoutNames();
-    return result;
-  }
+  /** `part` as `DisplayOnly`, closing `part`. */
+  static function bare(part:Part):Part return GeometryNamingPolicy.applyToPart(part, DisplayOnly);
 
   public static function retained(points:Array<Vec3>, tolerance:Float):Array<Int> {
     final keep:Map<Int, Bool> = [];
@@ -115,15 +113,15 @@ class HobSolid {
         sections.push(Curve.polyline(profile, true));
       }
       // Only the clipped copies of this loft are used, never its operation history, so the cached constructor serves.
-      final basePart = unnamed(Part.loftKept(sections, false));
+      final basePart = bare(Part.loftKept(sections, false));
       base = basePart;
       trace("loft complete");
       for (section in sections) section.close();
       sections = [];
-      final blankPart = unnamed(Part.cylinderSpan(radius, 0, length));
+      final blankPart = bare(Part.cylinderSpan(radius, 0, length));
       blank = blankPart;
       // The bore and keyway lie inside the core: cut them from it now instead of from the fused hob, a boolean on every tooth.
-      if (bore > 0) tools.push(unnamed(Part.cylinderSpan(bore / 2, -0.1, length + 0.1)));
+      if (bore > 0) tools.push(bare(Part.cylinderSpan(bore / 2, -0.1, length + 0.1)));
       final width = hob.parameterNumber("keywayWidth");
       final depth = hob.parameterNumber("keywayDepth");
       if (width > 0) {
@@ -133,9 +131,9 @@ class HobSolid {
           (y0 + bore / 2 + depth) / 2,
           -0.1));
         box.close();
-        tools.push(unnamed(placed));
+        tools.push(bare(placed));
       }
-      final coreCylinder = unnamed(Part.cylinderSpan(core, 0, length));
+      final coreCylinder = bare(Part.cylinderSpan(core, 0, length));
       final inside = tools.length > 0 && Math.sqrt(Math.pow(bore / 2 + depth, 2) + width * width / 4) < inner;
       parts.push(inside ? Solids.cut(coreCylinder, tools) : coreCylinder);
       if (inside) tools = [];

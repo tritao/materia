@@ -2,6 +2,8 @@ package machinekit.assembly;
 
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics.Diagnostic;
@@ -829,8 +831,7 @@ class AssemblyIntegrity {
         if (base == null) {
           final copy = childPart.shape.cloneShape();
           copy.setThreadedFaces([]);
-          base = copy.withoutNames();
-          copy.close();
+          base = GeometryNamingPolicy.applyToShape(copy, DisplayOnly);
           base.key = null;
           unnamedCache.set(child, base);
         }
@@ -1061,8 +1062,7 @@ class AssemblyIntegrity {
         final hi = Math.max(volume.from, volume.to);
         final height = hi - lo;
         final rawCyl = cadkit.Shape.cylinder(radius, height);
-        final baseCyl = rawCyl.withoutNames();
-        rawCyl.close();
+        final baseCyl = GeometryNamingPolicy.applyToShape(rawCyl, DisplayOnly);
         baseCyl.key = null;
         defer baseCyl.close();
         for (point in joint.hostHoles) {
@@ -1152,8 +1152,7 @@ class AssemblyIntegrity {
         final lo = Math.min(volume.from, volume.to);
         final hi = Math.max(volume.from, volume.to);
         final rawCyl = cadkit.Shape.cylinder(radius, hi - lo);
-        final baseCyl = rawCyl.withoutNames();
-        rawCyl.close();
+        final baseCyl = GeometryNamingPolicy.applyToShape(rawCyl, DisplayOnly);
         baseCyl.key = null;
         defer baseCyl.close();
         for (point in joint.hostHoles) {

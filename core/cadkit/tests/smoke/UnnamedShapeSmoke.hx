@@ -1,6 +1,8 @@
 import CadKit;
 import cadkit.ElementNames;
 import cadkit.Shape;
+import cadkit.modeling.GeometryNamingMode;
+import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -11,6 +13,11 @@ import cadkit.modeling.Vector;
  */
 class UnnamedShapeSmoke {
   public static function run():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    namingPolicy();
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(), "the naming policy leaks no OCCT handles");
     final a = Shape.box(10, 10, 10);
     final b = moved(Shape.box(10, 10, 10), 5);
     final named = a.fuse(b);
@@ -103,6 +110,34 @@ class UnnamedShapeSmoke {
     }
     for (shape in transforms) shape.close();
     stamped.close();
+  }
+
+  /** `GeometryNamingPolicy`: each mode's names, ownership of the input, and which bodies get which. */
+  static function namingPolicy():Void {
+    check(GeometryNamingPolicy.forBody(true) == Authorable, "an exported body is authorable");
+    check(GeometryNamingPolicy.forBody(false, true) == Authorable, "a referred-to body is authorable");
+    check(GeometryNamingPolicy.forBody(true, true) == Authorable, "an exported, referred-to body is authorable");
+    check(GeometryNamingPolicy.forBody(false) == DisplayOnly, "an unreferenced construction body is display-only");
+
+    final box = Shape.box(10, 10, 10);
+    final names = box.elementNames(CadKit.ShapeKind.Face).join(",");
+    final kept = GeometryNamingPolicy.applyToShape(box, Authorable);
+    check(kept == box && !box.isClosed() && kept.elementNames(CadKit.ShapeKind.Face).join(",") == names,
+      "authorable hands the shape back with its names");
+    final bare = GeometryNamingPolicy.applyToShape(kept, DisplayOnly);
+    check(box.isClosed(), "display-only closes the named input");
+    check(bare.isUnnamed() && strongCount(bare) == 0, "a display-only shape carries no names");
+    final tool = GeometryNamingPolicy.applyToShape(moved(Shape.box(10, 10, 10), 5), DisplayOnly);
+    final fused = bare.fuse(tool);
+    check(fused.isUnnamed(), "booleans of display-only shapes take the unnamed path");
+    for (shape in [bare, tool, fused]) shape.close();
+
+    final part = cadkit.modeling.Part.box(10, 10, 10);
+    final keptPart = GeometryNamingPolicy.applyToPart(part, Authorable);
+    check(keptPart == part && strongCount(keptPart.shape) > 0, "authorable hands the part back with its names");
+    final barePart = GeometryNamingPolicy.applyToPart(keptPart, DisplayOnly);
+    check(part.shape.isClosed() && barePart.shape.isUnnamed(), "display-only replaces the part with a bare one");
+    barePart.close();
   }
 
   static function shapeOf(operation:cadkit.Operation):Shape {
