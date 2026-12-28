@@ -22,6 +22,7 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import projectkit.authoring.BlueprintLockfileController;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
+import projectkit.authoring.ComponentAssembly.AssemblyPatternOptions;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
@@ -38,6 +39,8 @@ import simkit.blueprint.BlueprintSimulationBridge.BlueprintSceneSource;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
 import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
+import simkit.blueprint.ui.BlueprintDragInterference.DragInterferencePair;
+import simkit.blueprint.ui.BlueprintDragInterference.LocalBoundsMm;
 import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import simkit.blueprint.ui.BlueprintSessionEdits.AssemblyMateEditSpec;
 import std.Observable;
@@ -55,6 +58,27 @@ typedef KinematicJointState = {
   final axis:String;
   final from:String;
   final to:String;
+  final unit:String;
+  final min:Null<Float>;
+  final max:Null<Float>;
+  final sliderMin:Float;
+  final sliderMax:Float;
+  final home:Float;
+  final value:Float;
+  final previewValue:Float;
+  final isPreviewDirty:Bool;
+}
+
+/** Live inspector descriptor for one kinematic joint inside a flexible sub-assembly instance. */
+typedef FlexibleSubAssemblyJointState = {
+  final key:String;
+  final occurrenceId:String;
+  final jointId:String;
+  final label:String;
+  final kind:String;
+  final axis:String;
+  final axisVec:Array<Float>;
+  final toOccurrence:String;
   final unit:String;
   final min:Null<Float>;
   final max:Null<Float>;
@@ -153,6 +177,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public private(set) var jointPreviewRevision:Int = 0;
   public private(set) var constrainedDragActive:Bool = false;
   public private(set) var constrainedDragRevision:Int = 0;
+  public private(set) var dragInterferencePairs:Array<DragInterferencePair> = [];
+  public var dragClearanceThresholdMm:Float = BlueprintDragInterference.DEFAULT_CLEARANCE_MM;
   public private(set) var liveJointClashCheck:Bool = true;
   public private(set) var liveJointClashCount:Int = 0;
   public private(set) var liveJointMaxOverlapMm3:Float = 0.0;
@@ -207,6 +233,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
   @:unobservable var activeConstrainedDrag:Null<ConstrainedAssemblyDrag> = null;
   @:unobservable var preConstrainedDragAssembly:Null<EvaluatedAssembly> = null;
+  @:unobservable var dragBoundsCache:Map<String, LocalBoundsMm> = Map();
+  @:unobservable var flexJointPreviews:Map<String, Map<String, Float>> = Map();
   @:unobservable var synthesizedPartSourcesById:Map<String, String> = Map();
   @:unobservable var synthesizedRegistryEpoch:Int = 0;
   @:unobservable var parameterErrors:Map<String, String> = Map();
@@ -644,6 +672,141 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public function addComponent(id:String, alias:String, ?options:AddComponentOptions):Result<Bool, String>
     return applyEdit(() -> ComponentAssembly.addComponent(source, id, alias, options));
 
+  /** Add a declarative `pattern` block (`"linear"`, `"circular"`, or `"mirror"`) as one undo step. */
+  public function addPattern(kind:String, sourceOccId:String,
+      ?options:AssemblyPatternOptions):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.addPattern(source, kind, sourceOccId, options));
+
+  /** Remove a declarative `pattern` block by `#id` as one undo step. */
+  public function removePattern(patternId:String):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.removePattern(source, patternId));
+
+  /** Toggle `flexible = true|false` on a sub-assembly occurrence as one undo step. */
+  public function setFlexible(occurrenceId:String, flexible:Bool):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.setFlexible(source, occurrenceId, flexible));
+
+  /** Persist per-instance `joint_overrides` on a flexible sub-assembly occurrence as one undo step. */
+  public function setJointOverrides(occurrenceId:String, overrides:Map<String, Float>):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.setJointOverrides(source, occurrenceId, overrides));
+
+  /** All kinematic joints exposed by `flexible = true` sub-assembly instances in this assembly. */
+  public function flexibleSubAssemblyJoints():Array<FlexibleSubAssemblyJointState> {
+    _ = revision;
+    _ = jointPreviewRevision;
+    final current = assembly;
+    if (closed || current == null) return [];
+    final out:Array<FlexibleSubAssemblyJointState> = [];
+    for (occ in current.resolved) {
+      if (!occ.flexible || occ.isPatternInstance) continue;
+      final bp = occ.blueprint;
+      if (bp == null) continue;
+      final previews = flexJointPreviews.get(occ.id);
+      for (facet in bp.facets) {
+        if (facet.kind != "assembly.joint") continue;
+        final jId = facetStringValue(facet, "id");
+        if (jId == null || jId == "") continue;
+        final kind = facetStringValue(facet, "kind") ?? "revolute";
+        final unit = kind == "prismatic" ? "mm" : "deg";
+        final labelRaw = facetStringValue(facet, "label") ?? "";
+        final label = labelRaw != "" ? '${occ.label}: $labelRaw' : '${occ.label}: $jId';
+        final minVal = facetFloatValue(facet, "min");
+        final maxVal = facetFloatValue(facet, "max");
+        final homeVal = facetFloatValue(facet, "home") ?? 0.0;
+        final authoredVal = occ.jointOverrides.get(jId) ?? (facetFloatValue(facet, "value") ?? homeVal);
+        final previewVal = previews?.get(jId) ?? authoredVal;
+        final defaultMin = kind == "prismatic" ? -100.0 : -180.0;
+        final defaultMax = kind == "prismatic" ? 100.0 : 180.0;
+        final sliderMin = minVal ?? defaultMin;
+        final sliderMax = maxVal ?? defaultMax;
+        out.push({
+          key: '${occ.id}::$jId',
+          occurrenceId: occ.id,
+          jointId: jId,
+          label: label,
+          kind: kind,
+          axis: facetStringValue(facet, "axis") ?? "z",
+          axisVec: [
+            facetFloatValue(facet, "axisX") ?? 0.0,
+            facetFloatValue(facet, "axisY") ?? 0.0,
+            facetFloatValue(facet, "axisZ") ?? 1.0
+          ],
+          toOccurrence: facetStringValue(facet, "toOccurrence") ?? "",
+          unit: unit,
+          min: minVal,
+          max: maxVal,
+          sliderMin: sliderMin,
+          sliderMax: sliderMax,
+          home: homeVal,
+          value: authoredVal,
+          previewValue: previewVal,
+          isPreviewDirty: Math.abs(previewVal - authoredVal) > 1e-6
+        });
+      }
+    }
+    return out;
+  }
+
+  /** Scrub a flexible sub-assembly instance's internal joint live without dirtying `.assembly.hxon`. */
+  public function setFlexibleJointPreview(occId:String, jointId:String, value:Float):Result<Float, String> {
+    final base = authoredAssembly ?? assembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    if (!Math.isFinite(value)) return Err('Joint value for "$occId::$jointId" must be finite');
+    var occMap = flexJointPreviews.get(occId);
+    if (occMap == null) {
+      occMap = Map<String, Float>();
+      flexJointPreviews.set(occId, occMap);
+    }
+    occMap.set(jointId, value);
+    final currentTarget = assembly ?? base;
+    final next = switch currentTarget.withSubAssemblyJointValues(occId, occMap, registry) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    assembly = next;
+    lastError = null;
+    jointPreviewRevision++;
+    notifyChanged();
+    return Ok(value);
+  }
+
+  /** Commit live previewed flexible sub-assembly joint overrides into `.assembly.hxon` as one undo step. */
+  public function commitFlexibleJointOverrides(occId:String):Result<Bool, String> {
+    final base = authoredAssembly ?? assembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    final occ = base.occurrence(occId);
+    if (occ == null) return Err('Unknown component #$occId');
+    final merged = Map<String, Float>();
+    for (k => v in occ.jointOverrides) merged.set(k, v);
+    final previewMap = flexJointPreviews.get(occId);
+    if (previewMap == null) return Ok(false);
+    for (k => v in previewMap) merged.set(k, v);
+    flexJointPreviews.remove(occId);
+    return switch setJointOverrides(occId, merged) {
+      case Ok(changed):
+        jointPreviewRevision++;
+        Ok(changed);
+      case Err(reason):
+        flexJointPreviews.set(occId, previewMap);
+        Err(reason);
+    };
+  }
+
+  static function facetStringValue(facet:componentkit.Blueprint.BlueprintFacet, key:String):Null<String> {
+    return switch facet.fields.get(key) {
+      case Text(s): s;
+      default: null;
+    };
+  }
+
+  static function facetFloatValue(facet:componentkit.Blueprint.BlueprintFacet, key:String):Null<Float> {
+    return switch facet.fields.get(key) {
+      case Number(n, _) if (Math.isFinite(n)): n;
+      default: null;
+    };
+  }
+
   /** Remove component `#id` (and optionally its dangling mates/connections/ports/bomItems) as one undo step. */
   public function removeComponent(id:String, pruneReferences:Bool = true):Result<Bool, String>
     return applyEdit(() -> ComponentAssembly.removeComponent(source, id, pruneReferences));
@@ -914,6 +1077,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
     preConstrainedDragAssembly = current;
     activeConstrainedDrag = started;
+    dragBoundsCache = BlueprintDragInterference.captureBoundsCache(this);
+    dragInterferencePairs = [];
     constrainedDragActive = true;
     lastError = null;
     constrainedDragRevision++;
@@ -948,10 +1113,15 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       }
     }
     assembly = nextAssembly;
+    dragInterferencePairs = BlueprintDragInterference.evaluate(nextAssembly, dragBoundsCache,
+      dragClearanceThresholdMm, drag.occurrenceId);
+    integrityOverlay.updateFromDragInterference(dragInterferencePairs);
     lastError = null;
     constrainedDragRevision++;
     jointPreviewRevision++;
+    integrityRevision++;
     integrityOverlay.updateAssemblyOverlays(this, nextAssembly);
+    notifyIntegrityOverlayChanged();
     notifyChanged();
     return Ok(update);
   }
@@ -959,12 +1129,12 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   /** End an active constrained drag session while keeping live dragged poses as a non-dirty preview. */
   public function finishConstrainedDragPreview():Void {
     if (!constrainedDragActive && activeConstrainedDrag == null) return;
-    activeConstrainedDrag = null;
-    preConstrainedDragAssembly = null;
-    constrainedDragActive = false;
+    clearConstrainedDragState();
     constrainedDragRevision++;
     jointPreviewRevision++;
+    integrityRevision++;
     integrityOverlay.updateAssemblyOverlays(this);
+    notifyIntegrityOverlayChanged();
     notifyChanged();
   }
 
@@ -1538,6 +1708,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     authoredAssembly = null;
     assembly = null;
     preview.resetJointOverrides();
+    flexJointPreviews = Map();
     parameterErrors = Map();
     snapFromPort = null;
     snapToPort = null;
@@ -1702,6 +1873,9 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   function clearConstrainedDragState():Void {
     activeConstrainedDrag = null;
     preConstrainedDragAssembly = null;
+    dragBoundsCache = Map();
+    dragInterferencePairs = [];
+    integrityOverlay.clearDragInterference();
     if (constrainedDragActive) constrainedDragActive = false;
   }
 

@@ -3,15 +3,22 @@ package simkit.blueprint.ui;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
+import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+import simkit.blueprint.ui.BlueprintMateTool.MateKindOption;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import std.fs.Path;
 
 /** Blueprint assembly export and project-variant commands owned by `simkit.blueprint.ui`. */
 class BlueprintAssemblyCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    registerMateCommand(commands, host, "assembly.mate-planar", "Mate faces: Planar", MateKindOption.Planar);
+    registerMateCommand(commands, host, "assembly.mate-coaxial", "Mate faces: Coaxial", MateKindOption.Coaxial);
+    registerMateCommand(commands, host, "assembly.mate-parallel", "Mate faces: Parallel", MateKindOption.Parallel);
+    registerMateCommand(commands, host, "assembly.mate-perpendicular", "Mate faces: Perpendicular",
+      MateKindOption.Perpendicular);
     registerExport(commands, host, "assembly.export-step", "Export assembly STEP…", Step);
     registerExport(commands, host, "assembly.export-stl", "Export assembly STL…", Stl);
     registerExport(commands, host, "assembly.export-bom-json", "Export assembly BOM JSON…", BomJson);
@@ -104,6 +111,30 @@ class BlueprintAssemblyCommands {
   static function hasVariants(host:WorkbenchHost):Bool {
     final session = host.documentSession as? ProjectVariantSessionSurface;
     return session != null && session.availableVariants.length > 0;
+  }
+
+  static function registerMateCommand(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
+      kind:MateKindOption):Void {
+    final fallback = commands.get(id);
+    if (fallback != null) _ = commands.unregister(id);
+    commands.register(Command(id, label, () -> {
+      final bp = exportable(host);
+      if (bp != null) {
+        if (host.isDocumentBlocked() || host.isSimulationActive()) return;
+        bp.mateTool.activate(true);
+        bp.mateTool.setMateKind(kind);
+        host.invalidateView();
+        return;
+      }
+      if (fallback != null) _ = fallback.executeContext(CommandContext());
+    }, null, () -> {
+      final bp = exportable(host);
+      if (bp != null) return !host.isDocumentBlocked() && !host.isSimulationActive();
+      return fallback != null && fallback.isEnabled(CommandContext());
+    }, () -> {
+      final bp = exportable(host);
+      return bp != null && bp.mateTool.active && bp.mateTool.selectedKind == kind;
+    }));
   }
 
   static function registerExport(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,

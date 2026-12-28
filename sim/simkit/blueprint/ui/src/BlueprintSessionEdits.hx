@@ -16,6 +16,7 @@ import componentkit.Blueprint.TopologyKind;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentAssembly.AssemblyPatternOptions;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.authoring.PurePartComponent;
@@ -254,6 +255,20 @@ class BlueprintSessionEdits {
       };
     }
     return options;
+  }
+
+  /** Add a declarative `block "pattern"` (`"linear"`, `"circular"`, or `"mirror"`) via canonical AST editing. */
+  public static function addPattern(source:String, kind:String, sourceOccId:String,
+      ?options:AssemblyPatternOptions):Result<{
+        id:String,
+        source:String
+      }, String> {
+    return ComponentAssembly.addPattern(source, kind, sourceOccId, options);
+  }
+
+  /** Remove a declarative `block "pattern"` by its `#id` (or matching label). */
+  public static function removePattern(source:String, patternId:String):Result<String, String> {
+    return ComponentAssembly.removePattern(source, patternId);
   }
 
   /**

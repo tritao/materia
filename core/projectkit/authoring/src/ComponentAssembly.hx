@@ -1,6 +1,7 @@
 package projectkit.authoring;
 
 import componentkit.Blueprint;
+import componentkit.Blueprint.BlueprintPattern;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor;
@@ -98,8 +99,49 @@ struct AssemblyComponentInput {
   public final roll:Quantity;
   @:Doc("Explicitly fix this occurrence in world space; when omitted, explicit x/y/z/yaw/pitch/roll poses act as grounded seeds.")
   public final grounded:Null<Bool>;
+  @:Doc("Mark a sub-assembly occurrence as flexible so its internal kinematic joints articulate independently per instance.")
+  public final flexible:Bool = false;
+  @:Doc("Optional per-instance joint coordinate overrides (map of joint/mate id -> mm or deg) for flexible sub-assemblies.")
+  public final joint_overrides:Null<JsonValue>;
   public final set:Array<AssemblyAssignInput>;
   public final host:Array<AssemblyAssignInput>;
+}
+
+/** Typed schema contract for one declarative `pattern` block inside `.assembly.hxon`. */
+@:Labels(1)
+struct AssemblyPatternInput {
+  @:Labels(1)
+  public final header:BlockHeader;
+  @:Choice("linear,circular,mirror")
+  public final kind:String = "linear";
+  @:Doc("Source occurrence #id to replicate or reflect.")
+  public final source:String;
+  @:Doc("Instance count along primary axis (linear) or around circle (circular).")
+  public final count:Int = 1;
+  @:Doc("Step distance along primary axis (length quantity or mm) for linear patterns.")
+  public final spacing:Null<JsonValue>;
+  @:Doc("Primary axis ('x', 'y', 'z', '-x', '-y', '-z', or 3-vector [dx, dy, dz]).")
+  public final axis:Null<JsonValue>;
+  @:Doc("Instance count along secondary axis for 2D grid linear patterns.")
+  public final count2:Int = 1;
+  @:Doc("Step distance along secondary axis (length quantity or mm) for 2D grid linear patterns.")
+  public final spacing2:Null<JsonValue>;
+  @:Doc("Secondary axis ('x', 'y', 'z', or 3-vector) for 2D grid linear patterns.")
+  public final axis2:Null<JsonValue>;
+  @:Doc("Rotation center [x, y, z] (length quantities or mm) for circular patterns.")
+  public final center:Null<JsonValue>;
+  @:Doc("Angular step per instance (angle quantity or deg) for circular patterns.")
+  public final angle_step:Null<JsonValue>;
+  @:Doc("Total sweep angle (angle quantity or deg, default 360deg) for circular patterns.")
+  public final total_angle:Null<JsonValue>;
+  @:Doc("Whether circular pattern instances rotate with the sweep angle (default true).")
+  public final rotate_instances:Bool = true;
+  @:Doc("Mirror plane origin [x, y, z] (length quantities or mm).")
+  public final plane_origin:Null<JsonValue>;
+  @:Doc("Mirror plane normal [nx, ny, nz].")
+  public final plane_normal:Null<JsonValue>;
+  @:Doc("Optional list of 0-based instance indices to omit from expansion.")
+  public final skip:Null<JsonValue>;
 }
 
 /** Typed schema contract for one `mate` block inside `.assembly.hxon`. */
@@ -222,6 +264,7 @@ struct AssemblySchemaInput {
   public final connection:Array<AssemblyConnectionInput>;
   public final bomItem:Array<AssemblyBomItemInput>;
   public final port:Array<AssemblyPortInput>;
+  public final pattern:Array<AssemblyPatternInput>;
 }
 
 /** One authored `set` or `host` assignment preserved with its original expression text. */
@@ -280,7 +323,12 @@ typedef ResolvedOccurrenceSpec = {
   hash:Null<String>,
   diagnostics:Array<ComponentDiagnostic>,
   ?hasExplicitPose:Bool,
-  ?grounded:Null<Bool>
+  ?grounded:Null<Bool>,
+  ?flexible:Bool,
+  ?jointOverrides:Map<String, Float>,
+  ?isPatternInstance:Bool,
+  ?patternId:Null<String>,
+  ?sourceOccurrenceId:Null<String>
 }
 
 /** One placed occurrence whose `use` package resolved against the scoped ComponentRegistry. */
@@ -304,6 +352,11 @@ class ResolvedOccurrence {
   public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
   public final hasExplicitPose:Bool;
   public final grounded:Null<Bool>;
+  public final flexible:Bool;
+  public final jointOverrides:Map<String, Float>;
+  public final isPatternInstance:Bool;
+  public final patternId:Null<String>;
+  public final sourceOccurrenceId:Null<String>;
 
   public function new(spec:ResolvedOccurrenceSpec) {
     id = spec.id;
@@ -325,6 +378,16 @@ class ResolvedOccurrence {
     diagnostics = spec.diagnostics;
     hasExplicitPose = spec.hasExplicitPose ?? true;
     grounded = spec.grounded;
+    flexible = spec.flexible ?? false;
+    final copiedOverrides = Map<String, Float>();
+    final rawOverrides = spec.jointOverrides;
+    if (rawOverrides != null) {
+      for (k => v in rawOverrides) copiedOverrides.set(k, v);
+    }
+    jointOverrides = copiedOverrides;
+    isPatternInstance = spec.isPatternInstance ?? false;
+    patternId = spec.patternId;
+    sourceOccurrenceId = spec.sourceOccurrenceId;
   }
 
   internal function withPose(nextPose:BlueprintPose):ResolvedOccurrence {
@@ -347,7 +410,72 @@ class ResolvedOccurrence {
       hash: hash,
       diagnostics: [for (d in diagnostics) d],
       hasExplicitPose: hasExplicitPose,
-      grounded: grounded
+      grounded: grounded,
+      flexible: flexible,
+      jointOverrides: jointOverrides,
+      isPatternInstance: isPatternInstance,
+      patternId: patternId,
+      sourceOccurrenceId: sourceOccurrenceId
+    });
+  }
+
+  internal function withDerivedPattern(nextId:String, nextLabel:String, nextPose:BlueprintPose,
+      nextPatternId:String, nextSourceId:String):ResolvedOccurrence {
+    return ResolvedOccurrence({
+      id: nextId,
+      label: nextLabel,
+      alias: alias,
+      componentId: componentId,
+      version: version,
+      sourceKind: sourceKind,
+      variantId: variantId,
+      pose: nextPose,
+      descriptor: descriptor,
+      authoredInputs: authoredInputs,
+      resolvedInputs: resolvedInputs,
+      hostInputs: hostInputs,
+      resolvedHost: resolvedHost,
+      interfaceState: interfaceState,
+      blueprint: blueprint,
+      hash: hash,
+      diagnostics: [for (d in diagnostics) d],
+      hasExplicitPose: true,
+      grounded: true,
+      flexible: flexible,
+      jointOverrides: jointOverrides,
+      isPatternInstance: true,
+      patternId: nextPatternId,
+      sourceOccurrenceId: nextSourceId
+    });
+  }
+
+  internal function withJointOverrides(nextOverrides:Map<String, Float>, nextBp:Null<Blueprint>,
+      nextHash:Null<String>):ResolvedOccurrence {
+    return ResolvedOccurrence({
+      id: id,
+      label: label,
+      alias: alias,
+      componentId: componentId,
+      version: version,
+      sourceKind: sourceKind,
+      variantId: variantId,
+      pose: pose,
+      descriptor: descriptor,
+      authoredInputs: authoredInputs,
+      resolvedInputs: resolvedInputs,
+      hostInputs: hostInputs,
+      resolvedHost: resolvedHost,
+      interfaceState: interfaceState,
+      blueprint: nextBp,
+      hash: nextHash,
+      diagnostics: [for (d in diagnostics) d],
+      hasExplicitPose: hasExplicitPose,
+      grounded: grounded,
+      flexible: true,
+      jointOverrides: nextOverrides,
+      isPatternInstance: isPatternInstance,
+      patternId: patternId,
+      sourceOccurrenceId: sourceOccurrenceId
     });
   }
 }
@@ -592,7 +720,7 @@ typedef AssemblyConnectionOptions = {
   ?id:String
 }
 
-/** Optional unit, description, category, manufacturer, occurrence scope, and ID for assembly BOM items. */
+/** Optional unit, description, category, occurrence scope, and ID for assembly BOM items. */
 typedef AssemblyBomItemOptions = {
   ?unit:String,
   ?description:String,
@@ -600,6 +728,25 @@ typedef AssemblyBomItemOptions = {
   ?manufacturer:String,
   ?forOccurrence:String,
   ?id:String
+}
+
+/** Optional fields for adding a declarative `block "pattern"` into `.assembly.hxon`. */
+typedef AssemblyPatternOptions = {
+  ?id:String,
+  ?label:String,
+  ?count:Int,
+  ?spacingMm:Float,
+  ?axis:Array<Float>,
+  ?count2:Int,
+  ?spacing2Mm:Float,
+  ?axis2:Array<Float>,
+  ?centerMm:Array<Float>,
+  ?angleStepDeg:Float,
+  ?totalAngleDeg:Float,
+  ?rotateInstances:Bool,
+  ?planeOriginMm:Array<Float>,
+  ?planeNormal:Array<Float>,
+  ?skip:Array<Int>
 }
 
 /** Internal data bundle used to construct an `EvaluatedAssembly`. */
@@ -618,6 +765,7 @@ typedef EvaluatedAssemblyData = {
   connections:Array<AssemblyConnection>,
   bomItems:Array<AssemblyBomItem>,
   ports:Array<AssemblyPromotedPort>,
+  ?patterns:Array<BlueprintPattern>,
   diagnostics:Array<ComponentDiagnostic>,
   ?authoredPoses:Map<String, BlueprintPose>,
   ?restPoses:Map<String, BlueprintPose>,
@@ -646,6 +794,7 @@ class EvaluatedAssembly {
   public final connections:ReadonlyArray<AssemblyConnection>;
   public final bomItems:ReadonlyArray<AssemblyBomItem>;
   public final ports:ReadonlyArray<AssemblyPromotedPort>;
+  public final patterns:ReadonlyArray<BlueprintPattern>;
   public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
   public final constraintDiagnosis:Null<DiagnosisReport>;
   public final freeDofs:Int;
@@ -658,6 +807,7 @@ class EvaluatedAssembly {
   final paramsById:Map<String, AssemblyParam>;
   final variantsById:Map<String, AssemblyVariant>;
   final resolvedById:Map<String, ResolvedOccurrence>;
+  final patternsById:Map<String, BlueprintPattern>;
   internal final unresolvedById:Map<String, UnresolvedOccurrence>;
   internal final authoredPosesById:Map<String, BlueprintPose>;
   internal final restPosesById:Map<String, BlueprintPose>;
@@ -679,6 +829,7 @@ class EvaluatedAssembly {
     connections = data.connections;
     bomItems = data.bomItems;
     ports = data.ports;
+    patterns = data.patterns ?? [];
     diagnostics = data.diagnostics;
     constraintDiagnosis = data.constraintDiagnosis;
     freeDofs = data.freeDofs ?? 0;
@@ -702,6 +853,10 @@ class EvaluatedAssembly {
     resolvedById = Map();
     for (r in data.resolved) {
       if (!resolvedById.exists(r.id)) resolvedById.set(r.id, r);
+    }
+    patternsById = Map();
+    for (pat in patterns) {
+      if (!patternsById.exists(pat.id)) patternsById.set(pat.id, pat);
     }
     unresolvedById = Map();
     for (u in data.unresolved) {
@@ -745,6 +900,16 @@ class EvaluatedAssembly {
 
   public function variant(id:String):Null<AssemblyVariant> return variantsById.get(id);
 
+  public function pattern(id:String):Null<BlueprintPattern> return patternsById.get(id);
+
+  /** All non-pattern authored occurrences (source components before pattern expansion). */
+  public function authoredOccurrences():Array<ResolvedOccurrence>
+    return [for (occ in resolved) if (!occ.isPatternInstance) occ];
+
+  /** Expanded pattern occurrences produced by `patternId`. */
+  public function patternInstances(patternId:String):Array<ResolvedOccurrence>
+    return [for (occ in resolved) if (occ.isPatternInstance && occ.patternId == patternId) occ];
+
   public function occurrence(id:String):Null<ResolvedOccurrence> return resolvedById.get(id);
 
   public function unresolvedOccurrence(id:String):Null<UnresolvedOccurrence> return unresolvedById.get(id);
@@ -786,6 +951,7 @@ class EvaluatedAssembly {
       connections: [for (c in connections) c],
       bomItems: [for (b in bomItems) b],
       ports: [for (p in ports) p],
+      patterns: [for (pat in patterns) pat],
       diagnostics: [for (d in diagnostics) d],
       authoredPoses: authoredPosesById,
       restPoses: restPosesById,
@@ -816,14 +982,20 @@ class EvaluatedAssembly {
 
   internal function withDragPoses(nextPoses:Map<String, BlueprintPose>,
       nextJointValues:Map<String, Float>):EvaluatedAssembly {
-    final updatedResolved:Array<ResolvedOccurrence> = [];
-    final updatedById = Map<String, ResolvedOccurrence>();
+    final baseResolved:Array<ResolvedOccurrence> = [];
     for (occ in resolved) {
+      if (occ.isPatternInstance) continue;
       final pose = nextPoses.get(occ.id) ?? occ.pose;
-      final shifted = occ.withPose(pose);
-      updatedResolved.push(shifted);
-      updatedById.set(shifted.id, shifted);
+      baseResolved.push(occ.withPose(pose));
     }
+    final expanded = if (patterns.length > 0) {
+      final diagScratch:Array<ComponentDiagnostic> = [];
+      ComponentAssemblyEval.expandPatterns(baseResolved, patterns, diagScratch).resolved;
+    } else {
+      baseResolved;
+    };
+    final updatedById = Map<String, ResolvedOccurrence>();
+    for (occ in expanded) updatedById.set(occ.id, occ);
     final updatedMates:Array<AssemblyMate> = [];
     for (m in mates) {
       if (m.isKinematic()) {
@@ -851,13 +1023,14 @@ class EvaluatedAssembly {
       uses: [for (u in uses) u],
       params: [for (p in params) p],
       variants: [for (v in variants) v],
-      resolved: updatedResolved,
+      resolved: expanded,
       unresolved: [for (u in unresolved) u],
       mates: updatedMates,
       couples: [for (c in couples) c],
       connections: [for (c in connections) c],
       bomItems: [for (b in bomItems) b],
       ports: updatedPorts,
+      patterns: [for (pat in patterns) pat],
       diagnostics: [for (d in diagnostics) d],
       authoredPoses: authoredPosesById,
       restPoses: restPosesById,
@@ -1025,20 +1198,60 @@ class EvaluatedAssembly {
 
   /** Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports and rolled-up BOM facets. */
   public function toBlueprint(componentId:String, version:String,
-      ?facets:Array<BlueprintFacet>):Blueprint {
+      ?facets:Array<BlueprintFacet>, includeFlexibleMetadata:Bool = false):Blueprint {
     final children:Array<BlueprintChild> = [];
     for (occ in resolved) {
-      children.push(BlueprintChild(occ.id, occ.componentId, occ.version, occ.resolvedInputs, occ.pose));
+      var hasOverrides = false;
+      for (_ in occ.jointOverrides.keys()) {
+        hasOverrides = true;
+        break;
+      }
+      final jo:Null<Map<String, Float>> = hasOverrides ? occ.jointOverrides : null;
+      children.push(BlueprintChild(occ.id, occ.componentId, occ.version, occ.resolvedInputs, occ.pose, occ.flexible,
+        jo));
     }
     final promoted:Array<BlueprintPort> = [];
     for (p in ports) {
       if (p.resolved != null) promoted.push(p.resolved);
     }
     final combinedFacets = rollupFacets();
+    if (includeFlexibleMetadata) {
+      for (m in mates) {
+        if (!m.isKinematic()) continue;
+        final toRef = ComponentAssemblyEval.splitPortRef(m.to);
+        if (toRef == null) continue;
+        final fields = Map<String, Value>();
+        fields.set("id", Text(ComponentAssemblyEval.mateCanonicalKey(m)));
+        fields.set("label", Text(m.label));
+        fields.set("kind", Text(m.kind.trim().toLowerCase()));
+        fields.set("from", Text(m.from));
+        fields.set("to", Text(m.to));
+        fields.set("toOccurrence", Text(toRef.occId));
+        fields.set("axis", Text(m.axis));
+        fields.set("axisX", Number(m.axisX, ""));
+        fields.set("axisY", Number(m.axisY, ""));
+        fields.set("axisZ", Number(m.axisZ, ""));
+        fields.set("value", Number(m.value, ""));
+        fields.set("home", Number(m.home, ""));
+        if (m.min != null) fields.set("min", Number(m.min, ""));
+        if (m.max != null) fields.set("max", Number(m.max, ""));
+        combinedFacets.push(BlueprintFacet("assembly.joint", fields));
+      }
+    }
     if (facets != null) {
       for (f in facets) combinedFacets.push(f);
     }
-    return Blueprint(componentId, version, SubAssembly(children), promoted, combinedFacets, diagnostics);
+    return Blueprint(componentId, version, SubAssembly(children), promoted, combinedFacets, diagnostics, [],
+      patterns);
+  }
+
+  /**
+   * Evaluate a new pure-data `EvaluatedAssembly` with a flexible sub-assembly occurrence's internal
+   * joint coordinates overridden independently per instance.
+   */
+  public function withSubAssemblyJointValues(occId:String, overrides:Map<String, Float>,
+      registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
+    return ComponentAssemblyEval.withSubAssemblyJointValues(this, occId, overrides, registry);
   }
 
   /**
@@ -1234,6 +1447,31 @@ class ComponentAssembly {
   public static function addComponent(source:String, id:String, alias:String,
       ?options:AssemblyComponentOptions):Result<String, String> {
     return ComponentAssemblyEdits.addComponent(source, id, alias, options);
+  }
+
+  /** Losslessly add a declarative `pattern` block (`"linear"`, `"circular"`, or `"mirror"`). */
+  public static function addPattern(source:String, kind:String, sourceOccId:String,
+      ?options:AssemblyPatternOptions):Result<{
+        id:String,
+        source:String
+      }, String> {
+    return ComponentAssemblyEdits.addPattern(source, kind, sourceOccId, options);
+  }
+
+  /** Losslessly remove a declarative `pattern` block by its `#id` (or matching label). */
+  public static function removePattern(source:String, id:String):Result<String, String> {
+    return ComponentAssemblyEdits.removePattern(source, id);
+  }
+
+  /** Losslessly toggle `flexible = true|false` on a sub-assembly component occurrence. */
+  public static function setFlexible(source:String, occurrenceId:String, flexible:Bool):Result<String, String> {
+    return ComponentAssemblyEdits.setFlexible(source, occurrenceId, flexible);
+  }
+
+  /** Losslessly persist per-instance `joint_overrides` (and `flexible = true`) on a sub-assembly occurrence. */
+  public static function setJointOverrides(source:String, occurrenceId:String,
+      overrides:Map<String, Float>):Result<String, String> {
+    return ComponentAssemblyEdits.setJointOverrides(source, occurrenceId, overrides);
   }
 
   /**

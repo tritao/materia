@@ -41,6 +41,8 @@ typedef BlueprintContextBarSummary = {
   final inferredJointCount:Int;
   final couplingCount:Int;
   final constrainedDragActive:Bool;
+  final dragCollisionCount:Int;
+  final dragClearanceCount:Int;
 }
 
 /**
@@ -81,7 +83,9 @@ class BlueprintContextBar {
       canConfirmMate: tool.canConfirm(),
       inferredJointCount: eval.inferredJoints.length,
       couplingCount: eval.couples.length,
-      constrainedDragActive: blueprint.constrainedDragActive
+      constrainedDragActive: blueprint.constrainedDragActive,
+      dragCollisionCount: blueprint.integrityOverlay.dragCollisionCount,
+      dragClearanceCount: blueprint.integrityOverlay.dragClearanceCount
     };
   }
 
@@ -129,6 +133,17 @@ class BlueprintContextBar {
       _ = host.commands.execute("workspace.show.drawing");
       host.invalidateView();
     }, true, ButtonVariant.Secondary))];
+
+    if (info.constrainedDragActive) {
+      final dragBadge = if (info.dragCollisionCount > 0) {
+        Text('Drag Collision: ${info.dragCollisionCount}', null, tokens.danger);
+      } else if (info.dragClearanceCount > 0) {
+        Text('Clearance: ${info.dragClearanceCount}', null, tokens.warning);
+      } else {
+        Text("Drag Clear", null, tokens.success);
+      };
+      items.push(Keyed("bp-drag-status", dragBadge));
+    }
 
     final cardRows:Array<Keyed> = [Keyed("bp-ctx-row", Row(items, rowStyle))];
     if (info.snapActive) {

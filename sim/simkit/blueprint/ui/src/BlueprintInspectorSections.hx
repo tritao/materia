@@ -2,6 +2,7 @@ package simkit.blueprint.ui;
 
 import app.core.editor.chrome.StyledBox;
 import app.core.ui.MachineControlSlider;
+import componentkit.Blueprint.BlueprintPatternKind;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -135,7 +136,8 @@ class BlueprintInspectorSections {
   public static function buildJointsSection(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens,
       caption:TextStyleOverride):Null<View> {
     final joints = session.kinematicJoints();
-    if (joints.length == 0) return null;
+    final flexJoints = session.flexibleSubAssemblyJoints();
+    if (joints.length == 0 && flexJoints.length == 0) return null;
 
     final unitSystem = session.displayUnitSystem;
     final hasDirty = session.hasDirtyJointPreview();
@@ -143,7 +145,7 @@ class BlueprintInspectorSections {
     final hasLiveClash = session.liveJointClashCheck && clashPairs.length > 0;
     final headerItems:Array<Keyed> = [
       Keyed("heading", Text("Joints", null, tokens.textPrimary)),
-      Keyed("count", badge('${joints.length} DOF', tokens.accent, tokens))
+      Keyed("count", badge('${joints.length + flexJoints.length} DOF', tokens.accent, tokens))
     ];
     if (hasLiveClash) {
       final pairWord = clashPairs.length == 1 ? "pair" : "pairs";
@@ -173,13 +175,80 @@ class BlueprintInspectorSections {
         buildJointCard(session, joints[i], unitSystem, enabled, tokens, caption)));
     }
 
-    rows.push(Keyed("joints-actions", Row([Keyed("home-all", Button("Home All", null, () -> {
-      _ = session.resetJointsToHome();
-    }, enabled, ButtonVariant.Secondary)),
-      Keyed("apply-file", Button("Apply to File", null, () -> {
-      _ = session.commitJointValues();
-    }, enabled && hasDirty, ButtonVariant.Secondary))], rowStyle(6.0))));
+    for (i in 0...flexJoints.length) {
+      final fj = flexJoints[i];
+      final dim = fj.kind == "prismatic" ? "length" : "angle";
+      final liveText = BlueprintQuantityInput.formatQuantity(fj.previewValue, dim, unitSystem, fj.unit, true);
+      final range = fj.sliderMax - fj.sliderMin;
+      final step = Math.max(0.1, range >= 20.0 ? 1.0 : range / 100.0);
+      final occId = fj.occurrenceId;
+      final jId = fj.jointId;
+      rows.push(Keyed('flex-joint-$i-${fj.key}', Column([Keyed("head", Row([
+        Keyed("label", Text(fj.label, null, tokens.textPrimary)),
+        Keyed("kind", badge('flexible · ${fj.kind}', tokens.accent, tokens)),
+        Keyed("value", Text(liveText, null, fj.isPreviewDirty ? tokens.accent : tokens.textPrimary))
+      ], rowStyle(6.0))),
+        Keyed("slider", Slider(fj.label, fj.previewValue, fj.sliderMin, fj.sliderMax, step, next -> {
+          if (enabled) _ = session.setFlexibleJointPreview(occId, jId, next);
+        }, LayoutStyle {width = LayoutAxis.grow()}, enabled)),
+          Keyed("foot", Row([Keyed("apply", Button("Apply Instance", null, () -> {
+            _ = session.commitFlexibleJointOverrides(occId);
+          }, enabled && fj.isPreviewDirty, ButtonVariant.Secondary))], rowStyle(6.0)))], cardStyle(tokens))));
+    }
 
+    if (joints.length > 0) {
+      rows.push(Keyed("joints-actions", Row([Keyed("home-all", Button("Home All", null, () -> {
+        _ = session.resetJointsToHome();
+      }, enabled, ButtonVariant.Secondary)),
+        Keyed("apply-file", Button("Apply to File", null, () -> {
+        _ = session.commitJointValues();
+      }, enabled && hasDirty, ButtonVariant.Secondary))], rowStyle(6.0))));
+    }
+
+    return Column(rows, compactColumnStyle(5.0));
+  }
+
+  /** Assembly Mates list + Snap Fixed Mate (Auto-Pose) port-to-port creator. */
+  public static function buildPatternsSection(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
+      enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Null<View> {
+    if (assembly.patterns.length == 0) return null;
+    final rows:Array<Keyed> = [
+      Keyed("patterns-header", Row([
+        Keyed("heading", Text("Patterns", null, tokens.textPrimary)),
+        Keyed("count", badge('${assembly.patterns.length}', tokens.info, tokens))
+      ], rowStyle(6.0)))
+    ];
+    for (i in 0...assembly.patterns.length) {
+      final pat = assembly.patterns[i];
+      final patId = pat.id;
+      final kindLabel = switch pat.kind {
+        case BlueprintPatternKind.Linear: pat.count2 > 1 ? 'grid ${pat.count}x${pat.count2}' : 'linear x${pat.count}';
+        case BlueprintPatternKind.Circular: 'circular x${pat.count}';
+        case BlueprintPatternKind.Mirror: "mirror";
+      };
+      final detail = switch pat.kind {
+        case BlueprintPatternKind.Linear:
+          'source #${pat.source} · spacing ${BlueprintQuantityInput.formatNumber(pat.spacing, 2)} mm';
+        case BlueprintPatternKind.Circular:
+          'source #${pat.source} · sweep ${BlueprintQuantityInput.formatNumber(pat.totalAngleDeg, 1)}°';
+        case BlueprintPatternKind.Mirror:
+          'source #${pat.source} · normal (${BlueprintQuantityInput.formatNumber(pat.planeNormalX, 2)}, '
+            + '${BlueprintQuantityInput.formatNumber(pat.planeNormalY, 2)}, '
+            + '${BlueprintQuantityInput.formatNumber(pat.planeNormalZ, 2)})';
+      };
+      final skipNote = pat.skip.length > 0 ? ' · skip [${[for (s in pat.skip) '$s'].join(", ")}]' : "";
+      final title = pat.label.trim() != "" ? pat.label.trim() : patId;
+      rows.push(Keyed('pattern-$i-$patId', Column([Keyed("top", Row([
+        Keyed("title", Text(title, null, tokens.textPrimary)),
+        Keyed("kind", badge(kindLabel, tokens.accent, tokens))
+      ], rowStyle(4.0))),
+        Keyed("detail", Text(detail + skipNote, null, tokens.textSecondary, wrap)),
+        Keyed("actions", Row([Keyed("remove", Button("Remove", null, () -> {
+          _ = session.removePattern(patId);
+        }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Remove pattern $title'))], rowStyle(4.0)))],
+          cardStyle(tokens))));
+    }
+    _ = caption;
     return Column(rows, compactColumnStyle(5.0));
   }
 

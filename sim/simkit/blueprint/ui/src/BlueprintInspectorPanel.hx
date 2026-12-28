@@ -380,6 +380,12 @@ class BlueprintInspectorPanel {
     rows.push(Keyed("mates-divider", divider(tokens)));
     rows.push(Keyed("mates-section",
       BlueprintInspectorSections.buildMatesSection(session, assembly, enabled, tokens, wrap, caption)));
+    final patternsSection = BlueprintInspectorSections.buildPatternsSection(session, assembly, enabled, tokens, wrap,
+      caption);
+    if (patternsSection != null) {
+      rows.push(Keyed("patterns-divider", divider(tokens)));
+      rows.push(Keyed("patterns-section", patternsSection));
+    }
     rows.push(Keyed("lockfile-divider", divider(tokens)));
     rows.push(Keyed("lockfile-section", buildLockfileSection(session, enabled, tokens, wrap, caption)));
     rows.push(Keyed("bom-divider", divider(tokens)));

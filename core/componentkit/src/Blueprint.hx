@@ -177,6 +177,45 @@ struct BlueprintFeature {
   public final fields:Map<String, Value>;
 }
 
+/** Pattern kind for declarative component arrays and reflections (`block "pattern"`). */
+enum BlueprintPatternKind {
+  Linear;
+  Circular;
+  Mirror;
+}
+
+/** Pure-data declarative pattern specification expanded deterministically into concrete occurrences. */
+struct BlueprintPattern {
+  public final id:String;
+  public final kind:BlueprintPatternKind;
+  public final source:String;
+  public final label:String = "";
+  public final count:Int = 1;
+  public final spacing:Float = 0.0;
+  public final axisX:Float = 1.0;
+  public final axisY:Float = 0.0;
+  public final axisZ:Float = 0.0;
+  public final count2:Int = 1;
+  public final spacing2:Float = 0.0;
+  public final axis2X:Float = 0.0;
+  public final axis2Y:Float = 1.0;
+  public final axis2Z:Float = 0.0;
+  public final centerX:Float = 0.0;
+  public final centerY:Float = 0.0;
+  public final centerZ:Float = 0.0;
+  public final angleStepDeg:Float = 0.0;
+  public final totalAngleDeg:Float = 360.0;
+  public final hasAngleStep:Bool = false;
+  public final rotateInstances:Bool = true;
+  public final planeOriginX:Float = 0.0;
+  public final planeOriginY:Float = 0.0;
+  public final planeOriginZ:Float = 0.0;
+  public final planeNormalX:Float = 1.0;
+  public final planeNormalY:Float = 0.0;
+  public final planeNormalZ:Float = 0.0;
+  public final skip:ReadonlyArray<Int> = [];
+}
+
 /** One placed child occurrence inside a SubAssembly blueprint body. */
 struct BlueprintChild {
   public final id:String;
@@ -184,6 +223,8 @@ struct BlueprintChild {
   public final version:String;
   public final inputs:Map<String, Value>;
   public final pose:BlueprintPose;
+  public final flexible:Bool = false;
+  public final jointOverrides:Null<Map<String, Float>> = null;
 }
 
 /** Content-addressed external geometry asset reference declared by a blueprint (`import` block). */
@@ -214,6 +255,7 @@ struct Blueprint {
   public final facets:ReadonlyArray<BlueprintFacet>;
   public final findings:ReadonlyArray<ComponentDiagnostic>;
   public final assets:ReadonlyArray<PinnedAssetRef> = [];
+  public final patterns:ReadonlyArray<BlueprintPattern> = [];
 
   /** Construct a `BlueprintBody.Part` backed by a procedural `BlueprintFeature` graph. */
   public static function featuresBody(features:ReadonlyArray<BlueprintFeature>):BlueprintBody

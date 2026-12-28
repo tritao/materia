@@ -80,7 +80,103 @@ class BlueprintHash {
       }
       out.append("]");
     }
+    if (blueprint.patterns.length > 0) {
+      final sortedPatterns = [for (p in blueprint.patterns) p];
+      sortedPatterns.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+      out.append("|patterns=[");
+      for (i in 0...sortedPatterns.length) {
+        if (i > 0) out.append(",");
+        appendPattern(out, sortedPatterns[i]);
+      }
+      out.append("]");
+    }
     return out.toString();
+  }
+
+  static function appendPattern(out:StringBuilder, p:BlueprintPattern):Void {
+    out.append("{id=");
+    appendText(out, p.id);
+    out.append(",k=");
+    out.append(switch p.kind {
+      case Linear: "linear";
+      case Circular: "circular";
+      case Mirror: "mirror";
+    });
+    out.append(",src=");
+    appendText(out, p.source);
+    if (p.label != "") {
+      out.append(",l=");
+      appendText(out, p.label);
+    }
+    out.append(",n=");
+    out.append('${p.count}');
+    out.append(",sp=");
+    out.append(canonicalFloat(p.spacing));
+    out.append(",ax=(");
+    out.append(canonicalFloat(p.axisX));
+    out.append(",");
+    out.append(canonicalFloat(p.axisY));
+    out.append(",");
+    out.append(canonicalFloat(p.axisZ));
+    out.append(")");
+    if (p.count2 > 1) {
+      out.append(",n2=");
+      out.append('${p.count2}');
+      out.append(",sp2=");
+      out.append(canonicalFloat(p.spacing2));
+      out.append(",ax2=(");
+      out.append(canonicalFloat(p.axis2X));
+      out.append(",");
+      out.append(canonicalFloat(p.axis2Y));
+      out.append(",");
+      out.append(canonicalFloat(p.axis2Z));
+      out.append(")");
+    }
+    if (p.kind == Circular) {
+      out.append(",ctr=(");
+      out.append(canonicalFloat(p.centerX));
+      out.append(",");
+      out.append(canonicalFloat(p.centerY));
+      out.append(",");
+      out.append(canonicalFloat(p.centerZ));
+      out.append(")");
+      if (p.hasAngleStep) {
+        out.append(",step=");
+        out.append(canonicalFloat(p.angleStepDeg));
+      } else {
+        out.append(",tot=");
+        out.append(canonicalFloat(p.totalAngleDeg));
+      }
+      out.append(p.rotateInstances ? ",rot=1" : ",rot=0");
+    } else if (p.kind == Mirror) {
+      out.append(",po=(");
+      out.append(canonicalFloat(p.planeOriginX));
+      out.append(",");
+      out.append(canonicalFloat(p.planeOriginY));
+      out.append(",");
+      out.append(canonicalFloat(p.planeOriginZ));
+      out.append("),pn=(");
+      out.append(canonicalFloat(p.planeNormalX));
+      out.append(",");
+      out.append(canonicalFloat(p.planeNormalY));
+      out.append(",");
+      out.append(canonicalFloat(p.planeNormalZ));
+      out.append(")");
+    }
+    if (p.skip.length > 0) {
+      final sortedSkip = [for (idx in p.skip) idx];
+      sortedSkip.sort((a, b) -> {
+        if (a < b) return -1;
+        return a > b ? 1 : 0;
+      });
+      out.append(",skip=[");
+      for (i in 0...sortedSkip.length) {
+        if (i > 0) out.append(",");
+        out.append('${sortedSkip[i]}');
+      }
+      out.append("]");
+    }
+    out.append("}");
   }
 
   static function appendBody(out:StringBuilder, body:BlueprintBody):Void {
@@ -102,6 +198,22 @@ class BlueprintHash {
           appendMap(out, c.inputs);
           out.append(",pose=");
           appendPose(out, c.pose);
+          if (c.flexible) out.append(",flex=1");
+          if (c.jointOverrides != null) {
+            final jKeys = [for (k in c.jointOverrides.keys()) k];
+            if (jKeys.length > 0) {
+              jKeys.sort((a, b) -> std.Comparison.compare(a, b));
+              out.append(",jo={");
+              for (ji in 0...jKeys.length) {
+                if (ji > 0) out.append(",");
+                appendText(out, jKeys[ji]);
+                out.append(":");
+                final jv = c.jointOverrides.get(jKeys[ji]);
+                out.append(jv == null ? "nil" : canonicalFloat(jv));
+              }
+              out.append("}");
+            }
+          }
           out.append("}");
         }
         out.append("]");

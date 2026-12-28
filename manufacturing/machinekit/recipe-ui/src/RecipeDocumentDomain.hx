@@ -92,14 +92,6 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
   public static function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
     final editor = host.extensions.get(RecipeHostServices.HOST);
     if (editor == null) return;
-    // Retired generated-assembly mate IDs kept disabled until AssemblyWorkbench.descriptor() drops them.
-    for (retired in [
-      {id: "assembly.mate-planar", label: "Mate faces: Planar"},
-      {id: "assembly.mate-parallel", label: "Mate faces: Parallel"},
-      {id: "assembly.mate-perpendicular", label: "Mate faces: Perpendicular"}
-    ]) {
-      commands.register(Command(retired.id, retired.label, () -> {}, null, () -> false));
-    }
     function canMateCoaxial():Bool {
       return editor.recipeViewport != null && !host.isDocumentBlocked()
         && editor.recipeSession.activeInsertion() == null && editor.recipeSession.canSaveAssembly();

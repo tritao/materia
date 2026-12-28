@@ -7,6 +7,7 @@ import projectkit.authoring.ComponentAssembly.AssemblyComponentOptions;
 import projectkit.authoring.ComponentAssembly.AssemblyConnectionEndpoints;
 import projectkit.authoring.ComponentAssembly.AssemblyConnectionOptions;
 import projectkit.authoring.ComponentAssembly.AssemblyMateOptions;
+import projectkit.authoring.ComponentAssembly.AssemblyPatternOptions;
 import projectkit.authoring.ComponentAssembly.AssemblyPoseRotation;
 import projectkit.authoring.ComponentAssembly.AssemblySnapMateOptions;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
@@ -270,6 +271,168 @@ internal class ComponentAssemblyEdits {
     compBuf.append('}');
 
     final nextDoc = switch doc.restructure([Insert(root, compBuf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function setFlexible(source:String, occurrenceId:String, flexible:Bool):Result<String, String> {
+    if (occurrenceId.trim() == "") return Err("Component ID must not be empty");
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final blk = doc.byId(occurrenceId);
+    if (blk == null || blk.kind != "component") return Err('Unknown component #$occurrenceId');
+    doc = switch doc.setField(blk, "flexible", flexible ? "true" : "false") {
+      case Ok(next): next;
+      case Err(problem): return Err(problem.describe(doc.source));
+    };
+    _ = try ComponentAssembly.schema().validate(doc, ComponentAssembly.context(), blockPaths());
+    return Ok(doc.source);
+  }
+
+  internal static function setJointOverrides(source:String, occurrenceId:String,
+      overrides:Map<String, Float>):Result<String, String> {
+    if (occurrenceId.trim() == "") return Err("Component ID must not be empty");
+    final keys = sortedKeys(overrides);
+    for (k in keys) {
+      final v = overrides.get(k);
+      if (v == null || !Math.isFinite(v)) return Err('Joint override "$k" must be a finite number');
+    }
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    var blk = doc.byId(occurrenceId);
+    if (blk == null || blk.kind != "component") return Err('Unknown component #$occurrenceId');
+    doc = switch doc.setField(blk, "flexible", "true") {
+      case Ok(next): next;
+      case Err(problem): return Err(problem.describe(doc.source));
+    };
+    blk = doc.byId(occurrenceId);
+    if (blk == null) return Err('Unknown component #$occurrenceId');
+    if (keys.length == 0) {
+      final existing = blk.field("joint_overrides");
+      if (existing != null) doc = try removeFieldCleanly(doc, existing);
+    } else {
+      final parts:Array<String> = [];
+      for (k in keys) {
+        final v = overrides.get(k);
+        if (v == null) continue;
+        parts.push('$k = ${formatNumber(v)}');
+      }
+      doc = switch doc.setField(blk, "joint_overrides", '{ ${parts.join(", ")} }') {
+        case Ok(next): next;
+        case Err(problem): return Err(problem.describe(doc.source));
+      };
+    }
+    _ = try ComponentAssembly.schema().validate(doc, ComponentAssembly.context(), blockPaths());
+    return Ok(doc.source);
+  }
+
+  internal static function addPattern(source:String, kind:String, sourceOccId:String,
+      ?options:AssemblyPatternOptions):Result<{
+        id:String,
+        source:String
+      }, String> {
+    final normKind = kind.trim().toLowerCase();
+    if (normKind != "linear" && normKind != "circular" && normKind != "mirror")
+      return Err('Invalid pattern kind "$kind" (expected "linear", "circular", or "mirror")');
+    final cleanSource = sourceOccId.trim();
+    if (cleanSource == "") return Err("Pattern source occurrence ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+    final sourceBlk = doc.byId(cleanSource);
+    if (sourceBlk == null || sourceBlk.kind != "component")
+      return Err('Unknown source component #$cleanSource');
+
+    final optId = options?.id;
+    final patId = if (optId != null) {
+      if (!isValidBlockId(optId)) return Err('Invalid pattern ID "$optId"');
+      if (doc.byId(optId) != null) return Err('Duplicate block ID #$optId');
+      optId;
+    } else {
+      freshId(doc, "pat");
+    };
+    final optLabel = options?.label;
+    final patLabel = (optLabel != null && optLabel.trim() != "") ? optLabel.trim() : patId;
+
+    final buf = StringBuilder();
+    buf.append('pattern ${Json.print(Text(patLabel))} #$patId {\n');
+    buf.append('  kind = ${Json.print(Text(normKind))}\n');
+    buf.append('  source = ${Json.print(Text(cleanSource))}\n');
+    if (normKind == "linear" || normKind == "circular") {
+      final count = options?.count ?? 2;
+      if (count < 1) return Err("Pattern count must be >= 1");
+      buf.append('  count = $count\n');
+    }
+    if (normKind == "linear") {
+      final sp = options?.spacingMm ?? 0.0;
+      if (!Math.isFinite(sp)) return Err("Pattern spacing must be finite");
+      buf.append('  spacing = ${formatNumber(sp)}mm\n');
+      final ax = options?.axis;
+      if (ax != null && ax.length == 3) {
+        buf.append('  axis = [${formatNumber(ax[0])}, ${formatNumber(ax[1])}, ${formatNumber(ax[2])}]\n');
+      }
+      final count2 = options?.count2 ?? 1;
+      if (count2 > 1) {
+        final sp2 = options?.spacing2Mm ?? 0.0;
+        buf.append('  count2 = $count2\n');
+        buf.append('  spacing2 = ${formatNumber(sp2)}mm\n');
+        final ax2 = options?.axis2;
+        if (ax2 != null && ax2.length == 3) {
+          buf.append('  axis2 = [${formatNumber(ax2[0])}, ${formatNumber(ax2[1])}, ${formatNumber(ax2[2])}]\n');
+        }
+      }
+    } else if (normKind == "circular") {
+      final ctr = options?.centerMm;
+      if (ctr != null && ctr.length == 3) {
+        buf.append('  center = [${formatNumber(ctr[0])}mm, ${formatNumber(ctr[1])}mm, ${formatNumber(ctr[2])}mm]\n');
+      }
+      final ax = options?.axis;
+      if (ax != null && ax.length == 3) {
+        buf.append('  axis = [${formatNumber(ax[0])}, ${formatNumber(ax[1])}, ${formatNumber(ax[2])}]\n');
+      }
+      final stepDeg = options?.angleStepDeg;
+      if (stepDeg != null) {
+        buf.append('  angle_step = ${formatNumber(stepDeg)}deg\n');
+      } else {
+        final totDeg = options?.totalAngleDeg ?? 360.0;
+        buf.append('  total_angle = ${formatNumber(totDeg)}deg\n');
+      }
+      final rotInst = options?.rotateInstances ?? true;
+      if (!rotInst) buf.append('  rotate_instances = false\n');
+    } else {
+      final po = options?.planeOriginMm ?? [0.0, 0.0, 0.0];
+      final pn = options?.planeNormal ?? [1.0, 0.0, 0.0];
+      buf.append('  plane_origin = [${formatNumber(po[0])}mm, ${formatNumber(po[1])}mm, ${formatNumber(po[2])}mm]\n');
+      buf.append('  plane_normal = [${formatNumber(pn[0])}, ${formatNumber(pn[1])}, ${formatNumber(pn[2])}]\n');
+    }
+    final skip = options?.skip;
+    if (skip != null && skip.length > 0) {
+      buf.append('  skip = [${[for (s in skip) '$s'].join(", ")}]\n');
+    }
+    buf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok({id: patId, source: nextDoc.source});
+  }
+
+  internal static function removePattern(source:String, id:String):Result<String, String> {
+    if (id.trim() == "") return Err("Pattern ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = findTopLevelByIdOrLabel(doc, "pattern", id);
+    if (target == null) return Err('Unknown pattern #$id');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
       case Ok(d): d;
       case Err(problem): return Err(problem.describe(source));
     };
@@ -1050,6 +1213,10 @@ internal class ComponentAssemblyEdits {
         if (block.id != null) "bomItem.id_" + sanitizeIdent(block.id)
         else if (block.labels.length > 0) "bomItem." + sanitizeIdent(block.labels[0])
         else "bomItem.at_" + block.start;
+      case "pattern":
+        if (block.id != null) "pattern.id_" + sanitizeIdent(block.id)
+        else if (block.labels.length > 0) "pattern." + sanitizeIdent(block.labels[0])
+        else "pattern.at_" + block.start;
       default:
         block.kind + ".at_" + block.start;
     };

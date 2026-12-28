@@ -3361,3 +3361,231 @@ assembly "Kin" {
   // Grounded housing rejects constrained drag cleanly
   Expect.that(ev.beginConstrainedDrag("housing", Vec3(0.0, 0.0, 0.0)).isErr());
 }
+
+@:test function declarativeComponentPatternsAndBom():Void {
+  final reg = ComponentRegistry();
+  final bolt = ComponentDescriptor({id: "w3.bolt", label: "M6 Bolt", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> Ok(Blueprint("w3.bolt", "1.0", Blueprint.featuresBody([
+      BlueprintFeature("shank", "box", [
+        "x" => Number(10.0, "length"),
+        "y" => Number(10.0, "length"),
+        "z" => Number(20.0, "length")
+      ])
+    ]), [BlueprintPort.datum("head", "cadkit.frame", BlueprintPose.identity())], [
+      BlueprintFacet("machinekit.purchasing", [
+        "partNumber" => Text("BOLT-M6-20"),
+        "quantity" => Number(1.0, ""),
+        "unit" => Text("ea")
+      ])
+    ], [])));
+  reg.register(bolt).unwrap();
+
+  // 1. Linear 1D + skip
+  final linSrc =
+    'assembly "Linear Pattern" #p_lin {
+  length_unit = "mm"
+  use "bolt" { component = "w3.bolt" version = "1.0" }
+  component "Bolt" #b1 { of = "bolt" x = 10mm y = 0mm z = 0mm }
+  pattern "Row" #pat_row { kind = "linear" source = "b1" count = 4 spacing = 25mm axis = [1, 0, 0] skip = [2] }
+}';
+  final linEv = ComponentAssembly.open(linSrc, reg).unwrap();
+  Expect.that(!linEv.hasErrors(), 'linear errors: ${[for (d in linEv.diagnostics) d.describe()].join("; ")}');
+  Expect.equal(linEv.patterns.length, 1);
+  Expect.equal(linEv.resolved.length, 3); // index 0, 1, 3 (2 skipped)
+  Expect.equal(linEv.authoredOccurrences().length, 1);
+  Expect.equal(linEv.patternInstances("pat_row").length, 2);
+  Expect.that(Math.abs((linEv.occurrence("b1#1")?.pose?.ox ?? -999.0) - 35.0) < 1e-4);
+  Expect.that(linEv.occurrence("b1#2") == null);
+  Expect.that(Math.abs((linEv.occurrence("b1#3")?.pose?.ox ?? -999.0) - 85.0) < 1e-4);
+  final linBom = linEv.billOfMaterials();
+  Expect.equal(linBom.length, 1);
+  Expect.that(Math.abs(linBom[0].quantity - 3.0) < 1e-6);
+
+  // 2. Linear 2D grid + skip
+  final gridSrc =
+    'assembly "Grid Pattern" #p_grid {
+  length_unit = "mm"
+  use "bolt" { component = "w3.bolt" version = "1.0" }
+  component "Bolt" #b1 { of = "bolt" x = 0mm y = 0mm z = 0mm }
+  pattern "Grid" #pat_grid {
+    kind = "linear" source = "b1"
+    count = 3 spacing = 20mm axis = [1, 0, 0]
+    count2 = 2 spacing2 = 30mm axis2 = [0, 1, 0]
+    skip = [4]
+  }
+}';
+  final gridEv = ComponentAssembly.open(gridSrc, reg).unwrap();
+  Expect.that(!gridEv.hasErrors());
+  Expect.equal(gridEv.resolved.length, 5); // 3x2 - 1 skipped
+  Expect.that(gridEv.occurrence("b1#4") == null);
+  Expect.that(Math.abs((gridEv.occurrence("b1#5")?.pose?.ox ?? -999.0) - 40.0) < 1e-4);
+  Expect.that(Math.abs((gridEv.occurrence("b1#5")?.pose?.oy ?? -999.0) - 30.0) < 1e-4);
+  Expect.that(Math.abs(gridEv.billOfMaterials()[0].quantity - 5.0) < 1e-6);
+
+  // 3. Circular pattern (full circle rotated vs non-rotated) + explicit angle_step
+  final circSrc =
+    'assembly "Circular Pattern" #p_circ {
+  length_unit = "mm"
+  use "bolt" { component = "w3.bolt" version = "1.0" }
+  component "Bolt" #b1 { of = "bolt" x = 50mm y = 0mm z = 0mm }
+  pattern "Ring" #pat_ring {
+    kind = "circular" source = "b1" count = 4 center = [0mm, 0mm, 0mm] axis = [0, 0, 1]
+    total_angle = 360deg rotate_instances = true
+  }
+}';
+  final circEv = ComponentAssembly.open(circSrc, reg).unwrap();
+  Expect.that(!circEv.hasErrors());
+  Expect.equal(circEv.resolved.length, 4);
+  final c1Pose = circEv.occurrence("b1#1")?.pose ?? throw Exception("Missing b1#1");
+  Expect.that(Math.abs(c1Pose.ox) < 1e-3 && Math.abs(c1Pose.oy - 50.0) < 1e-3);
+  Expect.that(Math.abs(c1Pose.xy - 1.0) < 1e-3); // rotated 90 deg around Z
+
+  final circNoRotSrc = circSrc.replace("rotate_instances = true", "rotate_instances = false");
+  final circNoRotEv = ComponentAssembly.open(circNoRotSrc, reg).unwrap();
+  final nr1 = circNoRotEv.occurrence("b1#1")?.pose ?? throw Exception("Missing non-rotated b1#1");
+  Expect.that(Math.abs(nr1.ox) < 1e-3 && Math.abs(nr1.oy - 50.0) < 1e-3);
+  Expect.that(Math.abs(nr1.xx - 1.0) < 1e-3 && Math.abs(nr1.xy) < 1e-3); // orientation preserved
+
+  // 4. Mirror pattern
+  final mirSrc =
+    'assembly "Mirror Pattern" #p_mir {
+  length_unit = "mm"
+  use "bolt" { component = "w3.bolt" version = "1.0" }
+  component "Bolt" #b1 { of = "bolt" x = 40mm y = 10mm z = 5mm }
+  pattern "Mir" #pat_mir {
+    kind = "mirror" source = "b1" plane_origin = [0mm, 0mm, 0mm] plane_normal = [1, 0, 0]
+  }
+}';
+  final mirEv = ComponentAssembly.open(mirSrc, reg).unwrap();
+  Expect.that(!mirEv.hasErrors());
+  Expect.equal(mirEv.resolved.length, 2);
+  final mPose = mirEv.occurrence("b1#mirror")?.pose ?? throw Exception("Missing b1#mirror");
+  Expect.that(Math.abs(mPose.ox - (-40.0)) < 1e-4 && Math.abs(mPose.oy - 10.0) < 1e-4
+    && Math.abs(mPose.oz - 5.0) < 1e-4);
+  Expect.that(Math.abs(mPose.xx - (-1.0)) < 1e-4 && Math.abs(mPose.yy - 1.0) < 1e-4); // reflected X basis
+
+  // 5. AST addPattern / removePattern round-trip
+  final baseSrc =
+    'assembly "Edit Pattern" #p_edit {
+  length_unit = "mm"
+  use "bolt" { component = "w3.bolt" version = "1.0" }
+  component "Bolt" #b1 { of = "bolt" x = 0mm y = 0mm z = 0mm }
+}';
+  final added = ComponentAssembly.addPattern(baseSrc, "linear", "b1", {
+    id: "row1",
+    count: 3,
+    spacingMm: 15.0,
+    axis: [0.0, 1.0, 0.0]
+  }).unwrap();
+  final afterAdd = ComponentAssembly.open(added.source, reg).unwrap();
+  Expect.equal(afterAdd.resolved.length, 3);
+  final removed = ComponentAssembly.removePattern(added.source, "row1").unwrap();
+  final afterRemove = ComponentAssembly.open(removed, reg).unwrap();
+  Expect.equal(afterRemove.resolved.length, 1);
+
+  // 6. BlueprintHash backward compatibility: empty patterns matches legacy hash exactly
+  final bpEmpty = Blueprint("w3.compat", "1.0", Blueprint.featuresBody([]), [], [], [], []);
+  final bpDefault = Blueprint("w3.compat", "1.0", Blueprint.featuresBody([]), [], [], []);
+  Expect.equal(BlueprintHash.digest(bpEmpty), BlueprintHash.digest(bpDefault));
+  final bpWithPat = Blueprint("w3.compat", "1.0", Blueprint.featuresBody([]), [], [], [], [],
+    afterAdd.patterns);
+  Expect.that(BlueprintHash.digest(bpWithPat) != BlueprintHash.digest(bpEmpty));
+}
+
+@:test function flexibleSubAssembliesIndependentInstances():Void {
+  final reg = ComponentRegistry();
+  final baseDesc = ComponentDescriptor({id: "w3.base", label: "Base", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> Ok(Blueprint("w3.base", "1.0", Blueprint.featuresBody([
+      BlueprintFeature("body", "box", [
+        "x" => Number(20.0, "length"),
+        "y" => Number(20.0, "length"),
+        "z" => Number(20.0, "length")
+      ])
+    ]), [BlueprintPort.datum("rail", "cadkit.frame", BlueprintPose.identity())], [], [])));
+  final jawDesc = ComponentDescriptor({id: "w3.jaw", label: "Jaw", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> Ok(Blueprint("w3.jaw", "1.0", Blueprint.featuresBody([
+      BlueprintFeature("jaw", "box", [
+        "x" => Number(10.0, "length"),
+        "y" => Number(20.0, "length"),
+        "z" => Number(30.0, "length")
+      ])
+    ]), [BlueprintPort.datum("mount", "cadkit.frame", BlueprintPose.identity())], [], [])));
+  reg.register(baseDesc).unwrap();
+  reg.register(jawDesc).unwrap();
+
+  final gripperSub =
+    'assembly "Linear Gripper" #sub_grip {
+  length_unit = "mm"
+  use "base" { component = "w3.base" version = "1.0" }
+  use "jaw" { component = "w3.jaw" version = "1.0" }
+  component "Base" #gbase { of = "base" grounded = true x = 0mm y = 0mm z = 0mm }
+  component "Jaw" #gjaw { of = "jaw" }
+  mate "Slide" #j_jaw {
+    from = "gbase.rail" to = "gjaw.mount" kind = "prismatic" axis = "x" min = 0mm max = 50mm value = 0mm
+  }
+}';
+  ComponentAssembly.registerSubAssembly(reg, "w3.gripper", "1.0", gripperSub, "Gripper").unwrap();
+
+  final parentSrc =
+    'assembly "Dual Gripper Cell" #cell {
+  length_unit = "mm"
+  use "grip" { component = "w3.gripper" version = "1.0" }
+  component "Left Gripper" #g1 {
+    of = "grip" x = 0mm y = 0mm z = 0mm
+    flexible = true
+    joint_overrides = { j_jaw = 12mm }
+  }
+  component "Right Gripper" #g2 {
+    of = "grip" x = 200mm y = 0mm z = 0mm
+    flexible = true
+    joint_overrides = { j_jaw = 38mm }
+  }
+  component "Rigid Gripper" #g3 {
+    of = "grip" x = 400mm y = 0mm z = 0mm
+  }
+}';
+  final ev = ComponentAssembly.open(parentSrc, reg).unwrap();
+  Expect.that(!ev.hasErrors(), 'flex errors: ${[for (d in ev.diagnostics) d.describe()].join("; ")}');
+
+  function jawX(occId:String):Float {
+    final bp = ev.blueprint(occId) ?? throw Exception('Missing blueprint $occId');
+    return switch bp.body {
+      case SubAssembly(children):
+        final jaw = children.find(c -> c.id == "gjaw") ?? throw Exception('Missing gjaw in $occId');
+        jaw.pose.ox;
+      default: throw Exception('$occId is not a SubAssembly');
+    };
+  }
+  Expect.that(Math.abs(jawX("g1") - 12.0) < 1e-4);
+  Expect.that(Math.abs(jawX("g2") - 38.0) < 1e-4);
+  Expect.that(Math.abs(jawX("g3") - 0.0) < 1e-4);
+  Expect.that(ev.hash("g1") != ev.hash("g2"));
+  Expect.that(ev.hash("g1") != ev.hash("g3"));
+
+  // Rigid blueprint keeps zero assembly.joint facets (preserves legacy hash invariant)
+  Expect.equal((ev.blueprint("g3")?.facetsOf("assembly.joint")?.length ?? -1), 0);
+  // Flexible blueprints expose assembly.joint facets for UI scrubbing & MuJoCo articulation
+  Expect.equal((ev.blueprint("g1")?.facetsOf("assembly.joint")?.length ?? -1), 1);
+
+  // Per-instance live override without changing the other instance
+  final scrubbed = ev.withSubAssemblyJointValues("g1", ["j_jaw" => 25.0], reg).unwrap();
+  final g1ScrubbedX = switch scrubbed.blueprint("g1")?.body {
+    case SubAssembly(children): (children.find(c -> c.id == "gjaw") ?? throw Exception("Missing gjaw")).pose.ox;
+    default: -1.0;
+  };
+  final g2UnchangedX = switch scrubbed.blueprint("g2")?.body {
+    case SubAssembly(children): (children.find(c -> c.id == "gjaw") ?? throw Exception("Missing gjaw")).pose.ox;
+    default: -1.0;
+  };
+  Expect.that(Math.abs(g1ScrubbedX - 25.0) < 1e-4);
+  Expect.that(Math.abs(g2UnchangedX - 38.0) < 1e-4);
+
+  // AST mutation round-trip
+  final updatedSrc = ComponentAssembly.setJointOverrides(parentSrc, "g2", ["j_jaw" => 44.0]).unwrap();
+  final reopened = ComponentAssembly.open(updatedSrc, reg).unwrap();
+  final g2ReopenedX = switch reopened.blueprint("g2")?.body {
+    case SubAssembly(children): (children.find(c -> c.id == "gjaw") ?? throw Exception("Missing gjaw")).pose.ox;
+    default: -1.0;
+  };
+  Expect.that(Math.abs(g2ReopenedX - 44.0) < 1e-4);
+}

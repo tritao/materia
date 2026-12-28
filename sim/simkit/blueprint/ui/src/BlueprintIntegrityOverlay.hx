@@ -7,6 +7,8 @@ import cadkit.scene.CadSceneGeometry;
 import projectkit.authoring.ComponentAssembly.AssemblyCoupling;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import simkit.blueprint.ui.BlueprintDragInterference.DragInterferenceKind;
+import simkit.blueprint.ui.BlueprintDragInterference.DragInterferencePair;
 import spatialkit.LengthUnit;
 
 /** Category of a 3D physical integrity issue highlighted on an occurrence. */
@@ -138,12 +140,16 @@ class BlueprintIntegrityOverlay {
   public private(set) var impliedMateVisuals:Array<MateHealthVisual> = [];
   public private(set) var conflictingMateVisuals:Array<MateHealthVisual> = [];
   public private(set) var previewMateVisuals:Array<MateHealthVisual> = [];
+  public private(set) var dragInterferencePairs:Array<DragInterferencePair> = [];
+  public private(set) var dragCollisionCount:Int = 0;
+  public private(set) var dragClearanceCount:Int = 0;
   public private(set) var revision:Int = 0;
 
   public function new() {}
 
   /** Whether the latest integrity check reported at least one clash or floating mate. */
-  public function hasIssues():Bool return clashingOccurrenceIds.length > 0 || floatingMateLinks.length > 0;
+  public function hasIssues():Bool
+    return clashingOccurrenceIds.length > 0 || floatingMateLinks.length > 0 || dragInterferencePairs.length > 0;
 
   /** Whether any inferred-DOF, coupling-arc, implied-mate, conflicting-mate, or pre-commit preview visual is present. */
   public function hasConstraintOverlays():Bool {
@@ -330,6 +336,89 @@ class BlueprintIntegrityOverlay {
     revision++;
   }
 
+  /**
+   * Apply live 60fps constrained-drag interference/clearance results (red for `Collision`,
+   * amber for `Clearance`) without touching OCCT or overwriting cached integrity reports.
+   */
+  public function updateFromDragInterference(pairs:Array<DragInterferencePair>):Void {
+    final nextClashing = Map<String, Bool>();
+    final nextClearance = Map<String, Bool>();
+    final nextSeverity = Map<String, ClashSeverity>();
+    var colCount = 0;
+    var clrCount = 0;
+    var overallSeverity:ClashSeverity = None;
+
+    for (pair in pairs) {
+      if (pair.kind == DragInterferenceKind.Collision) {
+        colCount++;
+        overallSeverity = Severe;
+        nextClashing.set(pair.a, true);
+        nextClashing.set(pair.b, true);
+        nextSeverity.set(pair.a, Severe);
+        nextSeverity.set(pair.b, Severe);
+      } else {
+        clrCount++;
+        overallSeverity = maxSeverity(overallSeverity, Warning);
+        nextClearance.set(pair.a, true);
+        nextClearance.set(pair.b, true);
+        nextSeverity.set(pair.a, maxSeverity(nextSeverity.get(pair.a) ?? None, Warning));
+        nextSeverity.set(pair.b, maxSeverity(nextSeverity.get(pair.b) ?? None, Warning));
+      }
+    }
+
+    final sortedClashing = sortedKeys(nextClashing);
+    final sortedClearance = sortedKeys(nextClearance);
+    final nextHighlights = Map<String, OccurrenceHighlightState>();
+    for (id in sortedClearance) {
+      nextHighlights.set(id, {
+        occurrenceId: id,
+        sceneId: BlueprintScene.objectId(id),
+        kind: FloatingMate,
+        severity: Warning,
+        tintRgb: FLOATING_TINT_RGB.copy(),
+        outlined: true
+      });
+    }
+    for (id in sortedClashing) {
+      nextHighlights.set(id, {
+        occurrenceId: id,
+        sceneId: BlueprintScene.objectId(id),
+        kind: Clash,
+        severity: Severe,
+        tintRgb: CLASH_TINT_RGB.copy(),
+        outlined: true
+      });
+    }
+
+    dragInterferencePairs = pairs.copy();
+    dragCollisionCount = colCount;
+    dragClearanceCount = clrCount;
+    clashingOccurrenceIds = sortedClashing;
+    floatingOccurrenceIds = sortedClearance;
+    clashPairs = [];
+    floatingMateLinks = [];
+    clashSeverity = overallSeverity;
+    occurrenceSeverity = nextSeverity;
+    occurrenceHighlights = nextHighlights;
+    active = enabled && hasIssues();
+    revision++;
+  }
+
+  /** Clear live constrained-drag interference/clearance highlights cleanly. */
+  public function clearDragInterference():Void {
+    if (dragInterferencePairs.length == 0 && dragCollisionCount == 0 && dragClearanceCount == 0) return;
+    dragInterferencePairs = [];
+    dragCollisionCount = 0;
+    dragClearanceCount = 0;
+    clashingOccurrenceIds = [];
+    floatingOccurrenceIds = [];
+    clashSeverity = None;
+    occurrenceSeverity = Map();
+    occurrenceHighlights = Map();
+    active = false;
+    revision++;
+  }
+
   /** Maximum overlap volume (mm³) across currently detected clash pairs, or `0.0` when clear. */
   public function maxOverlapVolumeMm3():Float {
     var maxVol = 0.0;
@@ -355,6 +444,9 @@ class BlueprintIntegrityOverlay {
     floatingOccurrenceIds = [];
     clashPairs = [];
     floatingMateLinks = [];
+    dragInterferencePairs = [];
+    dragCollisionCount = 0;
+    dragClearanceCount = 0;
     clashSeverity = None;
     occurrenceSeverity = Map();
     occurrenceHighlights = Map();

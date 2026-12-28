@@ -246,10 +246,19 @@ class AssemblyArticulationCompiler {
     }
 
     function appendSubAssemblyChildren(parentId:String, parentWorldBpPose:BlueprintPose, parentWorldT:Transform3,
-        children:std.collections.ReadonlyArray<BlueprintChild>, depth:Int):Void {
+        children:std.collections.ReadonlyArray<BlueprintChild>, depth:Int,
+        ?parentBp:Blueprint):Void {
       if (depth >= MAX_SUBASSEMBLY_DEPTH) {
         warnings.push('Sub-assembly expansion depth limit ($MAX_SUBASSEMBLY_DEPTH) reached under #$parentId');
         return;
+      }
+      final flexJointByChild = Map<String, BlueprintFacet>();
+      if (parentBp != null) {
+        for (facet in parentBp.facets) {
+          if (facet.kind != "assembly.joint") continue;
+          final toOcc = facetTextField(facet, "toOccurrence");
+          if (toOcc != null && toOcc != "") flexJointByChild.set(toOcc, facet);
+        }
       }
       for (child in children) {
         final childId = allocBodyId('$parentId/${child.id}');
@@ -278,21 +287,51 @@ class AssemblyArticulationCompiler {
           proxy));
         bodyPoseById.set(childId, childWorldT);
 
-        // Fixed weld at child origin: frameA = parentWorld^-1 * childWorld, frameB = identity.
         final frameA = parentWorldT.inverse().compose(childWorldT);
         final frameB = Transform3.identity();
-        final axisInParent = frameA.transformVector(0.0, 0.0, 1.0);
-        final axisLen = Math.sqrt(axisInParent.x * axisInParent.x + axisInParent.y * axisInParent.y
-          + axisInParent.z * axisInParent.z);
-        final apx = axisLen > 1e-12 ? axisInParent.x / axisLen : 0.0;
-        final apy = axisLen > 1e-12 ? axisInParent.y / axisLen : 0.0;
-        final apz = axisLen > 1e-12 ? axisInParent.z / axisLen : 1.0;
-        jointSpecs.push(AssemblyJointSpec(allocJointId('sub_$childId'), null, 'SubAssembly $childId', Fixed,
-          parentId, childId, frameA, frameB, [0.0, 0.0, 1.0], [apx, apy, apz], false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-          0.0));
+        final flexFacet = flexJointByChild.get(child.id);
+        final flexKind = flexFacet == null ? null : parseJointKind(facetTextField(flexFacet, "kind") ?? "");
+        if (flexFacet != null && flexKind != null && flexKind != Fixed) {
+          final axRaw = facetFloatField(flexFacet, "axisX") ?? 0.0;
+          final ayRaw = facetFloatField(flexFacet, "axisY") ?? 0.0;
+          final azRaw = facetFloatField(flexFacet, "axisZ") ?? 1.0;
+          final aLen = Math.sqrt(axRaw * axRaw + ayRaw * ayRaw + azRaw * azRaw);
+          final ax = aLen > 1e-12 ? axRaw / aLen : 0.0;
+          final ay = aLen > 1e-12 ? ayRaw / aLen : 0.0;
+          final az = aLen > 1e-12 ? azRaw / aLen : 1.0;
+          final axisInParent = frameA.transformVector(ax, ay, az);
+          final apLen = Math.sqrt(axisInParent.x * axisInParent.x + axisInParent.y * axisInParent.y
+            + axisInParent.z * axisInParent.z);
+          final apx = apLen > 1e-12 ? axisInParent.x / apLen : 0.0;
+          final apy = apLen > 1e-12 ? axisInParent.y / apLen : 0.0;
+          final apz = apLen > 1e-12 ? axisInParent.z / apLen : 1.0;
+          final minRaw = facetFloatField(flexFacet, "min");
+          final maxRaw = facetFloatField(flexFacet, "max");
+          final hasLimits = (flexKind == Revolute || flexKind == Prismatic)
+            && minRaw != null && maxRaw != null && maxRaw > minRaw;
+          final lowerSi = hasLimits ? authoringValueToSi(flexKind, minRaw ?? 0.0) : 0.0;
+          final upperSi = hasLimits ? authoringValueToSi(flexKind, maxRaw ?? 0.0) : 0.0;
+          final initSi = authoringValueToSi(flexKind, facetFloatField(flexFacet, "value") ?? 0.0);
+          final homeSi = authoringValueToSi(flexKind, facetFloatField(flexFacet, "home") ?? 0.0);
+          final rawJId = facetTextField(flexFacet, "id") ?? child.id;
+          final rawJLabel = facetTextField(flexFacet, "label") ?? rawJId;
+          jointSpecs.push(AssemblyJointSpec(allocJointId('${parentId}_$rawJId'), null, rawJLabel, flexKind,
+            parentId, childId, frameA, frameB, [ax, ay, az], [apx, apy, apz], hasLimits, lowerSi, upperSi, initSi,
+            homeSi, maxForce, jointDamping, jointArmature));
+        } else {
+          final axisInParent = frameA.transformVector(0.0, 0.0, 1.0);
+          final axisLen = Math.sqrt(axisInParent.x * axisInParent.x + axisInParent.y * axisInParent.y
+            + axisInParent.z * axisInParent.z);
+          final apx = axisLen > 1e-12 ? axisInParent.x / axisLen : 0.0;
+          final apy = axisLen > 1e-12 ? axisInParent.y / axisLen : 0.0;
+          final apz = axisLen > 1e-12 ? axisInParent.z / axisLen : 1.0;
+          jointSpecs.push(AssemblyJointSpec(allocJointId('sub_$childId'), null, 'SubAssembly $childId', Fixed,
+            parentId, childId, frameA, frameB, [0.0, 0.0, 1.0], [apx, apy, apz], false, 0.0, 0.0, 0.0, 0.0, 0.0,
+            0.0, 0.0));
+        }
 
         if (nestedChildren != null && nestedChildren.length > 0) {
-          appendSubAssemblyChildren(childId, childWorldBp, childWorldT, nestedChildren, depth + 1);
+          appendSubAssemblyChildren(childId, childWorldBp, childWorldT, nestedChildren, depth + 1, childBp);
         }
       }
     }
@@ -407,7 +446,7 @@ class AssemblyArticulationCompiler {
       }
 
       if (subChildren != null && subChildren.length > 0) {
-        appendSubAssemblyChildren(bodyId, occ.pose, worldT, subChildren, 1);
+        appendSubAssemblyChildren(bodyId, occ.pose, worldT, subChildren, 1, occ.blueprint);
       }
     }
 
@@ -572,6 +611,20 @@ class AssemblyArticulationCompiler {
     if (bp == null) return null;
     if (bp.body is SubAssembly(children)) return children;
     return null;
+  }
+
+  static function facetTextField(facet:BlueprintFacet, key:String):Null<String> {
+    return switch facet.fields.get(key) {
+      case Text(s): s;
+      default: null;
+    };
+  }
+
+  static function facetFloatField(facet:BlueprintFacet, key:String):Null<Float> {
+    return switch facet.fields.get(key) {
+      case Number(n, _) if (Math.isFinite(n)): n;
+      default: null;
+    };
   }
 
   static function deriveProxyBox(bp:Null<Blueprint>, inputs:Map<String, Value>,

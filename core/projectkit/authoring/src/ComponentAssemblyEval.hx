@@ -1,8 +1,11 @@
 package projectkit.authoring;
 
 import componentkit.Blueprint;
+import componentkit.Blueprint.BlueprintPattern;
+import componentkit.Blueprint.BlueprintPatternKind;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
+import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import kinematicskit.AssemblyConstraintSolver;
@@ -16,6 +19,7 @@ import projectkit.authoring.ComponentAssembly.AssemblyCouplingTerm;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.AssemblyMateInput;
 import projectkit.authoring.ComponentAssembly.AssemblyParam;
+import projectkit.authoring.ComponentAssembly.AssemblyPatternInput;
 import projectkit.authoring.ComponentAssembly.AssemblyPromotedPort;
 import projectkit.authoring.ComponentAssembly.AssemblySchemaInput;
 import projectkit.authoring.ComponentAssembly.AssemblyUse;
@@ -40,6 +44,7 @@ private typedef SolvePassParams = {
   final lengthUnit:String;
   final occOffsets:Map<String, Int>;
   final extraPortFrames:Null<Map<String, Map<String, BlueprintPose>>>;
+  final patterns:ReadonlyArray<BlueprintPattern>;
   final diagnostics:Array<ComponentDiagnostic>;
 }
 
@@ -317,6 +322,18 @@ internal class ComponentAssemblyEval {
       final resolvedHost = Map<String, Value>();
       for (name => assignment in hostInputs) resolvedHost.set(name, assignment.value);
 
+      final isFlexible = comp.flexible;
+      final jointOverrides = parseJointOverrides(comp.joint_overrides, id, block.start, diagnostics);
+      if (isFlexible && descriptor.sourceKind != ComponentSourceKind.Assembly) {
+        final d = ComponentDiagnostic("assembly.flexibleNonAssembly", id,
+          'Component #$id sets flexible = true but "${descriptor.id}" is not a sub-assembly', Warning, block.start);
+        occDiagnostics.push(d);
+        diagnostics.push(d);
+      }
+
+      final buildHost = buildHostWithFlexibility(resolvedHost, isFlexible, jointOverrides,
+        descriptor.sourceKind == ComponentSourceKind.Assembly);
+
       final interfaceState = descriptor.describe(explicitInputs, resolvedHost);
       final resolvedInputs = Map<String, Value>();
       for (spec in descriptor.inputs) {
@@ -333,7 +350,7 @@ internal class ComponentAssemblyEval {
 
       var blueprint:Null<Blueprint> = null;
       var hash:Null<String> = null;
-      switch descriptor.build(explicitInputs, resolvedHost) {
+      switch descriptor.build(explicitInputs, buildHost) {
         case Ok(bp):
           blueprint = bp;
           hash = bp.hash();
@@ -369,7 +386,9 @@ internal class ComponentAssemblyEval {
         hash: hash,
         diagnostics: occDiagnostics,
         hasExplicitPose: explicitPose,
-        grounded: comp.grounded
+        grounded: comp.grounded,
+        flexible: isFlexible,
+        jointOverrides: jointOverrides
       });
       resolved.push(occ);
       resolvedById.set(id, occ);
@@ -486,6 +505,9 @@ internal class ComponentAssemblyEval {
       pendingPorts.push({name: port.header.labels[0], target: port.target, offset: block.start});
     }
 
+    final patternBlocks = blocksByKind.get("pattern") ?? [];
+    final patterns = parsePatterns(input.pattern, patternBlocks, resolvedById, unresolvedById, diagnostics);
+
     // Pass 4: solve mates (O(N) fast path for open-tree fixed/kinematic assemblies; unified
     // numerical AssemblyConstraintSolver for geometric mates, multi-mate occurrences, or closed loops).
     final authoredPoses = Map<String, BlueprintPose>();
@@ -497,6 +519,7 @@ internal class ComponentAssemblyEval {
       lengthUnit: lengthUnit,
       occOffsets: occOffsets,
       extraPortFrames: null,
+      patterns: patterns,
       diagnostics: diagnostics
     });
 
@@ -522,6 +545,7 @@ internal class ComponentAssemblyEval {
       connections: connections,
       bomItems: bomItems,
       ports: ports,
+      patterns: patterns,
       diagnostics: diagnostics,
       authoredPoses: authoredPoses,
       restPoses: solvedPass.restPoses,
@@ -559,6 +583,7 @@ internal class ComponentAssemblyEval {
     final authoredResolved:Array<ResolvedOccurrence> = [];
     final occOffsets = Map<String, Int>();
     for (occ in assembly.resolved) {
+      if (occ.isPatternInstance) continue;
       final authoredPose = assembly.authoredPosesById.get(occ.id) ?? occ.pose;
       authoredResolved.push(occ.withPose(authoredPose));
       final block = assembly.document.byId(occ.id);
@@ -576,6 +601,7 @@ internal class ComponentAssemblyEval {
       lengthUnit: assembly.lengthUnit,
       occOffsets: occOffsets,
       extraPortFrames: mergedPorts,
+      patterns: assembly.patterns,
       diagnostics: nextDiagnostics
     });
 
@@ -602,6 +628,7 @@ internal class ComponentAssemblyEval {
       connections: [for (c in assembly.connections) c],
       bomItems: [for (b in assembly.bomItems) b],
       ports: nextPorts,
+      patterns: [for (pat in assembly.patterns) pat],
       diagnostics: nextDiagnostics,
       authoredPoses: assembly.authoredPosesById,
       restPoses: solvedPass.restPoses,
@@ -688,9 +715,15 @@ internal class ComponentAssemblyEval {
       };
     }
 
+    final expanded = if (params.patterns.length > 0) {
+      expandPatterns(finalResolved, params.patterns, diagnostics);
+    } else {
+      {resolved: finalResolved, byId: resolvedById};
+    };
+
     return {
-      resolved: finalResolved,
-      resolvedById: resolvedById,
+      resolved: expanded.resolved,
+      resolvedById: expanded.byId,
       restPoses: restPoses,
       rigidChildren: rigidChildren,
       constraintDiagnosis: constraintDiagnosis,
@@ -750,12 +783,13 @@ internal class ComponentAssemblyEval {
     checkKinematicMateLimits(nextMates, nextDiagnostics);
 
     final extraPorts = assembly.resolvedPortFramesByOcc;
+    final baseResolved = [for (occ in assembly.resolved) if (!occ.isPatternInstance) occ];
     var nextConstraintDiagnosis = assembly.constraintDiagnosis;
     var nextFreeDofs = assembly.freeDofs;
     var nextMovable:Array<String> = [for (id in assembly.movableOccurrences) id];
     var nextInferred:Array<InferredMateJoint> = [for (j in assembly.inferredJoints) j];
-    final nextPoses = if (needsGeneralSolver(assembly.resolved, nextMates, extraPorts)) {
-      final generalResult = solveGeneralMates(assembly.resolved, nextMates, assembly.lengthUnit, nextDiagnostics,
+    final nextPoses = if (needsGeneralSolver(baseResolved, nextMates, extraPorts)) {
+      final generalResult = solveGeneralMates(baseResolved, nextMates, assembly.lengthUnit, nextDiagnostics,
         extraPorts);
       nextConstraintDiagnosis = generalResult.diagnosis;
       nextFreeDofs = generalResult.freeDofs;
@@ -763,17 +797,23 @@ internal class ComponentAssemblyEval {
       nextInferred = generalResult.inferredJoints;
       generalResult.poses;
     } else {
-      applyKinematicMates(assembly.resolved, nextMates, assembly.restPosesById, null, assembly.rigidChildrenById,
+      applyKinematicMates(baseResolved, nextMates, assembly.restPosesById, null, assembly.rigidChildrenById,
         extraPorts);
     };
-    final nextResolved:Array<ResolvedOccurrence> = [];
-    final nextResolvedById = Map<String, ResolvedOccurrence>();
-    for (occ in assembly.resolved) {
+    final shiftedBase:Array<ResolvedOccurrence> = [];
+    for (occ in baseResolved) {
       final pose = nextPoses.get(occ.id) ?? occ.pose;
-      final shifted = occ.withPose(pose);
-      nextResolved.push(shifted);
-      nextResolvedById.set(shifted.id, shifted);
+      shiftedBase.push(occ.withPose(pose));
     }
+    final expanded = if (assembly.patterns.length > 0) {
+      expandPatterns(shiftedBase, assembly.patterns, nextDiagnostics);
+    } else {
+      final byId = Map<String, ResolvedOccurrence>();
+      for (occ in shiftedBase) byId.set(occ.id, occ);
+      {resolved: shiftedBase, byId: byId};
+    };
+    final nextResolved = expanded.resolved;
+    final nextResolvedById = expanded.byId;
 
     final portDiagnostics:Array<ComponentDiagnostic> = [];
     final nextPorts:Array<AssemblyPromotedPort> = [];
@@ -798,6 +838,7 @@ internal class ComponentAssemblyEval {
       connections: [for (c in assembly.connections) c],
       bomItems: [for (b in assembly.bomItems) b],
       ports: nextPorts,
+      patterns: [for (pat in assembly.patterns) pat],
       diagnostics: nextDiagnostics,
       authoredPoses: assembly.authoredPosesById,
       restPoses: assembly.restPosesById,
@@ -935,7 +976,7 @@ internal class ComponentAssemblyEval {
       };
     }
 
-    function buildFn(inputs:Map<String, Value>, _host:Map<String, Value>):Result<Blueprint, String> {
+    function buildFn(inputs:Map<String, Value>, host:Map<String, Value>):Result<Blueprint, String> {
       if (activeSubAssemblies.contains(stackKey)) {
         final cyclePath = activeSubAssemblies.concat([stackKey]).join(" -> ");
         return Err('Circular sub-assembly reference detected: $cyclePath');
@@ -948,13 +989,35 @@ internal class ComponentAssemblyEval {
       defer activeSubAssemblies.pop();
 
       final effectiveSource = try ComponentAssemblyEdits.applyParamsWithDimensions(source, inputs, dimensionsByParam);
-      final evaluated = try open(effectiveSource, registry);
+      var evaluated = try open(effectiveSource, registry);
       for (diag in evaluated.diagnostics) {
         if (diag.code == "assembly.circularReference" || diag.message.contains("Circular sub-assembly")) {
           return Err(diag.message);
         }
       }
-      return Ok(evaluated.toBlueprint(trimmedId, trimmedVersion));
+      final isFlexible = switch host.get(FLEXIBLE_HOST_KEY) {
+        case Boolean(flag): flag;
+        default: false;
+      };
+      final rawOverrides = host.get(JOINT_OVERRIDES_HOST_KEY);
+      if (rawOverrides != null) {
+        final overrides = Map<String, Float>();
+        var hasOverrides = false;
+        if (rawOverrides is Record(fields)) {
+          for (k => v in fields) {
+            if (v is Value.Number(n, _)) {
+              if (Math.isFinite(n)) {
+                overrides.set(k, n);
+                hasOverrides = true;
+              }
+            }
+          }
+        }
+        if (hasOverrides) {
+          evaluated = try evaluated.withJointValues(overrides, registry);
+        }
+      }
+      return Ok(evaluated.toBlueprint(trimmedId, trimmedVersion, null, isFlexible));
     }
 
     return Ok(ComponentDescriptor({
@@ -2027,6 +2090,7 @@ internal class ComponentAssemblyEval {
 
     final bodies:Array<ConstraintBody> = [];
     for (occ in resolved) {
+      if (occ.isPatternInstance) continue;
       final ports = Map<String, Transform3>();
       final extraOccPorts = extraPortFrames?.get(occ.id);
       if (extraOccPorts != null) {
@@ -2347,5 +2411,380 @@ internal class ComponentAssemblyEval {
           'Mate "$ownerId" value (${m.value}) is outside limits [$loStr, $hiStr]', Error, m.offset));
       }
     }
+  }
+
+  static inline final FLEXIBLE_HOST_KEY = "__flexible_subassembly";
+  static inline final JOINT_OVERRIDES_HOST_KEY = "__joint_overrides";
+
+  static function buildHostWithFlexibility(resolvedHost:Map<String, Value>, isFlexible:Bool,
+      jointOverrides:Map<String, Float>, isAssembly:Bool):Map<String, Value> {
+    if (!isAssembly || !isFlexible) return resolvedHost;
+    final cloned = Map<String, Value>();
+    for (k => v in resolvedHost) cloned.set(k, v);
+    cloned.set(FLEXIBLE_HOST_KEY, Value.Boolean(true));
+    final rec = Map<String, Value>();
+    var count = 0;
+    for (k => v in jointOverrides) {
+      rec.set(k, Value.Number(v, ""));
+      count++;
+    }
+    if (count > 0) cloned.set(JOINT_OVERRIDES_HOST_KEY, Value.Record(rec));
+    return cloned;
+  }
+
+  static function parseJointOverrides(raw:Null<JsonValue>, ownerId:String, offset:Int,
+      diagnostics:Array<ComponentDiagnostic>):Map<String, Float> {
+    final out = Map<String, Float>();
+    if (raw == null || raw.match(JsonValue.Null)) return out;
+    switch raw {
+      case Object(entries):
+        for (entry in entries) {
+          final num = jsonNumber(entry.value);
+          if (num == null || !Math.isFinite(num.amount)) {
+            diagnostics.push(ComponentDiagnostic("assembly.invalidJointOverride", ownerId,
+              'Component #$ownerId joint_overrides["${entry.name}"] must be a finite number or quantity', Error,
+              offset));
+            continue;
+          }
+          out.set(entry.name, num.amount);
+        }
+      default:
+        diagnostics.push(ComponentDiagnostic("assembly.invalidJointOverride", ownerId,
+          'Component #$ownerId joint_overrides must be a record mapping joint id -> value', Error, offset));
+    }
+    return out;
+  }
+
+  internal static function withSubAssemblyJointValues(assembly:EvaluatedAssembly, occId:String,
+      overrides:Map<String, Float>, registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
+    final target = assembly.occurrence(occId);
+    if (target == null) return Err('Unknown component #$occId');
+    if (target.sourceKind != ComponentSourceKind.Assembly) {
+      return Err('Component #$occId ("${target.componentId}") is not a sub-assembly');
+    }
+    if (target.isPatternInstance) {
+      return Err('Pattern instance #$occId cannot override sub-assembly joints independently');
+    }
+    final mergedOverrides = Map<String, Float>();
+    for (k => v in target.jointOverrides) mergedOverrides.set(k, v);
+    for (k => v in overrides) {
+      if (!Math.isFinite(v)) return Err('Joint override "$k" must be a finite number');
+      mergedOverrides.set(k, v);
+    }
+    final explicitInputs = Map<String, Value>();
+    for (name => assignment in target.authoredInputs) explicitInputs.set(name, assignment.value);
+    final buildHost = buildHostWithFlexibility(target.resolvedHost, true, mergedOverrides, true);
+    final nextBp = try target.descriptor.build(explicitInputs, buildHost);
+    final nextHash = nextBp.hash();
+    _ = registry;
+
+    final nextBase:Array<ResolvedOccurrence> = [];
+    for (occ in assembly.resolved) {
+      if (occ.isPatternInstance) continue;
+      if (occ.id == occId) nextBase.push(occ.withJointOverrides(mergedOverrides, nextBp, nextHash));
+      else nextBase.push(occ);
+    }
+    final diagScratch:Array<ComponentDiagnostic> = [];
+    final expanded = if (assembly.patterns.length > 0) {
+      expandPatterns(nextBase, assembly.patterns, diagScratch);
+    } else {
+      final byId = Map<String, ResolvedOccurrence>();
+      for (occ in nextBase) byId.set(occ.id, occ);
+      {resolved: nextBase, byId: byId};
+    };
+    return Ok(EvaluatedAssembly({
+      name: assembly.name,
+      lengthUnit: assembly.lengthUnit,
+      source: assembly.source,
+      document: assembly.document,
+      uses: [for (u in assembly.uses) u],
+      params: [for (p in assembly.params) p],
+      variants: [for (v in assembly.variants) v],
+      resolved: expanded.resolved,
+      unresolved: [for (u in assembly.unresolved) u],
+      mates: [for (m in assembly.mates) m],
+      couples: [for (c in assembly.couples) c],
+      connections: [for (c in assembly.connections) c],
+      bomItems: [for (b in assembly.bomItems) b],
+      ports: [for (p in assembly.ports) p],
+      patterns: [for (pat in assembly.patterns) pat],
+      diagnostics: [for (d in assembly.diagnostics) d],
+      authoredPoses: assembly.authoredPosesById,
+      restPoses: assembly.restPosesById,
+      rigidChildren: assembly.rigidChildrenById,
+      resolvedPortFrames: assembly.resolvedPortFramesByOcc,
+      constraintDiagnosis: assembly.constraintDiagnosis,
+      freeDofs: assembly.freeDofs,
+      movableOccurrences: [for (id in assembly.movableOccurrences) id],
+      pendingTopologyMates: [for (id in assembly.pendingTopologyMates) id],
+      inferredJoints: [for (j in assembly.inferredJoints) j]
+    }));
+  }
+
+  static function parsePatterns(inputs:Array<AssemblyPatternInput>, blocks:Array<Block>,
+      resolvedById:Map<String, ResolvedOccurrence>, unresolvedById:Map<String, UnresolvedOccurrence>,
+      diagnostics:Array<ComponentDiagnostic>):Array<BlueprintPattern> {
+    final out:Array<BlueprintPattern> = [];
+    final seenIds = Map<String, Bool>();
+    for (i in 0...inputs.length) {
+      final input = inputs[i];
+      final block = blocks[i];
+      final label = input.header.labels[0];
+      final patId = input.header.id ?? (if (label.trim() != "") label.trim() else 'pattern_$i');
+      if (seenIds.exists(patId)) {
+        diagnostics.push(ComponentDiagnostic("assembly.duplicatePattern", patId,
+          'Duplicate pattern ID "$patId"', Error, block.start));
+        continue;
+      }
+      seenIds.set(patId, true);
+
+      final normKind = input.kind.trim().toLowerCase();
+      final kind:BlueprintPatternKind = switch normKind {
+        case "linear": Linear;
+        case "circular": Circular;
+        case "mirror": Mirror;
+        default:
+          diagnostics.push(ComponentDiagnostic("assembly.invalidPatternKind", patId,
+            'Invalid pattern kind "${input.kind}" (expected "linear", "circular", or "mirror")', Error,
+            block.start));
+          continue;
+      };
+
+      final srcId = input.source.trim();
+      if (srcId == "" || (!resolvedById.exists(srcId) && !unresolvedById.exists(srcId))) {
+        diagnostics.push(ComponentDiagnostic("assembly.patternMissingSource", patId,
+          'Pattern "$patId" references unknown source occurrence "$srcId"', Error, block.start));
+        continue;
+      }
+      if (!resolvedById.exists(srcId)) continue;
+
+      final count = input.count;
+      final count2 = input.count2;
+      if ((kind == Linear || kind == Circular) && count < 1) {
+        diagnostics.push(ComponentDiagnostic("assembly.invalidPatternCount", patId,
+          'Pattern "$patId" count must be >= 1', Error, block.start));
+        continue;
+      }
+      if (kind == Linear && count2 < 1) {
+        diagnostics.push(ComponentDiagnostic("assembly.invalidPatternCount", patId,
+          'Pattern "$patId" count2 must be >= 1', Error, block.start));
+        continue;
+      }
+
+      final spacing = resolvePatternNumber(input.spacing, "spacing", "length", patId, block.start, diagnostics) ?? 0.0;
+      final axis = parsePatternVec3(input.axis, "axis", {x: 1.0, y: 0.0, z: 0.0}, true, patId, block.start,
+        diagnostics);
+      final spacing2 = resolvePatternNumber(input.spacing2, "spacing2", "length", patId, block.start, diagnostics)
+        ?? 0.0;
+      final axis2 = parsePatternVec3(input.axis2, "axis2", {x: 0.0, y: 1.0, z: 0.0}, true, patId, block.start,
+        diagnostics);
+      final center = parsePatternVec3(input.center, "center", {x: 0.0, y: 0.0, z: 0.0}, false, patId, block.start,
+        diagnostics);
+      final rawStep = resolvePatternNumber(input.angle_step, "angle_step", "angle", patId, block.start, diagnostics);
+      final totalAngle = resolvePatternNumber(input.total_angle, "total_angle", "angle", patId, block.start,
+        diagnostics) ?? 360.0;
+      final planeOrigin = parsePatternVec3(input.plane_origin, "plane_origin", {x: 0.0, y: 0.0, z: 0.0}, false, patId,
+        block.start, diagnostics);
+      final planeNormal = parsePatternVec3(input.plane_normal, "plane_normal", {x: 1.0, y: 0.0, z: 0.0}, true, patId,
+        block.start, diagnostics);
+      final skip = parseSkipIndices(input.skip, patId, block.start, diagnostics);
+
+      out.push(BlueprintPattern(patId, kind, srcId, label, count, spacing, axis.x, axis.y, axis.z, count2, spacing2,
+        axis2.x, axis2.y, axis2.z, center.x, center.y, center.z, rawStep ?? 0.0, totalAngle, rawStep != null,
+        input.rotate_instances, planeOrigin.x, planeOrigin.y, planeOrigin.z, planeNormal.x, planeNormal.y,
+        planeNormal.z, skip));
+    }
+    return out;
+  }
+
+  static function resolvePatternNumber(raw:Null<JsonValue>, key:String, expectedDim:Null<String>, ownerId:String,
+      offset:Int, diagnostics:Array<ComponentDiagnostic>):Null<Float> {
+    if (raw == null || raw.match(JsonValue.Null)) return null;
+    final num = jsonNumber(raw);
+    if (num == null || !Math.isFinite(num.amount)) {
+      diagnostics.push(ComponentDiagnostic("assembly.invalidPatternValue", ownerId,
+        'Pattern "$ownerId" field "$key" must be a finite number', Error, offset));
+      return null;
+    }
+    if (num.dim != "" && expectedDim != null && num.dim != expectedDim) {
+      diagnostics.push(ComponentDiagnostic("assembly.invalidPatternUnits", ownerId,
+        'Pattern "$ownerId" field "$key" has incompatible unit dimension "${num.dim}" (expected "$expectedDim")',
+        Error, offset));
+    }
+    return num.amount;
+  }
+
+  static function parsePatternVec3(raw:Null<JsonValue>, key:String, fallback:{x:Float, y:Float, z:Float},
+      normalize:Bool, ownerId:String, offset:Int,
+      diagnostics:Array<ComponentDiagnostic>):{
+        x:Float,
+        y:Float,
+        z:Float
+      } {
+    if (raw == null || raw.match(JsonValue.Null)) return fallback;
+    final parsed = switch raw {
+      case Text(text):
+        switch text.trim().toLowerCase() {
+          case "x", "+x": {x: 1.0, y: 0.0, z: 0.0};
+          case "-x": {x: -1.0, y: 0.0, z: 0.0};
+          case "y", "+y": {x: 0.0, y: 1.0, z: 0.0};
+          case "-y": {x: 0.0, y: -1.0, z: 0.0};
+          case "z", "+z": {x: 0.0, y: 0.0, z: 1.0};
+          case "-z": {x: 0.0, y: 0.0, z: -1.0};
+          default:
+            diagnostics.push(ComponentDiagnostic("assembly.invalidPatternAxis", ownerId,
+              'Pattern "$ownerId" field "$key" invalid axis "$text"', Error, offset));
+            return fallback;
+        }
+      case List(items) if (items.length == 3):
+        final nums:Array<Float> = [];
+        for (item in items) {
+          final n = jsonNumber(item);
+          if (n != null && Math.isFinite(n.amount)) nums.push(n.amount);
+        }
+        if (nums.length != 3) {
+          diagnostics.push(ComponentDiagnostic("assembly.invalidPatternValue", ownerId,
+            'Pattern "$ownerId" field "$key" must contain 3 finite numbers', Error, offset));
+          return fallback;
+        }
+        {x: nums[0], y: nums[1], z: nums[2]};
+      default:
+        diagnostics.push(ComponentDiagnostic("assembly.invalidPatternValue", ownerId,
+          'Pattern "$ownerId" field "$key" must be a 3-vector', Error, offset));
+        return fallback;
+    };
+    if (!normalize) return parsed;
+    final len = Math.sqrt(parsed.x * parsed.x + parsed.y * parsed.y + parsed.z * parsed.z);
+    if (len <= 1e-12) {
+      diagnostics.push(ComponentDiagnostic("assembly.invalidPatternAxis", ownerId,
+        'Pattern "$ownerId" field "$key" must be non-zero', Error, offset));
+      return fallback;
+    }
+    return {x: parsed.x / len, y: parsed.y / len, z: parsed.z / len};
+  }
+
+  static function parseSkipIndices(raw:Null<JsonValue>, ownerId:String, offset:Int,
+      diagnostics:Array<ComponentDiagnostic>):Array<Int> {
+    final out:Array<Int> = [];
+    if (raw == null || raw.match(JsonValue.Null)) return out;
+    switch raw {
+      case List(items):
+        for (item in items) {
+          final num = jsonNumber(item);
+          if (num == null || !Math.isFinite(num.amount)) {
+            diagnostics.push(ComponentDiagnostic("assembly.invalidPatternSkip", ownerId,
+              'Pattern "$ownerId" skip entries must be integer indices', Error, offset));
+            continue;
+          }
+          final idx = Math.round(num.amount);
+          if (idx >= 0 && !out.contains(idx)) out.push(idx);
+        }
+      default:
+        diagnostics.push(ComponentDiagnostic("assembly.invalidPatternSkip", ownerId,
+          'Pattern "$ownerId" skip must be a list of integer indices', Error, offset));
+    }
+    return out;
+  }
+
+  internal static function expandPatterns(baseResolved:ReadonlyArray<ResolvedOccurrence>,
+      patterns:ReadonlyArray<BlueprintPattern>, diagnostics:Array<ComponentDiagnostic>):{
+        resolved:Array<ResolvedOccurrence>,
+        byId:Map<String, ResolvedOccurrence>
+      } {
+    final out:Array<ResolvedOccurrence> = [for (occ in baseResolved) occ];
+    final byId = Map<String, ResolvedOccurrence>();
+    for (occ in out) byId.set(occ.id, occ);
+
+    function allocInstanceId(preferred:String, fallback:String):String {
+      if (!byId.exists(preferred)) return preferred;
+      if (!byId.exists(fallback)) return fallback;
+      var k = 2;
+      while (byId.exists('${fallback}_$k')) k++;
+      return '${fallback}_$k';
+    }
+
+    for (pat in patterns) {
+      final srcOcc = byId.get(pat.source);
+      if (srcOcc == null) continue;
+      final skipSet = Map<Int, Bool>();
+      for (idx in pat.skip) skipSet.set(idx, true);
+      final baseLabel = pat.label.trim() != "" ? pat.label.trim() : srcOcc.label;
+
+      switch pat.kind {
+        case Linear:
+          final n1 = pat.count;
+          final n2 = pat.count2 > 0 ? pat.count2 : 1;
+          for (j in 0...n2) {
+            for (i in 0...n1) {
+              final flatIdx = j * n1 + i;
+              if (flatIdx == 0) continue;
+              if (skipSet.exists(flatIdx)) continue;
+              final dx = pat.axisX * pat.spacing * i + pat.axis2X * pat.spacing2 * j;
+              final dy = pat.axisY * pat.spacing * i + pat.axis2Y * pat.spacing2 * j;
+              final dz = pat.axisZ * pat.spacing * i + pat.axis2Z * pat.spacing2 * j;
+              final shifted = BlueprintPose.translate(dx, dy, dz).compose(srcOcc.pose);
+              final instId = allocInstanceId('${pat.source}#$flatIdx', '${pat.id}#$flatIdx');
+              final derived = srcOcc.withDerivedPattern(instId, '$baseLabel #$flatIdx', shifted, pat.id, pat.source);
+              out.push(derived);
+              byId.set(instId, derived);
+            }
+          }
+        case Circular:
+          final n = pat.count;
+          final stepDeg = if (pat.hasAngleStep) {
+            pat.angleStepDeg;
+          } else if (Math.abs(Math.abs(pat.totalAngleDeg) - 360.0) < 1e-6) {
+            pat.totalAngleDeg / n;
+          } else if (n > 1) {
+            pat.totalAngleDeg / (n - 1);
+          } else {
+            0.0;
+          };
+          for (i in 1...n) {
+            if (skipSet.exists(i)) continue;
+            final angle = stepDeg * i;
+            final rot = BlueprintPose.rotationAroundAxisDeg(pat.centerX, pat.centerY, pat.centerZ, pat.axisX,
+              pat.axisY, pat.axisZ, angle);
+            final instPose = if (pat.rotateInstances) {
+              rot.compose(srcOcc.pose);
+            } else {
+              final rp = rot.transformPoint(srcOcc.pose.ox, srcOcc.pose.oy, srcOcc.pose.oz);
+              final sp = srcOcc.pose;
+              BlueprintPose(rp.x, rp.y, rp.z, sp.xx, sp.xy, sp.xz, sp.yx, sp.yy, sp.yz, sp.zx, sp.zy, sp.zz);
+            };
+            final instId = allocInstanceId('${pat.source}#$i', '${pat.id}#$i');
+            final derived = srcOcc.withDerivedPattern(instId, '$baseLabel #$i', instPose, pat.id, pat.source);
+            out.push(derived);
+            byId.set(instId, derived);
+          }
+        case Mirror:
+          if (skipSet.exists(1)) continue;
+          final nx = pat.planeNormalX;
+          final ny = pat.planeNormalY;
+          final nz = pat.planeNormalZ;
+          final ox = pat.planeOriginX;
+          final oy = pat.planeOriginY;
+          final oz = pat.planeOriginZ;
+          final sp = srcOcc.pose;
+          final d = (sp.ox - ox) * nx + (sp.oy - oy) * ny + (sp.oz - oz) * nz;
+          final rx = sp.ox - 2.0 * d * nx;
+          final ry = sp.oy - 2.0 * d * ny;
+          final rz = sp.oz - 2.0 * d * nz;
+          function reflectVec(vx:Float, vy:Float, vz:Float):{x:Float, y:Float, z:Float} {
+            final dot = vx * nx + vy * ny + vz * nz;
+            return {x: vx - 2.0 * dot * nx, y: vy - 2.0 * dot * ny, z: vz - 2.0 * dot * nz};
+          }
+          final bx = reflectVec(sp.xx, sp.xy, sp.xz);
+          final by = reflectVec(sp.yx, sp.yy, sp.yz);
+          final bz = reflectVec(sp.zx, sp.zy, sp.zz);
+          final mirroredPose = BlueprintPose(rx, ry, rz, bx.x, bx.y, bx.z, by.x, by.y, by.z, bz.x, bz.y, bz.z);
+          final instId = allocInstanceId('${pat.source}#mirror', '${pat.id}#mirror');
+          final derived = srcOcc.withDerivedPattern(instId, '$baseLabel Mirror', mirroredPose, pat.id, pat.source);
+          out.push(derived);
+          byId.set(instId, derived);
+      }
+    }
+    _ = diagnostics;
+    return {resolved: out, byId: byId};
   }
 }

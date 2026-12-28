@@ -1,7 +1,7 @@
 schema "assembly" {
   block "assembly" {
     labels = 1
-    children = ["use", "param", "variant", "component", "mate", "couple", "connection", "bomItem", "port"]
+    children = ["use", "param", "variant", "component", "mate", "couple", "connection", "bomItem", "port", "pattern"]
     field "length_unit" { type = "String" default = "mm" values = ["mm", "cm", "m", "in", "ft"] }
   }
   block "use" {
@@ -60,6 +60,16 @@ schema "assembly" {
       type = "Null<Bool>"
       required = false
       description = "Explicitly fix this occurrence in world space; when omitted, explicit x/y/z/yaw/pitch/roll poses act as grounded seeds."
+    }
+    field "flexible" {
+      type = "Bool"
+      default = false
+      description = "Mark a sub-assembly occurrence as flexible so its internal kinematic joints articulate independently per instance."
+    }
+    field "joint_overrides" {
+      type = "Null<Any>"
+      required = false
+      description = "Optional per-instance joint coordinate overrides (map of joint/mate id -> mm or deg) for flexible sub-assemblies."
     }
   }
   block "host" {
@@ -219,6 +229,79 @@ schema "assembly" {
     field "target" {
       type = "String"
       description = "Child occurrence port in '<occurrenceId>.<portName>' form."
+    }
+  }
+  block "pattern" {
+    labels = 1
+    field "kind" { type = "String" default = "linear" values = ["linear", "circular", "mirror"] }
+    field "source" {
+      type = "String"
+      description = "Source occurrence #id to replicate or reflect."
+    }
+    field "count" {
+      type = "Int"
+      default = 1
+      description = "Instance count along primary axis (linear) or around circle (circular)."
+    }
+    field "spacing" {
+      type = "Null<Any>"
+      required = false
+      description = "Step distance along primary axis (length quantity or mm) for linear patterns."
+    }
+    field "axis" {
+      type = "Null<Any>"
+      required = false
+      description = "Primary axis ('x', 'y', 'z', '-x', '-y', '-z', or 3-vector [dx, dy, dz])."
+    }
+    field "count2" {
+      type = "Int"
+      default = 1
+      description = "Instance count along secondary axis for 2D grid linear patterns."
+    }
+    field "spacing2" {
+      type = "Null<Any>"
+      required = false
+      description = "Step distance along secondary axis (length quantity or mm) for 2D grid linear patterns."
+    }
+    field "axis2" {
+      type = "Null<Any>"
+      required = false
+      description = "Secondary axis ('x', 'y', 'z', or 3-vector) for 2D grid linear patterns."
+    }
+    field "center" {
+      type = "Null<Any>"
+      required = false
+      description = "Rotation center [x, y, z] (length quantities or mm) for circular patterns."
+    }
+    field "angle_step" {
+      type = "Null<Any>"
+      required = false
+      description = "Angular step per instance (angle quantity or deg) for circular patterns."
+    }
+    field "total_angle" {
+      type = "Null<Any>"
+      required = false
+      description = "Total sweep angle (angle quantity or deg, default 360deg) for circular patterns."
+    }
+    field "rotate_instances" {
+      type = "Bool"
+      default = true
+      description = "Whether circular pattern instances rotate with the sweep angle (default true)."
+    }
+    field "plane_origin" {
+      type = "Null<Any>"
+      required = false
+      description = "Mirror plane origin [x, y, z] (length quantities or mm)."
+    }
+    field "plane_normal" {
+      type = "Null<Any>"
+      required = false
+      description = "Mirror plane normal [nx, ny, nz]."
+    }
+    field "skip" {
+      type = "Null<Any>"
+      required = false
+      description = "Optional list of 0-based instance indices to omit from expansion."
     }
   }
 }

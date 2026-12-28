@@ -7,6 +7,7 @@ import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import simkit.blueprint.ui.BlueprintAssemblySession.FlexibleSubAssemblyJointState;
 import simkit.blueprint.ui.BlueprintAssemblySession.KinematicJointState;
 import spatialkit.LengthUnit;
 
@@ -132,7 +133,71 @@ class BlueprintJointGizmo {
       final handle = buildInferredHandle(assembly, inferred);
       if (handle != null) out.push(handle);
     }
+
+    for (flex in session.flexibleSubAssemblyJoints()) {
+      final handle = buildFlexibleHandle(assembly, flex);
+      if (handle != null) out.push(handle);
+    }
     return out;
+  }
+
+  function buildFlexibleHandle(assembly:EvaluatedAssembly,
+      flex:FlexibleSubAssemblyJointState):Null<JointGizmoHandle> {
+    final occ = assembly.occurrence(flex.occurrenceId);
+    if (occ == null) return null;
+    final w = occ.pose.transformVector(flex.axisVec[0], flex.axisVec[1], flex.axisVec[2]);
+    final axis = normalize3(w.x, w.y, w.z);
+    if (axis == null) return null;
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    final pivot = [occ.pose.ox * scale, occ.pose.oy * scale, occ.pose.oz * scale];
+    final basis = orthonormalPlaneBasis(axis);
+    final isPrismatic = flex.kind == "prismatic";
+    final handlePos = if (isPrismatic) {
+      final offsetM = flex.previewValue * scale;
+      [pivot[0] + axis[0] * offsetM, pivot[1] + axis[1] * offsetM, pivot[2] + axis[2] * offsetM];
+    } else {
+      pivot.copy();
+    };
+    final trackStart = if (isPrismatic) {
+      final loM = flex.sliderMin * scale;
+      [pivot[0] + axis[0] * loM, pivot[1] + axis[1] * loM, pivot[2] + axis[2] * loM];
+    } else {
+      pivot.copy();
+    };
+    final trackEnd = if (isPrismatic) {
+      final hiM = flex.sliderMax * scale;
+      [pivot[0] + axis[0] * hiM, pivot[1] + axis[1] * hiM, pivot[2] + axis[2] * hiM];
+    } else {
+      pivot.copy();
+    };
+    return {
+      jointKey: flex.key,
+      id: flex.key,
+      label: flex.label,
+      kind: flex.kind,
+      unit: flex.unit,
+      fromOccurrence: flex.occurrenceId,
+      toOccurrence: flex.toOccurrence != "" ? flex.toOccurrence : flex.occurrenceId,
+      pivot: pivot,
+      handlePosition: handlePos,
+      axis: axis,
+      tangentU: basis.u,
+      tangentV: basis.v,
+      trackStart: trackStart,
+      trackEnd: trackEnd,
+      ringRadiusM: DEFAULT_RING_RADIUS_M,
+      min: flex.min,
+      max: flex.max,
+      sliderMin: flex.sliderMin,
+      sliderMax: flex.sliderMax,
+      home: flex.home,
+      value: flex.value,
+      previewValue: flex.previewValue,
+      isPreviewDirty: flex.isPreviewDirty,
+      isActive: activeDrag != null && activeDrag.jointKey == flex.key,
+      isInferred: false,
+      inferredMateIds: []
+    };
   }
 
   /** Ray-pick the closest kinematic joint handle within `maxDistanceM` (metres) of `(rayOrigin, rayDir)`. */
@@ -269,6 +334,13 @@ class BlueprintJointGizmo {
       return Ok(targetValue);
     }
 
+    final flexParts = drag.jointKey.splitOnce("::");
+    if (flexParts != null && flexParts.before != "" && flexParts.after != "") {
+      final applied = try session.setFlexibleJointPreview(flexParts.before, flexParts.after, targetValue);
+      touch();
+      return Ok(applied);
+    }
+
     final applied = try session.setJointPreview(drag.jointKey, targetValue);
     touch();
     return Ok(applied);
@@ -296,6 +368,12 @@ class BlueprintJointGizmo {
       else inferredPreviewValues.set(drag.jointKey, drag.startValue);
       touch();
       return Ok(drag.startValue);
+    }
+    final flexParts = drag.jointKey.splitOnce("::");
+    if (flexParts != null && flexParts.before != "" && flexParts.after != "") {
+      final restored = session.setFlexibleJointPreview(flexParts.before, flexParts.after, drag.startValue);
+      touch();
+      return restored;
     }
     final restored = session.setJointPreview(drag.jointKey, drag.startValue);
     touch();

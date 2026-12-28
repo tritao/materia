@@ -17,6 +17,7 @@ import haxeon.ui.Rect;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
+import simkit.blueprint.ui.BlueprintDragInterference.DragInterferenceKind;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.CouplingArcVisual;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.InferredDofVisual;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
@@ -215,7 +216,21 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
    * kinematic joint triggers a live clash (`"Clash detected (N pairs, X.X mm³)"` vs `"Clear"`).
    */
   public function jointClashHudStatus():Null<{text:String, clashing:Bool}> {
-    if (!isCurrent() || blueprint.closed || !blueprint.liveJointClashCheck) return null;
+    if (!isCurrent() || blueprint.closed) return null;
+    if (blueprint.constrainedDragActive) {
+      final colCount = blueprint.integrityOverlay.dragCollisionCount;
+      final clrCount = blueprint.integrityOverlay.dragClearanceCount;
+      if (colCount > 0) {
+        final word = colCount == 1 ? "pair" : "pairs";
+        return {text: 'Collision ($colCount $word)', clashing: true};
+      }
+      if (clrCount > 0) {
+        final word = clrCount == 1 ? "pair" : "pairs";
+        return {text: 'Clearance warning ($clrCount $word)', clashing: true};
+      }
+      return {text: "Clear", clashing: false};
+    }
+    if (!blueprint.liveJointClashCheck) return null;
     final draggingJoint = blueprint.jointGizmo.isDragging();
     final hasClashes = blueprint.integrityOverlay.clashPairs.length > 0;
     final dirtyJoint = blueprint.hasDirtyJointPreview();
@@ -1018,6 +1033,35 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
           cy: midY - 10.0,
           max: 120.0,
           color: gapColor,
+          size: 11.0
+        });
+      }
+
+      for (pair in overlay.dragInterferencePairs) {
+        final isCollision = pair.kind == DragInterferenceKind.Collision;
+        final pairColor = isCollision ? clashColor : gapColor;
+        final seg = camera.projectSegment({
+          x0: pair.pointA[0],
+          y0: pair.pointA[1],
+          z0: pair.pointA[2],
+          x1: pair.pointB[0],
+          y1: pair.pointB[1],
+          z1: pair.pointB[2]
+        }, width, height);
+        if (seg == null) continue;
+        canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
+          pairColor, isCollision ? 3.2 : 2.4);
+        canvas.fillRect(Rect(seg[0].x - 3.5, seg[0].y - 3.5, 7.0, 7.0), pairColor);
+        canvas.fillRect(Rect(seg[1].x - 3.5, seg[1].y - 3.5, 7.0, 7.0), pairColor);
+        final midX = (seg[0].x + seg[1].x) * 0.5;
+        final midY = (seg[0].y + seg[1].y) * 0.5;
+        final label = isCollision ? 'Collision (${(-pair.distanceMm).roundTo(1)} mm)'
+          : 'Clearance (${pair.distanceMm.roundTo(1)} mm)';
+        surface.label(canvas, fonts, label, {
+          cx: midX + 6.0,
+          cy: midY - 10.0,
+          max: 150.0,
+          color: pairColor,
           size: 11.0
         });
       }
