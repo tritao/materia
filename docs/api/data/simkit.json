@@ -3596,6 +3596,123 @@
      "doc": "Optional length, specification, and label metadata for an assembly service connection."
     },
     {
+     "name": "AssemblyMateEditSpec",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintSessionEdits.hx",
+     "fields": [
+      {
+       "name": "align",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "autoClearPose",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "explicitAlign",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "fromOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fromPort",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "toOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toPort",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Structured options for inserting a geometric or kinematic mate into `.assembly.hxon`."
+    },
+    {
      "name": "AssemblyWorkbench",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/AssemblyWorkbench.hx",
@@ -4028,10 +4145,10 @@
        "signature": "(default, null):Bool"
       },
       {
-       "name": "portSnapTool",
+       "name": "mateTool",
        "kind": "var",
-       "signature": "(get, never):BlueprintPortSnapTool",
-       "doc": "Interactive 3D port-to-port snap mating controller for this session."
+       "signature": "(get, never):BlueprintMateTool",
+       "doc": "Unified interactive 3D click-to-mate controller (named ports + raw B-Rep faces/axes)."
       },
       {
        "name": "jointGizmo",
@@ -4396,22 +4513,40 @@
        "doc": "Atomically add a `fixed` mate and optionally clear manual pose fields on `#toInstance` as one undo step."
       },
       {
+       "name": "addAssemblyMate",
+       "kind": "method",
+       "signature": "(spec:AssemblyMateEditSpec):Result<String, String>",
+       "doc": "Atomically add any geometric or kinematic `mate` (`fixed`, `coaxial`, `planar`, `parallel`,\n`perpendicular`, `distance`, `angle`, `revolute`, `prismatic`) as one undo step."
+      },
+      {
+       "name": "commitMateWithRegistry",
+       "kind": "method",
+       "signature": "(spec:AssemblyMateEditSpec, ?nextRegistry:ComponentRegistry, ?synthesizedParts:Map<String, String>):Result<String, String>",
+       "doc": "Atomically commit a new assembly `mate` alongside any synthesized `TopologyAnchor` port\nupdates in `nextRegistry` as ONE undoable edit."
+      },
+      {
+       "name": "synthesizedPartSource",
+       "kind": "method",
+       "signature": "(componentId:String):Null<String>",
+       "doc": "Latest AST-synthesized `.part.hxon` source for `componentId` (when a raw B-Rep port was synthesized), or null."
+      },
+      {
        "name": "notifyAuthoringToolChanged",
        "kind": "method",
        "signature": "():Void",
        "doc": "Notify reactive inspector and viewport subscribers that 3D authoring tool state changed."
       },
       {
-       "name": "togglePortSnapMode",
+       "name": "toggleMateMode",
        "kind": "method",
-       "signature": "():Bool",
-       "doc": "Toggle interactive 3D port-to-port snap mating mode and return whether it is now active."
+       "signature": "(staged:Bool = false):Bool",
+       "doc": "Toggle interactive 3D click-to-mate mode and return whether it is now active."
       },
       {
-       "name": "cancelPortSnapMode",
+       "name": "cancelMateMode",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Exit interactive 3D port-to-port snap mating mode cleanly."
+       "doc": "Exit interactive 3D click-to-mate mode cleanly."
       },
       {
        "name": "setExplodeFactor",
@@ -4520,6 +4655,12 @@
        "kind": "method",
        "signature": "(targetX:Float, targetY:Float, targetZ:Float):Result<ConstrainedAssemblyDragUpdate, String>",
        "doc": "Update the active constrained drag toward world-space `(targetX, targetY, targetZ)` (assembly length units),\nupdating occurrence poses in place at 60fps with zero OCCT recompilation."
+      },
+      {
+       "name": "finishConstrainedDragPreview",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "End an active constrained drag session while keeping live dragged poses as a non-dirty preview."
       },
       {
        "name": "commitConstrainedDrag",
@@ -5137,14 +5278,14 @@
      "name": "BlueprintContextBar",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintContextBar.hx",
-     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\none-click Port Snap Mate, live Physical Integrity / Clash Check with 3D red/amber highlights,\nExplode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings), and 2D Drawing launcher.",
+     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\n- Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |\nPerp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,\nand live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)\n- Live Physical Integrity / Clash Check with 3D highlights\n- Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)\n- 2D Drawing launcher",
      "fields": [
       {
        "name": "describe",
        "kind": "method",
        "signature": "(blueprint:Null<BlueprintAssemblySession>):Null<BlueprintContextBarSummary>",
        "static": true,
-       "doc": "Summarize current mate/explode/clash state for UI rendering and unit tests."
+       "doc": "Summarize current mate/explode/clash/DOF state for UI rendering and unit tests."
       },
       {
        "name": "buildLayer",
@@ -5161,12 +5302,27 @@
      "file": "sim/simkit/blueprint/ui/src/BlueprintContextBar.hx",
      "fields": [
       {
+       "name": "canConfirmMate",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
        "name": "checked",
        "kind": "var",
        "signature": ":Bool"
       },
       {
        "name": "clashCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "constrainedDragActive",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "couplingCount",
        "kind": "var",
        "signature": ":Int"
       },
@@ -5179,6 +5335,61 @@
        "name": "floatingMateCount",
        "kind": "var",
        "signature": ":Int"
+      },
+      {
+       "name": "inferredJointCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mateAlignLabel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateAngleDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mateDistanceMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mateKind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateKindValue",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateRollDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "previewStatus",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "previewSummary",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "showAngleInput",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showDistanceInput",
+       "kind": "var",
+       "signature": ":Bool"
       },
       {
        "name": "snapActive",
@@ -5543,7 +5754,7 @@
      "name": "BlueprintIntegrityOverlay",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
-     "doc": "Live 3D clash & floating-mate highlight state derived from `BlueprintAssemblySession.runIntegrityCheck()`.\n\nMaps overlapping occurrence pairs (red) and floating fixed-mate endpoint gaps (amber) into\nstructured 3D descriptors and `BlueprintScene` / `EditorScene` diagnostic highlight states,\nand clears all highlights cleanly when integrity passes, on user clear, or on document switch.",
+     "doc": "Live 3D physical integrity, constraint-health, inferred-DOF, and kinematic-coupling overlay state\nfor `BlueprintAssemblySession`.\n\n- Red clash pairs & amber floating-mate links from `runIntegrityCheck()` / live joint scrubbing\n- Teal inferred DOF axis/slide arrows from `EvaluatedAssembly.inferredJoints`\n- Purple link arcs connecting coupled joints from `EvaluatedAssembly.couples` (`block \"couple\"`)\n- Amber badges/links for `implied` / redundant mates\n- Red badges/links for `conflicting` mates (both active diagnostics and live pre-commit preview)",
      "fields": [
       {
        "name": "SEVERE_OVERLAP_MM3",
@@ -5561,6 +5772,34 @@
       },
       {
        "name": "FLOATING_TINT_RGB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "TEAL_INFERRED_DOF_RGB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PURPLE_COUPLING_RGB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "AMBER_IMPLIED_RGB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RED_CONFLICT_RGB",
        "kind": "var",
        "signature": ":Array<Float>",
        "static": true,
@@ -5612,6 +5851,31 @@
        "signature": "(default, null):Map<String, OccurrenceHighlightState>"
       },
       {
+       "name": "inferredDofVisuals",
+       "kind": "var",
+       "signature": "(default, null):Array<InferredDofVisual>"
+      },
+      {
+       "name": "couplingArcs",
+       "kind": "var",
+       "signature": "(default, null):Array<CouplingArcVisual>"
+      },
+      {
+       "name": "impliedMateVisuals",
+       "kind": "var",
+       "signature": "(default, null):Array<MateHealthVisual>"
+      },
+      {
+       "name": "conflictingMateVisuals",
+       "kind": "var",
+       "signature": "(default, null):Array<MateHealthVisual>"
+      },
+      {
+       "name": "previewMateVisuals",
+       "kind": "var",
+       "signature": "(default, null):Array<MateHealthVisual>"
+      },
+      {
        "name": "revision",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -5628,10 +5892,34 @@
        "doc": "Whether the latest integrity check reported at least one clash or floating mate."
       },
       {
+       "name": "hasConstraintOverlays",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether any inferred-DOF, coupling-arc, implied-mate, conflicting-mate, or pre-commit preview visual is present."
+      },
+      {
        "name": "updateFromReport",
        "kind": "method",
        "signature": "(session:BlueprintAssemblySession, report:BlueprintIntegrityReport, includeFloatingMates:Bool = true):Void",
        "doc": "Rebuild 3D highlight descriptors from `report` against `session`'s evaluated assembly and compiled solids."
+      },
+      {
+       "name": "updateAssemblyOverlays",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, ?overrideAssembly:EvaluatedAssembly):Void",
+       "doc": "Synchronize inferred-DOF arrows (teal), coupling link arcs (purple), and active implied/conflicting\nmate health badges (amber/red) from `session`'s current `EvaluatedAssembly`."
+      },
+      {
+       "name": "setPreCommitPreview",
+       "kind": "method",
+       "signature": "(visuals:Array<MateHealthVisual>):Void",
+       "doc": "Set live pre-commit mate preview visuals (amber for implied, red for conflicting)."
+      },
+      {
+       "name": "clearPreCommitPreview",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear live pre-commit mate preview visuals."
       },
       {
        "name": "maxOverlapVolumeMm3",
@@ -5649,13 +5937,25 @@
        "name": "clear",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Clear all clash and floating-mate highlights cleanly."
+       "doc": "Clear all clash and floating-mate highlights cleanly (preserving live assembly constraint overlays)."
+      },
+      {
+       "name": "clearConstraintOverlays",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear all inferred-DOF, coupling, mate-health, and pre-commit preview visuals."
+      },
+      {
+       "name": "clearAll",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear both physical-integrity highlights and constraint/DOF/coupling overlays (on session close)."
       },
       {
        "name": "setEnabled",
        "kind": "method",
        "signature": "(nextEnabled:Bool):Void",
-       "doc": "Toggle whether detected integrity issues are highlighted in the 3D viewport."
+       "doc": "Toggle whether detected integrity issues and constraint overlays are highlighted in the 3D viewport."
       },
       {
        "name": "stateForOccurrence",
@@ -5687,7 +5987,7 @@
      "name": "BlueprintJointGizmo",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintJointGizmo.hx",
-     "doc": "3D kinematic joint-drag gizmo controller for ADR-006 `BlueprintAssemblySession`.\n\nComputes world-space handle descriptors for every `prismatic`, `revolute`, and `continuous`\nkinematic mate, supports ray-pick handle selection, and drives live `setJointPreview(...)`\nmotion along the joint axis or around the joint pivot without dirtying `.assembly.hxon`.",
+     "doc": "3D kinematic joint-drag gizmo controller for ADR-006 `BlueprintAssemblySession`.\n\nComputes world-space handle descriptors for BOTH explicit kinematic mates (`prismatic`,\n`revolute`, `continuous`) AND inferred 1-DOF joints from `EvaluatedAssembly.inferredJoints`\n(`planar + coaxial -> Revolute`, `2x planar -> Prismatic`), supports ray-pick handle selection,\nand drives live motion along the joint axis or around the joint pivot without dirtying `.assembly.hxon`.",
      "fields": [
       {
        "name": "DEFAULT_PICK_RADIUS_M",
@@ -5747,7 +6047,7 @@
        "name": "gizmoHandles",
        "kind": "method",
        "signature": "():Array<JointGizmoHandle>",
-       "doc": "Build 3D handle descriptors for every kinematic mate (`prismatic`, `revolute`, `continuous`)\nin the active assembly (world pivot & track in metres, unit world axis, limits, and live value)."
+       "doc": "Build 3D handle descriptors for every explicit kinematic mate (`prismatic`, `revolute`,\n`continuous`) AND every inferred 1-DOF joint in `EvaluatedAssembly.inferredJoints`."
       },
       {
        "name": "pickJointHandle",
@@ -5771,7 +6071,7 @@
        "name": "updateDrag",
        "kind": "method",
        "signature": "(rayOrigin:Array<Float>, rayDir:Array<Float>):Result<Float, String>",
-       "doc": "Update the active 3D joint drag with the current pointer ray `(rayOrigin, rayDir)`.\nDrives `BlueprintAssemblySession.setJointPreview(...)` live (clamped to `[min, max]`,\nkeeping `.assembly.hxon` clean until `commitJointValues()`)."
+       "doc": "Update the active 3D joint drag with the current pointer ray `(rayOrigin, rayDir)`.\nExplicit joints drive `BlueprintAssemblySession.setJointPreview(...)`; inferred 1-DOF joints\ndrive live constrained drag along the inferred axis/rotation with zero OCCT recompilation."
       },
       {
        "name": "endDrag",
@@ -6013,10 +6313,10 @@
      ]
     },
     {
-     "name": "BlueprintPortSnapTool",
+     "name": "BlueprintMateTool",
      "kind": "class",
-     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
-     "doc": "Interactive 3D port-to-port snap mating controller for ADR-006 `BlueprintAssemblySession`.\n\nProjects every evaluated datum port and OCCT-resolved topology port into 3D world metres,\nsupports two-click ray picking, automatically chooses `face_to_face` when outward `+Z` normals\noppose (`zDot < -0.5`) or `coincident` otherwise (with manual alignment override and 90° roll\nstepping), and commits an atomic undoable `BlueprintAssemblySession.snapMate(...)`.",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "doc": "Unified 3D Click-to-Mate controller for ADR-006 `BlueprintAssemblySession`.\n\nSupports:\n- Geometry-aware 2-click smart defaults across named ports AND raw B-Rep faces/axes\n(`Cylinder/Axis -> Cylinder/Axis = Coaxial`, `Plane -> Plane = Planar`, `Port -> Port = Fixed`)\n- 1-click mate-kind pill switching (`Fixed | Coaxial | Planar | Parallel | Perp | Distance | Angle | Revolute | Prismatic`),\nalignment `Flip`, `90° Roll`, and numeric Distance/Angle parameters\n- Automatic `TopologyAnchor` port reuse or AST synthesis when picking raw B-Rep faces/axes\n- Live pre-commit dry-run solve via `kinematicskit.AssemblyConstraintSolver` with `Valid`,\n`Implied / Redundant`, and `Conflicting` diagnostics + 3D preview poses before commit",
      "fields": [
       {
        "name": "DEFAULT_PICK_RADIUS_M",
@@ -6026,7 +6326,19 @@
        "final": true
       },
       {
+       "name": "ALL_MATE_KINDS",
+       "kind": "var",
+       "signature": ":Array<MateKindOption>",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "active",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "stagedMode",
        "kind": "var",
        "signature": "(default, null):Bool"
       },
@@ -6036,9 +6348,34 @@
        "signature": "(default, null):Null<String>"
       },
       {
+       "name": "targetRef",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
        "name": "hoveredRef",
        "kind": "var",
        "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "sourcePick",
+       "kind": "var",
+       "signature": "(default, null):Null<MatePickTarget>"
+      },
+      {
+       "name": "targetPick",
+       "kind": "var",
+       "signature": "(default, null):Null<MatePickTarget>"
+      },
+      {
+       "name": "hoveredPick",
+       "kind": "var",
+       "signature": "(default, null):Null<MatePickTarget>"
+      },
+      {
+       "name": "selectedKind",
+       "kind": "var",
+       "signature": "(default, null):Null<MateKindOption>"
       },
       {
        "name": "alignMode",
@@ -6051,9 +6388,34 @@
        "signature": "(default, null):Float"
       },
       {
+       "name": "distanceMm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
        "name": "lastMateId",
        "kind": "var",
        "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lastSynthesizedPorts",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "lastReusedPorts",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "currentPreview",
+       "kind": "var",
+       "signature": "(default, null):Null<MatePreviewDiagnosis>"
       },
       {
        "name": "statusMessage",
@@ -6071,22 +6433,75 @@
        "signature": "(session:BlueprintAssemblySession)"
       },
       {
+       "name": "kindPillLabel",
+       "kind": "method",
+       "signature": "(kind:MateKindOption):String",
+       "static": true,
+       "doc": "Short 1-click pill label for `kind` in `BlueprintContextBar`."
+      },
+      {
+       "name": "kindValue",
+       "kind": "method",
+       "signature": "(kind:MateKindOption):String",
+       "static": true,
+       "doc": "Canonical HXON `mate.kind` string for `kind`."
+      },
+      {
+       "name": "toConstraintKind",
+       "kind": "method",
+       "signature": "(kind:MateKindOption):ConstraintMateKind",
+       "static": true,
+       "doc": "Convert a `MateKindOption` into its canonical `ConstraintMateKind` for `AssemblyConstraintSolver`."
+      },
+      {
+       "name": "defaultMateKindFor",
+       "kind": "method",
+       "signature": "(fromKind:MateSurfaceKind, toKind:MateSurfaceKind):MateKindOption",
+       "static": true,
+       "doc": "Geometry-aware default mate kind for two picked surfaces/ports:\n- `Cylinder / Axis / Cone / Torus` + `Cylinder / Axis / Cone / Torus` -> `Coaxial`\n- `Plane` + `Plane` -> `Planar`\n- `NamedPort` + `NamedPort` -> `Fixed`"
+      },
+      {
+       "name": "isAxialSurfaceKind",
+       "kind": "method",
+       "signature": "(kind:MateSurfaceKind):Bool",
+       "static": true,
+       "doc": "Whether `kind` represents a cylindrical/conical/toroidal/axial surface."
+      },
+      {
+       "name": "activeKind",
+       "kind": "method",
+       "signature": "():MateKindOption",
+       "doc": "Currently effective mate kind (user pill override if set, else geometry-aware default for active picks)."
+      },
+      {
+       "name": "canConfirm",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether both source and staged target picks are ready for `confirm()`."
+      },
+      {
        "name": "activate",
        "kind": "method",
-       "signature": "():Void",
-       "doc": "Enter interactive 3D port-snap mode, clearing any prior draft pick."
+       "signature": "(staged:Bool = false):Void",
+       "doc": "Enter interactive 3D mate mode, clearing any prior draft pick."
       },
       {
        "name": "cancel",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Exit interactive 3D port-snap mode and clear pending pick state."
+       "doc": "Exit interactive 3D mate mode and clear pending pick & preview state."
       },
       {
        "name": "toggle",
        "kind": "method",
-       "signature": "():Bool",
-       "doc": "Toggle 3D port-snap mode on or off and return the new active state."
+       "signature": "(staged:Bool = false):Bool",
+       "doc": "Toggle 3D mate mode on or off and return the new active state."
+      },
+      {
+       "name": "setMateKind",
+       "kind": "method",
+       "signature": "(kind:Null<MateKindOption>):Void",
+       "doc": "Select a canonical mate kind pill (pass `null` to restore geometry-aware auto default)."
       },
       {
        "name": "setAlignMode",
@@ -6099,6 +6514,12 @@
        "kind": "method",
        "signature": "():PortSnapAlignMode",
        "doc": "Cycle alignment mode `Auto -> Coincident -> FaceToFace -> Auto`."
+      },
+      {
+       "name": "flipAlignment",
+       "kind": "method",
+       "signature": "():PortSnapAlignMode",
+       "doc": "Toggle explicit override between `Coincident` and `FaceToFace` (respecting current auto-resolved alignment)."
       },
       {
        "name": "toggleAlignOverride",
@@ -6125,10 +6546,40 @@
        "doc": "Set an explicit roll angle in degrees (normalized to finite value)."
       },
       {
+       "name": "setDistanceMm",
+       "kind": "method",
+       "signature": "(mm:Float):Void",
+       "doc": "Set numeric distance/offset (mm) for `Distance` or `Planar` mates and refresh live preview."
+      },
+      {
+       "name": "setDistanceFromText",
+       "kind": "method",
+       "signature": "(raw:String):Result<Float, String>",
+       "doc": "Parse raw numeric distance text (in mm or quantity suffix) for `Distance`/`Planar` mates."
+      },
+      {
+       "name": "setAngleDeg",
+       "kind": "method",
+       "signature": "(deg:Float):Void",
+       "doc": "Set numeric target angle (deg) for `Angle` mates and refresh live preview."
+      },
+      {
+       "name": "setAngleFromText",
+       "kind": "method",
+       "signature": "(raw:String):Result<Float, String>",
+       "doc": "Parse raw numeric angle text (in deg or rad) for `Angle` mates."
+      },
+      {
        "name": "setHoveredRef",
        "kind": "method",
        "signature": "(ref:Null<String>):Void",
-       "doc": "Update the currently hovered port reference for viewport highlighting."
+       "doc": "Update the currently hovered named port reference and live pre-commit preview when a source is picked."
+      },
+      {
+       "name": "setHoveredBrepFace",
+       "kind": "method",
+       "signature": "(occurrenceId:Null<String>, faceIndex:Int):Void",
+       "doc": "Update the currently hovered raw B-Rep face/axis and live pre-commit preview when a source is picked."
       },
       {
        "name": "isServicePortKind",
@@ -6142,13 +6593,19 @@
        "kind": "method",
        "signature": "(source:PortMarker3D, target:PortMarker3D):Bool",
        "static": true,
-       "doc": "Whether `target` is a compatible second-click snap target for `source`."
+       "doc": "Whether `target` is a compatible second-click target for `source`."
       },
       {
        "name": "computeAlign",
        "kind": "method",
        "signature": "(from:PortMarker3D, to:PortMarker3D):String",
        "doc": "Compute the mate `align` mode (`\"face_to_face\"` or `\"coincident\"`) between `from` and `to`.\nIn `Auto` mode, opposing outward `+Z` normals (`zDot < -0.5`) select `\"face_to_face\"`."
+      },
+      {
+       "name": "pickBrepFace",
+       "kind": "method",
+       "signature": "(occurrenceId:String, faceIndex:Int):Result<MatePickTarget, String>",
+       "doc": "Inspect a raw OCCT B-Rep face on `#occurrenceId` by 0-based `faceIndex` and build a world-space\n`MatePickTarget` with surface kind (`Plane`, `Cylinder`, `Cone`, `Torus`, `Sphere`, `Other`)\nand exact local/world 3D frame."
       },
       {
        "name": "portMarkers",
@@ -6165,14 +6622,44 @@
       {
        "name": "clickRay",
        "kind": "method",
-       "signature": "(rayOrigin:Array<Float>, rayDir:Array<Float>, maxDistanceM:Float = DEFAULT_PICK_RADIUS_M):PortSnapResult",
+       "signature": "(rayOrigin:Array<Float>, rayDir:Array<Float>, maxDistanceM:Float = DEFAULT_PICK_RADIUS_M):MateClickResult",
        "doc": "Drive one interactive click from a 3D world ray (metres)."
       },
       {
        "name": "clickPort",
        "kind": "method",
-       "signature": "(portRef:String):PortSnapResult",
+       "signature": "(portRef:String):MateClickResult",
        "doc": "Drive one interactive click directly on a resolved `\"occId.portName\"` port reference."
+      },
+      {
+       "name": "stagePort",
+       "kind": "method",
+       "signature": "(portRef:String):MateClickResult",
+       "doc": "Stage a named port pick for pre-commit preview + pill switching before calling `confirm()`."
+      },
+      {
+       "name": "clickBrepFace",
+       "kind": "method",
+       "signature": "(occurrenceId:String, faceIndex:Int):MateClickResult",
+       "doc": "Drive one interactive click directly on a raw OCCT B-Rep face/axis `(occurrenceId, faceIndex)`."
+      },
+      {
+       "name": "stageBrepFace",
+       "kind": "method",
+       "signature": "(occurrenceId:String, faceIndex:Int):MateClickResult",
+       "doc": "Stage a raw B-Rep face/axis pick for pre-commit preview + pill switching before calling `confirm()`."
+      },
+      {
+       "name": "confirm",
+       "kind": "method",
+       "signature": "():MateClickResult",
+       "doc": "Commit the currently staged `(sourcePick, targetPick)` mate with active kind, alignment, and options."
+      },
+      {
+       "name": "previewPair",
+       "kind": "method",
+       "signature": "(fromPick:MatePickTarget, toPick:MatePickTarget):Null<MatePreviewDiagnosis>",
+       "doc": "Run a pure-data pre-commit dry-run solve via `kinematicskit.AssemblyConstraintSolver` for\n`(fromPick, toPick)` using the current active mate kind, alignment, roll, and distance/angle."
       }
      ]
     },
@@ -6606,6 +7093,34 @@
        "signature": "(options:Null<BlueprintIntegrityOptions>, assetStore:Null<AssetStore>, cache:CompiledBlueprintCache):BlueprintIntegrityOptions",
        "static": true,
        "doc": "Fill in session defaults (`assetStore`, `cache`) for `BlueprintIntegrityOptions`."
+      },
+      {
+       "name": "addAssemblyMate",
+       "kind": "method",
+       "signature": "(source:String, spec:AssemblyMateEditSpec):Result<{id:String, poseCleared:Bool, source:String}, String>",
+       "static": true,
+       "doc": "Insert a geometric or kinematic `mate` block into `.assembly.hxon` via canonical AST editing,\npreserving formatting and optionally writing `distance`, `angle`, explicit `align`, and\nclearing the target occurrence's manual pose when ungrounded and not yet constrained."
+      },
+      {
+       "name": "synthesizeTopologyPortInPartAst",
+       "kind": "method",
+       "signature": "(partSource:String, componentId:String, version:String, portName:String, topoKind:TopologyKind, selector:String):Result<{descriptor:ComponentDescriptor, source:String}, String>",
+       "static": true,
+       "doc": "Synthesize a clean `TopologyAnchor` `port` block inside a `.part.hxon` document via AST editing\n(`std.document.Document.restructure`) and validate it with `PurePartComponent.describe`."
+      },
+      {
+       "name": "wrapDescriptorWithTopologyPort",
+       "kind": "method",
+       "signature": "(base:ComponentDescriptor, port:BlueprintPort):ComponentDescriptor",
+       "static": true,
+       "doc": "Wrap a non-HXON (`Code` / `Features`) `ComponentDescriptor` so its built `Blueprint` includes\na synthesized `TopologyAnchor` port (without mutating the original descriptor)."
+      },
+      {
+       "name": "replaceComponentInRegistry",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, replacement:ComponentDescriptor):Result<ComponentRegistry, String>",
+       "static": true,
+       "doc": "Build a fresh scoped `ComponentRegistry` replacing the descriptor matching `(replacement.id, replacement.version)`."
       }
      ]
     },
@@ -6618,7 +7133,7 @@
       "ViewportDraft",
       "Disposable"
      ],
-     "doc": "Live 3D viewport overlay & pointer adapter bridging `BlueprintPortSnapTool`,\n`BlueprintJointGizmo`, `BlueprintIntegrityOverlay`, and 3D parametric dimension drag handles\n(backed by Manifold fast preview) into `EditorPerspectiveViewport`.",
+     "doc": "Live 3D viewport overlay & pointer adapter bridging `BlueprintMateTool`,\n`BlueprintJointGizmo` (explicit + inferred DOFs), live 60fps constrained assembly drag,\n`BlueprintIntegrityOverlay` (clashes, inferred DOFs, coupling arcs, implied/conflicting mates),\nand 3D parametric dimension drag handles into `EditorPerspectiveViewport`.",
      "fields": [
       {
        "name": "FAST_PREVIEW_BADGE",
@@ -6642,6 +7157,24 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Whether a 3D parametric dimension handle drag is currently active."
+      },
+      {
+       "name": "isDraggingConstrained",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a live 60fps constrained assembly drag is currently active."
+      },
+      {
+       "name": "activeConstrainedDragOccurrence",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Occurrence ID currently being moved via live constrained drag, or null when idle."
+      },
+      {
+       "name": "lastConstrainedDragUpdate",
+       "kind": "method",
+       "signature": "():Null<ConstrainedAssemblyDragUpdate>",
+       "doc": "Latest solver update from an active live constrained drag, or null."
       },
       {
        "name": "fastPreviewBadgeText",
@@ -6688,6 +7221,12 @@
        "name": "begin",
        "kind": "method",
        "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool"
+      },
+      {
+       "name": "beginConstrainedDragOn",
+       "kind": "method",
+       "signature": "(occurrenceId:String, camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool",
+       "doc": "Programmatically start a live 60fps constrained drag on `#occurrenceId` at screen coordinates `(x, y)`.\nUseful for direct viewport interactions and headless drag tests."
       },
       {
        "name": "move",
@@ -6932,6 +7471,64 @@
      "doc": "Result of composing a 2D mechanical engineering drawing sheet for an ADR-006 assembly."
     },
     {
+     "name": "CouplingArcVisual",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "fields": [
+      {
+       "name": "arcApexM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "colorRgb",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "drivenJointKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "drivenPointM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "driverJointKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "driverPointM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "3D purple link arc descriptor connecting a driver and driven joint from a `block \"couple\"` coupling."
+    },
+    {
      "name": "DimensionHandle3D",
      "kind": "typedef",
      "file": "sim/simkit/blueprint/ui/src/BlueprintViewportHandles.hx",
@@ -7164,6 +7761,54 @@
      "doc": "Structured 3D descriptor for one floating (non-touching) mate endpoint pair."
     },
     {
+     "name": "InferredDofVisual",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "childOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "colorRgb",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "parentOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pivotM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "3D teal overlay descriptor for an inferred 1-DOF joint (`planar+coaxial -> Revolute`, `2x planar -> Prismatic`)."
+    },
+    {
      "name": "IntegrityIssueKind",
      "kind": "enum",
      "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
@@ -7301,7 +7946,17 @@
        "signature": ":Null<String>"
       },
       {
+       "name": "inferredMateIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
        "name": "isActive",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "isInferred",
        "kind": "var",
        "signature": ":Bool"
       },
@@ -7396,7 +8051,7 @@
        "signature": ":Float"
       }
      ],
-     "doc": "3D visual and interaction descriptor for one kinematic joint gizmo handle (world metres)."
+     "doc": "3D visual and interaction descriptor for one explicit or inferred kinematic joint gizmo handle (world metres)."
     },
     {
      "name": "KinematicJointState",
@@ -7493,6 +8148,403 @@
      "alias": "LockVerification"
     },
     {
+     "name": "MateClickResult",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "fields": [
+      {
+       "name": "accepted",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "align",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "fromRef",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "mateKind",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "preview",
+       "kind": "var",
+       "signature": ":Null<MatePreviewDiagnosis>"
+      },
+      {
+       "name": "reusedPorts",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "rollDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "synthesizedPorts",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "toRef",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Structured outcome of a single click, stage, or confirm action in `BlueprintMateTool`."
+    },
+    {
+     "name": "MateHealthKind",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "doc": "Category of constraint-health visual emitted for an active or previewed assembly mate.",
+     "fields": [
+      {
+       "name": "Implied",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Conflicting",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "MateHealthVisual",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "fields": [
+      {
+       "name": "colorRgb",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "fromOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fromPointM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "health",
+       "kind": "var",
+       "signature": ":MateHealthKind"
+      },
+      {
+       "name": "isPreCommitPreview",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "midpointM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "toOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toPointM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "3D amber/red badge & link descriptor for an implied (redundant) or conflicting assembly mate."
+    },
+    {
+     "name": "MateKindOption",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "doc": "Canonical mate/joint kinds exposed as 1-click pills in `BlueprintContextBar`.",
+     "fields": [
+      {
+       "name": "Fixed",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Coaxial",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Planar",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Parallel",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Perpendicular",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Distance",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Angle",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Revolute",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Prismatic",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "MatePickSource",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "doc": "Origin of a picked mate anchor: an existing named port or a raw B-Rep face/axis.",
+     "fields": [
+      {
+       "name": "Port",
+       "kind": "case",
+       "signature": "(ref:String, occurrenceId:String, portName:String, portKind:String, isTopologyResolved:Bool)"
+      },
+      {
+       "name": "BrepFace",
+       "kind": "case",
+       "signature": "(occurrenceId:String, faceIndex:Int, surfaceKind:MateSurfaceKind, topoKind:TopologyKind, selector:String)"
+      }
+     ]
+    },
+    {
+     "name": "MatePickTarget",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "fields": [
+      {
+       "name": "axisX",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "axisY",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "axisZ",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "displayLabel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "localPoseMm",
+       "kind": "var",
+       "signature": ":BlueprintPose"
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":MatePickSource"
+      },
+      {
+       "name": "surfaceKind",
+       "kind": "var",
+       "signature": ":MateSurfaceKind"
+      },
+      {
+       "name": "worldPoseMm",
+       "kind": "var",
+       "signature": ":BlueprintPose"
+      }
+     ],
+     "doc": "World-space and part-local descriptor of a picked named port or raw B-Rep face/axis."
+    },
+    {
+     "name": "MatePreviewDiagnosis",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "fields": [
+      {
+       "name": "conflictingMates",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "effectiveAlign",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "effectiveKind",
+       "kind": "var",
+       "signature": ":MateKindOption"
+      },
+      {
+       "name": "freeDofs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "impliedMates",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "previewPoses",
+       "kind": "var",
+       "signature": ":Map<String, BlueprintPose>"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":MatePreviewStatus"
+      },
+      {
+       "name": "statusLabel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Pure-data live pre-commit dry-run solve diagnosis and resulting preview poses."
+    },
+    {
+     "name": "MatePreviewStatus",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "doc": "Pre-commit solver diagnostic status shown before confirming a mate.",
+     "fields": [
+      {
+       "name": "Valid",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Implied",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Conflicting",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "MateSurfaceKind",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "doc": "Underlying geometric surface classification of a picked port or raw B-Rep face/axis.",
+     "fields": [
+      {
+       "name": "NamedPort",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Plane",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Cylinder",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Axis",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Cone",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Torus",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Sphere",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Other",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
      "name": "OccurrenceHighlightState",
      "kind": "typedef",
      "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
@@ -7533,7 +8585,7 @@
     {
      "name": "PortMarker3D",
      "kind": "typedef",
-     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
      "fields": [
       {
        "name": "axisX",
@@ -7586,6 +8638,11 @@
        "signature": ":PortMarkerRole"
       },
       {
+       "name": "surfaceKind",
+       "kind": "var",
+       "signature": ":MateSurfaceKind"
+      },
+      {
        "name": "worldPoseMm",
        "kind": "var",
        "signature": ":BlueprintPose"
@@ -7596,7 +8653,7 @@
     {
      "name": "PortMarkerRole",
      "kind": "enum",
-     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
      "doc": "Visual and interaction role of a projected 3D port marker.",
      "fields": [
       {
@@ -7624,8 +8681,8 @@
     {
      "name": "PortSnapAlignMode",
      "kind": "enum",
-     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
-     "doc": "Alignment policy for 3D port-to-port snap mating.",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
+     "doc": "Alignment policy for 3D mating.",
      "fields": [
       {
        "name": "Auto",
@@ -7643,54 +8700,6 @@
        "signature": ""
       }
      ]
-    },
-    {
-     "name": "PortSnapResult",
-     "kind": "typedef",
-     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
-     "fields": [
-      {
-       "name": "accepted",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "align",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "completed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "fromRef",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "mateId",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "rollDeg",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "toRef",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ],
-     "doc": "Structured outcome of a single port-snap click or ray pick."
     },
     {
      "name": "PreviewStageOutcome",

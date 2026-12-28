@@ -22019,6 +22019,148 @@
    "name": "machinekit.document",
    "types": [
     {
+     "name": "BoardEnvelope",
+     "kind": "class",
+     "file": "manufacturing/machinekit/document/src/machinekit/document/BoardEnvelope.hx",
+     "doc": "A board's enclosure envelope (pcbkit's docs/ENCLOSURE.md, schema 1), read from the assembly the board is built into, so it\nfollows the product model and no number is copied by hand:\n\n- the outline is the board member's solid cut at mid-thickness: its outer loop, arcs cut into chords; inner loops must\nbe the declared mounting holes (pcbkit's outline is one simple polygon);\n- the height zones are a height map of every other member over the board, side by side: the member's solid is cut at\n`step`, 2 `step`, ... from the board's surface, and the first cut that meets it gives, over that cut's bounding\nrectangles, the room to it (one `step` less, so it never overstates). The back wall, ribs, posts and the bodies of\npanel parts all come out of this; zones only restrict, so a conservative rectangle stays safe;\n- the wire arrivals are the board's port connections: each other end's connector frame, projected onto the board, with\nas many wires as its ports' plugs have pins; openings add wires no member models yet;\n- the frame maps the board member's own plan (x right, y up, seen from +z) to pcbkit's board frame (x right, y down,\nseen from the board's top side, origin at the outline's top left corner).",
+     "fields": [
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, spec:BoardEnvelopeSpec):JsonValue",
+       "static": true
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, spec:BoardEnvelopeSpec):String",
+       "static": true,
+       "doc": "The record as pcbkit reads it: canonical JSON."
+      }
+     ]
+    },
+    {
+     "name": "BoardEnvelopeSpec",
+     "kind": "class",
+     "file": "manufacturing/machinekit/document/src/machinekit/document/BoardEnvelope.hx",
+     "doc": "What the product says about its board; everything else is read from the assembly.",
+     "fields": [
+      {
+       "name": "board",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "pcbkit's id of the board."
+      },
+      {
+       "name": "productName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "The model that writes the record (a class name), and its revision."
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "The assembly member whose solid is the board: its outline, holes and thickness."
+      },
+      {
+       "name": "topUp",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "The board's top side (pcbkit's, where its parts stand) faces +z of the member's own frame; -z when false."
+      },
+      {
+       "name": "topFaces",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "bottomFaces",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thicknessSource",
+       "kind": "var",
+       "signature": ":EnvelopeSource"
+      },
+      {
+       "name": "geometrySource",
+       "kind": "var",
+       "signature": ":EnvelopeSource",
+       "doc": "Source of what is read from the model's geometry (outline, height zones): placeholders until its parts are measured."
+      },
+      {
+       "name": "holes",
+       "kind": "var",
+       "signature": ":Array<EnvelopeHole>"
+      },
+      {
+       "name": "mounting",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "doc": "Members that are the board's own mounting hardware (their room is in `holes`), by path or path prefix ending in \"/\"."
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": ":Array<EnvelopeOpening>"
+      },
+      {
+       "name": "connectionDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "How far from where its wires arrive a connector may sit, and what that rests on."
+      },
+      {
+       "name": "connectionSource",
+       "kind": "var",
+       "signature": ":EnvelopeSource"
+      },
+      {
+       "name": "connectionSide",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "connectionEntry",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "The height map's resolution and how far from the board it looks, mm; the outline's chord tolerance for arcs."
+      },
+      {
+       "name": "reach",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "chord",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
      "name": "CanonicalJson",
      "kind": "class",
      "file": "manufacturing/machinekit/document/src/machinekit/document/CanonicalJson.hx",
@@ -22035,6 +22177,251 @@
        "kind": "method",
        "signature": "(value:Float, digits:Int = 4):Float",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "EnvelopeHardware",
+     "kind": "class",
+     "file": "manufacturing/machinekit/document/src/machinekit/document/BoardEnvelope.hx",
+     "doc": "What stands on one side of a mounting hole: a screw head, a standoff, a nut.",
+     "fields": [
+      {
+       "name": "what",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "keepoutDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":EnvelopeSource",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(what:String, keepoutDiameter:Float, height:Float, source:EnvelopeSource)"
+      }
+     ]
+    },
+    {
+     "name": "EnvelopeHole",
+     "kind": "class",
+     "file": "manufacturing/machinekit/document/src/machinekit/document/BoardEnvelope.hx",
+     "doc": "A mounting hole of the board, at (x, y) of the board member's own plan, and the hardware on each side of it.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "drill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plated",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "conductive",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":EnvelopeHardware",
+       "final": true,
+       "doc": "On the board's top side and on its bottom side."
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":EnvelopeHardware",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":EnvelopeSource",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, spec:EnvelopeHoleSpec)"
+      }
+     ]
+    },
+    {
+     "name": "EnvelopeHoleSpec",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/document/src/machinekit/document/BoardEnvelope.hx",
+     "fields": [
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":EnvelopeHardware"
+      },
+      {
+       "name": "conductive",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "drill",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "plated",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":EnvelopeSource"
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":EnvelopeHardware"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Mechanical and electrical parameters of a board mounting hole."
+    },
+    {
+     "name": "EnvelopeOpening",
+     "kind": "class",
+     "file": "manufacturing/machinekit/document/src/machinekit/document/BoardEnvelope.hx",
+     "doc": "Wires that reach the board where no member of the assembly models their end yet (an opening for a part still to come).",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":EnvelopeSource",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, x:Float, y:Float, wires:Int, ports:Array<String>, source:EnvelopeSource)"
+      }
+     ]
+    },
+    {
+     "name": "EnvelopeSource",
+     "kind": "class",
+     "file": "manufacturing/machinekit/document/src/machinekit/document/BoardEnvelope.hx",
+     "doc": "Where a value comes from: a document (its URL and where in it), or a placeholder that says what is assumed.",
+     "fields": [
+      {
+       "name": "url",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "where",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "placeholder",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "method",
+       "signature": "(url:String, where:String):EnvelopeSource",
+       "static": true
+      },
+      {
+       "name": "assumed",
+       "kind": "method",
+       "signature": "(text:String):EnvelopeSource",
+       "static": true
+      },
+      {
+       "name": "json",
+       "kind": "method",
+       "signature": "():JsonValue"
       }
      ]
     },
@@ -22509,6 +22896,14 @@
      "file": "manufacturing/machinekit/extrusion/src/machinekit/extrusion/ExtrusionComponents.hx",
      "doc": "The extrusion package's component recipes and catalogue classification.",
      "fields": [
+      {
+       "name": "SCENE_KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Scene object type of an authored library part, as scene documents store it."
+      },
       {
        "name": "register",
        "kind": "method",
@@ -27575,6 +27970,112 @@
      ]
     },
     {
+     "name": "CrashLimit",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/drive/src/machinekit/motion/CrashProtection.hx",
+     "fields": [
+      {
+       "name": "designThrust",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "designTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "factorOnDesign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "followingErrorTrip",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "jamEnergy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedShare",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shareOfPeak",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "thrust",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "torqueLimit",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "The crash protection one linear axis's servo drive is set to: what the drive's torque limit and following-error trip must be so that a jam\n(a stop hit, a collision, a stuck axis) loads the structure with a bounded thrust and not the motor's peak.\n\n- `torqueLimit` is the motor torque the drive will not exceed, N m (a drive parameter, set as a share of the motor's rated torque in steps of `STEP`).\n- `thrust` is the axis thrust that torque makes at the nut (`thrustPerNm`, the screw's lead and efficiency), the load the joints are checked for in a crash.\n- `followingErrorTrip` is the position error, m, at which the drive faults and cuts the torque: a jam shows as a growing error, so the trip bounds the\nenergy a limited thrust can put into the stop (`thrust` x `followingErrorTrip`, reported as `jamEnergy`, J).\n\nThe rule: the limit is the largest multiple of `STEP` of the rated torque that keeps the thrust at or under `DESIGN_FACTOR` times the sizing thrust\n(the duty of `LinearDriveSizing`: acceleration, process force, friction and gravity, with its reserve), and not under `MIN_HEADROOM` times it, so the\nlimit never clips the axis's own motion. Both factors are choices of the machine's designer, here as constants; the trip is ASSUMED\n(`FOLLOWING_ERROR_TRIP`): it must be set above the largest following error the tuned axis shows at its rapid speed, and the drive's own parameter\nnames and ranges are the drive maker's manual's, not the model's."
+    },
+    {
+     "name": "CrashProtection",
+     "kind": "class",
+     "file": "manufacturing/machinekit/drive/src/machinekit/motion/CrashProtection.hx",
+     "fields": [
+      {
+       "name": "DESIGN_FACTOR",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "The limited thrust is at most this many times the sizing thrust."
+      },
+      {
+       "name": "MIN_HEADROOM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "... and at least this many times: below it the limit would clip the sizing duty's own accelerations."
+      },
+      {
+       "name": "STEP",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "The drive parameter's resolution: a share of the motor's rated torque."
+      },
+      {
+       "name": "FOLLOWING_ERROR_TRIP",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "ASSUMED following-error trip, m (no tuned axis exists): 1 mm of axis travel, 0.2 screw turns on the 5 mm lead."
+      },
+      {
+       "name": "limit",
+       "kind": "method",
+       "signature": "(designTorque:Float, thrustPerNm:Float, motor:ServoRating, trip:Float = FOLLOWING_ERROR_TRIP):CrashLimit",
+       "static": true,
+       "doc": "The crash protection for an axis whose sizing demands `designTorque` N m at the motor, `thrustPerNm` N of axis thrust per N m."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(axis:String, c:CrashLimit):String",
+       "static": true,
+       "doc": "One line for a report."
+      }
+     ]
+    },
+    {
      "name": "CrossedRollerBearing",
      "kind": "class",
      "file": "manufacturing/machinekit/drive/src/machinekit/motion/CrossedRollerBearing.hx",
@@ -30706,6 +31207,154 @@
      "doc": "LM-series linear ball bearing boundary dimensions in millimetres."
     },
     {
+     "name": "LinearDriveDemand",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/drive/src/machinekit/motion/LinearDriveSizing.hx",
+     "fields": [
+      {
+       "name": "cycleSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "externalInertiaKgM2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "failures",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "inertiaRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "motorRpm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "peakForcePerMotorN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "peakNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "phases",
+       "kind": "var",
+       "signature": ":Array<{name:String, seconds:Float, torqueNm:Float}>"
+      },
+      {
+       "name": "reflectedLinearInertiaKgM2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rmsNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sustainedNm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "LinearDriveInput",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/drive/src/machinekit/motion/LinearDriveSizing.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cuttingForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dragForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gravityForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "metresPerRadian",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "motors",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "reserve",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rotaryDragNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rotaryInertiaKgM2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "strokeM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "LinearDriveSizing",
+     "kind": "class",
+     "file": "manufacturing/machinekit/drive/src/machinekit/motion/LinearDriveSizing.hx",
+     "doc": "Preliminary conservative envelope, not a supplier thermal/torque-speed qualification.\nDuty: full-stroke loaded out-and-back, acceleration/cruise/deceleration and one second dwell.\nForce magnitudes add cutting, gravity, drag and inertia in either direction, never cancel.\nExternal rotary inertia receives a conservative efficiency penalty, even where\nsome of it sits at the reducer input. The motor rotor itself receives none.\nContinuous screening also checks indefinite cutting at the requested rapid speed.",
+     "fields": [
+      {
+       "name": "demand",
+       "kind": "method",
+       "signature": "(input:LinearDriveInput, motor:ServoRating):LinearDriveDemand",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "LinearGuideSystem",
      "kind": "class",
      "file": "manufacturing/machinekit/drive/src/machinekit/motion/LinearGuideSystem.hx",
@@ -33370,6 +34019,114 @@
        "doc": "The encoder `id` on joint `joint`: its kind, counts and index."
       }
      ]
+    },
+    {
+     "name": "RackCompliance",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/drive/src/machinekit/motion/RackDriveSizing.hx",
+     "fields": [
+      {
+       "name": "backlashM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "beltMPerN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hingeMPerN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "meshMPerN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "reducerMPerN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stiffnessNPerM",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "RackDriveSizing",
+     "kind": "class",
+     "file": "manufacturing/machinekit/drive/src/machinekit/motion/RackDriveSizing.hx",
+     "doc": "Explicit screening assumptions; excludes tooth root fillet/life factors and full ISO/JGMA certification.",
+     "fields": [
+      {
+       "name": "compliance",
+       "kind": "method",
+       "signature": "(pinion:HelicalPinion, rack:HelicalRack, ?reducer:PlanetaryReducer, ?preload:PreloadedPinionMount, beltMPerN:Float = 0):RackCompliance",
+       "static": true
+      },
+      {
+       "name": "beltCompliance",
+       "kind": "method",
+       "signature": "(radiusM:Float, drivenRadiusM:Float, spanM:Float, axialRigidityN:Float):Float",
+       "static": true,
+       "doc": "Two equally loaded straight belt spans: k_theta = 2 EA R_driven² / span.\nEA is N, span and driven pitch radius are metres; result is travel m/N."
+      },
+      {
+       "name": "strength",
+       "kind": "method",
+       "signature": "(pinion:HelicalPinion, tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):RackToothStrength",
+       "static": true,
+       "doc": "Conservative one-tooth Lewis bending and Hertz line-contact screens.\nGeometry factor uses virtual tooth count; no credit for overlap/contact ratio.\nSteel E=210 GPa, nu=.3; 1.5 load factor; assumed root/contact limits 200/700 MPa."
+      }
+     ]
+    },
+    {
+     "name": "RackToothStrength",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/drive/src/machinekit/motion/RackDriveSizing.hx",
+     "fields": [
+      {
+       "name": "axialN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendingMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "failures",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "flankNormalN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialBearingN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "separatingN",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One loaded tooth of the pinion, and the forces its mesh puts on the bearings."
     },
     {
      "name": "ReducerSpec",
@@ -42111,6 +42868,25 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "A finned aluminium extrusion on slotted mounting tabs (`DeviceHousing.finnedResistor`)."
+      }
+     ]
+    },
+    {
+     "name": "CableHarness",
+     "kind": "class",
+     "file": "manufacturing/machinekit/power/src/machinekit/power/CableHarness.hx",
+     "doc": "Nominal cable layout geometry from cable_assembly.py's validated geometry plan.\nUnits mm. Housings are drawing-sized envelopes; contacts and hidden wire are omitted.\nThis is not a manufacturing model or a source of electrical/mass properties.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(text:String)"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "():Part",
+       "doc": "Independently owned compound with one solid per wire and connector envelope."
       }
      ]
     },
@@ -53559,6 +54335,1916 @@
    ]
   },
   {
+   "name": "machinekit.recipe.ui",
+   "types": [
+    {
+     "name": "AssemblyLinkInspector",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/AssemblyLinkInspector.hx",
+     "doc": "Insert, repoint and place linked assemblies, and insert, replace, suppress and remove top-level linked parts.\nControls act only on the revision that built them.",
+     "fields": [
+      {
+       "name": "SUPPRESSED",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Suppressed parts have a hierarchy key but no scene object."
+      },
+      {
+       "name": "selectedOwner",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, groupKey:String):Null<String>",
+       "static": true,
+       "doc": "The `linkedAssembly` block of the selected hierarchy group or nested occurrence, or null."
+      },
+      {
+       "name": "placement",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, draft:PartInsertion, viewport:Null<RecipeViewportSurface>, select:(String) -> Void, blocked:() -> Bool):Void",
+       "static": true
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject, groupKey:String, select:(String) -> Void, blocked:() -> Bool):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FaceAlignment",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/PlacementGizmo.hx",
+     "doc": "One gesture, one immutable projection. All distances are in CadKit millimetres.",
+     "fields": [
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "sign",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(view:RecipeProjection, moving:String, axis:Int, ?draft:PartInsertion, initial:Float = 0.0)"
+      },
+      {
+       "name": "translation",
+       "kind": "method",
+       "signature": "(target:PlacementSnap, gap:Float):Null<Float>"
+      }
+     ]
+    },
+    {
+     "name": "InsertionPresentation",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/InsertionPresentation.hx",
+     "doc": "Display-only translucent solid of a pending linked part. It adds no object, mass or pick target.",
+     "fields": [
+      {
+       "name": "node",
+       "kind": "var",
+       "signature": "(default, null):Null<NodeId>",
+       "doc": "Hidden in the scene and shown only by `apply`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(owner:RecipeSceneSurface, draft:Null<PartInsertion>):Void",
+       "doc": "Match the scene resources to `draft`. Pose changes of the same draft need no scene edit."
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(view:SceneView, draft:PartInsertion):Void",
+       "doc": "Show the prepared node at the draft's current pose in this view only."
+      },
+      {
+       "name": "highlight",
+       "kind": "method",
+       "signature": "(owner:RecipeSceneSurface, view:SceneView, report:InterferenceReport, draft:Null<PartInsertion>):Void",
+       "doc": "Tint both sides of every interfering pair red in this view only. Call on a view fresh from `configureRenderView`,\nwhich clears earlier tints. A colliding ghost stays translucent."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(owner:RecipeSceneSurface):Void",
+       "doc": "For scene disposal: release without publishing."
+      }
+     ]
+    },
+    {
+     "name": "InterferenceResults",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/InterferenceResults.hx",
+     "doc": "Inspector rows for the advisory interference result of the accepted assembly revision.",
+     "fields": [
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "(report:InterferenceReport):String",
+       "static": true
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(pair:InterferencePair, name:(String) -> String):String",
+       "static": true
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, blocked:() -> Bool, warning:Color):Void",
+       "static": true
+      },
+      {
+       "name": "appendPreview",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, report:InterferenceReport, draft:Null<PartInsertion>, warning:Color):Void",
+       "static": true,
+       "doc": "Advisory rows for a pending insertion: colliding part names and whether the check is incomplete. No actions."
+      }
+     ]
+    },
+    {
+     "name": "MateInspector",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/MateInspector.hx",
+     "doc": "Bind each control to the exact projection used to display its starting value.",
+     "fields": [
+      {
+       "name": "appendFreedom",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, source:RecipeDocument, id:String):Void",
+       "static": true,
+       "doc": "Distinguish the motion left by directed mates from the coordinates a user can drag."
+      },
+      {
+       "name": "appendConcentric",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject, mate:CoaxialMate, blocked:() -> Bool):Void",
+       "static": true
+      },
+      {
+       "name": "appendPending",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, draft:PartInsertion, mate:CoaxialMate, enabled:() -> Bool):Void",
+       "static": true,
+       "doc": "The draft solves locally. Only Place part publishes the resulting mate."
+      },
+      {
+       "name": "appendPrismatic",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject, joint:PrismaticJoint, blocked:() -> Bool):Void",
+       "static": true
+      },
+      {
+       "name": "appendRevolute",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject, joint:RevoluteJoint, blocked:() -> Bool):Void",
+       "static": true
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject, mate:FaceMate, blocked:() -> Bool, ?viewport:RecipeViewportSurface):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MatePickTool",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/MatePickTool.hx",
+     "doc": "Two compatible cylinder picks on distinct occurrences, or face-mate reparenting in a linked recipe assembly.",
+     "fields": [
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "finished",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "reparenting",
+       "kind": "var",
+       "signature": "(default, null):Null<FaceMate>",
+       "doc": "The face mate whose parent this tool is replacing, or null when it adds a mate."
+      },
+      {
+       "name": "forInsertion",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, draft:PartInsertion, child:CylinderPick):MatePickTool",
+       "static": true
+      },
+      {
+       "name": "forFaceParent",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, mate:FaceMate, blocked:() -> Bool):MatePickTool",
+       "static": true,
+       "doc": "Picks a new parent for an existing face mate. The child, axis, side and gap stay as they are."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "A cancelled or replaced insertion must stop intercepting viewport input."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface)"
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(sceneId:Null<String>, faceIndex:Int):Void"
+      }
+     ]
+    },
+    {
+     "name": "PartInsertion",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/PartInsertion.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Unpublished occurrence. Only detached geometry measurements survive preview generation.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": "(default, null):Array<Null<PendingFace>>"
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":GeometryData",
+       "final": true,
+       "doc": "Detached display mesh of the new part, in scene metres about its authored origin."
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": "(default, null):Array<Float>",
+       "doc": "World x, y, z in millimetres and yaw in degrees."
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "cylinders",
+       "kind": "var",
+       "signature": ":Array<FoundCylinder>",
+       "final": true
+      },
+      {
+       "name": "pendingMate",
+       "kind": "var",
+       "signature": "(get, never):Null<CoaxialMate>"
+      },
+      {
+       "name": "concentric",
+       "kind": "var",
+       "signature": "(get, never):Null<CylinderPick>"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, link:ProjectLink):Result<PartInsertion, String>",
+       "static": true
+      },
+      {
+       "name": "live",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Bool"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "free",
+       "kind": "method",
+       "signature": "(axis:Int):Bool",
+       "doc": "Yaw changes horizontal support planes. Release their mates before rotating. A concentric mate locks yaw and\nleaves one independent coordinate, which carries the other two along the cylinder. An axial offset drives that too."
+      },
+      {
+       "name": "release",
+       "kind": "method",
+       "signature": "(axis:Int):Void"
+      },
+      {
+       "name": "alignCylinder",
+       "kind": "method",
+       "signature": "(parent:CylinderPick, child:CylinderPick):Result<Bool, String>",
+       "doc": "Make `child`, on the new part, concentric with `parent`. The draft takes the solved position and orientation.\nA failure leaves the draft unchanged."
+      },
+      {
+       "name": "setTwist",
+       "kind": "method",
+       "signature": "(value:Null<Float>):Result<Bool, String>",
+       "doc": "Degrees about the travel axis, or null to keep the authored orientation's twist."
+      },
+      {
+       "name": "setOffset",
+       "kind": "method",
+       "signature": "(value:Null<Float>):Result<Bool, String>",
+       "doc": "Millimetres between the chosen cylinder ends, or null for free travel from the current position. Refused while a\nface mate drives the travel axis."
+      },
+      {
+       "name": "setInsertion",
+       "kind": "method",
+       "signature": "(key:String, value:String):Result<Bool, String>",
+       "doc": "`key` is entrySide, parentEnd or childEnd."
+      },
+      {
+       "name": "releaseCylinder",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The part stays where the mate put it, tilt included, as a free placement."
+      },
+      {
+       "name": "travelVector",
+       "kind": "method",
+       "signature": "():Null<Array<Float>>",
+       "doc": "World XYZ displacement per millimetre of the independent coordinate, or null without a concentric mate."
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(axis:Int, value:Float):Void"
+      },
+      {
+       "name": "transform",
+       "kind": "method",
+       "signature": "():Transform",
+       "doc": "Scene pose of `geometry` at the draft's current position and orientation."
+      },
+      {
+       "name": "corners",
+       "kind": "method",
+       "signature": "():Array<Array<Float>>"
+      },
+      {
+       "name": "commit",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PatternDraft",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/PatternDraft.hx",
+     "doc": "An unapplied pattern edit, bound to the revision and selection it started on. It never changes the document or\nthe scene, so cancelling is just dropping it.",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":RecipeDocument",
+       "final": true
+      },
+      {
+       "name": "locked",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true,
+       "doc": "Evaluated values of the fields that formulas drive."
+      },
+      {
+       "name": "preview",
+       "kind": "var",
+       "signature": "(default, null):Result<OccurrencePattern, String>"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "Why the last Apply was refused."
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Changes whenever the preview does."
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":RecipeProject",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":PatternSpec",
+       "final": true
+      },
+      {
+       "name": "selectedId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "treeKey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, id:String, treeKey:String):PatternDraft",
+       "static": true
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, kind:String, seed:String, treeKey:String):PatternDraft",
+       "static": true
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "A cancelled draft stays dead, even if undo later restores its revision."
+      },
+      {
+       "name": "live",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Bool",
+       "doc": "False once cancelled, or once the revision, document or selection moved on."
+      },
+      {
+       "name": "set",
+       "kind": "method",
+       "signature": "(key:String, text:String):Void"
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(slot:Int):Void"
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Bool",
+       "doc": "Commit as one undoable source edit. False leaves the draft open with `error` set."
+      }
+     ]
+    },
+    {
+     "name": "PatternGhosts",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/PatternDraft.hx",
+     "doc": "Viewport outlines of where an unapplied pattern would put its copies: the seed's bounding box in each slot.",
+     "fields": [
+      {
+       "name": "corners",
+       "kind": "method",
+       "signature": "(draft:PatternDraft):Array<Array<Array<Float>>>",
+       "static": true,
+       "doc": "World millimetre corners of the copy in every active slot, bit 0 choosing x, bit 1 y and bit 2 z."
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, session:RecipeSessionSurface, camera:PerspectiveCamera, width:Float, height:Float):Void",
+       "static": true
+      },
+      {
+       "name": "paintBoxes",
+       "kind": "method",
+       "signature": "(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float, boxes:Array<Array<Array<Float>>>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlacementGizmo",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/PlacementGizmo.hx",
+     "doc": "World or parent-frame axes and a rotation ring about their Z. Geometry and picking share the same projection.",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float, origin:Array<Float>, enabled:Array<Bool>, ?travel:Array<Float>, ?frame:Plane)"
+      },
+      {
+       "name": "hit",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Int"
+      },
+      {
+       "name": "direction",
+       "kind": "method",
+       "signature": "(axis:Int):Array<Float>",
+       "doc": "World displacement per unit of translation. A mate leaves only its travel arrow enabled."
+      },
+      {
+       "name": "yawAxis",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "The axis that yaw turns about."
+      },
+      {
+       "name": "coordinate",
+       "kind": "method",
+       "signature": "(axis:Int, x:Float, y:Float):Null<Float>",
+       "doc": "Closest point of the pointer ray on an axis, or polar angle on the yaw plane."
+      },
+      {
+       "name": "snap",
+       "kind": "method",
+       "signature": "(scene:RecipeSceneSurface, moving:Null<String>, x:Float, y:Float, faceOnly:Bool = false):Null<PlacementSnap>"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface, state:PlacementPaintState):Void"
+      }
+     ]
+    },
+    {
+     "name": "PlacementInterference",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/InterferenceResults.hx",
+     "doc": "Exact interference for a draft insertion or placement. Reports name pairs by occurrence path. Geometry failures\nmake a report incomplete. A stale or invalid request throws.\n\nRuns synchronously on the editor's thread. No native object outlives a call.",
+     "fields": [
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": ":RecipeProjection",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(current:RecipeProjection)"
+      },
+      {
+       "name": "insertion",
+       "kind": "method",
+       "signature": "(draft:PartInsertion):InterferenceReport",
+       "doc": "The new part at the draft's current pose. Its ID in the report is `draft.id`."
+      },
+      {
+       "name": "group",
+       "kind": "method",
+       "signature": "(id:String, source:RecipeDocument):{motions:Map<String, Transform3>, report:InterferenceReport}",
+       "doc": "Solve a settled drag with the same recipe edit used on release. The temporary projection owns\nall measured solids. Only detached relative transforms and the report reach the viewport."
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(id:String, motion:Transform3):InterferenceReport",
+       "doc": "Fast path for a placement with no downstream occurrences."
+      }
+     ]
+    },
+    {
+     "name": "PlacementMotion",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/PlacementGizmo.hx",
+     "doc": "Relative motion from a placement edit in recipe coordinates (world millimetres).",
+     "fields": [
+      {
+       "name": "slide",
+       "kind": "method",
+       "signature": "(direction:Array<Float>, change:Float):Transform3",
+       "static": true,
+       "doc": "A tilted bore travels more than one millimetre per millimetre of its independent coordinate."
+      },
+      {
+       "name": "turn",
+       "kind": "method",
+       "signature": "(origin:Array<Float>, degrees:Float, ?direction:Array<Float>):Transform3",
+       "static": true,
+       "doc": "Rotate about the authored joint line, or about world Z through the placement origin for yaw."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(id:String, center:Array<Float>, motion:Transform3):SimulationPoseVisual",
+       "static": true,
+       "doc": "The viewport overrides the mesh centre in metres and rotates the already placed mesh."
+      }
+     ]
+    },
+    {
+     "name": "PlacementPaintState",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/recipe-ui/src/PlacementGizmo.hx",
+     "fields": [
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "gap",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "persistent",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Null<PlacementSnap>"
+      },
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Live drag and readout state rendered by `PlacementGizmo.paint`."
+    },
+    {
+     "name": "PlacementPickRequest",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/recipe-ui/src/PlacementGizmo.hx",
+     "fields": [
+      {
+       "name": "faceOnly",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "moving",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Viewport bounds, pointer position, and filter options for a placement snap pick."
+    },
+    {
+     "name": "PlacementPreview",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/recipe-ui/src/PlacementGizmo.hx",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":RecipeDocument"
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "proposal",
+       "kind": "var",
+       "signature": ":() -> Result<RecipeDocument, String>"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "The displayed motion is cheap. Only a settled dependent group needs the full recipe edit."
+    },
+    {
+     "name": "PlacementSnap",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/PlacementGizmo.hx",
+     "doc": "A visible target on a different occurrence. World coordinates use scene metres.",
+     "fields": [
+      {
+       "name": "objectId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(scene:RecipeSceneSurface, camera:PerspectiveCamera, request:PlacementPickRequest):Null<PlacementSnap>",
+       "static": true,
+       "doc": "Pick through the moving mesh without changing visibility or selection in the document."
+      }
+     ]
+    },
+    {
+     "name": "ProjectRecipeController",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/ProjectRecipeController.hx",
+     "doc": "Mechanical recipe authoring controller: owns recipe\nopening, interference checking, mate-to-joint conversion, fastener placement, and dependent\npart refresh.",
+     "fields": [
+      {
+       "name": "checkInterference",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):InterferenceReport",
+       "static": true
+      },
+      {
+       "name": "interferenceReport",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Null<InterferenceReport>",
+       "static": true
+      },
+      {
+       "name": "selectInterference",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, pair:InterferencePair):Bool",
+       "static": true
+      },
+      {
+       "name": "invalidateInterference",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Void",
+       "static": true
+      },
+      {
+       "name": "mechanicalDocumentId",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Null<String>",
+       "static": true
+      },
+      {
+       "name": "canSaveAssembly",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "canSaveRecipeAssembly",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "prismaticCandidate",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, sceneId:String):Null<CoaxialMate>",
+       "static": true
+      },
+      {
+       "name": "makePrismatic",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, base:RecipeDocument, mate:CoaxialMate):Result<Bool, String>",
+       "static": true
+      },
+      {
+       "name": "revoluteCandidate",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, sceneId:String):Null<CoaxialMate>",
+       "static": true
+      },
+      {
+       "name": "makeRevolute",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, base:RecipeDocument, mate:CoaxialMate):Result<Bool, String>",
+       "static": true
+      },
+      {
+       "name": "placeScrew",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, base:RecipeDocument, plate:String, connector:String, size:String, length:Float):Result<Bool, String>",
+       "static": true
+      },
+      {
+       "name": "placeBoltStack",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, base:RecipeDocument, plate:String, connector:String):Result<Bool, String>",
+       "static": true
+      },
+      {
+       "name": "openMechanical",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, absolute:Null<String>, parsed:Document, parts:Null<Map<String, String>>, background:Bool = false, ?owner:RecipeDesignSurface):Void",
+       "static": true
+      },
+      {
+       "name": "refreshSavedPart",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, saved:String):Null<String>",
+       "static": true
+      },
+      {
+       "name": "retryRefresh",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, background:Bool = false):Null<String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RecipeDesignSurface",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "doc": "The design project whose documents a recipe assembly links to.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "links",
+       "kind": "var",
+       "signature": "(default, null):Array<ProjectLink>"
+      },
+      {
+       "name": "location",
+       "kind": "method",
+       "signature": "(link:ProjectLink):String",
+       "doc": "The absolute path of a linked document."
+      },
+      {
+       "name": "readLinked",
+       "kind": "method",
+       "signature": "(id:String, ?revision:Document):LinkedDocument",
+       "doc": "Reads document `id` and what it links to as saved now, or as `revision` has it. Throws when it cannot be read."
+      },
+      {
+       "name": "publishesFamily",
+       "kind": "method",
+       "signature": "(link:ProjectLink):Bool",
+       "doc": "Whether the part `link` can be inserted as a component family."
+      },
+      {
+       "name": "familyType",
+       "kind": "method",
+       "signature": "(link:ProjectLink, source:String):Result<Null<ComponentType>, String>",
+       "doc": "The component type that the text `source` of part `link` publishes, or null when it publishes none."
+      },
+      {
+       "name": "familyRegistry",
+       "kind": "method",
+       "signature": "(document:Document, parts:Map<String, String>):Null<ComponentRegistry>",
+       "doc": "The built-in types and the project families `document` uses, or null when it uses no family."
+      }
+     ]
+    },
+    {
+     "name": "RecipeDocumentDomain",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeDocumentDomain.hx",
+     "implements": [
+      "DocumentDomainHandler"
+     ],
+     "doc": "Mechanical HXON projects use the normal perspective viewport and source-owned placements, contributed by `AssemblyWorkbench`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "syncLayout",
+       "kind": "method",
+       "signature": "(workspace:DockWorkspaceModel, session:DocumentSessionSurface, designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void"
+      },
+      {
+       "name": "hierarchyProvider",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<SceneHierarchyProvider>"
+      },
+      {
+       "name": "onSelectionChanged",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, _key:String):Void"
+      },
+      {
+       "name": "allowsGenericObjectEdits",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "supportsSimulation",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "statusSummary",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<String>"
+      },
+      {
+       "name": "onDocumentLoaded",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, workspace:DockWorkspaceModel, viewport:ViewportSurface):Void"
+      },
+      {
+       "name": "attachViewportHandles",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, viewport:ViewportSurface, scene:SceneSurface):Void"
+      },
+      {
+       "name": "canSave",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "canSaveAs",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "registerCommands",
+       "kind": "method",
+       "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
+       "static": true,
+       "doc": "Registers linked-recipe assembly commands (concentric mating, interference checks, joint conversion)."
+      },
+      {
+       "name": "inspectorView",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, _context:BuildContext):Null<View>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RecipeHandles",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHandles.hx",
+     "implements": [
+      "ViewportParameters",
+      "PrecisionDrag",
+      "ViewportDraft",
+      "Disposable"
+     ],
+     "doc": "The mesh is already placed in world space. Preview a relative motion about the authored origin.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, preview:(Null<Array<SimulationPoseVisual>>) -> Void)"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool"
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float):Void"
+      },
+      {
+       "name": "snapTo",
+       "kind": "method",
+       "signature": "(stepMetres:Float, geometry:Bool = false):Void"
+      },
+      {
+       "name": "typeValue",
+       "kind": "method",
+       "signature": "(key:Key):Bool"
+      },
+      {
+       "name": "canAccept",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(commit:Bool):Void"
+      },
+      {
+       "name": "preparePreview",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "At most one exact check per displayed pose. Coalesce expensive pointer motion on the owner thread."
+      },
+      {
+       "name": "previewKey",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "applyPreview",
+       "kind": "method",
+       "signature": "(view:SceneView):Void"
+      },
+      {
+       "name": "previewBounds",
+       "kind": "method",
+       "signature": "():Null<Array<Float>>",
+       "doc": "World bounds in scene metres for camera clipping."
+      },
+      {
+       "name": "cancelDraft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "RecipeHostService",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "doc": "What the host offers the recipe commands and inspector beyond `WorkbenchHost`.",
+     "fields": [
+      {
+       "name": "recipeSession",
+       "kind": "var",
+       "signature": "(get, never):RecipeSessionSurface",
+       "doc": "The document in front, whatever its kind; another one after a tab switch."
+      },
+      {
+       "name": "recipeViewport",
+       "kind": "var",
+       "signature": "(get, never):Null<RecipeViewportSurface>",
+       "doc": "Null without a window."
+      },
+      {
+       "name": "selectedGroupLabel",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "The label of the group selected in the scene tree, or null when an object is selected."
+      },
+      {
+       "name": "selectTreeKey",
+       "kind": "method",
+       "signature": "(key:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "RecipeHostServices",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "doc": "Slot of `WorkbenchHost.extensions` holding the host's `RecipeHostService`.",
+     "fields": [
+      {
+       "name": "HOST",
+       "kind": "var",
+       "signature": ":ExtensionKey<RecipeHostService>",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "RecipeInspector",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeInspector.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "One component draft. Rebuild rows after staging, regenerate the assembly only on Apply.",
+     "fields": [
+      {
+       "name": "live",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Bool"
+      },
+      {
+       "name": "hasChanges",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(project:RecipeProject, id:String)"
+      },
+      {
+       "name": "rows",
+       "kind": "method",
+       "signature": "():Array<PropertyDescriptor>"
+      },
+      {
+       "name": "affectedMembers",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "():PropertyEditResult"
+      }
+     ]
+    },
+    {
+     "name": "RecipeInspectorSections",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeInspectorSections.hx",
+     "doc": "Fastener, pattern, and relation sections of the mechanical recipe inspector.",
+     "fields": [
+      {
+       "name": "appendFasteners",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject, blocked:() -> Bool):Void",
+       "static": true,
+       "doc": "Screw or through bolt placement on the selected motor plate, according to its motor's flange."
+      },
+      {
+       "name": "appendPatterns",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject, treeKey:String, selectTreeKey:(String) -> Void, blocked:() -> Bool, redraw:() -> Void):Void",
+       "static": true,
+       "doc": "Create and edit linked-part patterns from a seed, one of its copies, or the pattern's hierarchy group."
+      },
+      {
+       "name": "appendRelations",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject, select:(String) -> Void, blocked:() -> Bool):Void",
+       "static": true,
+       "doc": "Navigation within the current accepted recipe. Selecting a counterpart never edits the recipe."
+      }
+     ]
+    },
+    {
+     "name": "RecipeInterference",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "fields": [
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": ":InterferenceReport"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":RecipeProjection"
+      }
+     ],
+     "doc": "Interference between the parts of one assembly revision."
+    },
+    {
+     "name": "RecipeProject",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeProject.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Opt-in host for one HXON recipe project. History retains only authoring snapshots.",
+     "fields": [
+      {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<RecipeProject>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot key storing the active mechanical recipe project session."
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":EditorDocument",
+       "final": true
+      },
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": "(default, null):RecipeProjection"
+      },
+      {
+       "name": "variantFiles",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "doc": "A link change brings its variant paths with it, including on undo and redo."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, initial:RecipeDocument, ?validate:(RecipeProjection) -> Result<Void, String>, maxHistoryBytes:Int = 0)"
+      },
+      {
+       "name": "reparentPlacement",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, id:String, parent:Null<String>):Result<Bool, String>",
+       "doc": "Change a linked part's parent without moving it in world space."
+      },
+      {
+       "name": "layerFiles",
+       "kind": "method",
+       "signature": "(item:LinkedDocument):Array<String>",
+       "static": true,
+       "doc": "Files behind the linked variants of `item`. History only needs their paths to detect a save."
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, proposal:Result<RecipeDocument, String>, ?nextFiles:Array<String>):Result<Bool, String>"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "RecipeProjection",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeProject.hx",
+     "doc": "Borrowed read-only view, valid until the next successful edit or close.",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":Null<AssemblyView>",
+       "final": true,
+       "doc": "ProjectKit view of this revision. Null for a components-only document."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":RecipeDocument",
+       "final": true
+      },
+      {
+       "name": "occurrenceInstance",
+       "kind": "method",
+       "signature": "(path:String):InstanceElement",
+       "doc": "The borrowed CAD instance of an occurrence in `assembly`, valid as long as this revision. Do not edit it."
+      },
+      {
+       "name": "memberOf",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<String>",
+       "doc": "The ID of the recipe occurrence shown as scene object `sceneId`, or null. A generated ID such as `f2/1`\nnames no source block."
+      },
+      {
+       "name": "cylinder",
+       "kind": "method",
+       "signature": "(sceneId:String, index:Int):CylinderPick"
+      },
+      {
+       "name": "travelVector",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>",
+       "doc": "A projection is immutable. Resolve the parent axis only once per occurrence and revision."
+      },
+      {
+       "name": "placementPose",
+       "kind": "method",
+       "signature": "(id:String):Placement"
+      },
+      {
+       "name": "placementOrigin",
+       "kind": "method",
+       "signature": "(id:String):Array<Float>"
+      },
+      {
+       "name": "volume",
+       "kind": "method",
+       "signature": "(id:String):Float"
+      },
+      {
+       "name": "connector",
+       "kind": "method",
+       "signature": "(id:String, name:String):Placement"
+      },
+      {
+       "name": "lines",
+       "kind": "method",
+       "signature": "():Array<BomItem>"
+      },
+      {
+       "name": "isClosed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "RecipeScene",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeScene.hx",
+     "fields": [
+      {
+       "name": "objectId",
+       "kind": "method",
+       "signature": "(id:String):String",
+       "static": true
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(view:RecipeProjection, generation:Int):RecipeSceneData",
+       "static": true,
+       "doc": "Instance shapes already include the mate solution in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "RecipeSceneData",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeScene.hx",
+     "fields": [
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Map<String, GeometryData>"
+      },
+      {
+       "name": "records",
+       "kind": "var",
+       "signature": ":Array<SceneObjectData>"
+      }
+     ],
+     "doc": "Scene records of a recipe revision, and the meshes they name."
+    },
+    {
+     "name": "RecipeSceneSurface",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "extends": [
+      "SceneSurface"
+     ],
+     "doc": "The scene that shows a recipe assembly, with what a pending insertion draws into it.",
+     "fields": [
+      {
+       "name": "contentRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "insertionPreview",
+       "kind": "var",
+       "signature": ":InsertionPresentation",
+       "final": true
+      },
+      {
+       "name": "runtimeContentScene",
+       "kind": "method",
+       "signature": "():Scene",
+       "doc": "The SceneKit scene, for runtime-only content that is not part of the document."
+      },
+      {
+       "name": "objectNode",
+       "kind": "method",
+       "signature": "(id:String):Null<NodeId>",
+       "doc": "The node that shows object `id`, or null when there is none."
+      },
+      {
+       "name": "runtimePartNodes",
+       "kind": "method",
+       "signature": "(id:String):Array<NodeId>"
+      },
+      {
+       "name": "runtimeNodesForSource",
+       "kind": "method",
+       "signature": "(source:String):Array<NodeId>"
+      },
+      {
+       "name": "collidingMaterial",
+       "kind": "method",
+       "signature": "():Material"
+      },
+      {
+       "name": "publishDisplayNodes",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes display-only nodes. The document's content and the simulation environment stay unchanged."
+      },
+      {
+       "name": "pickHitRayWithView",
+       "kind": "method",
+       "signature": "(view:SceneView, ray:PerspectiveRay, edgeAngularTolerance:Float = 0):{edge:Bool, face:Int, id:String, x:Float, y:Float, z:Float}",
+       "doc": "The visible surface or edge that `ray` hits in `view`, with the world point in metres."
+      }
+     ]
+    },
+    {
+     "name": "RecipeSessionSurface",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "extends": [
+      "DocumentSessionSurface",
+      "JointHandlesHost"
+     ],
+     "doc": "The document session that a recipe assembly is open in. It holds the transient editing state of the inspector and the\nviewport handles, and replaces the open document. The recipe operations have default implementations.",
+     "fields": [
+      {
+       "name": "mechanical",
+       "kind": "var",
+       "signature": "(get, never):Null<RecipeProject>",
+       "doc": "The open recipe project, or null when the document is another kind."
+      },
+      {
+       "name": "recipeScene",
+       "kind": "var",
+       "signature": "(get, never):RecipeSceneSurface"
+      },
+      {
+       "name": "recipeDesign",
+       "kind": "var",
+       "signature": "(get, never):Null<RecipeDesignSurface>",
+       "doc": "The design project the open document belongs to, or null."
+      },
+      {
+       "name": "recipeRegistry",
+       "kind": "var",
+       "signature": ":Null<ComponentRegistry>",
+       "final": true,
+       "doc": "The host's fixed set of component types, which closes the document to project families. Null allows them."
+      },
+      {
+       "name": "recipeHistoryBytes",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "The most memory, estimated, that the undo history of a recipe may retain."
+      },
+      {
+       "name": "insertion",
+       "kind": "var",
+       "signature": ":Null<PartInsertion>"
+      },
+      {
+       "name": "patternDraft",
+       "kind": "var",
+       "signature": ":Null<PatternDraft>",
+       "doc": "The unapplied pattern edit of this document, previewed in the viewport."
+      },
+      {
+       "name": "recipeDraft",
+       "kind": "var",
+       "signature": ":Null<RecipeInspector>"
+      },
+      {
+       "name": "placementError",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "mateRejectionRevision",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Resets optimistic inspector controls, even when the same error repeats."
+      },
+      {
+       "name": "placementReport",
+       "kind": "var",
+       "signature": ":Null<InterferenceReport>",
+       "doc": "Transient pairs for the current placement gesture, independent of the accepted assembly check."
+      },
+      {
+       "name": "interference",
+       "kind": "var",
+       "signature": ":Null<RecipeInterference>",
+       "doc": "Advisory result of the last interference check. It is never saved and is not part of history."
+      },
+      {
+       "name": "interferenceRevision",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Changes whenever the result or its highlighted pair does."
+      },
+      {
+       "name": "screwSeatChoice",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "Choices held by the screw inspector between rebuilds."
+      },
+      {
+       "name": "screwLengthChoice",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "pendingRefresh",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "doc": "Saved files this assembly uses that its geometry does not show yet."
+      },
+      {
+       "name": "assemblyRefreshError",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "isDirty",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "changedOnDisk",
+       "kind": "method",
+       "signature": "(skipped:Array<String>):Null<String>",
+       "doc": "The first file behind the open document whose text on disk is not the one read here, or null."
+      },
+      {
+       "name": "installRecipe",
+       "kind": "method",
+       "signature": "(project:RecipeProject, shown:RecipeSceneData, file:Null<String>, background:Bool):RecipeSceneSurface",
+       "doc": "Replaces the open document by `project`, shown as `shown`, and returns its scene. A failure throws, and leaves\n`project` for the caller to close."
+      },
+      {
+       "name": "reopenRecipe",
+       "kind": "method",
+       "signature": "(item:LinkedDocument, open:() -> Void):Void",
+       "doc": "Runs `open`, which replaces the document by the saved `item`, and stays in the same design project."
+      },
+      {
+       "name": "activeInsertion",
+       "kind": "method",
+       "signature": "():Null<PartInsertion>"
+      },
+      {
+       "name": "rejectMateEdit",
+       "kind": "method",
+       "signature": "(id:String, reason:String):Void"
+      },
+      {
+       "name": "rejectEdit",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      },
+      {
+       "name": "allowsProjectFamilies",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canCheckInterference",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "checkInterference",
+       "kind": "method",
+       "signature": "():InterferenceReport",
+       "doc": "Check the accepted revision. Runs synchronously, so only call it for an explicit user action."
+      },
+      {
+       "name": "interferenceReport",
+       "kind": "method",
+       "signature": "():Null<InterferenceReport>",
+       "doc": "Null when there is no result for the revision now shown."
+      },
+      {
+       "name": "selectInterference",
+       "kind": "method",
+       "signature": "(pair:InterferencePair):Bool",
+       "doc": "Highlight both occurrences of a reported pair and select the first."
+      },
+      {
+       "name": "invalidateInterference",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Discard the result and its highlight after anything moves or changes."
+      },
+      {
+       "name": "mechanicalDocumentId",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Manifest ID of the open assembly. With an occurrence path it identifies an occurrence in the project."
+      },
+      {
+       "name": "canSaveAssembly",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether linked parts can be placed: a saveable assembly that has some."
+      },
+      {
+       "name": "canSaveRecipeAssembly",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the open recipe assembly is project-linked, so its source edits can be saved."
+      },
+      {
+       "name": "prismaticCandidate",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<CoaxialMate>",
+       "doc": "The concentric mate of part `sceneId` that can be made a prismatic joint, or null."
+      },
+      {
+       "name": "makePrismatic",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, mate:CoaxialMate):Result<Bool, String>",
+       "doc": "Make the mate chosen on revision `base` a prismatic joint, as one undoable source edit."
+      },
+      {
+       "name": "revoluteCandidate",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<CoaxialMate>",
+       "doc": "The concentric mate of part `sceneId` that can be made a revolute joint, or null."
+      },
+      {
+       "name": "makeRevolute",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, mate:CoaxialMate):Result<Bool, String>",
+       "doc": "Make the mate chosen on revision `base` a revolute joint, as one undoable source edit."
+      },
+      {
+       "name": "placeScrew",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, plate:String, connector:String, size:String, length:Float):Result<Bool, String>",
+       "doc": "Seat one screw on the revision `base` the choice was made from, as one undoable source edit."
+      },
+      {
+       "name": "placeBoltStack",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, plate:String, connector:String):Result<Bool, String>",
+       "doc": "Put one through bolt with washers and nut on the revision `base` the seat was chosen from."
+      },
+      {
+       "name": "selectedJointMemberId",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Recipe member ID of the currently selected visible editable part, or null when inactive."
+      },
+      {
+       "name": "selectedObjectCenter",
+       "kind": "method",
+       "signature": "():Null<Array<Float>>",
+       "doc": "World centre `[x, y, z]` in metres of the currently selected scene object, or null."
+      },
+      {
+       "name": "currentRecipeSource",
+       "kind": "method",
+       "signature": "():Null<RecipeDocument>",
+       "doc": "Active recipe source document, or null when no mechanical recipe is active."
+      },
+      {
+       "name": "currentRecipeAssembly",
+       "kind": "method",
+       "signature": "():Null<AssemblyView>",
+       "doc": "Published assembly view for the active recipe, or null."
+      },
+      {
+       "name": "applyJointEdit",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, proposal:Result<RecipeDocument, String>):Void",
+       "doc": "Apply a committed joint edit proposal against `base` and update any host error state."
+      }
+     ]
+    },
+    {
+     "name": "RecipeViewportSurface",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "extends": [
+      "ViewportSurface"
+     ],
+     "doc": "The 3D viewport in which recipe placements and mates are edited.",
+     "fields": [
+      {
+       "name": "previewPlacement",
+       "kind": "method",
+       "signature": "(poses:Null<Array<SimulationPoseVisual>>):Void",
+       "doc": "Shows objects at other poses until the next call. Null shows them where the document has them."
+      },
+      {
+       "name": "beginMatePick",
+       "kind": "method",
+       "signature": "(tool:MatePickTool):Void",
+       "doc": "Sends the next clicks on faces to `tool`, until it finishes or is cancelled."
+      },
+      {
+       "name": "activeMatePick",
+       "kind": "method",
+       "signature": "():Null<MatePickTool>",
+       "doc": "The mate being picked, or null."
+      },
+      {
+       "name": "cancelGesture",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Ends the current drag or pick and drops what it changed."
+      }
+     ]
+    },
+    {
+     "name": "SubassemblyEdit",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/SubassemblyEdit.hx",
+     "doc": "Linked assembly edits, and insertion, replacement and removal of linked parts, on the revision `base` they were\nchosen from. Each success is one undo step on the session's recipe project; each failure leaves the assembly\nunchanged.",
+     "fields": [
+      {
+       "name": "candidates",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Array<ProjectLink>",
+       "static": true,
+       "doc": "Assembly documents of the open project that the open assembly can name. Cycles are refused on use."
+      },
+      {
+       "name": "parts",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Array<ProjectLink>",
+       "static": true,
+       "doc": "Part documents of the open project, any of which can be inserted or named by a linked part."
+      },
+      {
+       "name": "families",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface):Array<ProjectLink>",
+       "static": true,
+       "doc": "Published part documents of the open project (self-describing `.part.hxon` or legacy manifest family)."
+      },
+      {
+       "name": "insertFamily",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument, id:String):Result<String, String>",
+       "static": true,
+       "doc": "Publish a new recipe occurrence and its dependency set in one history step."
+      },
+      {
+       "name": "insert",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument, link:ProjectLink):Result<String, String>",
+       "static": true,
+       "doc": "Insert the project assembly `link`. Returns the new block ID."
+      },
+      {
+       "name": "insertPart",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument, link:ProjectLink):Result<String, String>",
+       "static": true,
+       "doc": "Insert the project part `link` as a top-level linked part. Returns the new block ID."
+      },
+      {
+       "name": "removePart",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument, id:String):Result<Bool, String>",
+       "static": true,
+       "doc": "Remove the top-level linked part `id`, suppressed or not. Parts inside linked assemblies have no ID here."
+      },
+      {
+       "name": "retarget",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument, id:String, document:String):Result<Bool, String>",
+       "static": true,
+       "doc": "Point the linked part or assembly `id` at another project document of the same kind. Its ID, name, placement and\nrelations stay as authored. A part that one of its relations cannot be solved with is refused."
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument, id:String, axis:String, value:Float):Result<Bool, String>",
+       "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "machinekit.robot",
    "types": [
     {
@@ -60006,373 +62692,6 @@
        "doc": "The facet of this kind on `component`, or null."
       }
      ]
-    }
-   ]
-  },
-  {
-   "name": "machinekit.sizing",
-   "types": [
-    {
-     "name": "CrashLimit",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/sizing/src/machinekit/sizing/CrashProtection.hx",
-     "fields": [
-      {
-       "name": "designThrust",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "designTorque",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "factorOnDesign",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "followingErrorTrip",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "jamEnergy",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ratedShare",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "shareOfPeak",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "thrust",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "torqueLimit",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "The crash protection one linear axis's servo drive is set to: what the drive's torque limit and following-error trip must be so that a jam\n(a stop hit, a collision, a stuck axis) loads the structure with a bounded thrust and not the motor's peak.\n\n- `torqueLimit` is the motor torque the drive will not exceed, N m (a drive parameter, set as a share of the motor's rated torque in steps of `STEP`).\n- `thrust` is the axis thrust that torque makes at the nut (`thrustPerNm`, the screw's lead and efficiency), the load the joints are checked for in a crash.\n- `followingErrorTrip` is the position error, m, at which the drive faults and cuts the torque: a jam shows as a growing error, so the trip bounds the\nenergy a limited thrust can put into the stop (`thrust` x `followingErrorTrip`, reported as `jamEnergy`, J).\n\nThe rule: the limit is the largest multiple of `STEP` of the rated torque that keeps the thrust at or under `DESIGN_FACTOR` times the sizing thrust\n(the duty of `LinearDriveSizing`: acceleration, process force, friction and gravity, with its reserve), and not under `MIN_HEADROOM` times it, so the\nlimit never clips the axis's own motion. Both factors are choices of the machine's designer, here as constants; the trip is ASSUMED\n(`FOLLOWING_ERROR_TRIP`): it must be set above the largest following error the tuned axis shows at its rapid speed, and the drive's own parameter\nnames and ranges are the drive maker's manual's, not the model's."
-    },
-    {
-     "name": "CrashProtection",
-     "kind": "class",
-     "file": "manufacturing/machinekit/sizing/src/machinekit/sizing/CrashProtection.hx",
-     "fields": [
-      {
-       "name": "DESIGN_FACTOR",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "The limited thrust is at most this many times the sizing thrust."
-      },
-      {
-       "name": "MIN_HEADROOM",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "... and at least this many times: below it the limit would clip the sizing duty's own accelerations."
-      },
-      {
-       "name": "STEP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "The drive parameter's resolution: a share of the motor's rated torque."
-      },
-      {
-       "name": "FOLLOWING_ERROR_TRIP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "ASSUMED following-error trip, m (no tuned axis exists): 1 mm of axis travel, 0.2 screw turns on the 5 mm lead."
-      },
-      {
-       "name": "limit",
-       "kind": "method",
-       "signature": "(designTorque:Float, thrustPerNm:Float, motor:ServoRating, trip:Float = FOLLOWING_ERROR_TRIP):CrashLimit",
-       "static": true,
-       "doc": "The crash protection for an axis whose sizing demands `designTorque` N m at the motor, `thrustPerNm` N of axis thrust per N m."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "(axis:String, c:CrashLimit):String",
-       "static": true,
-       "doc": "One line for a report."
-      }
-     ]
-    },
-    {
-     "name": "LinearDriveDemand",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/sizing/src/machinekit/sizing/LinearDriveSizing.hx",
-     "fields": [
-      {
-       "name": "cycleSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "externalInertiaKgM2",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "failures",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "inertiaRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "motorRpm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "peakForcePerMotorN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "peakNm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "phases",
-       "kind": "var",
-       "signature": ":Array<{name:String, seconds:Float, torqueNm:Float}>"
-      },
-      {
-       "name": "reflectedLinearInertiaKgM2",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rmsNm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sustainedNm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "LinearDriveInput",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/sizing/src/machinekit/sizing/LinearDriveSizing.hx",
-     "fields": [
-      {
-       "name": "acceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cuttingForceN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dragForceN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "efficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gravityForceN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "massKg",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "metresPerRadian",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "motors",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "reserve",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rotaryDragNm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rotaryInertiaKgM2",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "strokeM",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "velocity",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "LinearDriveSizing",
-     "kind": "class",
-     "file": "manufacturing/machinekit/sizing/src/machinekit/sizing/LinearDriveSizing.hx",
-     "doc": "Preliminary conservative envelope, not a supplier thermal/torque-speed qualification.\nDuty: full-stroke loaded out-and-back, acceleration/cruise/deceleration and one second dwell.\nForce magnitudes add cutting, gravity, drag and inertia in either direction, never cancel.\nExternal rotary inertia receives a conservative efficiency penalty, even where\nsome of it sits at the reducer input. The motor rotor itself receives none.\nContinuous screening also checks indefinite cutting at the requested rapid speed.",
-     "fields": [
-      {
-       "name": "demand",
-       "kind": "method",
-       "signature": "(input:LinearDriveInput, motor:ServoRating):LinearDriveDemand",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "RackCompliance",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/sizing/src/machinekit/sizing/RackDriveSizing.hx",
-     "fields": [
-      {
-       "name": "backlashM",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "beltMPerN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hingeMPerN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "meshMPerN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "reducerMPerN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stiffnessNPerM",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "RackDriveSizing",
-     "kind": "class",
-     "file": "manufacturing/machinekit/sizing/src/machinekit/sizing/RackDriveSizing.hx",
-     "doc": "Explicit screening assumptions; excludes tooth root fillet/life factors and full ISO/JGMA certification.",
-     "fields": [
-      {
-       "name": "compliance",
-       "kind": "method",
-       "signature": "(pinion:HelicalPinion, rack:HelicalRack, ?reducer:PlanetaryReducer, ?preload:PreloadedPinionMount, beltMPerN:Float = 0):RackCompliance",
-       "static": true
-      },
-      {
-       "name": "beltCompliance",
-       "kind": "method",
-       "signature": "(radiusM:Float, drivenRadiusM:Float, spanM:Float, axialRigidityN:Float):Float",
-       "static": true,
-       "doc": "Two equally loaded straight belt spans: k_theta = 2 EA R_driven² / span.\nEA is N, span and driven pitch radius are metres; result is travel m/N."
-      },
-      {
-       "name": "strength",
-       "kind": "method",
-       "signature": "(pinion:HelicalPinion, tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):RackToothStrength",
-       "static": true,
-       "doc": "Conservative one-tooth Lewis bending and Hertz line-contact screens.\nGeometry factor uses virtual tooth count; no credit for overlap/contact ratio.\nSteel E=210 GPa, nu=.3; 1.5 load factor; assumed root/contact limits 200/700 MPa."
-      }
-     ]
-    },
-    {
-     "name": "RackToothStrength",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/sizing/src/machinekit/sizing/RackDriveSizing.hx",
-     "fields": [
-      {
-       "name": "axialN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bendingMPa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "contactMPa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "failures",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "flankNormalN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "radialBearingN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "separatingN",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "One loaded tooth of the pinion, and the forces its mesh puts on the bearings."
     }
    ]
   },
