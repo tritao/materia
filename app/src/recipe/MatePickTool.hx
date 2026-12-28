@@ -5,7 +5,6 @@ import machinekit.authoring.CoaxialMate.CylinderPick;
 import machinekit.authoring.FaceMate;
 import machinekit.authoring.FaceMate.FaceMateEdit;
 import machinekit.authoring.OuterFaces;
-import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 
 /** Two compatible cylinder picks on distinct occurrences, or face-mate reparenting in a linked recipe assembly. */
 class MatePickTool {
@@ -21,7 +20,7 @@ class MatePickTool {
 
   public static function forInsertion(session:ProjectDocumentSession, draft:PartInsertion,
       child:CylinderPick):MatePickTool {
-    return MatePickTool(session, AssemblyMateKind.Coaxial) {
+    return MatePickTool(session) {
       pending = {draft: draft, child: child},
       message = "Pick a cylinder on an existing part (Esc cancels pick)"
     };
@@ -30,7 +29,7 @@ class MatePickTool {
   /** Picks a new parent for an existing face mate. The child, axis, side and gap stay as they are. */
   public static function forFaceParent(session:ProjectDocumentSession, project:RecipeProject, mate:FaceMate,
       blocked:() -> Bool):MatePickTool {
-    final tool = MatePickTool(session, AssemblyMateKind.Planar);
+    final tool = MatePickTool(session);
     final view = project.current;
     tool.reparenting = mate;
     tool.reparentLive = () -> !blocked() && session.canSaveAssembly() && session.mechanical == project
@@ -49,7 +48,7 @@ class MatePickTool {
       : insertion.draft.live(session) && insertion.draft.concentric == null);
   }
 
-  public function new(final session:ProjectDocumentSession, public final kind:AssemblyMateKind) {
+  public function new(final session:ProjectDocumentSession) {
     unchanged = session.matePickCheck();
     message = "Pick the parent cylinder (Esc cancels)";
   }
@@ -96,16 +95,11 @@ class MatePickTool {
     } catch (error:Exception) message = error.message;
   }
 
-  /** Why the assembly's authority does not accept this tool's picks, or null. */
+  /** Why the open session does not accept this tool's picks, or null. */
   function refusal():Null<String> {
-    final sourceEdit = pending != null || reparenting != null;
-    return switch session.assemblyAuthority() {
-      case LinkedAssembly(_):
-        if (sourceEdit) null;
-        else if (kind != AssemblyMateKind.Coaxial) "Only concentric mates can be picked in a linked assembly.";
-        else session.canSaveAssembly() ? null : "This assembly cannot be edited.";
-      case GeneratedAssembly | NoAssembly: "There is no editable linked assembly to mate.";
-    }
+    if (session.mechanical == null) return "There is no editable linked assembly to mate.";
+    if (pending != null || reparenting != null) return null;
+    return session.canSaveAssembly() ? null : "This assembly cannot be edited.";
   }
 
   /** Throws to reject a face and keep picking. */

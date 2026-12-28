@@ -3,13 +3,23 @@ package app.recipe;
 import app.core.drawing.DrawingSurface;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
+import app.recipe.RecipeProject.RecipeProjection;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import app.ui.EditorScene;
 import cadkit.modeling.Plane;
+import cadkit.scene.CadSceneGeometry;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
+import machinekit.authoring.OuterFaces;
+import machinekit.authoring.OuterFaces.OuterPlane;
+import machinekit.authoring.RecipeDocument;
+import nativekit.scene.SceneView;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Live drag and readout state rendered by `PlacementGizmo.paint`. */
 typedef PlacementPaintState = {
@@ -226,5 +236,134 @@ class PlacementGizmo {
         size: 13
       });
     }
+  }
+}
+
+/** Viewport bounds, pointer position, and filter options for a placement snap pick. */
+typedef PlacementPickRequest = {
+  final width:Float;
+  final height:Float;
+  final x:Float;
+  final y:Float;
+  ?moving:String,
+  ?faceOnly:Bool
+}
+
+/** A visible target on a different occurrence. World coordinates use scene metres. */
+class PlacementSnap {
+  function new(public final objectId:String, public final face:Int, public final kind:String,
+      public final point:Array<Float>, public final x:Float, public final y:Float) {}
+
+  /** Pick through the moving mesh without changing visibility or selection in the document. */
+  public static function pick(scene:EditorScene, camera:PerspectiveCamera,
+      request:PlacementPickRequest):Null<PlacementSnap> {
+    final width = request.width;
+    final height = request.height;
+    final moving = request.moving;
+    final x = request.x;
+    final y = request.y;
+    final faceOnly = request.faceOnly ?? false;
+    if (x < 0 || y < 0 || x >= width || y >= height) return null;
+    final matrix = camera.viewProjection(width / height);
+    final view = SceneView().setViewProjection(matrix);
+    // A pending insertion is drawn as an overlay and has no mesh to hide.
+    if (moving != null) {
+      if (scene.object(moving) == null) return null;
+      view.setVisibility(scene.info(moving).node(), false);
+      for (node in scene.runtimePartNodes(moving)) view.setVisibility(node, false);
+    }
+    final ray = camera.screenRay(x, y, width, height);
+    // Parallel camera rays have no angular separation. Use the same pixel footprint at target depth.
+    final tolerance = faceOnly ? 0.0 : 6 * camera.pixelSizeAt(1, height);
+    final hit = scene.pickHitRayWithView(view, ray, tolerance);
+    final item = scene.object(hit.id);
+    if (item == null || hit.id == moving || !scene.isVisible(hit.id)) return null;
+    final center = camera.projectWithMatrix(matrix, item.x, item.y, item.z, width, height);
+    if (!faceOnly && center != null) {
+      final dx = center.x - x;
+      final dy = center.y - y;
+      if (dx * dx + dy * dy <= 81) {
+        return PlacementSnap(hit.id, -1, "Centre", [item.x, item.y, item.z], center.x,
+          center.y);
+      }
+    }
+    final at = camera.projectWithMatrix(matrix, hit.x, hit.y, hit.z, width, height);
+    if (at == null) return null;
+    return PlacementSnap(hit.id, hit.face, hit.edge ? "Edge" : "Face", [hit.x, hit.y, hit.z], at.x, at.y);
+  }
+}
+
+/** One gesture, one immutable projection. All distances are in CadKit millimetres. */
+class FaceAlignment {
+  final planes:Map<String, Null<OuterPlane>> = [];
+  final supports:Map<Int, Null<Float>> = [];
+
+  public function new(final view:RecipeProjection, final moving:String, final axis:Int, ?draft:PartInsertion,
+      initial:Float = 0.0) {
+    // Freeze both opposing planes at drag start, even when switching modes mid-drag.
+    if (draft != null) {
+      for (side in [-1, 1]) {
+        final local = draft.support(axis, -side);
+        supports.set(side, local == null ? null : initial + local);
+      }
+    }
+  }
+
+  public private(set) var parent:Null<String>;
+  public private(set) var sign:Int = 0;
+
+  public function translation(target:PlacementSnap, gap:Float):Null<Float> {
+    if (view.isClosed() || gap < 0 || !Math.isFinite(gap) || target.face < 0) return null;
+    final block = view.source.document.roots[0].children.find(b -> b.id != null
+      && RecipeScene.objectId(b.id) == target.objectId);
+    final id = block?.id;
+    if (id == null || id == moving) return null;
+    final key = id + ":" + target.face;
+    if (!planes.exists(key)) planes.set(key, OuterFaces.at(view.shape(id), target.face, axis));
+    final fixed = planes.get(key);
+    if (fixed == null) return null;
+    parent = id;
+    sign = fixed.sign;
+    if (!supports.exists(sign)) supports.set(sign, OuterFaces.support(view.shape(moving), axis, -sign));
+    final from = supports.get(sign);
+    return from == null ? null : fixed.position - from + fixed.sign * gap;
+  }
+}
+
+/** The displayed motion is cheap. Only a settled dependent group needs the full recipe edit. */
+typedef PlacementPreview = {
+  final base:RecipeDocument;
+  final id:String;
+  final center:Array<Float>;
+  final motion:Transform3;
+  final value:Float;
+  final proposal:() -> std.Result<RecipeDocument, String>;
+}
+
+/** Relative motion from a placement edit in recipe coordinates (world millimetres). */
+class PlacementMotion {
+  /** A tilted bore travels more than one millimetre per millimetre of its independent coordinate. */
+  public static function slide(direction:Array<Float>, change:Float):Transform3 {
+    final delta = Vec3.fromArray(direction).scale(change);
+    return Transform3.fromTranslation(delta.x, delta.y, delta.z);
+  }
+
+  /** Rotate about the authored joint line, or about world Z through the placement origin for yaw. */
+  public static function turn(origin:Array<Float>, degrees:Float, ?direction:Array<Float>):Transform3 {
+    final pivot = Vec3.fromArray(origin);
+    final rotation = Quat.fromAxisAngle(direction == null ? Vec3.unitZ() : Vec3.fromArray(direction),
+      degrees * Math.PI / 180);
+    return Transform3.from(pivot.sub(rotation.rotate(pivot)), rotation);
+  }
+
+  /** The viewport overrides the mesh centre in metres and rotates the already placed mesh. */
+  public static function preview(id:String, center:Array<Float>,
+      motion:Transform3):SimulationPoseVisual {
+    final visual = motion.scaled(CadSceneGeometry.METRES_PER_MILLIMETRE);
+    return {
+      id: RecipeScene.objectId(id),
+      position: visual.transformPointVec(Vec3.fromArray(center)).toArray(),
+      rotation: visual.rotationArray()
+    };
   }
 }

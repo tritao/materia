@@ -1,7 +1,7 @@
 package tests;
 
+import app.project.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
-import app.recipe.GeneratedAssemblyScene;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblyToolPartition;
 import cadkit.modeling.AssemblyModel;

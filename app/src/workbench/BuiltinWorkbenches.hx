@@ -8,7 +8,6 @@ import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
-import app.recipe.RecipeAssemblyCommands;
 import app.recipe.RecipeDocumentDomain;
 import app.ui.EditorScene;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
@@ -136,7 +135,7 @@ class BuiltinWorkbenches {
   static function createAssemblyWorkbench():Workbench {
     return AssemblyWorkbench.create({registerExtraCommands: (commands, host) -> {
       ExtrusionCommands.register(commands, host);
-      RecipeAssemblyCommands.register(commands, host);
+      RecipeDocumentDomain.registerCommands(commands, host);
     },
       extraKinds: [extrusionKind],
       capabilities: [DocumentDomainCapability([recipeDomain])],

@@ -2,7 +2,6 @@ package app.project;
 
 import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectSceneRecord.ProjectSceneInstance;
-import app.recipe.GeneratedAssemblyScene;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;

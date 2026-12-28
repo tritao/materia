@@ -4,7 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.recipe.RecipeProject;
 import app.recipe.RecipeProject.RecipeProjection;
 import app.recipe.PatternDraft;
-import app.recipe.PatternGhosts;
+import app.recipe.PatternDraft.PatternGhosts;
 import app.project.ProjectDocumentSession;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

@@ -91,7 +91,7 @@ class ProjectAssemblyController {
     final wholeFrame = session.extrusionFrameSettings();
     final recipe = session.recipeDocument;
     final occurrenceId = session.assemblyOccurrenceId(sceneId);
-    if (wholeFrame != null) result = app.recipe.ExtrusionFrameEditing.properties(session);
+    if (wholeFrame != null) result = ExtrusionFrameEditing.properties(session);
     else if (recipe != null && occurrenceId != null) {
       for (element in recipe.allElements()) {
         final identity = element.property("machinekit.occurrence");

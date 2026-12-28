@@ -1,7 +1,7 @@
 package app;
 
+import app.project.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
-import app.recipe.GeneratedAssemblyScene;
 import machinekit.testing.RobotArmPreviewFixture;
 import projectkit.scene.PreparedSceneCaches;
 

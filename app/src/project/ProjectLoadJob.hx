@@ -1,6 +1,5 @@
 package app.project;
 
-import app.recipe.GeneratedAssemblyScene;
 import haxeon.platform.event.EventPump;
 import materia.project.FileAccess;
 import projectkit.scene.PreparedSceneCaches;

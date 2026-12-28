@@ -3,8 +3,8 @@ package app;
 import BenchMillPreview;
 import DrillTapScene;
 import MillProject;
+import app.project.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
-import app.recipe.GeneratedAssemblyScene;
 import projectkit.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 

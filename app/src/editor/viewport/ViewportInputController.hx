@@ -3,7 +3,7 @@ package app.editor.viewport;
 import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
-import app.recipe.FrameAssemblyDrag;
+import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import app.recipe.MatePickTool;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorPerspectiveViewport.PerspectivePointer;

@@ -1,8 +1,8 @@
 package app.editor.chrome;
 
 import app.project.ExampleLoadJob;
+import app.project.GeneratedAssemblyScene;
 import app.project.MateriaProjectRunner;
-import app.recipe.GeneratedAssemblyScene;
 import projectkit.scene.RepositoryFiles;
 #if wasm
 import app.project.BrowserExamples;

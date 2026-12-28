@@ -73,7 +73,7 @@ class LinkedCatalogTests {
     camera.setTarget(0, 0, 0, 0.3);
     session.scene.select("recipe:c1");
     final point = camera.project(0.05, 0.008, 0.008, 800, 600) ?? throw Exception("Missing bore projection");
-    final bore = app.recipe.PlacementSnap.pick(session.scene, camera, {
+    final bore = app.recipe.PlacementGizmo.PlacementSnap.pick(session.scene, camera, {
       width: 800,
       height: 600,
       moving: "recipe:c1",

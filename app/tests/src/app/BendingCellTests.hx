@@ -2,8 +2,8 @@ package app;
 
 import BendingCellMotion;
 import RobotKitRuntime;
+import app.project.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
-import app.recipe.GeneratedAssemblyScene;
 import app.simulation.ApplicationSimulation;
 import machinekit.process.pressbrake.BendMissionSkill;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;

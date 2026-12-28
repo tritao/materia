@@ -1,6 +1,5 @@
 package app.project;
 
-import app.recipe.GeneratedAssemblyScene;
 import processkit.session.PrintedPatternTextures;
 import processkit.session.PrintedPatternTextures.PatternTexture;
 import cadkit.modeling.AssemblyState;

@@ -440,7 +440,7 @@ class DesignProjectTests {
         draft.releaseCylinder();
         near(Math.abs(draft.pitch), 90, "Release lost the horizontal orientation");
       }
-      final sample = app.recipe.PlacementInterference(project.current).insertion(draft);
+      final sample = app.recipe.InterferenceResults.PlacementInterference(project.current).insertion(draft);
       final id = draft.commit(session).unwrap();
       final accepted = session.checkInterference();
       check(sample.complete() && accepted.complete() && sample.interfering.length == accepted.interfering.length,
@@ -505,7 +505,7 @@ class DesignProjectTests {
       600) ?? throw Exception("Missing snap projection");
     function pick(x:Float, y:Float, z:Float) {
       final point = screen(x, y, z);
-      return app.recipe.PlacementSnap.pick(session.scene, camera, {
+      return app.recipe.PlacementGizmo.PlacementSnap.pick(session.scene, camera, {
         width: 800,
         height: 600,
         moving: "recipe:c1",
@@ -522,7 +522,7 @@ class DesignProjectTests {
     final centre = pick(right.x, right.y, right.z);
     check(centre != null && centre.kind == "Centre", "Missing centre snap");
     final atBore = screen(0.05, 0.008, 0.008);
-    final bore = app.recipe.PlacementSnap.pick(session.scene, camera, {
+    final bore = app.recipe.PlacementGizmo.PlacementSnap.pick(session.scene, camera, {
       width: 800,
       height: 600,
       moving: "recipe:c1",
@@ -642,8 +642,7 @@ class DesignProjectTests {
       && session.document.redo() && first.current.source == authored && session.document.undo(),
       "Mated insertion history");
     session.scene.select("recipe:c1");
-    final kind = materia.assembly.AssemblyDefinition.AssemblyMateKind.Coaxial;
-    final pending = app.recipe.MatePickTool(session, kind);
+    final pending = app.recipe.MatePickTool(session);
     pending.pick("recipe:c2", bore.face);
     final original = first.current.source;
     check(first.apply(original, original.setPlacement("c1", "x", -40)).unwrap() && first.document.undo(),
@@ -651,7 +650,7 @@ class DesignProjectTests {
     pending.pick("recipe:c1", bore.face);
     check(!pending.finished && pending.message.contains("Restart") && first.current.source == original
       && first.document.canRedo, "A stale cylinder pick changed the assembly or its history");
-    final tool = app.recipe.MatePickTool(session, kind);
+    final tool = app.recipe.MatePickTool(session);
     tool.pick("recipe:c2", face?.face ?? -1);
     check(!tool.finished && tool.message.contains("cylindrical"), "Accepted plane as cylinder");
     tool.pick("recipe:c2", bore.face);
@@ -1229,9 +1228,9 @@ class DesignProjectTests {
     final turned = shown();
     for (i => value in [axisZ.x, axisZ.y, axisZ.z])
       near(turned.rotation[i], value * Math.sqrt(0.5), "Preview yaw is not about parent Z");
-    final motion = app.recipe.PlacementMotion.turn([start.origin.x, start.origin.y, start.origin.z], 90,
+    final motion = app.recipe.PlacementGizmo.PlacementMotion.turn([start.origin.x, start.origin.y, start.origin.z], 90,
       [axisZ.x, axisZ.y, axisZ.z]);
-    final expected = app.recipe.PlacementMotion.preview("c1", centre, motion);
+    final expected = app.recipe.PlacementGizmo.PlacementMotion.preview("c1", centre, motion);
     for (i in 0...3) near(turned.position[i], expected.position[i], "Preview yaw pivot");
     handles.finish(true);
     placed(-80, 105);

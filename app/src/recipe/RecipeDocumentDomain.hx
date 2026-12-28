@@ -14,10 +14,13 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.InspectorPanel;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorPerspectiveViewport;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.Command;
+import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspaceModel;
@@ -83,6 +86,57 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
 
   public function canSaveAs(session:DocumentSessionSurface):Bool
     return !(session is ProjectDocumentSession) || session.mechanical == null;
+
+  /** Registers linked-recipe assembly commands (concentric mating, interference checks, joint conversion). */
+  public static function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
+    if (!(host is EditorWorkbenchHost)) return;
+    final editor:EditorWorkbenchHost = host;
+    // Retired generated-assembly mate IDs kept disabled until AssemblyWorkbench.descriptor() drops them.
+    for (retired in [
+      {id: "assembly.mate-planar", label: "Mate faces: Planar"},
+      {id: "assembly.mate-parallel", label: "Mate faces: Parallel"},
+      {id: "assembly.mate-perpendicular", label: "Mate faces: Perpendicular"}
+    ]) {
+      commands.register(Command(retired.id, retired.label, () -> {}, null, () -> false));
+    }
+    function canMateCoaxial():Bool {
+      return editor.perspectiveViewport != null && !editor.documents.blocked()
+        && editor.session.activeInsertion() == null && editor.session.canSaveAssembly();
+    }
+    commands.register(Command("assembly.mate-coaxial", "Mate faces: Coaxial", () -> {
+      final viewport = editor.perspectiveViewport;
+      if (viewport == null || !canMateCoaxial()) return;
+      viewport.beginMatePick(MatePickTool(editor.session));
+    }, null, canMateCoaxial));
+    commands.register(Command("assembly.check-interference", "Check interference", () -> {
+      try editor.log(InterferenceResults.summary(editor.session.checkInterference()))
+      catch (error:Exception) editor.log("Could not check interference: " + error.message);
+      editor.invalidateView();
+    }, null, () -> editor.session.canCheckInterference() && !editor.documents.blocked()));
+    function canConvert():Bool {
+      final id = editor.scene.selectedId;
+      return id != null && editor.session.mechanical != null && !editor.documents.blocked()
+        && (editor.session.prismaticCandidate(id) != null || editor.session.revoluteCandidate(id) != null);
+    }
+    commands.register(Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
+      final id = editor.scene.selectedId;
+      final project = editor.session.mechanical;
+      if (id == null || project == null || !canConvert()) return;
+      final slide = editor.session.prismaticCandidate(id);
+      final mate = slide ?? editor.session.revoluteCandidate(id);
+      if (mate == null) return;
+      final base = project.current.source;
+      switch slide != null ? editor.session.makePrismatic(base, mate) : editor.session.makeRevolute(base, mate) {
+        case Ok(_):
+          editor.session.placementError = null;
+          editor.log('Made a ${slide != null ? "prismatic" : "revolute"} joint from mate ${mate.id}');
+        case Err(reason):
+          editor.session.rejectMateEdit(mate.id, reason);
+          editor.log("Could not make a joint: " + reason);
+      }
+      editor.invalidateView();
+    }, null, canConvert));
+  }
 
   public static function inspectorView(host:WorkbenchHost, _context:BuildContext):Null<View> {
     if (!(host is ReferenceEditorApp)) return null;
@@ -175,10 +229,10 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
       if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.append(rows, session, mechanical, mate, isStale, app.perspectiveViewport);
     }
-    FastenerInspector.append(rows, session, mechanical, isStale);
-    PatternInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key), isStale,
-      () -> app.invalidateView());
-    RelationsInspector.append(rows, session, mechanical, key -> app.treeModel.selectKey(key), isStale);
+    RecipeInspectorSections.appendFasteners(rows, session, mechanical, isStale);
+    RecipeInspectorSections.appendPatterns(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
+      isStale, () -> app.invalidateView());
+    RecipeInspectorSections.appendRelations(rows, session, mechanical, key -> app.treeModel.selectKey(key), isStale);
     if (session.canCheckInterference()) {
       rows.push(Keyed("interference", app.sceneAction("assembly.check-interference", "Check interference", null)));
       InterferenceResults.append(rows, session, isStale, app.appearance.theme.tokens.danger);

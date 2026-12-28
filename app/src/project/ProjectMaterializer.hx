@@ -1,7 +1,6 @@
 package app.project;
 
 import app.project.ProjectSceneRecord.ProjectFieldOverride;
-import app.recipe.GeneratedAssemblyScene;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
 import machinekit.document.MachineKitRecipes;

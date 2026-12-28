@@ -1,21 +1,25 @@
-package app.recipe;
+package app.project;
 
-import app.project.ProjectArtifactLoader;
-import app.project.ProjectDocumentSession;
+import cadkit.parametric.InstanceElement;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionFrameBuilder;
 import machinekit.extrusion.ExtrusionFrameSettings;
 import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionMount;
+import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 
-/** Regenerates the existing project inside its shared history; authored attachments keep stable parent IDs. */
+/**
+ * Generated extrusion-frame and CadKit recipe document editing within a project's shared history;
+ * authored attachments keep stable parent IDs.
+ */
 class ExtrusionFrameEditing {
   public static function settings(session:ProjectDocumentSession):Null<ExtrusionFrameBuilder> {
     final recipe = session.recipeDocument;
@@ -103,12 +107,12 @@ class ExtrusionFrameEditing {
       localCentersByDefinition = centers,
       metresPerUnit = session.assemblyMetresPerUnit,
       physical,
-      recipeDocument = ProjectDocumentSession.encodeRecipe(recipeBefore),
+      recipeDocument = encodeRecipe(recipeBefore),
       faceDescriptorsByDefinition = session.assemblyFaceDescriptors
     };
     final afterPrepared = generated(proposed);
     final after = afterPrepared.scene;
-    final recipeAfter = ProjectDocumentSession.decodeRecipe(after.recipeDocument);
+    final recipeAfter = decodeRecipe(after.recipeDocument);
     if (recipeAfter == null) throw "Frame regeneration has no recipe document";
     // Keep the frame's world origin and rotation when a profile change alters the root's grid offset.
     final beforeState = before.assemblyState;
@@ -132,7 +136,7 @@ class ExtrusionFrameEditing {
     final recordBefore = saved.record;
     final authored = saved.authored;
     final materials = session.customMaterials;
-    final recordAfter:app.project.ProjectSceneRecord = {version: recordBefore.version,
+    final recordAfter:ProjectSceneRecord = {version: recordBefore.version,
       reference: recordBefore.reference,
       variantId: recordBefore.variantId,
       overrides: [for (edit in recordBefore.overrides) if ((switch edit.property {
@@ -144,13 +148,13 @@ class ExtrusionFrameEditing {
         presentation: recordBefore.presentation,
         assemblyDependentJoints: recordBefore.assemblyDependentJoints};
     function apply(value:GeneratedAssemblyScene, recipe:cadkit.parametric.Document,
-        record:app.project.ProjectSceneRecord):Void {
+        record:ProjectSceneRecord):Void {
       final definition = value.assemblyDefinition;
       if (definition == null || value.assemblyState == null) throw "Frame assembly state is missing";
       final stateRecord = value.assemblyState;
       if (stateRecord == null) throw "Frame state is missing";
       final state = cadkit.modeling.AssemblyState(definition, stateRecord);
-      final evaluated = app.project.MateriaProjectRunner.evaluateAssemblyState(value, state.record());
+      final evaluated = MateriaProjectRunner.evaluateAssemblyState(value, state.record());
       final diagnostics:Array<String> = [];
       final data = ProjectDocumentSession.materializeProject(evaluated.objects, record, authored, diagnostics,
         materials);
@@ -195,6 +199,103 @@ class ExtrusionFrameEditing {
         throw failure;
       }
     }, 4096 + afterPrepared.bytes * 2);
+  }
+
+  /** The source CAD frame, before generated preview centring, in millimetres. */
+  public static function extrusionTarget(session:ProjectDocumentSession, sceneId:String):Null<ExtrusionTarget> {
+    final recipe = session.recipeDocument;
+    final state = session.assemblyRuntime;
+    if (recipe == null || state == null || !sceneId.startsWith("project:")) return null;
+    final occurrence = sceneId.removePrefix("project:");
+    for (element in recipe.allElements()) {
+      final identity = element.property("machinekit.occurrence");
+      if (!(element is InstanceElement) || identity == null || identity.value != occurrence) continue;
+      final part = MachineKitRecipes.component(element);
+      if (!(part is ExtrusionMember)) return null;
+      final pose = state.worldPose(occurrence);
+      final factor = session.assemblyMetresPerUnit * 1000;
+      return {
+        member: part,
+        pose: AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
+      };
+    }
+    return null;
+  }
+
+  /** Edit a generated part and rebuild its geometry within the project history. */
+  public static function applyRecipeEdit(session:ProjectDocumentSession, label:String, change:() -> Void):Bool {
+    final recipe = session.recipeDocument;
+    if (recipe == null || session.projectReference == null) throw "This project has no editable recipe document";
+    final activeRecipe = recipe;
+    // A failed action leaves the editor history where it was, so the recipe has to go back too.
+    function refresh(revert:() -> Void):Void {
+      try ProjectPersistence.refreshRecipeScene(session) catch (error:Exception) {
+        revert();
+        try ProjectPersistence.refreshRecipeScene(session) catch (_:Exception) {
+          // `error` is what is reported; the recipe is already back to its last good state.
+        }
+        throw error;
+      }
+    }
+    var first = true;
+    return session.edits.apply(label, () -> {
+      if (first) {
+        // Cancelling, unlike undoing, keeps the recipe's redo entries, which the editor history also keeps.
+        final transaction = activeRecipe.beginTransaction();
+        try change() catch (error:Exception) {
+          transaction.cancel();
+          throw error;
+        }
+        refresh(() -> transaction.cancel());
+        transaction.commit();
+        first = false;
+      } else {
+        if (!activeRecipe.redo()) throw "Recipe redo history is out of sync";
+        refresh(() -> {
+          activeRecipe.undo();
+        });
+      }
+    }, () -> {
+      if (!activeRecipe.undo()) throw "Recipe undo history is out of sync";
+      refresh(() -> {
+        activeRecipe.redo();
+      });
+    });
+  }
+
+  public static function releaseFrameRecipes(session:ProjectDocumentSession,
+      except:Null<cadkit.parametric.Document>):Void {
+    for (recipe in session.retainedFrameRecipes) {
+      if (recipe != except) {
+        MachineKitRecipes.forget(recipe);
+        recipe.close();
+      }
+    }
+    session.retainedFrameRecipes.truncate(0);
+  }
+
+  public static function forgetAndCloseRecipe(recipe:Null<cadkit.parametric.Document>):Void {
+    if (recipe != null) {
+      MachineKitRecipes.forget(recipe);
+      recipe.close();
+    }
+  }
+
+  public static function encodeRecipe(recipe:Null<cadkit.parametric.Document>):Null<String>
+    return recipe == null ? null : MachineKitRecipes.encode(recipe);
+
+  public static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {
+    if (text == null) return null;
+    machinekit.extrusion.ExtrusionComponents.registerDefault();
+    return MachineKitRecipes.decode(text);
+  }
+
+  public static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
+    text:String,
+    changed:Bool
+  } {
+    machinekit.extrusion.ExtrusionComponents.registerDefault();
+    return MachineKitRecipes.reconcile(freshText, savedText, diagnostics);
   }
 
   static function generated(frame:ExtrusionFrameBuilder):{scene:GeneratedAssemblyScene, bytes:Int} {

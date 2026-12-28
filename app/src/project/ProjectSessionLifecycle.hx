@@ -3,7 +3,6 @@ package app.project;
 import app.core.project.SceneFileDialogs;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import app.recipe.ProjectRecipeController;
 import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
@@ -188,7 +187,7 @@ internal class ProjectSessionLifecycle {
     final previousSensors = session.sensors;
     final previousOwnership = session.scriptOwnership;
     final previousRecipe = session.recipeDocument;
-    ProjectRecipeController.releaseFrameRecipes(session, previousRecipe);
+    ExtrusionFrameEditing.releaseFrameRecipes(session, previousRecipe);
     session.resetDocumentFields(replacement);
     session.extensions.clear();
     resetBlueprintResources(session);
@@ -196,7 +195,7 @@ internal class ProjectSessionLifecycle {
     previous.dispose();
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
-    ProjectRecipeController.forgetAndCloseRecipe(previousRecipe);
+    ExtrusionFrameEditing.forgetAndCloseRecipe(previousRecipe);
   }
 
   public static function dispose(session:ProjectDocumentSession):Void {
@@ -208,11 +207,11 @@ internal class ProjectSessionLifecycle {
     session.scene.part?.close();
     resetBlueprintResources(session);
     session.sharedBlueprintCache.dispose();
-    ProjectRecipeController.releaseFrameRecipes(session, session.recipeDocument);
+    ExtrusionFrameEditing.releaseFrameRecipes(session, session.recipeDocument);
     session.scene.dispose();
     session.sensors.dispose();
     session.scriptOwnership?.dispose();
-    ProjectRecipeController.forgetAndCloseRecipe(session.recipeDocument);
+    ExtrusionFrameEditing.forgetAndCloseRecipe(session.recipeDocument);
   }
 
   public static function resetBlueprintResources(session:ProjectDocumentSession):Void {

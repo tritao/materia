@@ -1,8 +1,8 @@
 package app;
 
+import app.project.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.recipe.GeneratedAssemblyScene;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SimulationBuildJob;
 import machinekit.process.pressbrake.SheetStockPresentation;

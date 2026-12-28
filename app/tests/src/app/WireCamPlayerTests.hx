@@ -1,9 +1,9 @@
 package app;
 
+import app.project.GeneratedAssemblyScene;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.recipe.GeneratedAssemblyScene;
 import app.simulation.ApplicationSimulation;
 import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.foam.WireCuttingStock.WireStock;

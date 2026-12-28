@@ -3,7 +3,6 @@ package app.project;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.HxonDocumentOpener.HxonOpenContext;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import app.recipe.GeneratedAssemblyScene;
 import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;

@@ -2,7 +2,6 @@ package app.project;
 
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import app.project.ProjectLoadJob.WakingLoadControl;
-import app.recipe.GeneratedAssemblyScene;
 import projectkit.scene.ProjectLoadControl;
 import projectkit.scene.RepositoryFiles;
 

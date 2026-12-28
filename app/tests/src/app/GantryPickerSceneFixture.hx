@@ -1,7 +1,7 @@
 package app;
 
+import app.project.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
-import app.recipe.GeneratedAssemblyScene;
 import machinekit.testing.GantryPickerFixture;
 import machinekit.testing.GantryPickerPreviewFixture;
 import projectkit.scene.PreparedSceneCaches;

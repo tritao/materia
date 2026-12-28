@@ -1,9 +1,11 @@
 package app.recipe;
 
 import CadKit;
-import app.recipe.RecipeProject.RecipeProjection;
 import app.editor.viewport.ViewportFraming;
 import app.project.ProjectDocumentSession;
+import app.recipe.PlacementGizmo.FaceAlignment;
+import app.recipe.PlacementGizmo.PlacementMotion;
+import app.recipe.RecipeProject.RecipeProjection;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;

@@ -16,8 +16,6 @@ import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import app.recipe.ExtrusionFrameEditing;
-import app.recipe.GeneratedAssemblyScene;
 import app.recipe.PartInsertion;
 import app.recipe.PatternDraft;
 import app.recipe.ProjectRecipeController;
@@ -93,15 +91,6 @@ import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
 import toolpathkit.motion.CncJob;
-
-/** Which source owns assembly edits. */
-enum AssemblyAuthority {
-  /** A linked HXON recipe: edits change its source. */
-  LinkedAssembly(project:RecipeProject);
-  /** A generated assembly: edits are mates laid over it. */
-  GeneratedAssembly;
-  NoAssembly;
-}
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
 class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements JointHandlesHost implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
@@ -474,13 +463,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** Manifest ID of the open assembly. With an occurrence path it identifies an occurrence in the project. */
   public function mechanicalDocumentId():Null<String> return ProjectRecipeController.mechanicalDocumentId(this);
 
-  /** Derived on each call; an open HXON recipe takes precedence over generated assembly data. */
-  public function assemblyAuthority():AssemblyAuthority {
-    final project = mechanical;
-    if (project != null) return LinkedAssembly(project);
-    return projectAssemblyDefinition != null && assemblyRuntime != null ? GeneratedAssembly : NoAssembly;
-  }
-
   /** Whether linked parts can be placed: a saveable assembly that has some. */
   public function canSaveAssembly():Bool return ProjectRecipeController.canSaveAssembly(this);
 
@@ -689,7 +671,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
   public function extrusionTarget(sceneId:String):Null<ExtrusionTarget>
-    return ProjectRecipeController.extrusionTarget(this, sceneId);
+    return ExtrusionFrameEditing.extrusionTarget(this, sceneId);
 
   internal function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void
     ProjectAssemblyController.configureAssembly(this, target, definition);
@@ -860,7 +842,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
 
   /** Edit a generated part and rebuild its geometry within the project history. */
   public function applyRecipeEdit(label:String, change:() -> Void):Bool
-    return ProjectRecipeController.applyRecipeEdit(this, label, change);
+    return ExtrusionFrameEditing.applyRecipeEdit(this, label, change);
 
   function applyAssemblyStateRecord(stateRecord:AssemblyStateRecord):Void
     ProjectAssemblyController.applyAssemblyStateRecord(this, stateRecord);
@@ -885,15 +867,15 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public function dispose():Void ProjectSessionLifecycle.dispose(this);
 
   internal static function encodeRecipe(recipe:Null<cadkit.parametric.Document>):Null<String>
-    return ProjectRecipeController.encodeRecipe(recipe);
+    return ExtrusionFrameEditing.encodeRecipe(recipe);
 
   internal static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document>
-    return ProjectRecipeController.decodeRecipe(text);
+    return ExtrusionFrameEditing.decodeRecipe(text);
 
   internal static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
     text:String,
     changed:Bool
-  } return ProjectRecipeController.reconcileRecipe(freshText, savedText, diagnostics);
+  } return ExtrusionFrameEditing.reconcileRecipe(freshText, savedText, diagnostics);
 
   internal static function createDocument():EditorDocument return EditorDocument("project",
     EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));

@@ -20,7 +20,7 @@ import app.editor.viewport.ViewportPresentation;
 import app.editor.viewport.ViewportPresentationDriver;
 import app.editor.viewport.ViewportRenderSurface;
 import app.editor.viewport.ViewportState;
-import app.recipe.FrameAssemblyDrag;
+import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import app.recipe.MatePickTool;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
