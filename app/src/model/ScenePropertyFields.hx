@@ -28,7 +28,7 @@ class ScenePropertyFields {
 
   public static function dimensionProperty(scene:EditorScene, id:String, axis:Int, prefix:String):PropertyDescriptor {
     final settings = PropertyDescriptorOptions {category = "Geometry",
-      recordHistory = !EditorScene.isCadKind(scene.requiredObject(id).kind), unit = "m", minimum = 0.000001,
+      recordHistory = !scene.isCadKind(scene.requiredObject(id).kind), unit = "m", minimum = 0.000001,
       maximum = 1000000.0,
       step = 0.1, validator = (_, value) -> {
         final number:Null<Float> = switch (value) {

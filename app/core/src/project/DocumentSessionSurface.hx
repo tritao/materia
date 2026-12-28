@@ -1,6 +1,8 @@
 package app.core.project;
 
+import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneSurface;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
@@ -13,6 +15,8 @@ import std.document.DocumentVariant;
  */
 interface DocumentSessionSurface {
   public final extensions:ExtensionMap;
+  public final plugins:EditorPluginBundle;
+  public final objectKinds:ObjectKindRegistry;
   public var sceneSurface:SceneSurface {
     get;
   }

@@ -165,24 +165,32 @@ class WorkbenchRegistryTests {
   }
 
   static function objectKinds():Void {
-    final count = ObjectKindRegistry.all().length;
-    ObjectKindRegistry.contribute([ObjectKindRegistry.require("rectangle")]);
-    check(refused(() -> ObjectKindRegistry.contribute([StubKind("stub-kind"), StubKind("rectangle")]))
-      && ObjectKindRegistry.all().length == count, "A workbench replaced one of the editor's kinds");
-
-    // Every building has workbenches of its own, and the first one's kind serves them all.
     final session = ProjectDocumentSession(false);
     defer session.dispose();
+    final count = session.objectKinds.all().length;
+    session.objectKinds.contribute([session.objectKinds.require("rectangle")]);
+    check(refused(() -> session.objectKinds.contribute([StubKind("stub-kind"), StubKind("rectangle")]))
+      && session.objectKinds.all().length == count, "A workbench replaced one of the editor's kinds");
+
+    // Every building has workbenches of its own, and the first one's kind serves them all within the session.
     session.newBuilding("House");
     final firstState = session.architecture ?? throw Exception("No building session");
     final first = StubArchitectureWorkbench(firstState);
     firstState.registerWorkbench(first);
-    check(ObjectKindRegistry.find("stub-kind") == first.kind, "The building's kind is unknown to the editor");
+    check(session.objectKinds.find("stub-kind") == first.kind
+      && session.scene.objectKinds.find("stub-kind") == first.kind,
+      "The building's kind is unknown to the editor");
     session.newBuilding("House");
     final secondState = session.architecture ?? throw Exception("No building session");
     secondState.registerWorkbench(StubArchitectureWorkbench(secondState));
-    check(ObjectKindRegistry.find("stub-kind") == first.kind && ObjectKindRegistry.all().length == count + 1,
+    check(session.objectKinds.find("stub-kind") == first.kind && session.objectKinds.all().length == count + 1,
       "A second building added the kind again");
+
+    // A separate session does not inherit dynamic kinds registered on another session.
+    final isolated = ProjectDocumentSession(false);
+    defer isolated.dispose();
+    check(isolated.objectKinds.find("stub-kind") == null,
+      "Dynamic object kind leaked across independent sessions");
   }
 
   /** The editor builds a simulation with the providers of the open document's active workbenches. */
@@ -193,7 +201,7 @@ class WorkbenchRegistryTests {
     final recorder = RecordingProvider();
     bench.provider = recorder;
     session.workbenches().register(bench);
-    final worker = ObjectKindRegistry.require("human-worker").createDefaultRecord("worker");
+    final worker = session.objectKinds.require("human-worker").createDefaultRecord("worker");
     final scene = EditorScene([worker]);
     defer scene.dispose();
     final simulation = ApplicationSimulation(RobotWorld());
@@ -307,9 +315,10 @@ class WorkbenchRegistryTests {
     check([for (kind in kinds) kind.id()].join(",")
       == "cad-part,cad-plate,cad-bracket,cad-step,cad-preview,cad-extrusion-library,stock-simulation,human-worker",
       'Built-in object kinds: ${[for (kind in kinds) kind.id()]}');
-    for (kind in kinds) check(ObjectKindRegistry.find(kind.id()) == kind, 'A second ${kind.id()} kind');
+    final objectKinds = BuiltinWorkbenches.defaultBundle().createObjectKinds(registry);
+    for (kind in kinds) check(objectKinds.find(kind.id()) == kind, 'A second ${kind.id()} kind');
     // Every kind the user can add belongs to a workbench but the plain rectangle, and so does its command.
-    for (kind in ObjectKindRegistry.all()) {
+    for (kind in objectKinds.all()) {
       if (kind.addCommand() != "" && kind.id() != "rectangle")
         check(kinds.contains(kind) && named.exists(kind.addCommand()), 'No workbench has the kind ${kind.id()}');
     }
@@ -457,16 +466,11 @@ class WorkbenchRegistryTests {
   }
 
   static function extensionHooks():Void {
-    BuiltinWorkbenches.registerPluginFactory(() -> PlainWorkbench("plugin-bench", All));
-    try {
-      final standard = BuiltinWorkbenches.standard();
-      check(standard.byId("plugin-bench") != null, "Registered plugin workbench factory missing from standard()");
-    } catch (error:Exception) {
-      BuiltinWorkbenches.resetPluginFactories();
-      throw error;
-    }
-    BuiltinWorkbenches.resetPluginFactories();
-    check(BuiltinWorkbenches.standard().byId("plugin-bench") == null, "resetPluginFactories() did not clear plugin");
+    final withPlugin = BuiltinWorkbenches.defaultBundle().withWorkbench(() -> PlainWorkbench("plugin-bench", All));
+    check(withPlugin.createWorkbenches().byId("plugin-bench") != null,
+      "Registered plugin workbench factory missing from bundle");
+    check(BuiltinWorkbenches.defaultBundle().createWorkbenches().byId("plugin-bench") == null,
+      "Custom bundle plugin workbench must not leak into defaultBundle()");
 
     final opener = StubDocumentOpener();
     final lowPrio = LowPriorityStubOpener();
@@ -489,7 +493,7 @@ class WorkbenchRegistryTests {
     check(BuiltinWorkbenches.defaultBundle().hxonOpeners().findIndex(o -> o.id() == "stub-doc") < 0,
       "Custom bundle opener must not leak into defaultBundle()");
 
-    final workerActions = ObjectKindRegistry.require("human-worker").commandActions(session.scene, "worker");
+    final workerActions = session.objectKinds.require("human-worker").commandActions(session.scene, "worker");
     check(workerActions.length == 4 && workerActions[0].group == "worker-steps",
       "HumanWorkerKind did not return grouped ObjectKindActions");
   }
@@ -647,7 +651,7 @@ private class FullWorkbench implements Workbench implements ObjectKindContributo
       rows:Array<PropertyDescriptor>):Void rows.push(StubHandles.reading(id + "." + selectedId));
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> return StubHandles(id);
   public function sessionProviders():ReadonlyArray<SessionProvider> return [provider];
-  public function objectKindProviders():Array<ObjectKindProvider> return [ObjectKindRegistry.require("rectangle")];
+  public function objectKindProviders():Array<ObjectKindProvider> return [ObjectKindRegistry.rectangle()];
 }
 
 private class StubArchitectureWorkbench implements Workbench implements ArchitectureProjector implements ObjectKindContributor implements SessionProviderContributor {

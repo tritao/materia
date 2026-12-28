@@ -1,7 +1,6 @@
 package app.project;
 
 import app.core.project.DocumentSessionSurface;
-import app.core.project.FileDocumentOpener.FileDocumentOpenerRegistry;
 import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
@@ -71,7 +70,8 @@ class ProjectDocumentLoader {
   public static function openPart(session:ProjectDocumentSession, absolute:Null<String>, source:String):Void {
     final owner = ProjectDocumentSession.createDocument();
     final opened = HxonPartProject.openWith(source, owner,
-      (item, doc, meshes) -> EditorScene([item], doc, null, meshes, plugins: session.plugins));
+      (item, doc, meshes) -> EditorScene([item], doc, null, meshes, plugins: session.plugins,
+      objectKinds: session.objectKinds));
     try session.replace(opened.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
     catch (failure:Exception) {
       opened.part.close();
@@ -190,12 +190,12 @@ class ProjectDocumentLoader {
 
   /** Opens a file in a format that a workbench registered a `FileDocumentOpener` for. */
   static function tryOpenFile(session:ProjectDocumentSession, absolute:String):Bool {
-    if (!FileDocumentOpenerRegistry.matches(absolute)) return false;
+    if (!session.plugins.matchesFile(absolute)) return false;
     final bytes = switch std.fs.Files.read(absolute) {
       case Ok(content): content;
       case Err(error): throw Exception('Could not read "$absolute": ${error.describe()}');
     };
-    FileDocumentOpenerRegistry.open(FileOpenContext(session, absolute, bytes));
+    session.plugins.openFile(FileOpenContext(session, absolute, bytes));
     return true;
   }
 
@@ -269,7 +269,7 @@ class ProjectDocumentLoader {
       var ownership:Null<ScriptOwnership> = null;
       var materialized:ScriptMaterialization;
       try {
-        ownership = ScriptOwnership(script.reference, script, nextDocument, session.plugins);
+        ownership = ScriptOwnership(script.reference, script, nextDocument, session.plugins, session.objectKinds);
         materialized = ownership.materialize();
       } catch (error:Exception) {
         ownership?.dispose();
@@ -281,7 +281,7 @@ class ProjectDocumentLoader {
     }
     final data = SceneCodec.decodeRoot(root);
     final nextDocument = ProjectDocumentSession.createDocument();
-    final next = EditorScene(data, nextDocument, plugins: session.plugins);
+    final next = EditorScene(data, nextDocument, plugins: session.plugins, objectKinds: session.objectKinds);
     var nextSensors:SensorConfiguration;
     var createdSensors:Null<SensorConfiguration> = null;
     try {
@@ -298,7 +298,7 @@ class ProjectDocumentLoader {
 
   public static function openScript(session:ProjectDocumentSession, reference:String):ScriptMaterialization {
     final nextDocument = ProjectDocumentSession.createDocument();
-    final ownership = ScriptOwnership(reference, null, nextDocument, session.plugins);
+    final ownership = ScriptOwnership(reference, null, nextDocument, session.plugins, session.objectKinds);
     var materialized:ScriptMaterialization;
     try materialized = ownership.materialize() catch (error:Exception) {
       ownership.dispose();

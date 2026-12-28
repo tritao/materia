@@ -89,9 +89,9 @@ class CadRenderContributor implements SceneRenderContributor {
   public static function cycleEdgeMode(host:SceneRenderHost):Void
     setEdgeMode(host, CadEdgeModes.next(edgeMode(host)));
 
-  public static function createCadSession(graph:Null<String>, width:Float, height:Float, depth:Float,
-      kind:String = "cad-plate"):CadDocumentSession {
-    final provider = ObjectKindRegistry.require(kind);
+  public static function createCadSession(objectKinds:ObjectKindRegistry, graph:Null<String>, width:Float,
+      height:Float, depth:Float, kind:String = "cad-plate"):CadDocumentSession {
+    final provider = objectKinds.require(kind);
     final result = provider is CadObjectKindProvider
       ? provider.createCadSession(graph, width, height, depth) : null;
     if (result == null) throw "Object kind has no CAD session: " + kind;

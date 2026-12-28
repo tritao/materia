@@ -1,7 +1,6 @@
 package cadkit.ui;
 
 import CadKit;
-import app.core.editor.ObjectKindRegistry;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -80,7 +79,7 @@ interface CadFeatureSceneSurface extends CadReferenceRepairSurface {
   public function isCadPart(id:String):Bool {
     final item = sceneObject(id);
     if (item == null) return false;
-    final provider = ObjectKindRegistry.find(item.kind);
+    final provider = objectKinds.find(item.kind);
     return provider != null && provider.isCad();
   }
   /** Whether the object has a body to collide or simulate: a CAD part only once it has a solid. */
@@ -99,7 +98,7 @@ interface CadFeatureSceneSurface extends CadReferenceRepairSurface {
     return CadFeatureEditing.drawingSelectedCadExtract(this);
   public function canCreateSketch():Bool {
     final item = sceneObject(selectedId);
-    return item != null && ObjectKindRegistry.require(item.kind).supportsSketchEdit() && !hasActiveCadSketchDraft();
+    return item != null && objectKinds.require(item.kind).supportsSketchEdit() && !hasActiveCadSketchDraft();
   }
 
   // ---- Default CAD feature & sheet-metal forwarding ----
@@ -263,7 +262,7 @@ class CadFeatureEditing {
     final face = scene.selectedCadFaceShape();
     if (scene.hasActiveCadSketchDraft() || face == null || scene.selectedCadFaceIndex < 0) return false;
     final item = scene.sceneObject(scene.selectedId);
-    if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
+    if (item == null || !scene.objectKinds.require(item.kind).supportsSketchEdit()) return false;
     final output = scene.cadSession(scene.selectedId).document.outputFeatureOrNull();
     final shape = output?.currentShape();
     return face.surfaceKind() == CadKit.SurfaceKind.Plane
@@ -442,7 +441,7 @@ class CadFeatureEditing {
   public static function canCreateExtrusion(scene:CadFeatureSceneSurface):Bool {
     if (scene.hasActiveCadSketchDraft()) return false;
     final item = scene.sceneObject(scene.selectedId);
-    if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
+    if (item == null || !scene.objectKinds.require(item.kind).supportsSketchEdit()) return false;
     final feature = scene.selectedCadFeature(scene.selectedId);
     return feature != null && feature.active && feature.currentShape() != null && (feature is ConstrainedSketchFeature);
   }
@@ -485,7 +484,7 @@ class CadFeatureEditing {
   public static function canCreatePocket(scene:CadFeatureSceneSurface):Bool {
     if (scene.hasActiveCadSketchDraft()) return false;
     final item = scene.sceneObject(scene.selectedId);
-    if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
+    if (item == null || !scene.objectKinds.require(item.kind).supportsSketchEdit()) return false;
     final feature = scene.selectedCadFeature(scene.selectedId);
     return feature != null && feature.active && (feature is ConstrainedSketchFeature)
       && feature.supportFaceReference != null && feature.currentShape() != null;
@@ -508,7 +507,7 @@ class CadFeatureEditing {
   public static function canCreateVerticalFillet(scene:CadFeatureSceneSurface):Bool {
     if (scene.hasActiveCadSketchDraft()) return false;
     final item = scene.sceneObject(scene.selectedId);
-    if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
+    if (item == null || !scene.objectKinds.require(item.kind).supportsSketchEdit()) return false;
     final output = scene.cadSession(scene.selectedId).document.outputFeatureOrNull();
     final shape = output?.currentShape();
     return shape != null && shape.subshapeCount(CadKit.ShapeKind.Solid) > 0 && verticalEdgeCount(shape) > 0;

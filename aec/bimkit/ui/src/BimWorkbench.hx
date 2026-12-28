@@ -1,13 +1,11 @@
 package bimkit.ui;
 
-import app.core.project.FileDocumentOpener.FileDocumentOpenerRegistry;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.WorkbenchDescriptor;
-import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiKey;
@@ -26,7 +24,6 @@ class BimWorkbench {
   public static inline final PLAN_SCOPE = "plan";
 
   public static function create(?options:BimWorkbenchOptions):Workbench {
-    FileDocumentOpenerRegistry.registerDefault(IfcFileOpener());
     final domain = BimDocumentDomain();
     final capabilities:Array<WorkbenchCapability> = [DocumentDomainCapability([domain, IfcDocumentDomain()])];
     final extraCapabilities = options?.capabilities;

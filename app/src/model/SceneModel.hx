@@ -1,6 +1,5 @@
 package app.model;
 
-import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.SceneVisibility;
 import app.headless.SceneCodec;
 import app.ui.EditorScene;
@@ -60,7 +59,7 @@ class SceneModel {
     if (!owner.canCreate()) return false;
     final data = records();
     final id = allocateId(owner, prefix);
-    final record = ObjectKindRegistry.require(kind).createDefaultRecord(id);
+    final record = owner.objectKinds.require(kind).createDefaultRecord(id);
     record.x = clearX(data, record);
     data.push(record);
     if (!changeObjects(owner, label, data, id)) return false;
@@ -118,7 +117,7 @@ class SceneModel {
     }
     if (source == null) return false;
     final id = allocateId(owner);
-    final cadGraph = EditorScene.isCadKind(source.type) ? owner.currentCadGraph(source.id) : source.cadGraph;
+    final cadGraph = owner.isCadKind(source.type) ? owner.currentCadGraph(source.id) : source.cadGraph;
     data.push(SceneObjectData {
       id,
       label = source.label + " copy",
@@ -169,7 +168,7 @@ class SceneModel {
       final item = objects[index];
       if (!afterIds.exists(item.id)) {
         final previous = SceneModel.recordForObject(item);
-        if (EditorScene.isCadKind(previous.type)) previous.cadGraph = owner.currentCadGraph(previous.id);
+        if (owner.isCadKind(previous.type)) previous.cadGraph = owner.currentCadGraph(previous.id);
         changes.push({id: previous.id, before: previous, after: null, beforeIndex: index, afterIndex: -1});
       }
     }
@@ -329,7 +328,7 @@ class SceneModel {
   public function recordsForSave(owner:EditorScene):Array<SceneObjectData> {
     final result = records();
     for (record in result) {
-      if (EditorScene.isCadKind(record.type)) record.cadGraph = owner.currentCadGraph(record.id);
+      if (owner.isCadKind(record.type)) record.cadGraph = owner.currentCadGraph(record.id);
     }
     final draft = owner.activeSketchEdit;
     if (draft != null) {

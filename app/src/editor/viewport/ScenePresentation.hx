@@ -154,7 +154,7 @@ class ScenePresentation {
   /** Ensures a hidden child node contains exactly one CAD or preview face for hover rendering. */
   public function ensureFaceHover(owner:EditorScene, id:String, faceIndex:Int):Void {
     final item = owner.object(id);
-    if (item == null || !EditorScene.isFaceHoverKind(item.kind) || faceIndex < 0) return;
+    if (item == null || !owner.isFaceHoverKind(item.kind) || faceIndex < 0) return;
     if (faceHoverIndexes.get(id) == faceIndex && faceHoverNodes.exists(id)) return;
 
     final geometryData = faceHoverGeometry(owner, id, item, faceIndex);
@@ -184,7 +184,7 @@ class ScenePresentation {
 
   /** Common face-hover geometry boundary for live CAD and serialized preview objects. */
   function faceHoverGeometry(owner:EditorScene, id:String, item:EditorSceneObject, faceIndex:Int):Null<GeometryData> {
-    if (EditorScene.isCadKind(item.kind)) {
+    if (owner.isCadKind(item.kind)) {
       final session = owner.cadSessions.get(id);
       if (session == null) return null;
       final output = session.document.outputFeatureOrNull();
@@ -428,7 +428,7 @@ private class EditorCosmeticThreadHost implements CosmeticThreadHost {
     final result:Array<CosmeticThreadItem> = [];
     for (item in owner.items()) {
       var source:Null<GeometryData> = null;
-      if (EditorScene.isCadKind(item.kind)) {
+      if (owner.isCadKind(item.kind)) {
         final session = owner.cadSessions.get(item.id);
         if (session != null) source = session.geometry();
       } else if (item.kind == "cad-preview" && item.meshSnapshot != null) {

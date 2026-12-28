@@ -1,3 +1,4 @@
+import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import cadkit.ui.HxonPartProject;
@@ -13,6 +14,7 @@ import projectkit.scene.SceneObjectData;
 /** A headless part scene: it holds one face pick and the last mesh it was given, and ignores everything else. */
 class StubPartScene implements CadPartSceneSurface {
   public final extensions:ExtensionMap = ExtensionMap();
+  public final objectKinds:ObjectKindRegistry = ObjectKindRegistry();
   public private(set) var highlightedObjects:Null<Array<String>> = null;
   public private(set) var diagnosticHighlights:Null<Map<String, String>> = null;
   public private(set) var partEdgeSegments:Null<Array<Array<Float>>> = null;

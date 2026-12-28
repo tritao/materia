@@ -118,7 +118,7 @@ class EditorMenus {
 
   /** The Add object menu of the hierarchy. */
   static function addObjectLayer(app:ReferenceEditorApp):StackChild {
-    final items = SceneAddMenu.items(app.commands, app.ui.commandContext, app.invalidateView);
+    final items = SceneAddMenu.items(app.commands, app.ui.commandContext, app.invalidateView, app.session.objectKinds);
     final addMenu = Menu(items, app.chrome.hierarchyAddX, app.chrome.hierarchyAddY, () -> {
       app.chrome.hierarchyAddVisible = false;
       app.invalidateView();

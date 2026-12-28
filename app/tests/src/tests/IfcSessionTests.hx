@@ -2,11 +2,12 @@ package tests;
 
 import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.core.project.FileDocumentOpener;
-import app.core.project.FileDocumentOpener.FileDocumentOpenerRegistry;
 import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
+import app.core.workbench.EditorPluginBundle;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorSceneTree;
+import app.workbench.BuiltinWorkbenches;
 import bimkit.IfcExporter;
 import bimkit.core.Assembly;
 import bimkit.core.Building;
@@ -27,7 +28,7 @@ import haxeon.ui.theme.Theme;
 import std.fs.Files;
 import std.fs.TempDir;
 
-/** Opening `.ifc` files through `FileDocumentOpenerRegistry`, and the session, hierarchy and inspector they get. */
+/** Opening `.ifc` files through `EditorPluginBundle`, and the session, hierarchy and inspector they get. */
 class IfcSessionTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw Exception("IfcSessionTests failed: " + message);
@@ -52,26 +53,24 @@ class IfcSessionTests {
 
   static function registry():Void {
     final stub = StubFileOpener();
-    final session = ProjectDocumentSession(false);
+    final defaults = BuiltinWorkbenches.defaultBundle();
+    final session = ProjectDocumentSession(false, defaults);
     defer session.dispose();
-    defer FileDocumentOpenerRegistry.resetCustom();
-    check(!FileDocumentOpenerRegistry.matches("/tmp/a.stub"), "an unknown file type has no opener");
-    FileDocumentOpenerRegistry.register(stub);
-    check(FileDocumentOpenerRegistry.matches("/tmp/a.stub"), "a registered opener matches");
-    FileDocumentOpenerRegistry.open(FileOpenContext(session, "/tmp/a.stub", std.bytes.Bytes.ofString("héllo")));
+    check(!defaults.matchesFile("/tmp/a.stub"), "an unknown file type has no opener");
+    final withStub = defaults.withFileOpener(stub);
+    check(withStub.matchesFile("/tmp/a.stub"), "a registered opener matches");
+    withStub.openFile(FileOpenContext(session, "/tmp/a.stub", std.bytes.Bytes.ofString("héllo")));
     check(stub.opened == "héllo", "the opener receives the file's text: " + stub.opened);
-    FileDocumentOpenerRegistry.resetCustom();
-    check(!FileDocumentOpenerRegistry.matches("/tmp/a.stub"), "resetCustom removes the opener");
+    check(!defaults.matchesFile("/tmp/a.stub"), "adding a custom opener must not mutate the base bundle");
 
-    FileDocumentOpenerRegistry.registerDefault(stub);
-    FileDocumentOpenerRegistry.registerDefault(StubFileOpener());
-    check(FileDocumentOpenerRegistry.openers().count(opener -> opener.id() == "stub") == 1,
+    final withDefaultStub = EditorPluginBundle.empty()
+      .withDefaultFileOpener(stub)
+      .withDefaultFileOpener(StubFileOpener());
+    check(withDefaultStub.fileOpeners().count(opener -> opener.id() == "stub") == 1,
       "default openers are registered once by id");
-    check(FileDocumentOpenerRegistry.unregisterDefault("stub") && !FileDocumentOpenerRegistry.unregisterDefault("stub"),
-      "unregisterDefault removes the opener once");
-    check(FileDocumentOpenerRegistry.openers().exists(opener -> opener.id() == IfcFileOpener.ID),
-      "the BIM workbench registers the IFC opener");
-    check(FileDocumentOpenerRegistry.matches("/tmp/Model.IFC"), "the extension's case does not matter");
+    check(defaults.fileOpeners().exists(opener -> opener.id() == IfcFileOpener.ID),
+      "the default bundle registers the IFC opener");
+    check(defaults.matchesFile("/tmp/Model.IFC"), "the extension's case does not matter");
   }
 
   static function parsing(source:String):Void {

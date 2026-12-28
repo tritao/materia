@@ -1,5 +1,6 @@
 package app.project;
 
+import app.core.editor.ObjectKindRegistry;
 import app.core.workbench.EditorPluginBundle;
 import app.headless.SceneCodec;
 import app.headless.ScriptOverrides;
@@ -38,10 +39,12 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
   var baseline:ScriptedSetup;
   final overrides:Map<String, ScriptOverrideRecord> = Map();
   final plugins:Null<EditorPluginBundle>;
+  final objectKinds:Null<ObjectKindRegistry>;
 
   public function new(public private(set) var reference:String, ?record:ScriptOwnershipRecord,
-      ?sharedDocument:EditorDocument, ?plugins:EditorPluginBundle) {
+      ?sharedDocument:EditorDocument, ?plugins:EditorPluginBundle, ?objectKinds:ObjectKindRegistry) {
     this.plugins = plugins;
+    this.objectKinds = objectKinds;
     document = sharedDocument ?? EditorDocument("script-overrides");
     if (record == null) {
       overridesEnabled = false;
@@ -115,7 +118,7 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
       if (!settings.valid()) {
         throw "Invalid overridden simulation settings";
       }
-      final scene = EditorScene(objects, document, plugins:);
+      final scene = EditorScene(objects, document, plugins:, objectKinds:);
       return {scene: scene, sensors: sensors, backend: settings.backend, timestep: settings.timestep};
     } catch (error:Exception) {
       sensors.dispose();

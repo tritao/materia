@@ -1,6 +1,5 @@
 package app.project;
 
-import app.core.project.FileDocumentOpener.FileDocumentOpenerRegistry;
 import app.headless.DesignProject;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectManifestSnapshot;
@@ -133,7 +132,7 @@ class SceneDocumentController implements Observable {
         installed();
         return;
       }
-      if (FileDocumentOpenerRegistry.matches(path)) {
+      if (session.plugins.matchesFile(path)) {
         install(target -> target.open(path));
         installed();
         return;

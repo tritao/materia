@@ -1,71 +1,57 @@
 package app.core.editor;
 
-import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.ui.SceneSurface;
-import app.core.workbench.WorkbenchFactories;
 import haxeon.ui.properties.PropertyDescriptor;
 import projectkit.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
 
-/** The single list of kinds known to the editor: its own primitive, plus those workbenches contribute. */
+/** Per-host/per-scene registry of object kinds: the editor's own primitive, plus those workbenches contribute. */
 class ObjectKindRegistry {
-  static final builtin:Array<ObjectKindProvider> = [RectangleObjectKind()];
+  static final rectangleKind:ObjectKindProvider = RectangleObjectKind();
 
-  /** Replaced and never edited, so a list being read stays whole. */
-  @:processWide("replaced whole, and only on the editor's thread, so other threads read a complete list")
-  static var providers = builtin;
+  var providers:Array<ObjectKindProvider>;
 
-  @:processWide("flipped once on the editor's thread when first queried after standard factories are wired")
-  static var defaultsLoaded:Bool = false;
-
-  static function ensureDefaults():Void {
-    if (defaultsLoaded || !WorkbenchFactories.hasStandardFactory()) return;
-    defaultsLoaded = true;
-    contribute(WorkbenchObjectKinds.collect(WorkbenchFactories.createStandard()));
+  public function new(?initial:ReadonlyArray<ObjectKindProvider>) {
+    providers = [rectangleKind];
+    if (initial != null) contribute(initial);
   }
 
+  /** The editor's built-in `"rectangle"` primitive kind. */
+  public static function rectangle():ObjectKindProvider return rectangleKind;
+
   /**
-   * Adds the kinds a workbench defines, for the rest of the run. Each document has workbenches of its own, so a kind that
-   * another document's workbench has added stays as it is. Throws, adding nothing, for a kind of the editor's own.
+   * Adds the kinds a workbench defines to this registry. A kind that another workbench already
+   * contributed keeps its first registration. Throws, adding nothing, when attempting to replace
+   * the editor's own built-in kind.
    */
-  public static function contribute(kinds:Array<ObjectKindProvider>):Void {
-    ensureDefaults();
+  public function contribute(kinds:ReadonlyArray<ObjectKindProvider>):Void {
     final added:Array<ObjectKindProvider> = [];
     for (kind in kinds) {
       final id = kind.id();
-      final known = findRaw(id);
-      if (known != kind && builtin.exists(item -> item.id() == id))
+      final known = find(id);
+      if (known != kind && id == rectangleKind.id())
         throw Exception('Object kind "$id" is the editor\'s own');
       if (known == null && !added.exists(item -> item.id() == id)) added.push(kind);
     }
     if (added.length > 0) providers = providers.concat(added);
   }
 
-  public static function all():ReadonlyArray<ObjectKindProvider> {
-    ensureDefaults();
-    return providers;
-  }
+  public function all():ReadonlyArray<ObjectKindProvider> return providers;
 
-  public static function find(id:String):Null<ObjectKindProvider> {
-    ensureDefaults();
-    return findRaw(id);
-  }
-
-  static function findRaw(id:String):Null<ObjectKindProvider> {
+  public function find(id:String):Null<ObjectKindProvider> {
     for (provider in providers) {
       if (provider.id() == id) return provider;
     }
     return null;
   }
 
-  public static function require(id:String):ObjectKindProvider {
+  public function require(id:String):ObjectKindProvider {
     final provider = find(id);
     if (provider == null) throw "Unknown scene object kind: " + id;
     return provider;
   }
 
-  public static function addMenuCommands(section:String):Array<String> {
-    ensureDefaults();
+  public function addMenuCommands(section:String):Array<String> {
     final result:Array<String> = [];
     for (provider in providers) {
       if (provider.addSection() == section && provider.addCommand() != "") {

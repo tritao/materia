@@ -62,7 +62,7 @@ class SceneReconciler {
       final existing = existingById.get(id);
       final sourceChanged = (record != null
         && existing != null && record.type == "cad-preview") ? existing.meshSnapshot != record.meshSnapshot : false;
-      if (record == null || existing == null || !EditorScene.isFaceHoverKind(record.type) || existing.kind
+      if (record == null || existing == null || !owner.isFaceHoverKind(record.type) || existing.kind
         != record.type || existing.cadGraph != record.cadGraph || sourceChanged) {
         staleFaceHoverIds.push(id);
       }
@@ -91,12 +91,12 @@ class SceneReconciler {
       for (record in data) {
         var item = existingById.get(record.id);
         if (item == null && record.hiddenBy == null && sceneHidden) record.hiddenBy = ["scene"];
-        var session = (item == null || !EditorScene.isCadKind(item.kind)
+        var session = (item == null || !owner.isCadKind(item.kind)
           || item.kind != record.type || item.cadGraph != record.cadGraph) ? null : owner.cadSessions.get(record.id);
         var storedGraph = record.cadGraph;
-        if (EditorScene.isCadKind(record.type) && session == null) {
-          session = CadRenderContributor.createCadSession(storedGraph, record.width, record.height, record.depth,
-            record.type);
+        if (owner.isCadKind(record.type) && session == null) {
+          session = CadRenderContributor.createCadSession(owner.objectKinds, storedGraph, record.width, record.height,
+            record.depth, record.type);
           prepared.stagedCadSessions.push(session);
           owner.failIfInjected("prepare.cad-session");
           storedGraph = session.encode();
@@ -104,9 +104,10 @@ class SceneReconciler {
         if (session != null) prepared.cadSessions.set(record.id, session);
         else prepared.cadSessions.remove(record.id);
         if (item == null) {
-          final boxKey = EditorSceneRenderBridge.boxKey(record.type, record.width, record.height, record.depth);
+          final boxKey = EditorSceneRenderBridge.boxKey(owner.objectKinds, record.type, record.width, record.height,
+            record.depth);
           var geometry = if (record.type == "cad-preview")
-            EditorSceneRenderBridge.sharedPreviewGeometry(record.meshSnapshot,
+            EditorSceneRenderBridge.sharedPreviewGeometry(owner.objectKinds, record.meshSnapshot,
             prepared.bridgeEntries,
             owner.objects,
             prepared.objects) else if (boxKey != null) boxes.get(boxKey) else null;
@@ -186,9 +187,10 @@ class SceneReconciler {
           }
           if (item.width != record.width || item.height != record.height || item.depth != record.depth
             || item.kind != record.type || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot) {
-            final boxKey = EditorSceneRenderBridge.boxKey(record.type, record.width, record.height, record.depth);
+            final boxKey = EditorSceneRenderBridge.boxKey(owner.objectKinds, record.type, record.width, record.height,
+              record.depth);
             var geometry = if (record.type == "cad-preview")
-              EditorSceneRenderBridge.sharedPreviewGeometry(record.meshSnapshot,
+              EditorSceneRenderBridge.sharedPreviewGeometry(owner.objectKinds, record.meshSnapshot,
               prepared.bridgeEntries,
               owner.objects,
               prepared.objects,
@@ -328,7 +330,7 @@ class SceneReconciler {
     var restoredFace = -1;
     if (previousFace != null) {
       final selected = owner.object(selection);
-      if (selected != null && EditorScene.isCadKind(selected.kind)) {
+      if (selected != null && owner.isCadKind(selected.kind)) {
         final session = owner.cadSessions.get(selected.id);
         if (session != null) {
           try {

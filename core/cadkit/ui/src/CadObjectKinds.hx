@@ -101,14 +101,14 @@ class CadObjectKinds {
   ];
 
   @:processWide("optional STEP property contributors wired by upper workbenches at startup")
-  static final stepContributors:Array<(CadSessionModel, String, Array<PropertyDescriptor>) -> Void> = [];
+  static final stepContributors:Map<String, (CadSessionModel, String, Array<PropertyDescriptor>) -> Void> = Map();
 
   public static function all():Array<ObjectKindProvider> return shared.copy();
 
-  /** Register an optional contributor that appends read-only metadata rows for imported STEP objects. */
-  public static function registerStepPropertyContributor(escaping contributor:(CadSessionModel, String,
+  /** Register an optional contributor that appends read-only metadata rows for imported STEP objects (idempotent by `id`). */
+  public static function registerStepPropertyContributor(id:String, escaping contributor:(CadSessionModel, String,
     Array<PropertyDescriptor>) -> Void):Void
-    stepContributors.push(contributor);
+    stepContributors.set(id, contributor);
 
   internal static function appendStepProperties(model:CadSessionModel, prefix:String,
       result:Array<PropertyDescriptor>):Void {

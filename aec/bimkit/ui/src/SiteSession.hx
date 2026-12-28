@@ -3,8 +3,8 @@ package bimkit.ui;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
 import bimkit.core.Site;
 import bimkit.core.Site.PlacedBuilding;
@@ -83,13 +83,14 @@ class SiteSession implements Observable implements std.Disposable {
   @:unobservable public final sharedBlueprintPreviews:FastPreviewCache = FastPreviewCache();
   @:unobservable public final blueprintCache:CompiledBlueprintCache;
   @:unobservable final ownsBlueprintCache:Bool;
-  @:unobservable final workbenches:WorkbenchRegistry = WorkbenchFactories.createStandard();
+  @:unobservable final workbenches:WorkbenchRegistry;
 
   public function new(public private(set) var source:String, ?sourcePath:String,
-      ?blueprintCache:CompiledBlueprintCache) {
+      ?blueprintCache:CompiledBlueprintCache, ?plugins:EditorPluginBundle) {
     this.sourcePath = sourcePath;
     this.ownsBlueprintCache = blueprintCache == null;
     this.blueprintCache = blueprintCache ?? CompiledBlueprintCache();
+    this.workbenches = (plugins ?? EditorPluginBundle.empty()).createWorkbenches();
     final loaded = switch loadState(source, sourcePath) {
       case Ok(v): v;
       case Err(reason):

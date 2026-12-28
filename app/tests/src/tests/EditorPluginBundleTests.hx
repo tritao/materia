@@ -1,14 +1,19 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.core.editor.ObjectKindProvider;
+import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.viewport.ViewportInputHandler;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
+import app.core.project.FileDocumentOpener;
+import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import app.core.ui.LaunchContributor;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneGeometrySpec;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
+import app.core.ui.SceneSurface;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
@@ -17,7 +22,10 @@ import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
+import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
 import cadkit.ui.CadRenderContributor;
+import cadkit.ui.SketchLaunchContributor;
+import haxeon.ui.properties.PropertyDescriptor;
 import humankit.ui.HumanLaunchContributor;
 import humankit.ui.HumanWorkerRenderContributor;
 import machinekit.ui.ExtrusionRenderContributor;
@@ -25,7 +33,6 @@ import machinekit.ui.StockSimulationRenderContributor;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 import simkit.ui.RobotLaunchContributor;
-import cadkit.ui.SketchLaunchContributor;
 
 /** Verifies `EditorPluginBundle` immutability, isolation, factory freshness, and host wiring. */
 class EditorPluginBundleTests {
@@ -53,15 +60,20 @@ class EditorPluginBundleTests {
       .withHxonOpener(StubHxonOpener("custom-one", "KindOne"))
       .withDefaultHxonOpener(StubHxonOpener("default-one", "DefaultOne"))
       .withExtensionOpenersProvider(() -> [StubHxonOpener("ext-one", "ExtOne")])
+      .withFileOpener(StubFileOpener("file-custom", ".custom"))
+      .withDefaultFileOpener(StubFileOpener("file-default", ".default"))
       .withViewportInputHandler(() -> StubInputHandler("ih-one", ViewportInputHandlers.PRIORITY_SKETCH))
       .withLaunchContributor(StubLaunchContributor("lc-one", "--one"));
 
     check(base.createWorkbenches().all().length == 0, "base bundle must have no workbenches");
+    check(base.createObjectKinds().all().length == 1, "base bundle must contain only the built-in rectangle kind");
     check(base.createWorkbenchesFor(StubOwner()).length == 0, "base bundle must have no owner workbenches");
     base.notifyWorkbenchRegistered(StubWorkbench("ignored"));
     check(listenerHits.length == 0, "base bundle must have no registration listener");
     check(base.createRenderContributors().all().length == 0, "base bundle must have no render contributors");
     check(base.hxonOpeners().length == 0, "base bundle must have no HXON openers");
+    check(base.fileOpeners().length == 0 && !base.matchesFile("/tmp/a.custom"),
+      "base bundle must have no file openers");
     check(base.createViewportInputHandlers().all().length == 0, "base bundle must have no input handlers");
     check(base.createLaunchContributors().all().length == 0, "base bundle must have no launch contributors");
 
@@ -77,6 +89,12 @@ class EditorPluginBundleTests {
     check(openerIds.join(",") == "custom-one,ext-one,default-one",
       'Expected HXON opener order custom,ext,default, got ${openerIds.join(",")}');
 
+    final fileOpenerIds = [for (opener in derived.fileOpeners()) opener.id()];
+    check(fileOpenerIds.join(",") == "file-custom,file-default",
+      'Expected file opener order custom,default, got ${fileOpenerIds.join(",")}');
+    check(derived.matchesFile("/tmp/a.custom") && derived.matchesFile("/tmp/b.default"),
+      "derived bundle must match registered file openers");
+
     // Duplicate default opener id is idempotent; empty opener id is rejected.
     final deduped = derived.withDefaultHxonOpener(StubHxonOpener("default-one", "Duplicate"));
     check(deduped.hxonOpeners().length == 3, "withDefaultHxonOpener must be idempotent by id");
@@ -84,6 +102,13 @@ class EditorPluginBundleTests {
       "withHxonOpener must reject empty id");
     check(refused(() -> base.withDefaultHxonOpener(StubHxonOpener("", "Empty"))),
       "withDefaultHxonOpener must reject empty id");
+
+    final dedupedFile = derived.withDefaultFileOpener(StubFileOpener("file-default", ".dup"));
+    check(dedupedFile.fileOpeners().length == 2, "withDefaultFileOpener must be idempotent by id");
+    check(refused(() -> base.withFileOpener(StubFileOpener("", ".empty"))),
+      "withFileOpener must reject empty id");
+    check(refused(() -> base.withDefaultFileOpener(StubFileOpener("", ".empty"))),
+      "withDefaultFileOpener must reject empty id");
   }
 
   static function testBundleIsolationAndFactories():Void {
@@ -94,14 +119,17 @@ class EditorPluginBundleTests {
 
     final openerA = StubHxonOpener("opener-a", "RootA");
     final openerB = StubHxonOpener("opener-b", "RootB");
+    final fileOpenerA = StubFileOpener("file-a", ".fa");
+    final fileOpenerB = StubFileOpener("file-b", ".fb");
 
     final bundleA = EditorPluginBundle.empty()
-      .withWorkbench(() -> StubWorkbench("wb-a"))
+      .withWorkbench(() -> StubWorkbench("wb-a", [StubObjectKind("kind-a")]))
       .withRenderContributor(() -> {
         renderBuildsA++;
         return RecordingRenderContributor("rc-a");
       })
         .withHxonOpener(openerA)
+        .withFileOpener(fileOpenerA)
         .withViewportInputHandler(() -> {
       handlerBuildsA++;
       return StubInputHandler("ih-a", ViewportInputHandlers.PRIORITY_MODAL);
@@ -109,12 +137,13 @@ class EditorPluginBundleTests {
       .withLaunchContributor(StubLaunchContributor("lc-a", "--alpha"));
 
     final bundleB = EditorPluginBundle.empty()
-      .withWorkbench(() -> StubWorkbench("wb-b"))
+      .withWorkbench(() -> StubWorkbench("wb-b", [StubObjectKind("kind-b")]))
       .withRenderContributor(() -> {
         renderBuildsB++;
         return RecordingRenderContributor("rc-b");
       })
         .withHxonOpener(openerB)
+        .withFileOpener(fileOpenerB)
         .withViewportInputHandler(() -> {
       handlerBuildsB++;
       return StubInputHandler("ih-b", ViewportInputHandlers.PRIORITY_HANDLES);
@@ -125,6 +154,12 @@ class EditorPluginBundleTests {
       "bundleA workbenches leaked bundleB");
     check(bundleB.createWorkbenches().byId("wb-b") != null && bundleB.createWorkbenches().byId("wb-a") == null,
       "bundleB workbenches leaked bundleA");
+    final kindsA = bundleA.createObjectKinds();
+    final kindsB = bundleB.createObjectKinds();
+    check(kindsA.find("kind-a") != null && kindsA.find("kind-b") == null && kindsA.find("rectangle") != null,
+      "bundleA object kinds leaked bundleB or missed rectangle");
+    check(kindsB.find("kind-b") != null && kindsB.find("kind-a") == null && kindsB.find("rectangle") != null,
+      "bundleB object kinds leaked bundleA or missed rectangle");
 
     final rcA1 = bundleA.createRenderContributors();
     final rcA2 = bundleA.createRenderContributors();
@@ -159,6 +194,14 @@ class EditorPluginBundleTests {
       null, null))), "bundleA.openHxon must reject RootB");
     bundleB.openHxon(HxonOpenContext(sessionB, null, 'RootB "Two" {}', parsedB, "RootB", null, null, null));
     check(openerB.opened.join(",") == "RootB", "bundleB.openHxon must dispatch to bundleB openers");
+
+    bundleA.openFile(FileOpenContext(sessionA, "/tmp/demo.fa", std.bytes.Bytes.ofString("alpha")));
+    check(fileOpenerA.opened.join(",") == "alpha" && fileOpenerB.opened.length == 0,
+      "bundleA.openFile must dispatch only to bundleA file openers");
+    check(refused(() -> bundleA.openFile(FileOpenContext(sessionA, "/tmp/demo.fb", std.bytes.Bytes.ofString("beta")))),
+      "bundleA.openFile must reject .fb");
+    bundleB.openFile(FileOpenContext(sessionB, "/tmp/demo.fb", std.bytes.Bytes.ofString("beta")));
+    check(fileOpenerB.opened.join(",") == "beta", "bundleB.openFile must dispatch to bundleB file openers");
   }
 
   static function testHostIntegrationWithoutGlobalLeakage():Void {
@@ -244,6 +287,11 @@ class EditorPluginBundleTests {
     check(openerIds.contains("building") && openerIds.contains("site")
       && openerIds.contains("document-kind:machining-job"),
       'Default bundle missing built-in HXON openers: ${openerIds.join(",")}');
+    check(bundle.fileOpeners().exists(opener -> opener.id() == IfcFileOpener.ID)
+      && bundle.matchesFile("/tmp/model.IFC"), "Default bundle missing IFC file opener");
+    final objectKinds = bundle.createObjectKinds(workbenches);
+    check(objectKinds.find("rectangle") != null && objectKinds.find("cad-part") != null
+      && objectKinds.find("human-worker") != null, "Default bundle missing built-in object kinds");
   }
 }
 
@@ -251,10 +299,13 @@ private class StubOwner implements WorkbenchDocumentOwner {
   public function new() {}
 }
 
-private class StubWorkbench implements Workbench {
+private class StubWorkbench implements Workbench implements ObjectKindContributor {
   var enabled:Bool = true;
+  final contributedKinds:Array<ObjectKindProvider>;
 
-  public function new(final wbId:String) {}
+  public function new(final wbId:String, ?kinds:Array<ObjectKindProvider>) {
+    contributedKinds = kinds ?? [];
+  }
 
   public function descriptor():WorkbenchDescriptor
     return WorkbenchDescriptor(wbId, wbId, All, "Test workbench", true, []);
@@ -262,6 +313,59 @@ private class StubWorkbench implements Workbench {
   public function active():Bool return enabled;
 
   public function setActive(next:Bool):Void enabled = next;
+
+  public function objectKindProviders():Array<ObjectKindProvider> return contributedKinds.copy();
+}
+
+private class StubObjectKind implements ObjectKindProvider {
+  public function new(final kindId:String) {}
+
+  public function id():String return kindId;
+  public function addSection():String return "";
+  public function addLabel():String return kindId;
+  public function addCommand():String return "";
+  public function isCad():Bool return false;
+  public function supportsFaceHover():Bool return false;
+  public function supportsEdgeHover():Bool return false;
+  public function hasGeneratedGeometry():Bool return false;
+  public function supportsSketchEdit():Bool return false;
+  public function isPrimitive():Bool return false;
+
+  public function createDefaultRecord(id:String):SceneObjectData return SceneObjectData {
+    id,
+    label = kindId,
+    type = kindId,
+    x = 0.0,
+    y = 0.0,
+    z = 0.0,
+    width = 1.0,
+    height = 1.0,
+    depth = 1.0,
+    collisionEnabled = false,
+    dynamicBody = false,
+    mass = 1.0,
+    red = 0.5,
+    green = 0.5,
+    blue = 0.5,
+    visible = true
+  };
+
+  public function properties(scene:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>
+    return scene.commonProperties(id, prefix, []);
+
+  public function commands(_scene:SceneSurface, _id:String):Array<String> return [];
+}
+
+private class StubFileOpener implements FileDocumentOpener {
+  public final opened:Array<String> = [];
+
+  public function new(final openerId:String, final ext:String) {}
+
+  public function id():String return openerId;
+
+  public function matches(path:String):Bool return path.toLowerCase().endsWith(ext);
+
+  public function open(context:FileOpenContext):Void opened.push(context.text());
 }
 
 private class RecordingRenderContributor implements SceneRenderContributor {

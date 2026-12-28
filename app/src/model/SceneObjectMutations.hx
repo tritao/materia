@@ -1,6 +1,5 @@
 package app.model;
 
-import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.SceneVisibility;
 import app.editor.viewport.ViewportPresentation;
 import app.project.SceneAssemblyDrag;
@@ -48,11 +47,11 @@ class SceneObjectMutations {
     var storedCadGraph = data.cadGraph;
     var geometryData:GeometryData;
     phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
-    if (EditorScene.isCadKind(kind)) {
-      session = CadRenderContributor.createCadSession(storedCadGraph, width, height, depth, kind);
+    if (s.isCadKind(kind)) {
+      session = CadRenderContributor.createCadSession(s.objectKinds, storedCadGraph, width, height, depth, kind);
       if (storedCadGraph == null) storedCadGraph = session.encode();
       geometryData = session.geometry();
-    } else if (ObjectKindRegistry.require(kind).hasGeneratedGeometry()) {
+    } else if (s.objectKinds.require(kind).hasGeneratedGeometry()) {
       if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
       geometryData = s.previewGeometry(meshSnapshot);
     } else {
@@ -110,25 +109,25 @@ class SceneObjectMutations {
       var session:Null<CadDocumentSession> = null;
       var storedCadGraph = item.cadGraph;
       var geometryIndex:Null<Int> = null;
-      if (ObjectKindRegistry.require(item.type).hasGeneratedGeometry()
+      if (s.objectKinds.require(item.type).hasGeneratedGeometry()
         && item.meshSnapshot != null) {
         geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
       }
-      if (geometryIndex == null && EditorScene.isCadKind(item.type)) {
-        session = CadRenderContributor.createCadSession(storedCadGraph, item.width, item.height, item.depth,
-          item.type);
+      if (geometryIndex == null && s.isCadKind(item.type)) {
+        session = CadRenderContributor.createCadSession(s.objectKinds, storedCadGraph, item.width, item.height,
+          item.depth, item.type);
         if (storedCadGraph == null) storedCadGraph = session.encode();
         geometryIndex = geometryData.length;
         geometryData.push(session.geometry());
         s.cadSessions.set(item.id, session);
-      } else if (geometryIndex == null && ObjectKindRegistry.require(item.type).hasGeneratedGeometry()) {
+      } else if (geometryIndex == null && s.objectKinds.require(item.type).hasGeneratedGeometry()) {
         final meshSnapshot = item.meshSnapshot;
         if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
         geometryIndex = geometryData.length;
         geometryData.push(s.previewGeometry(meshSnapshot));
         previewGeometryIndexes.set(meshSnapshot, geometryIndex);
       } else if (geometryIndex == null) {
-        final key = EditorSceneRenderBridge.boxKey(item.type, item.width, item.height, item.depth);
+        final key = EditorSceneRenderBridge.boxKey(s.objectKinds, item.type, item.width, item.height, item.depth);
         if (key != null) geometryIndex = boxGeometryIndexes.get(key);
         if (geometryIndex == null) {
           geometryIndex = geometryData.length;
@@ -430,7 +429,7 @@ class SceneObjectMutations {
     }
     final target = s.object(id);
     if (target == null) throw "Unknown scene object: " + id;
-    if (EditorScene.isCadKind(target.kind)) {
+    if (s.isCadKind(target.kind)) {
       final before = s.requireCadSession(id).model.sceneDimensions();
       if (before.width == width && before.height == height && before.depth == chosenDepth) return;
       s.applyCadEdit(id,
@@ -439,7 +438,7 @@ class SceneObjectMutations {
         session -> session.model.setSceneDimensions(before.width, before.height, before.depth));
       return;
     }
-    if (ObjectKindRegistry.require(target.kind).isPrimitive()) {
+    if (s.objectKinds.require(target.kind).isPrimitive()) {
       if (target.width == width && target.height == height && target.depth == chosenDepth) return;
       final runtime = s.runtimeFor(id);
       var geometry:Null<Geometry> = null;

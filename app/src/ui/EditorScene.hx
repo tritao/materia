@@ -318,10 +318,15 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     get return selection.pickedFace;
   }
 
+  public final objectKinds:ObjectKindRegistry;
+
   public function new(?data:Array<SceneObjectData>, ?sharedDocument:EditorDocument,
       ?loadProfilePhases:Map<String, Float>, ?generatedGeometry:Map<String, GeometryData>,
-      ?generatedTextures:Map<String, PatternTexture>, viewOnly:Bool = false, ?plugins:EditorPluginBundle) {
-    renderContributors = (plugins ?? app.workbench.BuiltinWorkbenches.defaultBundle()).createRenderContributors();
+      ?generatedTextures:Map<String, PatternTexture>, viewOnly:Bool = false, ?plugins:EditorPluginBundle,
+      ?objectKinds:ObjectKindRegistry) {
+    final resolvedPlugins = plugins ?? app.workbench.BuiltinWorkbenches.defaultBundle();
+    renderContributors = resolvedPlugins.createRenderContributors();
+    this.objectKinds = objectKinds ?? resolvedPlugins.createObjectKinds();
     this.viewOnly = viewOnly;
     this.loadProfilePhases = loadProfilePhases;
     this.generatedGeometry = generatedGeometry ?? Map();
@@ -704,9 +709,9 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   }
   public function diagnosticState():JsonValue return EditorSceneRenderBridge.diagnosticState(this);
   public function dispose():Void EditorSceneRenderBridge.dispose(this);
-  internal static function isCadKind(kind:String):Bool return ObjectKindRegistry.find(kind)?.isCad() == true;
-  internal static function isFaceHoverKind(kind:String):Bool
-    return ObjectKindRegistry.find(kind)?.supportsFaceHover() == true;
+  internal function isCadKind(kind:String):Bool return objectKinds.find(kind)?.isCad() == true;
+  internal function isFaceHoverKind(kind:String):Bool
+    return objectKinds.find(kind)?.supportsFaceHover() == true;
   internal function requireCadSession(id:String):CadDocumentSession
     return cadSessions.get(id) ?? throw "CAD document session is unavailable for: " + id;
 }

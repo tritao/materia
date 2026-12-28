@@ -12,7 +12,6 @@ import app.headless.ProjectMaterializer;
 import app.headless.ProjectSceneRecord;
 import app.headless.ScenePaths;
 
-import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.project.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
@@ -296,15 +295,15 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
 
   public final plugins:EditorPluginBundle;
   final standardWorkbenches:WorkbenchRegistry;
+  public final objectKinds:ObjectKindRegistry;
 
   public function new(internal final demoContent:Bool = true, ?plugins:EditorPluginBundle) {
-    final usesDefaultPlugins = plugins == null;
     this.plugins = plugins ?? BuiltinWorkbenches.defaultBundle();
     standardWorkbenches = this.plugins.createWorkbenches();
+    objectKinds = this.plugins.createObjectKinds(standardWorkbenches);
     document = createDocument();
     edits = ProjectEditCoordinator(document);
-    if (usesDefaultPlugins) ObjectKindRegistry.contribute(WorkbenchObjectKinds.collect(standardWorkbenches));
-    scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins);
+    scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds: objectKinds);
     sensors = SensorConfiguration(null, document);
   }
 

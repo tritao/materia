@@ -1,6 +1,5 @@
 package app.model;
 
-import app.core.editor.ObjectKindRegistry;
 import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
 import app.ui.EditorScene;
@@ -132,8 +131,8 @@ class ScenePickingAndSketch {
     final sourceFace = s.presentation.sourceFaces.face(hit.node());
     if (sourceFace >= 0) subelement = sourceFace;
     if (item != null) s.renderContributors.notifyObjectPicked(s, id, subelement);
-    if (item != null && (EditorScene.isCadKind(item.kind)
-      || ObjectKindRegistry.require(item.kind).hasGeneratedGeometry()) && (subelement & 0x40000000) != 0) {
+    if (item != null && (s.isCadKind(item.kind)
+      || s.objectKinds.require(item.kind).hasGeneratedGeometry()) && (subelement & 0x40000000) != 0) {
       s.selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
       final snapshot = item.meshSnapshot;
       final project = s.part;
@@ -145,7 +144,7 @@ class ScenePickingAndSketch {
         if (!next.remove(index)) next.push(index);
         CadSketchPicking.setPartEdgesFromGeometry(s, mesh, next);
       }
-    } else if (item != null && EditorScene.isCadKind(item.kind) && subelement >= 0) {
+    } else if (item != null && s.isCadKind(item.kind) && subelement >= 0) {
       CadSketchPicking.selectCadFaceHit(s, id, hit.subelement(), hit.worldX() - item.x, hit.worldY() - item.y);
     }
     if (item != null && item.kind == "cad-preview" && subelement >= 0
@@ -174,7 +173,7 @@ class ScenePickingAndSketch {
       || s.renderContributors.suppressesPickedFace(s, id)) {
       return null;
     }
-    final index = EditorScene.isCadKind(item.kind) ? s.selectedCadFaceIndex : subelement;
+    final index = s.isCadKind(item.kind) ? s.selectedCadFaceIndex : subelement;
     if (index < 0) return null;
     var point:Null<Array<Float>> = null;
     try {
@@ -246,7 +245,7 @@ class ScenePickingAndSketch {
     var faceIndex = -1;
     final item = s.object(id);
     final subelement = hit.subelement();
-    if (item != null && EditorScene.isFaceHoverKind(item.kind) && (subelement & 0x40000000) == 0
+    if (item != null && s.isFaceHoverKind(item.kind) && (subelement & 0x40000000) == 0
       && subelement >= 0) {
       faceIndex = subelement;
       s.ensureFaceHoverPresentation(id, faceIndex);

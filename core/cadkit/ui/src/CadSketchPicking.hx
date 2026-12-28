@@ -1,7 +1,6 @@
 package cadkit.ui;
 
 import CadKit;
-import app.core.editor.ObjectKindRegistry;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -488,7 +487,7 @@ class CadSketchPicking {
     final restored:SketchDraftRecord = SketchDraftCodec.decode(encoded);
     final session = s.cadSession(owner.id);
     if (restored.featureIndex < 0) {
-      if (!ObjectKindRegistry.require(owner.type).supportsSketchEdit()) {
+      if (!s.objectKinds.require(owner.type).supportsSketchEdit()) {
         throw "new sketch drafts require a generic CAD part";
       }
       openCadSketch(s, owner.id, session.beginNewSketchEdit(restored.sketch.plane, restored.sketch.units,

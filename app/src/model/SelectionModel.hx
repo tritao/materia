@@ -77,7 +77,7 @@ class SelectionModel implements Observable {
     if (pair == null) return select(scene, key);
     final id = pair.before;
     final item = scene.object(id);
-    if (item == null || !EditorScene.isCadKind(item.kind)) return false;
+    if (item == null || !scene.isCadKind(item.kind)) return false;
     if (scene.activeSketchEdit != null
       && (id != scene.activeSketchObjectId || key != selectedFeatureKey)) {
       scene.cancelSelectedSketchEdit();

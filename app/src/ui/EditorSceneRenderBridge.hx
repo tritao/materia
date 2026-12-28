@@ -210,14 +210,14 @@ internal class EditorSceneRenderBridge {
     throw "This scene stores CAD preview geometry in a format that is no longer supported";
   }
 
-  public static function sharedPreviewGeometry(snapshot:Null<String>,
+  public static function sharedPreviewGeometry(objectKinds:ObjectKindRegistry, snapshot:Null<String>,
       entries:Map<String, EditorSceneRuntimeObject>,
       first:Array<EditorSceneObject>,
       second:Array<EditorSceneObject>,
       ?excludeId:String):Null<Geometry> {
     if (snapshot == null) return null;
     for (candidate in first.concat(second)) {
-      if (candidate.id == excludeId || !ObjectKindRegistry.require(candidate.kind).hasGeneratedGeometry()
+      if (candidate.id == excludeId || !objectKinds.require(candidate.kind).hasGeneratedGeometry()
         || candidate.meshSnapshot != snapshot) {
         continue;
       }
@@ -231,8 +231,9 @@ internal class EditorSceneRenderBridge {
    * What identifies the mesh of a plain box, to the micrometre; null for kinds whose mesh is not only their size.
    * Each mesh takes several of the limited number of GPU buffers, so a building's many equal panels share one.
    */
-  public static function boxKey(kind:String, width:Float, height:Float, depth:Float):Null<String> {
-    if (!ObjectKindRegistry.require(kind).isPrimitive()) return null;
+  public static function boxKey(objectKinds:ObjectKindRegistry, kind:String, width:Float, height:Float,
+      depth:Float):Null<String> {
+    if (!objectKinds.require(kind).isPrimitive()) return null;
     return [for (size in [width, height, depth]) Math.round(size * 1.0e6)].join("/");
   }
 
@@ -240,7 +241,7 @@ internal class EditorSceneRenderBridge {
   public static function sharedBoxGeometry(owner:EditorScene):Map<String, Geometry> {
     final result:Map<String, Geometry> = Map();
     for (item in owner.objects) {
-      final key = boxKey(item.kind, item.width, item.height, item.depth);
+      final key = boxKey(owner.objectKinds, item.kind, item.width, item.height, item.depth);
       if (key == null || owner.ownedRuntimeGeometry.exists(item.id)) continue;
       final runtime = owner.bridge.runtime(item.id);
       if (runtime != null && !runtime.geometry.isDisposed()) result.set(key, runtime.geometry);

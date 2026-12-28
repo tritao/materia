@@ -1,5 +1,6 @@
 package bimkit.ui;
 
+import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
 import app.core.project.DocumentSessionSurface;
@@ -9,7 +10,6 @@ import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
-import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
@@ -594,12 +594,13 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   var deadline:Float = 0;
   var draftToken:Int = -1;
   public private(set) var restored:Bool = false;
-  public final workbenches:WorkbenchRegistry = WorkbenchFactories.createStandard();
+  public final workbenches:WorkbenchRegistry;
   public final geometry:ArchitectureGeometry;
 
   public function registerWorkbench(plugin:Workbench):Void {
     workbenches.register(plugin);
-    WorkbenchFactories.notifyRegistered(plugin);
+    if (plugin is ObjectKindContributor) session.objectKinds.contribute(plugin.objectKindProviders());
+    session.plugins.notifyWorkbenchRegistered(plugin);
   }
 
   public function currentScene():SceneSurface return session.sceneSurface;
@@ -661,6 +662,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   public function new(internal final session:DocumentSessionSurface, source:String, ?sourcePath:String,
       ?blueprintCache:CompiledBlueprintCache) {
     this.sourcePath = sourcePath;
+    this.workbenches = session.plugins.createWorkbenches();
     final owns = blueprintCache == null;
     final cache = blueprintCache ?? CompiledBlueprintCache();
     geometry = ArchitectureGeometry(workbenches);
@@ -680,7 +682,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     draft = source;
     checks = BuildingChecks(this);
     syncCodeContext();
-    for (plugin in WorkbenchFactories.createForOwner(this)) registerWorkbench(plugin);
+    for (plugin in session.plugins.createWorkbenchesFor(this)) registerWorkbench(plugin);
     chooseAssembly();
     if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
       && plan.levels[0].polygons.length == 0) {

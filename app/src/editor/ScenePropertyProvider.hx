@@ -1,6 +1,5 @@
 package app.editor;
 
-import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.ViewportPresentation;
 import app.headless.SceneCodec;
 import app.model.ScenePropertyFields;
@@ -21,7 +20,7 @@ class ScenePropertyProvider {
     if (scene.object(id) == null) return [];
     // Capture identity in each binding: undo must still target this object after selection changes.
     final prefix = id + ":" + (scene.selectedFeatureKey ?? "object") + ":";
-    final provider = ObjectKindRegistry.find(scene.requiredObject(id).kind);
+    final provider = scene.objectKinds.find(scene.requiredObject(id).kind);
     return provider == null ? common(scene, id, prefix, []) : provider.properties(scene, id, prefix);
   }
 
@@ -67,7 +66,7 @@ class ScenePropertyProvider {
           () -> PropertyValue.Text(text), (_, _) -> {}, identity));
       }
     }
-    final provider = ObjectKindRegistry.find(scene.requiredObject(id).kind);
+    final provider = scene.objectKinds.find(scene.requiredObject(id).kind);
     if (provider == null || provider.showsDimensions()) {
       for (axis in 0...3) result.push(ScenePropertyFields.dimensionProperty(scene, id, axis, prefix));
     }

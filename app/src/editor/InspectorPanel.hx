@@ -1,7 +1,6 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
-import app.core.editor.ObjectKindRegistry;
 import app.core.editor.chrome.StyledBox;
 import app.core.ui.EditorStyles;
 import app.ui.EditorScene.EditorSceneObject;
@@ -68,7 +67,7 @@ class InspectorPanel {
   }
 
   static function appendKindCommands(app:ReferenceEditorApp, selected:EditorSceneObject, rows:Array<Keyed>):Void {
-    final kindProvider = ObjectKindRegistry.find(selected.kind);
+    final kindProvider = app.scene.objectKinds.find(selected.kind);
     if (kindProvider == null) return;
     final grouped = Map<String, Array<Keyed>>();
     final groupOrder:Array<String> = [];

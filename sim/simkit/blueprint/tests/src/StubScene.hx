@@ -1,4 +1,5 @@
 import app.core.ui.SceneSurface;
+import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import cadkit.ui.HxonPartProject;
@@ -42,6 +43,7 @@ class StubItem implements SceneItemView {
 /** The least scene the direct-modeling handles need: a selection, extension slots and one item. */
 class StubScene implements CadPartSceneSurface {
   public final extensions:ExtensionMap = ExtensionMap();
+  public final objectKinds:ObjectKindRegistry = ObjectKindRegistry();
   public var selected:String = "scene";
   public var selectedId:String {
     get return selected;

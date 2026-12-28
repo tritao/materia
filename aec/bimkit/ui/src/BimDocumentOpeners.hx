@@ -39,7 +39,7 @@ class BimDocumentOpeners {
 
   /** Open a multi-building `.site.hxon` source directly on `host`. */
   public static function openSite(host:BimOpenHost, absolute:Null<String>, source:String):Void {
-    final siteSession = SiteSession(source, absolute, host.blueprintCache());
+    final siteSession = SiteSession(source, absolute, host.blueprintCache(), host.plugins);
     try {
       final prepared = siteSession.prepareScene();
       host.installSceneRecords(prepared.records, prepared.meshes, absolute, true);
