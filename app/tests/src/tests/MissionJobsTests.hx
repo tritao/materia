@@ -8,9 +8,9 @@ import app.recipe.GeneratedAssemblyScene;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
-import machinekit.ui.MissionPanel;
 import materia.project.CanonicalJson;
 import projectkit.scene.ProjectVariants;
+import simkit.ui.MissionPanel;
 
 @:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {

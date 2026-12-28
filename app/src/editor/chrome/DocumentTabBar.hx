@@ -25,7 +25,7 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import machinekit.ui.MissionController;
+import simkit.ui.MissionController;
 
 typedef DocumentTab = {
   final id:String;

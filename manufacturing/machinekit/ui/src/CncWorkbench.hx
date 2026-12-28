@@ -12,13 +12,14 @@ import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import machinekit.ui.CncPanel.PrinterControls;
-import machinekit.ui.MachineControlPanel.MachineControlHost;
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
-import machinekit.ui.SimulationControlSurface.MachineProcessReport;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.PrinterLink;
 import processkit.moonraker.PrinterLink.PrinterConfirmation;
 import processkit.moonraker.PrinterLink.PrinterPhase;
+import simkit.ui.MachineControlPanel.MachineControlHost;
+import simkit.ui.SimulationControlSurface;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
+import simkit.ui.SimulationControlSurface.MachineProcessReport;
 import std.Disposable;
 import std.Observable;
 

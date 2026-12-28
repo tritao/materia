@@ -1,7 +1,6 @@
 package app.editor.viewport;
 
 import app.core.editor.chrome.StyledBox;
-import machinekit.ui.MissionStatusView;
 import haxeon.ui.Length;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
@@ -32,6 +31,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
+import simkit.ui.MissionStatusView;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;

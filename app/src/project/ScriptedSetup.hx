@@ -1,8 +1,8 @@
 package app.project;
 
 import app.simulation.ApplicationSimulation;
-import machinekit.ui.SensorConfiguration;
 import projectkit.scene.SceneObjectData;
+import simkit.ui.SensorConfiguration;
 /** Data-only output populated by a compiled setup script. */
 class ScriptedSetup implements std.Disposable {
   public private(set) var reference:String = "";

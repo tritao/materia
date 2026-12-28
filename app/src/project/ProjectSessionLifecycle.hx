@@ -8,7 +8,6 @@ import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
-import machinekit.ui.SensorConfiguration;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -19,6 +18,7 @@ import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
 import processkit.session.RobotMotionTrack;
+import simkit.ui.SensorConfiguration;
 import std.fs.Path;
 
 /** Generated simulation payloads installed onto a `ProjectDocumentSession`. */

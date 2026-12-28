@@ -13,8 +13,8 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 import hobber.session.HobbingSessionProvider;
-import machinekit.ui.MachineControlPanel.MachineControlExtension;
-import machinekit.ui.MachineControlPanel.MachineControlHost;
+import simkit.ui.MachineControlPanel.MachineControlExtension;
+import simkit.ui.MachineControlPanel.MachineControlHost;
 
 /** Flexspline cup loading and inspection controls plugged into `MachineControlPanel`. */
 class HobberCupControls implements MachineControlExtension {

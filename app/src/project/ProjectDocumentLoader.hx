@@ -7,10 +7,10 @@ import app.recipe.GeneratedAssemblyScene;
 import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
-import machinekit.ui.SensorConfiguration;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import processkit.session.RobotMotionTrack;
+import simkit.ui.SensorConfiguration;
 import std.document.DocumentVariant;
 
 /**

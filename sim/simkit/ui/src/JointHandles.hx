@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import app.core.drawing.DrawingSurface;
 import app.core.ui.DraftInput;

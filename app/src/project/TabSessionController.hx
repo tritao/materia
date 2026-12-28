@@ -10,11 +10,12 @@ import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
 import app.simulation.SimulationSessionController;
 import app.ui.EditorSessionManager;
-import machinekit.ui.MissionController;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.AtomicWrite;
 import projectkit.authoring.ProjectEdit;
 import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectLink;
+import simkit.ui.MissionController;
 import std.fs.Path;
 
 /** Multi-tab document/project lifecycle, tab switching, and design-project link management for `ReferenceEditorApp`. */
@@ -39,7 +40,7 @@ class TabSessionController {
     final tabMission = MissionController(tabSession, app.simulation, app.invalidateView, id -> {
       app.scene.selectTreeKey(tabSession.assemblySceneId(id));
       app.invalidateView();
-    });
+    }, CncJobCapability.of);
     tabDocuments.busy = () -> app.startLoading != null
       || tabVariants.isLoading() || app.simState.simulationBusy();
     tabSession.onPartSaved = saved -> refreshDependentAssemblies(app, saved);

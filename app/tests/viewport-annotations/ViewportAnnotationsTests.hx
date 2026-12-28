@@ -6,9 +6,9 @@ import haxeon.ui.Canvas;
 import haxeon.ui.DisplayList;
 import haxeon.ui.FontCollection;
 import haxeon.ui.host.UiHostContext;
-import machinekit.ui.SensorConfiguration;
-import machinekit.ui.ViewportRobotAnnotations;
 import robotkit.core.SensorFrame;
+import simkit.ui.SensorConfiguration;
+import simkit.ui.ViewportRobotAnnotations;
 import std.Int64;
 
 /** Exercise actual annotation painting, posed occlusion and authored inspection. */

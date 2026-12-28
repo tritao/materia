@@ -1,6 +1,6 @@
-package machinekit.ui;
+package simkit.ui;
 
-import machinekit.ui.MachineControlModel.MachineControlAxis;
+import simkit.ui.MachineControlModel.MachineControlAxis;
 
 /**
  * The model's joint positions in display units (degrees or millimetres), as a live display's driver reads its controls:

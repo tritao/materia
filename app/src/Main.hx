@@ -54,7 +54,6 @@ import app.ui.PresentationViewportController;
 import app.workbench.BuiltinWorkbenches;
 import app.core.workbench.DocumentDomain.DocumentDomainHandler;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
-import machinekit.ui.SimulationWorkbench;
 import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -88,21 +87,23 @@ import humankit.sim.CharacterPreview;
 import machinekit.ui.ExtrusionBrowser;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
-import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
-import machinekit.ui.MachineControlPanel.MachineControlHost;
-import machinekit.ui.MissionController;
-import machinekit.ui.SensorConfiguration;
-import machinekit.ui.SensorPanel.ScriptOwnershipSurface;
-import machinekit.ui.SensorPanel.SensorPanelHost;
-import machinekit.ui.SensorPanel.SensorPresentationSnapshot;
-import machinekit.ui.SimulationControlSurface;
-import machinekit.ui.SimulationControlSurface.JointEditHandle;
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.JsonText;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectLoadControl;
 import robotkit.world.RobotWorld;
 import simkit.blueprint.ui.ProjectVariantModel;
+import simkit.ui.FidelityPanel.GeometryPreviewTransport;
+import simkit.ui.MachineControlPanel.MachineControlHost;
+import simkit.ui.MissionController;
+import simkit.ui.SensorConfiguration;
+import simkit.ui.SensorPanel.ScriptOwnershipSurface;
+import simkit.ui.SensorPanel.SensorPanelHost;
+import simkit.ui.SensorPanel.SensorPresentationSnapshot;
+import simkit.ui.SimulationControlSurface;
+import simkit.ui.SimulationControlSurface.JointEditHandle;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
+import simkit.ui.SimulationWorkbench;
 import std.Observable;
 import std.json.JsonValue;
 
@@ -584,7 +585,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
       () -> hostContext?.events);
     missionController = MissionController(session, simulation, () -> onInvalidateView(),
-      id -> onMissionSelect(id));
+      id -> onMissionSelect(id), CncJobCapability.of);
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
       WorkbenchDomains.active(session.workbenches(), session)?.hierarchyProvider(session));
     workspace = EditorSessionManager.createWorkspaceModel();

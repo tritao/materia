@@ -1,9 +1,9 @@
 package machinekit.ui;
 
 import componentkit.extensions.ExtensionCapability;
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import processkit.foam.WireCutJob;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import toolpathkit.motion.CncJob;
 
 /** Typed runtime capability carrying a generated or programmatic `CncJob` on a document session. */

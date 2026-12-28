@@ -1,11 +1,11 @@
-package machinekit.ui;
+package simkit.ui;
 
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.JointDetents;
 import materia.project.Patterns;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import spatialkit.Metres;
 import spatialkit.Radians;
 

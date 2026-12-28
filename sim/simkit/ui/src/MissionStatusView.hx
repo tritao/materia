@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
@@ -15,7 +15,7 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
-import machinekit.ui.MissionController.MissionViewState;
+import simkit.ui.MissionController.MissionViewState;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Runtime mission status in a dock panel or viewport card. */

@@ -166,7 +166,7 @@ class FidelityPreviewTests {
     final candidate = simulation.preparationTarget();
     check(candidate.fidelity == SimulationFidelity.Ideal, "background preparation carries selected fidelity");
     candidate.dispose();
-    final configuration = machinekit.ui.SensorConfiguration();
+    final configuration = simkit.ui.SensorConfiguration();
     final scene = app.ui.EditorScene([]);
     check(simulation.rebuild(configuration, scene), "Ideal application build: " + simulation.error);
     final ideal = simulation.activeSession();

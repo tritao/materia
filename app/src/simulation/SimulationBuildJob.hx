@@ -1,12 +1,11 @@
 package app.simulation;
 
-import machinekit.ui.SensorConfiguration;
-
 import app.project.ProjectDocumentSession;
 import app.project.ProjectLoadJob.WakingLoadControl;
 import app.ui.EditorScene;
 import haxeon.platform.event.EventPump;
 import projectkit.scene.ProjectLoadControl;
+import simkit.ui.SensorConfiguration;
 import std.thread.Guarded;
 #if !wasm
 import std.thread.Thread;

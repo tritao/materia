@@ -7,9 +7,9 @@ import bimkit.ui.SiteSession;
 import componentkit.commands.ExtensionCatalog;
 import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
-import machinekit.ui.SensorConfiguration;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.ui.SensorConfiguration;
 import std.document.Document;
 import std.fs.Files;
 

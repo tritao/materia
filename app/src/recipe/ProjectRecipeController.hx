@@ -13,8 +13,8 @@ import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.RecipeDocument;
 import machinekit.document.MachineKitRecipes;
 import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
-import machinekit.ui.SensorConfiguration;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import simkit.ui.SensorConfiguration;
 import std.document.Document;
 import std.document.DocumentVariant;
 

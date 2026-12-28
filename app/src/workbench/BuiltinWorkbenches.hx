@@ -56,13 +56,12 @@ import machinekit.ui.CadExtrusionModel;
 import machinekit.ui.CncPanel;
 import machinekit.ui.CncWorkbench;
 import machinekit.ui.CncWorkbench.PrinterHostState;
+import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import machinekit.ui.ExtrusionBrowser;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import machinekit.ui.ExtrusionObjectKind;
-import machinekit.ui.MachineControlPanel;
 import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import machinekit.ui.SheetWorkflowPanel;
-import machinekit.ui.SimulationWorkbench;
 import processkit.moonraker.PrinterLink;
 import processkit.session.MissionSessionProvider;
 import processkit.session.RobotMotionSessionProvider;
@@ -72,6 +71,8 @@ import simkit.blueprint.ui.BlueprintCatalogSource;
 import simkit.blueprint.ui.BlueprintDocumentDomain;
 import simkit.blueprint.ui.FamilyPublishPanel;
 import simkit.blueprint.ui.ProjectVariantModel;
+import simkit.ui.MachineControlPanel;
+import simkit.ui.SimulationWorkbench;
 import toolpathkit.motion.CncSessionProvider;
 import toolpathkit.motion.PrintSessionProvider;
 
@@ -152,6 +153,7 @@ class BuiltinWorkbenches {
   public static function machineControlPanel(host:WorkbenchHost):MachineControlPanel {
     return SimulationWorkbench.machineControlPanel(host, panel -> {
       panel.attachExtension(HobberCupControls());
+      panel.attachGuard(EnclosureGuardSection());
     });
   }
 
@@ -296,6 +298,7 @@ class BuiltinWorkbenches {
       extraKinds: [workerKind],
       capabilities: [SessionProviderCapability(providers)],
       machineExtensions: [() -> HobberCupControls()],
+      machineGuard: () -> EnclosureGuardSection(),
       extraPanels: [DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect)],
       registerExtraPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {

@@ -6,10 +6,11 @@ import haxeon.ui.core.UiEvent.UiEventPhase;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import machinekit.ui.MachineControlPanel;
+import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
+import simkit.ui.MachineControlPanel;
 
 /** Real assembly, native runtime switches and velocity snapshots; no substituted guard feedback. */
 class EnclosureRuntimeTests {
@@ -442,6 +443,7 @@ class EnclosureRuntimeTests {
       "Enclosure presentation never changes document visibility or history");
     mainCamera.dispose();
     final machinePanel = MachineControlPanel();
+    machinePanel.attachGuard(EnclosureGuardSection());
     final frame = haxeon.ui.LayoutFrame(900, 1600);
     tree = editor.ui.submit(panelView(machinePanel, editor), frame);
     check(has(tree, "ENCLOSURE · DESIGN PREVIEW") && has(tree, "Open door") && has(tree, "Close door"),
@@ -457,7 +459,7 @@ class EnclosureRuntimeTests {
       editor.ui.pointerDown(b.x + b.width / 2, b.y + b.height / 2, 0);
       editor.ui.pointerUp(b.x + b.width / 2, b.y + b.height / 2, 0);
     }
-    function position(id:String):Float return machinekit.ui.MachineControlModel.axes(editor.session).filter(a -> a.id
+    function position(id:String):Float return simkit.ui.MachineControlModel.axes(editor.session).filter(a -> a.id
       == id)[0].value;
     click("Open door");
     check(Math.abs(position("enclosure/door/slide") - fitted.shell.layout.stroke) < 1e-6,

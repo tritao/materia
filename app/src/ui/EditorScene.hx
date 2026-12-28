@@ -500,7 +500,7 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   public function prepareCadDetails():Void presentation.ensureCadDetails(this);
   public function hasLiveDisplays():Bool return presentation.threads.hasLiveDisplays();
   /** Lets the displays on the scene's models draw their next picture; true when any changed and the view needs a frame. */
-  public function advanceLiveDisplays(controls:machinekit.ui.LiveControls):Bool
+  public function advanceLiveDisplays(controls:simkit.ui.LiveControls):Bool
     return EditorSceneRenderBridge.advanceLiveDisplays(this, controls);
   /** Problems with the live displays (a missing driver, one that throws) since they were last taken; each is told once. */
   public function takeLiveDisplayNotices():Array<String> return presentation.threads.takeNotices();

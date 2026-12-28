@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
@@ -6,8 +6,8 @@ import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
-import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import nativekit.sim.SimulationFidelity;
+import simkit.ui.FidelityPanel.GeometryPreviewTransport;
 
 /** Host transport surface decoupling simulation transport commands from concrete editor application types. */
 typedef SimulationTransportHost = {

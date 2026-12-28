@@ -16,8 +16,8 @@ import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.authoring.JointControls;
 import machinekit.authoring.RecipeDocument;
-import machinekit.ui.JointHandles;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import simkit.ui.JointHandles;
 import std.fs.Files;
 import std.fs.TempDir;
 import tests.PrismaticJointTests.check;
@@ -27,7 +27,7 @@ import tests.PrismaticJointTests.rejects;
 
 /** Travel limits, removal and viewport dragging of prismatic and revolute joints. */
 @:access(app.ui.EditorPerspectiveViewport)
-@:access(machinekit.ui.JointHandles) class JointControlTests {
+@:access(simkit.ui.JointHandles) class JointControlTests {
   static function jointed(pair:String, lug:String, prismatic:Bool):RecipeDocument {
     final project = RecipeProject("picks", load(pair, lug));
     defer project.close();

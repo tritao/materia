@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;

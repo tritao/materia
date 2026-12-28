@@ -4,10 +4,10 @@ import app.project.ProjectDocumentSession;
 import app.project.SceneCollision;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
-import machinekit.ui.FidelityPanel;
-import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
-import machinekit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import nativekit.sim.SimulationFidelity;
+import simkit.ui.FidelityPanel;
+import simkit.ui.FidelityPanel.GeometryPreviewTransport;
+import simkit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import std.Observable;
 
 /** Simulation lifecycle jobs, kinematic preview transport, presentation frames, and collision state for the editor. */

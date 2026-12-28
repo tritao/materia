@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import componentkit.extensions.ExtensionCapability;
 import haxeon.ui.core.View;

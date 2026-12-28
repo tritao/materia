@@ -4,9 +4,9 @@ import app.Main.ReferenceEditorApp;
 import app.ui.EditorSessionManager;
 import machinekit.process.perception.LaserProfileSessionProvider;
 import machinekit.ui.CncWorkbench;
-import machinekit.ui.LiveControls;
-import machinekit.ui.MachineControlModel;
-import machinekit.ui.SimulationWorkbench;
+import simkit.ui.LiveControls;
+import simkit.ui.MachineControlModel;
+import simkit.ui.SimulationWorkbench;
 
 /** Simulation lifecycle, background build/stop jobs, kinematic preview, and runtime polling for `ReferenceEditorApp`. */
 class SimulationSessionController {

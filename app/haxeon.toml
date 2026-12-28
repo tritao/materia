@@ -85,6 +85,7 @@ simkit = { workspace = true }
 simkit-assembly = { workspace = true }
 simkit-blueprint = { workspace = true }
 simkit-blueprint-ui = { workspace = true }
+simkit-ui = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
 stockkit-cad = { workspace = true }

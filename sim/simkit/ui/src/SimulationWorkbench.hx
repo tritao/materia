@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import app.core.editor.ObjectKindProvider;
 import app.core.workbench.DeclaredWorkbench;
@@ -15,10 +15,11 @@ import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
-import machinekit.ui.MachineControlPanel.MachineControlExtension;
-import machinekit.ui.MachineControlPanel.MachineControlHost;
-import machinekit.ui.SensorPanel.SensorPanelHost;
-import machinekit.ui.SimulationControlSurface.SimulationFrameSummary;
+import simkit.ui.MachineControlPanel.MachineControlExtension;
+import simkit.ui.MachineControlPanel.MachineControlHost;
+import simkit.ui.MachineControlPanel.MachineGuardSection;
+import simkit.ui.SensorPanel.SensorPanelHost;
+import simkit.ui.SimulationControlSurface.SimulationFrameSummary;
 
 /** Optional host-side extensions wired into `SimulationWorkbench` (commands, kinds, providers, inspection camera). */
 typedef SimulationWorkbenchOptions = {
@@ -26,6 +27,7 @@ typedef SimulationWorkbenchOptions = {
   ?extraKinds:Array<ObjectKindProvider>,
   ?capabilities:Array<WorkbenchCapability>,
   ?machineExtensions:Array<() -> MachineControlExtension>,
+  ?machineGuard:() -> MachineGuardSection,
   ?extraPanels:Array<DockPanelDescriptor>,
   ?registerExtraPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
   ?viewportHudLayers:(WorkbenchHost, Float) -> Array<StackChild>,
@@ -62,6 +64,7 @@ class SimulationWorkbench {
     final sensorPanel = SensorPanel();
     final registerCommands = options?.registerCommands;
     final machineExtensions = options?.machineExtensions;
+    final machineGuard = options?.machineGuard;
     final registerExtraPanels = options?.registerExtraPanels;
     final viewportHudLayersFn = options?.viewportHudLayers;
     final isKinematicPreview = options?.isKinematicPreview;
@@ -96,6 +99,7 @@ class SimulationWorkbench {
         if (machineExtensions != null) {
           for (factory in machineExtensions) panel.attachExtension(factory());
         }
+        if (machineGuard != null) panel.attachGuard(machineGuard());
       });
     }
 

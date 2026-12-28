@@ -4,13 +4,13 @@ import app.simulation.ApplicationSimulation;
 import app.ui.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
-import machinekit.ui.SensorConfiguration;
-import machinekit.ui.SensorPanel.ScriptOwnershipSurface;
 import materia.project.CanonicalJson;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.ScriptOverrideRecord;
 import projectkit.scene.ScriptOwnershipRecord;
 import robotkit.runtime.RobotRuntimeCompiler;
+import simkit.ui.SensorConfiguration;
+import simkit.ui.SensorPanel.ScriptOwnershipSurface;
 import std.json.Json;
 import std.json.JsonValue;
 

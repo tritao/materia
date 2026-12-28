@@ -5,11 +5,11 @@ import app.Present;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import machinekit.ui.MissionController;
-import machinekit.ui.MissionPanel;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import projectkit.scene.RepositoryFiles;
 import robotkit.world.RobotWorld;
+import simkit.ui.MissionController;
+import simkit.ui.MissionPanel;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Execute the shared setup on both actual machine configurations, not a substitute axis fixture. */
@@ -139,7 +139,7 @@ class MillMissionTests {
       simulation.setBackend(std.process.Environment.variable("MILL_MISSION_BACKEND")
         == "mujoco" ? ApplicationSimulation.MUJOCO : ApplicationSimulation.DETERMINISTIC);
       session.openGeneratedProject(scene, null);
-      final controller = MissionController(session, simulation, () -> {}, _ -> {});
+      final controller = MissionController(session, simulation, () -> {}, _ -> {}, CncJobCapability.of);
       final ready = controller.snapshot();
       final mission = ready.machining;
       if (mission == null) throw "Missing machining mission";

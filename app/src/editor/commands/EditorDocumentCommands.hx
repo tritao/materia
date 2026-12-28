@@ -5,7 +5,7 @@ import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
-import machinekit.ui.SimulationWorkbench;
+import simkit.ui.SimulationWorkbench;
 
 /** Shared document history and file commands. */
 class EditorDocumentCommands {

@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import app.core.ui.EditorStyles;
 import haxeon.ui.Insets;
@@ -28,14 +28,14 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import machinekit.process.perception.LaserProfileSessionProvider;
-import machinekit.ui.FidelityPanel.FidelityPreviewHost;
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.assembly.AssemblyDefinition;
 import processkit.session.AssemblyRobot;
 import robotkit.core.SensorFrame;
 import robotkit.model.RobotModel;
 import robotkit.model.Sensor;
 import robotkit.runtime.RobotCompileDiagnostic;
+import simkit.ui.FidelityPanel.FidelityPreviewHost;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import std.Int64;
 
 /** Minimal script-ownership override contract implemented directly by `app.project.ScriptOwnership`. */

@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import app.core.ui.EqualInputs;
 
@@ -30,7 +30,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import humankit.sim.HumanWorkerSignals;
 import humankit.sim.WorkforceSessionProvider;
-import machinekit.ui.SimulationControlSurface.SimulationFrameSummary;
+import simkit.ui.SimulationControlSurface.SimulationFrameSummary;
 import std.Equatable;
 import std.Observable;
 

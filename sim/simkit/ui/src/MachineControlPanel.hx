@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import app.core.ui.EditorStyles;
 import app.core.ui.MachineAngleControl;
@@ -32,10 +32,10 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import machinekit.ui.MachineControlModel.MachineControlAxis;
-import machinekit.ui.SimulationControlSurface.JointEditHandle;
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import nativekit.sim.SimSession;
+import simkit.ui.MachineControlModel.MachineControlAxis;
+import simkit.ui.SimulationControlSurface.JointEditHandle;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import spatialkit.Metres;
 import spatialkit.Radians;
 import std.Observable;
@@ -54,10 +54,22 @@ interface MachineControlHost extends WorkbenchHost {
 
 /**
  * Optional machine-specific controls (e.g. flexspline cup loading/inspection) plugged into
- * `MachineControlPanel` without coupling `machinekit-ui` to concrete machine packages.
+ * `MachineControlPanel` without coupling `simkit-ui` to concrete machine packages.
  */
 interface MachineControlExtension {
   public function appendControls(host:MachineControlHost, rows:Array<Keyed>):Void;
+}
+
+/**
+ * Optional controls for a machine's safety guard, shown above every other control in `MachineControlPanel` without
+ * coupling `simkit-ui` to the packages that implement the guard.
+ */
+interface MachineGuardSection {
+  /** Controls for the simulated guard; null when the running simulation has none. */
+  public function build(simulation:SimulationControlSurface, context:BuildContext):Null<View>;
+
+  /** Controls that move the guard in the document's design pose through `set`; null when the machine has none. */
+  public function preview(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>;
 }
 
 /** Manual travel testing in design mode, independent of the selected component. */
@@ -84,11 +96,15 @@ class MachineControlPanel implements Observable {
   @:unobservable var liveSession:Null<SimSession>;
   @:unobservable var livePlacements:Map<String, Float> = [];
   @:unobservable final extensions:Array<MachineControlExtension> = [];
+  @:unobservable var guard:Null<MachineGuardSection> = null;
 
   public function new() {}
 
   /** Register a machine-specific control extension rendered above the axis list. */
   public function attachExtension(extension:MachineControlExtension):Void extensions.push(extension);
+
+  /** Show `section` above the other controls, replacing any guard section attached before. */
+  public function attachGuard(section:MachineGuardSection):Void guard = section;
 
   public function dragging():Bool return edit != null;
   public function commitGesture():Void finishGesture(true);
@@ -525,7 +541,7 @@ class MachineControlPanel implements Observable {
     final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = Insets(12, 12, 12, 12)};
     final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("MACHINE CONTROL", tokens))];
     final guardPanel = active
-      ? EnclosureGuardPanel.build(simulation, context) : EnclosureGuardPanel.preview(session, editable, (id,
+      ? guard?.build(simulation, context) : guard?.preview(session, editable, (id,
       value) -> {
         try {
           cancelGesture();

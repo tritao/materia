@@ -54,10 +54,10 @@ import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.ui.ExtrusionBrowser;
-import machinekit.ui.MachineControlModel;
-import machinekit.ui.SimulationWorkbench;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
+import simkit.ui.MachineControlModel;
+import simkit.ui.SimulationWorkbench;
 import std.json.Json;
 
 /** Startup options passed from `ReferenceEditorApp.new` into `EditorSessionManager.initializeHost`. */

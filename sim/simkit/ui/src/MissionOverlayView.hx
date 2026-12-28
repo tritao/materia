@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import app.core.ui.PerspectiveCamera;
 import haxeon.ui.Canvas;

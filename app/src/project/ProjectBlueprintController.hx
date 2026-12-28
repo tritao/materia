@@ -6,7 +6,6 @@ import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.scene.CadSceneGeometry;
 import componentkit.ComponentRegistry;
-import machinekit.ui.SensorConfiguration;
 import materia.assembly.AssemblyFrames;
 import materia.extensions.MateriaExtensions;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
@@ -16,6 +15,7 @@ import simkit.blueprint.BlueprintSimulationBridge;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintScene;
+import simkit.ui.SensorConfiguration;
 import std.fs.Path;
 
 /**

@@ -13,10 +13,10 @@ import machinekit.ui.ExtrusionCommands;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import machinekit.ui.MachiningCommands;
 import machinekit.ui.SheetWorkflowPanel;
-import machinekit.ui.SimulationCommands;
 import simkit.blueprint.ui.BlueprintAssemblyCommands;
 import simkit.blueprint.ui.BlueprintAssemblyCommands.BlueprintExportSource;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
+import simkit.ui.SimulationCommands;
 
 /** Thin composition-root wiring connecting UI-kit command modules to editor host capabilities. */
 class WorkbenchCommandWiring {

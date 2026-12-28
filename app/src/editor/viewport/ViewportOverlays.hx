@@ -10,10 +10,10 @@ import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
-import machinekit.ui.ViewportRobotAnnotations;
-import machinekit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import simkit.ui.ViewportRobotAnnotations;
+import simkit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 

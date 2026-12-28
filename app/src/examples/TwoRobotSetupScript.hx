@@ -3,12 +3,12 @@ package app.examples;
 import app.project.ScriptedSetup;
 import app.project.SetupScript;
 import app.simulation.ApplicationSimulation;
-import machinekit.ui.SensorConfiguration;
 import projectkit.scene.SceneObjectData;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
+import simkit.ui.SensorConfiguration;
 
 /** Example used by Materia and the headless scripted-setup runner. */
 class TwoRobotSetupScript implements SetupScript {

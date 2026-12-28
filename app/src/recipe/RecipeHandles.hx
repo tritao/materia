@@ -17,7 +17,7 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.core.UiKey;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.authoring.RecipeDocument;
-import machinekit.ui.JointHandles;
+import simkit.ui.JointHandles;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 

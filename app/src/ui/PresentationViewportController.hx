@@ -6,7 +6,6 @@ import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportAnnotations;
 import app.project.SceneCollision;
 import app.simulation.ApplicationPresentationSnapshot;
-import machinekit.ui.ViewportRobotAnnotations;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation.PartSelector;
 import materia.presentation.AssemblyPresentation.PresentationMotion;
@@ -15,6 +14,7 @@ import materia.presentation.AssemblyPresentation.Procedure;
 import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.presentation.AssemblyPresentation.StepAction;
 import projectkit.scene.PresentationCopies;
+import simkit.ui.ViewportRobotAnnotations;
 
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
 class PresentationViewportController {

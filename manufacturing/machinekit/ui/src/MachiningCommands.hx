@@ -6,8 +6,8 @@ import haxeon.ui.core.CommandRegistry;
 import machinekit.printing.KlipperConfig;
 import machinekit.ui.CncWorkbench.PrinterHostState;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.FileAccess;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 
 /** Host callbacks decoupling `MachiningCommands` from concrete editor application types. */
 typedef MachiningCommandOptions = {

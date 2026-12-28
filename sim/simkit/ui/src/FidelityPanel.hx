@@ -1,4 +1,4 @@
-package machinekit.ui;
+package simkit.ui;
 
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.Color;

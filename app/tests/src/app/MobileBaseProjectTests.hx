@@ -6,10 +6,10 @@ import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
-import machinekit.ui.MissionOverlayView;
 import materia.assembly.AssemblyDefinition;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
+import simkit.ui.MissionOverlayView;
 
 @:access(processkit.session.MissionPlayer)
 @:access(processkit.session.MissionHandling)

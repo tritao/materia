@@ -15,7 +15,10 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
+import simkit.ui.MachineControlModel;
+import simkit.ui.MachineControlPanel.MachineGuardSection;
+import simkit.ui.SimulationControlSurface;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import spatialkit.Metres;
 
 /** Commands are queued to the playback owner; feedback is a coherent published image. */
@@ -111,4 +114,15 @@ class EnclosureGuardPanel {
     }
     return Column(rows, columnStyle());
   }
+}
+
+/** Shows `EnclosureGuardPanel` as the guard section of a `MachineControlPanel`. */
+class EnclosureGuardSection implements MachineGuardSection {
+  public function new() {}
+
+  public function build(simulation:SimulationControlSurface, context:BuildContext):Null<View>
+    return EnclosureGuardPanel.build(simulation, context);
+
+  public function preview(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>
+    return EnclosureGuardPanel.preview(session, editable, set);
 }

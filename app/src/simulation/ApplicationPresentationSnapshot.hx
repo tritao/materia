@@ -1,14 +1,14 @@
 package app.simulation;
 
 import machinekit.process.pressbrake.SheetStockPresentation;
-import machinekit.ui.SensorPanel.SensorPresentationSnapshot;
-import machinekit.ui.SimulationControlSurface.SimulationFrameSummary;
 
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.simulation.ApplicationSimulation.SimulationRobotVisual;
 import nativekit.sim.SimulationFidelity;
 import robotkit.core.SensorFrame;
 import robotkit.simulation.SimulationPresentationSnapshot;
+import simkit.ui.SensorPanel.SensorPresentationSnapshot;
+import simkit.ui.SimulationControlSurface.SimulationFrameSummary;
 
 /** Optional presentation epoch, sheet overlays, and kinematic clock override for `ApplicationPresentationSnapshot`. */
 typedef PresentationSnapshotOptions = {

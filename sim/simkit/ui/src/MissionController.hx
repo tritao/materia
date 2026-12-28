@@ -1,18 +1,18 @@
-package machinekit.ui;
+package simkit.ui;
 
 import processkit.session.MissionStepPresentation;
 
+import toolpathkit.motion.CncJob;
 import toolpathkit.motion.CncSessionProvider;
 
 import projectkit.scene.ProgramErrorMessage;
 import std.Observable;
 
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
-import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import processkit.session.MissionPlayer;
 import processkit.session.MissionPlayer.MissionProgress;
 import processkit.session.MissionStatus;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 
 typedef MissionViewState = {
   var generation:Int;
@@ -28,7 +28,11 @@ typedef MissionViewState = {
   var status:String;
 }
 
-/** Runtime mission execution and progress. Project variants are managed separately. */
+/**
+ * Runtime mission execution and progress. Project variants are managed separately.
+ *
+ * `cncJob` finds the machining job attached to a document; `machinekit-ui` supplies it, as it builds on `simkit-ui`.
+ */
 class MissionController implements Observable {
   /** The robot controller whose program the views follow; null follows the first. */
   var program:Null<String> = null;
@@ -36,7 +40,8 @@ class MissionController implements Observable {
   public function new(internal final session:MachineDocumentSurface,
       internal final simulation:SimulationControlSurface,
       final changed:() -> Void,
-      final inspect:(String) -> Void) {}
+      final inspect:(String) -> Void,
+      final cncJob:(MachineDocumentSurface) -> Null<CncJob>) {}
 
   public function generation():Int return session.generation;
 
@@ -90,8 +95,8 @@ class MissionController implements Observable {
   }
 
   public function hasWork():Bool {
-    final cncJob = CncJobCapability.of(session);
-    return currentMission() != null || (cncJob != null && cncJob.mission != null);
+    final job = cncJob(session);
+    return currentMission() != null || (job != null && job.mission != null);
   }
 
   /** Request a frame for view-local choices without changing execution. */
@@ -111,8 +116,8 @@ class MissionController implements Observable {
     }
     final mission = currentMission();
     if (mission != null && mission.loop == true) status += " · Loop " + (progress?.loop ?? 1);
-    final cncJob = CncJobCapability.of(session);
-    final machining = cncJob?.mission;
+    final job = cncJob(session);
+    final machining = job?.mission;
     var machiningStatus = "";
     if (machining != null) {
       final cnc = CncSessionProvider.player(simulation);
@@ -128,7 +133,7 @@ class MissionController implements Observable {
       mission: mission,
       machining: machining,
       machiningStatus: machiningStatus,
-      machiningPreview: cncJob != null && cncJob.kinematicPreview == true,
+      machiningPreview: job != null && job.kinematicPreview == true,
       hasWork: mission != null || machining != null,
       programs: programs,
       selectedProgram: chosen,

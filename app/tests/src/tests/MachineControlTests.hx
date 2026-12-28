@@ -3,11 +3,11 @@ package tests;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import cadkit.modeling.AssemblyModel;
-import machinekit.ui.MachineControlModel;
-import machinekit.ui.MachineControlPanel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import projectkit.scene.SceneObjectData;
+import simkit.ui.MachineControlModel;
+import simkit.ui.MachineControlPanel;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorScene) class MachineControlTests {
   static function panelView(panel:MachineControlPanel,
@@ -365,7 +365,7 @@ import projectkit.scene.SceneObjectData;
   static function orientationEntry():Void {
     final session = fixture("mm");
     final id = "spindle/rotor-turn";
-    function axis():machinekit.ui.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session)
+    function axis():simkit.ui.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session)
       .filter(a -> a.id
       == id)[0];
     defer session.dispose();

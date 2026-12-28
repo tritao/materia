@@ -11,10 +11,10 @@ import app.simulation.ApplicationSimulation;
 import app.simulation.ProjectKinematicPreview;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
-import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import nativekit.sim.SimulationFidelity;
 import processkit.session.SessionProvider;
 import simkit.blueprint.ui.ProjectVariantModel;
+import simkit.ui.FidelityPanel.GeometryPreviewTransport;
 import std.collections.ReadonlyArray;
 
 /** App-shell host capability exposing concrete `EditorScene`, `ProjectDocumentSession`, and `EditorPerspectiveViewport`. */

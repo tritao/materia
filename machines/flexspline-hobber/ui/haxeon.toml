@@ -10,8 +10,8 @@ app-core = { workspace = true }
 flexspline-hobber-session = { workspace = true }
 gearkit = { workspace = true }
 haxeon-ui = { workspace = true }
-machinekit-ui = { workspace = true }
 processkit-session = { workspace = true }
+simkit-ui = { workspace = true }
 
 [format]
 indent = "spaces"

@@ -26,7 +26,6 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import machinekit.ui.SensorConfiguration;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
@@ -51,6 +50,7 @@ import robotkit.recording.ReplayRobot;
 import robotkit.recording.RobotRecording;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.world.RobotWorld;
+import simkit.ui.SensorConfiguration;
 import std.bytes.Bytes;
 import tests.UiQuery.PaintMark;
 
