@@ -2,7 +2,6 @@ package app.ui;
 
 import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.ViewportPresentation;
-import app.model.ScenePickingAndSketch;
 import app.project.SceneAssemblyDrag;
 import cadkit.parametric.Feature;
 import cadkit.scene.CadEdgeMode;
@@ -12,6 +11,7 @@ import cadkit.scene.SketchDraftCodec;
 import cadkit.ui.CadDocumentSession;
 import cadkit.ui.CadObjectKindProvider;
 import cadkit.ui.CadReferenceRepair;
+import cadkit.ui.CadSketchPicking;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.properties.PropertyDescriptor;
 import nativekit.scene.Geometry;
@@ -101,23 +101,23 @@ internal class EditorSceneCadSupport {
       undo:(CadDocumentSession) -> Void):Bool {
     owner.pendingChoice = null;
     return owner.document.apply(EditOperation(label,
-      () -> ScenePickingAndSketch.runCadEdit(owner, id,
+      () -> CadSketchPicking.runCadEdit(owner, id,
       CadReferenceRepair.offeringChoice(owner, id, label, redo, undo), undo),
-      () -> ScenePickingAndSketch.runCadEdit(owner, id, undo, redo)));
+      () -> CadSketchPicking.runCadEdit(owner, id, undo, redo)));
   }
 
   public static function partFocusChanged(owner:EditorScene):Void {
     final project = owner.part;
     if (project == null) return;
     if (owner.select(project.focusedStep == null ? "scene" : project.objectId)) return;
-    ScenePickingAndSketch.clearSelectedCadFace(owner);
+    CadSketchPicking.clearSelectedCadFace(owner);
     owner.refreshSelectionRevision();
   }
 
   public static function selectTreeKey(owner:EditorScene, key:String):Bool {
     final project = owner.part;
     if (project != null && (key == "scene" || key == project.objectId) && project.focusPickedFace(-1)) {
-      ScenePickingAndSketch.clearSelectedCadFace(owner);
+      CadSketchPicking.clearSelectedCadFace(owner);
       if (!owner.selection.selectTreeKey(owner, key)) owner.refreshSelectionRevision();
       return true;
     }
@@ -154,7 +154,7 @@ internal class EditorSceneCadSupport {
     }
     final draft = owner.activeSketchEdit;
     if (draft != null) {
-      final featureIndex = ScenePickingAndSketch.sketchDraftFeatureIndex(owner, draft);
+      final featureIndex = CadSketchPicking.sketchDraftFeatureIndex(owner, draft);
       var foundOwner = false;
       for (record in result) {
         if (record.id == owner.activeSketchObjectId) {

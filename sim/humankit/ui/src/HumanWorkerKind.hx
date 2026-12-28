@@ -59,6 +59,46 @@ class WorkerVisualStore implements std.Disposable {
     visuals.clear();
     failedAssets.clear();
   }
+
+  /** Reconcile attached idle worker visuals against authored `(id, asset)` entries. */
+  public function sync(entries:Array<{id:String, asset:String}>,
+      attach:(String, WorkerVisual) -> Void,
+      detach:(WorkerVisual, Bool) -> Void,
+      create:(String, String) -> WorkerVisual):Void {
+    final active:Map<String, Bool> = Map();
+    for (entry in entries) {
+      active.set(entry.id, true);
+      final existing = visuals.get(entry.id);
+      if (failedAssets.get(entry.id) == entry.asset) continue;
+      failedAssets.remove(entry.id);
+      if (existing != null && existing.assetPath == entry.asset) {
+        attach(entry.id, existing);
+        continue;
+      }
+      if (existing != null) {
+        detach(existing, true);
+        visuals.remove(entry.id);
+      }
+      try {
+        final visual = create(entry.id, entry.asset);
+        visuals.set(entry.id, visual);
+        attach(entry.id, visual);
+      } catch (error:Exception) {
+        // A missing asset leaves the authored worker and its selection proxy editable.
+        failedAssets.set(entry.id, entry.asset);
+        println('materia: worker ${entry.id} preview failed: $error');
+      }
+    }
+    final staleVisuals = [for (id in visuals.keys()) if (!active.exists(id)) id];
+    for (id in staleVisuals) {
+      final old = visuals.get(id);
+      if (old != null) detach(old, false);
+      visuals.remove(id);
+      failedAssets.remove(id);
+    }
+    final staleFailed = [for (id in failedAssets.keys()) if (!active.exists(id)) id];
+    for (id in staleFailed) failedAssets.remove(id);
+  }
 }
 
 /** Scene object and inspector for an authored human worker. */
@@ -121,6 +161,35 @@ class HumanWorkerKind implements ObjectKindProvider {
       visible = true,
       worker = {asset: DEFAULT_ASSET, job: '{"version":1,"loop":false,"steps":[]}', zones: []}
     };
+  }
+
+  /** Apply an authored worker payload update to `records` and return the estimated history byte cost. */
+  public static function applyWorkerData(records:Array<SceneObjectData>, id:String, worker:WorkerObjectData,
+      previousAsset:Null<String>):Int {
+    final bounds:Null<Array<Float>> = previousAsset == worker.asset ? null : boundsFor(worker.asset);
+    for (record in records) {
+      if (record.id == id) {
+        record.worker = worker;
+        if (bounds != null) {
+          record.width = bounds[3] - bounds[0];
+          record.height = bounds[4] - bounds[1];
+          record.depth = bounds[5] - bounds[2];
+        }
+      }
+    }
+    return 384 + worker.job.byteLength() + worker.asset.byteLength();
+  }
+
+  /** Apply an authored worker yaw rotation (about world Z) to `records`. */
+  public static function applyWorkerYaw(records:Array<SceneObjectData>, id:String, yaw:Float):Void {
+    if (!Math.isFinite(yaw)) throw "Worker yaw must be finite";
+    final rotation = [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
+    for (record in records) {
+      if (record.id == id) {
+        record.rotation = rotation;
+        record.z = 0.0;
+      }
+    }
   }
 
   public function commands(surface:SceneSurface, id:String):Array<String>

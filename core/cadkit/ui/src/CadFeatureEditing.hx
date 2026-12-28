@@ -647,6 +647,47 @@ class CadFeatureEditing {
     return model.parameters();
   }
 
+  /** Validate and apply one named metre parameter edit on a `cad-plate` object as an undoable CAD edit. */
+  public static function setCadPlateParameter(scene:CadFeatureSceneSurface, id:String, name:String,
+      value:Float):Void {
+    final isHoleOffset = name == CadPlateModel.HOLE_X || name == CadPlateModel.HOLE_Y;
+    if (!isHoleOffset && (!value.isFinite() || value < 0.000001 || value > 1000000.0)) {
+      throw "CAD dimensions must be finite and positive";
+    }
+    if (isHoleOffset && (!value.isFinite() || Math.abs(value) > 1000000.0)) {
+      throw "Hole position must be finite";
+    }
+    final target = scene.sceneObject(id);
+    if (target == null) throw "Unknown scene object: " + id;
+    if (target.kind != "cad-plate") throw "Object is not a CAD plate";
+    final values = cadPlateParameters(scene, id);
+    final before:Float = switch (name) {
+      case CadPlateModel.WIDTH:
+        values.width;
+      case CadPlateModel.HEIGHT:
+        values.height;
+      case CadPlateModel.THICKNESS:
+        values.thickness;
+      case CadPlateModel.HOLE_DIAMETER:
+        values.holeDiameter;
+      case CadPlateModel.HOLE_X:
+        values.holeX;
+      case CadPlateModel.HOLE_Y:
+        values.holeY;
+      default:
+        throw "Unknown CAD parameter";
+    };
+    final next = [{name: name, value: value}];
+    final previous = [{name: name, value: before}];
+    scene.applyCadEdit(id, "Edit CAD parameter", session -> {
+      final plate = session.model as? CadPlateModel ?? throw Exception("Expected CadPlateModel");
+      plate.setMetreValues(next);
+    }, session -> {
+      final plate = session.model as? CadPlateModel ?? throw Exception("Expected CadPlateModel");
+      plate.setMetreValues(previous);
+    });
+  }
+
   public static function setBracketHoleRadius(scene:CadFeatureSceneSurface, id:String, value:Float):Void {
     final item = scene.sceneObject(id) ?? throw Exception("Unknown scene object: " + id);
     if (item.kind != "cad-bracket") throw "Object is not a CAD bracket";

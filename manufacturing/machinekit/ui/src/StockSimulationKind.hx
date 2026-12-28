@@ -36,6 +36,28 @@ class StockSimulationStore implements std.Disposable {
     for (session in sessions) session.dispose();
     sessions.clear();
   }
+
+  @:borrowed public function getOrCreate(id:String, width:Float, height:Float,
+      depth:Float):StockSimulationSession {
+    final existing = sessions.get(id);
+    if (existing != null && existing.width == width && existing.height == height && existing.depth == depth) {
+      return existing;
+    }
+    final created = StockSimulationSession(width, height, depth);
+    existing?.dispose();
+    sessions.set(id, created);
+    return created;
+  }
+
+  public function prune(keep:(String) -> Bool):Void {
+    for (id in [for (key in sessions.keys()) key]) {
+      if (!keep(id)) {
+        final session = sessions.get(id);
+        session?.dispose();
+        sessions.remove(id);
+      }
+    }
+  }
 }
 
 /**
@@ -45,6 +67,8 @@ class StockSimulationStore implements std.Disposable {
   of the last surface picked in the viewport.
  **/
 class StockSimulationKind implements ObjectKindProvider {
+  public static inline final KIND = StockSimulationSession.KIND;
+
   public function new() {}
 
   public function id():String return StockSimulationSession.KIND;

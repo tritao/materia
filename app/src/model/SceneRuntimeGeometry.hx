@@ -4,6 +4,7 @@ import app.ui.EditorScene;
 import app.ui.EditorSceneRenderBridge;
 import app.ui.EditorSceneRenderBridge.RuntimeGeometryParts;
 import machinekit.process.cnc.StockSimulationSession;
+import machinekit.ui.StockSimulationKind;
 import machinekit.ui.StockSimulationKind.StockSimulationStore;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
@@ -16,31 +17,22 @@ import nativekit.scene.TransformUpdate;
 /** Shows derived geometry in place of authored objects: simulated stock and the runtime meshes of machines and previews. */
 class SceneRuntimeGeometry {
   public static function plainGeometry(owner:EditorScene, id:String, kind:String, width:Float,
-      height:Float, depth:Float):GeometryData return kind == StockSimulationSession.KIND ? stockSimulationFor(owner, id,
+      height:Float, depth:Float):GeometryData return kind == StockSimulationKind.KIND ? stockSimulationFor(owner, id,
     width,
     height,
     depth).geometry() : EditorSceneRenderBridge.boxGeometry(width,
     height,
     depth);
 
-  static function stockSimulationFor(owner:EditorScene, id:String, width:Float, height:Float,
+  @:borrowed static function stockSimulationFor(owner:EditorScene, id:String, width:Float, height:Float,
       depth:Float):StockSimulationSession {
-    final sessions = owner.extensions.getOrCreate(StockSimulationStore.SCENE_KEY,
-      () -> StockSimulationStore()).sessions;
-    final existing = sessions.get(id);
-    if (existing != null
-      && existing.width == width && existing.height == height && existing.depth == depth) {
-      return existing;
-    }
-    final created = StockSimulationSession(width, height, depth);
-    existing?.dispose();
-    sessions.set(id, created);
-    return created;
+    final store = owner.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
+    return store.getOrCreate(id, width, height, depth);
   }
 
   @:borrowed public static function stockSimulation(owner:EditorScene, id:String):StockSimulationSession {
     final item = owner.requiredObject(id);
-    if (item.kind != StockSimulationSession.KIND) throw 'Scene object "$id" is not a stock simulation';
+    if (item.kind != StockSimulationKind.KIND) throw 'Scene object "$id" is not a stock simulation';
     return stockSimulationFor(owner, id, item.width, item.height, item.depth);
   }
 
@@ -298,14 +290,9 @@ class SceneRuntimeGeometry {
   public static function pruneStockSimulations(owner:EditorScene):Void {
     final store = owner.extensions.get(StockSimulationStore.SCENE_KEY);
     if (store == null) return;
-    final sessions = store.sessions;
-    for (id in [for (key in sessions.keys()) key]) {
+    store.prune(id -> {
       final item = owner.object(id);
-      if (item == null || item.kind != StockSimulationSession.KIND) {
-        final session = sessions.get(id);
-        session?.dispose();
-        sessions.remove(id);
-      }
-    }
+      return item != null && item.kind == StockSimulationKind.KIND;
+    });
   }
 }

@@ -3,8 +3,10 @@ package app.ui;
 import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.ScenePresentation;
 import app.model.SceneObjectMutations;
-import app.model.ScenePickingAndSketch;
 import app.ui.EditorScene.EditorSceneObject;
+import cadkit.ui.CadSketchPicking;
+import humankit.sim.WorkerVisual;
+import humankit.ui.HumanWorkerKind.WorkerVisualStore;
 import machinekit.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
@@ -93,7 +95,7 @@ internal class EditorSceneRenderBridge {
             savedDraft = item;
           }
         }
-        if (savedDraft != null) ScenePickingAndSketch.restoreSketchDraft(owner, savedDraft);
+        if (savedDraft != null) CadSketchPicking.restoreSketchDraft(owner, savedDraft);
       }
       var phaseStarted = profileLoadStart(owner);
       owner.scene.setMaterialData(owner.presentation.translucentViewMaterial,
@@ -150,7 +152,7 @@ internal class EditorSceneRenderBridge {
     final changes = owner.presentation.pendingRenderChanges;
     changes?.dispose();
     owner.presentation.pendingRenderChanges = null;
-    ScenePickingAndSketch.closeCadSketch(owner);
+    CadSketchPicking.closeCadSketch(owner);
     final face = owner.selection.selectedCadFace;
     if (face != null) {
       face.close();
@@ -275,6 +277,35 @@ internal class EditorSceneRenderBridge {
   /** Disposes `geometry` unless an object still needs it: boxes of one size and generated parts share theirs. */
   public static function releaseGeometry(owner:EditorScene, geometry:Geometry):Void {
     if (!geometry.isDisposed() && !geometriesInUse(owner).exists(geometryKey(geometry))) geometry.dispose();
+  }
+
+  public static function setWorkerVisualsVisible(owner:EditorScene, visible:Bool):Void {
+    final store = owner.extensions.get(WorkerVisualStore.SCENE_KEY);
+    if (store == null || !store.visuals.iterator().hasNext()) return;
+    final transaction = owner.scene.beginTransaction();
+    defer transaction.dispose();
+    for (visual in store.visuals) transaction.setVisibility(visual.character.root, visible);
+    transaction.commit();
+    owner.publishRuntimeNodes([]);
+  }
+
+  /** Keeps each worker's idle mesh attached to its authored scene node. */
+  public static function syncWorkerVisuals(owner:EditorScene):Void {
+    final entries:Array<{id:String, asset:String}> = [];
+    for (item in owner.objects) {
+      final worker = item.worker;
+      if (item.kind == "human-worker" && worker != null) entries.push({id: item.id, asset: worker.asset});
+    }
+    final existingStore = owner.extensions.get(WorkerVisualStore.SCENE_KEY);
+    if (entries.length == 0 && existingStore == null) return;
+    final store = existingStore ?? owner.extensions.getOrCreate(WorkerVisualStore.SCENE_KEY,
+      () -> WorkerVisualStore(visual -> visual.dispose(owner.scene, false)));
+    store.sync(entries, (id, visual) -> {
+      for (node in visual.nodes()) owner.bridge.mapNode(node, id);
+    }, (visual, keepProxy) -> {
+      for (node in visual.nodes()) owner.bridge.unmapNode(node);
+      visual.dispose(owner.scene, keepProxy);
+    }, (id, asset) -> WorkerVisual(owner.scene, owner.runtimeFor(id).node, asset));
   }
 
   public static function boxGeometry(width:Float, height:Float, depth:Float):GeometryData {

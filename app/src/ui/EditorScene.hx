@@ -24,12 +24,15 @@ import cadkit.parametric.TopologyFingerprint;
 import cadkit.scene.CadEdgeMode;
 import cadkit.scene.CadGeometryData;
 import cadkit.ui.CadDocumentSession;
-import cadkit.ui.CadFeatureEditing.CadFeatureSceneSurface;
+import cadkit.ui.CadFeatureEditing;
 import cadkit.ui.CadReferenceRepair.PendingReferenceChoice;
 import cadkit.ui.CadSketchEditSession;
+import cadkit.ui.CadSketchPicking;
+import cadkit.ui.CadSketchPicking.CadSketchPickingSurface;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
+import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
 import humankit.sim.WorkerVisual;
@@ -40,9 +43,10 @@ import machinekit.process.cnc.StockSimulationSession;
 import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import machinekit.recipe.ui.InsertionPresentation;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
+import machinekit.ui.ExtrusionEditing;
+import machinekit.ui.ExtrusionEditing.ExtrusionEditingSurface;
 import machinekit.ui.ExtrusionPlacement;
 import machinekit.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
-import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.project.Appearance;
@@ -70,7 +74,7 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements RecipeSceneSurface implements Observable implements SimulationSceneHost implements std.Disposable {
+class EditorScene implements CadSketchPickingSurface implements ExtrusionEditingSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements RecipeSceneSurface implements Observable implements SimulationSceneHost implements std.Disposable {
   // ---- Capability surface adapters ----
   public function attachPart(value:HxonPartProject):Void extensions.set(HxonPartProject.SCENE_KEY, value);
   public function activePart():Null<HxonPartProject> return part;
@@ -80,6 +84,76 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   @:borrowed public function selectedCadFaceShape():Null<Shape> return selectedCadFace;
   public function selectedCadFaceFingerprintValue():Null<TopologyFingerprint> return selectedCadFaceFingerprint;
   public function selectCadFeatureKey(key:String):Void selection.selectedFeatureKey = key;
+  public function selectedFeatureKeyValue():Null<String> return selectedFeatureKey;
+  public function setSelectedFeatureKeyState(key:Null<String>):Void selection.selectedFeatureKey = key;
+  public function activeSketchEditState():Null<CadSketchEditSession> return activeSketchEdit;
+  public function activeSketchObjectIdState():Null<String> return activeSketchObjectId;
+  public function setActiveSketchEditState(session:Null<CadSketchEditSession>, objectId:Null<String>):Void {
+    activeSketchEdit = session;
+    activeSketchObjectId = objectId;
+  }
+  public function sketchPointDragState():Null<String> return sketchPointDrag;
+  public function setSketchPointDragState(pointId:Null<String>):Void sketchPointDrag = pointId;
+  public function setSelectedIdValue(id:String):Void selection.selectedId = id;
+  public function markSketchDraftSaved(present:Bool, revision:Int):Void {
+    savedSketchDraftPresent = present;
+    savedSketchDraftRevision = revision;
+  }
+  public function clearPartEdgeAndFaceState():Void {
+    final previousFace = selectedCadFace;
+    previousFace?.close();
+    selection.selectedCadFace = null;
+    selection.selectedCadFaceIndex = -1;
+    selection.selectedCadFaceFingerprint = null;
+    selection.selectedCadFaceX = 0.0;
+    selection.selectedCadFaceY = 0.0;
+  }
+  public function setSelectedCadFaceState(face:Shape, index:Int, x:Float, y:Float,
+      fingerprint:TopologyFingerprint):Void {
+    final previousFace = selectedCadFace;
+    previousFace?.close();
+    selection.selectedCadFace = face;
+    selection.selectedCadFaceIndex = index;
+    selection.selectedCadFaceFingerprint = fingerprint;
+    selection.selectedCadFaceX = x;
+    selection.selectedCadFaceY = y;
+  }
+  public function clearPickedFaceState():Void selection.pickedFace = null;
+  public function setSelectedCadEdgeIndexValue(index:Int):Void selection.selectedCadEdgeIndex = index;
+  public function setPartEdgeState(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void
+    setPartEdgeSelection(indices, segments);
+  public function publishCadSessionGeometry(id:String, data:GeometryData,
+      dimensions:cadkit.scene.CadModelDimensions):Void {
+    final item = requiredObject(id);
+    setGeometryData(runtimeFor(id).geometry, data);
+    item.width = Math.max(Math.abs(dimensions.width), 0.000001);
+    item.height = Math.max(Math.abs(dimensions.height), 0.000001);
+    item.depth = Math.max(Math.abs(dimensions.depth), 0.000001);
+    publish();
+  }
+  public function publishCadHistoryGeometry(id:String, data:GeometryData):Void {
+    setGeometryData(runtimeFor(id).geometry, data);
+    publish();
+  }
+  public function forEachCadSession(visitor:(String, CadDocumentSession) -> Void):Void {
+    for (id => session in cadSessions) {
+      if (session != null) visitor(id, session);
+    }
+  }
+  public function partHistoriesRef():cadkit.ui.PartHistories return histories;
+  public function sourceMapRef():Null<materia.project.SceneSourceMap> return sourceMap;
+  public function notifySelectionChanged():Void selection.changed(this);
+  public function clearFaceHover(id:String):Void presentation.faceHoverIndexes.remove(id);
+  public function allocateSceneId(prefix:String):String return model.allocateId(this, prefix);
+  public function addSceneRecord(label:String, record:SceneObjectData):Bool {
+    final data = records();
+    data.push(record);
+    return model.changeObjects(this, label, data, record.id);
+  }
+  public function notifyExtrusionSelection(id:String):Void {
+    if (id == selectedId) selection.changed(this);
+  }
+  internal function isStockSimulationKind(kind:String):Bool return kind == StockSimulationSession.KIND;
   public function pendingChoiceState():Null<PendingReferenceChoice> return pendingChoice;
   public function setPendingChoiceState(choice:Null<PendingReferenceChoice>):Void pendingChoice = choice;
   public function selectionRevisionValue():Int return selectionRevision;
@@ -368,60 +442,75 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   public function createCadPart():Bool return model.createDefault(this, "cad-part", "part", "Create CAD part");
 
   /** Replaces the authored worker payload in one undoable scene edit. */
-  public function setWorkerData(id:String, worker:WorkerObjectData):Bool
-    return SceneObjectMutations.setWorkerData(this, id, worker);
+  public function setWorkerData(id:String, worker:WorkerObjectData):Bool {
+    final item = requiredObject(id);
+    if (item.kind != HumanWorkerKind.KIND) throw 'Scene object "$id" is not a worker';
+    final before = records();
+    final after = records();
+    final cost = HumanWorkerKind.applyWorkerData(after, id, worker, item.worker?.asset);
+    return document.apply(EditOperation("Edit worker", () -> replaceObjects(after, id),
+      () -> replaceObjects(before, id), null, null, null, cost));
+  }
   /** Sets an authored worker's only editable rotation, about the floor normal. */
-  public function setWorkerYaw(id:String, yaw:Float):Bool return SceneObjectMutations.setWorkerYaw(this, id, yaw);
+  public function setWorkerYaw(id:String, yaw:Float):Bool {
+    final item = requiredObject(id);
+    if (item.kind != HumanWorkerKind.KIND) throw 'Scene object "$id" is not a worker';
+    final before = records();
+    final after = records();
+    HumanWorkerKind.applyWorkerYaw(after, id, yaw);
+    return document.apply(EditOperation("Rotate worker", () -> replaceObjects(after, id),
+      () -> replaceObjects(before, id), null, null, null, 256));
+  }
 
   // ---- Sketch tools (the headless editor of cadkit.sketch.edit behind the viewport) ----
   /** Start a blank sketch draft without adding an unevaluated feature to the document. */
-  public function createSketch():Bool return ScenePickingAndSketch.createSketch(this);
+  public function createSketch():Bool return CadSketchPicking.createSketch(this);
   public function beginSketchDraftPointDrag(pointId:String):Bool
-    return ScenePickingAndSketch.beginSketchDraftPointDrag(this, pointId);
+    return CadSketchPicking.beginSketchDraftPointDrag(this, pointId);
   /** Pulls the dragged sketch point towards (x, y) on the sketch plane, as far as the draft's constraints allow. */
   public function dragSketchDraftPoint(x:Float, y:Float):Bool
-    return ScenePickingAndSketch.dragSketchDraftPoint(this, x, y);
+    return CadSketchPicking.dragSketchDraftPoint(this, x, y);
   /** Ends a sketch point drag: `keep` makes the dragged shape the draft's, otherwise the draft is restored. */
-  public function endSketchDraftPointDrag(keep:Bool):Void ScenePickingAndSketch.endSketchDraftPointDrag(this, keep);
+  public function endSketchDraftPointDrag(keep:Bool):Void CadSketchPicking.endSketchDraftPointDrag(this, keep);
   /** The draft point nearest (x, y) on the sketch plane within `radius`, from the current solution; null if none. */
   public function sketchDraftPointNear(x:Float, y:Float, radius:Float):Null<String>
-    return ScenePickingAndSketch.sketchDraftPointNear(this, x, y, radius);
+    return CadSketchPicking.sketchDraftPointNear(this, x, y, radius);
 
   // ---- CAD features, imports, extrusions, and CAD edit lifecycle ----
   @:borrowed public function selectedCadFeature(id:String):Null<Feature>
     return EditorSceneCadSupport.selectedCadFeature(this, id);
   public function importStep(path:String, ?supplierId:String):Bool
-    return SceneObjectMutations.importStep(this, path, supplierId);
+    return ExtrusionEditing.importStep(this, path, supplierId);
   /** Insert a library part through the same membership edit used by authored CAD. */
   public function insertExtrusion(partId:String,
       length:Float,
       ?slotMate:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool
-    return SceneObjectMutations.insertExtrusion(this, partId, length, slotMate);
+    return ExtrusionEditing.insertExtrusion(this, partId, length, slotMate);
   public function importSupplierHardware(path:String, productId:String):Bool
-    return SceneObjectMutations.importSupplierHardware(this, path, productId);
+    return ExtrusionEditing.importSupplierHardware(this, path, productId);
   public function mountExtrusion(id:String, after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool
-    return SceneObjectMutations.mountExtrusion(this, id, after);
+    return ExtrusionEditing.mountExtrusion(this, id, after);
   public function setExtrusionLength(id:String, value:Float):Void
-    SceneObjectMutations.setExtrusionLength(this, id, value);
+    ExtrusionEditing.setExtrusionLength(this, id, value);
   public function duplicateSelected():Bool return part == null && model.duplicateSelected(this);
   public function deleteSelected():Bool return EditorSceneCadSupport.deleteSelected(this);
   public function refreshExtrusionMates():Void {
     if (extrusionPlacement.refresh()) publish();
   }
   public function setExtrusionSlotDistance(id:String, distance:Float):Void
-    SceneObjectMutations.setExtrusionSlotDistance(this, id, distance);
-  public function detachExtrusion(id:String):Bool return SceneObjectMutations.detachExtrusion(this, id);
+    ExtrusionEditing.setExtrusionSlotDistance(this, id, distance);
+  public function detachExtrusion(id:String):Bool return ExtrusionEditing.detachExtrusion(this, id);
   public function applyCadEdit(id:String,
       label:String,
       redo:(CadDocumentSession) -> Void,
       undo:(CadDocumentSession) -> Void):Bool
     return EditorSceneCadSupport.applyCadEdit(this, id, label, redo, undo);
-  public function syncCadSession(id:String):Void ScenePickingAndSketch.syncCadSession(this, id);
+  public function syncCadSession(id:String):Void CadSketchPicking.syncCadSession(this, id);
   /** Refine preview meshes after they have had one frame to reach the viewport. */
-  public function advanceCadMeshRefinement():Bool return ScenePickingAndSketch.advanceCadMeshRefinement(this);
+  public function advanceCadMeshRefinement():Bool return CadSketchPicking.advanceCadMeshRefinement(this);
   /** Timeline focus is not a face pick. Discard any previous sketch attachment target. */
   public function partFocusChanged():Void EditorSceneCadSupport.partFocusChanged(this);
-  public function clearSelectedCadFace():Void ScenePickingAndSketch.clearSelectedCadFace(this);
+  public function clearSelectedCadFace():Void CadSketchPicking.clearSelectedCadFace(this);
   public function refreshSelectionRevision():Void selection.changed(this);
   internal function markContentChanged():Void contentRevision++;
   internal function bumpRevision():Void {
@@ -459,7 +548,7 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   internal function remapSelectedCadFace(session:CadDocumentSession,
       priorFace:Null<Shape>,
       fingerprint:TopologyFingerprint):Int
-    return ScenePickingAndSketch.remapSelectedCadFace(this, session, priorFace, fingerprint);
+    return CadSketchPicking.remapSelectedCadFace(this, session, priorFace, fingerprint);
   public function setName(id:String, label:String):Void SceneObjectMutations.setName(this, id, label);
   /** The scene's objects in document order: a view, which later edits change. */
   public function items():ReadonlyArray<EditorSceneObject> return objects;
@@ -552,34 +641,34 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   public function select(id:String):Bool return selection.select(this, id);
   public function treeSelectionKey():String return selectedFeatureKey ?? selectedId;
   public function selectTreeKey(key:String):Bool return EditorSceneCadSupport.selectTreeKey(this, key);
-  public function cadFeatureNames(id:String):Array<String> return ScenePickingAndSketch.cadFeatureNames(this, id);
-  public function cadFeatureCount(id:String):Int return ScenePickingAndSketch.cadFeatureCount(this, id);
+  public function cadFeatureNames(id:String):Array<String> return CadSketchPicking.cadFeatureNames(this, id);
+  public function cadFeatureCount(id:String):Int return CadSketchPicking.cadFeatureCount(this, id);
   /** A tree row's text: the feature's label (or its type), led by its group; suppressed and rolled-back steps say so. */
   public function cadFeatureNameAt(id:String, index:Int):String
-    return ScenePickingAndSketch.cadFeatureNameAt(this, id, index);
+    return CadSketchPicking.cadFeatureNameAt(this, id, index);
   /** Whether the generated part owning step `sourceId` can be shown as it stood after that step. */
   public function canRollBackToStep(sourceId:String):Bool
-    return ScenePickingAndSketch.canRollBackToStep(this, sourceId);
+    return CadSketchPicking.canRollBackToStep(this, sourceId);
   /** Show the part as it stood after step `sourceId`. View state: no undo entry, nothing saved. */
-  public function rollBackToStep(sourceId:String):Bool return ScenePickingAndSketch.rollBackToStep(this, sourceId);
+  public function rollBackToStep(sourceId:String):Bool return CadSketchPicking.rollBackToStep(this, sourceId);
   /** Whether the generated part behind scene object `objectId` is rolled back. */
   public function isHistoryRolledBack(objectId:String):Bool
     return histories.has(objectId) && histories.session(objectId).document.rollbackIndex >= 0;
   public function rollHistoryForward(objectId:String):Bool
-    return ScenePickingAndSketch.rollHistoryForward(this, objectId);
+    return CadSketchPicking.rollHistoryForward(this, objectId);
   /** A history row other than the one the view already ends at is selected. */
   public function canRollBackToSelectedFeature():Bool
-    return ScenePickingAndSketch.canRollBackToSelectedFeature(this);
+    return CadSketchPicking.canRollBackToSelectedFeature(this);
   /** Show the part as it stood after the selected feature. View state: it adds nothing to undo history and is not saved. */
-  public function rollBackToSelectedFeature():Bool return ScenePickingAndSketch.rollBackToSelectedFeature(this);
-  public function canRollForward():Bool return ScenePickingAndSketch.canRollForward(this);
-  public function rollForward():Bool return ScenePickingAndSketch.rollForward(this);
-  public function canBeginSelectedSketchEdit():Bool return ScenePickingAndSketch.canBeginSelectedSketchEdit(this);
-  public function beginSelectedSketchEdit():Bool return ScenePickingAndSketch.beginSelectedSketchEdit(this);
+  public function rollBackToSelectedFeature():Bool return CadSketchPicking.rollBackToSelectedFeature(this);
+  public function canRollForward():Bool return CadSketchPicking.canRollForward(this);
+  public function rollForward():Bool return CadSketchPicking.rollForward(this);
+  public function canBeginSelectedSketchEdit():Bool return CadSketchPicking.canBeginSelectedSketchEdit(this);
+  public function beginSelectedSketchEdit():Bool return CadSketchPicking.beginSelectedSketchEdit(this);
   public function openCadSketch(id:String, session:CadSketchEditSession, plane:Plane):Void
-    ScenePickingAndSketch.openCadSketch(this, id, session, plane);
-  public function cancelSelectedSketchEdit():Bool return ScenePickingAndSketch.cancelSelectedSketchEdit(this);
-  public function applySelectedSketchEdit():Bool return ScenePickingAndSketch.applySelectedSketchEdit(this);
+    CadSketchPicking.openCadSketch(this, id, session, plane);
+  public function cancelSelectedSketchEdit():Bool return CadSketchPicking.cancelSelectedSketchEdit(this);
+  public function applySelectedSketchEdit():Bool return CadSketchPicking.applySelectedSketchEdit(this);
   public function surfaceHitRayWithView(view:SceneView,
       originX:Float,
       originY:Float,
@@ -686,7 +775,7 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   public function setDimensions(id:String, width:Float, height:Float, ?depth:Float):Void
     SceneObjectMutations.setDimensions(this, id, width, height, depth);
   public function setCadParameter(id:String, name:String, value:Float):Void
-    SceneObjectMutations.setCadParameter(this, id, name, value);
+    CadFeatureEditing.setCadPlateParameter(this, id, name, value);
   public function setColour(id:String, red:Float, green:Float, blue:Float):Void
     SceneObjectMutations.setColour(this, id, red, green, blue);
   public function setFinish(id:String, finish:Appearance):Void SceneObjectMutations.setFinish(this, id, finish);
@@ -707,9 +796,9 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   /** The character nodes under worker `id`, which go with it when it is removed. */
   public function workerVisualNodes(id:String):Array<NodeId> return workerVisual(id)?.nodes() ?? [];
   public function setWorkerVisualsVisible(visible:Bool):Void
-    SceneObjectMutations.setWorkerVisualsVisible(this, visible);
+    EditorSceneRenderBridge.setWorkerVisualsVisible(this, visible);
   /** Keeps each worker's idle mesh attached to its authored scene node. */
-  public function syncWorkerVisuals():Void SceneObjectMutations.syncWorkerVisuals(this);
+  public function syncWorkerVisuals():Void EditorSceneRenderBridge.syncWorkerVisuals(this);
   /** The SceneKit scene, for runtime-only content that is not part of the document. */
   @:borrowed public function runtimeContentScene():Scene return scene;
   /**
