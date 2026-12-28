@@ -1,13 +1,13 @@
 package archkit;
 
-import archkit.BuildingSceneMesh.IndexedTriangleMesh;
+import archkit.BuildingSceneMesh.BuildingSolid;
+import archkit.BuildingSceneMesh.BuildingSolidPart;
 import archkit.BuildingSceneStyle.BuildingAppearanceKind;
 import archkit.ServiceLayout.ServiceRoutes;
 import bimkit.core.Building;
 import bimkit.core.Opening;
 import bimkit.core.OrientedBox.TaggedOrientedBox;
 import bimkit.core.Roof;
-import bimkit.core.Roof.ProfilePoint;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallHead;
@@ -285,7 +285,19 @@ class BuildingScene {
       meta.opacity, cx, cy, cz, hx, hy, hz));
   }
 
-  function addIndexedMesh(meta:SceneItemMeta, mesh:Null<IndexedTriangleMesh>):Void {
+  function addSolid(meta:SceneItemMeta, solid:BuildingSolid):Void {
+    if (solid is Box(x0, y0, z0, x1, y1, z1)) {
+      addAabb(meta, {
+        x0: x0,
+        y0: y0,
+        z0: z0,
+        x1: x1,
+        y1: y1,
+        z1: z1
+      });
+      return;
+    }
+    final mesh = BuildingSceneMesh.triangulate(solid);
     if (mesh == null) return;
     bounds.includePositions(mesh.positions);
     meshes.push(BuildingSceneMeshItem(meta.id, meta.label, meta.kind, meta.layer, meta.storey, meta.isRoof,
@@ -293,89 +305,42 @@ class BuildingScene {
   }
 
   function emitFoundations(building:Building):Void {
-    final raft = building.raft;
-    if (raft != null) {
-      final levelId = raft.spec.level;
-      for (i in 0...raft.parts.length) {
-        final p = raft.parts[i];
-        addAabb({
-          id: '${raft.id}:$i',
-          label: "Concrete raft foundation",
-          kind: "raft",
+    function emit(id:String, label:String, kind:String, storey:String, solids:Array<BuildingSolidPart>):Void {
+      for (part in solids) {
+        addSolid({
+          id: '$id:${part.key}',
+          label: label,
+          kind: kind,
           layer: "architecture",
-          storey: levelId,
+          storey: storey,
           isRoof: false,
           color: 0x94a3b8,
           opacity: 1.0
-        }, {
-          x0: p.west,
-          y0: p.south,
-          z0: p.bottom,
-          x1: p.east,
-          y1: p.north,
-          z1: p.top
-        });
+        }, part.solid);
       }
+    }
+    final raft = building.raft;
+    if (raft != null) {
+      emit(raft.id, "Concrete raft foundation", "raft", raft.spec.level, BuildingSceneMesh.concreteSolids(raft.parts));
     }
     final strip = building.foundation;
     if (strip != null) {
-      final levelId = strip.spec.level;
-      for (i in 0...strip.boxes.length) {
-        final p = strip.boxes[i];
-        addAabb({
-          id: '${strip.id}:$i',
-          label: "Strip foundation",
-          kind: "foundation",
-          layer: "architecture",
-          storey: levelId,
-          isRoof: false,
-          color: 0x94a3b8,
-          opacity: 1.0
-        }, {
-          x0: p.west,
-          y0: p.south,
-          z0: p.bottom,
-          x1: p.east,
-          y1: p.north,
-          z1: p.top
-        });
-      }
+      emit(strip.id, "Strip foundation", "foundation", strip.spec.level,
+        BuildingSceneMesh.concreteSolids(strip.boxes, strip));
     }
     for (pad in building.pads) {
-      final levelId = pad.column.base;
-      for (i in 0...pad.parts.length) {
-        final p = pad.parts[i];
-        addAabb({
-          id: 'pad:${pad.column.id}:$i',
-          label: "Pad footing",
-          kind: "foundation",
-          layer: "architecture",
-          storey: levelId,
-          isRoof: false,
-          color: 0x94a3b8,
-          opacity: 1.0
-        }, {
-          x0: p.west,
-          y0: p.south,
-          z0: p.bottom,
-          x1: p.east,
-          y1: p.north,
-          z1: p.top
-        });
-      }
+      emit('pad:${pad.column.id}', "Pad footing", "foundation", pad.column.base,
+        BuildingSceneMesh.concreteSolids(pad.parts));
     }
   }
 
   function emitStoreyFloors(building:Building, storey:Storey):Void {
     final baseZ = storey.elevation * 1.0;
     for (slab in storey.slabs) {
-      final p = slab.part;
-      final z0 = slab.base(storey.elevation) * 1.0;
-      final z1 = z0 + slab.thickness;
       final isGroundRaft = storey.elevation == 0 && building.raft != null && slab.floorProfile == "";
       if (!isGroundRaft) {
         final color = slab.floorProfile != "" ? 0xcbd5e1 : 0x94a3b8;
-        addAabb({
+        addSolid({
           id: slab.id,
           label: '${storey.label} floor slab',
           kind: "slab",
@@ -384,14 +349,7 @@ class BuildingScene {
           isRoof: false,
           color: color,
           opacity: 1.0
-        }, {
-          x0: p.x,
-          y0: p.y,
-          z0: z0,
-          x1: p.east(),
-          y1: p.north(),
-          z1: z1
-        });
+        }, BuildingSceneMesh.slabSolid(slab, storey.elevation));
       }
     }
     for (space in storey.spaces) {
@@ -419,7 +377,7 @@ class BuildingScene {
     }
     for (c in building.columns) {
       if (!c.crosses(storey)) continue;
-      addAabb({
+      addSolid({
         id: c.id,
         label: c.label,
         kind: "column",
@@ -428,18 +386,11 @@ class BuildingScene {
         isRoof: false,
         color: 0x64748b,
         opacity: 1.0
-      }, {
-        x0: c.left(),
-        y0: c.south(),
-        z0: c.bottom,
-        x1: c.left() + c.width,
-        y1: c.south() + c.depth,
-        z1: c.bottom + c.height
-      });
+      }, BuildingSceneMesh.columnSolid(c));
     }
     for (b in building.beams) {
       if (b.spec.level != storey.id) continue;
-      addAabb({
+      addSolid({
         id: b.spec.id,
         label: b.spec.label,
         kind: "beam",
@@ -448,14 +399,7 @@ class BuildingScene {
         isRoof: false,
         color: 0x64748b,
         opacity: 1.0
-      }, {
-        x0: b.left,
-        y0: b.south,
-        z0: b.bottom,
-        x1: b.left + b.sizeX(),
-        y1: b.south + b.sizeY(),
-        z1: b.bottom + b.spec.depth
-      });
+      }, BuildingSceneMesh.beamSolid(b));
     }
   }
 
@@ -467,10 +411,6 @@ class BuildingScene {
     for (wall in storey.walls) {
       final isExt = wall.neighbor == "";
       final wallColor = BuildingSceneStyle.wallColorRgb(wall, isExt);
-      final left = wall.left();
-      final right = wall.right();
-      final bottom = wall.bottom();
-      final top = wall.top();
       final spanStart = wall.startTrim;
       final spanEnd = wall.length - wall.endTrim;
 
@@ -482,12 +422,8 @@ class BuildingScene {
 
       function emitWallPiece(u0:Float, u1:Float, z0:Float, z1:Float):Void {
         if (u1 - u0 <= 1.0 || z1 - z0 <= 1.0) return;
-        final x0 = wall.vertical ? left : wall.x + u0;
-        final x1 = wall.vertical ? right : wall.x + u1;
-        final y0 = wall.vertical ? wall.y + u0 : bottom;
-        final y1 = wall.vertical ? wall.y + u1 : top;
         final kind = isExt ? "exterior_wall" : "interior_wall";
-        addAabb({
+        addSolid({
           id: '${wall.id}:seg${segIdx++}',
           label: wall.label,
           kind: kind,
@@ -496,14 +432,7 @@ class BuildingScene {
           isRoof: false,
           color: wallColor,
           opacity: 1.0
-        }, {
-          x0: x0,
-          y0: y0,
-          z0: z0,
-          x1: x1,
-          y1: y1,
-          z1: z1
-        });
+        }, BuildingSceneMesh.wallPanel(wall, u0, u1, z0, z1));
       }
 
       for (o in sorted) {
@@ -528,17 +457,10 @@ class BuildingScene {
   }
 
   function emitWallHead(wall:Wall, head:WallHead, storeyId:String, color:Int):Void {
-    final horizontal = !wall.vertical;
     final midCross = wall.vertical ? (wall.left() + wall.right()) * 0.5 : (wall.bottom() + wall.top()) * 0.5;
-    final profile = head.section(horizontal, midCross);
+    final profile = head.section(!wall.vertical, midCross);
     if (profile.length < 2) return;
-    final poly:Array<ProfilePoint> = [];
-    for (p in profile) poly.push({u: p.u, z: head.base.max(p.z)});
-    poly.push({u: profile[profile.length - 1].u, z: head.base});
-    poly.push({u: profile[0].u, z: head.base});
-    final low = wall.vertical ? wall.left() : wall.bottom();
-    final high = wall.vertical ? wall.right() : wall.top();
-    addIndexedMesh({
+    addSolid({
       id: '${wall.id}:head',
       label: '${wall.label} gable',
       kind: "gable_wall",
@@ -547,7 +469,7 @@ class BuildingScene {
       isRoof: false,
       color: color,
       opacity: 1.0
-    }, BuildingSceneMesh.profilePrism(wall.vertical, low, high, poly));
+    }, BuildingSceneMesh.wallHeadPrism(wall, profile, true, head.base, head.base));
   }
 
   function emitOpening(wall:Wall, o:Opening, storey:Storey):Void {
@@ -654,9 +576,8 @@ class BuildingScene {
     for (part in building.polygonParts(storey)) {
       if (storey.decks.exists(d -> d.id == part.id || part.id.startsWith(d.id + ":derived:"))) continue;
       final spec = BuildingSceneStyle.polygonPartSpec(storey, part);
-      final poly = [for (c in part.path) {x: c.x, y: c.y, z: part.bottom + part.rise(c.x, c.y)}];
       final kind = part.floor ? "polygon_floor" : "polygon_wall";
-      addIndexedMesh({
+      addSolid({
         id: part.id,
         label: spec.label,
         kind: kind,
@@ -665,7 +586,7 @@ class BuildingScene {
         isRoof: false,
         color: spec.color,
         opacity: spec.appearance == BuildingAppearanceKind.WindowGlass ? 0.45 : 1.0
-      }, BuildingSceneMesh.verticalExtrusion(poly, part.height));
+      }, BuildingSceneMesh.polygonPartSolid(part));
     }
   }
 
@@ -768,7 +689,7 @@ class BuildingScene {
           default: 0xc49a6c;
         };
         final opacity = piece.role == "glass" ? 0.45 : 1.0;
-        final meta:SceneItemMeta = {
+        addSolid({
           id: '${stair.spec.id}:p$i',
           label: '${stair.spec.label} (${piece.role})',
           kind: "stair",
@@ -777,14 +698,7 @@ class BuildingScene {
           isRoof: false,
           color: color,
           opacity: opacity
-        };
-        if (piece.horizontal) {
-          final poly = [for (p in piece.path) {x: p.u, y: p.z, z: stair.bottom + piece.low}];
-          addIndexedMesh(meta, BuildingSceneMesh.verticalExtrusion(poly, piece.high - piece.low));
-        } else {
-          final shifted = [for (p in piece.path) {u: p.u, z: stair.bottom + p.z}];
-          addIndexedMesh(meta, BuildingSceneMesh.profilePrism(piece.vertical, piece.low, piece.high, shifted));
-        }
+        }, BuildingSceneMesh.stairPieceSolid(stair, piece));
       }
     }
   }
@@ -793,13 +707,10 @@ class BuildingScene {
     for (roof in building.roofs) {
       final levelId = roof.spec.level;
       final roofColor = BuildingSceneStyle.roofColorRgb(roof);
-      final thickness = roof.spec.finishedDepth();
-      final pts = roof.surface.vertices;
+      final facets = BuildingSceneMesh.roofSolids(roof, roof.spec.finishedDepth());
 
-      for (fi in 0...roof.surface.faces.length) {
-        final faceIdx = roof.surface.faces[fi];
-        final poly = [for (idx in faceIdx) pts[idx]];
-        addIndexedMesh({
+      for (fi in 0...facets.length) {
+        addSolid({
           id: '${roof.spec.id}:face$fi',
           label: '${roof.spec.label} (${roof.spec.form})',
           kind: "roof_plane",
@@ -808,7 +719,7 @@ class BuildingScene {
           isRoof: true,
           color: roofColor,
           opacity: 0.96
-        }, BuildingSceneMesh.verticalExtrusion(poly, thickness));
+        }, facets[fi]);
       }
 
       for (trim in roof.trim) {
@@ -821,47 +732,17 @@ class BuildingScene {
           .endsWith(":derived:roof")) roofColor else if (trim.sleeves.length > 0) 0x475569 else 0xe5e0d5;
         final trimOpacity = isGlass ? 0.48 : 1.0;
 
-        for (pi in 0...trim.prisms.length) {
-          final pr = trim.prisms[pi];
-          addIndexedMesh({
-            id: '${trim.id}:pr$pi',
+        for (part in BuildingSceneMesh.roofTrimSolids(trim)) {
+          addSolid({
+            id: '${trim.id}:${part.key}',
             label: trim.label,
-            kind: "roof_feature",
+            kind: part.solid.match(Sleeve(_)) ? "roof_penetration" : "roof_feature",
             layer: "architecture",
             storey: levelId,
             isRoof: true,
             color: trimColor,
             opacity: trimOpacity
-          }, BuildingSceneMesh.profilePrism(pr.vertical, pr.start, pr.end, pr.path));
-        }
-        for (wi in 0...trim.wedges.length) {
-          final w = trim.wedges[wi];
-          for (fj in 0...w.bottom.faces.length) {
-            if (fj >= w.top.faces.length) break;
-            addIndexedMesh({
-              id: '${trim.id}:w${wi}_$fj',
-              label: trim.label,
-              kind: "roof_feature",
-              layer: "architecture",
-              storey: levelId,
-              isRoof: true,
-              color: trimColor,
-              opacity: trimOpacity
-            }, BuildingSceneMesh.wedge(w.bottom.faces[fj], w.top.faces[fj]));
-          }
-        }
-        for (si in 0...trim.sleeves.length) {
-          final sl = trim.sleeves[si];
-          addIndexedMesh({
-            id: '${trim.id}:sl$si',
-            label: trim.label,
-            kind: "roof_penetration",
-            layer: "architecture",
-            storey: levelId,
-            isRoof: true,
-            color: trimColor,
-            opacity: trimOpacity
-          }, BuildingSceneMesh.sleeve(sl));
+          }, part.solid);
         }
       }
     }

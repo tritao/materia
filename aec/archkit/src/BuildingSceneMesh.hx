@@ -3,9 +3,20 @@ package archkit;
 import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceLayout.ServiceRoutes;
 import archkit.ServiceLayout.ServiceSegment;
+import bimkit.core.Beam;
+import bimkit.core.Column;
+import bimkit.core.PadFooting.ConcreteBox;
+import bimkit.core.PolygonRoom.PolygonPart;
+import bimkit.core.Roof;
 import bimkit.core.Roof.ProfilePoint;
 import bimkit.core.RoofPenetration.RoofSleeve;
 import bimkit.core.RoofSurface.RoofVertex;
+import bimkit.core.RoofTrim;
+import bimkit.core.Slab;
+import bimkit.core.Stair;
+import bimkit.core.StairPiece;
+import bimkit.core.StripFoundation;
+import bimkit.core.Wall;
 import terrainkit.Earthworks;
 import terrainkit.Terrain;
 
@@ -13,6 +24,30 @@ import terrainkit.Terrain;
 struct IndexedTriangleMesh {
   public final positions:Array<Float>;
   public final indices:Array<Int>;
+}
+
+/**
+ * Pure-data solid primitive in world millimetres (Z-up).
+ *
+ * Building elements decompose into these once (`BuildingSceneMesh.*Solid(s)`); each renderer then
+ * chooses how to realize them: `BuildingSceneMesh.triangulate` for pure-data scenes, or boolean
+ * operations in a solid kernel for watertight desktop previews.
+ */
+enum BuildingSolid {
+  Box(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float);
+  /** Level or sloped planar polygon swept straight up by `height`. */
+  VerticalPanel(path:Array<RoofVertex>, height:Float);
+  /** YZ (`vertical`) or XZ cross-section swept along the other plan axis over `[low, high]`. */
+  ProfilePrism(vertical:Bool, low:Float, high:Float, path:Array<ProfilePoint>);
+  /** Matching bottom and top rings, which may meet along an edge. */
+  Wedge(bottom:Array<RoofVertex>, top:Array<RoofVertex>);
+  Sleeve(sleeve:RoofSleeve);
+}
+
+/** One solid of a composite element with a suffix that is unique and stable within that element. */
+struct BuildingSolidPart {
+  public final key:String;
+  public final solid:BuildingSolid;
 }
 
 /** Pure-data locally centered triangle mesh with normals and bounds, all in millimetres (Z-up). */
@@ -54,8 +89,8 @@ struct ServicePointSpec {
 }
 
 /**
- * Pure-data, Wasm-safe (`host` + `wasm32` + `wasm-gc`) 3D mesh triangulation primitives shared by
- * both the desktop SceneKit renderer and the browser WebGL scene builder.
+ * Pure-data, Wasm-safe (`host` + `wasm32` + `wasm-gc`) element decomposition and 3D mesh
+ * triangulation primitives shared by the desktop renderers and the browser WebGL scene builder.
  */
 class BuildingSceneMesh {
   public static inline final TUBE_SIDES = 12;
@@ -71,6 +106,113 @@ class BuildingSceneMesh {
   public static function servicePointId(point:ServicePoint):String {
     return "hxon:" + point.id;
   }
+
+  /** Rectangular floor panel below its storey datum, before threshold pockets are cut. */
+  public static function slabSolid(slab:Slab, elevation:Int):BuildingSolid {
+    final p = slab.part;
+    final base = slab.base(elevation) * 1.0;
+    return Box(p.x, p.y, base, p.east(), p.north(), base + slab.thickness);
+  }
+
+  public static function columnSolid(c:Column):BuildingSolid
+    return Box(c.left(), c.south(), c.bottom, c.left() + c.width, c.south() + c.depth, c.bottom * 1.0 + c.height);
+
+  public static function beamSolid(b:Beam):BuildingSolid
+    return Box(b.left, b.south, b.bottom, b.left + b.sizeX(), b.south + b.sizeY(), b.bottom + b.spec.depth);
+
+  /** Non-empty concrete prisms of a pad, raft or strip, followed by any polygonal strip pours. */
+  public static function concreteSolids(parts:Array<ConcreteBox>, ?strip:StripFoundation):Array<BuildingSolidPart> {
+    final out:Array<BuildingSolidPart> = [];
+    for (i in 0...parts.length) {
+      final p = parts[i];
+      if (p.east <= p.west || p.north <= p.south || p.top <= p.bottom) continue;
+      final path = p.path;
+      out.push(BuildingSolidPart('$i', path == null
+        ? Box(p.west, p.south, p.bottom, p.east, p.north, p.top)
+        : VerticalPanel([for (c in path) {x: c.x, y: c.y, z: p.bottom}], p.top - p.bottom)));
+    }
+    if (strip != null) {
+      for (i in 0...strip.pours.length) {
+        final pour = strip.pours[i];
+        out.push(BuildingSolidPart('pour$i',
+          VerticalPanel([for (c in pour.path) {x: c.x, y: c.y, z: pour.base}], strip.top - pour.base)));
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Elevation rectangle of a straight wall as a full-depth box. `u` runs along the untrimmed
+   * baseline (the same datum as `Opening.along`), `z` is absolute, and `grow` extends both faces.
+   */
+  public static function wallPanel(wall:Wall, u0:Float, u1:Float, z0:Float, z1:Float,
+      grow:Float = 0.0):BuildingSolid {
+    return wall.vertical
+      ? Box(wall.left() - grow, wall.y + u0, z0, wall.right() + grow, wall.y + u1, z1)
+      : Box(wall.x + u0, wall.bottom() - grow, z0, wall.x + u1, wall.top() + grow, z1);
+  }
+
+  /**
+   * Wall head under a roof profile, swept through the wall depth (`lengthwise`, profile along the
+   * wall) or along its span (profile across the wall). The section closes at `floor`; the profile
+   * never dips below `base`.
+   */
+  public static function wallHeadPrism(wall:Wall, path:Array<ProfilePoint>, lengthwise:Bool, base:Float,
+      floor:Float):BuildingSolid {
+    final section:Array<ProfilePoint> = [for (p in path) {u: p.u, z: base.max(p.z)}];
+    section.push({u: path[path.length - 1].u, z: floor});
+    section.push({u: path[0].u, z: floor});
+    final vertical = wall.vertical == lengthwise;
+    return ProfilePrism(vertical, vertical ? wall.left() : wall.bottom(), vertical ? wall.right() : wall.top(),
+      section);
+  }
+
+  /** Mitred wall or (possibly sloping) floor of a polygon room or deck, before openings are cut. */
+  public static function polygonPartSolid(part:PolygonPart):BuildingSolid
+    return VerticalPanel([for (c in part.path) {x: c.x, y: c.y, z: part.bottom + part.rise(c.x, c.y)}], part.height);
+
+  public static function stairPieceSolid(stair:Stair, piece:StairPiece):BuildingSolid {
+    return piece.horizontal
+      ? VerticalPanel([for (p in piece.path) {x: p.u, y: p.z, z: stair.bottom + piece.low}], piece.high - piece.low)
+      : ProfilePrism(piece.vertical, piece.low, piece.high,
+      [for (p in piece.path) {u: p.u, z: stair.bottom + p.z}]);
+  }
+
+  /** One panel per roof facet with vertical thickness `depth`, before roof openings are cut. */
+  public static function roofSolids(roof:Roof, depth:Float):Array<BuildingSolid> {
+    final vertices = roof.surface.vertices;
+    return [for (face in roof.surface.faces) VerticalPanel([for (index in face) vertices[index]], depth)];
+  }
+
+  /** Every panel, board, tapering cheek and sleeve of one roof trim element. */
+  public static function roofTrimSolids(trim:RoofTrim):Array<BuildingSolidPart> {
+    final out:Array<BuildingSolidPart> = [];
+    for (i in 0...trim.panels.faces.length)
+      out.push(BuildingSolidPart('p$i', VerticalPanel(trim.panels.faces[i], trim.height)));
+    for (i in 0...trim.prisms.length) {
+      final board = trim.prisms[i];
+      out.push(BuildingSolidPart('pr$i', ProfilePrism(board.vertical, board.start, board.end, board.path)));
+    }
+    for (i in 0...trim.wedges.length) {
+      final bottom = trim.wedges[i].bottom.faces;
+      final top = trim.wedges[i].top.faces;
+      for (j in 0...bottom.length.min(top.length))
+        out.push(BuildingSolidPart('w${i}_$j', Wedge(bottom[j], top[j])));
+    }
+    for (i in 0...trim.sleeves.length) out.push(BuildingSolidPart('sl$i', Sleeve(trim.sleeves[i])));
+    return out;
+  }
+
+  /** Triangulate any shared solid, or `null` when it is degenerate. */
+  public static function triangulate(solid:BuildingSolid):Null<IndexedTriangleMesh> return switch solid {
+    case Box(x0, y0, z0, x1, y1, z1):
+      verticalExtrusion([{x: x0, y: y0, z: z0}, {x: x1, y: y0, z: z0}, {x: x1, y: y1, z: z0}, {x: x0, y: y1, z: z0}],
+        z1 - z0);
+    case VerticalPanel(path, height): verticalExtrusion(path, height);
+    case ProfilePrism(vertical, low, high, path): profilePrism(vertical, low, high, path);
+    case Wedge(bottom, top): wedge(bottom, top);
+    case Sleeve(s): sleeve(s);
+  };
 
   /** Extrude a 3D bottom polygon straight upward by `height` (mm) into a closed indexed mesh. */
   public static function verticalExtrusion(bottomPoly:Array<RoofVertex>, height:Float):Null<IndexedTriangleMesh> {
@@ -192,30 +334,26 @@ class BuildingSceneMesh {
     return IndexedTriangleMesh(positions, indices);
   }
 
-  /** Triangulate a round or rectangular sloped-base roof penetration sleeve. */
+  /** Sloped rectangle centred on a sleeve in the plane parallel to its base through `base`. */
+  public static function sleevePlate(s:RoofSleeve, width:Float, depth:Float, base:Float):Array<RoofVertex> {
+    final u = width * 0.5;
+    final v = depth * 0.5;
+    function corner(du:Float, dv:Float):RoofVertex
+      return {x: s.x + du, y: s.y + dv, z: base + du * s.dx + dv * s.dy};
+    return [corner(-u, -v), corner(u, -v), corner(u, v), corner(-u, v)];
+  }
+
+  /** Triangulate the outside of a round or rectangular sloped-base roof penetration sleeve. */
   public static function sleeve(sl:RoofSleeve, sides:Int = 12):Null<IndexedTriangleMesh> {
-    final poly:Array<RoofVertex> = [];
-    if (sl.round) {
-      final rx = sl.width / 2.0;
-      final ry = sl.depth / 2.0;
-      for (i in 0...sides) {
-        final angle = i * 2.0 * Math.PI / sides;
-        final px = sl.x + rx * Math.cos(angle);
-        final py = sl.y + ry * Math.sin(angle);
-        poly.push({x: px, y: py, z: sl.z(px, py)});
-      }
-    } else {
-      final hw = sl.width / 2.0;
-      final hd = sl.depth / 2.0;
-      for (c in [
-        {x: sl.x - hw, y: sl.y - hd},
-        {x: sl.x + hw, y: sl.y - hd},
-        {x: sl.x + hw, y: sl.y + hd},
-        {x: sl.x - hw, y: sl.y + hd}
-      ]) {
-        poly.push({x: c.x, y: c.y, z: sl.z(c.x, c.y)});
-      }
-    }
+    if (!sl.round) return verticalExtrusion(sleevePlate(sl, sl.width, sl.depth, sl.base), sl.height);
+    final rx = sl.width / 2.0;
+    final ry = sl.depth / 2.0;
+    final poly:Array<RoofVertex> = [for (i in 0...sides) {
+      final angle = i * 2.0 * Math.PI / sides;
+      final px = sl.x + rx * Math.cos(angle);
+      final py = sl.y + ry * Math.sin(angle);
+      {x: px, y: py, z: sl.z(px, py)};
+    }];
     return verticalExtrusion(poly, sl.height);
   }
 

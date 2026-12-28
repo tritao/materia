@@ -1,3 +1,7 @@
+import archkit.BuildingScene;
+import archkit.BuildingScene.BuildingSceneBounds;
+import archkit.BuildingSceneMesh;
+import archkit.BuildingSceneMesh.BuildingSolidPart;
 import archkit.DoorBlueprint;
 import archkit.Plan;
 import archkit.WindowBlueprint;
@@ -257,6 +261,59 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
       expectBoundsClose(entry.bounds, occtShape.bounds(), 0.05);
     }
   }
+}
+
+/** The pure-data scene and the Manifold preview must realize the same shared solids. */
+@:test function pureDataSceneAndPreviewShareElementSolids():Void {
+  var compared = 0;
+  for (source in [
+    Embed.text("../../../../archkit/examples/polygon-pad.hxon"),
+    Embed.text("../../../../archkit/examples/polygon-strips.hxon"),
+    Embed.text("../../../../archkit/examples/skylights.hxon"),
+    Embed.text("../../../../archkit/examples/dormers.hxon")
+  ]) {
+    final building = Plan.load(source).unwrap().building;
+    final preview = Materialize.preview(building);
+    final scene = BuildingScene.build(building);
+
+    function compare(id:String, sceneId:String, parts:Array<BuildingSolidPart>, inScene:Bool):Void {
+      final entry = preview.get(id) ?? throw Exception('Missing preview entry $id');
+      final shared = BuildingSceneBounds();
+      Expect.that(parts.length > 0);
+      for (part in parts) {
+        final mesh = BuildingSceneMesh.triangulate(part.solid) ?? throw Exception('Degenerate $id:${part.key}');
+        shared.includePositions(mesh.positions);
+        final itemId = '$sceneId:${part.key}';
+        if (inScene) Expect.that(scene.meshes.exists(m -> m.id == itemId) || scene.boxes.exists(b -> b.id == itemId));
+      }
+      final lo = entry.bounds.get_min();
+      final hi = entry.bounds.get_max();
+      for (delta in [
+        lo.get_x() - shared.minX,
+        lo.get_y() - shared.minY,
+        lo.get_z() - shared.minZ,
+        hi.get_x() - shared.maxX,
+        hi.get_y() - shared.maxY,
+        hi.get_z() - shared.maxZ
+      ]) {
+        Expect.that(Math.abs(delta) <= 0.05);
+      }
+      compared++;
+    }
+
+    for (pad in building.pads)
+      compare(pad.id, 'pad:${pad.column.id}', BuildingSceneMesh.concreteSolids(pad.parts), true);
+    final strip = building.foundation;
+    if (strip != null) compare(strip.id, strip.id, BuildingSceneMesh.concreteSolids(strip.boxes, strip), true);
+    for (roof in building.roofs) {
+      for (trim in roof.trim) {
+        // Edge boards are deliberately left out of the pure-data scene.
+        final edge = trim.covering || trim.id.endsWith(":derived:fascia") || trim.id.endsWith(":derived:soffit");
+        compare(trim.id, trim.id, BuildingSceneMesh.roofTrimSolids(trim), !edge);
+      }
+    }
+  }
+  Expect.that(compared >= 6);
 }
 
 @:test function blueprintPreviewParityForWindowsDoorsAndCabinets():Void {
