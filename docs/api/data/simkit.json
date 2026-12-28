@@ -4424,9 +4424,9 @@
       {
        "name": "registerBuiltinBlueprints",
        "kind": "method",
-       "signature": "(registry:ComponentRegistry):Result<Array<String>, String>",
+       "signature": "(registry:ComponentRegistry, ?catalog:ExtensionCatalog):Result<Array<String>, String>",
        "static": true,
-       "doc": "Register all built-in blueprint descriptors from the process `ExtensionCatalog`."
+       "doc": "Register all built-in blueprint descriptors from `catalog` (defaulting to `MateriaExtensions.createBuiltin()`)."
       },
       {
        "name": "defaultHostInputs",
@@ -9545,7 +9545,7 @@
      "name": "FamilyPublishHost",
      "kind": "interface",
      "file": "sim/simkit/blueprint/ui/src/FamilyDraft.hx",
-     "doc": "Narrow host contract isolating `FamilyDraft` from `app.headless.DesignProject` and `ProjectDocumentSession`.",
+     "doc": "Narrow host contract isolating `FamilyDraft` from `app.persistence.DesignProject` and `ProjectDocumentSession`.",
      "fields": [
       {
        "name": "matches",
@@ -13983,7 +13983,7 @@
      "extends": [
       "WorkbenchHost"
      ],
-     "doc": "Host surface implemented directly by `ReferenceEditorApp` for manual machine axis controls.",
+     "doc": "Host surface implemented directly by `EditorApp` for manual machine axis controls.",
      "fields": [
       {
        "name": "machineSession",
@@ -14591,6 +14591,109 @@
      ]
     },
     {
+     "name": "ScriptOverrides",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/ScriptOverrides.hx",
+     "doc": "The records behind a script-owned scene's overrides: how a value is stored, which values a property accepts, and what\napplying one changes. The editor's `ScriptOwnership` adds the script baseline, undo history and diagnostics.",
+     "fields": [
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Version of the override records in a saved scene."
+      },
+      {
+       "name": "SIMULATION_TARGET",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Target of the overrides that change the simulation itself rather than an object or sensor."
+      },
+      {
+       "name": "supportedBackend",
+       "kind": "method",
+       "signature": "(backend:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(targetId:String, property:String, kind:String, value:Null<Any>):ScriptOverrideRecord",
+       "static": true,
+       "doc": "An override record holding `value` as canonical JSON."
+      },
+      {
+       "name": "value",
+       "kind": "method",
+       "signature": "(item:ScriptOverrideRecord):Any",
+       "static": true,
+       "doc": "The stored value of an override, which is never null."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "(parsed:ScriptOverrideRecord):ScriptOverrideRecord",
+       "static": true
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(target:String, property:String):String",
+       "static": true,
+       "doc": "What identifies an override within a document."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(item:ScriptOverrideRecord):Void",
+       "static": true,
+       "doc": "Throws unless the override has a value its property accepts."
+      },
+      {
+       "name": "applySimulation",
+       "kind": "method",
+       "signature": "(item:ScriptOverrideRecord, settings:ScriptSettings, enabled:Bool):Bool",
+       "static": true,
+       "doc": "Applies an override of the simulation itself. False when it does not fit; `enabled` false only checks."
+      },
+      {
+       "name": "applySensor",
+       "kind": "method",
+       "signature": "(item:ScriptOverrideRecord, sensor:Sensor, model:RobotModel, enabled:Bool):Bool",
+       "static": true,
+       "doc": "Applies an override of a robot's sensor or its mount. False when it does not fit; `enabled` false only checks."
+      },
+      {
+       "name": "applyObject",
+       "kind": "method",
+       "signature": "(item:ScriptOverrideRecord, object:SceneObjectData, enabled:Bool):Bool",
+       "static": true,
+       "doc": "Applies an override of a scene object. False when it does not fit; `enabled` false only checks."
+      },
+      {
+       "name": "intValue",
+       "kind": "method",
+       "signature": "(value:Any):Int",
+       "static": true
+      },
+      {
+       "name": "numberValue",
+       "kind": "method",
+       "signature": "(value:Any):Float",
+       "static": true
+      },
+      {
+       "name": "vectorValue",
+       "kind": "method",
+       "signature": "(item:ScriptOverrideRecord):Array<Float>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ScriptOwnershipSurface",
      "kind": "interface",
      "file": "sim/simkit/ui/src/SensorPanel.hx",
@@ -14648,6 +14751,34 @@
       },
       {
        "name": "removeStaleOverrides",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "ScriptSettings",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/ScriptOverrides.hx",
+     "doc": "The simulation settings a setup script chose, with its document's overrides applied.",
+     "fields": [
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(backend:Int, timestep:Float)"
+      },
+      {
+       "name": "valid",
        "kind": "method",
        "signature": "():Bool"
       }

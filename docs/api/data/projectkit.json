@@ -7,7 +7,7 @@
     {
      "name": "AssemblyActuator",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "assumed",
@@ -196,7 +196,7 @@
     {
      "name": "AssemblyBodies",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyBodies.hx",
+     "file": "core/projectkit/src/assembly/AssemblyBodies.hx",
      "doc": "Groups an assembly's occurrences into rigid bodies, for hierarchy views and simulation links.",
      "fields": [
       {
@@ -225,7 +225,7 @@
     {
      "name": "AssemblyBody",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyBodies.hx",
+     "file": "core/projectkit/src/assembly/AssemblyBodies.hx",
      "fields": [
       {
        "name": "id",
@@ -258,7 +258,7 @@
     {
      "name": "AssemblyCodec",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyCodec.hx",
+     "file": "core/projectkit/src/assembly/AssemblyCodec.hx",
      "doc": "Validation shared by assembly frames and identifiers.",
      "fields": [
       {
@@ -279,20 +279,20 @@
     {
      "name": "AssemblyComplianceCoordinate",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "ElasticTermSpec"
     },
     {
      "name": "AssemblyComplianceSpring",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "ComplianceSpringSpec",
      "doc": "Series compliance of one parallel spring, in source-coordinate units per effort."
     },
     {
      "name": "AssemblyComponentDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "collisionHulls",
@@ -322,7 +322,7 @@
     {
      "name": "AssemblyComponentOccurrence",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "assembly",
@@ -387,7 +387,7 @@
     {
      "name": "AssemblyConnector",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyRecord.hx",
+     "file": "core/projectkit/src/assembly/AssemblyRecord.hx",
      "fields": [
       {
        "name": "frame",
@@ -410,20 +410,20 @@
     {
      "name": "AssemblyCylinderControl",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "CylinderControlSpec"
     },
     {
      "name": "AssemblyCylinderDrive",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "CylinderDriveSpec",
      "doc": "A double-acting fluid cylinder: dimensions in the assembly length unit, gauge pressure in Pa, its valve's\ncoil channels, and the supply occurrence that feeds it. `control` says how the valve meters it."
     },
     {
      "name": "AssemblyDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "actuators",
@@ -516,7 +516,7 @@
     {
      "name": "AssemblyDefinitionCodec",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinitionCodec.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinitionCodec.hx",
      "doc": "Versioned transport and validation for reusable assembly definitions and states.",
      "fields": [
       {
@@ -667,7 +667,7 @@
     {
      "name": "AssemblyDefinitionError",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinitionError.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinitionError.hx",
      "doc": "Typed decode and validation failures returned by `AssemblyDefinitionCodec.try*`.",
      "fields": [
       {
@@ -690,7 +690,7 @@
     {
      "name": "AssemblyDefinitionErrors",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinitionError.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinitionError.hx",
      "doc": "Human-readable formatting helpers for `AssemblyDefinitionError`.",
      "fields": [
       {
@@ -704,7 +704,7 @@
     {
      "name": "AssemblyDefinitionFlattener",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinitionFlattener.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinitionFlattener.hx",
      "doc": "Expands reusable assembly occurrences into the flat mechanical solver schema.",
      "fields": [
       {
@@ -782,40 +782,40 @@
     {
      "name": "AssemblyElasticClearance",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "ElasticClearanceSpec",
      "doc": "One physical elastic network replaces the scalar springs of its listed motion couplings."
     },
     {
      "name": "AssemblyElasticNetwork",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "ElasticNetworkSpec"
     },
     {
      "name": "AssemblyElasticSpan",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "ElasticSpanSpec"
     },
     {
      "name": "AssemblyElasticTerm",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "ElasticTermSpec",
      "doc": "A derived elastic span; displacement coefficients use assembly length per joint unit."
     },
     {
      "name": "AssemblyEncoder",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "AssemblyEncoderSpec",
      "doc": "An encoder on a joint: it reads the joint's travel in counts. Which joint it sits on says what it\nsees. On a motor's own joint it is motor-side and sees the rotor (lost steps, a servo's following\nerror, but not backlash or belt stretch); on a joint the load moves through a drive it is load-side\nand sees where the load is."
     },
     {
      "name": "AssemblyExposedConnector",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "connector",
@@ -838,7 +838,7 @@
     {
      "name": "AssemblyFeatureReference",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyFeatureReference.hx",
+     "file": "core/projectkit/src/assembly/AssemblyFeatureReference.hx",
      "fields": [
       {
        "name": "feature",
@@ -856,7 +856,7 @@
     {
      "name": "AssemblyFrame",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyRecord.hx",
+     "file": "core/projectkit/src/assembly/AssemblyRecord.hx",
      "implements": [
       "Hashable"
      ],
@@ -914,7 +914,7 @@
     {
      "name": "AssemblyFrames",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyFrames.hx",
+     "file": "core/projectkit/src/assembly/AssemblyFrames.hx",
      "doc": "Rigid-frame wire helpers backed by canonical `spatialkit.Transform3`.",
      "fields": [
       {
@@ -1062,7 +1062,7 @@
     {
      "name": "AssemblyJointCoordinate",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "joint",
@@ -1079,7 +1079,7 @@
     {
      "name": "AssemblyJointCoupling",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "assumed",
@@ -1166,14 +1166,14 @@
     {
      "name": "AssemblyJointJerkLimit",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "JointJerkLimitSpec",
      "doc": "Stated jerk ceiling in the authored joint coordinate per second cubed."
     },
     {
      "name": "AssemblyJointLimits",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "acceleration",
@@ -1242,7 +1242,7 @@
     {
      "name": "AssemblyJointRole",
      "kind": "abstract",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "underlying": "String",
      "fields": [
       {
@@ -1264,14 +1264,14 @@
     {
      "name": "AssemblyJointStop",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyJointStop.hx",
+     "file": "core/projectkit/src/assembly/AssemblyJointStop.hx",
      "alias": "JointStopSpec",
      "doc": "A mechanical end stop expressed as a contact response."
     },
     {
      "name": "AssemblyJointType",
      "kind": "abstract",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "underlying": "String",
      "fields": [
       {
@@ -1331,7 +1331,7 @@
     {
      "name": "AssemblyMate",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "axis",
@@ -1380,7 +1380,7 @@
     {
      "name": "AssemblyMateKind",
      "kind": "abstract",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "underlying": "String",
      "doc": "How a mate places its second connector frame B against its first, A, with\na = A's axis and b = B's axis (the mate's `axis`, in each connector frame)\nand d = B's origin − A's origin. Mates position parts; joints move them.",
      "fields": [
@@ -1453,14 +1453,14 @@
     {
      "name": "AssemblyMotorBrake",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "MotorBrakeSpec",
      "doc": "A motor driving a joint directly: its usable torque (N m) or force (N), its usable speed in the\njoint's units per second, and the inertia of its rotor (kg m²), which turns with the joint."
     },
     {
      "name": "AssemblyOccurrenceSource",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinitionFlattener.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinitionFlattener.hx",
      "fields": [
       {
        "name": "assembly",
@@ -1483,7 +1483,7 @@
     {
      "name": "AssemblyPhysical",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyPhysical.hx",
+     "file": "core/projectkit/src/assembly/AssemblyPhysical.hx",
      "fields": [
       {
        "name": "collisionPieces",
@@ -1497,7 +1497,7 @@
     {
      "name": "AssemblyPhysicalData",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyPhysical.hx",
+     "file": "core/projectkit/src/assembly/AssemblyPhysical.hx",
      "fields": [
       {
        "name": "metresPerUnit",
@@ -1514,7 +1514,7 @@
     {
      "name": "AssemblyPhysicalPart",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyPhysical.hx",
+     "file": "core/projectkit/src/assembly/AssemblyPhysical.hx",
      "fields": [
       {
        "name": "centerOfMass",
@@ -1588,14 +1588,14 @@
     {
      "name": "AssemblyProcessVelocityDrive",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "ProcessVelocityDriveSpec",
      "doc": "A CNC speed setpoint in RPM and a signed direction signal drive a continuous joint."
     },
     {
      "name": "AssemblyRootPose",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "occurrence",
@@ -1612,7 +1612,7 @@
     {
      "name": "AssemblySensor",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "connector",
@@ -1684,7 +1684,7 @@
     {
      "name": "AssemblySet",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblySets.hx",
+     "file": "core/projectkit/src/assembly/AssemblySets.hx",
      "fields": [
       {
        "name": "id",
@@ -1706,7 +1706,7 @@
     {
      "name": "AssemblySets",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblySets.hx",
+     "file": "core/projectkit/src/assembly/AssemblySets.hx",
      "doc": "Cross-cutting selections. IDs and order are deterministic; no hand-maintained member lists.",
      "fields": [
       {
@@ -1720,7 +1720,7 @@
     {
      "name": "AssemblyStateRecord",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "definition",
@@ -1748,7 +1748,7 @@
     {
      "name": "AssemblySubdefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "actuators",
@@ -1824,14 +1824,14 @@
     {
      "name": "AssemblySwitch",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "AssemblySwitchSpec",
      "doc": "Geometry-derived switch event on a prismatic joint, in assembly coordinate units."
     },
     {
      "name": "AssemblyVector",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "implements": [
       "Hashable"
      ],
@@ -1872,7 +1872,7 @@
     {
      "name": "BeltCalibration",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/BeltCalibration.hx",
+     "file": "core/projectkit/src/assembly/BeltCalibration.hx",
      "fields": [
       {
        "name": "axis",
@@ -1940,13 +1940,13 @@
     {
      "name": "BeltCalibrationPosition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/BeltCalibration.hx",
+     "file": "core/projectkit/src/assembly/BeltCalibration.hx",
      "alias": "AssemblyJointCoordinate"
     },
     {
      "name": "BeltCalibrationSet",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/BeltCalibration.hx",
+     "file": "core/projectkit/src/assembly/BeltCalibration.hx",
      "fields": [
       {
        "name": "assemblyHash",
@@ -1974,7 +1974,7 @@
     {
      "name": "BeltCalibrations",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/BeltCalibration.hx",
+     "file": "core/projectkit/src/assembly/BeltCalibration.hx",
      "fields": [
       {
        "name": "METHOD",
@@ -2000,7 +2000,7 @@
     {
      "name": "CalibratedBelt",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/BeltCalibration.hx",
+     "file": "core/projectkit/src/assembly/BeltCalibration.hx",
      "fields": [
       {
        "name": "belt",
@@ -2017,20 +2017,20 @@
     {
      "name": "ComplianceCoordinate",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/PositionStiffness.hx",
+     "file": "core/projectkit/src/assembly/PositionStiffness.hx",
      "alias": "ElasticTermSpec",
      "doc": "A parallel sum of springs whose series compliances vary affinely with physical joint coordinates.\nA belt span is L(q)/EA; a supported screw is L(q)/EA + 1/K_nut + 1/K_bearing.\nCoordinates and compliance use the caller's units, in the coupling's stated coordinate. No samples or callbacks cross the ABI."
     },
     {
      "name": "ComplianceSpring",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/PositionStiffness.hx",
+     "file": "core/projectkit/src/assembly/PositionStiffness.hx",
      "alias": "ComplianceSpringSpec"
     },
     {
      "name": "JointDetents",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/JointDetents.hx",
+     "file": "core/projectkit/src/assembly/JointDetents.hx",
      "doc": "The fixed positions a joint rests at (`AssemblyJointLimits.detents`): a rotary switch's clicks, a selector's throws. A joint\nwith detents is a switch, not a free joint, so editors place it only at a detent unless the user asks for free motion.\nValues are in the joint's own units (radians or the assembly's length unit).",
      "fields": [
       {
@@ -2073,7 +2073,7 @@
     {
      "name": "KinematicJoint",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "fields": [
       {
        "name": "axis",
@@ -2167,7 +2167,7 @@
     {
      "name": "PositionStiffness",
      "kind": "class",
-     "file": "core/projectkit/src/materia/assembly/PositionStiffness.hx",
+     "file": "core/projectkit/src/assembly/PositionStiffness.hx",
      "fields": [
       {
        "name": "springs",
@@ -2201,14 +2201,14 @@
     {
      "name": "QuantityAssumption",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "file": "core/projectkit/src/assembly/AssemblyDefinition.hx",
      "alias": "QuantityAssumption",
      "doc": "An engineering assumption attached to the quantity that uses it."
     },
     {
      "name": "ResonanceMeasurement",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/assembly/BeltCalibration.hx",
+     "file": "core/projectkit/src/assembly/BeltCalibration.hx",
      "fields": [
       {
        "name": "axis",
@@ -2261,7 +2261,7 @@
     {
      "name": "ActuatorDriveSpec",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/hardware/ActuatorDriveSpec.hx",
+     "file": "core/projectkit/src/hardware/ActuatorDriveSpec.hx",
      "doc": "Canonical @:wire actuator drive union for RobotModel serialization.\n`retractedPosition` is set for hydraulic cylinders (joint coordinate at retraction, in metres).",
      "fields": [
       {
@@ -2284,7 +2284,7 @@
     {
      "name": "AssemblyEncoderSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/EncoderSpec.hx",
+     "file": "core/projectkit/src/hardware/EncoderSpec.hx",
      "fields": [
       {
        "name": "counts",
@@ -2318,7 +2318,7 @@
     {
      "name": "AssemblySwitchSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/JointSwitchSpec.hx",
+     "file": "core/projectkit/src/hardware/JointSwitchSpec.hx",
      "fields": [
       {
        "name": "connector",
@@ -2404,7 +2404,7 @@
     {
      "name": "ComplianceSpringSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "file": "core/projectkit/src/hardware/ElasticSpecs.hx",
      "fields": [
       {
        "name": "compliance",
@@ -2422,7 +2422,7 @@
     {
      "name": "ContactFilter",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/hardware/ContactSurfaceSpec.hx",
+     "file": "core/projectkit/src/hardware/ContactSurfaceSpec.hx",
      "doc": "Which contacts a collision hull participates in.",
      "fields": [
       {
@@ -2445,7 +2445,7 @@
     {
      "name": "ContactSurfaceSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ContactSurfaceSpec.hx",
+     "file": "core/projectkit/src/hardware/ContactSurfaceSpec.hx",
      "fields": [
       {
        "name": "contactDampingRatio",
@@ -2478,7 +2478,7 @@
     {
      "name": "CylinderControlSpec",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/hardware/CylinderDriveSpec.hx",
+     "file": "core/projectkit/src/hardware/CylinderDriveSpec.hx",
      "fields": [
       {
        "name": "Pneumatic",
@@ -2497,7 +2497,7 @@
     {
      "name": "CylinderDriveSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/CylinderDriveSpec.hx",
+     "file": "core/projectkit/src/hardware/CylinderDriveSpec.hx",
      "fields": [
       {
        "name": "bore",
@@ -2551,7 +2551,7 @@
     {
      "name": "ElasticClearanceSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "file": "core/projectkit/src/hardware/ElasticSpecs.hx",
      "fields": [
       {
        "name": "allowance",
@@ -2569,7 +2569,7 @@
     {
      "name": "ElasticNetworkSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "file": "core/projectkit/src/hardware/ElasticSpecs.hx",
      "fields": [
       {
        "name": "assumptions",
@@ -2604,7 +2604,7 @@
     {
      "name": "ElasticSpanSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "file": "core/projectkit/src/hardware/ElasticSpecs.hx",
      "fields": [
       {
        "name": "stiffness",
@@ -2622,7 +2622,7 @@
     {
      "name": "ElasticTermSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "file": "core/projectkit/src/hardware/ElasticSpecs.hx",
      "fields": [
       {
        "name": "coefficient",
@@ -2640,7 +2640,7 @@
     {
      "name": "EncoderKindWire",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/hardware/EncoderSpec.hx",
+     "file": "core/projectkit/src/hardware/EncoderSpec.hx",
      "doc": "How an encoder reports position on the wire: counts since power-up, or absolute position.",
      "fields": [
       {
@@ -2658,7 +2658,7 @@
     {
      "name": "EncoderSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/EncoderSpec.hx",
+     "file": "core/projectkit/src/hardware/EncoderSpec.hx",
      "fields": [
       {
        "name": "countsPerUnit",
@@ -2692,7 +2692,7 @@
     {
      "name": "JointBrakeSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/MotorBrakeSpec.hx",
+     "file": "core/projectkit/src/hardware/MotorBrakeSpec.hx",
      "fields": [
       {
        "name": "brake",
@@ -2710,7 +2710,7 @@
     {
      "name": "JointJerkLimitSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/JointLimitSpecs.hx",
+     "file": "core/projectkit/src/hardware/JointLimitSpecs.hx",
      "fields": [
       {
        "name": "maximum",
@@ -2728,7 +2728,7 @@
     {
      "name": "JointLimitsSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/JointLimitSpecs.hx",
+     "file": "core/projectkit/src/hardware/JointLimitSpecs.hx",
      "fields": [
       {
        "name": "assumptions",
@@ -2794,7 +2794,7 @@
     {
      "name": "JointStopSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/JointLimitSpecs.hx",
+     "file": "core/projectkit/src/hardware/JointLimitSpecs.hx",
      "fields": [
       {
        "name": "dampingRatio",
@@ -2812,7 +2812,7 @@
     {
      "name": "JointSwitchSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/JointSwitchSpec.hx",
+     "file": "core/projectkit/src/hardware/JointSwitchSpec.hx",
      "fields": [
       {
        "name": "driveJoint",
@@ -2883,7 +2883,7 @@
     {
      "name": "MotorBrakeSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/MotorBrakeSpec.hx",
+     "file": "core/projectkit/src/hardware/MotorBrakeSpec.hx",
      "fields": [
       {
        "name": "applicationDelay",
@@ -2931,7 +2931,7 @@
     {
      "name": "ProcessVelocityDriveSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ProcessVelocityDriveSpec.hx",
+     "file": "core/projectkit/src/hardware/ProcessVelocityDriveSpec.hx",
      "fields": [
       {
        "name": "directionChannel",
@@ -2954,7 +2954,7 @@
     {
      "name": "QuantityAssumption",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/HardwareAssumption.hx",
+     "file": "core/projectkit/src/hardware/HardwareAssumption.hx",
      "fields": [
       {
        "name": "label",
@@ -2972,7 +2972,7 @@
     {
      "name": "ServoDriveSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ActuatorDriveSpec.hx",
+     "file": "core/projectkit/src/hardware/ActuatorDriveSpec.hx",
      "fields": [
       {
        "name": "curve",
@@ -3015,7 +3015,7 @@
     {
      "name": "StepperDriveSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ActuatorDriveSpec.hx",
+     "file": "core/projectkit/src/hardware/ActuatorDriveSpec.hx",
      "fields": [
       {
        "name": "curve",
@@ -3043,7 +3043,7 @@
     {
      "name": "SurfaceResponseSpec",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hardware/ContactSurfaceSpec.hx",
+     "file": "core/projectkit/src/hardware/ContactSurfaceSpec.hx",
      "fields": [
       {
        "name": "contactDampingRatio",
@@ -3071,7 +3071,7 @@
     {
      "name": "SwitchRole",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/hardware/JointSwitchSpec.hx",
+     "file": "core/projectkit/src/hardware/JointSwitchSpec.hx",
      "doc": "Role played by a physical joint switch.",
      "fields": [
       {
@@ -3094,7 +3094,7 @@
     {
      "name": "Png",
      "kind": "class",
-     "file": "core/projectkit/src/materia/image/Png.hx",
+     "file": "core/projectkit/src/image/Png.hx",
      "doc": "A minimal PNG writer for RGBA8 images: no filtering, stored (uncompressed) deflate blocks.",
      "fields": [
       {
@@ -3113,7 +3113,7 @@
     {
      "name": "AssemblyPresentation",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "defaultView",
@@ -3150,7 +3150,7 @@
     {
      "name": "CheckStatus",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "Passed",
@@ -3167,7 +3167,7 @@
     {
      "name": "ExplodeOffset",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "direction",
@@ -3200,7 +3200,7 @@
     {
      "name": "MotionEvidence",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "implements": [
       "Equatable"
      ],
@@ -3220,7 +3220,7 @@
     {
      "name": "PartMotion",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "motion",
@@ -3238,7 +3238,7 @@
     {
      "name": "PartSelector",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "occurrence",
@@ -3255,7 +3255,7 @@
     {
      "name": "PresentationCodec",
      "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/PresentationCodec.hx",
+     "file": "core/projectkit/src/presentation/PresentationCodec.hx",
      "doc": "Strict boundary for both generated and authored presentation records.",
      "fields": [
       {
@@ -3294,7 +3294,7 @@
     {
      "name": "PresentationMotion",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "evidence",
@@ -3311,7 +3311,7 @@
     {
      "name": "PresentationSource",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "implements": [
       "Equatable"
      ],
@@ -3331,7 +3331,7 @@
     {
      "name": "PresentationView",
      "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "implements": [
       "Observable"
      ],
@@ -3387,7 +3387,7 @@
     {
      "name": "Procedure",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "id",
@@ -3425,7 +3425,7 @@
     {
      "name": "ProcedureKind",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "Assembly",
@@ -3447,7 +3447,7 @@
     {
      "name": "ProcedureStart",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "Assembled",
@@ -3464,7 +3464,7 @@
     {
      "name": "ProcedureStep",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "action",
@@ -3502,7 +3502,7 @@
     {
      "name": "SectionPlane",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "normal",
@@ -3524,7 +3524,7 @@
     {
      "name": "StepAction",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "Remove",
@@ -3561,7 +3561,7 @@
     {
      "name": "StepMotions",
      "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/StepMotions.hx",
+     "file": "core/projectkit/src/presentation/StepMotions.hx",
      "doc": "Common movement traversal for single parts and atomic rigid groups.",
      "fields": [
       {
@@ -3587,7 +3587,7 @@
     {
      "name": "ViewCamera",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "Frame",
@@ -3604,7 +3604,7 @@
     {
      "name": "VisibilityMode",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "Shown",
@@ -3626,7 +3626,7 @@
     {
      "name": "VisibilityRule",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "file": "core/projectkit/src/presentation/AssemblyPresentation.hx",
      "fields": [
       {
        "name": "mode",
@@ -3648,7 +3648,7 @@
     {
      "name": "Appearance",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/Appearance.hx",
+     "file": "core/projectkit/src/project/Appearance.hx",
      "fields": [
       {
        "name": "finish",
@@ -3671,7 +3671,7 @@
     {
      "name": "Appearances",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/Appearance.hx",
+     "file": "core/projectkit/src/project/Appearance.hx",
      "fields": [
       {
        "name": "same",
@@ -3745,7 +3745,7 @@
     {
      "name": "AtomicWrite",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/AtomicWrite.hx",
+     "file": "core/projectkit/src/project/AtomicWrite.hx",
      "doc": "Whole-file writes a reader sees all or nothing of; a failure throws its reason.",
      "fields": [
       {
@@ -3773,7 +3773,7 @@
     {
      "name": "CabinetKind",
      "kind": "abstract",
-     "file": "core/projectkit/src/materia/project/CabinetKind.hx",
+     "file": "core/projectkit/src/project/CabinetKind.hx",
      "underlying": "String",
      "doc": "The process a controller cabinet hosts, which selects the program that runs on it.",
      "fields": [
@@ -3806,7 +3806,7 @@
     {
      "name": "CanonicalJson",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/CanonicalJson.hx",
+     "file": "core/projectkit/src/project/CanonicalJson.hx",
      "doc": "The one JSON text Materia hashes into a persistent identity: a document id, a certificate's fingerprint, a content\nkey.\n\nOrdinary JSON writers emit what they are given in an order and spelling of their own (object keys in source or\ninsertion order, absent and null fields as the value happened to hold them), and a toolchain may change that. An\nidentity taken from that text changes with it, so every identity is taken from `encode` instead, whose text depends\nonly on the value:\n\n- object keys in ascending order of their character codes; no whitespace;\n- an object field that is null, or a number that is not finite, is left out, the same as a field that is absent, so\n`{a: 1, b: null}` and `{a: 1}` are one value; inside an array a null keeps its place and is written `null`;\n- a number as the shortest digits that read back as the same double (ECMAScript's `Number.prototype.toString`,\nwhich string interpolation writes), so an Int and the Float of the same value read alike, and -0 is `0`;\n- strings escaped as JSON requires and no further: `\"`, `\\`, and the controls below U+0020, as `\\b`, `\\t`, `\\n`,\n`\\f`, `\\r` or `\\u00xx`.\n\n`write` is the same text with null fields written: for a file whose format spells every field, read back by a\nstrict reader. It is never hashed.",
      "fields": [
       {
@@ -3905,7 +3905,7 @@
     {
      "name": "DisplayBindingData",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SurfaceDetailRenderData.hx",
+     "file": "core/projectkit/src/project/SurfaceDetailRenderData.hx",
      "fields": [
       {
        "name": "joint",
@@ -3923,7 +3923,7 @@
     {
      "name": "FileAccess",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/FileAccess.hx",
+     "file": "core/projectkit/src/project/FileAccess.hx",
      "doc": "File operations whose failure the caller does not handle: each throws, naming the path and the reason.",
      "fields": [
       {
@@ -3995,7 +3995,7 @@
     {
      "name": "HxonInput",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/HxonInput.hx",
+     "file": "core/projectkit/src/project/HxonInput.hx",
      "doc": "Shared `{ path? | source? }` input validation and file-loading helper used across every\nMateria command handler (`cad.*`, `project.*`, `arch.*`, `aec.*`) so CLI, MCP, and app\nreport consistent validation errors and path normalization.",
      "fields": [
       {
@@ -4045,7 +4045,7 @@
     {
      "name": "HxonInputChoice",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/project/HxonInput.hx",
+     "file": "core/projectkit/src/project/HxonInput.hx",
      "doc": "Validated choice between a filesystem `path` and inline `source` text.",
      "fields": [
       {
@@ -4063,7 +4063,7 @@
     {
      "name": "HxonInputError",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/project/HxonInput.hx",
+     "file": "core/projectkit/src/project/HxonInput.hx",
      "doc": "Failure reasons returned by `HxonInput` when resolving mutually-exclusive `{ path? | source? }` inputs.",
      "fields": [
       {
@@ -4086,7 +4086,7 @@
     {
      "name": "JsonText",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/JsonText.hx",
+     "file": "core/projectkit/src/project/JsonText.hx",
      "doc": "JSON text whose syntax errors the caller does not handle.",
      "fields": [
       {
@@ -4101,7 +4101,7 @@
     {
      "name": "LaunchPaths",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/LaunchPaths.hx",
+     "file": "core/projectkit/src/project/LaunchPaths.hx",
      "doc": "Paths given on a program's command line mean the directory the user started it from. `haxeon run` runs a program with its\nproject's directory as the working directory and tells it where the user was in `HAXEON_INVOKED_FROM`; a program started any\nother way has no such variable, and its working directory is where it was started.",
      "fields": [
       {
@@ -4144,7 +4144,7 @@
     {
      "name": "LiveDisplayConfig",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/LiveDisplay.hx",
+     "file": "core/projectkit/src/project/LiveDisplay.hx",
      "doc": "What a model says about a display: the driver that fills it, the profile it serves and which joint feeds each of its signals.",
      "fields": [
       {
@@ -4188,7 +4188,7 @@
     {
      "name": "LiveDisplaySource",
      "kind": "interface",
-     "file": "core/projectkit/src/materia/project/LiveDisplay.hx",
+     "file": "core/projectkit/src/project/LiveDisplay.hx",
      "doc": "What fills a display in the scene while a simulation runs: a picture that changes.",
      "fields": [
       {
@@ -4224,7 +4224,7 @@
     {
      "name": "LiveDisplays",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/LiveDisplay.hx",
+     "file": "core/projectkit/src/project/LiveDisplay.hx",
      "doc": "The drivers the editor can attach to a display, by the source name a model gives it (`SurfaceDetail.Display`).",
      "fields": [
       {
@@ -4246,7 +4246,7 @@
     {
      "name": "LiveInputs",
      "kind": "interface",
-     "file": "core/projectkit/src/materia/project/LiveDisplay.hx",
+     "file": "core/projectkit/src/project/LiveDisplay.hx",
      "doc": "The model's joint positions as a live display's driver reads its controls: in display units (degrees or millimetres).",
      "fields": [
       {
@@ -4272,7 +4272,7 @@
     {
      "name": "LiveJog",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/LiveDisplay.hx",
+     "file": "core/projectkit/src/project/LiveDisplay.hx",
      "doc": "A move a live device asks of the model: `delta` added to the position of `joint`, in the joint's display units (degrees or millimetres).",
      "fields": [
       {
@@ -4297,7 +4297,7 @@
     {
      "name": "MeshClosure",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/MeshClosure.hx",
+     "file": "core/projectkit/src/project/MeshClosure.hx",
      "doc": "Producer-side proof for non-CAD meshes declared closed. Run once, never while clipping.",
      "fields": [
       {
@@ -4317,7 +4317,7 @@
     {
      "name": "MeshMassData",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/MeshMassProperties.hx",
+     "file": "core/projectkit/src/project/MeshMassProperties.hx",
      "fields": [
       {
        "name": "volume",
@@ -4348,7 +4348,7 @@
     {
      "name": "MeshMassProperties",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/MeshMassProperties.hx",
+     "file": "core/projectkit/src/project/MeshMassProperties.hx",
      "doc": "Integrates a closed, consistently wound triangle mesh as signed tetrahedra.",
      "fields": [
       {
@@ -4362,7 +4362,7 @@
     {
      "name": "PatternTexture",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/PatternTexture.hx",
+     "file": "core/projectkit/src/project/PatternTexture.hx",
      "fields": [
       {
        "name": "height",
@@ -4385,7 +4385,7 @@
     {
      "name": "Patterns",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/Patterns.hx",
+     "file": "core/projectkit/src/project/Patterns.hx",
      "doc": "Regular expressions written in the source, where a pattern that does not compile is a bug.",
      "fields": [
       {
@@ -4400,7 +4400,7 @@
     {
      "name": "RobotMotionTrack",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/RobotMotionTrack.hx",
+     "file": "core/projectkit/src/project/RobotMotionTrack.hx",
      "doc": "A document-owned, time-based position track for one simulated robot joint.",
      "fields": [
       {
@@ -4461,7 +4461,7 @@
     {
      "name": "SceneArtifact",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "doc": "Versioned, producer-independent scene geometry exchange format.",
      "fields": [
       {
@@ -4559,31 +4559,31 @@
     {
      "name": "SceneArtifactArmConfiguration",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactArmConfiguration"
     },
     {
      "name": "SceneArtifactAxisProgram",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactAxisProgram"
     },
     {
      "name": "SceneArtifactBeltVisual",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactBeltVisual"
     },
     {
      "name": "SceneArtifactBeltWrap",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactBeltWrap"
     },
     {
      "name": "SceneArtifactBend",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactBend.hx",
+     "file": "core/projectkit/src/project/SceneArtifactBend.hx",
      "fields": [
       {
        "name": "bend",
@@ -4648,7 +4648,7 @@
     {
      "name": "SceneArtifactBendControl",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactBend.hx",
+     "file": "core/projectkit/src/project/SceneArtifactBend.hx",
      "fields": [
       {
        "name": "creepSpeedMetresPerSecond",
@@ -4701,7 +4701,7 @@
     {
      "name": "SceneArtifactBendOrientation",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactBend.hx",
+     "file": "core/projectkit/src/project/SceneArtifactBend.hx",
      "fields": [
       {
        "name": "bedCenterMm",
@@ -4724,7 +4724,7 @@
     {
      "name": "SceneArtifactBendingStation",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactBend.hx",
+     "file": "core/projectkit/src/project/SceneArtifactBend.hx",
      "fields": [
       {
        "name": "dieTopHeightMm",
@@ -4757,43 +4757,43 @@
     {
      "name": "SceneArtifactBoardPattern",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactBoardPattern"
     },
     {
      "name": "SceneArtifactCableChainVisual",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactCableChainVisual"
     },
     {
      "name": "SceneArtifactCameraModel",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactCameraModel"
     },
     {
      "name": "SceneArtifactCellController",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactCellController"
     },
     {
      "name": "SceneArtifactCellSignal",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactCellSignal"
     },
     {
      "name": "SceneArtifactChainEnd",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPlace"
     },
     {
      "name": "SceneArtifactCodec",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactCodec.hx",
+     "file": "core/projectkit/src/project/SceneArtifactCodec.hx",
      "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v53 (`@:wire MessagePack` metadata + raw streams).",
      "fields": [
       {
@@ -4867,37 +4867,37 @@
     {
      "name": "SceneArtifactController",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactController"
     },
     {
      "name": "SceneArtifactData",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactData"
     },
     {
      "name": "SceneArtifactDigitalEvent",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactDigitalEvent"
     },
     {
      "name": "SceneArtifactDigitalProgram",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactDigitalProgram"
     },
     {
      "name": "SceneArtifactEnclosureGuard",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactEnclosureGuard"
     },
     {
      "name": "SceneArtifactError",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/project/SceneArtifactError.hx",
+     "file": "core/projectkit/src/project/SceneArtifactError.hx",
      "doc": "Typed decode failures returned by `SceneArtifact.tryDecode` and `SceneArtifact.tryDecodeView`.",
      "fields": [
       {
@@ -4935,7 +4935,7 @@
     {
      "name": "SceneArtifactErrors",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactError.hx",
+     "file": "core/projectkit/src/project/SceneArtifactError.hx",
      "doc": "Human-readable formatting helpers for `SceneArtifactError`.",
      "fields": [
       {
@@ -4949,211 +4949,211 @@
     {
      "name": "SceneArtifactFaceRange",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactFaceRange"
     },
     {
      "name": "SceneArtifactFloorPose",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactFloorPose"
     },
     {
      "name": "SceneArtifactGrasp",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "AssemblyFrame"
     },
     {
      "name": "SceneArtifactGripper",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactGripper"
     },
     {
      "name": "SceneArtifactHeater",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactHeater"
     },
     {
      "name": "SceneArtifactHistory",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactHistory"
     },
     {
      "name": "SceneArtifactHobbing",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactHobbing"
     },
     {
      "name": "SceneArtifactHobbingHandling",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactHobbingHandling"
     },
     {
      "name": "SceneArtifactHullContact",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactHullContact"
     },
     {
      "name": "SceneArtifactJointTarget",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactJointTarget"
     },
     {
      "name": "SceneArtifactLaser",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactLaser"
     },
     {
      "name": "SceneArtifactLidarModel",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactLidarModel"
     },
     {
      "name": "SceneArtifactLook",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactLook"
     },
     {
      "name": "SceneArtifactLookSite",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactLookSite"
     },
     {
      "name": "SceneArtifactMachineMotion",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMachineMotion"
     },
     {
      "name": "SceneArtifactMachining",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMachining"
     },
     {
      "name": "SceneArtifactMachiningMission",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMachiningMission"
     },
     {
      "name": "SceneArtifactMachiningSetupJoint",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMachiningSetupJoint"
     },
     {
      "name": "SceneArtifactMachiningTarget",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMachiningTarget"
     },
     {
      "name": "SceneArtifactMarkerPattern",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMarkerPattern"
     },
     {
      "name": "SceneArtifactMission",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMission"
     },
     {
      "name": "SceneArtifactMissionSignal",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMissionSignal"
     },
     {
      "name": "SceneArtifactMissionStep",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMissionStep"
     },
     {
      "name": "SceneArtifactMissionValidator",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactMissionValidator.hx",
+     "file": "core/projectkit/src/project/SceneArtifactMissionValidator.hx",
      "doc": "Validation routines for `SceneArtifact` robot missions, welds, tool changers, and cameras."
     },
     {
      "name": "SceneArtifactMissionWait",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMissionWait"
     },
     {
      "name": "SceneArtifactMissionWaypoint",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMissionWaypoint"
     },
     {
      "name": "SceneArtifactMobileBase",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMobileBase"
     },
     {
      "name": "SceneArtifactMobileEnergy",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMobileEnergy"
     },
     {
      "name": "SceneArtifactMotionKey",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactMotionKey"
     },
     {
      "name": "SceneArtifactMotionValidator",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactMotionValidator.hx",
+     "file": "core/projectkit/src/project/SceneArtifactMotionValidator.hx",
      "doc": "Validation routines for `SceneArtifact` machine motion, guards, belts, presses, and programs."
     },
     {
      "name": "SceneArtifactPart",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPart"
     },
     {
      "name": "SceneArtifactPlace",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPlace"
     },
     {
      "name": "SceneArtifactPowerUpOffset",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPowerUpOffset"
     },
     {
      "name": "SceneArtifactPowerUpSideOffset",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPowerUpSideOffset"
     },
     {
      "name": "SceneArtifactPressBending",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactBend.hx",
+     "file": "core/projectkit/src/project/SceneArtifactBend.hx",
      "fields": [
       {
        "name": "carrier",
@@ -5176,49 +5176,49 @@
     {
      "name": "SceneArtifactPressBrake",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPressBrake"
     },
     {
      "name": "SceneArtifactPressBrakeStep",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPressBrakeStep"
     },
     {
      "name": "SceneArtifactPressExtraction",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPressExtraction"
     },
     {
      "name": "SceneArtifactPrintedPattern",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPrintedPattern"
     },
     {
      "name": "SceneArtifactPrinting",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPrinting"
     },
     {
      "name": "SceneArtifactPrintingHeader",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPrintingHeader"
     },
     {
      "name": "SceneArtifactProcessValidator",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactProcessValidator.hx",
+     "file": "core/projectkit/src/project/SceneArtifactProcessValidator.hx",
      "doc": "Validation routines for `SceneArtifact` printing, machining, and power-up offsets."
     },
     {
      "name": "SceneArtifactProgram",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
+     "file": "core/projectkit/src/project/SceneArtifactProgram.hx",
      "doc": "Program dependencies stay outside the bounded geometry metadata section.",
      "fields": [
       {
@@ -5251,19 +5251,19 @@
     {
      "name": "SceneArtifactProject",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactProject"
     },
     {
      "name": "SceneArtifactProjectMotion",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactProjectMotion"
     },
     {
      "name": "SceneArtifactRegrip",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactBend.hx",
+     "file": "core/projectkit/src/project/SceneArtifactBend.hx",
      "fields": [
       {
        "name": "approach",
@@ -5292,31 +5292,31 @@
     {
      "name": "SceneArtifactRobotSensor",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactRobotSensor"
     },
     {
      "name": "SceneArtifactRobotTool",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactRobotTool"
     },
     {
      "name": "SceneArtifactRobotValidator",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactRobotValidator.hx",
+     "file": "core/projectkit/src/project/SceneArtifactRobotValidator.hx",
      "doc": "Validation routines for `SceneArtifact` robot tools, sensors, and mobile bases."
     },
     {
      "name": "SceneArtifactScrewEngagement",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactScrewEngagement"
     },
     {
      "name": "SceneArtifactScrewEngagementMode",
      "kind": "abstract",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "underlying": "String",
      "doc": "Selects whether thread reaction comes from the qualified process model or a physical coupled screw joint.",
      "fields": [
@@ -5339,31 +5339,31 @@
     {
      "name": "SceneArtifactScrewEntrySearch",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactScrewEntrySearch"
     },
     {
      "name": "SceneArtifactScrewdriver",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactScrewdriver"
     },
     {
      "name": "SceneArtifactScrewdriverBit",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactScrewdriverBit"
     },
     {
      "name": "SceneArtifactShaper",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactShaper"
     },
     {
      "name": "SceneArtifactSheet",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactSheet.hx",
+     "file": "core/projectkit/src/project/SceneArtifactSheet.hx",
      "fields": [
       {
        "name": "graph",
@@ -5391,7 +5391,7 @@
     {
      "name": "SceneArtifactSheetAngle",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactSheet.hx",
+     "file": "core/projectkit/src/project/SceneArtifactSheet.hx",
      "fields": [
       {
        "name": "angle",
@@ -5408,7 +5408,7 @@
     {
      "name": "SceneArtifactSheetGrip",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactBend.hx",
+     "file": "core/projectkit/src/project/SceneArtifactBend.hx",
      "fields": [
       {
        "name": "faceA",
@@ -5441,13 +5441,13 @@
     {
      "name": "SceneArtifactSignalPort",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactSignalPort"
     },
     {
      "name": "SceneArtifactSuction",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifactSuction.hx",
+     "file": "core/projectkit/src/project/SceneArtifactSuction.hx",
      "fields": [
       {
        "name": "graspThresholdKpa",
@@ -5476,37 +5476,37 @@
     {
      "name": "SceneArtifactTool",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactTool"
     },
     {
      "name": "SceneArtifactToolChanger",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactToolChanger"
     },
     {
      "name": "SceneArtifactToolChangerTool",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactToolChangerTool"
     },
     {
      "name": "SceneArtifactTorch",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactTorch"
     },
     {
      "name": "SceneArtifactTorchPose",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactTorchPose"
     },
     {
      "name": "SceneArtifactValidator",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactValidator.hx",
+     "file": "core/projectkit/src/project/SceneArtifactValidator.hx",
      "doc": "Validation routines for `SceneArtifact` headers, parts, machines, tools, and sensors.",
      "fields": [
       {
@@ -5527,49 +5527,49 @@
     {
      "name": "SceneArtifactWeld",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWeld"
     },
     {
      "name": "SceneArtifactWeldFace",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWeldFace"
     },
     {
      "name": "SceneArtifactWeldPass",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWeldPass"
     },
     {
      "name": "SceneArtifactWeldProcess",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWeldProcess"
     },
     {
      "name": "SceneArtifactWeldSegment",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWeldSegment"
     },
     {
      "name": "SceneArtifactWeldWeave",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWeldWeave"
     },
     {
      "name": "SceneArtifactWorkOffset",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneArtifact.hx",
+     "file": "core/projectkit/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWorkOffset"
     },
     {
      "name": "SceneBending",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneBending.hx",
+     "file": "core/projectkit/src/project/SceneBending.hx",
      "doc": "Saved process references are checked before a mission or native stock is built.",
      "fields": [
       {
@@ -5601,7 +5601,7 @@
     {
      "name": "SceneBlowFeed",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneBlowFeed.hx",
+     "file": "core/projectkit/src/project/SceneBlowFeed.hx",
      "fields": [
       {
        "name": "airPressureBar",
@@ -5689,7 +5689,7 @@
     {
      "name": "SceneBlowFeeds",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneBlowFeed.hx",
+     "file": "core/projectkit/src/project/SceneBlowFeed.hx",
      "fields": [
       {
        "name": "decode",
@@ -5708,7 +5708,7 @@
     {
      "name": "SceneContactFace",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneContactRegistration.hx",
+     "file": "core/projectkit/src/project/SceneContactRegistration.hx",
      "fields": [
       {
        "name": "centre",
@@ -5746,14 +5746,14 @@
     {
      "name": "SceneContactFilter",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneContactFilter.hx",
+     "file": "core/projectkit/src/project/SceneContactFilter.hx",
      "alias": "ContactFilter",
      "doc": "Which contacts an authored assembly hull participates in."
     },
     {
      "name": "SceneContactRegistration",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneContactRegistration.hx",
+     "file": "core/projectkit/src/project/SceneContactRegistration.hx",
      "doc": "Strict saved-data boundary; execution and uncertainty policies belong to ProcessKit.",
      "fields": [
       {
@@ -5773,14 +5773,14 @@
     {
      "name": "SceneContactSurface",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneContactSurface.hx",
+     "file": "core/projectkit/src/project/SceneContactSurface.hx",
      "alias": "ContactSurfaceSpec",
      "doc": "Explicit simulation contact settings; zero numerical fields keep backend defaults."
     },
     {
      "name": "SceneContactWork",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneContactRegistration.hx",
+     "file": "core/projectkit/src/project/SceneContactRegistration.hx",
      "fields": [
       {
        "name": "calibratedError",
@@ -5828,7 +5828,7 @@
     {
      "name": "SceneCuttingWire",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "diameter",
@@ -5875,7 +5875,7 @@
     {
      "name": "SceneNavigation",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneSourceMap.hx",
+     "file": "core/projectkit/src/project/SceneSourceMap.hx",
      "fields": [
       {
        "name": "label",
@@ -5902,7 +5902,7 @@
     {
      "name": "SceneOccurrences",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneOccurrences.hx",
+     "file": "core/projectkit/src/project/SceneOccurrences.hx",
      "doc": "Taking occurrences out of a scene as one operation. A scene's assembly, its state, its parts and its project data (part\nhistories, source steps, navigation) all name occurrences, so removing one from only some of them leaves the rest\npointing at nothing.",
      "fields": [
       {
@@ -5917,7 +5917,7 @@
     {
      "name": "SceneScrew",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneScrewDefinition.hx",
+     "file": "core/projectkit/src/project/SceneScrewDefinition.hx",
      "fields": [
       {
        "name": "approach",
@@ -6029,7 +6029,7 @@
     {
      "name": "SceneScrewDefinition",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneScrewDefinition.hx",
+     "file": "core/projectkit/src/project/SceneScrewDefinition.hx",
      "doc": "Strict saved-data boundary, shared with the live process program. No CAD or process dependency.",
      "fields": [
       {
@@ -6088,7 +6088,7 @@
     {
      "name": "SceneScrewFeeder",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneScrewFeeder.hx",
+     "file": "core/projectkit/src/project/SceneScrewFeeder.hx",
      "fields": [
       {
        "name": "bufferCapacity",
@@ -6141,7 +6141,7 @@
     {
      "name": "SceneScrewFeeders",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneScrewFeeder.hx",
+     "file": "core/projectkit/src/project/SceneScrewFeeder.hx",
      "doc": "Strict current-format material paths, with physical sensor and identified-body ownership.",
      "fields": [
       {
@@ -6161,7 +6161,7 @@
     {
      "name": "SceneScrewInvocation",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneScrewInvocation.hx",
+     "file": "core/projectkit/src/project/SceneScrewInvocation.hx",
      "doc": "Resolve stage identity without duplicating geometry, qualification or replacement supply.",
      "fields": [
       {
@@ -6188,7 +6188,7 @@
     {
      "name": "SceneSourceFeature",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneSourceMap.hx",
+     "file": "core/projectkit/src/project/SceneSourceMap.hx",
      "fields": [
       {
        "name": "faces",
@@ -6220,7 +6220,7 @@
     {
      "name": "SceneSourceMap",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneSourceMap.hx",
+     "file": "core/projectkit/src/project/SceneSourceMap.hx",
      "fields": [
       {
        "name": "features",
@@ -6238,7 +6238,7 @@
     {
      "name": "SceneSourceMaps",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneSourceMap.hx",
+     "file": "core/projectkit/src/project/SceneSourceMap.hx",
      "fields": [
       {
        "name": "decode",
@@ -6293,7 +6293,7 @@
     {
      "name": "SceneSourceMember",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneSourceMap.hx",
+     "file": "core/projectkit/src/project/SceneSourceMap.hx",
      "fields": [
       {
        "name": "occurrence",
@@ -6315,7 +6315,7 @@
     {
      "name": "SceneWireCutting",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "axes",
@@ -6373,7 +6373,7 @@
     {
      "name": "SceneWireCuttingCodec",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "doc": "Typed wire codec and semantic validator for hot-wire scene jobs.",
      "fields": [
       {
@@ -6399,7 +6399,7 @@
     {
      "name": "SceneWireHeatTransfer",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "assumed",
@@ -6421,7 +6421,7 @@
     {
      "name": "SceneWireJson",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneWireJson.hx",
+     "file": "core/projectkit/src/project/SceneWireJson.hx",
      "doc": "Preserve JSON numbers before haxeon's integer-token parser can truncate them to Int32.",
      "fields": [
       {
@@ -6456,7 +6456,7 @@
     {
      "name": "SceneWireMach3",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "axisLetters",
@@ -6499,7 +6499,7 @@
     {
      "name": "SceneWireMaterial",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "assumed",
@@ -6537,7 +6537,7 @@
     {
      "name": "SceneWireProgram",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "controller",
@@ -6579,7 +6579,7 @@
     {
      "name": "SceneWireSupply",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "ambient",
@@ -6656,7 +6656,7 @@
     {
      "name": "SceneWireThermal",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "assumed",
@@ -6693,7 +6693,7 @@
     {
      "name": "SceneWireTower",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneWireCutting.hx",
+     "file": "core/projectkit/src/project/SceneWireCutting.hx",
      "fields": [
       {
        "name": "mount",
@@ -6720,7 +6720,7 @@
     {
      "name": "ScrewDeliveryMode",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/project/SceneScrewDefinition.hx",
+     "file": "core/projectkit/src/project/SceneScrewDefinition.hx",
      "implements": [
       "Equatable"
      ],
@@ -6741,7 +6741,7 @@
     {
      "name": "ScrewEntrySearchBounds",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/ScrewEntrySearchBounds.hx",
+     "file": "core/projectkit/src/project/ScrewEntrySearchBounds.hx",
      "doc": "What a force-guided screw entry's travel and run bounds must cover. Lengths are metres, speeds m/s.",
      "fields": [
       {
@@ -6770,7 +6770,7 @@
     {
      "name": "ScrewInvocation",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/project/SceneScrewInvocation.hx",
+     "file": "core/projectkit/src/project/SceneScrewInvocation.hx",
      "doc": "A connection is qualified once; its final pass refers to the preceding snug job.",
      "fields": [
       {
@@ -6799,7 +6799,7 @@
     {
      "name": "ScrewRecovery",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneScrewDefinition.hx",
+     "file": "core/projectkit/src/project/SceneScrewDefinition.hx",
      "fields": [
       {
        "name": "reject",
@@ -6822,7 +6822,7 @@
     {
      "name": "ScrewSimulationSettings",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneScrewDefinition.hx",
+     "file": "core/projectkit/src/project/SceneScrewDefinition.hx",
      "fields": [
       {
        "name": "leadInMm",
@@ -6855,7 +6855,7 @@
     {
      "name": "ScrewSupply",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneScrewDefinition.hx",
+     "file": "core/projectkit/src/project/SceneScrewDefinition.hx",
      "fields": [
       {
        "name": "pickup",
@@ -6883,7 +6883,7 @@
     {
      "name": "SuctionModels",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SceneArtifactSuction.hx",
+     "file": "core/projectkit/src/project/SceneArtifactSuction.hx",
      "fields": [
       {
        "name": "standard",
@@ -6909,7 +6909,7 @@
     {
      "name": "SurfaceDetailKinds",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SurfaceDetailRenderData.hx",
+     "file": "core/projectkit/src/project/SurfaceDetailRenderData.hx",
      "doc": "The kinds of cosmetic surface detail a face can carry (see `cadkit.threads.SurfaceDetail`).",
      "fields": [
       {
@@ -6939,7 +6939,7 @@
     {
      "name": "SurfaceDetailRenderData",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SurfaceDetailRenderData.hx",
+     "file": "core/projectkit/src/project/SurfaceDetailRenderData.hx",
      "fields": [
       {
        "name": "bindings",
@@ -7046,7 +7046,7 @@
     {
      "name": "SurfaceDetailRenderDataValues",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/SurfaceDetailRenderData.hx",
+     "file": "core/projectkit/src/project/SurfaceDetailRenderData.hx",
      "doc": "Display packets are validated before an editor allocates resources.",
      "fields": [
       {
@@ -7060,7 +7060,7 @@
     {
      "name": "ThreadHand",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/project/ThreadSpecData.hx",
+     "file": "core/projectkit/src/project/ThreadSpecData.hx",
      "doc": "Hand of a thread, independent of the face's orientation.",
      "fields": [
       {
@@ -7078,7 +7078,7 @@
     {
      "name": "ThreadProfile",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/project/ThreadSpecData.hx",
+     "file": "core/projectkit/src/project/ThreadSpecData.hx",
      "doc": "Nominal thread profile; ball races use rounded cosmetic grooves.",
      "fields": [
       {
@@ -7106,7 +7106,7 @@
     {
      "name": "ThreadRenderData",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/ThreadRenderData.hx",
+     "file": "core/projectkit/src/project/ThreadRenderData.hx",
      "fields": [
       {
        "name": "direction",
@@ -7159,7 +7159,7 @@
     {
      "name": "ThreadRenderDataValues",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/ThreadRenderData.hx",
+     "file": "core/projectkit/src/project/ThreadRenderData.hx",
      "doc": "Portable display packets are validated before an editor allocates resources.",
      "fields": [
       {
@@ -7173,7 +7173,7 @@
     {
      "name": "ThreadSpecData",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/ThreadSpecData.hx",
+     "file": "core/projectkit/src/project/ThreadSpecData.hx",
      "fields": [
       {
        "name": "designation",
@@ -7221,7 +7221,7 @@
     {
      "name": "ThreadSpecDataValues",
      "kind": "class",
-     "file": "core/projectkit/src/materia/project/ThreadSpecData.hx",
+     "file": "core/projectkit/src/project/ThreadSpecData.hx",
      "doc": "One validation policy for CAD values and portable saved data.",
      "fields": [
       {
@@ -7235,7 +7235,7 @@
     {
      "name": "TighteningSettings",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/SceneScrewDefinition.hx",
+     "file": "core/projectkit/src/project/SceneScrewDefinition.hx",
      "fields": [
       {
        "name": "finalSpeed",
@@ -7304,7 +7304,7 @@
     {
      "name": "SceneArtifactArmConfiguration",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "elbow",
@@ -7333,7 +7333,7 @@
     {
      "name": "SceneArtifactAxisProgram",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "axes",
@@ -7362,7 +7362,7 @@
     {
      "name": "SceneArtifactBeltVisual",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "driverJoint",
@@ -7409,7 +7409,7 @@
     {
      "name": "SceneArtifactBeltWrap",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "connector",
@@ -7436,7 +7436,7 @@
     {
      "name": "SceneArtifactBoardPattern",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "columns",
@@ -7469,7 +7469,7 @@
     {
      "name": "SceneArtifactCableChainVisual",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "axisJoint",
@@ -7522,7 +7522,7 @@
     {
      "name": "SceneArtifactCameraModel",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "cx",
@@ -7590,7 +7590,7 @@
     {
      "name": "SceneArtifactCellController",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "analogChannels",
@@ -7627,7 +7627,7 @@
     {
      "name": "SceneArtifactCellSignal",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "analog",
@@ -7654,13 +7654,13 @@
     {
      "name": "SceneArtifactChainEnd",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "alias": "SceneArtifactPlace"
     },
     {
      "name": "SceneArtifactController",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "stepTickHz",
@@ -7673,7 +7673,7 @@
     {
      "name": "SceneArtifactData",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "assemblyDefinition",
@@ -7798,7 +7798,7 @@
     {
      "name": "SceneArtifactDigitalEvent",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "channel",
@@ -7820,7 +7820,7 @@
     {
      "name": "SceneArtifactDigitalProgram",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "durationSec",
@@ -7842,7 +7842,7 @@
     {
      "name": "SceneArtifactEnclosureGuard",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "axisJoints",
@@ -7910,7 +7910,7 @@
     {
      "name": "SceneArtifactFaceRange",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "faceIndex",
@@ -7932,7 +7932,7 @@
     {
      "name": "SceneArtifactFloorPose",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "x",
@@ -7955,14 +7955,14 @@
     {
      "name": "SceneArtifactGrasp",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "alias": "AssemblyFrame",
      "doc": "A gripper's grasp of a part, in the part's frame: the tool contact in metres and the tool's rotation relative\nto the part (jaw axis +X, fingers along +Z), before any tool yaw."
     },
     {
      "name": "SceneArtifactGripper",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "envelopeMembers",
@@ -8010,7 +8010,7 @@
     {
      "name": "SceneArtifactHeater",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "ambient",
@@ -8159,7 +8159,7 @@
     {
      "name": "SceneArtifactHistory",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "document",
@@ -8177,7 +8177,7 @@
     {
      "name": "SceneArtifactHobbing",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "axes",
@@ -8294,7 +8294,7 @@
     {
      "name": "SceneArtifactHobbingHandling",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "frontApproachMm",
@@ -8344,7 +8344,7 @@
     {
      "name": "SceneArtifactHullContact",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "occurrence",
@@ -8361,7 +8361,7 @@
     {
      "name": "SceneArtifactJointTarget",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "joint",
@@ -8379,7 +8379,7 @@
     {
      "name": "SceneArtifactLaser",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "deliveryLatencySeconds",
@@ -8437,7 +8437,7 @@
     {
      "name": "SceneArtifactLidarModel",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "maxRange",
@@ -8455,7 +8455,7 @@
     {
      "name": "SceneArtifactLook",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "camera",
@@ -8490,7 +8490,7 @@
     {
      "name": "SceneArtifactLookSite",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "at",
@@ -8514,7 +8514,7 @@
     {
      "name": "SceneArtifactMachineMotion",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "belts",
@@ -8580,7 +8580,7 @@
     {
      "name": "SceneArtifactMachining",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "axes",
@@ -8737,7 +8737,7 @@
     {
      "name": "SceneArtifactMachiningMission",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "id",
@@ -8754,7 +8754,7 @@
     {
      "name": "SceneArtifactMachiningSetupJoint",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "joint",
@@ -8777,7 +8777,7 @@
     {
      "name": "SceneArtifactMachiningTarget",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "angle",
@@ -8809,7 +8809,7 @@
     {
      "name": "SceneArtifactMarkerPattern",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "dictionary",
@@ -8827,7 +8827,7 @@
     {
      "name": "SceneArtifactMission",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "blowFeeds",
@@ -8899,7 +8899,7 @@
     {
      "name": "SceneArtifactMissionSignal",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "name",
@@ -8917,7 +8917,7 @@
     {
      "name": "SceneArtifactMissionStep",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "approachAxis",
@@ -9062,7 +9062,7 @@
     {
      "name": "SceneArtifactMissionWait",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "alarm",
@@ -9097,7 +9097,7 @@
     {
      "name": "SceneArtifactMissionWaypoint",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "joints",
@@ -9117,7 +9117,7 @@
     {
      "name": "SceneArtifactMobileBase",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "energy",
@@ -9195,7 +9195,7 @@
     {
      "name": "SceneArtifactMobileEnergy",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "armDriveEfficiency",
@@ -9327,7 +9327,7 @@
     {
      "name": "SceneArtifactMotionKey",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "position",
@@ -9344,7 +9344,7 @@
     {
      "name": "SceneArtifactPart",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "appearance",
@@ -9502,7 +9502,7 @@
     {
      "name": "SceneArtifactPlace",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "connector",
@@ -9520,7 +9520,7 @@
     {
      "name": "SceneArtifactPowerUpOffset",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "joint",
@@ -9537,7 +9537,7 @@
     {
      "name": "SceneArtifactPowerUpSideOffset",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "homeSwitch",
@@ -9555,7 +9555,7 @@
     {
      "name": "SceneArtifactPressBrake",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "bending",
@@ -9643,7 +9643,7 @@
     {
      "name": "SceneArtifactPressBrakeStep",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "clampTravelMm",
@@ -9687,7 +9687,7 @@
     {
      "name": "SceneArtifactPressExtraction",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "stationarySeconds",
@@ -9704,7 +9704,7 @@
     {
      "name": "SceneArtifactPrintedPattern",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
        "name": "board",
@@ -9749,7 +9749,7 @@
     {
      "name": "SceneArtifactPrinting",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "axes",
@@ -9833,7 +9833,7 @@
     {
      "name": "SceneArtifactPrintingHeader",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "axes",
@@ -9913,7 +9913,7 @@
     {
      "name": "SceneArtifactProject",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "dynamicParts",
@@ -9954,7 +9954,7 @@
     {
      "name": "SceneArtifactProjectMotion",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "joint",
@@ -9976,7 +9976,7 @@
     {
      "name": "SceneArtifactRobotSensor",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "camera",
@@ -10022,7 +10022,7 @@
     {
      "name": "SceneArtifactRobotTool",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "channel",
@@ -10092,7 +10092,7 @@
     {
      "name": "SceneArtifactScrewEngagement",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "maximumAxialForceN",
@@ -10117,7 +10117,7 @@
     {
      "name": "SceneArtifactScrewEntrySearch",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "approachSpeed",
@@ -10250,7 +10250,7 @@
     {
      "name": "SceneArtifactScrewdriver",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "bit",
@@ -10318,7 +10318,7 @@
     {
      "name": "SceneArtifactScrewdriverBit",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "kind",
@@ -10336,7 +10336,7 @@
     {
      "name": "SceneArtifactShaper",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "axis",
@@ -10364,7 +10364,7 @@
     {
      "name": "SceneArtifactSignalPort",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactTypes.hx",
      "fields": [
       {
        "name": "controller",
@@ -10381,7 +10381,7 @@
     {
      "name": "SceneArtifactTool",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "length",
@@ -10404,7 +10404,7 @@
     {
      "name": "SceneArtifactToolChanger",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "identityInputs",
@@ -10447,7 +10447,7 @@
     {
      "name": "SceneArtifactToolChangerTool",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "channel",
@@ -10485,7 +10485,7 @@
     {
      "name": "SceneArtifactTorch",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactToolTypes.hx",
      "fields": [
       {
        "name": "depositionEfficiency",
@@ -10538,7 +10538,7 @@
     {
      "name": "SceneArtifactTorchPose",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "position",
@@ -10556,7 +10556,7 @@
     {
      "name": "SceneArtifactWeld",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "frame",
@@ -10596,7 +10596,7 @@
     {
      "name": "SceneArtifactWeldFace",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "face",
@@ -10614,7 +10614,7 @@
     {
      "name": "SceneArtifactWeldPass",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "interpassDwell",
@@ -10648,7 +10648,7 @@
     {
      "name": "SceneArtifactWeldProcess",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "approach",
@@ -10691,7 +10691,7 @@
     {
      "name": "SceneArtifactWeldSegment",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "faces",
@@ -10734,7 +10734,7 @@
     {
      "name": "SceneArtifactWeldWeave",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
        "name": "amplitude",
@@ -10762,7 +10762,7 @@
     {
      "name": "SceneArtifactWorkOffset",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "file": "core/projectkit/src/project/artifact/SceneArtifactProcessTypes.hx",
      "fields": [
       {
        "name": "number",
@@ -10785,7 +10785,7 @@
     {
      "name": "BoundaryOrigin",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/sheetmetal/BoundaryOrigin.hx",
+     "file": "core/projectkit/src/sheetmetal/BoundaryOrigin.hx",
      "doc": "Boundary purpose derived from authoring operations, independent of opaque edge identities.",
      "fields": [
       {
@@ -10808,7 +10808,7 @@
     {
      "name": "ProcessCalibrationRecord",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
+     "file": "core/projectkit/src/sheetmetal/ProcessRuleRecord.hx",
      "fields": [
       {
        "name": "depthOffset",
@@ -10855,7 +10855,7 @@
     {
      "name": "ProcessRuleRecord",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
+     "file": "core/projectkit/src/sheetmetal/ProcessRuleRecord.hx",
      "fields": [
       {
        "name": "calibration",
@@ -10878,7 +10878,7 @@
     {
      "name": "ProcessToolingRecord",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
+     "file": "core/projectkit/src/sheetmetal/ProcessRuleRecord.hx",
      "fields": [
       {
        "name": "dieAngle",
@@ -10920,7 +10920,7 @@
     {
      "name": "ProcessToolingRecords",
      "kind": "class",
-     "file": "core/projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
+     "file": "core/projectkit/src/sheetmetal/ProcessRuleRecord.hx",
      "doc": "Contact data has the same validity contract in a material rule and an installed station.",
      "fields": [
       {
@@ -10934,7 +10934,7 @@
     {
      "name": "SheetAttachmentDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "fields": [
       {
        "name": "identity",
@@ -10951,7 +10951,7 @@
     {
      "name": "SheetBendCutDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "fields": [
       {
        "name": "origin",
@@ -10973,7 +10973,7 @@
     {
      "name": "SheetBendDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "fields": [
       {
        "name": "angle",
@@ -11020,7 +11020,7 @@
     {
      "name": "SheetDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "fields": [
       {
        "name": "bends",
@@ -11063,7 +11063,7 @@
     {
      "name": "SheetDefinitions",
      "kind": "class",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "doc": "One current graph format; callers rebuild native sheet semantics after typed decoding.",
      "fields": [
       {
@@ -11096,7 +11096,7 @@
     {
      "name": "SheetOutlineDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "fields": [
       {
        "name": "identities",
@@ -11118,7 +11118,7 @@
     {
      "name": "SheetPointDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "fields": [
       {
        "name": "x",
@@ -11135,7 +11135,7 @@
     {
      "name": "SheetSegmentDefinition",
      "kind": "enum",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "fields": [
       {
        "name": "Line",
@@ -11152,7 +11152,7 @@
     {
      "name": "SheetStockRecord",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetStockRecord.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetStockRecord.hx",
      "fields": [
       {
        "name": "defaultRadiusRatio",
@@ -11195,7 +11195,7 @@
     {
      "name": "SheetWallDefinition",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "file": "core/projectkit/src/sheetmetal/SheetDefinition.hx",
      "fields": [
       {
        "name": "id",

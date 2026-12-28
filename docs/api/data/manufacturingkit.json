@@ -6348,7 +6348,7 @@
       {
        "name": "registerSheet",
        "kind": "method",
-       "signature": "(id:String, stockSpecId:String, ?width:Float, ?height:Float, ?thickness:Float, ?lengthUnit:String, ?batch:String, ?location:String):StockPiece",
+       "signature": "(id:String, stockSpecId:String, ?options:SheetRegistrationOptions):StockPiece",
        "doc": "Registration changes inventory only after the complete candidate record validates."
       },
       {
@@ -6382,7 +6382,7 @@
       {
        "name": "preview",
        "kind": "method",
-       "signature": "(planId:String, ?pieceId:Null<String>):SheetPlanValidation",
+       "signature": "(planId:String, ?pieceId:String):SheetPlanValidation",
        "doc": "Preview is side-effect free and recomputes every material, dimension, and cut check."
       },
       {
@@ -6952,6 +6952,50 @@
       }
      ],
      "doc": "Versioned manufacturing project. Plans are design records; pieces and executions are inventory."
+    },
+    {
+     "name": "SheetRegistrationOptions",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
+     "fields": [
+      {
+       "name": "batch",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "location",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional physical measurements and storage metadata when registering a sheet."
     },
     {
      "name": "SheetRemnant",

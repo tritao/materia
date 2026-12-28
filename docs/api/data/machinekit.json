@@ -56632,7 +56632,7 @@
      "extends": [
       "DocumentSessionSurface"
      ],
-     "doc": "Narrow session hook allowing `RecipeDocumentOpeners` to adapt an opaque `HxonProjectOwner`\nwithout coupling `machinekit.recipe.ui` to `app.headless.DesignProject`.",
+     "doc": "Narrow session hook allowing `RecipeDocumentOpeners` to adapt an opaque `HxonProjectOwner`\nwithout coupling `machinekit.recipe.ui` to `app.persistence.DesignProject`.",
      "fields": [
       {
        "name": "recipeDesignFor",
@@ -56717,6 +56717,12 @@
      "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
      "doc": "Binds `ProjectFamily` metadata from a `RecipeDesignSurface` into `ComponentType` / `ComponentRegistry`.",
      "fields": [
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "(projectPath:String, id:String, source:String, family:ProjectFamily):Result<ComponentType, String>",
+       "static": true
+      },
       {
        "name": "type",
        "kind": "method",
@@ -77385,6 +77391,40 @@
        "signature": "(attach:(String, ExtensionCapability) -> Void, generated:GeneratedAssemblyScene):Void",
        "static": true,
        "doc": "Attaches any generated CNC, printing, or hot-wire job carried by `generated`."
+      }
+     ]
+    },
+    {
+     "name": "RecipeDocuments",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/RecipeDocuments.hx",
+     "doc": "Encodes, decodes and reconciles the MachineKit recipe a project document carries.",
+     "fields": [
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(recipe:Null<Document>):Null<String>",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(text:Null<String>):Null<Document>",
+       "static": true
+      },
+      {
+       "name": "reconcile",
+       "kind": "method",
+       "signature": "(freshText:String, savedText:String, diagnostics:Array<String>):{changed:Bool, text:String}",
+       "static": true,
+       "doc": "Carries the edits of a saved recipe over to a freshly generated one."
+      },
+      {
+       "name": "materializerReconciler",
+       "kind": "method",
+       "signature": "():SavedRecipeReconciler",
+       "static": true,
+       "doc": "Reconciler passed to `ProjectMaterializer.open` for MachineKit recipe and extrusion-frame projects."
       }
      ]
     },

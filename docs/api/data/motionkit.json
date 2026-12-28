@@ -9057,7 +9057,6 @@
      "name": "ManipulatorMotion",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/ManipulatorMotion.hx",
-     "doc": "Runs manipulator programs and evaluates host-side barriers. A program is\nplanned as it runs, on a worker thread about `LOOKAHEAD_SECONDS` of motion\nahead of the machine, so neither starting a long program nor running it\nwaits for planning; only if execution catches up with planning does an\nupdate wait for the next plan.",
      "fields": [
       {
        "name": "completed",
@@ -9140,7 +9139,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, compiler:ProgramCompiler, input:(String) -> Null<EventValue>, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, ?jointIndices:ReadonlyArray<Int>, ?completionPositionTolerance:Array<Float>, ?springFrequencies:Array<Float>, ?pathClock:PublishedPathClockSettings)"
+       "signature": "(robot:Robot, compiler:ProgramCompiler, input:(String) -> Null<EventValue>, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, ?jointIndices:ReadonlyArray<Int>, ?options:ManipulatorMotionOptions)"
       },
       {
        "name": "sessionState",
@@ -9225,6 +9224,32 @@
        "signature": "():ManipulatorProgress"
       }
      ]
+    },
+    {
+     "name": "ManipulatorMotionOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/ManipulatorMotion.hx",
+     "fields": [
+      {
+       "name": "completionPositionTolerance",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "pathClock",
+       "kind": "var",
+       "signature": ":PublishedPathClockSettings",
+       "optional": true
+      },
+      {
+       "name": "springFrequencies",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Runs manipulator programs and evaluates host-side barriers. A program is\nplanned as it runs, on a worker thread about `LOOKAHEAD_SECONDS` of motion\nahead of the machine, so neither starting a long program nor running it\nwaits for planning; only if execution catches up with planning does an\nupdate wait for the next plan."
     },
     {
      "name": "ManipulatorPlannerSpace",

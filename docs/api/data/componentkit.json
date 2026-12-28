@@ -3928,9 +3928,9 @@
       {
        "name": "registerAll",
        "kind": "method",
-       "signature": "(registry:ComponentRegistry):Result<Array<String>, String>",
+       "signature": "(registry:ComponentRegistry, ?catalog:ExtensionCatalog):Result<Array<String>, String>",
        "static": true,
-       "doc": "Register all built-in mechanical, AEC, and cabinetry descriptors via `ExtensionCatalog.builtin()`."
+       "doc": "Register all blueprint descriptors contributed by `catalog` into `registry`."
       }
      ]
     },
@@ -4034,11 +4034,11 @@
        "signature": "()"
       },
       {
-       "name": "builtin",
+       "name": "createBuiltin",
        "kind": "method",
        "signature": "():ExtensionCatalog",
        "static": true,
-       "doc": "Shared process-wide catalog populated by the application or CLI composition root."
+       "doc": "Create a fresh `ExtensionCatalog` seeded with the built-in job document kinds."
       },
       {
        "name": "register",

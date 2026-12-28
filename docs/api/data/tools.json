@@ -40,13 +40,6 @@
        "doc": "Register all built-in Materia extensions into `catalog` (idempotent)."
       },
       {
-       "name": "builtin",
-       "kind": "method",
-       "signature": "():ExtensionCatalog",
-       "static": true,
-       "doc": "Shared process-wide `ExtensionCatalog` with all built-in Materia extensions installed."
-      },
-      {
        "name": "createBuiltin",
        "kind": "method",
        "signature": "():ExtensionCatalog",
@@ -58,14 +51,14 @@
        "kind": "method",
        "signature": "(?catalog:ExtensionCatalog):Array<BuildingExtension>",
        "static": true,
-       "doc": "All registered `archkit.BuildingExtension`s across `catalog` (defaulting to `builtin()`)."
+       "doc": "All registered `archkit.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`)."
       },
       {
        "name": "framingExtension",
        "kind": "method",
        "signature": "(?catalog:ExtensionCatalog):Null<FramingExtension>",
        "static": true,
-       "doc": "First registered `FramingExtension` in `catalog` (defaulting to `builtin()`), if any."
+       "doc": "First registered `FramingExtension` in `catalog` (defaulting to `createBuiltin()`), if any."
       },
       {
        "name": "loadPlan",
