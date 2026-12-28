@@ -5,6 +5,7 @@ import app.core.project.DocumentSessionSurface;
 import app.core.project.FileDocumentOpener;
 import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.ui.EditorWorkspaceLayout;
+import app.core.ui.ViewportSurface;
 import app.core.workbench.DocumentDomain.DocumentDomainHandler;
 import bimkit.ui.BimDocumentOpeners.BimOpenHost;
 import haxeon.ui.docking.DockWorkspaceModel;
@@ -30,6 +31,14 @@ class IfcDocumentDomain implements DocumentDomainHandler {
 
   public function hierarchyProvider(session:DocumentSessionSurface):Null<SceneHierarchyProvider>
     return IfcHierarchyProvider(() -> session.extensions.get(IfcSession.DOC_KEY));
+
+  public function onDocumentLoaded(session:DocumentSessionSurface,
+      workspace:DockWorkspaceModel,
+      viewport:ViewportSurface):Void {
+    if (!isActive(session)) return;
+    workspace.activate("perspective");
+    viewport.fitAll();
+  }
 
   public function onSelectionChanged(session:DocumentSessionSurface, key:String):Void
     session.extensions.get(IfcSession.DOC_KEY)?.followSelection(key);
@@ -72,7 +81,8 @@ class IfcFileOpener implements FileDocumentOpener {
       case Err(reason): throw Exception('Could not read IFC file "${context.absolute}": $reason');
     };
     // Installing a scene replaces the document and clears its extensions, so the session is attached after it.
-    host.installSceneRecords(opened.selectionRecords(), [], context.absolute, true);
+    final scene = opened.prepareScene();
+    host.installSceneRecords(scene.records, scene.meshes, context.absolute, true);
     host.extensions.set(IfcSession.DOC_KEY, opened);
   }
 }

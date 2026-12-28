@@ -1,13 +1,22 @@
 package bimkit.ui;
 
+import NativeKitScene;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import bimkit.IfcReader;
 import bimkit.IfcReader.IfcDocument;
 import bimkit.IfcReader.IfcElementInfo;
 import bimkit.IfcReader.IfcSpatialInfo;
 import bimkit.IfcReader.IfcValidationIssue;
+import bimkit.IfcReaderGeometry;
+import bimkit.IfcReaderGeometry.IfcTriangleMesh;
+import cadkit.scene.CadSceneGeometry;
+import cadkit.scene.CadSceneGeometry.CenteredSceneMesh;
+import materia.project.Appearance.Appearances;
+import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 import std.Observable;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 
 /** Read-only inspection session of one parsed `.ifc` document: its model, diagnostics and selected entity. */
 class IfcSession implements Observable {
@@ -16,6 +25,9 @@ class IfcSession implements Observable {
 
   /** Prefix of the hierarchy and scene keys of STEP entities, as in `ifc:#123`. */
   public static inline final KEY_PREFIX = "ifc:#";
+
+  /** The scene takes opacity only from a library material, and this is the clear one. */
+  static inline final TRANSLUCENT_FINISH = "polycarbonate";
 
   public final diagnostics:Array<IfcValidationIssue>;
   public final errorCount:Int;
@@ -101,13 +113,84 @@ class IfcSession implements Observable {
   }
 
   /**
-   * One hidden scene object for each spatial node and element. The scene selects only its own objects, so these let the
-   * hierarchy's rows be selected. They hold no IFC geometry.
+   * Scene objects of the document: the mesh of each element that has geometry, and a hidden object for each other
+   * element and spatial node. The scene selects only its own objects, so the hidden ones let the hierarchy's rows be
+   * selected. Elements of the same shape share a mesh.
    */
-  public function selectionRecords():Array<SceneObjectData> {
+  public function prepareScene():{records:Array<SceneObjectData>, meshes:Map<String, GeometryData>} {
     final records = [for (node in spatialNodes()) selectionRecord(node.entityId, spatialLabel(node))];
-    for (element in document.elements) records.push(selectionRecord(element.entityId, elementLabel(element)));
-    return records;
+    final meshes = Map<String, GeometryData>();
+    final shapes = [for (mesh in IfcReaderGeometry.extract(document).meshes) mesh.entityId => mesh];
+    for (element in document.elements) {
+      final shape = shapes.get(element.entityId);
+      final item = shape == null ? null : sceneMesh(shape, meshes);
+      if (shape == null || item == null) {
+        records.push(selectionRecord(element.entityId, elementLabel(element)));
+        continue;
+      }
+      final record = CadSceneGeometry.tintedMeshRecord(keyOf(element.entityId), elementLabel(element), item,
+        shape.colorHex, true, 1.0);
+      if (shape.opacity < 1) record.appearance = Appearances.forMaterial(TRANSLUCENT_FINISH);
+      records.push(record);
+    }
+    return {records: records, meshes: meshes};
+  }
+
+  /**
+   * Flat-shaded mesh around its own centre, in metres. A mesh already in `meshes` is used again. Null when no triangle
+   * has an area.
+   */
+  static function sceneMesh(source:IfcTriangleMesh, meshes:Map<String, GeometryData>):Null<CenteredSceneMesh> {
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    for (i in 0...source.positions.length) {
+      low[i % 3] = Math.min(low[i % 3], source.positions[i]);
+      high[i % 3] = Math.max(high[i % 3], source.positions[i]);
+    }
+    final center = [for (axis in 0...3)(low[axis] + high[axis]) * 0.5];
+    final size = [for (axis in 0...3) Math.max(high[axis] - low[axis], CadSceneGeometry.MIN_SCENE_SIZE)];
+
+    final positions = Bytes.alloc(source.indices.length * 12);
+    final normals = Bytes.alloc(source.indices.length * 12);
+    var count = 0;
+    for (t in 0...(source.indices.length / 3).toInt()) {
+      // Rounding to a micrometre makes the bytes of equal shapes equal, wherever they are placed; adding zero drops the sign of -0.
+      final p = [for (corner in 0...3) for (axis in 0...3)
+        Math.fround((source.positions[source.indices[t * 3 + corner] * 3 + axis] - center[axis]) * 1.0e6) / 1.0e6
+        + 0.0];
+      final u = [for (axis in 0...3) p[3 + axis] - p[axis]];
+      final v = [for (axis in 0...3) p[6 + axis] - p[axis]];
+      final nx = u[1] * v[2] - u[2] * v[1];
+      final ny = u[2] * v[0] - u[0] * v[2];
+      final nz = u[0] * v[1] - u[1] * v[0];
+      final length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (!(length > 0)) continue;
+      for (corner in 0...3) {
+        final offset = count * 12;
+        for (axis in 0...3) positions.setFloat(offset + axis * 4, p[corner * 3 + axis]);
+        normals.setFloat(offset, nx / length);
+        normals.setFloat(offset + 4, ny / length);
+        normals.setFloat(offset + 8, nz / length);
+        count++;
+      }
+    }
+    if (count == 0) return null;
+
+    final used = positions.sub(0, count * 12);
+    final key = "ifc-mesh:" + Sha256.digest(used).toHex();
+    var mesh = meshes.get(key);
+    if (mesh == null) {
+      final indices = Bytes.alloc(count * 4);
+      for (i in 0...count) indices.setInt32(i * 4, i);
+      mesh = GeometryData();
+      mesh.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, used, count, 12);
+      mesh.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals.sub(0, count * 12), count,
+        12);
+      mesh.setIndexBuffer(indices, count);
+      mesh.setBounds(-size[0] * 0.5, -size[1] * 0.5, -size[2] * 0.5, size[0] * 0.5, size[1] * 0.5, size[2] * 0.5);
+      meshes.set(key, mesh);
+    }
+    return {key: key, mesh: mesh, center: center, size: size};
   }
 
   static function selectionRecord(entityId:Int, label:String):SceneObjectData

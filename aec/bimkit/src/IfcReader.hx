@@ -807,7 +807,7 @@ class IfcReader {
     return result;
   }
 
-  static function refArg(args:Array<IfcStepValue>, index:Int):Null<Int> {
+  internal static function refArg(args:Array<IfcStepValue>, index:Int):Null<Int> {
     if (index < 0 || index >= args.length) return null;
     return switch args[index] {
       case Ref(id): id;
@@ -815,7 +815,7 @@ class IfcReader {
     };
   }
 
-  static function refListArg(args:Array<IfcStepValue>, index:Int):Array<Int> {
+  internal static function refListArg(args:Array<IfcStepValue>, index:Int):Array<Int> {
     final result:Array<Int> = [];
     if (index < 0 || index >= args.length) return result;
     switch args[index] {
@@ -829,7 +829,7 @@ class IfcReader {
     return result;
   }
 
-  static function enumArg(args:Array<IfcStepValue>, index:Int):Null<String> {
+  internal static function enumArg(args:Array<IfcStepValue>, index:Int):Null<String> {
     if (index < 0 || index >= args.length) return null;
     return switch args[index] {
       case EnumVal(name): name;
@@ -837,12 +837,12 @@ class IfcReader {
     };
   }
 
-  static function floatArg(args:Array<IfcStepValue>, index:Int):Null<Float> {
+  internal static function floatArg(args:Array<IfcStepValue>, index:Int):Null<Float> {
     if (index < 0 || index >= args.length) return null;
     return toFloat(args[index]);
   }
 
-  static function toFloat(value:IfcStepValue):Null<Float> return switch value {
+  internal static function toFloat(value:IfcStepValue):Null<Float> return switch value {
     case Real(x): x;
     case Integer(n): n.toFloat();
     default: null;
