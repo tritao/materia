@@ -50,7 +50,8 @@ class Enclosure {
   }
 
   /** Resolve named rooms against the same unclaimed faces offered by the editor. */
-  internal static function resolve(level:Storey, inputs:Array<archkit.BuildingInput.RoomInput>):Result<Void, String> {
+  internal static function resolve(level:Storey,
+      inputs:Array<archkit.BuildingRoomInput.RoomInput>):Result<Void, String> {
     if (inputs.length == 0) return Ok();
     final available = detect(level);
     for (input in inputs) {

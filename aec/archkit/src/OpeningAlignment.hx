@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.OpeningAlignmentInput;
+import archkit.BuildingRoomInput.OpeningAlignmentInput;
 import archkit.DrivingDimension.DimensionReference;
 import bimkit.core.Wall;
 import std.json.Json;

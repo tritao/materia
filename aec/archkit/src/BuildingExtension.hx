@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.ViewportInput;
+import archkit.BuildingSheetInput.ViewportInput;
 import archkit.ServiceReview.ServiceClash;
 import bimkit.core.Building;
 import bimkit.core.OrientedBox;

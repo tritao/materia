@@ -4,7 +4,7 @@ import bimkit.core.FootprintPart;
 
 /** Absolute plan coordinates shared by solid-web floor and ceiling bays. */
 class HorizontalLayout {
-  public static function opening(hole:archkit.BuildingInput.CeilingVoidInput):Result<FootprintPart, String> {
+  public static function opening(hole:archkit.BuildingRoomInput.CeilingVoidInput):Result<FootprintPart, String> {
     final key = try Plan.identity(hole.header);
     final x = try Plan.mm(hole.x, key);
     final y = try Plan.mm(hole.y, key);
@@ -14,7 +14,8 @@ class HorizontalLayout {
     return Ok(FootprintPart(key, x, y, w, d));
   }
 
-  public static function station(support:archkit.BuildingInput.CeilingSupportInput, turned:Bool):Result<Int, String> {
+  public static function station(support:archkit.BuildingRoomInput.CeilingSupportInput,
+      turned:Bool):Result<Int, String> {
     final key = try Plan.identity(support.header);
     if ((turned ? support.y : support.x).amount != 0) return Err('Support #$key must be perpendicular to the joists');
     return Plan.mm(turned ? support.x : support.y, key);

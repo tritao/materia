@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.LockInput;
+import archkit.BuildingRoomInput.LockInput;
 import std.document.StructureEdit;
 import std.json.Json;
 

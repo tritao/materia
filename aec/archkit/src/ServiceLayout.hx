@@ -1,8 +1,8 @@
 package archkit;
 
-import archkit.BuildingInput.MepCircuitInput;
-import archkit.BuildingInput.MepPipeInput;
-import archkit.BuildingInput.ServicePointInput;
+import archkit.BuildingMepInput.MepCircuitInput;
+import archkit.BuildingMepInput.MepPipeInput;
+import archkit.BuildingMepInput.ServicePointInput;
 import bimkit.core.PolygonRoom;
 import bimkit.core.Storey;
 import std.schema.Quantity;

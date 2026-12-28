@@ -118,8 +118,8 @@ internal class ConstructionSteel {
     return Ok(spec.same(bimkit.core.WallBracing.defaults) ? null : spec);
   }
 
-  public static function studOverrides(moves:Array<archkit.BuildingInput.MoveStudInput>,
-      suppressions:Array<archkit.BuildingInput.SuppressStudInput>):Result<Array<bimkit.core.WallStudOverride>, String> {
+  public static function studOverrides(moves:Array<archkit.BuildingStructureInput.MoveStudInput>,
+      suppressions:Array<archkit.BuildingStructureInput.SuppressStudInput>):Result<Array<bimkit.core.WallStudOverride>, String> {
     final changes:Array<bimkit.core.WallStudOverride> = [];
     for (block in moves) {
       final id = try Plan.identity(block.header);
@@ -137,7 +137,7 @@ internal class ConstructionSteel {
   static function studWitness(spacing:Null<std.schema.Quantity>, id:String):Result<Null<Int>, String>
     return Ok(spacing == null ? null : try Plan.mm(spacing, id, true));
 
-  public static function backingStuds(blocks:Array<archkit.BuildingInput.BackingStudInput>):Result<Array<bimkit.core.WallBackingStud>, String> {
+  public static function backingStuds(blocks:Array<archkit.BuildingStructureInput.BackingStudInput>):Result<Array<bimkit.core.WallBackingStud>, String> {
     final studs:Array<bimkit.core.WallBackingStud> = [];
     for (block in blocks) {
       final id = try Plan.identity(block.header);
@@ -147,7 +147,7 @@ internal class ConstructionSteel {
     return Ok(studs);
   }
 
-  public static function panelBreak(blocks:Array<archkit.BuildingInput.PanelBreakInput>,
+  public static function panelBreak(blocks:Array<archkit.BuildingStructureInput.PanelBreakInput>,
       wallId:String):Result<Null<bimkit.core.WallPanelBreak>, String> {
     if (blocks.length == 0) return Ok(null);
     if (blocks.length > 1) return Err('Wall #$wallId supports one panel break');
@@ -156,7 +156,7 @@ internal class ConstructionSteel {
     return Ok(bimkit.core.WallPanelBreak(id, try Plan.mm(block.along, id, true)));
   }
 
-  public static function steelMachining(blocks:Array<archkit.BuildingInput.SteelMachiningInput>,
+  public static function steelMachining(blocks:Array<archkit.BuildingStructureInput.SteelMachiningInput>,
       wallId:String):Result<Null<bimkit.core.WallMachining>, String> {
     if (blocks.length == 0) return Ok(null);
     if (blocks.length > 1) return Err('Wall #$wallId supports one steel machining block');

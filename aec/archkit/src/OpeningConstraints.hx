@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.LockInput;
+import archkit.BuildingRoomInput.LockInput;
 import std.schema.Binding;
 
 /** Resolve positions against the proposed baseline before checking trims and
@@ -49,8 +49,8 @@ internal class OpeningConstraints {
   public static function held(plan:Plan, id:String):Bool
     return plan.constraints().positionConflict(id) != null;
 
-  public function prepare(length:Int, doors:Array<archkit.BuildingInput.DoorInput>,
-      windows:Array<archkit.BuildingInput.WindowInput>):Result<Void, String> {
+  public function prepare(length:Int, doors:Array<archkit.BuildingOpeningInput.DoorInput>,
+      windows:Array<archkit.BuildingOpeningInput.WindowInput>):Result<Void, String> {
     if (!arrays.keys().hasNext()) return Ok();
     final widths = Map<String, Int>();
     for (door in doors) {

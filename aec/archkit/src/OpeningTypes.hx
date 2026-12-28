@@ -1,11 +1,11 @@
 package archkit;
 
-import archkit.BuildingInput.DoorTypeInput;
-import archkit.BuildingInput.WindowTypeInput;
+import archkit.BuildingOpeningInput.DoorTypeInput;
+import archkit.BuildingOpeningInput.WindowTypeInput;
 import archkit.TypeLibrary.TypeFamily;
 import bimkit.core.Opening;
-import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterHints;
+import componentkit.ComponentContract;
 import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.expression.Value;

@@ -1,20 +1,20 @@
 package archkit;
 
-import archkit.BuildingInput.ViewportInput;
+import archkit.BuildingSheetInput.ViewportInput;
 import bimkit.core.Orthographic;
 import bimkit.core.Storey;
-import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.MarkStyle;
 import drawingkit.Sheet.PaperContent;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
-import drawingkit.SheetAnnotations;
+import drawingkit.Sheet;
 import drawingkit.SheetAnnotations.AssocDimSpec;
 import drawingkit.SheetAnnotations.BalloonSpec;
 import drawingkit.SheetAnnotations.DetailCalloutSpec;
 import drawingkit.SheetAnnotations.SectionCutSpec;
+import drawingkit.SheetAnnotations;
 import std.text.Numbers;
 
 /** Resolve stable drawing IDs against one immutable building snapshot. */

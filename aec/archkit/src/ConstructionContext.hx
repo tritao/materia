@@ -1,7 +1,7 @@
 package archkit;
 
-import archkit.BuildingInput.DoorInput;
-import archkit.BuildingInput.WindowInput;
+import archkit.BuildingOpeningInput.DoorInput;
+import archkit.BuildingOpeningInput.WindowInput;
 import bimkit.core.Assembly;
 import bimkit.core.Storey;
 

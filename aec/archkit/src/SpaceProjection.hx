@@ -1,7 +1,7 @@
 package archkit;
 
-import archkit.BuildingInput.LevelInput;
-import archkit.BuildingInput.SpaceInput;
+import archkit.BuildingRoomInput.LevelInput;
+import archkit.BuildingRoomInput.SpaceInput;
 import bimkit.core.Assembly;
 import bimkit.core.Boundary;
 import bimkit.core.Space;

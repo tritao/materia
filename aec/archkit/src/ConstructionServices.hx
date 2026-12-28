@@ -26,7 +26,7 @@ internal class ConstructionServices {
 
   public static function serviceBoxes(building:Building, input:BuildingInput,
       wallIds:Map<String, String>):Result<Void, String> {
-    function add(b:archkit.BuildingInput.ServiceBoxInput, parentWall:Null<String>,
+    function add(b:archkit.BuildingMepInput.ServiceBoxInput, parentWall:Null<String>,
         parentSpace:Null<String>):Result<Void, String> {
       final id = try Plan.identity(b.header);
       if (parentWall != null && b.wall != null && (wallIds.get(b.wall) ?? b.wall) != parentWall)

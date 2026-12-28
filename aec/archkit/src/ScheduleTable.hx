@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.ScheduleInput;
+import archkit.BuildingSheetInput.ScheduleInput;
 import bimkit.core.QuantitySchedule.QuantityRow;
 import bimkit.core.QuantitySchedule.QuantitySummary;
 import drawingkit.Sheet.PaperContent;

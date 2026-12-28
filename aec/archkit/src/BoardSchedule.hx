@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.CircuitInput;
+import archkit.BuildingMepInput.CircuitInput;
 import archkit.ElectricalLayout.CableTrace;
 import bimkit.core.ServiceBox;
 import drawingkit.Sheet.PaperContent;

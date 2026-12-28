@@ -33,7 +33,7 @@ struct NoteAnchor {
     return NoteAnchor(x, y, "", 0);
   }
 
-  public static function resolve(level:Storey, note:archkit.BuildingInput.NoteInput):Null<NoteAnchor> {
+  public static function resolve(level:Storey, note:archkit.BuildingRoomInput.NoteInput):Null<NoteAnchor> {
     if (note.target != "") return attached(level, note.target, Math.round(note.along.amount));
     return note.leader ? NoteAnchor(note.tipX.amount, note.tipY.amount, "", 0) : null;
   }

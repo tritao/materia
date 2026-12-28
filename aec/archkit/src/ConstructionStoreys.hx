@@ -85,7 +85,7 @@ internal class ConstructionStoreys {
     return Ok(storey);
   }
 
-  static function buildPolygonRooms(level:Layout, sourceLevel:Null<archkit.BuildingInput.LevelInput>, clear:Int,
+  static function buildPolygonRooms(level:Layout, sourceLevel:Null<archkit.BuildingRoomInput.LevelInput>, clear:Int,
       links:MaterialLinks, solver:Null<OpeningConstraints>):Result<Array<bimkit.core.PolygonRoom>, String> {
     final polygons:Array<bimkit.core.PolygonRoom> = [];
     if (sourceLevel == null || sourceLevel.polygonRoom.length == 0) return Ok(polygons);
@@ -129,7 +129,7 @@ internal class ConstructionStoreys {
   }
 
   static function populateFloorSlabs(storey:Storey, level:Layout,
-      sourceLevel:Null<archkit.BuildingInput.LevelInput>, slabs:Array<Slab>,
+      sourceLevel:Null<archkit.BuildingRoomInput.LevelInput>, slabs:Array<Slab>,
       ?framing:FramingExtension):Result<Void, String> {
     if (level.slab > 0) {
       for (space in storey.spaces) {

@@ -1,7 +1,7 @@
 package archkit;
 
-import archkit.BuildingInput.ComponentInput;
-import archkit.BuildingInput.UseInput;
+import archkit.BuildingRoomInput.ComponentInput;
+import archkit.BuildingRoomInput.UseInput;
 import bimkit.core.Building;
 import bimkit.core.Storey;
 import componentkit.Blueprint;

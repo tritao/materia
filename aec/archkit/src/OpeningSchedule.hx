@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.ScheduleInput;
+import archkit.BuildingSheetInput.ScheduleInput;
 import drawingkit.Sheet.PaperContent;
 import drawingkit.Table;
 

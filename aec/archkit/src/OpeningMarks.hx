@@ -1,7 +1,7 @@
 package archkit;
 
-import archkit.BuildingInput.DoorInput;
-import archkit.BuildingInput.WindowInput;
+import archkit.BuildingOpeningInput.DoorInput;
+import archkit.BuildingOpeningInput.WindowInput;
 import bimkit.core.Building;
 import std.bytes.Bytes;
 import std.text.StringBuilder;

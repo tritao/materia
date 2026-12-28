@@ -56,7 +56,8 @@ class MaterialLibrary {
         d.thresholdMaterial);
     }
     for (w in input.windowType) add(w.frameMaterial, w.panelMaterial, w.trimMaterial, "", "");
-    function host(doors:Array<archkit.BuildingInput.DoorInput>, windows:Array<archkit.BuildingInput.WindowInput>):Void {
+    function host(doors:Array<archkit.BuildingOpeningInput.DoorInput>,
+        windows:Array<archkit.BuildingOpeningInput.WindowInput>):Void {
       for (d in doors) add(d.frameMaterial, d.panelMaterial, d.trimMaterial, d.casingMaterial, d.thresholdMaterial);
       for (w in windows) add(w.frameMaterial, w.panelMaterial, w.trimMaterial, "", "");
     }

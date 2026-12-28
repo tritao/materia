@@ -832,8 +832,8 @@ class Authoring {
       ids.set(old, id);
       return id;
     }
-    function copyOpenings(doors:Array<archkit.BuildingInput.DoorInput>,
-        windows:Array<archkit.BuildingInput.WindowInput>):Result<String, String> {
+    function copyOpenings(doors:Array<archkit.BuildingOpeningInput.DoorInput>,
+        windows:Array<archkit.BuildingOpeningInput.WindowInput>):Result<String, String> {
       var copy = "";
       for (d in doors) {
         final properties = try OpeningTypes.copyProperties(plan, d.header.id ?? "");

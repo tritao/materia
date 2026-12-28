@@ -4,9 +4,9 @@ import bimkit.core.Building;
 import bimkit.core.Space;
 import bimkit.core.Storey;
 
-import archkit.BuildingInput.DoorInput;
-import archkit.BuildingInput.LevelInput;
-import archkit.BuildingInput.SpaceInput;
+import archkit.BuildingOpeningInput.DoorInput;
+import archkit.BuildingRoomInput.LevelInput;
+import archkit.BuildingRoomInput.SpaceInput;
 import archkit.ComponentHost.PlacedComponent;
 import archkit.FramingExtension.FramingDefaults;
 import std.document.Block;
@@ -207,7 +207,6 @@ class Plan {
     return id == null ? "missing_" + block.start : block.kind + ".id_" + id;
   }
 
-  @:processWide("immutable compiled schema constant; std.schema.Schema stores internal rules in a Map")
   static final contract = Once<Schema>();
 
   public static function schema():Result<Schema, String>

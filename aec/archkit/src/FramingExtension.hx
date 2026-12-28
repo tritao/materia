@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.ViewportInput;
+import archkit.BuildingSheetInput.ViewportInput;
 import archkit.ServiceLayout.ServicePoint;
 import bimkit.core.Assembly;
 import bimkit.core.Building;

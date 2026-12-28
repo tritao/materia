@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.CeilingInput;
+import archkit.BuildingRoomInput.CeilingInput;
 import archkit.FramingExtension.FramingDefaults;
 import bimkit.core.Ceiling;
 import bimkit.core.FootprintPart;

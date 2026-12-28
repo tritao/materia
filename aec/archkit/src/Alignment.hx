@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.AlignmentInput;
+import archkit.BuildingRoomInput.AlignmentInput;
 import archkit.DrivingDimension.DimensionReference;
 import bimkit.core.Boundary.Face;
 import bimkit.core.Space;

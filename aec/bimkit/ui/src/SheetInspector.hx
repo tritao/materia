@@ -1,29 +1,29 @@
 package bimkit.ui;
 
-import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import app.core.project.SceneFileDialogs;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.SheetExport;
 import archkit.Sheets;
-import bimkit.IfcExporter;
 import bimkit.IfcExporter.IfcExportOptions;
+import bimkit.IfcExporter;
 import bimkit.geometry.LiveModel;
 import bimkit.ifc.BuildingIfc;
+import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import framingkit.authoring.FramingPipeline;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
-import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Checkbox;
-import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
+import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
@@ -378,7 +378,7 @@ class SheetInspector {
   }
 
   static function appendRevisionSection(editor:ArchitectureSession, settings:SheetSettings,
-      sheet:archkit.BuildingInput.SheetInput, rows:Array<Keyed>):Void {
+      sheet:archkit.BuildingSheetInput.SheetInput, rows:Array<Keyed>):Void {
     final pair = LayoutStyle {width = LayoutAxis.grow(0, 260), childGap = 6};
     final half = field(127);
     final wide = field(260);
@@ -445,7 +445,7 @@ class SheetInspector {
   }
 
   static function appendDraftingToolsSection(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,
-      sheet:archkit.BuildingInput.SheetInput, rows:Array<Keyed>):Void {
+      sheet:archkit.BuildingSheetInput.SheetInput, rows:Array<Keyed>):Void {
     final count = sheet.assocDim.length + sheet.detail.length + sheet.sectionCut.length + sheet.sheetBalloon.length;
     if (sheet.viewport.length == 0 && count == 0) return;
     rows.push(Keyed("draftingHeading", Text(count > 0 ? 'Drafting tools ($count)' : "Drafting tools")));
@@ -493,7 +493,7 @@ class SheetInspector {
   }
 
   static function appendViewportControls(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,
-      sheet:archkit.BuildingInput.SheetInput, target:String, rows:Array<Keyed>):Void {
+      sheet:archkit.BuildingSheetInput.SheetInput, target:String, rows:Array<Keyed>):Void {
     if (sheet.viewport.length == 0) return;
     rows.push(Keyed("viewportHeading", Text("Selected viewport")));
     final items = [SelectOption<String>("none", "Select a viewport", "")];

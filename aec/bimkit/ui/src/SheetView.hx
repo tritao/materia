@@ -1,30 +1,30 @@
 package bimkit.ui;
 
-import drawingkit.ui.PaperSheetCanvas;
-import drawingkit.ui.PaperSheetCanvas.PaperAnnotationHooks;
-import drawingkit.ui.PaperSheetCanvas.PaperSheetCanvasState;
-import drawingkit.ui.PaperSheetCanvas.PaperSnapReticle;
-import drawingkit.ui.SheetAnnotationDrag;
-import drawingkit.ui.SheetAnnotationDrag.SheetAnnotationHandle;
-import drawingkit.ui.SheetToolController;
-import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import app.core.editor.viewport.ViewportOverlayCard;
-import archkit.BuildingInput.SheetInput;
+import archkit.BuildingSheetInput.SheetInput;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.Sheets;
 import bimkit.ui.SheetSettings.SheetAnnotationGesture;
-import drawingkit.Sheet;
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.Viewport;
-import drawingkit.SheetSnap;
+import drawingkit.Sheet;
 import drawingkit.SheetSnap.SheetSnapTarget;
+import drawingkit.SheetSnap;
+import drawingkit.ui.PaperSheetCanvas.PaperAnnotationHooks;
+import drawingkit.ui.PaperSheetCanvas.PaperSheetCanvasState;
+import drawingkit.ui.PaperSheetCanvas.PaperSnapReticle;
+import drawingkit.ui.PaperSheetCanvas;
+import drawingkit.ui.SheetAnnotationDrag.SheetAnnotationHandle;
+import drawingkit.ui.SheetAnnotationDrag;
+import drawingkit.ui.SheetToolController.SheetAnnotationTool;
+import drawingkit.ui.SheetToolController;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentX;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Stateful;
@@ -34,11 +34,11 @@ import haxeon.ui.core.ViewRoot;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
-import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.layout.Stack.StackChild;
+import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.text.Text;
 import std.Observable;
 import std.collections.ReadonlyArray;
@@ -151,7 +151,7 @@ private class SheetAnnotationMoves {
     };
   }
 
-  static function offset(vp:Viewport, a:archkit.BuildingInput.SheetAssocDimInput, at:{x:Float, y:Float},
+  static function offset(vp:Viewport, a:archkit.BuildingSheetInput.SheetAssocDimInput, at:{x:Float, y:Float},
       free:Bool):Null<Float> {
     final value = SheetAnnotationDrag.computeAssocDimOffset(vp, a.x1.amount, a.y1.amount, a.x2.amount, a.y2.amount,
       at.x, at.y);

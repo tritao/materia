@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.DxfImportInput;
+import archkit.BuildingTerrainInput.DxfImportInput;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 

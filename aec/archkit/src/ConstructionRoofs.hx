@@ -7,7 +7,7 @@ import bimkit.core.Layer;
 
 /** Roof specifications with trim, drainage, openings and purlins. */
 internal class ConstructionRoofs {
-  public static function buildRoofSpec(r:archkit.BuildingInput.RoofInput, assemblies:Map<String, Assembly>,
+  public static function buildRoofSpec(r:archkit.BuildingRoofInput.RoofInput, assemblies:Map<String, Assembly>,
       links:MaterialLinks, wallIds:Map<String, String>,
       ?framing:FramingExtension):Result<bimkit.core.Roof.RoofSpec, String> {
     final key = try Plan.identity(r.header);
@@ -79,7 +79,7 @@ internal class ConstructionRoofs {
       cover == null || purlins != null ? 0 : FramingDefaults.eaveBearingClearance(framing), purlins:));
   }
 
-  static function buildRoofTrim(r:archkit.BuildingInput.RoofInput, key:String, assemblies:Map<String, Assembly>,
+  static function buildRoofTrim(r:archkit.BuildingRoofInput.RoofInput, key:String, assemblies:Map<String, Assembly>,
       links:MaterialLinks):Result<Null<bimkit.core.RoofTrim.TrimSpec>, String> {
     final drop = try Plan.mm(r.fasciaDrop, key + ".fasciaDrop");
     final ft = try Plan.mm(r.fasciaThickness, key + ".fasciaThickness", true);

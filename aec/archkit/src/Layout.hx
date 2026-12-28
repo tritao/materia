@@ -17,8 +17,8 @@ internal struct Layout {
   public final latticeDepth:Int;
   public final braceSpacing:Int;
   public final floorFoundation:Int;
-  public final rooms:Array<archkit.BuildingInput.RoomInput>;
-  public final partitions:Array<archkit.BuildingInput.PartitionInput>;
+  public final rooms:Array<archkit.BuildingRoomInput.RoomInput>;
+  public final partitions:Array<archkit.BuildingRoomInput.PartitionInput>;
   public final spaces:Array<Space>;
   public final boundaries:Array<Boundary>;
 }

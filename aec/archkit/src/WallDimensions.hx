@@ -43,7 +43,7 @@ class WallDimensions {
     return ids;
   }
 
-  public static function find(plan:Plan, levelId:String, id:String):Null<archkit.BuildingInput.DimensionInput> {
+  public static function find(plan:Plan, levelId:String, id:String):Null<archkit.BuildingRoomInput.DimensionInput> {
     for (level in plan.binding.value.level) {
       if (level.header.id == levelId)
         return level.dimension.find(item -> item.target == id);

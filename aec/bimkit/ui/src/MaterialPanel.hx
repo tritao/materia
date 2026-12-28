@@ -5,8 +5,8 @@ import archkit.Plan;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RootModifier;
@@ -16,14 +16,14 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.widgets.Keyed;
-import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
-import haxeon.ui.widgets.controls.Select;
+import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select.SelectOption;
+import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
+import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
@@ -41,8 +41,8 @@ private struct Problem implements View {
 }
 
 private typedef MaterialSelection = {
-  final items:Array<archkit.BuildingInput.MaterialInput>;
-  final item:Null<archkit.BuildingInput.MaterialInput>;
+  final items:Array<archkit.BuildingStructureInput.MaterialInput>;
+  final item:Null<archkit.BuildingStructureInput.MaterialInput>;
   final matches:Array<materialkit.MaterialDef>;
   final shared:Null<materialkit.MaterialDef>;
   final id:String;

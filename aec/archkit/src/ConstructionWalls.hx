@@ -179,7 +179,7 @@ internal class ConstructionWalls {
       document));
   }
 
-  static function buildPartitionWall(p:archkit.BuildingInput.PartitionInput, assemblies:Map<String, Assembly>,
+  static function buildPartitionWall(p:archkit.BuildingRoomInput.PartitionInput, assemblies:Map<String, Assembly>,
       links:MaterialLinks, solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>,
       document:std.document.Document, ?framing:FramingExtension):Result<Wall, String> {
     final key = try Plan.identity(p.header);

@@ -1,17 +1,17 @@
 package buildingkit;
 
 import archkit.AecComponentRegistry;
-import archkit.BuildingInput.CircuitInput;
-import archkit.BuildingInput.ServiceBoxInput;
-import archkit.BuildingInput.ServicePointInput;
+import archkit.BuildingMepInput.CircuitInput;
+import archkit.BuildingMepInput.ServiceBoxInput;
+import archkit.BuildingMepInput.ServicePointInput;
 import archkit.ElectricalCabinetBlueprint;
 import archkit.HvacUnitBlueprint;
 import archkit.OpeningBlueprint;
 import archkit.Plan;
 import archkit.SanitaryFixtureBlueprint;
 import archkit.ServiceFrameBlueprint;
-import archkit.ServiceLayout;
 import archkit.ServiceLayout.ServicePoint;
+import archkit.ServiceLayout;
 import bimkit.core.FootprintPart;
 import bimkit.core.Space;
 import cabinetrykit.KitchenCabinetBlueprint;

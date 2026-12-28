@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.SheetInput;
+import archkit.BuildingSheetInput.SheetInput;
 import bimkit.core.Boundary.Face;
 import drawingkit.Sheet;
 import std.collections.ReadonlyArray;

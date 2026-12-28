@@ -5,8 +5,8 @@ import archkit.AssemblyEdit;
 import archkit.Plan;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
@@ -15,8 +15,8 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
+import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
@@ -123,7 +123,8 @@ class AssemblyPanel implements Observable {
     rows.push(Keyed(key, Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
   }
 
-  function appendEditForm(editor:ArchitectureSession, plan:Plan, current:Null<archkit.BuildingInput.AssemblyInput>,
+  function appendEditForm(editor:ArchitectureSession, plan:Plan,
+      current:Null<archkit.BuildingStructureInput.AssemblyInput>,
       id:String, rows:Array<Keyed>):Void {
     final submit = (_:String) -> save(editor, id);
     pushText(rows, "heading", switch mode {
@@ -164,8 +165,8 @@ class AssemblyPanel implements Observable {
     }
   }
 
-  function appendAssemblyDetails(ctx:AssemblyViewContext, items:Array<archkit.BuildingInput.AssemblyInput>,
-      current:archkit.BuildingInput.AssemblyInput, id:String, sel:AssemblyTargetState):Void {
+  function appendAssemblyDetails(ctx:AssemblyViewContext, items:Array<archkit.BuildingStructureInput.AssemblyInput>,
+      current:archkit.BuildingStructureInput.AssemblyInput, id:String, sel:AssemblyTargetState):Void {
     final editor = ctx.editor;
     final scene = ctx.scene;
     final plan = ctx.plan;
@@ -223,7 +224,7 @@ class AssemblyPanel implements Observable {
     for (i in 0...current.layer.length) appendLayerRow(ctx, id, current.layer, i, names, custom);
   }
 
-  function appendLayerRow(ctx:AssemblyViewContext, id:String, layers:Array<archkit.BuildingInput.LayerInput>,
+  function appendLayerRow(ctx:AssemblyViewContext, id:String, layers:Array<archkit.BuildingStructureInput.LayerInput>,
       i:Int, names:Array<String>, custom:Bool):Void {
     final editor = ctx.editor;
     final plan = ctx.plan;

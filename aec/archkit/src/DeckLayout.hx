@@ -1,7 +1,7 @@
 package archkit;
 
-import archkit.BuildingInput.DeckInput;
-import archkit.BuildingInput.LevelInput;
+import archkit.BuildingRoomInput.LevelInput;
+import archkit.BuildingStructureInput.DeckInput;
 import bimkit.core.Assembly;
 import bimkit.core.ExteriorDeck;
 import bimkit.core.PolygonRoom.Corner;

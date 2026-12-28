@@ -4,14 +4,14 @@ import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.SheetExport;
 import archkit.Sheets;
-import drawingkit.Sheet;
 import drawingkit.Sheet.Viewport;
+import drawingkit.Sheet;
 import drawingkit.SheetSvg;
 import std.test.Expect;
 
 function house():Plan return Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
 
-function sheet(plan:Plan):archkit.BuildingInput.SheetInput
+function sheet(plan:Plan):archkit.BuildingSheetInput.SheetInput
   return plan.binding.value.sheet.find(s -> s.header.id == "f10") ?? throw "Missing sheet";
 
 function reload(plan:Plan):Plan return Plan.load(plan.binding.document.source).unwrap();

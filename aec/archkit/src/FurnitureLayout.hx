@@ -1,7 +1,7 @@
 package archkit;
 
-import archkit.BuildingInput.FurnitureInput;
-import archkit.BuildingInput.LevelInput;
+import archkit.BuildingRoomInput.FurnitureInput;
+import archkit.BuildingRoomInput.LevelInput;
 import bimkit.core.FootprintPart;
 import bimkit.core.Space;
 import bimkit.core.Storey;

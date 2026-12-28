@@ -1,11 +1,11 @@
 package archkit;
 
-import archkit.BuildingInput.ViewportInput;
+import archkit.BuildingSheetInput.ViewportInput;
 import bimkit.core.Orthographic;
 import bimkit.core.Section.SectionFace;
-import drawingkit.Sheet;
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.Viewport;
+import drawingkit.Sheet;
 import std.text.Numbers;
 
 typedef DetailPoint = {x:Float, y:Float};

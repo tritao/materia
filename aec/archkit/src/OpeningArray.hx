@@ -1,6 +1,6 @@
 package archkit;
 
-import archkit.BuildingInput.OpeningArrayInput;
+import archkit.BuildingRoomInput.OpeningArrayInput;
 import bimkit.core.Opening;
 import bimkit.core.Storey;
 import bimkit.core.Wall;

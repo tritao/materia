@@ -3,9 +3,9 @@ package archkit;
 import archkit.OpeningSchedule.OpeningQuery;
 import archkit.RoomSchedule.RoomQuery;
 import bimkit.core.QuantityQuery;
-import bimkit.core.QuantitySchedule;
 import bimkit.core.QuantitySchedule.QuantityRow;
 import bimkit.core.QuantitySchedule.QuantitySummary;
+import bimkit.core.QuantitySchedule;
 
 /** Session filters survive rebuilds, including temporary missing IDs during undo. */
 class QuantityState implements std.Observable {
@@ -24,7 +24,7 @@ class QuantityState implements std.Observable {
   }
 
   /** Effective room columns: saved schedule columns, finish columns when `roomFinishes` is on, or standard columns. */
-  public function roomColumns(?named:archkit.BuildingInput.ScheduleInput):Array<String> {
+  public function roomColumns(?named:archkit.BuildingSheetInput.ScheduleInput):Array<String> {
     if (named != null) return Schedules.columns(named);
     return roomFinishes ? RoomSchedule.finishColumns() : RoomSchedule.columns();
   }
