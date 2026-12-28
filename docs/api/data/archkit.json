@@ -447,14 +447,14 @@
       {
        "name": "bracingFields",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },
       {
        "name": "fasteningFields",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },
@@ -2886,7 +2886,7 @@
       {
        "name": "all",
        "kind": "var",
-       "signature": ":Array<CircuitType>",
+       "signature": ":ReadonlyArray<CircuitType>",
        "static": true,
        "final": true
       },
@@ -4973,7 +4973,7 @@
       {
        "name": "roles",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },
@@ -14284,7 +14284,7 @@
       {
        "name": "fields",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },

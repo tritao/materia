@@ -12279,6 +12279,18 @@
        "final": true
       },
       {
+       "name": "cabinetTool",
+       "kind": "var",
+       "signature": ":CabinetToolState",
+       "final": true
+      },
+      {
+       "name": "serviceTool",
+       "kind": "var",
+       "signature": ":ServiceToolState",
+       "final": true
+      },
+      {
        "name": "wallLengthInput",
        "kind": "var",
        "signature": ":SizeInput",
@@ -13785,15 +13797,8 @@
      "implements": [
       "Observable"
      ],
-     "doc": "What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Every open building shares it.",
+     "doc": "What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Owned per session.",
      "fields": [
-      {
-       "name": "shared",
-       "kind": "var",
-       "signature": ":CabinetToolState",
-       "static": true,
-       "final": true
-      },
       {
        "name": "countText",
        "kind": "var",
@@ -13813,6 +13818,11 @@
        "name": "boardSpec",
        "kind": "var",
        "signature": ":SheetBoardSpec"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
       },
       {
        "name": "count",
@@ -16404,7 +16414,7 @@
       {
        "name": "faces",
        "kind": "var",
-       "signature": ":Array<Face>",
+       "signature": ":ReadonlyArray<Face>",
        "static": true,
        "final": true
       },
@@ -16769,6 +16779,11 @@
        "name": "serviceDraft",
        "kind": "var",
        "signature": ":Array<{x:Int, y:Int}>"
+      },
+      {
+       "name": "serviceTool",
+       "kind": "var",
+       "signature": ":ServiceToolState"
       },
       {
        "name": "services",
@@ -17298,7 +17313,7 @@
       {
        "name": "ALL",
        "kind": "var",
-       "signature": ":Array<RoomPreset>",
+       "signature": ":ReadonlyArray<RoomPreset>",
        "static": true,
        "final": true
       }
@@ -17501,19 +17516,12 @@
      "implements": [
       "Observable"
      ],
-     "doc": "What the Services tool draws next. Every open building shares the settings, and one of them holds the open route.",
+     "doc": "What the Services tool draws next. Owned per session, including the open route.",
      "fields": [
-      {
-       "name": "shared",
-       "kind": "var",
-       "signature": ":ServiceToolState",
-       "static": true,
-       "final": true
-      },
       {
        "name": "SYSTEMS",
        "kind": "var",
-       "signature": ":Array<{id:String, name:String}>",
+       "signature": ":ReadonlyArray<{id:String, name:String}>",
        "static": true,
        "final": true,
        "doc": "The systems that the tool offers, with their names."
@@ -17537,6 +17545,11 @@
        "name": "waypoints",
        "kind": "var",
        "signature": "(default, null):Array<{x:Int, y:Int}>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
       },
       {
        "name": "choose",
@@ -18705,7 +18718,7 @@
       {
        "name": "modes",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },

@@ -454,7 +454,7 @@
       {
        "name": "LIU",
        "kind": "var",
-       "signature": ":Array<Float>",
+       "signature": ":ReadonlyArray<Float>",
        "static": true,
        "final": true
       },
@@ -2090,7 +2090,7 @@
       {
        "name": "parameters",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },
@@ -2662,7 +2662,7 @@
       {
        "name": "FORMS",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },

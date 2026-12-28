@@ -2082,6 +2082,675 @@
      ]
     }
    ]
+  },
+  {
+   "name": "drawingkit.ui",
+   "types": [
+    {
+     "name": "DrawingOverlayHelpers",
+     "kind": "class",
+     "file": "core/drawingkit/ui/src/DrawingOverlayHelpers.hx",
+     "doc": "Model-space overlays that place a projected drawing frame's grid and snap guides on screen.",
+     "fields": [
+      {
+       "name": "grid",
+       "kind": "method",
+       "signature": "(canvas:Canvas, frame:DrawingFrame, width:Float, height:Float, interval:Float, color:Color):Void",
+       "static": true,
+       "doc": "Model-aligned background grid, coarsened until its lines are legibly spaced."
+      },
+      {
+       "name": "guide",
+       "kind": "method",
+       "signature": "(canvas:Canvas, frame:DrawingFrame, mark:SnapTarget, horizontal:Bool, options:GuideOptions):Void",
+       "static": true,
+       "doc": "Dashed alignment guide through a snap target, broken around `options.labels`."
+      }
+     ]
+    },
+    {
+     "name": "GuideOptions",
+     "kind": "typedef",
+     "file": "core/drawingkit/ui/src/DrawingOverlayHelpers.hx",
+     "fields": [
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Color"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<Rect>",
+       "optional": true
+      },
+      {
+       "name": "marker",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Viewport bounds, color, and optional exclusions for `DrawingOverlayHelpers.guide`."
+    },
+    {
+     "name": "PaperAnnotationHooks",
+     "kind": "typedef",
+     "file": "core/drawingkit/ui/src/PaperSheetCanvas.hx",
+     "fields": [
+      {
+       "name": "cancel",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "drag",
+       "kind": "var",
+       "signature": ":(Float, Float, Bool) -> Void"
+      },
+      {
+       "name": "hover",
+       "kind": "var",
+       "signature": ":(Float, Float) -> Void"
+      },
+      {
+       "name": "overlay",
+       "kind": "var",
+       "signature": ":() -> Array<Mark>"
+      },
+      {
+       "name": "press",
+       "kind": "var",
+       "signature": ":(Float, Float) -> Bool"
+      },
+      {
+       "name": "release",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "remove",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      }
+     ],
+     "doc": "Selecting and dragging annotations while `dragEnabled` is set. Points are in paper millimetres."
+    },
+    {
+     "name": "PaperSheetCanvas",
+     "kind": "class",
+     "file": "core/drawingkit/ui/src/PaperSheetCanvas.hx",
+     "implements": [
+      "Stateful<PaperSheetCanvasState>"
+     ],
+     "doc": "Shared interactive 2D paper sheet canvas (`drawingkit.Sheet`) with scroll-to-zoom,\nmiddle-drag pan, `page.align(...)` magnetic viewport dragging, and footer validation feedback.\nUsed by both architectural `SheetView` and mechanical `MechanicalDrawingPanel`.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(page:Sheet, camera:DrawingCamera, config:PaperSheetCanvasConfig)"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():StyleType",
+       "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "createState",
+       "kind": "method",
+       "signature": "(context:BuildContext):PaperSheetCanvasState",
+       "doc": "The state of a new mount, from this description and the context it mounts in. Its reads are not tracked."
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:PaperSheetCanvasState):ViewRoot",
+       "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
+      },
+      {
+       "name": "buildNode",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:PaperSheetCanvasState, page:Sheet, camera:DrawingCamera, config:PaperSheetCanvasConfig):ViewRoot",
+       "static": true,
+       "doc": "Build the interactive paper sheet `ViewRoot` using caller-owned `PaperSheetCanvasState`."
+      }
+     ]
+    },
+    {
+     "name": "PaperSheetCanvasConfig",
+     "kind": "typedef",
+     "file": "core/drawingkit/ui/src/PaperSheetCanvas.hx",
+     "fields": [
+      {
+       "name": "accessibilityLabel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "annotations",
+       "kind": "var",
+       "signature": ":PaperAnnotationHooks",
+       "optional": true
+      },
+      {
+       "name": "defaultHint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "dragEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "footerHeight",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "footerIsError",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "footerMessage",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "marginPx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "onEscape",
+       "kind": "var",
+       "signature": ":(Bool) -> Void",
+       "optional": true
+      },
+      {
+       "name": "onMoveViewport",
+       "kind": "var",
+       "signature": ":(Viewport, Float, Float) -> Void"
+      },
+      {
+       "name": "onSelectViewport",
+       "kind": "var",
+       "signature": ":(Null<Viewport>) -> Void"
+      },
+      {
+       "name": "onToolPointerDown",
+       "kind": "var",
+       "signature": ":(Float, Float) -> Void",
+       "optional": true
+      },
+      {
+       "name": "resolveHoverSnap",
+       "kind": "var",
+       "signature": ":(Float, Float) -> Null<PaperSnapReticle>",
+       "optional": true
+      },
+      {
+       "name": "rootKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selectedViewportId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "snapEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Configuration and callbacks for `PaperSheetCanvas`."
+    },
+    {
+     "name": "PaperSheetCanvasState",
+     "kind": "class",
+     "file": "core/drawingkit/ui/src/PaperSheetCanvas.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Transient interaction state for a pan/zoom/drag 2D paper sheet canvas.",
+     "fields": [
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":DrawingSurface",
+       "final": true
+      },
+      {
+       "name": "drag",
+       "kind": "var",
+       "signature": ":Null<Viewport>"
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "panning",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "annotating",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the pointer holds an annotation. Its position is the hooks' own state."
+      },
+      {
+       "name": "startX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "startY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hoverReticle",
+       "kind": "var",
+       "signature": ":Null<PaperSnapReticle>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "PaperSnapReticle",
+     "kind": "typedef",
+     "file": "core/drawingkit/ui/src/PaperSheetCanvas.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "paperX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "paperY",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Visual snap target reticle drawn over a 2D sheet before clicking."
+    },
+    {
+     "name": "SheetAnnotationDrag",
+     "kind": "class",
+     "file": "core/drawingkit/ui/src/SheetAnnotationDrag.hx",
+     "doc": "Hit-testing and paper-to-model arithmetic for dragging annotations over any `drawingkit.Sheet`.",
+     "fields": [
+      {
+       "name": "hitTest",
+       "kind": "method",
+       "signature": "(handles:Array<SheetAnnotationHandle>, paperX:Float, paperY:Float, toleranceMm:Float = 6.0):Null<SheetAnnotationHandle>",
+       "static": true,
+       "doc": "The handle nearest to a paper point within `toleranceMm`. The one drawn last wins a tie."
+      },
+      {
+       "name": "topmost",
+       "kind": "method",
+       "signature": "<T>(items:Array<T>, matches:(T) -> Bool):Null<T>",
+       "static": true,
+       "doc": "The last item that `matches`: in a list kept in drawing order, the topmost one."
+      },
+      {
+       "name": "withinRadiusSq",
+       "kind": "method",
+       "signature": "(paperX:Float, paperY:Float, cx:Float, cy:Float, radiusSq:Float):Bool",
+       "static": true,
+       "doc": "Whether a paper point is within the square root of `radiusSq` of `(cx, cy)`."
+      },
+      {
+       "name": "withinBox",
+       "kind": "method",
+       "signature": "(paperX:Float, paperY:Float, cx:Float, cy:Float, halfWidth:Float, halfHeight:Float):Bool",
+       "static": true,
+       "doc": "Whether a paper point is no farther than `halfWidth` and `halfHeight` from `(cx, cy)`."
+      },
+      {
+       "name": "withinRect",
+       "kind": "method",
+       "signature": "(paperX:Float, paperY:Float, left:Float, top:Float, right:Float, bottom:Float):Bool",
+       "static": true,
+       "doc": "Whether a paper point is inside a rectangle, edges included."
+      },
+      {
+       "name": "linearDimMidpoint",
+       "kind": "method",
+       "signature": "(x1:Float, y1:Float, x2:Float, y2:Float, offsetMm:Float):Null<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Where to grab a linear dimension from `(x1, y1)` to `(x2, y2)`: its label, 2 mm above the middle of\nthe line `offsetMm` away. Null when both ends coincide."
+      },
+      {
+       "name": "normalOffset",
+       "kind": "method",
+       "signature": "(x1:Float, y1:Float, x2:Float, y2:Float, dxPaper:Float, dyPaper:Float):Null<Float>",
+       "static": true,
+       "doc": "How much a paper displacement changes the `offsetMm` of a dimension from `(x1, y1)` to `(x2, y2)`:\nits component along the dimension's normal. Null when both ends coincide."
+      },
+      {
+       "name": "paperDeltaToModelDelta",
+       "kind": "method",
+       "signature": "(vp:Viewport, dxPaper:Float, dyPaper:Float):Null<{dx:Float, dy:Float}>",
+       "static": true,
+       "doc": "A paper distance (Y down) in the model millimetres of `vp` (Y up), or null for a view without a scale."
+      },
+      {
+       "name": "clampToSheet",
+       "kind": "method",
+       "signature": "(sheet:Sheet, paperX:Float, paperY:Float, marginMm:Float = 6.0):{x:Float, y:Float}",
+       "static": true,
+       "doc": "The nearest point that is `marginMm` inside the paper's edges and clear of the title block."
+      },
+      {
+       "name": "clampToViewport",
+       "kind": "method",
+       "signature": "(vp:Viewport, paperX:Float, paperY:Float):{x:Float, y:Float}",
+       "static": true,
+       "doc": "The nearest point inside `vp`."
+      },
+      {
+       "name": "clampToRect",
+       "kind": "method",
+       "signature": "(paperX:Float, paperY:Float, left:Float, top:Float, right:Float, bottom:Float):{x:Float, y:Float}",
+       "static": true,
+       "doc": "The nearest point inside a rectangle. An axis with no room gives its middle."
+      },
+      {
+       "name": "snapMm",
+       "kind": "method",
+       "signature": "(value:Float, gridMm:Float, minGridMm:Float = 1e-6):Float",
+       "static": true,
+       "doc": "Rounds to a multiple of `gridMm`. A grid of `minGridMm` or finer leaves the value as it is."
+      },
+      {
+       "name": "computeAssocDimOffset",
+       "kind": "method",
+       "signature": "(vp:Viewport, x1Model:Float, y1Model:Float, x2Model:Float, y2Model:Float, paperX:Float, paperY:Float):Null<Float>",
+       "static": true,
+       "doc": "The `offsetMm` that puts the line of an associative dimension through a paper point, signed as\n`SheetAnnotations.appendAssocDim` draws it. Null when the view has no scale or both ends coincide."
+      }
+     ]
+    },
+    {
+     "name": "SheetAnnotationHandle",
+     "kind": "class",
+     "file": "core/drawingkit/ui/src/SheetAnnotationDrag.hx",
+     "doc": "A point to grab an annotation by, in sheet paper millimetres. One annotation can have several.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":SheetAnnotationKind",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "viewId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The viewport whose model space the annotation is stored in."
+      },
+      {
+       "name": "paperX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "paperY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:SheetAnnotationKind, id:String, viewId:String, paperX:Float, paperY:Float)",
+       "doc": "A point to grab an annotation by, in sheet paper millimetres. One annotation can have several."
+      }
+     ]
+    },
+    {
+     "name": "SheetAnnotationKind",
+     "kind": "enum",
+     "file": "core/drawingkit/ui/src/SheetAnnotationDrag.hx",
+     "doc": "Sheet annotations that can be selected and dragged.",
+     "fields": [
+      {
+       "name": "AssocDim",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DetailCallout",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "SectionCut",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Balloon",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "SheetAnnotationTool",
+     "kind": "enum",
+     "file": "core/drawingkit/ui/src/SheetToolController.hx",
+     "doc": "Shared interactive 2D drafting tool modes across architectural and mechanical sheets.",
+     "fields": [
+      {
+       "name": "Select",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "SnappedDim",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "SectionCut",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Detail",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Diameter",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Balloon",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Gdt",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "SheetPlacement",
+     "kind": "typedef",
+     "file": "core/drawingkit/ui/src/SheetRenderer.hx",
+     "fields": [
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Paper-space origin and uniform scale for `SheetRenderer.drawMarks`."
+    },
+    {
+     "name": "SheetRenderer",
+     "kind": "class",
+     "file": "core/drawingkit/ui/src/SheetRenderer.hx",
+     "doc": "Shared 2D paper sheet mark painter for `drawingkit.Sheet` documents.\nUsed by both architectural drawing sheets (`SheetView`) and mechanical 2D engineering\ndrawings (`MechanicalDrawingPanel`), including dashed hidden-line and centreline strokes.",
+     "fields": [
+      {
+       "name": "parseHex",
+       "kind": "method",
+       "signature": "(hex:String):Color",
+       "static": true,
+       "doc": "Parse a `#RRGGBB` hex string into a UI `Color`."
+      },
+      {
+       "name": "drawMarks",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface, marks:Array<Mark>, placement:SheetPlacement, ?styles:Map<Int, MarkStyle>):Void",
+       "static": true,
+       "doc": "Paint an array of `drawingkit.Sheet.Mark`s at `placement` (`left`, `top`, `scale`)."
+      },
+      {
+       "name": "parseDashPattern",
+       "kind": "method",
+       "signature": "(dashSpec:String, scale:Float):Array<Float>",
+       "static": true,
+       "doc": "Parse an SVG `stroke-dasharray` string (space- or comma-separated) scaled to screen pixels."
+      }
+     ]
+    },
+    {
+     "name": "SheetToolController",
+     "kind": "class",
+     "file": "core/drawingkit/ui/src/SheetToolController.hx",
+     "doc": "Shared hover-reticle, 2-click snapped-dimension, section-cut, and detail-callout target resolution over\n`drawingkit.Sheet` and `drawingkit.SheetSnap`. Used by both `MechanicalDrawingSession` and AEC `SheetView`.",
+     "fields": [
+      {
+       "name": "resolveReticle",
+       "kind": "method",
+       "signature": "(sheet:Null<Sheet>, targets:Array<SheetSnapTarget>, mode:SheetAnnotationTool, paperX:Float, paperY:Float, ?pendingStart:{x:Float, y:Float}, ?detailLabel:String):Null<PaperSnapReticle>",
+       "static": true,
+       "doc": "Resolve the live hover snap reticle for `mode` at `(paperX, paperY)`."
+      },
+      {
+       "name": "resolveSnappedDim",
+       "kind": "method",
+       "signature": "(sheet:Null<Sheet>, targets:Array<SheetSnapTarget>, x1Paper:Float, y1Paper:Float, x2Paper:Float, y2Paper:Float, offsetMm:Float = 8.0):SnappedDimResolution",
+       "static": true,
+       "doc": "Snap both paper points against `targets`; when both resolve inside the same viewport with\n`vp.transform != null`, returns an associative model-space `Assoc(...)`, otherwise `Paper(...)`."
+      },
+      {
+       "name": "resolveSectionCut",
+       "kind": "method",
+       "signature": "(sheet:Null<Sheet>, targets:Array<SheetSnapTarget>, x1Paper:Float, y1Paper:Float, x2Paper:Float, y2Paper:Float):Null<{lookX:Float, lookY:Float, viewId:String, x1Model:Float, x2Model:Float, y1Model:Float, y2Model:Float}>",
+       "static": true,
+       "doc": "Resolve a 2-click ISO 128-40 section cut line on `sheet`.\nSnaps both endpoints against `targets`, verifies both lie inside the same scaled viewport,\nconverts to model millimetres, requires endpoints to be at least 10 mm apart, and computes\nthe unit perpendicular `lookDir` rotated +90° CCW from `(dx, dy)` in model XY."
+      },
+      {
+       "name": "resolveDetailTarget",
+       "kind": "method",
+       "signature": "(sheet:Null<Sheet>, targets:Array<SheetSnapTarget>, paperX:Float, paperY:Float):Null<{cxModel:Float, cyModel:Float, viewId:String}>",
+       "static": true,
+       "doc": "Resolve a detail-callout target on `sheet`: snaps to nearby geometry inside a scaled viewport\nor falls back to the viewport under `(paperX, paperY)` with `vp.transform != null`."
+      }
+     ]
+    },
+    {
+     "name": "SnappedDimResolution",
+     "kind": "enum",
+     "file": "core/drawingkit/ui/src/SheetToolController.hx",
+     "doc": "Resolved 2-click snapped linear dimension in either viewport model space or paper space fallback.",
+     "fields": [
+      {
+       "name": "Assoc",
+       "kind": "case",
+       "signature": "(viewId:String, x1Model:Float, y1Model:Float, x2Model:Float, y2Model:Float, offsetMm:Float)"
+      },
+      {
+       "name": "Paper",
+       "kind": "case",
+       "signature": "(x1Paper:Float, y1Paper:Float, x2Paper:Float, y2Paper:Float, offsetMm:Float)"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

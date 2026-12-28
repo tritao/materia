@@ -2374,7 +2374,7 @@
       {
        "name": "ROLLS",
        "kind": "var",
-       "signature": ":Array<Float>",
+       "signature": ":ReadonlyArray<Float>",
        "static": true,
        "final": true,
        "doc": "The rolls about the wire tried for a segment, in radians: a quarter turns, and the eighths between."
@@ -18694,7 +18694,7 @@
       {
        "name": "REPLACE_BEFORE_WORLD",
        "kind": "var",
-       "signature": ":Array<Int>",
+       "signature": ":ReadonlyArray<Int>",
        "static": true,
        "final": true,
        "doc": "Retired on replace before the old robots leave the world: a mission finishes its planning while the\nnative worlds it plans in are still there."
@@ -18702,7 +18702,7 @@
       {
        "name": "REPLACE_AFTER_INSTALL",
        "kind": "var",
-       "signature": ":Array<Int>",
+       "signature": ":ReadonlyArray<Int>",
        "static": true,
        "final": true,
        "doc": "Retired on replace once the new session is installed, in this order."
@@ -18710,7 +18710,7 @@
       {
        "name": "REPLACE_AFTER_VISUALS",
        "kind": "var",
-       "signature": ":Array<Int>",
+       "signature": ":ReadonlyArray<Int>",
        "static": true,
        "final": true,
        "doc": "Retired on replace after the scene's worker visuals are hidden again, before the old space is released."
@@ -18718,7 +18718,7 @@
       {
        "name": "CLEAR_FIRST",
        "kind": "var",
-       "signature": ":Array<Int>",
+       "signature": ":ReadonlyArray<Int>",
        "static": true,
        "final": true,
        "doc": "Retired first when the session is cleared, before its participants leave."
@@ -18726,7 +18726,7 @@
       {
        "name": "CLEAR_AFTER",
        "kind": "var",
-       "signature": ":Array<Int>",
+       "signature": ":ReadonlyArray<Int>",
        "static": true,
        "final": true,
        "doc": "Retired after the participants have left a cleared session, in this order."
@@ -18734,7 +18734,7 @@
       {
        "name": "FAILED_BUILD",
        "kind": "var",
-       "signature": ":Array<Int>",
+       "signature": ":ReadonlyArray<Int>",
        "static": true,
        "final": true,
        "doc": "Retired when a build fails after creating them: those that hold native resources of their own."

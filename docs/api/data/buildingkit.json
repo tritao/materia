@@ -1442,7 +1442,7 @@
       {
        "name": "defaultHouses",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true,
        "doc": "Default canonical houses checked by `--check-all` when no explicit paths are supplied."
@@ -2626,7 +2626,7 @@
       {
        "name": "summary",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },

@@ -4797,7 +4797,7 @@
       {
        "name": "edges",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "static": true,
        "final": true
       },
@@ -6153,7 +6153,7 @@
       {
        "name": "outline",
        "kind": "var",
-       "signature": ":Array<SectionPoint>",
+       "signature": ":ReadonlyArray<SectionPoint>",
        "final": true
       },
       {
@@ -6165,14 +6165,14 @@
       {
        "name": "purlins",
        "kind": "var",
-       "signature": ":Array<RoofSection>",
+       "signature": ":ReadonlyArray<RoofSection>",
        "static": true,
        "final": true
       },
       {
        "name": "girders",
        "kind": "var",
-       "signature": ":Array<RoofSection>",
+       "signature": ":ReadonlyArray<RoofSection>",
        "static": true,
        "final": true
       },
@@ -6186,7 +6186,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(profile:String, depth:Float, width:Float, kgM:Float, reach:Float, outline:Array<SectionPoint>, route:SupplyRoute)",
+       "signature": "(profile:String, depth:Float, width:Float, kgM:Float, reach:Float, outline:ReadonlyArray<SectionPoint>, route:SupplyRoute)",
        "doc": "Bought-in roof section. The outline is centred on the web, with its underside at zero."
       }
      ]
