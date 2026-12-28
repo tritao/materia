@@ -5,8 +5,10 @@ name = "camkit"
 [dependencies]
 drawingkit = { workspace = true }
 cadkit = { workspace = true }
+"componentkit.extensions" = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 gearkit = { workspace = true }
+"haxeon-schema" = { workspace = true }
 manufacturingkit = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 materialkit = { workspace = true }

@@ -399,11 +399,20 @@ class ProjectVariantModel implements Observable {
     return null;
   }
 
+  static function describeMachiningTool(diameter:Null<Float>, flutes:Null<Int>, rpm:Null<Float>,
+      catalog:Null<String>):String {
+    if (diameter != null && flutes != null && rpm != null)
+      return 'Ø${fmtNum(diameter)} mm ${flutes}F @ ${fmtNum(rpm)} rpm';
+    return catalog ?? "catalog tool";
+  }
+
+  static function numberOrAuto(value:Null<Float>):String return value == null ? "auto" : fmtNum(value);
+
   static function describeMachining(att:MachiningJobAttachment, recordPath:String,
       projectDir:Null<String>):JobInspectorCard {
     final srcPath = resolveSourcePath(att.path, recordPath, projectDir);
     final toolLabels = [
-      for (t in att.tools) 'Ø${fmtNum(t.diameter)} mm ${t.flutes}F @ ${fmtNum(t.rpm)} rpm'
+      for (t in att.tools) describeMachiningTool(t.diameter, t.flutes, t.rpm, t.catalog)
     ];
     final axisLabels = [for (a in att.axes) formatAxis(a.name, a.joint, a.stage)];
     final facts:Array<JobInspectorFact> = [
@@ -426,7 +435,7 @@ class ProjectVariantModel implements Observable {
       items.push({
         id: op.id,
         label: '${idx + 1}. ${op.label} [${op.kind}]',
-        detail: 'Tool #${op.toolId} · depth ${fmtNum(op.depth)} mm$stepdownNote · ${fmtNum(op.feedrate)} mm/min'
+        detail: 'Tool #${op.toolId} · depth ${numberOrAuto(op.depth)} mm$stepdownNote · ${numberOrAuto(op.feedrate)} mm/min'
       });
     }
     return {

@@ -270,18 +270,20 @@ class JobOverlayEvaluator {
 
     for (op in job.operations) {
       final tool = job.toolById(op.toolId);
-      final toolDia = tool != null ? tool.diameter : 6.0;
+      // A preview only: values left to CAM draw as a 6 mm tool cutting through the stock.
+      final toolDia = tool?.diameter ?? 6.0;
+      final depth = op.depth ?? stock.z;
       final bx = op.boundsX ?? stock.x;
       final by = op.boundsY ?? stock.y;
-      final stepdown = op.stepdown ?? op.depth;
-      final rawPasses = Math.ceil(op.depth / Math.max(0.5, stepdown));
+      final stepdown = op.stepdown ?? depth;
+      final rawPasses = Math.ceil(depth / Math.max(0.5, stepdown));
       final passCount = if (rawPasses < 1) 1 else if (rawPasses > 4) 4 else rawPasses;
 
       markers.push({
         id: op.id,
         label: op.label,
         kind: op.kind,
-        point: transformPoint(anchorPose, cx, cy, topZ - op.depth),
+        point: transformPoint(anchorPose, cx, cy, topZ - depth),
         toolActive: true
       });
 
@@ -293,7 +295,7 @@ class JobOverlayEvaluator {
           final xMin = cx - bx * 0.5;
           final xMax = cx + bx * 0.5;
           for (pass in 1...(passCount + 1)) {
-            final cutZ = topZ - (op.depth * pass) / passCount;
+            final cutZ = topZ - (depth * pass) / passCount;
             addSeg("rapid", '${op.label} rapid', [[curX, curY, safeZ], [xMin, yMin, safeZ], [xMin, yMin, cutZ]]);
             final pts:Array<Array<Float>> = [];
             var y = yMin;
@@ -319,7 +321,7 @@ class JobOverlayEvaluator {
         case "pocket":
           final rings = 3;
           for (pass in 1...(passCount + 1)) {
-            final cutZ = topZ - (op.depth * pass) / passCount;
+            final cutZ = topZ - (depth * pass) / passCount;
             final startX = cx - bx * 0.18;
             final startY = cy - by * 0.18;
             addSeg("rapid", '${op.label} rapid',
@@ -348,7 +350,7 @@ class JobOverlayEvaluator {
             [cx + hx, cy + hy],
             [cx - hx, cy + hy]
           ];
-          final bottomZ = topZ - op.depth;
+          final bottomZ = topZ - depth;
           for (hIdx in 0...holes.length) {
             final h = holes[hIdx];
             addSeg("rapid", '${op.label} rapid',
@@ -365,7 +367,7 @@ class JobOverlayEvaluator {
           final hx = bx * 0.5;
           final hy = by * 0.5;
           for (pass in 1...(passCount + 1)) {
-            final cutZ = topZ - (op.depth * pass) / passCount;
+            final cutZ = topZ - (depth * pass) / passCount;
             addSeg("rapid", '${op.label} rapid',
               [[curX, curY, safeZ], [cx - hx, cy - hy, safeZ], [cx - hx, cy - hy, cutZ]]);
             addSeg("cut", op.label, [
@@ -382,7 +384,8 @@ class JobOverlayEvaluator {
 
     var maxRpm = 0.0;
     for (t in job.tools) {
-      if (t.rpm > maxRpm) maxRpm = t.rpm;
+      final rpm = t.rpm ?? 0.0;
+      if (rpm > maxRpm) maxRpm = rpm;
     }
     final metrics:Array<OverlayMetric> = [
       {label: "Stock", value: '${round1(stock.x)} × ${round1(stock.y)} × ${round1(stock.z)} mm (${stock.material})'},

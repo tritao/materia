@@ -37,8 +37,64 @@ struct MachiningJobStock {
   public final origin:Array<Float>;
 }
 
-/** Cutting tool definition (dimensions in mm) declared inside a `machiningJob` document. */
+/**
+ * Cutting tool declared inside a `machiningJob` document (dimensions in mm). A tool with a `catalog` reference may
+ * leave values unset; CAM resolves them from its cutting tool catalog, and authored values override the catalog's.
+ */
 struct MachiningJobTool {
+  public final id:String;
+  public final label:String;
+  public final catalog:Null<String>;
+  public final diameter:Null<Float>;
+  public final flutes:Null<Int>;
+  public final rpm:Null<Float>;
+  public final fluteLength:Null<Float>;
+  public final toolType:Null<String>;
+}
+
+/**
+ * Cutting operation (depths/bounds in mm). `face` is a persistent face name and `feature` a feature ID of the job's
+ * `part`; with either one, `depth` and `feedrate` may be left for CAM to derive.
+ */
+struct MachiningJobOperation {
+  public final id:String;
+  public final label:String;
+  public final kind:String;
+  public final toolId:String;
+  public final feedrate:Null<Float>;
+  public final depth:Null<Float>;
+  public final stepdown:Null<Float>;
+  public final boundsX:Null<Float>;
+  public final boundsY:Null<Float>;
+  public final face:Null<String>;
+  public final feature:Null<String>;
+  public final side:Null<String>;
+  /** Fraction of the tool diameter between pocket or facing passes. */
+  public final stepover:Null<Float>;
+}
+
+/** A clamp's keep-out box in job coordinates (mm). */
+struct MachiningJobFixture {
+  public final name:String;
+  public final minX:Float;
+  public final maxX:Float;
+  public final minY:Float;
+  public final maxY:Float;
+  public final minZ:Float;
+  public final maxZ:Float;
+}
+
+/** Work zero, clearance height and fixtures of the job, declared by the `setup` block. */
+struct MachiningJobSetup {
+  /** Work zero in job coordinates; null puts it at the centre of the stock's top face. */
+  public final origin:Null<Array<Float>>;
+  /** Rapid clearance above the stock top and every fixture. */
+  public final safeZ:Float;
+  public final fixtures:Array<MachiningJobFixture>;
+}
+
+/** A tool whose cutting values are all authored in the document. */
+struct MachiningJobExplicitTool {
   public final id:String;
   public final label:String;
   public final diameter:Float;
@@ -46,8 +102,8 @@ struct MachiningJobTool {
   public final rpm:Float;
 }
 
-/** Cutting operation (depths/bounds in mm) declared inside a `machiningJob` document. */
-struct MachiningJobOperation {
+/** An operation whose feedrate and depth are authored in the document. */
+struct MachiningJobExplicitOperation {
   public final id:String;
   public final label:String;
   public final kind:String;
@@ -57,6 +113,14 @@ struct MachiningJobOperation {
   public final stepdown:Null<Float>;
   public final boundsX:Null<Float>;
   public final boundsY:Null<Float>;
+}
+
+/** The tools and operations of a job that needs no CAM resolution. */
+struct MachiningJobExplicit {
+  public final tools:Array<MachiningJobExplicitTool>;
+  public final operations:Array<MachiningJobExplicitOperation>;
+
+  public function toolById(id:String):Null<MachiningJobExplicitTool> return tools.find(t -> t.id == id);
 }
 
 /** Construction payload for `MachiningJobAttachment`. */
@@ -72,7 +136,9 @@ typedef MachiningJobAttachmentSpec = {
   operations:Array<MachiningJobOperation>,
   envelopeX:Float,
   envelopeY:Float,
-  envelopeZ:Float
+  envelopeZ:Float,
+  ?part:Null<String>,
+  ?setup:Null<MachiningJobSetup>
 }
 
 /**
@@ -92,6 +158,9 @@ class MachiningJobAttachment implements ExtensionCapability {
   public final envelopeX:Float;
   public final envelopeY:Float;
   public final envelopeZ:Float;
+  /** The `.part.hxon` the job cuts, relative to the job file, with an optional `#bodyName`. */
+  public final part:Null<String>;
+  public final setup:Null<MachiningJobSetup>;
 
   public function new(spec:MachiningJobAttachmentSpec) {
     path = spec.path;
@@ -106,6 +175,36 @@ class MachiningJobAttachment implements ExtensionCapability {
     envelopeX = spec.envelopeX;
     envelopeY = spec.envelopeY;
     envelopeZ = spec.envelopeZ;
+    part = spec.part;
+    setup = spec.setup;
+  }
+
+  /**
+   * The job's tools and operations as authored, for consumers that cannot resolve catalog tools or B-Rep
+   * selectors. Fails when the job leaves any value to CAM.
+   */
+  public function explicit():Result<MachiningJobExplicit, String> {
+    final resolved:Array<MachiningJobExplicitTool> = [];
+    for (t in tools) {
+      final diameter = t.diameter;
+      final flutes = t.flutes;
+      final rpm = t.rpm;
+      if (diameter == null || flutes == null || rpm == null) {
+        return Err('Job "$label": tool #${t.id} leaves cutting values to CAM; compile the job with camkit.CamJobCompiler');
+      }
+      resolved.push(MachiningJobExplicitTool(t.id, t.label, diameter, flutes, rpm));
+    }
+    final cuts:Array<MachiningJobExplicitOperation> = [];
+    for (op in operations) {
+      final feedrate = op.feedrate;
+      final depth = op.depth;
+      if (feedrate == null || depth == null) {
+        return Err('Job "$label": operation "${op.id}" leaves values to CAM; compile the job with camkit.CamJobCompiler');
+      }
+      cuts.push(MachiningJobExplicitOperation(op.id, op.label, op.kind, op.toolId, feedrate, depth, op.stepdown,
+        op.boundsX, op.boundsY));
+    }
+    return Ok(MachiningJobExplicit(resolved, cuts));
   }
 
   /** Look up a declared cutting tool by `#id`. */
@@ -129,6 +228,8 @@ private typedef ParsedMachiningJob = {
   final envelopeX:Float;
   final envelopeY:Float;
   final envelopeZ:Float;
+  final part:Null<String>;
+  final setup:Null<MachiningJobSetup>;
 }
 
 /**
@@ -150,6 +251,9 @@ class MachiningJobExtension {
 class MachiningJobDocumentKind implements DocumentKindContribution {
   static final VALID_OP_KINDS:ReadonlyArray<String> = ["facing", "pocket", "profile", "drill"];
   static final VALID_AXES:ReadonlyArray<String> = ["x", "y", "z"];
+  static final VALID_SIDES:ReadonlyArray<String> = ["outside", "inside"];
+  static final VALID_TOOL_TYPES:ReadonlyArray<String> = ["flat", "ball", "drill", "chamfer", "face_mill"];
+  static inline final DEFAULT_SAFE_Z_MM:Float = 5.0;
 
   public function new() {}
 
@@ -209,7 +313,9 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       operations: parsed.operations.copy(),
       envelopeX: parsed.envelopeX,
       envelopeY: parsed.envelopeY,
-      envelopeZ: parsed.envelopeZ
+      envelopeZ: parsed.envelopeZ,
+      part: parsed.part,
+      setup: parsed.setup
     });
     return Ok(attachment);
   }
@@ -237,8 +343,9 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           final maxRpm = numericInput(occ.resolvedInputs.get("maxRpm"));
           if (maxRpm != null) {
             for (tool in parsed.tools) {
-              if (tool.rpm > maxRpm + 1e-6) {
-                errors.push('Tool #${tool.id} (${tool.rpm} rpm) exceeds spindle #${m.spindleOccurrence} maxRpm (${maxRpm} rpm)');
+              final rpm = tool.rpm;
+              if (rpm != null && rpm > maxRpm + 1e-6) {
+                errors.push('Tool #${tool.id} (${rpm} rpm) exceeds spindle #${m.spindleOccurrence} maxRpm (${maxRpm} rpm)');
               }
             }
           }
@@ -326,6 +433,9 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
     final axes:Array<MachiningJobAxisBinding> = [];
     final seenAxes = Map<String, Bool>();
     var stock:Null<MachiningJobStock> = null;
+    var setup:Null<MachiningJobSetup> = null;
+    final part = optionalString(root, "part");
+    if (root.field("part") != null && part == null) return Err("machiningJob.part must be a non-empty string");
     final tools:Array<MachiningJobTool> = [];
     final toolsById = Map<String, MachiningJobTool>();
     final operations:Array<MachiningJobOperation> = [];
@@ -360,42 +470,22 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           final sz = try requireLengthMm(child, "z", "stock", unitScale);
           final origin = try optionalVec3Mm(child, "origin", "stock", unitScale);
           stock = MachiningJobStock(stockLabel, material, sx, sy, sz, origin);
+        case "setup":
+          if (setup != null) return Err("Duplicate setup block in machiningJob");
+          setup = try parseSetup(child, unitScale);
         case "tool":
-          final tid = child.id;
-          if (tid == null || tid.trim() == "") return Err("tool block requires an #id");
-          if (toolsById.exists(tid)) return Err('Duplicate tool #$tid');
-          final tLabel = child.labels.length > 0 ? child.labels[0].trim() : tid;
-          final diameter = try requireLengthMm(child, "diameter", 'tool #$tid', unitScale);
-          final flutesRaw = try requireFloat(child, "flutes", 'tool #$tid');
-          final flutes = flutesRaw.round().toInt();
-          if (flutes < 1 || Math.abs(flutesRaw - flutes) > 1e-6) {
-            return Err('tool #$tid flutes must be a positive integer');
-          }
-          final rpm = try requireFloat(child, "rpm", 'tool #$tid');
-          final t = MachiningJobTool(tid, tLabel, diameter, flutes, rpm);
-          toolsById.set(tid, t);
-          tools.push(t);
+          final tool = try parseTool(child, unitScale);
+          if (toolsById.exists(tool.id)) return Err('Duplicate tool #${tool.id}');
+          toolsById.set(tool.id, tool);
+          tools.push(tool);
         case "operation":
-          final opId = child.id ?? (if (child.labels.length > 0) child.labels[0].trim() else "");
-          if (opId == "") return Err("operation block requires a label or #id");
-          if (seenOps.exists(opId)) return Err('Duplicate operation "$opId"');
-          seenOps.set(opId, true);
-          final opLabel = child.labels.length > 0 ? child.labels[0].trim() : opId;
-          final opKind = (try requireString(child, "kind", 'operation "$opId"')).toLowerCase();
-          if (!VALID_OP_KINDS.contains(opKind)) {
-            return Err('operation "$opId" has unknown kind "$opKind" (expected ${VALID_OP_KINDS.join(", ")})');
+          final op = try parseOperation(child, unitScale, part != null);
+          if (seenOps.exists(op.id)) return Err('Duplicate operation "${op.id}"');
+          seenOps.set(op.id, true);
+          if (!toolsById.exists(op.toolId)) {
+            return Err('operation "${op.id}" references unknown tool #${op.toolId}');
           }
-          final toolRef = try requireStringOrRef(child, "tool", 'operation "$opId"');
-          if (!toolsById.exists(toolRef)) {
-            return Err('operation "$opId" references unknown tool #$toolRef');
-          }
-          final feedrate = try requireFloat(child, "feedrate", 'operation "$opId"');
-          final depth = try requireLengthMm(child, "depth", 'operation "$opId"', unitScale);
-          final stepdown = try optionalLengthMm(child, "stepdown", 'operation "$opId"', unitScale);
-          final boundsX = try optionalLengthMm(child, "bounds_x", 'operation "$opId"', unitScale);
-          final boundsY = try optionalLengthMm(child, "bounds_y", 'operation "$opId"', unitScale);
-          operations.push(MachiningJobOperation(opId, opLabel, opKind, toolRef, feedrate, depth, stepdown,
-            boundsX, boundsY));
+          operations.push(op);
         default:
           return Err('Unknown block "${child.kind}" inside machiningJob');
       }
@@ -411,7 +501,8 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
     for (op in operations) {
       if (op.boundsX != null && op.boundsX > envX) envX = op.boundsX;
       if (op.boundsY != null && op.boundsY > envY) envY = op.boundsY;
-      if (op.depth > envZ) envZ = op.depth;
+      final depth = op.depth;
+      if (depth != null && depth > envZ) envZ = depth;
     }
 
     return Ok({
@@ -424,8 +515,110 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       operations: operations,
       envelopeX: envX,
       envelopeY: envY,
-      envelopeZ: envZ
+      envelopeZ: envZ,
+      part: part,
+      setup: setup
     });
+  }
+
+  static function parseSetup(block:Block, unitScale:Float):Result<MachiningJobSetup, String> {
+    final origin = block.field("origin") == null ? null : try optionalVec3Mm(block, "origin", "setup", unitScale);
+    final safeZ = try optionalLengthMm(block, "safe_z", "setup", unitScale);
+    final fixtures:Array<MachiningJobFixture> = [];
+    for (child in block.children) {
+      if (child.kind != "fixture") return Err('Unknown block "${child.kind}" inside setup');
+      if (child.labels.length != 1 || child.labels[0].trim() == "") return Err("fixture block requires one name");
+      final name = child.labels[0].trim();
+      final owner = 'fixture "$name"';
+      final x = try requireRangeMm(child, "x", owner, unitScale);
+      final y = try requireRangeMm(child, "y", owner, unitScale);
+      final z = try requireRangeMm(child, "z", owner, unitScale);
+      fixtures.push(MachiningJobFixture(name, x[0], x[1], y[0], y[1], z[0], z[1]));
+    }
+    return Ok(MachiningJobSetup(origin, safeZ ?? DEFAULT_SAFE_Z_MM, fixtures));
+  }
+
+  static function requireRangeMm(block:Block, name:String, owner:String,
+      bareScale:Float):Result<Array<Float>, String> {
+    final field = block.field(name);
+    if (field == null) return Err('$owner missing required range "$name"');
+    return switch field.expression {
+      case Items(values) if (values.length == 2):
+        final low = try exprToLengthMm(values[0], '$owner.$name[0]', bareScale);
+        final high = try exprToLengthMm(values[1], '$owner.$name[1]', bareScale);
+        low < high ? Ok([low, high]) : Err('$owner.$name must be an increasing [min, max] range');
+      default: Err('$owner.$name must be a [min, max] range');
+    };
+  }
+
+  static function parseTool(block:Block, unitScale:Float):Result<MachiningJobTool, String> {
+    final id = block.id;
+    if (id == null || id.trim() == "") return Err("tool block requires an #id");
+    final owner = 'tool #$id';
+    final label = block.labels.length > 0 ? block.labels[0].trim() : id;
+    final catalog = optionalString(block, "catalog");
+    if (block.field("catalog") != null && catalog == null) return Err('$owner.catalog must be a non-empty string');
+    // A catalog entry supplies whatever the tool block leaves out.
+    final diameter = catalog == null
+      ? try requireLengthMm(block, "diameter", owner, unitScale)
+      : try optionalLengthMm(block, "diameter", owner, unitScale);
+    final flutesRaw = catalog == null
+      ? try requireFloat(block, "flutes", owner)
+      : try optionalFloat(block, "flutes", owner);
+    var flutes:Null<Int> = null;
+    if (flutesRaw != null) {
+      final rounded = flutesRaw.round().toInt();
+      if (rounded < 1 || Math.abs(flutesRaw - rounded) > 1e-6) return Err('$owner flutes must be a positive integer');
+      flutes = rounded;
+    }
+    final rpm = catalog == null ? try requireFloat(block, "rpm", owner) : try optionalFloat(block, "rpm", owner);
+    final fluteLength = try optionalLengthMm(block, "flute_length", owner, unitScale);
+    final toolType = optionalString(block, "tool_type");
+    if (toolType != null && !VALID_TOOL_TYPES.contains(toolType)) {
+      return Err('$owner has unknown tool_type "$toolType" (expected ${VALID_TOOL_TYPES.join(", ")})');
+    }
+    return Ok(MachiningJobTool(id, label, catalog, diameter, flutes, rpm, fluteLength, toolType));
+  }
+
+  static function parseOperation(block:Block, unitScale:Float, hasPart:Bool):Result<MachiningJobOperation, String> {
+    final id = block.id ?? (if (block.labels.length > 0) block.labels[0].trim() else "");
+    if (id == "") return Err("operation block requires a label or #id");
+    final owner = 'operation "$id"';
+    final label = block.labels.length > 0 ? block.labels[0].trim() : id;
+    final kind = (try requireString(block, "kind", owner)).toLowerCase();
+    if (!VALID_OP_KINDS.contains(kind)) {
+      return Err('$owner has unknown kind "$kind" (expected ${VALID_OP_KINDS.join(", ")})');
+    }
+    final toolId = try requireStringOrRef(block, "tool", owner);
+    final face = optionalString(block, "face");
+    if (block.field("face") != null && face == null) return Err('$owner.face must be a face name');
+    final feature = optionalStringOrRef(block, "feature");
+    if (block.field("feature") != null && feature == null) return Err('$owner.feature must be a #reference');
+    if (face != null && feature != null) return Err('$owner cannot select both a face and a feature');
+    final selected = face != null || feature != null;
+    if (selected && !hasPart) return Err('$owner selects part geometry, but the job declares no part');
+    final side = optionalString(block, "side");
+    if (block.field("side") != null && (side == null || !VALID_SIDES.contains(side))) {
+      return Err('$owner.side must be "outside" or "inside"');
+    }
+    if (side != null && kind != "profile") return Err('$owner.side applies to profile operations only');
+    final feedrate = selected
+      ? try optionalFloat(block, "feedrate", owner)
+      : try requireFloat(block, "feedrate", owner);
+    final depth = selected
+      ? try optionalLengthMm(block, "depth", owner, unitScale)
+      : try requireLengthMm(block, "depth", owner, unitScale);
+    final stepdown = try optionalLengthMm(block, "stepdown", owner, unitScale);
+    final boundsX = try optionalLengthMm(block, "bounds_x", owner, unitScale);
+    final boundsY = try optionalLengthMm(block, "bounds_y", owner, unitScale);
+    final stepover = try optionalFloat(block, "stepover", owner);
+    return Ok(MachiningJobOperation(id, label, kind, toolId, feedrate, depth, stepdown, boundsX, boundsY, face,
+      feature, side, stepover));
+  }
+
+  static function optionalFloat(block:Block, name:String, owner:String):Result<Null<Float>, String> {
+    if (block.field(name) == null) return Ok(null);
+    return requireFloat(block, name, owner).map(v -> (v:Null<Float>));
   }
 
   static function validateStandalone(job:ParsedMachiningJob):Array<String> {
@@ -434,17 +627,27 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       errors.push("Stock dimensions x, y, and z must be positive");
     }
     for (t in job.tools) {
-      if (t.diameter <= 0.0) errors.push('Tool #${t.id} diameter must be positive');
-      if (t.rpm <= 0.0) errors.push('Tool #${t.id} rpm must be positive');
+      final diameter = t.diameter;
+      final rpm = t.rpm;
+      final fluteLength = t.fluteLength;
+      if (diameter != null && diameter <= 0.0) errors.push('Tool #${t.id} diameter must be positive');
+      if (rpm != null && rpm <= 0.0) errors.push('Tool #${t.id} rpm must be positive');
+      if (fluteLength != null && fluteLength <= 0.0) errors.push('Tool #${t.id} flute_length must be positive');
     }
     for (op in job.operations) {
-      if (op.feedrate <= 0.0) errors.push('Operation "${op.id}" feedrate must be positive');
-      if (op.depth <= 0.0) errors.push('Operation "${op.id}" depth must be positive');
+      final feedrate = op.feedrate;
+      final depth = op.depth;
+      final stepover = op.stepover;
+      if (feedrate != null && feedrate <= 0.0) errors.push('Operation "${op.id}" feedrate must be positive');
+      if (depth != null && depth <= 0.0) errors.push('Operation "${op.id}" depth must be positive');
+      if (stepover != null && (stepover <= 0.0 || stepover > 1.0)) {
+        errors.push('Operation "${op.id}" stepover must be a fraction of the tool diameter in (0, 1]');
+      }
       if (op.stepdown != null && op.stepdown <= 0.0) {
         errors.push('Operation "${op.id}" stepdown must be positive');
       }
-      if (op.depth > job.stock.z + 1e-6) {
-        errors.push('Operation "${op.id}" depth (${round3(op.depth)}mm) exceeds stock thickness (${round3(job.stock.z)}mm)');
+      if (depth != null && depth > job.stock.z + 1e-6) {
+        errors.push('Operation "${op.id}" depth (${round3(depth)}mm) exceeds stock thickness (${round3(job.stock.z)}mm)');
       }
       if (op.boundsX != null && (op.boundsX <= 0.0 || op.boundsX > job.stock.x + 1e-6)) {
         errors.push('Operation "${op.id}" bounds_x (${round3(op.boundsX)}mm) exceeds stock x (${round3(job.stock.x)}mm)');
@@ -453,6 +656,8 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
         errors.push('Operation "${op.id}" bounds_y (${round3(op.boundsY)}mm) exceeds stock y (${round3(job.stock.y)}mm)');
       }
     }
+    final setup = job.setup;
+    if (setup != null && setup.safeZ <= 0.0) errors.push("Setup safe_z must be positive");
     return errors;
   }
 
@@ -474,6 +679,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       JsonField("path", path == null ? Null : Text(path)),
       JsonField("label", Text(job.label)),
       JsonField("units", Text(job.units)),
+      JsonField("part", textOrNull(job.part)),
       JsonField("machine", machineJson),
       JsonField("axes", List([
         for (a in job.axes) obj([
@@ -499,9 +705,10 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
         for (t in job.tools) obj([
           JsonField("id", Text(t.id)),
           JsonField("label", Text(t.label)),
-          JsonField("diameter", Number(round3(t.diameter))),
-          JsonField("flutes", Integer(t.flutes)),
-          JsonField("rpm", Number(round3(t.rpm)))
+          JsonField("catalog", textOrNull(t.catalog)),
+          JsonField("diameter", numberOrNull(t.diameter)),
+          JsonField("flutes", t.flutes == null ? Null : Integer(t.flutes)),
+          JsonField("rpm", numberOrNull(t.rpm))
         ])
       ])),
       JsonField("operations", List([
@@ -510,11 +717,13 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           JsonField("label", Text(op.label)),
           JsonField("kind", Text(op.kind)),
           JsonField("tool", Text(op.toolId)),
-          JsonField("feedrate", Number(round3(op.feedrate))),
-          JsonField("depth", Number(round3(op.depth))),
-          JsonField("stepdown", op.stepdown == null ? Null : Number(round3(op.stepdown))),
-          JsonField("bounds_x", op.boundsX == null ? Null : Number(round3(op.boundsX))),
-          JsonField("bounds_y", op.boundsY == null ? Null : Number(round3(op.boundsY)))
+          JsonField("feedrate", numberOrNull(op.feedrate)),
+          JsonField("depth", numberOrNull(op.depth)),
+          JsonField("stepdown", numberOrNull(op.stepdown)),
+          JsonField("bounds_x", numberOrNull(op.boundsX)),
+          JsonField("bounds_y", numberOrNull(op.boundsY)),
+          JsonField("face", textOrNull(op.face)),
+          JsonField("feature", textOrNull(op.feature))
         ])
       ]))
     ];
@@ -624,6 +833,10 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       default: Err('$label must evaluate to a length quantity or number');
     };
   }
+
+  static function textOrNull(value:Null<String>):JsonValue return value == null ? Null : Text(value);
+
+  static function numberOrNull(value:Null<Float>):JsonValue return value == null ? Null : Number(round3(value));
 
   static function obj(fields:Array<JsonField>):JsonValue return JsonValue.Object(JsonObject.of(fields));
 

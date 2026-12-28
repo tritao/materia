@@ -1,0 +1,22 @@
+machiningJob "Recess Plate Machining" {
+  version = 1
+  units = "mm"
+  part = "recess-plate.part.hxon#Plate"
+
+  stock "Plate Blank" { material = "aluminum-6061-t6" x = 120mm y = 80mm z = 12mm }
+
+  setup {
+    safe_z = 5mm
+    fixture "Clamp L" { x = [-85mm, -70mm] y = [-10mm, 10mm] z = [0mm, 20mm] }
+  }
+
+  tool "6mm 3FL Carbide" #t1 { catalog = "endmill-6mm-3fl-carbide" }
+
+  tool "M5 Clearance Drill" #t2 { catalog = "drill-5.5mm-carbide" rpm = 9000 }
+
+  operation "Recess" #op_recess { kind = "pocket" tool = #t1 face = "hxon-p1:end" stepover = 0.45 }
+
+  operation "M5 Holes" #op_bolts { kind = "drill" tool = #t2 feature = #h1 }
+
+  operation "Outline" #op_outline { kind = "profile" tool = #t1 face = "hxon-e1:end" side = "outside" }
+}

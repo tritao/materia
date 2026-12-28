@@ -53,8 +53,11 @@ class DeclarativeJobBridge {
     } else {
       final machining = attachment(document, cap -> cap as? MachiningJobAttachment);
       if (machining != null) {
-        build.put(CncSessionProvider.DECLARATIVE_JOB, toCncJob(machining));
-        build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
+        // A job that leaves values to CAM has no authored motion to play.
+        if (toCncJob(machining) is Ok(job)) {
+          build.put(CncSessionProvider.DECLARATIVE_JOB, job);
+          build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
+        }
       }
     }
 
@@ -101,16 +104,17 @@ class DeclarativeJobBridge {
     return null;
   }
 
-  public static function toCncJob(attachment:MachiningJobAttachment):DeclarativeCncJob {
-    return DeclarativeCncJob(attachment.label, attachment.machine?.spindleOccurrence, [
+  public static function toCncJob(attachment:MachiningJobAttachment):Result<DeclarativeCncJob, String> {
+    final explicit = try attachment.explicit();
+    return Ok(DeclarativeCncJob(attachment.label, attachment.machine?.spindleOccurrence, [
       for (a in attachment.axes) DeclarativeCncAxis(a.name, a.joint, a.stage)
     ], DeclarativeCncStock(attachment.stock.label, attachment.stock.material, attachment.stock.x,
       attachment.stock.y, attachment.stock.z, attachment.stock.origin.copy()), [
-        for (t in attachment.tools) DeclarativeCncTool(t.id, t.label, t.diameter, t.flutes, t.rpm)
+        for (t in explicit.tools) DeclarativeCncTool(t.id, t.label, t.diameter, t.flutes, t.rpm)
       ], [
-        for (op in attachment.operations) DeclarativeCncOperation(op.id, op.label, op.kind, op.toolId,
+        for (op in explicit.operations) DeclarativeCncOperation(op.id, op.label, op.kind, op.toolId,
           op.feedrate, op.depth, op.stepdown, op.boundsX, op.boundsY)
-      ]);
+      ]));
   }
 
   public static function toPrintJob(attachment:PrintJobAttachment):DeclarativePrintJob {

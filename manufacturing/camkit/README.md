@@ -205,3 +205,32 @@ A cutter-sized circular profile/pocket similarly uses its point centreline.
 Callers without exact metadata retain the existing polyline offset behavior.
 Machine-specific feeds, axial-plunge suitability, tool lengths, fixtures and
 part retention remain explicit shop qualification inputs.
+
+## Declarative machining jobs
+
+`CamJobCompiler.compile(job)` turns a `machiningJob` (`*.job.hxon`, parsed by `componentkit.extensions`) into a
+`ToolpathProgram` with per-operation cutting force, spindle power and cycle time estimates.
+
+```hxon
+machiningJob "Recess Plate" {
+  version = 1
+  part = "recess-plate.part.hxon#Plate"   // optional #body
+  stock "Blank" { material = "aluminum-6061-t6" x = 120mm y = 80mm z = 12mm }
+  setup {
+    safe_z = 5mm
+    fixture "Clamp L" { x = [-85mm, -70mm] y = [-10mm, 10mm] z = [0mm, 20mm] }
+  }
+  tool "Mill" #t1 { catalog = "endmill-6mm-3fl-carbide" }
+  operation "Recess" #a { kind = "pocket" tool = #t1 face = "hxon-p1:end" }
+  operation "Holes" #b { kind = "drill" tool = #t1 feature = #h1 }
+}
+```
+
+- Job coordinates are the part's. The stock is centred on `stock.origin` in X and Y and rises from its Z. Work zero is
+  `setup.origin`, by default the centre of the stock's top face.
+- `safe_z` is the clearance above the stock top and every fixture.
+- `face` is a persistent face name; `feature` is a part feature ID. Both need `part`, and let `depth` and `feedrate`
+  be derived. Without them an operation cuts the `bounds_x` by `bounds_y` rectangle centred on the stock.
+- A `profile` with a face and no `side` cuts the face's holes inside, then its outer boundary outside.
+- `catalog` names a tool in `tools.hxon`. Feeds, speeds and stepdown come from `CamToolCatalog.recommendCut` and are
+  conservative starting values; authored values override them.

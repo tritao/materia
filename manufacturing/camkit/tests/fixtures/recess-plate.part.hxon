@@ -1,0 +1,27 @@
+// Mounting plate with a recessed pocket, a centre pilot hole through its floor and four M5 clearance holes.
+part "Recess Plate" #a1 {
+  length_unit = "mm"
+  output = #h2
+
+  body "Plate" #y1 {
+    sketch "Outline" #s0 { profile = "rectangle" width = 120mm height = 80mm plane = "XY" }
+    extrude "Slab" #e1 { source = #s0 amount = 12mm direction = [0, 0, 1] }
+
+    sketch "Recess Outline" #s1 { profile = "rectangle" width = 40mm height = 30mm plane = "XY" z = 12mm }
+    extrude "Recess" #p1 { source = #s1 target = #e1 operation = "cut" amount = 4mm direction = [0, 0, -1] }
+
+    hole "Bolt Circle" #h1 {
+      target = #p1
+      mode = "through-all"
+      x = 0mm
+      y = 0mm
+      diameter = 5.5mm
+      bolt_circle_diameter = 70mm
+      count = 4
+      start_angle = 45deg
+      cut = true
+    }
+
+    hole "Pilot" #h2 { target = #h1 mode = "through-all" x = 0mm y = 0mm diameter = 8mm cut = true }
+  }
+}

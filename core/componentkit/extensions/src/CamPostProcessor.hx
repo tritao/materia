@@ -1,8 +1,8 @@
 package componentkit.extensions;
 
 import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
-import componentkit.extensions.MachiningJobExtension.MachiningJobOperation;
-import componentkit.extensions.MachiningJobExtension.MachiningJobTool;
+import componentkit.extensions.MachiningJobExtension.MachiningJobExplicitOperation;
+import componentkit.extensions.MachiningJobExtension.MachiningJobExplicitTool;
 import componentkit.extensions.MissionJobExtension.MissionJobAttachment;
 import componentkit.extensions.MissionJobExtension.MissionJobStep;
 import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
@@ -181,10 +181,11 @@ class CamPostProcessor {
       return Err('Format "$format" is not supported for machining-job (expected auto, grbl, linuxcnc, or gcode)');
     }
     if (job.operations.length == 0) return Err("Machining job has no operations to post-process");
+    final explicit = try job.explicit();
 
     final toolNumberById = Map<String, Int>();
-    for (i in 0...job.tools.length) {
-      toolNumberById.set(job.tools[i].id, i + 1);
+    for (i in 0...explicit.tools.length) {
+      toolNumberById.set(explicit.tools[i].id, i + 1);
     }
 
     final state:MillingEmitState = {
@@ -210,8 +211,8 @@ class CamPostProcessor {
     lines.push('G0 Z${f3(state.safeZ)}');
 
     var activeToolId:Null<String> = null;
-    for (op in job.operations) {
-      final tool = job.toolById(op.toolId);
+    for (op in explicit.operations) {
+      final tool = explicit.toolById(op.toolId);
       if (tool == null) return Err('Operation "${op.id}" references missing tool "#${op.toolId}"');
       final toolNum = toolNumberById.get(tool.id) ?? 1;
 
@@ -243,7 +244,7 @@ class CamPostProcessor {
   }
 
   static function emitMillingOperation(state:MillingEmitState, job:MachiningJobAttachment,
-      op:MachiningJobOperation, tool:MachiningJobTool):Void {
+      op:MachiningJobExplicitOperation, tool:MachiningJobExplicitTool):Void {
     final lines = state.lines;
     lines.push('(Operation: ${sanitizeComment(op.label)} [${op.kind}] depth=${f3(op.depth)}mm F=${f1(op.feedrate)})');
 
@@ -453,7 +454,7 @@ class CamPostProcessor {
   }
 
   static function emitDrillOp(state:MillingEmitState, ox:Float, oy:Float, opW:Float, opH:Float,
-      op:MachiningJobOperation, tool:MachiningJobTool):Void {
+      op:MachiningJobExplicitOperation, tool:MachiningJobExplicitTool):Void {
     final lines = state.lines;
     final holes:Array<{x:Float, y:Float}> = [];
     if (op.boundsX != null && op.boundsY != null && opW > tool.diameter && opH > tool.diameter) {

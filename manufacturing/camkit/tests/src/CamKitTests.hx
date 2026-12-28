@@ -23,6 +23,7 @@ import toolpathkit.tool.Tool;
 import toolpathkit.tool.ToolLibrary;
 
 class CamKitTests {
+  @:threadScoped("assertion count of this test run")
   static var assertions = 0;
   static function check(ok:Bool, message:String):Void {
     assertions++;
@@ -77,6 +78,10 @@ class CamKitTests {
       println('Casting contour tests passed (${CamCastingContourTests.run()} assertions)');
       return;
     }
+    if (only == "job-compiler") {
+      println('CAM job compiler tests passed (${CamJobCompilerTests.run()} assertions)');
+      return;
+    }
     if (only == "additive") {
       println('Additive slicer tests passed (${AdditiveSlicerTests.run()} assertions)');
       return;
@@ -84,6 +89,10 @@ class CamKitTests {
     final everything = Shards.run([
       {name: "CamKitCore", run: runCore},
       {name: "FoamCamTests", run: runFoam},
+      {
+        name: "CamJobCompilerTests",
+        run: () -> println('CAM job compiler tests passed (${CamJobCompilerTests.run()} assertions)')
+      },
       {name: "HobbingCamTests", run: HobbingCamTests.main},
       {
         name: "SheetNestingChecks",
