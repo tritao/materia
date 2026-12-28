@@ -1,9 +1,38 @@
 # CadKit
 
-Headless CAD core with a C ABI and OCCT underneath. NativeKit and Haxeon are
-integration layers above `cadkit-core`; they are not core dependencies.
+Headless CAD core with a C ABI, OCCT B-Rep underneath, and a portable 128-byte
+POD `FeatureGraph` IR shared across OCCT batch execution, native Manifold, and
+browser `manifold-preview.wasm`. NativeKit and Haxeon are integration layers
+above `cadkit-core`; they are not core dependencies.
 
-## HXON parts
+See [ARCHITECTURE.md](ARCHITECTURE.md), [HAXEON_API.md](HAXEON_API.md),
+[MODELING.md](MODELING.md), and the active [ROADMAP.md](ROADMAP.md) for C-1..C-4.
+
+## HXON parts (`.part.hxon`)
+
+Open `.part.hxon` parts with `cadkit.parametric.DocumentHxon.parse(source)` or
+lower them directly via `FeatureGraphLowerer` (pure-L1 `core/cadkit/ir/`,
+Wasm-GC safe) against [schemas/parametric.schema.hxon](schemas/parametric.schema.hxon).
+
+Supported features across OCCT + Manifold + Web WASM include:
+- **2D Sketches:** rectangles, circles, slots, regular polygons (`across_flats`),
+  ellipses, lines/arcs/splines, multi-primitive cutouts, `projectEdge`
+  projections, and constrained `SketchSolver` profiles (pre-solved before batch
+  execution).
+- **Primary & Modifying Solids:** `extrude` (`new`/`pad`/`pocket`), `revolve`,
+  multi-section `loft`, `sweep` (open/closed/axis-locked), `shell`, `draft`,
+  selective edge `fillet` & `chamfer`, `split`, `mirror` (`XY|XZ|YZ`, datum
+  plane, `merge`), `rib` (stiffener/gusset, `both`/`symmetric`), `linearPattern`
+  & `circularPattern`, and first-class `import` (STEP/BREP/STL via `AssetStore`
+  with post-machining).
+- **Holes & Threads:** plain, counterbore, countersink, `through_all`, and
+  bolt-circle hole patterns; cosmetic and multi-start (`1..8`) chamfered
+  geometric swept ISO threads.
+- **Sheet Metal (`HxonSheetLowerer`):** `sheetBase`, `sheetFlange`, `sheetHem`
+  (`closed`/`open`/`teardrop`), `sheetJog`, `sheetCorner`
+  (`circular`/`rectangular`/`obround` relief), K-factor & `bend_deduction` bend
+  tables (`computeBendTable`), and 4-layer flat-pattern DXF R12 export
+  (`OUTLINE`, `BEND_UP`, `BEND_DOWN`, `CUTOUTS`).
 
 The [reducer](examples/transition.part.hxon) lofts ordered sections.
 The [ring](examples/swept-ring.part.hxon) sweeps a section around a guide.
@@ -176,8 +205,9 @@ tessellation/topology/boolean API. OCCT is currently pinned to stable release
 `cadkit-core` remains headless and depends only on OCCT and the standard
 library. Haxeon consumes its annotated C ABI from above; it is not a core
 dependency. The default build produces a shared `libcadkit-core` for
-Haxeon's dynamic FFI loader. See [`haxe/README.md`](haxe/README.md) for HXI
-generation and the runtime smoke test.
+Haxeon's dynamic FFI loader. See [HAXEON_API.md](HAXEON_API.md) for HXI
+generation and the runtime smoke test, and [MODELING.md](MODELING.md) for the
+fluent modeling API.
 
 ## Building OCCT once
 

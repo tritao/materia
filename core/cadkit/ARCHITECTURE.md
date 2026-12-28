@@ -7,9 +7,9 @@ window system, renderer, NativeKit, or Haxeon.
 ## Dependency rule
 
 ```text
-Haxeon ───────► Haxeon CAD API ─────► cadkit-core ───────► OCCT
-   │
-   └────────► NativeKit (UI / GPU / platform)
+Haxeon / Web Wasm-GC ──► core/cadkit/ir (pure FeatureGraph IR, 128B POD)
+                              ├──► cadkit-core (C ABI) ──► OCCT B-Rep (exact STEP/drawings/batch)
+                              └──► Manifold native / manifold-preview.wasm (60fps drag & web)
 ```
 
 `cadkit-core` may depend on:
@@ -20,6 +20,26 @@ Haxeon ───────► Haxeon CAD API ─────► cadkit-core �
 
 `cadkit-core` must not depend on NativeKit, Haxeon, a renderer, a window
 system, a simulator, or the parametric document model.
+
+## FeatureGraph IR & Dual-Engine Execution
+
+`core/cadkit/ir` (L1, pure Haxeon, Wasm-GC safe) lowers `.part.hxon` and
+sheet-metal parts (`FeatureGraphLowerer`, `HxonSheetLowerer`) into a flat SSA
+register program of fixed 128-byte POD `CadFeatureOp` instructions (validated
+across 6 target triples). The same program runs through:
+
+- **OCCT batch (`cad_feature_graph_execute_with_inputs`)** — executes the full
+  feature DAG (plus pre-solved `SketchSolver` wires and `AssetStore` imported
+  B-Rep shapes) in a single C++ call for exact analytical B-Rep, STEP export,
+  2D drawings, and mass properties.
+- **Manifold (`core/cadkit/manifold/` & `manifold-preview.wasm`)** — executes
+  the same IR for 60fps interactive direct-modeling drag previews and browser
+  configurator meshes with `< 0.5%` volume parity against OCCT.
+
+See [ROADMAP.md](ROADMAP.md) for planned convergence of the remaining legacy
+`Document` / `*Feature.hx` hierarchy onto this single `FeatureGraph` engine
+(Track C-1), multi-body `.part.hxon` (Track C-2), higher-end B-Rep (Track C-3),
+and selective topological naming (Track C-4).
 
 ## ABI contract
 
@@ -119,9 +139,9 @@ profile construction currently return shapes without history.
 The optional parametric `SketchFeature` adapter consumes the modeling layer
 and persists rectangle/circle/slot parameters and a workplane through
 `DocumentCodec`. The modeling layer does not depend on the document model.
-See `haxe/MODELING.md` for ownership rules and operation limits. Geometric
-sketch construction and constrained sketch solving are available; interactive
-inference, dragging, and large-sketch optimization remain later layers.
+See [MODELING.md](MODELING.md) for ownership rules and operation limits.
+Geometric sketch construction, constrained sketch solving, and interactive
+sketch editing (`SketchWorkbench`) live in `cadkit.sketch` and `cadkit.ui`.
 
 The document adapter additionally serializes wire extraction, editable
 polyline paths, solid loft, sweep, planar-wire offset, selected-face shell,

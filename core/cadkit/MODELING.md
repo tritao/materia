@@ -3,7 +3,7 @@
 `cadkit.modeling` is a headless, build123d-inspired Haxeon layer over the CadKit
 C ABI. It uses fluent methods and explicit callback builders. It does not
 require a document or NativeKit. The executable
-[mounting plate example](../examples/modeling/MountingPlate.hx) is included in
+[mounting plate example](examples/modeling/MountingPlate.hx) is included in
 the Haxeon smoke test.
 
 ## Coordinates and dimensions
