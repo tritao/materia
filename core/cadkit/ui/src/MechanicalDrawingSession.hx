@@ -32,7 +32,6 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.drawing.DrawingCamera;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
-import projectkit.drawing.DrawingProjection.DrawingSectionSpec;
 import projectkit.drawing.DrawingProjection.DrawingViewSpec;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
@@ -40,12 +39,14 @@ import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 import projectkit.drawing.MechanicalDrawingDocument;
+import projectkit.drawing.MechanicalDrawingDocument.DrawingSectionCut;
 import projectkit.drawing.MechanicalDrawingDocument.DrawingSectionViewInput;
 import projectkit.drawing.MechanicalDrawingDocument.MechanicalDrawingState;
 import std.Observable;
 import std.async.Scheduler;
 import std.bytes.Bytes;
 import std.fs.Files;
+import std.schema.BlockHeader;
 
 /** Active interactive placement tool inside the 2D Mechanical Drawings panel. */
 enum DrawingTool {
@@ -219,7 +220,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public final dimensions:Array<LinearDimSpec> = [];
   public final assocDimensions:Array<AssocDimSpec> = [];
   public final diameterDims:Array<DiameterDimSpec> = [];
-  public final sectionViews:Array<SectionCutSpec> = [];
+  public final sectionViews:Array<DrawingSectionCut> = [];
   public final detailViews:Array<DetailCalloutSpec> = [];
 
   /** Parent viewport id where the `A—A` cutting-plane line was drawn on the last compose, if any. */
@@ -397,85 +398,53 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return id;
   }
 
-  /** Add a declarative ISO 128-40 cutting-plane section callout on `parentViewId`. */
+  /** Add a section from its ISO 128-40 cutting line on `parentViewId`; the line also fixes the plane. */
   public function addSectionView(spec:SectionCutSpec):Void {
-    pushUndo();
-    sectionViews.push(spec);
-    invalidateSheet();
+    switch MechanicalDrawingDocument.sectionCut(DrawingSectionViewInput(header: BlockHeader(kind: "section_view",
+      labels: [spec.label], id: null),
+      sourceView: spec.parentViewId,
+      x1: spec.startModelX,
+      y1: spec.startModelY,
+      x2: spec.endModelX,
+      y2: spec.endModelY,
+      lookX: spec.lookDirX,
+      lookY: spec.lookDirY,
+      normal: [],
+      cutPointMm: [])) {
+      case Ok(cut):
+        pushUndo();
+        sectionViews.push(cut);
+        invalidateSheet();
+      case Err(reason):
+        lastError = reason;
+    }
   }
 
-  /**
-   * Author the live section: its `section_view` line replaces any with the same label, and the sheet gets the view
-   * that line cuts.
-   */
-  public function addLiveSectionView(input:DrawingSectionViewInput):Void {
+  /** Author the live section: it replaces any `section_view` with the same label and the sheet gets its view. */
+  public function addLiveSectionView(input:DrawingSectionViewInput):Result<Void, String> {
+    final cut = try MechanicalDrawingDocument.sectionCut(input);
     pushUndo();
-    final label = input.header.labels.length > 0 ? input.header.labels[0] : "A";
     var index = sectionViews.length - 1;
     while (index >= 0) {
-      if (sectionViews[index].label == label) sectionViews.splice(index, 1);
+      if (sectionViews[index].line.label == cut.line.label) sectionViews.splice(index, 1);
       index--;
     }
-    sectionViews.push(SectionCutSpec(label, input.parent, input.x1, input.y1, input.x2, input.y2, input.lookX,
-      input.lookY));
+    sectionViews.push(cut);
     includeSection = true;
-    switch input.parent {
+    switch cut.line.parentViewId {
       case "Top": includeTop = true;
       case "Front": includeFront = true;
       case "Right": includeRight = true;
       default:
     }
-    final normal = sectionNormal(input.parent, input.lookX, input.lookY);
-    if (normal != null) sectionAxis = dominantAxis(normal);
+    sectionAxis = dominantAxis(cut.normal);
     invalidateSheet();
+    return Ok();
   }
 
   static function dominantAxis(normal:Array<Float>):Int {
-    if (Math.abs(normal[2]) > 0.7) return 2;
-    return Math.abs(normal[1]) > 0.7 ? 1 : 0;
-  }
-
-  /** The `section_view` that the projected Section A-A follows, when the sheet has one. */
-  function cutOfSectionA():Null<SectionCutSpec>
-    return includeSection
-      ? sectionViews.find(cut -> cut.label == "A" && sectionNormal(cut.parentViewId, cut.lookDirX,
-      cut.lookDirY) != null) : null;
-
-  /** The model direction a cutting line's arrows point, from its parent view's paper directions. */
-  static function sectionNormal(parent:String, lookX:Float, lookY:Float):Null<Array<Float>> {
-    final length = Math.sqrt(lookX * lookX + lookY * lookY);
-    if (!(length > 1e-9)) return null;
-    final x = lookX / length;
-    final y = lookY / length;
-    return switch parent {
-      case "Top": [x, y, 0.0];
-      case "Front": [x, 0.0, y];
-      case "Right": [0.0, x, y];
-      default: null;
-    };
-  }
-
-  /** Point Section A-A along `cut`: seen from the side that is removed, cut where the line is. */
-  static function followCut(spec:DrawingViewSpec, cut:SectionCutSpec):DrawingViewSpec {
-    final look = sectionNormal(cut.parentViewId, cut.lookDirX, cut.lookDirY);
-    final origin = switch cut.parentViewId {
-      case "Top": [cut.startModelX, cut.startModelY, 0.0];
-      case "Front": [cut.startModelX, 0.0, cut.startModelY];
-      default: [0.0, cut.startModelX, cut.startModelY];
-    };
-    if (look == null) return spec;
-    final direction = [-look[0], -look[1], -look[2]];
-    var up = Math.abs(direction[2]) < 0.999 ? [0.0, 0.0, 1.0] : [0.0, 1.0, 0.0];
-    final along = up[0] * direction[0] + up[1] * direction[1] + up[2] * direction[2];
-    up = [for (axis in 0...3) up[axis] - direction[axis] * along];
-    final size = Math.sqrt(up[0] * up[0] + up[1] * up[1] + up[2] * up[2]);
-    return {
-      id: spec.id,
-      direction: direction,
-      up: [for (value in up) value / size],
-      showHiddenLines: false,
-      section: DrawingSectionSpec(origin, direction, false)
-    };
+    if (Math.abs(normal[2]) >= Math.abs(normal[0]) && Math.abs(normal[2]) >= Math.abs(normal[1])) return 2;
+    return Math.abs(normal[1]) >= Math.abs(normal[0]) ? 1 : 0;
   }
 
   /** Place a linear dimension between two paper-mm points, auto-scaled into model mm. */
@@ -1089,7 +1058,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     final existing = cachedSheet;
     if (existing != null && cachedKey == key) return Ok(existing);
 
-    final specs = buildViewSpecs(source.boundsCenter);
+    final specs = buildViewSpecs(source);
     final views:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
       final vKey = viewCacheKey(source.key, spec);
@@ -1132,7 +1101,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     final existing = cachedSheet;
     if (existing != null && cachedKey == key) return Ok(existing);
 
-    final specs = buildViewSpecs(source.boundsCenter);
+    final specs = buildViewSpecs(source);
     final missing:Array<{viewKey:String, spec:DrawingViewSpec}> = [];
     final readyViews:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
@@ -1245,10 +1214,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   function finalizeSheet(source:DrawingSourceSnapshot, views:Array<ProjectedDrawingView>,
       key:String, blueprint:Null<DrawingAssemblySource>):Result<Sheet, String> {
-    final cut = cutOfSectionA();
-    // An authored line already marks Section A-A, so the composer is not asked to add its own through the middle.
-    final state = snapshotState(cut == null);
-    final composed = switch MechanicalDrawingDocument.composeSheetWithFallback(state, views, source.boundsCenter,
+    final composed = switch MechanicalDrawingDocument.composeSheetWithFallback(snapshotState(), views,
+      source.boundsCenter,
       source.title, source.bomRows) {
         case Ok(res): res;
         case Err(reason):
@@ -1256,7 +1223,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           return Err(reason);
       };
     cachedScaleFactor = composed.scale;
-    sectionCutParentViewId = cut?.parentViewId ?? composed.sectionCutParentViewId;
+    sectionCutParentViewId = composed.sectionCutParentViewId;
     lastSnapTargets = composed.snapTargets;
     lastBomRows = source.bomRows.copy();
     lastError = "";
@@ -1283,7 +1250,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return Ok();
   }
 
-  function snapshotState(centreCut:Bool = true):MechanicalDrawingState {
+  function snapshotState():MechanicalDrawingState {
     final offsets:Array<{id:String, dx:Float, dy:Float}> = [];
     for (k => v in viewportOffsets) offsets.push({id: k, dx: v.dx, dy: v.dy});
     return {
@@ -1298,7 +1265,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       includeTop: includeTop,
       includeRight: includeRight,
       includeIso: includeIso,
-      includeSection: includeSection && centreCut,
+      includeSection: includeSection,
       showHiddenLines: showHiddenLines,
       showDimensions: showDimensions,
       showCenterlines: showCenterlines,
@@ -1394,19 +1361,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return '$sourceKey|${spec.id}|h:${spec.showHiddenLines == true}|$secKey';
   }
 
-  function buildViewSpecs(center:Array<Float>):Array<DrawingViewSpec> {
-    final specs = DrawingProjection.standardViewSpecs(center, {
-      includeFront: includeFront,
-      includeTop: includeTop,
-      includeRight: includeRight,
-      includeIso: includeIso,
-      includeSection: includeSection,
-      sectionAxis: sectionAxis,
-      showHiddenLines: showHiddenLines
-    });
-    final cut = cutOfSectionA();
-    return cut == null ? specs : [for (spec in specs) spec.section == null ? spec : followCut(spec, cut)];
-  }
+  function buildViewSpecs(source:DrawingSourceSnapshot):Array<DrawingViewSpec>
+    return MechanicalDrawingDocument.viewSpecs(snapshotState(), source.boundsCenter, source.metresPerUnit);
 
   /** Cheaply inspect the active source identity key before tessellating anything. */
   function currentSourceKey(scene:DrawingSceneSource, blueprint:Null<DrawingAssemblySource>):Null<String> {

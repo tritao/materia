@@ -300,16 +300,29 @@ class DrawingProjection {
     if (includeSection) {
       final axis = if (sectionAxis < 0) 0 else if (sectionAxis > 2) 2 else sectionAxis;
       final normal = if (axis == 0) [1.0, 0.0, 0.0] else if (axis == 1) [0.0, -1.0, 0.0] else [0.0, 0.0, 1.0];
-      final up = axis == 2 ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0];
-      specs.push({
-        id: "Section A-A",
-        direction: normal,
-        up: up,
-        showHiddenLines: false,
-        section: DrawingSectionSpec(center ?? [0.0, 0.0, 0.0], normal, false)
-      });
+      specs.push(sectionViewSpec("Section A-A", center ?? [0.0, 0.0, 0.0], normal));
     }
     return specs;
+  }
+
+  /**
+   * A section view of the plane through `origin` (model units), seen along `toViewer`, which may point any way; the
+   * half behind the plane stays. Model +Z is up on paper, or +Y when looking straight along Z.
+   */
+  public static function sectionViewSpec(id:String, origin:Array<Float>, toViewer:Array<Float>):DrawingViewSpec {
+    // An authored normal such as [0.7071, 0, 0.7071] is only nearly unit, so it is normalized here.
+    final direction = normalized(point(toViewer, 'Drawing view "$id" section normal'),
+      'Drawing view "$id" section normal');
+    final reference:Point3 = Math.abs(direction.z) < 1.0 - 1e-9 ? {x: 0.0, y: 0.0, z: 1.0} : {x: 0.0, y: 1.0, z: 0.0};
+    final up = normalized(add(reference, scale(direction, -dot(reference, direction))), 'Drawing view "$id" up');
+    final normal = [direction.x, direction.y, direction.z];
+    return {
+      id: id,
+      direction: normal,
+      up: [up.x, up.y, up.z],
+      showHiddenLines: false,
+      section: DrawingSectionSpec(origin, normal, false)
+    };
   }
 
   /** Project a single 3D model-space point `(wx, wy, wz)` into view millimetres (+Y up). */
@@ -564,8 +577,9 @@ class DrawingProjection {
       upZ: up.z,
       unitScale: unitScale
     }, features);
-    layoutCallouts(callouts, maxX, minY, maxY);
-    for (callout in callouts) {
+    final notes = groupCallouts(callouts);
+    layoutCallouts(notes, maxX, minY, maxY);
+    for (callout in notes) {
       minX = Math.min(minX, callout.x);
       minY = Math.min(minY, callout.y - 1.5);
       maxX = Math.max(maxX, callout.x + callout.text.codePointCount() * 1.35);
@@ -577,7 +591,7 @@ class DrawingProjection {
       lengthUnit: "mm",
       lines: consolidatedLines,
       arcs: finalArcs,
-      callouts: callouts,
+      callouts: notes,
       bounds: DrawingBounds(minX:, minY:, maxX:, maxY:),
       annotations: viewAnnotations
     };
@@ -994,6 +1008,25 @@ class DrawingProjection {
       leaderY: midpoint.y,
       text: threadCallout(thread, unitScale),
       faceName: face));
+  }
+
+  /** Identical thread notes become one `4× …` note, led from the rightmost feature. */
+  static function groupCallouts(callouts:Array<DrawingCallout>):Array<DrawingCallout> {
+    final groups:Array<{anchor:DrawingCallout, count:Int}> = [];
+    for (callout in callouts) {
+      final group = groups.find(entry -> entry.anchor.text == callout.text);
+      if (group == null) {
+        groups.push({anchor: callout, count: 1});
+      } else {
+        group.count++;
+        if (callout.leaderX > group.anchor.leaderX) group.anchor = callout;
+      }
+    }
+    return [
+      for (group in groups)
+        group.count == 1 ? group.anchor : DrawingCallout(group.anchor.x, group.anchor.y, group.anchor.leaderX,
+        group.anchor.leaderY, '${group.count}× ${group.anchor.text}', group.anchor.faceName)
+    ];
   }
 
   static function layoutCallouts(callouts:Array<DrawingCallout>, right:Float, bottom:Float, top:Float):Void {
@@ -1831,6 +1864,12 @@ class DrawingProjection {
       if (!Math.isFinite(value)) throw '$label must be finite';
     }
     return {x: values[0], y: values[1], z: values[2]};
+  }
+
+  static function normalized(value:Point3, label:String):Point3 {
+    final length = Math.sqrt(dot(value, value));
+    if (!Math.isFinite(length) || length <= 1e-9) throw '$label must be nonzero';
+    return scale(value, 1 / length);
   }
 
   static function unit(values:Array<Float>, label:String):Point3 {

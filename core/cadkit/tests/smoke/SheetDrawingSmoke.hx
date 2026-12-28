@@ -1,16 +1,49 @@
+import app.core.editor.viewport.ViewportSectionState;
+import cadkit.commands.CadExportHelpers;
+import cadkit.parametric.DocumentHxon;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDrawing;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
+import cadkit.ui.FlatPatternView;
+import cadkit.ui.MechanicalDrawingSession;
+import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
+import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
+import cadkit.ui.SectionPlaneTool;
+import componentkit.commands.BlueprintAssemblyExport;
+import drawingkit.Sheet;
+import drawingkit.SheetAnnotations.SectionCutSpec;
+import drawingkit.SheetDxf;
+import drawingkit.SheetPdf;
+import drawingkit.SheetSvg;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.DrawingLayer;
 import drawingkit.dxf.Dxf;
+import drawingkit.dxf.DxfReader;
 import drawingkit.dxf.Segment;
 import drawingkit.dxf.Svg;
+import projectkit.drawing.DrawingProjection;
+import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
+import projectkit.drawing.DrawingSvgExporter;
+import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
+import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
+import projectkit.drawing.HoleCalloutExtractor;
+import projectkit.drawing.MechanicalDrawingDocument;
+import projectkit.drawing.MechanicalDrawingDocument.DrawingModelSource;
 import spatialkit.Vec2;
+
+/** A part scene holding one evaluated `.part.hxon`, as the drawing panel reads it. */
+private class PartDrawingScene implements DrawingSceneSource {
+  public function new(final part:DrawingPartInput) {}
+
+  public function drawingPartKey():Null<String> return part.key;
+  public function drawingPartExtract():Result<Null<DrawingPartInput>, String> return Ok(part);
+  public function drawingSelectedCadKey():Null<String> return null;
+  public function drawingSelectedCadExtract():Null<DrawingPartInput> return null;
+}
 
 /** Independent R12 entity decoding checks exact curves, winding, layers and shared export data. */
 class SheetDrawingSmoke {
@@ -157,6 +190,201 @@ class SheetDrawingSmoke {
     }
   }
 
+  /** Run `body` against an evaluated part, the way the panel and the headless composer each see it. */
+  static function withPart(source:String, body:(PartDrawingScene, DrawingModelSource) -> Void):Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      final doc = DocumentHxon.parse(source).unwrap();
+      defer doc.close();
+      final shape = doc.result();
+      final features = HoleCalloutExtractor.extractFromHxonPart(source);
+      final extracted = CadExportHelpers.shapeToSceneArtifactPart("plate", "Plate", shape);
+      body(PartDrawingScene({
+        key: source,
+        id: "plate",
+        label: "Plate",
+        shape: shape,
+        metresPerUnit: 0.001,
+        material: "",
+        features: features
+      }), DrawingModelSource(extracted.part, 0.001, extracted.boundsCenter, "Plate",
+        [DrawingBomRow("1", "plate", "Plate", "1", "")], BlueprintAssemblyExport.extractAnalyticalCircles(shape),
+        features));
+    }
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount() && after.get_meshCount() == before.get_meshCount()
+      && after.get_operationCount() == before.get_operationCount(), "drawing composition leaked OCCT handles");
+  }
+
+  /** SVG, warning-free DXF and PDF/A-2b of one sheet. */
+  static function exports(sheet:Sheet):{svg:String, dxf:String, pdfLength:Int} {
+    final svg = SheetSvg.render(sheet).unwrap();
+    final dxf = SheetDxf.render(sheet).unwrap();
+    check(DxfReader.tryRead(dxf).unwrap().warnings.length == 0, "drawing DXF has no reader warnings");
+    final pdf = SheetPdf.render([sheet], "Smoke").unwrap();
+    check(pdf.sub(0, 8).toString() == "%PDF-1.7", "drawing PDF");
+    return {svg: svg, dxf: dxf, pdfLength: pdf.length};
+  }
+
+  static function sameExports(a:Sheet, b:Sheet, label:String):Void {
+    final first = exports(a);
+    final second = exports(b);
+    check(first.svg == second.svg, label + ": SVG differs");
+    check(first.dxf == second.dxf, label + ": DXF differs");
+    check(first.pdfLength == second.pdfLength, label + ": PDF differs");
+  }
+
+  static function view(saved:String, model:DrawingModelSource, id:String):ProjectedDrawingView {
+    final state = MechanicalDrawingDocument.parseHxon(saved).unwrap();
+    final spec = MechanicalDrawingDocument.viewSpecs(state, model.boundsCenter, model.metresPerUnit)
+      .find(item -> item.id == id) ?? throw "No view " + id;
+    return DrawingProjection.project(model.part, model.metresPerUnit, spec);
+  }
+
+  /** Hatch strokes crossing the middle of a section view, where the off-centre hole lies. */
+  static function hatchOverMiddle(drawing:ProjectedDrawingView):Int {
+    return [for (line in drawing.lines)
+      if (line.style == "section-hatch" && Math.min(line.x1, line.x2) < 4.0 && Math.max(line.x1, line.x2) > -4.0) line]
+      .length;
+  }
+
+  static function savedSections():Void {
+    final source =
+      'part "Plate" #p1 {
+  length_unit = "mm"
+  block "Plate" #b1 { x = 60mm y = 40mm z = 20mm }
+  hole "H" #h1 { target = #b1 face_name = "hxon-b1:box.+z" x = 15mm y = 0mm diameter = 10mm through_all = true }
+}';
+    withPart(source, (scene, model) -> {
+      function saved(offset:String):String return 'drawing "M1" {
+  section = true
+  section_view "A" { source_view = "Top" x1 = 0mm y1 = -20mm x2 = 0mm y2 = 20mm look_x = -1 look_y = 0
+    normal = [1, 0, 0] offset_mm = $offset cut_point_mm = [0, 0, 0] }
+}';
+      final centred = view(saved("0.0"), model, "Section A-A");
+      final shifted = view(saved("15.0"), model, "Section A-A");
+      check(hatchOverMiddle(centred) > 0, "the middle cut misses the hole");
+      check(hatchOverMiddle(shifted) == 0 && shifted.lines.exists(line -> line.style == "section-hatch"),
+        "a 15 mm offset cuts through the hole");
+
+      // The live tool, the panel and a headless compose of the saved file agree byte for byte.
+      final state = ViewportSectionState();
+      check(state.enableOnPlane([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], "A", [-0.03, -0.02, -0.01, 0.03, 0.02, 0.01]),
+        "plane");
+      check(state.setOffsetMm(15.0), "offset");
+      final input = SectionPlaneTool.toDrawingSectionViewInput(state).unwrap();
+      final live = MechanicalDrawingSession();
+      defer live.dispose();
+      live.addLiveSectionView(input).unwrap();
+      final liveSheet = live.compose(scene).unwrap();
+      final liveText = live.toHxon();
+      final reloaded = MechanicalDrawingDocument.parseHxon(liveText).unwrap();
+      check(MechanicalDrawingDocument.toHxon(reloaded) == liveText, "section_view round-trips");
+      sameExports(liveSheet, MechanicalDrawingDocument.compose(reloaded, model).unwrap().sheet, "saved section");
+      check(hatchOverMiddle(view(liveText, model, "Section A-A")) == 0, "saved file keeps the offset");
+
+      // Editing only the offset in a saved file moves the cut and its mark on the parent view.
+      final edited = MechanicalDrawingDocument.parseHxon(saved("15.0")).unwrap();
+      final panel = MechanicalDrawingSession();
+      defer panel.dispose();
+      panel.loadHxon(saved("15.0")).unwrap();
+      sameExports(panel.compose(scene).unwrap(), MechanicalDrawingDocument.compose(edited, model).unwrap().sheet,
+        "hand-edited section");
+      final middle = MechanicalDrawingDocument.parseHxon(saved("0.0")).unwrap();
+      check(exports(MechanicalDrawingDocument.compose(middle, model).unwrap().sheet).svg
+        != exports(MechanicalDrawingDocument.compose(edited, model).unwrap().sheet).svg, "offset changes the sheet");
+
+      // A 45 degree cut: no axis-aligned restriction, and the line shows on the view that sees it edge-on.
+      check(state.enableOnPlane([0.0, 0.0, 0.0], [0.7071, 0.0, 0.7071], "B",
+        [-0.03, -0.02, -0.01, 0.03, 0.02, 0.01]), "angled plane");
+      final angled = SectionPlaneTool.toDrawingSectionViewInput(state).unwrap();
+      check(angled.sourceView == "Front", "angled cut marked on Front");
+      final tilted = MechanicalDrawingSession();
+      defer tilted.dispose();
+      tilted.addLiveSectionView(angled).unwrap();
+      final sheet = tilted.compose(scene).unwrap();
+      final section = view(tilted.toHxon(), model, "Section B-B");
+      check(section.lines.exists(line -> line.style == "section-hatch")
+        && section.lines.exists(line -> line.style == "section"), "angled section is hatched");
+      check(sheet.viewportById("Section B-B") != null, "angled section is on the sheet");
+      sameExports(sheet,
+        MechanicalDrawingDocument.compose(MechanicalDrawingDocument.parseHxon(tilted.toHxon()).unwrap(),
+        model).unwrap().sheet, "angled section");
+
+      // A line-only section B sits beside the centre cut Section A-A.
+      final both = MechanicalDrawingSession();
+      defer both.dispose();
+      both.toggleView("section");
+      both.addSectionView(SectionCutSpec("B", "Front", -30.0, 0.0, 30.0, 0.0, 0.0, 1.0));
+      final pair = both.compose(scene).unwrap();
+      check(pair.viewportById("Section A-A") != null && pair.viewportById("Section B-B") != null,
+        "centre cut and section B are both on the sheet");
+
+      // A plane no standard view sees edge-on still gives a section view, without a cutting line.
+      check(state.enableOnPlane([0.0, 0.0, 0.0], [1.0, 1.0, 1.0], "C"), "oblique plane");
+      final oblique = SectionPlaneTool.toDrawingSectionViewInput(state).unwrap();
+      check(oblique.sourceView == "", "no parent view for an oblique plane");
+      final third = MechanicalDrawingSession();
+      defer third.dispose();
+      third.addLiveSectionView(oblique).unwrap();
+      check(third.compose(scene).unwrap().viewportById("Section C-C") != null, "oblique section is on the sheet");
+    });
+  }
+
+  static function groupedCallouts():Void {
+    final holes = StringBuf();
+    var previous = "b1";
+    var index = 0;
+    for (at in [[-35, -18], [35, -18], [-35, 18], [35, 18]]) {
+      index++;
+      holes.add('  hole "C$index" #c$index { target = #$previous face_name = "hxon-b1:box.+z" x = ${at[0]}mm '
+        + 'y = ${at[1]}mm diameter = 6.6mm counterbore_diameter = 11mm counterbore_depth = 6.5mm through_all = true }\n');
+      previous = 'c$index';
+    }
+    for (at in [-10, 10]) {
+      index++;
+      holes.add('  hole "T$index" #c$index { target = #$previous face_name = "hxon-b1:box.+z" x = ${at}mm y = 0mm '
+        + 'diameter = 5mm through_all = true }\n');
+      previous = 'c$index';
+      holes.add('  thread "M$index" #m$index { target = #c$index diameter = 6mm pitch = 1mm length = 12mm '
+        + 'origin_x = ${at}mm origin_y = 0mm origin_z = 0mm axis = [0, 0, 1] side = "internal" cosmetic = true }\n');
+    }
+    final source = 'part "Plate" #p1 {\n  length_unit = "mm"\n'
+      + '  block "Plate" #b1 { x = 100mm y = 60mm z = 12mm }\n' + holes.toString() + '}';
+    withPart(source, (scene, model) -> {
+      final session = MechanicalDrawingSession();
+      defer session.dispose();
+      final printed = exports(session.compose(scene).unwrap());
+      for (text in ["4× Ø6.6 THRU ⌴ Ø11.0 ↧6.5", "2× M6×1.0 ↧12.0"]) {
+        check(printed.svg.split(text).length == 2, "one grouped callout " + text);
+      }
+      check(printed.dxf.contains("4x %%C6.6 THRU CBORE %%C11.0 DP 6.5") && printed.dxf.contains("2x M6x1.0 DP 12.0"),
+        "grouped callouts in DXF");
+    });
+  }
+
+  static function flatPatternNotes():Void {
+    final flat = FlatPattern.of(SheetDemoParts.p2());
+    final drawing = FlatPatternView.of("bracket", flat, 0.001);
+    check(drawing.callouts.length > 0, "flat pattern has bend notes");
+    var bends = 0;
+    for (callout in drawing.callouts) {
+      final at = callout.text.indexOf("× ");
+      bends += at < 0 ? 1 : (switch Int.parse(callout.text.substr(0, at)) {
+        case Ok(count): count;
+        case Err(_): 0;
+      });
+    }
+    check(bends == flat.bends().length, "every bend is noted once");
+    final sheet = DrawingSvgExporter.toSheet([drawing], MechanicalSheetOptions(sheetId: "F1", title: "Flat Pattern",
+      number: "F1", format: "A3")).unwrap();
+    final printed = exports(sheet);
+    final first = drawing.callouts[0].text;
+    check(printed.svg.contains(first) && first.contains("° R")
+      && (first.contains("UP ") || first.contains("DOWN ")), "bend note in SVG: " + first);
+    check(printed.dxf.contains(SheetDxf.toR12Ascii(first)), "bend note in DXF");
+  }
+
   public static function run():Int {
     checks = 0;
     for (sheet in [
@@ -266,6 +494,9 @@ class SheetDrawingSmoke {
       refused = '$error'.contains("ASCII");
     }
     check(refused, "DXF refuses text that would break its group records");
+    savedSections();
+    groupedCallouts();
+    flatPatternNotes();
     return checks;
   }
 

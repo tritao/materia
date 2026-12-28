@@ -26,7 +26,7 @@ import std.fs.Path;
  *     verifies centermarks, BCD pitch circle, counterbore & thread callouts, overall auto-dimensions,
  *     and all 3 exporters (SVG, DXF round-tripped via DxfReader, PDF) with 0 OCCT handle leaks.
  *  2. Multi-hole bracket with aligned non-BCD holes + countersunk holes: verifies staggered X/Y pitch
- *     dimensions and CSINK callout formatting across SVG, DXF, and PDF.
+ *     dimensions and countersink callout formatting across SVG, DXF, and PDF.
  *  3. Real ADR-006 `machines/cnc-router/parts/nema-mount-plate.part.hxon` via `BlueprintAssemblyExport`:
  *     verifies counterbored 4-bolt NEMA 23 mount pattern, pilot recess callout, centermarks, overall dims,
  *     and native analytical B-Rep circles with 0 OCCT handle leaks.
@@ -123,11 +123,11 @@ class DrawingAnnotationTests {
         'BCD pitch circle radius is 40.0 mm (got ${topAnn.pitchCircles[0].radius})');
 
       final calloutTexts = [for (c in topAnn.holeCallouts) c.text];
-      check(calloutTexts.exists(t -> t.contains("6× Ø6.6 THRU / CBORE Ø11.0 × 6.5 ON Ø80.0 BCD")),
+      check(calloutTexts.exists(t -> t.contains("6× Ø6.6 THRU ⌴ Ø11.0 ↧6.5 ON Ø80.0 BCD")),
         'Expected counterbored BCD callout (got ${calloutTexts.join(" | ")})');
       check(calloutTexts.exists(t -> t.contains("Ø20.0 THRU")),
         'Expected center bore callout (got ${calloutTexts.join(" | ")})');
-      check(calloutTexts.exists(t -> t.contains("M8×1.25 × 16.0")),
+      check(calloutTexts.exists(t -> t.contains("M8×1.25 ↧16.0")),
         'Expected M8x1.25 thread callout (got ${calloutTexts.join(" | ")})');
 
       // Isometric view skips linear auto-dims & centermarks.
@@ -162,18 +162,18 @@ class DrawingAnnotationTests {
       check(svg.contains('data-style="pitch-circle"') && svg.contains('stroke-dasharray="4.0 1.0 0.8 1.0"'),
         "Flange SVG emits dashed pitch circle");
       check(svg.contains('data-style="centermark"'), "Flange SVG emits centermarks");
-      check(svg.contains("6× Ø6.6 THRU / CBORE Ø11.0 × 6.5 ON Ø80.0 BCD"),
+      check(svg.contains("6× Ø6.6 THRU ⌴ Ø11.0 ↧6.5 ON Ø80.0 BCD"),
         "Flange SVG contains counterbored BCD callout");
-      check(svg.contains("M8×1.25 × 16.0"), "Flange SVG contains ISO thread callout");
+      check(svg.contains("M8×1.25 ↧16.0"), "Flange SVG contains ISO thread callout");
       check(svg.contains("110 mm"), "Flange SVG contains overall 110 mm outer diameter dimension");
 
       // 2. DXF verification: layers CENTER, DIMENSION, CALLOUTS, TEXT + round-trip via DxfReader!
       final dxf = SheetDxf.render(composed.sheet).unwrap();
       check(dxf.contains("AC1009") && dxf.contains("CENTER") && dxf.contains("DIMENSION")
         && dxf.contains("CALLOUTS"), "Flange DXF declares CENTER, DIMENSION, CALLOUTS layers");
-      check(dxf.contains("6x %%C6.6 THRU / CBORE %%C11.0 x 6.5 ON %%C80.0 BCD"),
+      check(dxf.contains("6x %%C6.6 THRU CBORE %%C11.0 DP 6.5 ON %%C80.0 BCD"),
         "Flange DXF transliterates counterbored BCD callout to R12 ASCII");
-      check(dxf.contains("M8x1.25 x 16.0"), "Flange DXF contains M8x1.25 thread callout");
+      check(dxf.contains("M8x1.25 DP 16.0"), "Flange DXF contains M8x1.25 thread callout");
       final parsedDxf = DxfReader.tryRead(dxf).unwrap();
       check(parsedDxf.warnings.length == 0, 'Flange DXF parsed with 0 warnings (got ${parsedDxf.warnings.length})');
       final dxfLayers = [for (c in parsedDxf.curves) c.layer];
@@ -241,18 +241,18 @@ class DrawingAnnotationTests {
         'Expected 40 mm horizontal pitch dimension (got ${ann.pitchDimensions.length} dims)');
       check(ann.pitchDimensions.exists(d -> !d.horizontal && Math.abs(d.valueMm - 30.0) < 0.1),
         'Expected 30 mm vertical pitch dimension (got ${ann.pitchDimensions.length} dims)');
-      check(ann.holeCallouts.exists(c -> c.text == "6× Ø5.5 THRU / CSINK Ø10.4 × 90°"),
+      check(ann.holeCallouts.exists(c -> c.text == "6× Ø5.5 THRU ⌵ Ø10.4 × 90°"),
         'Expected deduplicated 6x countersink callout (got ${[for (c in ann.holeCallouts) c.text].join(" | ")})');
 
       final sheet = DrawingSvgExporter.toSheet([topView], MechanicalSheetOptions(sheetId: "M202",
         title: "Linear Rail Plate", number: "M202", format: "A4", showDimensions: true)).unwrap();
       check(sheet.problem() == "", 'Linear rail plate sheet valid: ${sheet.problem()}');
       final svg = SheetSvg.render(sheet).unwrap();
-      check(svg.contains("6× Ø5.5 THRU / CSINK Ø10.4 × 90°") && svg.contains("40 mm") && svg.contains("30 mm")
+      check(svg.contains("6× Ø5.5 THRU ⌵ Ø10.4 × 90°") && svg.contains("40 mm") && svg.contains("30 mm")
         && svg.contains("120 mm") && svg.contains("60 mm") && svg.contains('data-style="pitch-dimension"'),
         "SVG renders countersink callout, staggered 40mm/30mm pitch dims, and 120mm/60mm overall dims");
       final dxf = SheetDxf.render(sheet).unwrap();
-      check(dxf.contains("6x %%C5.5 THRU / CSINK %%C10.4 x 90%%D"),
+      check(dxf.contains("6x %%C5.5 THRU CSK %%C10.4 x 90%%D"),
         "DXF renders R12 ASCII countersink degree symbol (%%D)");
       check(DxfReader.tryRead(dxf).unwrap().warnings.length == 0, "Rail plate DXF parses cleanly");
     }
@@ -299,14 +299,14 @@ class DrawingAnnotationTests {
       check(svg.contains('<g class="centerlines">') && svg.contains('<g class="dimensions">')
         && svg.contains('<g class="callouts">'),
         "nema-mount-plate SVG contains centerlines, dimensions, and callouts groups");
-      check(svg.contains("4× Ø5.5 THRU / CBORE Ø9.5 × 5.4"),
+      check(svg.contains("4× Ø5.5 THRU ⌴ Ø9.5 ↧5.4"),
         "nema-mount-plate SVG emits 4x counterbored M5 NEMA 23 bolt-pattern callout");
-      check(svg.contains("Ø38.3 × 4.0"),
-        "nema-mount-plate SVG emits Ø38.3 x 4.0 blind pilot recess callout");
+      check(svg.contains("Ø38.3 ↧4.0"),
+        "nema-mount-plate SVG emits Ø38.3 ↧4.0 blind pilot recess callout");
       check(svg.contains("110 mm") && svg.contains("90 mm"),
         "nema-mount-plate SVG emits 110 mm x 90 mm overall dimensions");
-      check(dxf.contains("4x %%C5.5 THRU / CBORE %%C9.5 x 5.4")
-        && dxf.contains("%%C38.3 x 4.0"),
+      check(dxf.contains("4x %%C5.5 THRU CBORE %%C9.5 DP 5.4")
+        && dxf.contains("%%C38.3 DP 4.0"),
         "nema-mount-plate DXF emits R12 ASCII counterbore and pilot recess callouts");
       check(DxfReader.tryRead(dxf).unwrap().warnings.length == 0, "nema-mount-plate DXF parses with 0 warnings");
       check(pdf.length > 2000 && pdf.sub(0, 8).toString() == "%PDF-1.7",

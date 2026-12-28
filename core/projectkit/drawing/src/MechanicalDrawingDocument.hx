@@ -18,6 +18,11 @@ import drawingkit.SheetAnnotations.SectionCutSpec;
 import drawingkit.SheetAnnotations.SurfaceFinishSpec;
 import drawingkit.SheetSnap;
 import drawingkit.SheetSnap.SheetSnapTarget;
+import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.drawing.DrawingProjection;
+import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
+import projectkit.drawing.DrawingProjection.DrawingViewSpec;
+import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
@@ -131,11 +136,17 @@ struct DrawingDatumInput {
   public final targetY:Float = 0.0;
 }
 
-/** Typed schema contract for one explicit ISO 128-40 `section_view` cutting plane inside `.drawing.hxon`. */
+/**
+ * Typed schema contract for one `section_view` cutting plane inside `.drawing.hxon`. The plane is `normal` (or a
+ * principal `axis`) through `cut_point_mm`, slid `offset_mm` along the normal; the half-space the normal points away
+ * from stays unless `flipped`. The optional line is the `A—A` mark on an orthographic `source_view`. A block with
+ * neither `normal` nor `axis` takes its plane from that line, whose arrows point to the side that stays.
+ */
 struct DrawingSectionViewInput {
   public final header:BlockHeader;
-  @:Doc("Parent orthographic viewport ID hosting the cutting-plane line.")
-  public final parent:String = "Top";
+  @:rename("source_view")
+  @:Doc("Orthographic viewport hosting the cutting-plane line; empty when no standard view sees the plane edge-on.")
+  public final sourceView:String = "";
   @:Quantity("length", "mm")
   public final x1:Float = 0.0;
   @:Quantity("length", "mm")
@@ -147,7 +158,41 @@ struct DrawingSectionViewInput {
   @:rename("look_x")
   public final lookX:Float = 0.0;
   @:rename("look_y")
-  public final lookY:Float = 1.0;
+  public final lookY:Float = 0.0;
+  @:Range(-1, 2)
+  @:Doc("Principal plane normal instead of `normal`: 0 = X, 1 = Y, 2 = Z (-1 = not used).")
+  public final axis:Int = -1;
+  @:Doc("Unit plane normal [nx, ny, nz] in model axes.")
+  public final normal:Array<Float>;
+  @:rename("offset_mm")
+  @:Doc("Signed slide along the normal, in mm.")
+  public final offsetMm:Float = 0.0;
+  public final flipped:Bool = false;
+  @:rename("cut_point_mm")
+  @:Doc("A point [x, y, z] in model mm on the plane at zero offset; omitted means the part's centre.")
+  public final cutPointMm:Array<Float>;
+}
+
+/** One resolved cutting plane and the line that marks it. */
+struct DrawingSectionCut {
+  public final line:SectionCutSpec;
+  public final normal:Array<Float>;
+  /** Empty means the centre of the drawn part. */
+  public final cutPointMm:Array<Float>;
+  public final offsetMm:Float = 0.0;
+  public final flipped:Bool = false;
+}
+
+/** Evaluated model geometry that `MechanicalDrawingDocument.compose` projects onto a sheet. */
+struct DrawingModelSource {
+  public final part:SceneArtifactPart;
+  public final metresPerUnit:Float;
+  /** In the part's model units. */
+  public final boundsCenter:Array<Float>;
+  public final title:String;
+  public final bomRows:Array<DrawingBomRow>;
+  public final analyticalCircles:Null<Array<DrawingAnalyticalCircle>> = null;
+  public final features:Null<DrawingFeatureMetadata> = null;
 }
 
 /** Typed schema contract for one paper-space `dim` child block inside `.drawing.hxon`. */
@@ -247,7 +292,7 @@ struct MechanicalDrawingInput {
   public final right:Bool = true;
   @:Doc("Include Isometric view.")
   public final iso:Bool = true;
-  @:Doc("Include Section A-A cut view.")
+  @:Doc("Include the section views: one per `section_view`, plus a centre cut Section A-A when none is labelled A.")
   public final section:Bool = false;
   @:rename("hidden_lines")
   @:Doc("Render dashed hidden edges.")
@@ -318,7 +363,7 @@ typedef MechanicalDrawingState = {
   final dimensions:Array<LinearDimSpec>;
   final assocDimensions:Array<AssocDimSpec>;
   final diameterDims:Array<DiameterDimSpec>;
-  @:optional final sectionViews:Array<SectionCutSpec>;
+  @:optional final sectionViews:Array<DrawingSectionCut>;
   final detailViews:Array<DetailCalloutSpec>;
 }
 
@@ -352,10 +397,13 @@ class MechanicalDrawingDocument {
     if (s.includeTop) views.push("Top");
     if (s.includeRight) views.push("Right");
     if (s.includeIso) views.push("Isometric");
-    if (s.includeSection) views.push("Section A-A");
-    final secViews = s.sectionViews;
-    if (secViews != null) {
-      for (sv in secViews) views.push('Section ${sv.label}-${sv.label}');
+    if (s.includeSection) {
+      final cuts = s.sectionViews ?? [];
+      if (!marksSectionA(cuts)) views.push("Section A-A");
+      for (cut in cuts) {
+        final id = sectionViewId(cut);
+        if (!views.contains(id)) views.push(id);
+      }
     }
     for (dv in s.detailViews) views.push(dv.id);
     return views;
@@ -446,10 +494,13 @@ class MechanicalDrawingDocument {
     final svList = s.sectionViews;
     if (svList != null) {
       for (sv in svList) {
-        out.append('  section_view ${quote(sv.label)} { '
-          + 'parent = ${quote(sv.parentViewId)} x1 = ${fmt(sv.startModelX)}mm y1 = ${fmt(sv.startModelY)}mm '
-          + 'x2 = ${fmt(sv.endModelX)}mm y2 = ${fmt(sv.endModelY)}mm '
-          + 'look_x = ${fmt(sv.lookDirX)} look_y = ${fmt(sv.lookDirY)} }\n');
+        final line = sv.line;
+        out.append('  section_view ${quote(line.label)} { source_view = ${quote(line.parentViewId)} '
+          + 'x1 = ${exact(line.startModelX)}mm y1 = ${exact(line.startModelY)}mm '
+          + 'x2 = ${exact(line.endModelX)}mm y2 = ${exact(line.endModelY)}mm '
+          + 'look_x = ${exact(line.lookDirX)} look_y = ${exact(line.lookDirY)} '
+          + 'normal = ${exactList(sv.normal)} offset_mm = ${exact(sv.offsetMm)} flipped = ${sv.flipped}'
+          + (sv.cutPointMm.length == 3 ? ' cut_point_mm = ${exactList(sv.cutPointMm)}' : "") + ' }\n');
       }
     }
     for (dv in s.detailViews) {
@@ -531,11 +582,8 @@ class MechanicalDrawingDocument {
       diameterDims.push(DiameterDimSpec(id, viewId, dd.cx, dd.cy, dd.r, dd.diameter, dd.dx, dd.dy));
     }
 
-    final sectionViews:Array<SectionCutSpec> = [];
-    for (sv in input.sectionView) {
-      final label = sv.header.labels.length > 0 ? sv.header.labels[0] : "A";
-      sectionViews.push(SectionCutSpec(label, sv.parent, sv.x1, sv.y1, sv.x2, sv.y2, sv.lookX, sv.lookY));
-    }
+    final sectionViews:Array<DrawingSectionCut> = [];
+    for (sv in input.sectionView) sectionViews.push(try sectionCut(sv));
 
     final detailViews:Array<DetailCalloutSpec> = [];
     for (dv in input.detail) {
@@ -578,6 +626,128 @@ class MechanicalDrawingDocument {
       sectionViews: sectionViews,
       detailViews: detailViews
     });
+  }
+
+  /** Resolve one `section_view` entry into its plane and line. */
+  public static function sectionCut(input:DrawingSectionViewInput):Result<DrawingSectionCut, String> {
+    final label = input.header.labels.length > 0 ? input.header.labels[0] : "A";
+    final line = SectionCutSpec(label, input.sourceView, snap(input.x1), snap(input.y1), snap(input.x2),
+      snap(input.y2), snap(input.lookX), snap(input.lookY));
+    var normal = [for (value in input.normal) snap(value)];
+    var cutPoint = [for (value in input.cutPointMm) snap(value)];
+    if (cutPoint.length != 0 && cutPoint.length != 3) return Err('section_view "$label": cut_point_mm needs 3 numbers');
+    if (normal.length != 0 && input.axis >= 0) return Err('section_view "$label": give either normal or axis');
+    if (normal.length == 0) {
+      if (input.axis >= 0) {
+        normal = switch input.axis {
+          case 0: [1.0, 0.0, 0.0];
+          case 1: [0.0, -1.0, 0.0];
+          default: [0.0, 0.0, 1.0];
+        };
+      } else {
+        final axes = viewAxes(line.parentViewId);
+        final length = Math.sqrt(line.lookDirX * line.lookDirX + line.lookDirY * line.lookDirY);
+        if (axes == null || !(length > 1e-9)) {
+          return Err('section_view "$label" needs a normal, an axis, or a line with look_x/look_y on Top/Front/Right');
+        }
+        // The arrows point to the side that stays, which is opposite the plane's normal.
+        normal = [
+          for (i in 0...3)
+            snap(-(axes.right[i] * line.lookDirX + axes.up[i] * line.lookDirY) / length)
+        ];
+        if (cutPoint.length == 0) {
+          cutPoint = [for (i in 0...3) axes.right[i] * line.startModelX + axes.up[i] * line.startModelY];
+        }
+      }
+    }
+    if (normal.length != 3 || !(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2] > 1e-12)) {
+      return Err('section_view "$label": normal needs 3 numbers, not all zero');
+    }
+    return Ok(DrawingSectionCut(line, normal, cutPoint, input.offsetMm, input.flipped));
+  }
+
+  /** Every view the sheet shows, each section cut exactly where its `section_view` puts it. */
+  public static function viewSpecs(state:MechanicalDrawingState, boundsCenter:Array<Float>,
+      metresPerUnit:Float):Array<DrawingViewSpec> {
+    final cuts = state.sectionViews ?? [];
+    final specs = DrawingProjection.standardViewSpecs(boundsCenter, {
+      includeFront: state.includeFront,
+      includeTop: state.includeTop,
+      includeRight: state.includeRight,
+      includeIso: state.includeIso,
+      includeSection: state.includeSection && !marksSectionA(cuts),
+      sectionAxis: state.sectionAxis,
+      showHiddenLines: state.showHiddenLines
+    });
+    if (!state.includeSection) return specs;
+    final unitsPerMm = 1.0 / (metresPerUnit * 1000.0);
+    for (cut in cuts) {
+      final id = sectionViewId(cut);
+      if (specs.exists(spec -> spec.id == id)) continue;
+      final normal = cut.normal;
+      final base = cut.cutPointMm.length == 3
+        ? [for (value in cut.cutPointMm) value * unitsPerMm] : boundsCenter;
+      final length = Math.sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
+      final origin = [for (i in 0...3) base[i] + normal[i] / length * cut.offsetMm * unitsPerMm];
+      // The viewer stands on the side that is removed.
+      final toViewer = cut.flipped ? [for (value in normal) -value] : normal;
+      specs.push(DrawingProjection.sectionViewSpec(id, origin, toViewer));
+    }
+    return specs;
+  }
+
+  /** Project `source` into every view of `state` and compose the sheet, without any interactive session. */
+  public static function compose(state:MechanicalDrawingState,
+      source:DrawingModelSource):Result<ComposedMechanicalSheet, String> {
+    final views:Array<ProjectedDrawingView> = [];
+    for (spec in viewSpecs(state, source.boundsCenter, source.metresPerUnit)) {
+      try {
+        views.push(DrawingProjection.project(source.part, source.metresPerUnit, spec, source.analyticalCircles,
+          source.features));
+      } catch (failure:Exception) {
+        return Err(failure.message);
+      }
+    }
+    return composeSheetWithFallback(state, views, source.boundsCenter, source.title, source.bomRows);
+  }
+
+  static function marksSectionA(cuts:Array<DrawingSectionCut>):Bool return cuts.exists(cut -> cut.line.label == "A");
+
+  static function sectionViewId(cut:DrawingSectionCut):String return 'Section ${cut.line.label}-${cut.line.label}';
+
+  /** Model axes running right and up on paper in an orthographic view. */
+  static function viewAxes(viewId:String):Null<{right:Array<Float>, up:Array<Float>}> return switch viewId {
+    case "Top": {right: [1.0, 0.0, 0.0], up: [0.0, 1.0, 0.0]};
+    case "Front": {right: [1.0, 0.0, 0.0], up: [0.0, 0.0, 1.0]};
+    case "Right": {right: [0.0, 1.0, 0.0], up: [0.0, 0.0, 1.0]};
+    default: null;
+  };
+
+  /** The cut's line slid onto its plane, so an edited offset moves the mark along with the cut. */
+  static function markOnPlane(cut:DrawingSectionCut, boundsCenter:Array<Float>):SectionCutSpec {
+    final line = cut.line;
+    final axes = viewAxes(line.parentViewId);
+    if (axes == null) return line;
+    final n = cut.normal;
+    var x = 0.0;
+    var y = 0.0;
+    var level = cut.offsetMm * Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    var outOfView = 0.0;
+    final base = cut.cutPointMm.length == 3 ? cut.cutPointMm : boundsCenter;
+    for (i in 0...3) {
+      x += n[i] * axes.right[i];
+      y += n[i] * axes.up[i];
+      level += n[i] * base[i];
+      outOfView += n[i] * n[i] * (1.0 - axes.right[i] - axes.up[i]);
+    }
+    final squared = x * x + y * y;
+    // A plane the view does not see edge-on has no single line in it.
+    if (outOfView > 1e-10 || !(squared > 1e-12)) return line;
+    final first = (level - x * line.startModelX - y * line.startModelY) / squared;
+    final last = (level - x * line.endModelX - y * line.endModelY) / squared;
+    return SectionCutSpec(line.label, line.parentViewId, line.startModelX + x * first,
+      line.startModelY + y * first, line.endModelX + x * last, line.endModelY + y * last, line.lookDirX,
+      line.lookDirY);
   }
 
   /** Return a copy of `state` with its paper sheet `format` replaced (e.g. `"A3"` -> `"A2"`). */
@@ -663,7 +833,7 @@ class MechanicalDrawingDocument {
       showCenterlines: state.showCenterlines ?? true,
       showCallouts: state.showCallouts ?? true);
 
-    final built = try DrawingSvgExporter.toSheetWithScale(views, opts);
+    final built = try DrawingSvgExporter.toSheetWithScale(DrawingAnnotationGenerator.onceEachThreadNote(views), opts);
     final sheet = built.sheet;
     final offsetMap = Map<String, {dx:Float, dy:Float}>();
     for (o in state.viewportOffsets) offsetMap.set(o.id, {dx: o.dx, dy: o.dy});
@@ -678,13 +848,13 @@ class MechanicalDrawingDocument {
       sheet.views[i] = Viewport.paper(v.id, nx, ny, content, v.transform);
     }
 
-    final sectionCutParentViewId = state.includeSection
+    final cuts = state.sectionViews ?? [];
+    var sectionCutParentViewId = state.includeSection && !marksSectionA(cuts)
       ? appendSectionCut(sheet, views, boundsCenter, state.sectionAxis) : null;
-
-    final customSections = state.sectionViews;
-    if (customSections != null) {
-      for (sv in customSections) {
-        _ = SheetAnnotations.appendSectionCut(sheet, sv);
+    for (cut in cuts) {
+      if (SheetAnnotations.appendSectionCut(sheet, markOnPlane(cut, boundsCenter))) {
+        // Section A-A's parent wins over that of any other section.
+        if (cut.line.label == "A" || sectionCutParentViewId == null) sectionCutParentViewId = cut.line.parentViewId;
       }
     }
 
@@ -798,6 +968,15 @@ class MechanicalDrawingDocument {
     final r = v.roundTo(2);
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
+
+  /** Values too small to matter become zero, which also keeps the written form free of exponents. */
+  static function snap(value:Float):Float return Math.abs(value) < 1e-7 ? 0.0 : value;
+
+  /** Section planes are written unrounded so a saved sheet cuts exactly where the live one did. */
+  static function exact(value:Float):String return '${snap(value)}';
+
+  static function exactList(values:Array<Float>):String
+    return "[" + [for (value in values) exact(value)].join(", ") + "]";
 
   static function quote(text:String):String {
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"';

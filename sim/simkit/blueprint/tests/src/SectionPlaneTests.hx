@@ -83,7 +83,7 @@ class SectionPlaneTests {
     _ = tool.applyOffsetText("5");
     switch SectionPlaneTool.toDrawingSectionViewInput(state) {
       case Ok(input):
-        check(input.parent == "Front", "a level cut shows edge-on in Front");
+        check(input.sourceView == "Front", "a level cut shows edge-on in Front");
         check(close(input.y1, 25.0) && close(input.y2, 25.0), "at the clip plane's height");
         check(close(Math.min(input.x1, input.x2), -50.0) && close(Math.max(input.x1, input.x2), 50.0), "across");
         check(close(input.lookX, 0.0) && close(input.lookY, -1.0), "looking at what stays below");
@@ -101,13 +101,16 @@ class SectionPlaneTests {
     _ = tool.applyOffsetText("-12");
     switch SectionPlaneTool.toDrawingSectionViewInput(state) {
       case Ok(input):
-        check(input.parent == "Front" && close(input.x1, -12.0) && close(input.x2, -12.0), "X cut in Front");
+        check(input.sourceView == "Front" && close(input.x1, -12.0) && close(input.x2, -12.0), "X cut in Front");
         check(close(input.lookX, -1.0), "looking toward -X");
       case Err(reason): check(false, reason);
     }
 
     check(state.enableOnPlane([0.0, 0.0, 0.0], [1.0, 1.0, 1.0]), "an oblique plane");
-    check(SectionPlaneTool.toDrawingSectionViewInput(state).isErr(), "no orthographic view sees it edge-on");
+    switch SectionPlaneTool.toDrawingSectionViewInput(state) {
+      case Ok(input): check(input.sourceView == "", "no orthographic view sees it edge-on, so no cutting line");
+      case Err(reason): check(false, reason);
+    }
   }
 
   static function assembly(check:(Bool, String) -> Void):Void {
@@ -127,13 +130,12 @@ class SectionPlaneTests {
     tool.flip();
     switch SectionPlaneTool.toDrawingSectionViewInput(state) {
       case Ok(input):
-        check(input.parent == "Front" && close(input.y1, (middle + 0.003) * 1000.0), "the assembly's cut line");
+        check(input.sourceView == "Front" && close(input.y1, (middle + 0.003) * 1000.0), "the assembly's cut line");
         check(close(input.lookY, 1.0), "flipped");
         check(input.x2 - input.x1 != 0.0, "a line with length");
         final drawings = MechanicalDrawingSession();
         defer drawings.dispose();
-        drawings.addLiveSectionView(input);
-        drawings.addLiveSectionView(input);
+        check(drawings.addLiveSectionView(input).isOk() && drawings.addLiveSectionView(input).isOk(), "authored");
         check(drawings.sectionViews.length == 1 && drawings.includeSection && drawings.sectionAxis == 2,
           "one authored section, however often it is made");
         check(drawings.toHxon().contains("section_view"), "saved with the drawing");

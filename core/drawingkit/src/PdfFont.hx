@@ -469,6 +469,9 @@ internal class PdfFont {
   static function fallbackCodePoint(cp:Int):Int {
     return switch cp {
       case 0x2205: 0x00D8; // ∅ -> Ø (diameter symbol)
+      case 0x2334: 0x0055; // ⌴ -> U (counterbore)
+      case 0x2335: 0x0056; // ⌵ -> V (countersink)
+      case 0x21A7: 0x2193; // ↧ -> ↓ (depth)
       case 0x2316 | 0x25CE | 0x232D | 0x25EF: 0x25CB; // ⌖ ◎ ⌭ ◯ -> ○
       case 0x22A5: 0x0054; // ⊥ -> T
       case 0x2225: 0x007C; // ∥ -> |

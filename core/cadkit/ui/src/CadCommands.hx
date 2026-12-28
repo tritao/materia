@@ -189,8 +189,10 @@ class CadCommands {
       final state = ViewportSectionState.of(host.sceneSurface);
       switch SectionPlaneTool.toDrawingSectionViewInput(state) {
         case Ok(input):
-          MechanicalDrawingSession.of(host).addLiveSectionView(input);
-          EditorWorkspaceLayout.showPanel(host.workspace, "drawing");
+          switch MechanicalDrawingSession.of(host).addLiveSectionView(input) {
+            case Ok(): EditorWorkspaceLayout.showPanel(host.workspace, "drawing");
+            case Err(reason): host.reportFailure(reason);
+          }
         case Err(reason):
           host.reportFailure(reason);
       }

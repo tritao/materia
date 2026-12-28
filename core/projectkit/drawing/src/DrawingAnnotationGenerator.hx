@@ -4,8 +4,10 @@ import projectkit.drawing.DrawingProjection.DrawingArc;
 import projectkit.drawing.DrawingProjection.DrawingBounds;
 import projectkit.drawing.DrawingProjection.DrawingCallout;
 import projectkit.drawing.DrawingProjection.DrawingLine;
+import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 import projectkit.drawing.HoleCalloutExtractor.DrawingHoleFeature;
+import projectkit.drawing.HoleCalloutExtractor.DrawingThreadFeature;
 
 /** Model-space linear pitch dimension emitted between aligned hole centers. */
 typedef DrawingLinearDimension = {
@@ -79,10 +81,12 @@ private typedef BoltCirclePattern = {
  * 1. Concentric circle grouping (merging bore + counterbore/countersink circles and separating outer flange ODs).
  * 2. ISO centermarks (`+` crosshair extending cleanly past each hole/circle outer radius).
  * 3. Bolt-circle pitch circles (`>= 3` equal-signature holes on a common circle within `0.05 mm`) with radial ticks.
- * 4. Deduplicated ISO/ASME engineering hole and thread callouts (`Ø6.6 THRU`, `CBORE`, `CSINK`, `ON ØBCD`, `M8×1.25`).
+ * 4. Deduplicated ISO/ASME engineering hole and thread callouts (`Ø6.6 THRU`, `⌴`, `⌵`, `↧`, `ON ØBCD`, `M8×1.25`).
  * 5. Center-to-center pitch dimensions for `>= 2` aligned non-BCD hole centers along X or Y.
  */
 class DrawingAnnotationGenerator {
+  static inline final END_THREAD_NOTE:String = "thread:";
+  static inline final SIDE_THREAD_NOTE:String = "thread-side:";
   static inline final CENTER_TOL_MM:Float = 0.05;
   static inline final RADIUS_TOL_MM:Float = 0.05;
   static inline final BCD_FIT_TOL_MM:Float = 0.05;
@@ -99,6 +103,50 @@ class DrawingAnnotationGenerator {
       pitchCircles: [],
       holeCallouts: [],
       pitchDimensions: []
+    };
+  }
+
+  /**
+   * A sheet calls each thread out once: on a view looking down its axis when there is one, otherwise on the first
+   * view showing it side-on. The given views are not changed.
+   */
+  public static function onceEachThreadNote(views:Array<ProjectedDrawingView>):Array<ProjectedDrawingView> {
+    final owner = Map<String, String>();
+    for (prefix in [END_THREAD_NOTE, SIDE_THREAD_NOTE]) {
+      for (view in views) {
+        for (note in view.annotations?.holeCallouts ?? []) {
+          if (note.faceName.startsWith(prefix) && !owner.exists(note.faceName.removePrefix(prefix))) {
+            owner.set(note.faceName.removePrefix(prefix), view.viewId);
+          }
+        }
+      }
+    }
+    return [for (view in views) withoutRepeatedNotes(view, owner)];
+  }
+
+  static function withoutRepeatedNotes(view:ProjectedDrawingView, owner:Map<String, String>):ProjectedDrawingView {
+    final annotations = view.annotations;
+    if (annotations == null) return view;
+    final kept = [for (note in annotations.holeCallouts) {
+      final key = note.faceName.removePrefix(END_THREAD_NOTE).removePrefix(SIDE_THREAD_NOTE);
+      if (!owner.exists(key) || owner.get(key) == view.viewId) note;
+    }];
+    if (kept.length == annotations.holeCallouts.length) return view;
+    return {
+      partId: view.partId,
+      viewId: view.viewId,
+      lengthUnit: view.lengthUnit,
+      lines: view.lines,
+      arcs: view.arcs,
+      callouts: view.callouts,
+      bounds: view.bounds,
+      annotations: {
+        centermarks: annotations.centermarks,
+        pitchCircles: annotations.pitchCircles,
+        holeCallouts: kept,
+        pitchDimensions: annotations.pitchDimensions
+      },
+      componentAnchors: view.componentAnchors
     };
   }
 
@@ -261,16 +309,16 @@ class DrawingAnnotationGenerator {
       if (meta.throughAll) {
         main += " THRU";
       } else if (meta.depth > 1e-4) {
-        main += ' × ${fmtMm(meta.depth)}';
+        main += ' ↧${fmtMm(meta.depth)}';
       }
       if (meta.style == "counterbore" && meta.recessDiameter > boreDia + 0.05) {
-        main += ' / CBORE Ø${fmtMm(meta.recessDiameter)}';
-        if (meta.recessDepth > 1e-4) main += ' × ${fmtMm(meta.recessDepth)}';
+        main += ' ⌴ Ø${fmtMm(meta.recessDiameter)}';
+        if (meta.recessDepth > 1e-4) main += ' ↧${fmtMm(meta.recessDepth)}';
       } else if (meta.style == "countersink" && meta.recessDiameter > boreDia + 0.05) {
-        main += ' / CSINK Ø${fmtMm(meta.recessDiameter)} × ${fmtDeg(meta.countersinkAngleDeg)}°';
+        main += ' ⌵ Ø${fmtMm(meta.recessDiameter)} × ${fmtDeg(meta.countersinkAngleDeg)}°';
       }
     } else if (group.hasRecess && group.outerR > group.innerR + 0.05) {
-      main += ' / CBORE Ø${fmtMm(group.outerR * 2.0)}';
+      main += ' ⌴ Ø${fmtMm(group.outerR * 2.0)}';
     }
 
     if (bcdMm > 1e-4) {
@@ -279,12 +327,12 @@ class DrawingAnnotationGenerator {
     return prefix + main;
   }
 
-  /** Format an ISO metric thread callout string (e.g. `M8×1.25` or `M8×1.25 × 16.0`). */
-  public static function formatThreadCallout(majorDia:Float, pitch:Float, length:Float,
-      leftHanded:Bool = false):String {
-    var text = 'M${fmtCompact(majorDia)}×${fmtCompact(pitch)}';
-    if (leftHanded) text += " LH";
-    if (length > 1e-4) text += ' × ${fmtMm(length)}';
+  /** Format an ISO metric thread callout: `M6×1.0 ↧12.0` for a tapped depth, `M8×1.25 × 16.0` for a stud. */
+  public static function formatThreadCallout(thread:DrawingThreadFeature):String {
+    final pitch = fmtCompact(thread.pitch);
+    var text = 'M${fmtCompact(thread.majorDiameter).removeSuffix(".0")}×${pitch.contains(".") ? pitch : '$pitch.0'}';
+    if (thread.leftHanded) text += " LH";
+    if (thread.length > 1e-4) text += (thread.internal ? " ↧" : " × ") + fmtMm(thread.length);
     return text;
   }
 
@@ -495,17 +543,9 @@ class DrawingAnnotationGenerator {
 
   static function appendMetadataThreadCallouts(out:Array<DrawingCallout>, groups:Array<ConcentricCircleGroup>,
       existingCallouts:Array<DrawingCallout>,
-      threads:Array<projectkit.drawing.HoleCalloutExtractor.DrawingThreadFeature>,
+      threads:Array<DrawingThreadFeature>,
       basis:DrawingProjectionBasis, geomBounds:DrawingBounds):Void {
-    final grouped = Map<String, {
-      majorDia:Float,
-      pitch:Float,
-      length:Float,
-      leftHanded:Bool,
-      anchorX:Float,
-      anchorY:Float,
-      count:Int
-    }>();
+    final grouped = Map<String, {anchorX:Float, anchorY:Float, count:Int, endOn:Bool}>();
     final order:Array<String> = [];
 
     for (t in threads) {
@@ -542,32 +582,21 @@ class DrawingAnnotationGenerator {
         }
       }
 
-      final baseText = formatThreadCallout(t.majorDiameter, t.pitch, t.length, t.leftHanded);
+      final baseText = formatThreadCallout(t);
       final rim = isEndOn
         ? circleRimAnchor(px, py, t.majorDiameter * 0.5, geomBounds)
         : {x: px, y: py};
       final existing = grouped.get(baseText);
       if (existing == null) {
-        grouped.set(baseText, {
-          majorDia: t.majorDiameter,
-          pitch: t.pitch,
-          length: t.length,
-          leftHanded: t.leftHanded,
-          anchorX: rim.x,
-          anchorY: rim.y,
-          count: 1
-        });
+        grouped.set(baseText, {anchorX: rim.x, anchorY: rim.y, count: 1, endOn: isEndOn});
         order.push(baseText);
       } else {
         final useRim = rim.x > existing.anchorX;
         grouped.set(baseText, {
-          majorDia: existing.majorDia,
-          pitch: existing.pitch,
-          length: existing.length,
-          leftHanded: existing.leftHanded,
           anchorX: useRim ? rim.x : existing.anchorX,
           anchorY: useRim ? rim.y : existing.anchorY,
-          count: existing.count + 1
+          count: existing.count + 1,
+          endOn: existing.endOn || isEndOn
         });
       }
     }
@@ -577,7 +606,8 @@ class DrawingAnnotationGenerator {
       if (entry == null) continue;
       final text = entry.count > 1 ? '${entry.count}× $baseText' : baseText;
       out.push(DrawingCallout(geomBounds.maxX + 7.0, entry.anchorY, entry.anchorX, entry.anchorY,
-        text, 'thread:$baseText'));
+        text,
+        (entry.endOn ? END_THREAD_NOTE : SIDE_THREAD_NOTE) + baseText));
     }
   }
 

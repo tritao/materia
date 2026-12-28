@@ -2363,8 +2363,8 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
     Expect.that(pdf.length > 2000 && pdf.sub(0, 7).toString() == "%PDF-1.",
       '${t.slug} PDF is valid PDF/A-2b (${pdf.length} B)');
     if (t.expectCbore) {
-      Expect.that(svg.contains("CBORE Ø9.5 × 5.4"), '${t.slug} SVG emits NEMA 23 counterbore callout');
-      Expect.that(dxf.contains("CBORE %%C9.5 x 5.4"), '${t.slug} DXF emits R12 counterbore callout');
+      Expect.that(svg.contains("⌴ Ø9.5 ↧5.4"), '${t.slug} SVG emits NEMA 23 counterbore callout');
+      Expect.that(dxf.contains("CBORE %%C9.5 DP 5.4"), '${t.slug} DXF emits R12 counterbore callout');
     }
     println('MCP Wave 2 ${t.slug}: centermarks=$centermarks, callouts=$calloutLabels, '
       + 'circles=$circles, arcs=$arcs, SVG=${svg.byteLength()} B, DXF=${dxf.byteLength()} B, PDF=${pdf.length} B');

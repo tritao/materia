@@ -192,15 +192,7 @@ class DrawingCommandHandler implements DrawingCommandService {
         'No evaluated $reqSource geometry is open to project into a 2D engineering drawing'));
     }
 
-    final specs = DrawingProjection.standardViewSpecs(boundsCenter, {
-      includeFront: sheetState.includeFront,
-      includeTop: sheetState.includeTop,
-      includeRight: sheetState.includeRight,
-      includeIso: sheetState.includeIso,
-      includeSection: sheetState.includeSection,
-      sectionAxis: sheetState.sectionAxis,
-      showHiddenLines: sheetState.showHiddenLines
-    });
+    final specs = MechanicalDrawingDocument.viewSpecs(sheetState, boundsCenter, metresPerUnit);
     final views:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
       try {

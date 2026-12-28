@@ -913,11 +913,11 @@ class DrawingProjectionTests {
       "DrawingAnnotationGenerator detects 80 mm BCD pitch circle on 6 counterbored holes");
     check(flangeAnn.centermarks.length >= 14,
       "DrawingAnnotationGenerator emits merged centermarks and radial BCD ticks");
-    check(flangeAnn.holeCallouts.exists(c -> c.text == "6× Ø6.6 THRU / CBORE Ø11.0 × 6.5 ON Ø80.0 BCD"),
+    check(flangeAnn.holeCallouts.exists(c -> c.text == "6× Ø6.6 THRU ⌴ Ø11.0 ↧6.5 ON Ø80.0 BCD"),
       "DrawingAnnotationGenerator formats counterbored BCD callout");
     check(flangeAnn.holeCallouts.exists(c -> c.text == "Ø20.0 THRU"),
       "DrawingAnnotationGenerator formats center bore callout");
-    check(flangeAnn.holeCallouts.exists(c -> c.text == "M8×1.25 × 16.0"),
+    check(flangeAnn.holeCallouts.exists(c -> c.text == "M8×1.25 ↧16.0"),
       "DrawingAnnotationGenerator formats ISO metric thread callout");
 
     final flangeView:ProjectedDrawingView = {
@@ -936,12 +936,12 @@ class DrawingProjectionTests {
     final flangeSvg = SheetSvg.render(flangeSheet).unwrap();
     check(flangeSvg.contains('<g class="centerlines">') && flangeSvg.contains('<g class="dimensions">')
       && flangeSvg.contains('<g class="callouts">') && flangeSvg.contains('data-style="pitch-circle"')
-      && flangeSvg.contains("6× Ø6.6 THRU / CBORE Ø11.0 × 6.5 ON Ø80.0 BCD"),
+      && flangeSvg.contains("6× Ø6.6 THRU ⌴ Ø11.0 ↧6.5 ON Ø80.0 BCD"),
       "Flange SVG emits semantic centerlines/dimensions/callouts groups and BCD callout");
     final flangeDxf = SheetDxf.render(flangeSheet).unwrap();
     final flangeDxfParsed = DxfReader.tryRead(flangeDxf).unwrap();
     check(flangeDxfParsed.warnings.length == 0
-      && flangeDxf.contains("6x %%C6.6 THRU / CBORE %%C11.0 x 6.5 ON %%C80.0 BCD")
+      && flangeDxf.contains("6x %%C6.6 THRU CBORE %%C11.0 DP 6.5 ON %%C80.0 BCD")
       && flangeDxfParsed.curves.exists(c -> c.layer == "CENTER" && c.entity.startsWith("CIRCLE:"))
       && flangeDxfParsed.curves.exists(c -> c.layer == "CALLOUTS"),
       "Flange DXF emits CENTER pitch circle, CALLOUTS leaders, and R12 ASCII callout text with 0 DxfReader warnings");

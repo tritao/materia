@@ -343,8 +343,8 @@ class SectionPlaneTool implements ViewportToolHandle implements std.Observable {
   // --- Drawing ---------------------------------------------------------------------------------
 
   /**
-   * The `section_view` entry that draws the live cut: the cutting-plane line on the orthographic view that sees the
-   * plane edge-on, in that view's model millimetres, with arrows towards the side that stays.
+   * The `section_view` entry for the live cut, at any angle: the exact plane, plus the cutting-plane line on the
+   * orthographic view that sees it edge-on (none when no view does), with arrows towards the side that stays.
    */
   public static function toDrawingSectionViewInput(state:ViewportSectionState):Result<DrawingSectionViewInput, String> {
     if (!state.sectionActive) return Err("Turn the section plane on first");
@@ -359,7 +359,16 @@ class SectionPlaneTool implements ViewportToolHandle implements std.Observable {
     else if (ay >= ax) [top, right, front];
     else [front, top, right];
     final parent = order.find(view -> Math.abs(kept.dot(view.direction)) < 1e-6);
-    if (parent == null) return Err("A drawing section needs a plane square to the Top, Front or Right view");
+    final header = BlockHeader(kind: "section_view", labels: [state.label], id: null);
+    final normal = state.normal.copy();
+    final cutPointMm = [for (value in state.originM) value * 1000.0];
+    if (parent == null) {
+      return Ok(DrawingSectionViewInput(header:,
+        normal:,
+        offsetMm: state.offsetMm,
+        flipped: state.flipped,
+        cutPointMm:));
+    }
     final point = state.planePointM().scale(1000.0);
     final lookX = kept.dot(parent.right);
     final lookY = kept.dot(parent.up);
@@ -383,13 +392,17 @@ class SectionPlaneTool implements ViewportToolHandle implements std.Observable {
       low = -50.0;
       high = 50.0;
     }
-    return Ok(DrawingSectionViewInput(header: BlockHeader(kind: "section_view", labels: [state.label], id: null),
-      parent: parent.id,
+    return Ok(DrawingSectionViewInput(header:,
+      sourceView: parent.id,
       x1: atX + alongX * low,
       y1: atY + alongY * low,
       x2: atX + alongX * high,
       y2: atY + alongY * high,
       lookX:,
-      lookY:));
+      lookY:,
+      normal:,
+      offsetMm: state.offsetMm,
+      flipped: state.flipped,
+      cutPointMm:));
   }
 }
