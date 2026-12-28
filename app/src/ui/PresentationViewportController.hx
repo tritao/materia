@@ -4,7 +4,6 @@ import app.Main.ReferenceEditorApp;
 import app.core.ui.AppSettings;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportAnnotations;
-import app.project.SceneCollision;
 import app.simulation.ApplicationPresentationSnapshot;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation.PartSelector;
@@ -14,6 +13,8 @@ import materia.presentation.AssemblyPresentation.Procedure;
 import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.presentation.AssemblyPresentation.StepAction;
 import projectkit.scene.PresentationCopies;
+import simkit.runtime.SceneCollision;
+import simkit.runtime.SceneCollision.SceneCollisionEntry;
 import simkit.ui.ViewportRobotAnnotations;
 
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
@@ -123,25 +124,36 @@ class PresentationViewportController {
     }
     var collision = sim.sceneCollision;
     if (collision == null) {
-      collision = SceneCollision(() -> collisionkit.native.NativeCollisionWorld());
+      collision = SceneCollision.native();
       sim.sceneCollision = collision;
     }
-    var pairs:Array<SceneCollisionPair>;
+    var entries:Array<SceneCollisionEntry>;
     final frame = app.simulation.isActive() || sim.kinematicPreview != null ? sim.activeFramePresentation : null;
-    try pairs = frame == null ? collision.query(app.scene, app.session,
-      app.collisionNearMillimetres / 1000.0) : collision.query(app.scene,
+    try entries = frame == null ? collision.query(app.scene, app.session,
+      app.collisionNearMillimetres / 1000.0,
+      SceneCollision.EDITING_CONTACT, {
+        projectGeneration: app.session.generation
+      }) : collision.query(app.scene,
       app.session,
       app.collisionNearMillimetres / 1000.0,
-      SceneCollision.SIMULATION_CONTACT,
-      frame.environment,
-      frame.revision) catch (error:Exception) {
+      SceneCollision.SIMULATION_CONTACT, {
+        poses: frame.environment,
+        posesRevision: frame.revision,
+        projectGeneration: app.session.generation
+      }) catch (error:Exception) {
         sim.collisionSummary = "Collisions unavailable: " + '$error';
         return integrityPairs;
       }
-    sim.collisionSummary = SceneCollision.summary(pairs, id -> {
+    sim.collisionSummary = SceneCollision.summary(entries, id -> {
       final item = app.scene.object(id);
       return item == null ? id : item.label;
     });
+    final pairs = [for (entry in entries) SceneCollisionPair(entry.a,
+      entry.b,
+      entry.distance,
+      entry.pointA,
+      entry.pointB,
+      entry.colliding())];
     return integrityPairs.length == 0 ? pairs : pairs.concat(integrityPairs);
   }
 

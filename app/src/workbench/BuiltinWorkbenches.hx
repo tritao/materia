@@ -4,6 +4,7 @@ import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
+import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.ui.LaunchContributor.LaunchContributors;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
@@ -21,6 +22,7 @@ import cadkit.ui.CadRenderContributor;
 import cadkit.ui.CadWorkbench;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.SketchLaunchContributor;
+import cadkit.ui.SketchViewportInputHandler;
 import cadkit.ui.SketchWorkbench;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -36,6 +38,7 @@ import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerRenderContributor;
 import machinekit.recipe.ui.RecipeDocumentDomain;
 import machinekit.recipe.ui.RecipeDocumentOpeners;
+import machinekit.recipe.ui.RecipeMateViewportHandler;
 import machinekit.ui.CadExtrusionModel;
 import machinekit.ui.CncWorkbench;
 import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
@@ -50,6 +53,7 @@ import machinekit.ui.SheetWorkflowPanel;
 import machinekit.ui.StockSimulationRenderContributor;
 import simkit.blueprint.ui.AssemblyWorkbench;
 import simkit.blueprint.ui.BlueprintDocumentOpeners;
+import simkit.blueprint.ui.BlueprintViewportInputHandler;
 import simkit.blueprint.ui.FamilyPublishPanel;
 import simkit.ui.RobotLaunchContributor;
 import simkit.ui.SimulationHostService.SimulationHostServices;
@@ -96,6 +100,9 @@ class BuiltinWorkbenches {
     LaunchContributors.registerDefault(SketchLaunchContributor());
     LaunchContributors.registerDefault(RobotLaunchContributor());
     LaunchContributors.registerDefault(HumanLaunchContributor());
+    ViewportInputHandlers.registerDefault(RecipeMateViewportHandler());
+    ViewportInputHandlers.registerDefault(SketchViewportInputHandler());
+    ViewportInputHandlers.registerDefault(BlueprintViewportInputHandler());
   }
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */

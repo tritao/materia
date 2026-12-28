@@ -1,11 +1,11 @@
 package app.simulation;
 
 import app.project.ProjectDocumentSession;
-import app.project.SceneCollision;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import nativekit.sim.SimulationFidelity;
 import simkit.runtime.ProjectKinematicPreview;
+import simkit.runtime.SceneCollision;
 import simkit.ui.FidelityPanel;
 import simkit.ui.FidelityPanel.GeometryPreviewTransport;
 import simkit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;

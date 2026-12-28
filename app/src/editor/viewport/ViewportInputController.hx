@@ -1,5 +1,6 @@
 package app.editor.viewport;
 
+import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
@@ -7,14 +8,11 @@ import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorPerspectiveViewport.PerspectivePointer;
 import app.ui.PerspectiveSceneDrag;
-import cadkit.ui.SketchViewportInput;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
-import machinekit.recipe.ui.MatePickTool;
-import simkit.blueprint.ui.BlueprintViewportHandles;
 
 /**
  * Pointer, selection, drag, sketch, hover, and pick interaction dispatch for `EditorPerspectiveViewport`.
@@ -38,18 +36,10 @@ class ViewportInputController {
 
   public static function clearFlyKeys(vp:EditorPerspectiveViewport):Void ViewportNavigationController.clearFlyKeys(vp);
 
-  /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
-  public static function beginMatePick(vp:EditorPerspectiveViewport, tool:MatePickTool):Void {
-    cancelExtrusionPick(vp);
-    vp.matePick = tool;
-    vp.matePickRevision++;
-    vp.host.requestFrame();
-  }
-
   public static function beginPointPick(vp:EditorPerspectiveViewport, prompt:String,
       escaping pick:(String, Array<Float>) -> Bool, escaping cancelled:() -> Void):Void {
     cancelExtrusionPick(vp);
-    vp.matePick = null;
+    vp.clearModalInput();
     vp.pointPickPrompt = prompt;
     vp.extrusionPick = pick;
     vp.extrusionPickCancelled = cancelled;
@@ -72,16 +62,6 @@ class ViewportInputController {
     }
   }
 
-  /** Hands a clicked face to the mate tool; it ends once the mate is added. */
-  static function pickMateFace(vp:EditorPerspectiveViewport, sceneId:Null<String>, faceIndex:Int):Void {
-    final tool = vp.activeMatePick();
-    if (tool == null) return;
-    tool.pick(sceneId, faceIndex);
-    if (tool.finished) vp.matePick = null;
-    vp.matePickRevision++;
-    vp.host.requestFrame();
-  }
-
   static function finishParameter(vp:EditorPerspectiveViewport, commit:Bool):Void {
     if (vp.parameters != null) vp.parameters.finish(commit && vp.editingEnabled());
     vp.parameterRevision++;
@@ -93,8 +73,8 @@ class ViewportInputController {
       finishParameter(vp, true);
       return ViewportNavigationController.releaseNavigation(vp);
     }
-    if (vp.sketchGesture) {
-      ViewportSketchInputController.endSketchGesture(vp, true);
+    if (vp.navigationMode == EditorPerspectiveViewport.HANDLER_DRAG) {
+      _ = vp.inputHandlers.dispatchCancel(vp.inputHost, true, vp.activeHandlerId);
       return ViewportNavigationController.releaseNavigation(vp);
     }
     if (vp.objectDrag != null) {
@@ -123,13 +103,11 @@ class ViewportInputController {
       vp.finishPresentationOffsetEdit(false);
       return vp.navigationPointer == null ? null : ViewportNavigationController.releaseNavigation(vp);
     }
-    if (vp.sketchGesture) {
-      ViewportSketchInputController.endSketchGesture(vp, false);
+    if (vp.navigationMode == EditorPerspectiveViewport.HANDLER_DRAG) {
+      _ = vp.inputHandlers.dispatchCancel(vp.inputHost, false, vp.activeHandlerId);
       return ViewportNavigationController.releaseNavigation(vp);
     }
-    if (vp.activeMatePick() != null && vp.navigationPointer == null) {
-      vp.matePick = null;
-      vp.matePickRevision++;
+    if (vp.navigationPointer == null && vp.inputHandlers.dispatchCancel(vp.inputHost, false)) {
       return null;
     }
     if (vp.objectDrag != null) {
@@ -187,12 +165,7 @@ class ViewportInputController {
 
   public static function updateHover(vp:EditorPerspectiveViewport, localX:Float, localY:Float):Void {
     if (vp.readOnly) return;
-    final bpHandles = vp.parameters as? BlueprintViewportHandles;
-    if (bpHandles != null) {
-      final beforeKey = bpHandles.key();
-      _ = bpHandles.hoverAt(vp.camera, vp.viewportWidth, vp.viewportHeight, localX, localY);
-      if (bpHandles.key() != beforeKey) vp.host.requestFrame();
-    }
+    if (vp.inputHandlers.dispatchHover(vp.inputHost, localX, localY, true)) return;
     vp.fitCameraClipRange();
     final ray = vp.camera.screenRay(localX, localY, vp.viewportWidth, vp.viewportHeight);
     // A running simulation poses the scene, so hover must test the posed geometry, as picking does.
@@ -247,12 +220,7 @@ class ViewportInputController {
   }
 
   public static function clearHover(vp:EditorPerspectiveViewport):Void {
-    final bpHandles = vp.parameters as? BlueprintViewportHandles;
-    if (bpHandles != null) {
-      final beforeKey = bpHandles.key();
-      bpHandles.clearHover();
-      if (bpHandles.key() != beforeKey) vp.host.requestFrame();
-    }
+    _ = vp.inputHandlers.dispatchHover(vp.inputHost, vp.cursorX, vp.cursorY, false);
     if (vp.hoveredObjectId == null && vp.hoveredFaceIndex < 0) return;
     vp.hoveredObjectId = null;
     vp.hoveredFaceIndex = -1;
@@ -272,9 +240,8 @@ class ViewportInputController {
 
   /** Whether a right click may open the context menu: not while a sketch or a modal pick owns the viewport. */
   static function contextMenuAvailable(vp:EditorPerspectiveViewport):Bool return !vp.readOnly
-    && vp.activeMatePick() == null
-    && vp.extrusionPick == null && vp.offsetOriginal == null && vp.scene.part?.overlaySketch == null
-    && !vp.scene.hasActiveSketchEdit();
+    && vp.extrusionPick == null && vp.offsetOriginal == null
+    && !vp.inputHandlers.blocksContextMenu(vp.inputHost);
 
   /** Only completed clicks on the same displayed face can open a feature draft. */
   static function clickAt(vp:EditorPerspectiveViewport, x:Float, y:Float, toggle:Bool = false):Void {
@@ -290,9 +257,9 @@ class ViewportInputController {
     if (step == null || pick == null || part.editingFeature) return;
     final now = std.time.Clock.unixTime();
     if (prior != null && prior.step == step && before == step && prior.face == pick.index && face == pick.index
-      && now - prior.time <= SketchViewportInput.DOUBLE_CLICK_SECONDS
-      && Math.abs(x - prior.x) <= SketchViewportInput.DOUBLE_CLICK_PIXELS
-      && Math.abs(y - prior.y) <= SketchViewportInput.DOUBLE_CLICK_PIXELS) {
+      && now - prior.time <= ViewportInputHandlers.DOUBLE_CLICK_SECONDS
+      && Math.abs(x - prior.x) <= ViewportInputHandlers.DOUBLE_CLICK_PIXELS
+      && Math.abs(y - prior.y) <= ViewportInputHandlers.DOUBLE_CLICK_PIXELS) {
       // A step that cannot be edited now reports why.
       part.beginFeature(part.timeline.indexOf(step));
       vp.host.requestFrame();
@@ -404,7 +371,8 @@ class ViewportInputController {
       event.releasePointer();
       event.preventDefault();
       event.stopPropagation();
-    } else if (event.key == UiKey.Escape && vp.navigationPointer == null && vp.activeMatePick() == null
+    } else if (event.key == UiKey.Escape && vp.navigationPointer == null
+      && !vp.inputHandlers.blocksParameterDrag(vp.inputHost)
       && (vp.parameters as? ViewportDraft)?.cancelDraft() == true) {
       vp.host.requestFrame();
       event.preventDefault();
@@ -421,7 +389,7 @@ class ViewportInputController {
     if (tryBeginOffsetDrag(vp, event)) return;
     updateHover(vp, event.localX, event.localY);
     if (tryHandleModalPick(vp, event)) return;
-    if (ViewportSketchInputController.tryBeginSketchPointer(vp, event)) return;
+    if (vp.inputHandlers.dispatchPointerDown(vp.inputHost, event)) return;
     vp.navigationPointer = event.pointerId;
     vp.navigationMode = 7; // Selection without camera movement.
     vp.pressLocalX = event.localX;
@@ -440,8 +408,8 @@ class ViewportInputController {
   }
 
   static function tryBeginParameterDrag(vp:EditorPerspectiveViewport, event:UiEvent):Bool {
-    if (event.button != 0 || vp.activeMatePick() != null || !vp.editingEnabled() || vp.offsetOriginal != null
-      || vp.parameters == null
+    if (event.button != 0 || vp.inputHandlers.blocksParameterDrag(vp.inputHost) || !vp.editingEnabled()
+      || vp.offsetOriginal != null || vp.parameters == null
       || !vp.parameters.begin(vp.camera, vp.viewportWidth, vp.viewportHeight, event.localX, event.localY)) {
       return false;
     }
@@ -512,12 +480,6 @@ class ViewportInputController {
       event.stopPropagation();
       return true;
     }
-    if (event.button == 0 && vp.activeMatePick() != null) {
-      pickMateFace(vp, vp.hoveredObjectId, vp.hoveredFaceIndex);
-      event.preventDefault();
-      event.stopPropagation();
-      return true;
-    }
     return false;
   }
 
@@ -527,8 +489,8 @@ class ViewportInputController {
     vp.cursorY = event.localY;
     if (vp.navigationPointer == null) {
       if (ViewportNavigationController.updateOrientationCubeHover(vp, event.localX, event.localY)) return;
-      if (vp.scene.hasActiveSketchEdit()) ViewportSketchInputController.sketchMove(vp, event);
-      else updateHover(vp, event.localX, event.localY);
+      if (vp.inputHandlers.dispatchPointerMove(vp.inputHost, event)) return;
+      updateHover(vp, event.localX, event.localY);
       return;
     }
     if (event.pointerId != vp.navigationPointer) return;
@@ -594,8 +556,8 @@ class ViewportInputController {
       // Joints with detents click to a position unless Alt is held.
       vp.assemblyDrag.setFreeDetents(event.modifiers.contains(UiModifier.Alt));
       updateAssemblyDrag(vp, event.localX, event.localY);
-    } else {
-      _ = ViewportSketchInputController.handleSketchMove(vp, event);
+    } else if (vp.navigationMode == EditorPerspectiveViewport.HANDLER_DRAG) {
+      _ = vp.inputHandlers.dispatchPointerMove(vp.inputHost, event, vp.activeHandlerId);
     }
     // Hover follows the cursor only when nothing is being dragged: under a drag the part being moved is the subject, and
     // whatever slides beneath the cursor must not flicker or cost a pick per move.
@@ -621,8 +583,8 @@ class ViewportInputController {
       if (event.kind == UiEventKind.PointerUp) vp.objectDrag.commit();
       else vp.objectDrag.cancel();
       vp.objectDrag = null;
-    } else if (ViewportSketchInputController.handleSketchFinish(vp, event)) {
-      // Sketch tool gesture or dimension label drag already completed.
+    } else if (vp.navigationMode == EditorPerspectiveViewport.HANDLER_DRAG) {
+      _ = vp.inputHandlers.dispatchPointerUp(vp.inputHost, event, vp.activeHandlerId);
     } else if (vp.navigationMode == 5 && vp.assemblyDrag != null) {
       if (event.kind == UiEventKind.PointerUp) {
         vp.assemblyDrag.setFreeDetents(event.modifiers.contains(UiModifier.Alt));
@@ -664,15 +626,7 @@ class ViewportInputController {
       return;
     }
     if (ViewportNavigationController.handleNavigationKeyDown(vp, event)) return;
-    if (ViewportSketchInputController.handleSketchKeyDown(vp, event)) return;
-    if (event.key == UiKey.Escape && vp.activeMatePick() != null && vp.navigationPointer == null) {
-      vp.matePick = null;
-      vp.matePickRevision++;
-      event.preventDefault();
-      event.stopPropagation();
-      vp.host.requestFrame();
-      return;
-    }
+    if (vp.inputHandlers.dispatchKeyDown(vp.inputHost, event)) return;
     if (event.key == UiKey.Escape && vp.assemblyDrag != null) {
       vp.assemblyDrag.cancel();
       vp.assemblyDrag = null;

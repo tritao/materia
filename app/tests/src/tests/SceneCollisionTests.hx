@@ -3,15 +3,14 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.core.ui.AppSettings;
 import app.core.ui.SceneCollisionPair;
-import app.project.SceneCollision;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
-import collisionkit.native.NativeCollisionWorld;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.properties.PropertyValue;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import simkit.runtime.SceneCollision;
 
 /** The editor's collision world over plain scene objects (COLLISION.md CL8a) and how it is shown (CL8b). */
 @:access(app.ui.EditorScene) @:access(app.editor
@@ -57,7 +56,7 @@ import nativekit.scene.Transform;
   static function world():Void {
     // Two 100 mm cubes, the second 80 mm along X: they overlap by 20 mm.
     final scene = EditorScene([box("a", 0.0), box("b", 0.08)]);
-    final collision = SceneCollision(() -> NativeCollisionWorld());
+    final collision = SceneCollision.native();
     var pairs = collision.query(scene, null, 0.01);
     check(pairs.length == 1 && pairs[0].a == "a" && pairs[0].b == "b" && pairs[0].colliding(),
       'overlapping boxes collide (${pairs.length} pairs)');
@@ -102,12 +101,19 @@ import nativekit.scene.Transform;
 
   static function shownWithEvents(events:EventPump):Void {
     final scene = EditorScene([box("a", 0.0), box("b", 0.08), box("c", 0.3), box("d", 0.405)]);
-    final collision = SceneCollision(() -> NativeCollisionWorld());
-    final pairs = collision.query(scene, null, 0.01);
-    check(pairs.length == 2 && pairs[0].colliding() && !pairs[1].colliding(), "one colliding pair and one near pair");
-    check(SceneCollision.summary(pairs, id -> id.toUpperCase()) == "1 collision, 1 near · A / B 20 mm deep",
-      'the toolbar line names the closest pair (${SceneCollision.summary(pairs, id -> id)})');
+    final collision = SceneCollision.native();
+    final entries = collision.query(scene, null, 0.01);
+    check(entries.length == 2 && entries[0].colliding() && !entries[1].colliding(),
+      "one colliding pair and one near pair");
+    check(SceneCollision.summary(entries, id -> id.toUpperCase()) == "1 collision, 1 near · A / B 20 mm deep",
+      'the toolbar line names the closest pair (${SceneCollision.summary(entries, id -> id)})');
     check(SceneCollision.summary([], id -> id) == null, "nothing to report, no line");
+    final pairs = [for (entry in entries) SceneCollisionPair(entry.a,
+      entry.b,
+      entry.distance,
+      entry.pointA,
+      entry.pointB,
+      entry.colliding())];
     function tinted(?with:Array<SceneCollisionPair>):Int return scene.configureRenderView(SceneView(),
       Transform.identity(),
       null,

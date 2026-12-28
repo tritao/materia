@@ -25,7 +25,6 @@ cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
 "componentkit.extensions" = { workspace = true }
-collisionkit-native = { workspace = true }
 flexspline-hobber-ui = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-platform = { workspace = true }

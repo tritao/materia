@@ -171,7 +171,7 @@ class SubassemblyEditorTests {
 
   /** Replace top-level linked parts beside formulas, mates and a pattern. */
   @:access(app.Main.ReferenceEditorApp)
-  @:access(app.editor.viewport.ViewportInputController)
+  @:access(app.ui.EditorPerspectiveViewport)
   static function replacePart(lug:String, host:UiHostContext):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -257,7 +257,7 @@ class SubassemblyEditorTests {
       final shape = project.current.occurrenceInstance(id).shape();
       for (i in 0...shape.faces().count()) {
         if (machinekit.authoring.OuterFaces.at(shape, i, 2)?.sign != sign) continue;
-        app.editor.viewport.ViewportInputController.pickMateFace(viewport, RecipeScene.objectId(id), i);
+        machinekit.recipe.ui.RecipeMateViewportHandler.pickFace(viewport.inputHost, RecipeScene.objectId(id), i);
         return;
       }
       throw Exception("Missing support plane on " + id);

@@ -1,11 +1,16 @@
 package app.ui;
 
+import app.core.editor.viewport.ViewportInputHandler;
+import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
+import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
 import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneCollisionPair;
+import app.core.ui.SceneSurface;
 import app.core.ui.ViewportAnnotations;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.ViewportDraft;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.editor.viewport.PresentationController;
 import app.editor.viewport.ViewportCameraController;
 import app.editor.viewport.ViewportClipPlane;
@@ -20,10 +25,6 @@ import app.editor.viewport.ViewportPresentationDriver;
 import app.editor.viewport.ViewportRenderSurface;
 import app.editor.viewport.ViewportState;
 import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
-import machinekit.recipe.ui.MatePickTool;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.ui.ViewportSketchOverlay;
 import haxeon.ui.Canvas;
@@ -35,12 +36,15 @@ import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
+import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
+import machinekit.recipe.ui.MatePickTool;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
@@ -53,6 +57,8 @@ import nativekit.scene.Transform;
 import processkit.session.MissionPlayer.MissionOverlay;
 import projectkit.presentation.PresentationEvaluator.PresentationCursor;
 import projectkit.presentation.PresentationEvaluator.PresentationFrame;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import simkit.ui.MissionOverlayView;
 import simkit.ui.ViewportRobotAnnotations;
 import simkit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
@@ -96,6 +102,17 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   internal final orientationCube:ViewportOrientationCube = ViewportOrientationCube();
   public final sectionClip:SectionClipState = SectionClipState();
   public final overlayLayers:ViewportOverlayStack = ViewportOverlayStack();
+  public final inputHandlers:ViewportInputHandlers = ViewportInputHandlers.createWithDefaults();
+  @:unobservable var inputHostSlot:Null<PerspectiveViewportInputHost> = null;
+  internal var inputHost:PerspectiveViewportInputHost {
+    get {
+      final existing = inputHostSlot;
+      if (existing != null) return existing;
+      final created = PerspectiveViewportInputHost(this);
+      inputHostSlot = created;
+      return created;
+    }
+  }
   @:unobservable internal var benchmarkGeometry:Null<ResolvedLayoutItem>;
   @:unobservable internal var benchmarkDragging = false;
   @:unobservable internal var benchmarkX = 0.0;
@@ -251,10 +268,12 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
 
   public var parameters:Null<ViewportParameters>;
   internal static inline final PARAMETER_DRAG = 10;
+  internal static inline final HANDLER_DRAG = 11;
   internal var parameterRevision = 0;
   function parameterKey():String return parameterRevision + ":" + (parameters?.key() ?? "");
   internal var navigationPointer:Null<Int> = null;
   internal var navigationMode:Int = 0;
+  internal var activeHandlerId:Null<String> = null;
   /** Last surface pivot, retained for empty-space drags and fixed during each gesture. */
   internal var orbitPivot:Null<Array<Float>> = null;
   /** When the last touchpad orbit scroll arrived, in platform seconds; a longer pause starts a new gesture. */
@@ -283,14 +302,10 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   internal var assemblyDrag:Null<FrameAssemblyDrag> = null;
   internal var assemblyDragPlane:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
   internal var assemblyDragRevision:Int = 0;
-  /** The face mate being picked (see `MatePickTool`), or null. */
-  internal var matePick:Null<MatePickTool> = null;
   internal var matePickRevision:Int = 0;
   internal var extrusionPick:Null<(String, Array<Float>) -> Bool> = null;
   internal var extrusionPickCancelled:Null<() -> Void> = null;
   internal var pointPickPrompt:String = "Pick a profile mounting surface (Esc cancels)";
-  /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
-  internal var sketchGesture:Bool = false;
   @:unobservable internal var lastPartClick:Null<{
     step:cadkit.parametric.DocumentHxon.HxonTimelineStep,
     face:Int,
@@ -298,17 +313,9 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     y:Float,
     time:Float
   }>;
-  /** The last press that went to a sketch tool (seconds, viewport pixels), to tell a double click. */
-  @:unobservable internal var sketchLastPressTime:Float = -1.0;
-  @:unobservable internal var sketchLastPressX:Float = 0.0;
-  @:unobservable internal var sketchLastPressY:Float = 0.0;
-  /** The last pointer position a sketch tool saw (viewport pixels), for a release that comes without one. */
+  /** The last pointer position a viewport input handler saw (viewport pixels), for a release that comes without one. */
   @:unobservable internal var sketchPointerX:Float = 0.0;
   @:unobservable internal var sketchPointerY:Float = 0.0;
-  /** A dimension label being dragged (navigation mode 6): which, where the drag began in sketch units, and the label's offset then. */
-  @:unobservable internal var labelDragId:Null<String> = null;
-  @:unobservable internal var labelDragStart:Null<cadkit.ui.SketchViewportInput.SketchViewportPoint> = null;
-  @:unobservable internal var labelDragOrigin:Array<Float> = [0.0, 0.0];
   internal var sliceEnabled:Bool = false;
   internal var sliceRevision:Int = 0;
   internal var gridSnapEnabled:Bool = false;
@@ -342,6 +349,7 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     overlays = ViewportOverlays(scene, camera);
     sketchOverlay = ViewportSketchOverlay(scene, camera, host);
     this.style = style ?? defaultStyle();
+    inputHost.extensions.set(cadkit.ui.SketchViewportInputHandler.OVERLAY_KEY, sketchOverlay);
   }
 
   public function lightingPresetId():Int return lightingPreset;
@@ -450,8 +458,8 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
     final fonts = context.fonts;
     node.onPaint((canvas, bounds) -> {
       renderSurface.paint(this, canvas, bounds);
-      if (!renderSurface.gpuExhausted && activeMatePick() == null && editingEnabled() && offsetOriginal == null
-        && parameters != null) {
+      if (!renderSurface.gpuExhausted && !inputHandlers.blocksParameterDrag(inputHost) && editingEnabled()
+        && offsetOriginal == null && parameters != null) {
         parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
       }
       if (!renderSurface.gpuExhausted && !simulationActive)
@@ -543,7 +551,8 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   internal function draftTool():Null<ViewportDraft> return parameters as? ViewportDraft;
 
   internal function visiblePreview():Null<ViewportDraft>
-    return activeMatePick() == null && editingEnabled() && offsetOriginal == null ? draftTool() : null;
+    return !inputHandlers.blocksParameterDrag(inputHost) && editingEnabled() && offsetOriginal == null
+      ? draftTool() : null;
 
   internal function previewKey():String return visiblePreview()?.previewKey() ?? "";
 
@@ -650,11 +659,16 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   public function editingEnabled():Bool return !readOnly && !simulationActive;
 
   public function dragging():Bool return navigationMode == PARAMETER_DRAG || objectDrag != null || assemblyDrag != null
-    || activeMatePick() != null
-    || sketchGesture || offsetOriginal != null;
+    || offsetOriginal != null || inputHandlers.isDragging(inputHost);
+
+  /** Clears any active modal input tool (such as mate picking). */
+  internal function clearModalInput():Void machinekit.recipe.ui.RecipeMateViewportHandler.clear(inputHost);
 
   /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
-  public function beginMatePick(tool:MatePickTool):Void ViewportInputController.beginMatePick(this, tool);
+  public function beginMatePick(tool:MatePickTool):Void {
+    cancelExtrusionPick();
+    machinekit.recipe.ui.RecipeMateViewportHandler.begin(inputHost, tool);
+  }
 
   /** Generic single-point surface pick mode usable by any workbench tool (e.g. extrusion mounting). */
   public function beginPointPick(prompt:String, escaping pick:(String, Array<Float>) -> Bool,
@@ -670,11 +684,12 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
   public function cancelExtrusionPick():Void cancelPointPick();
 
   /** The face mate being picked, or null. */
-  public function activeMatePick():Null<MatePickTool> return matePick?.current() == true ? matePick : null;
+  public function activeMatePick():Null<MatePickTool>
+    return machinekit.recipe.ui.RecipeMateViewportHandler.active(inputHost);
 
-  /** What the mate tool asks for, or what it did; null when no mate is being picked. */
+  /** What the active modal pick tool asks for, or what it did; null when none is active. */
   public function matePickMessage():Null<String> return extrusionPick != null
-    ? pointPickPrompt : activeMatePick()?.message;
+    ? pointPickPrompt : inputHandlers.statusMessage(inputHost);
 
   /** While a jointed part is dragged, why it is or is not following the cursor; null otherwise. */
   public function assemblyDragMessage():Null<String> return assemblyDrag?.message();
@@ -757,7 +772,8 @@ class EditorPerspectiveViewport implements RecipeViewportSurface implements Obse
 
   public function dispose():Void {
     cancelExtrusionPick();
-    sketchOverlay.dispose();
+    inputHandlers.disposeAll(inputHost);
+    inputHost.extensions.clear();
     orientationCube.dispose();
     parameters?.dispose();
     parameters = null;
@@ -840,4 +856,68 @@ private struct PerspectiveViewportView implements View {
 
   public function build(context:BuildContext):ViewRoot
     return viewport.build(context);
+}
+
+/** Domain-free `ViewportInputHost` adapter backed by an `EditorPerspectiveViewport`. */
+private class PerspectiveViewportInputHost implements ViewportInputHost {
+  public final extensions:ExtensionMap = ExtensionMap();
+
+  public function new(final viewport:EditorPerspectiveViewport) {}
+
+  @:borrowed public function sceneSurface():SceneSurface return viewport.scene;
+
+  @:borrowed public function camera():PerspectiveCamera return viewport.camera;
+
+  @:borrowed public function activeParameters():Null<ViewportParameters> return viewport.parameters;
+
+  public function width():Float return viewport.viewportWidth;
+
+  public function height():Float return viewport.viewportHeight;
+
+  public function editingEnabled():Bool return viewport.editingEnabled();
+
+  public function readOnly():Bool return viewport.readOnly;
+
+  public function gridSnapEnabled():Bool return viewport.gridSnapEnabled;
+
+  public function gridStep():Float return viewport.gridStep;
+
+  public function hoveredObjectId():Null<String> return viewport.hoveredObjectId;
+
+  public function hoveredFaceIndex():Int return viewport.hoveredFaceIndex;
+
+  public function pointerCaptured():Bool return viewport.navigationPointer != null;
+
+  public function pointerLocalX():Float return viewport.sketchPointerX;
+
+  public function pointerLocalY():Float return viewport.sketchPointerY;
+
+  public function updatePointerLocal(localX:Float, localY:Float):Void {
+    viewport.sketchPointerX = localX;
+    viewport.sketchPointerY = localY;
+  }
+
+  public function capturePointer(handlerId:String, event:UiEvent):Void {
+    viewport.activeHandlerId = handlerId;
+    viewport.navigationPointer = event.pointerId;
+    viewport.navigationMode = EditorPerspectiveViewport.HANDLER_DRAG;
+    viewport.pointerX = event.x;
+    viewport.pointerY = event.y;
+    event.capturePointer();
+  }
+
+  public function releasePointer(event:UiEvent):Void event.releasePointer();
+
+  public function clearHandlerCapture():Void {
+    viewport.activeHandlerId = null;
+    viewport.navigationPointer = null;
+    viewport.navigationMode = 0;
+  }
+
+  public function requestFrame():Void viewport.host.requestFrame();
+
+  public function markInteractionDirty():Void {
+    viewport.sketchDragRevision++;
+    viewport.matePickRevision++;
+  }
 }

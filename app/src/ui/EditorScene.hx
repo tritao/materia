@@ -70,6 +70,7 @@ import processkit.session.PrintedPatternTextures.PatternTexture;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.WorkerObjectData;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import simkit.runtime.SceneCollision.SceneCollisionSource;
 import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
 import spatialkit.ConvexHullVertices.CollisionHullResult;
 import std.Observable;
@@ -77,7 +78,7 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements SceneRenderHost implements CadSketchPickingSurface implements ExtrusionEditingSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements RecipeSceneSurface implements Observable implements SimulationSceneHost implements std.Disposable {
+class EditorScene implements SceneRenderHost implements CadSketchPickingSurface implements ExtrusionEditingSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements RecipeSceneSurface implements Observable implements SimulationSceneHost implements SceneCollisionSource implements std.Disposable {
   // ---- SceneRenderHost & domain capability surface adapters ----
   @:borrowed public function nativeScene():Scene return scene;
   public function objectNode(id:String):Null<NodeId> return bridge.runtime(id)?.node;

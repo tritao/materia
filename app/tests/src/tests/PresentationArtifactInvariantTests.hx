@@ -5,7 +5,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.project.CanonicalJson;
 
 /** Run the same transport and engineering invariants on any producer artifact. */
-@:access(tests.PresentationRuntimeTests) @:access(app.project.SceneCollision) class PresentationArtifactInvariantTests {
+@:access(tests.PresentationRuntimeTests) class PresentationArtifactInvariantTests {
   /** Checks the artifact at `path` on the caller's event runtime. */
   public static function run(path:String, events:haxeon.platform.event.EventPump):Void {
     final session = app.project.ProjectDocumentSession(false);
@@ -39,7 +39,7 @@ import materia.project.CanonicalJson;
     function engineering():String return AssemblyDefinitionCodec.encode(Present.of(definition))
       + "|" + AssemblyDefinitionCodec.encodeState(Present.of(definition),
       Present.of(state)) + "|" + CanonicalJson.write(session.scene.records()) + "|"
-      + app.project.SceneCollision.keyOf(session.scene, session);
+      + simkit.runtime.SceneCollision.keyOf(session.scene, session, session.generation);
     final before = engineering();
     final fresh = frame();
     var checks = 0;

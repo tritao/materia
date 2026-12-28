@@ -179,9 +179,10 @@ import std.wire.JsonWire;
     if (state == null) throw "Missing engineering state";
     final originalState = AssemblyDefinitionCodec.encodeState(definition, state);
     final originalScene = CanonicalJson.write(session.scene.records());
-    final collision = app.project.SceneCollision(() -> collisionkit.native.NativeCollisionWorld());
-    final originalPairs = collision.query(session.scene, session, 0.01);
-    final originalCollisionKey = @:privateAccess app.project.SceneCollision.keyOf(session.scene, session);
+    final collision = simkit.runtime.SceneCollision.native();
+    final originalPairs = collision.query(session.scene, session, 0.01,
+      simkit.runtime.SceneCollision.EDITING_CONTACT, {projectGeneration: session.generation});
+    final originalCollisionKey = simkit.runtime.SceneCollision.keyOf(session.scene, session, session.generation);
     final originalArtifact = SceneArtifact.encode(artifact);
     final originalBom = CanonicalJson.write(assembly.billOfMaterials().lines());
     final controller = viewport.presentation;
@@ -316,10 +317,12 @@ import std.wire.JsonWire;
     check(CanonicalJson.write(session.scene.records()) == originalScene
       && SceneArtifact.encode(artifact).compare(originalArtifact) == 0,
       "View changes preserve engineering scene records, collision inputs and source artifact");
-    check((@:privateAccess app.project.SceneCollision.keyOf(session.scene, session)) == originalCollisionKey
+    check(simkit.runtime.SceneCollision.keyOf(session.scene, session, session.generation) == originalCollisionKey
       && collision.query(session.scene,
       session,
-      0.01) == originalPairs,
+      0.01,
+      simkit.runtime.SceneCollision.EDITING_CONTACT,
+      {projectGeneration: session.generation}) == originalPairs,
       "Presentation preserves collision broadphase input and cached engineering query");
     check(CanonicalJson.write(assembly.billOfMaterials().lines()) == originalBom,
       "Presentation preserves the exported engineering BOM");

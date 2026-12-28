@@ -57,7 +57,7 @@ class ViewportNavigationController {
 
   /** Whether `mode` represents any active drag gesture during which hover stays suppressed. */
   public static function isActiveDragMode(mode:Int):Bool return mode == 1 || mode == 2 || mode == 3 || mode == 4
-    || mode == 5 || mode == 6 || mode == 8 || mode == 9;
+    || mode == 5 || mode == 6 || mode == 8 || mode == 9 || mode == EditorPerspectiveViewport.HANDLER_DRAG;
 
   /** Advance held-key fly-mode motion once per host frame, independently of key repeat. */
   public static function advanceFly(vp:EditorPerspectiveViewport, deltaSeconds:Float):Void {
@@ -105,6 +105,7 @@ class ViewportNavigationController {
     final wasOrbiting = orbiting(vp);
     vp.navigationPointer = null;
     vp.navigationMode = 0;
+    vp.activeHandlerId = null;
     clearFlyKeys(vp);
     if (wasOrbiting) vp.host.requestFrame();
     return pointer == null ? null : PerspectivePointer(pointer, vp.pointerX, vp.pointerY);
@@ -327,8 +328,8 @@ class ViewportNavigationController {
       return false;
     event.preventDefault();
     event.stopPropagation();
-    if (event.kind == UiEventKind.KeyDown && vp.navigationPointer == null && vp.activeMatePick() == null
-      && vp.editingEnabled()) {
+    if (event.kind == UiEventKind.KeyDown && vp.navigationPointer == null
+      && !vp.inputHandlers.blocksParameterDrag(vp.inputHost) && vp.editingEnabled()) {
       final tree = vp.selectionTree;
       if (tree != null) {
         if (tree.selectionKey() != "scene") tree.toggleVisibility(tree.selectionKey());
