@@ -55374,6 +55374,52 @@
      ]
     },
     {
+     "name": "SketchLaunchContributor",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchLaunchContributor.hx",
+     "implements": [
+      "LaunchContributor"
+     ],
+     "doc": "Launch contributor handling `--sketch-demo` and `--sketch-demo=<mode>` startup flags.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "ownsArgument",
+       "kind": "method",
+       "signature": "(arg:String):Bool",
+       "doc": "Whether this contributor recognizes and owns CLI argument `arg`."
+      },
+      {
+       "name": "usageSummary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Optional usage summary fragment appended to `materia` CLI usage text."
+      },
+      {
+       "name": "applyLaunchArgs",
+       "kind": "method",
+       "signature": "(args:Array<String>, host:LaunchHost):Void",
+       "doc": "Applies contributor-owned CLI flags after editor creation (demos, previews, remote connections)."
+      }
+     ]
+    },
+    {
      "name": "SketchOverlayCurve",
      "kind": "class",
      "file": "core/cadkit/ui/src/SketchOverlayCurve.hx",
@@ -55549,6 +55595,102 @@
        "signature": "(key:Key, modifiers:UiModifier):Null<String>",
        "static": true,
        "doc": "The sketch scope's name for a key (\"l\", \"Escape\", \"ctrl+z\", ...), or null for one it does not use. Keypad keys have the names of their\nmain-row counterparts, and a comma is a decimal point."
+      }
+     ]
+    },
+    {
+     "name": "SketchViewportInputHandler",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchViewportInputHandler.hx",
+     "implements": [
+      "ViewportInputHandler"
+     ],
+     "doc": "2D sketch pointer, dimension-label drag, projection-edge picking, and keyboard input handler\nplugged into `EditorPerspectiveViewport` via `ViewportInputHandlers`.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OVERLAY_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ViewportSketchOverlay>",
+       "static": true,
+       "final": true,
+       "doc": "Viewport extension slot holding the `ViewportSketchOverlay` used for constraint/label hit testing."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "priority",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Higher priorities run first: modal picks (300), sketches (200), hover overlays (100)."
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler currently participates in viewport routing."
+      },
+      {
+       "name": "blocksContextMenu",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler blocks the viewport's right-click context menu while active."
+      },
+      {
+       "name": "isDragging",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler owns an active drag or modal pick counted by viewport `dragging()`."
+      },
+      {
+       "name": "onPointerDown",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, event:UiEvent):Bool",
+       "doc": "Handles a primary pointer press. Return `true` to consume and stop dispatch."
+      },
+      {
+       "name": "onPointerMove",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, event:UiEvent):Bool",
+       "doc": "Handles a pointer move (captured or uncaptured). Return `true` to consume."
+      },
+      {
+       "name": "onPointerUp",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, event:UiEvent):Bool",
+       "doc": "Handles pointer release/cancel when this handler owns capture. Return `true` to consume."
+      },
+      {
+       "name": "onKeyDown",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, event:UiEvent):Bool",
+       "doc": "Handles key down after camera navigation keys. Return `true` to consume."
+      },
+      {
+       "name": "onCancel",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, commit:Bool):Bool",
+       "doc": "Handles explicit drag commit (`commit == true`) or cancel (`commit == false`). Return `true` if handled."
+      },
+      {
+       "name": "onDispose",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Void",
+       "doc": "Releases any per-viewport state owned by this handler when the viewport disposes."
       }
      ]
     },

@@ -13024,6 +13024,40 @@
      ]
     },
     {
+     "name": "BimDocumentOpeners",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/BimDocumentOpeners.hx",
+     "doc": "HXON document openers and session installers owned by `bimkit.ui`.",
+     "fields": [
+      {
+       "name": "buildingOpener",
+       "kind": "method",
+       "signature": "():HxonDocumentOpener",
+       "static": true
+      },
+      {
+       "name": "siteOpener",
+       "kind": "method",
+       "signature": "():HxonDocumentOpener",
+       "static": true
+      },
+      {
+       "name": "openBuilding",
+       "kind": "method",
+       "signature": "(host:BimOpenHost, absolute:Null<String>, source:String, ?importBase:String):Void",
+       "static": true,
+       "doc": "Open a building `.hxon` source directly on `host`."
+      },
+      {
+       "name": "openSite",
+       "kind": "method",
+       "signature": "(host:BimOpenHost, absolute:Null<String>, source:String):Void",
+       "static": true,
+       "doc": "Open a multi-building `.site.hxon` source directly on `host`."
+      }
+     ]
+    },
+    {
      "name": "BimInspectorDescriptors",
      "kind": "class",
      "file": "aec/bimkit/ui/src/BimInspectorDescriptors.hx",
@@ -13054,6 +13088,27 @@
        "signature": "(instance:InstanceElement, ?edit:BimProjectEdit):Array<PropertyDescriptor>",
        "static": true,
        "doc": "The same controls edit resolved values on an individual definition instance."
+      }
+     ]
+    },
+    {
+     "name": "BimOpenHost",
+     "kind": "interface",
+     "file": "aec/bimkit/ui/src/BimDocumentOpeners.hx",
+     "extends": [
+      "DocumentSessionSurface"
+     ],
+     "doc": "Narrow session surface implemented by `ProjectDocumentSession` for opening BIM building and\nmulti-building site `.hxon` documents without coupling `bimkit.ui` to `app`.",
+     "fields": [
+      {
+       "name": "blueprintCache",
+       "kind": "method",
+       "signature": "():CompiledBlueprintCache"
+      },
+      {
+       "name": "installSceneRecords",
+       "kind": "method",
+       "signature": "(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>, absolute:Null<String>, viewOnly:Bool = false):Void"
       }
      ]
     },

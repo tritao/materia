@@ -3820,6 +3820,80 @@
      ]
     },
     {
+     "name": "BlueprintAssemblyController",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyController.hx",
+     "doc": "Blueprint assembly session lifecycle, registry/asset setup, and live 3D scene projection\nowned by `simkit.blueprint.ui`.",
+     "fields": [
+      {
+       "name": "resourcesOf",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<BlueprintSessionResources>",
+       "static": true
+      },
+      {
+       "name": "simModelOf",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<AssemblySimModel>",
+       "static": true
+      },
+      {
+       "name": "geometryCacheOf",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<BlueprintGeometryCache>",
+       "static": true
+      },
+      {
+       "name": "clearResources",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "static": true
+      },
+      {
+       "name": "setAssetStore",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, value:Null<AssetStore>):Void",
+       "static": true
+      },
+      {
+       "name": "openBlueprintAssembly",
+       "kind": "method",
+       "signature": "(host:BlueprintOpenHost, absolute:Null<String>, source:String, ?projectPath:String):Void",
+       "static": true
+      },
+      {
+       "name": "syncBlueprintScene",
+       "kind": "method",
+       "signature": "(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession, target:BlueprintSceneTarget):Void",
+       "static": true
+      },
+      {
+       "name": "retryBlueprintRegistry",
+       "kind": "method",
+       "signature": "(host:BlueprintOpenHost):Result<EvaluatedAssembly, String>",
+       "static": true
+      },
+      {
+       "name": "selectedBlueprintTarget",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<String>",
+       "static": true
+      },
+      {
+       "name": "inspectSelected",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<Result<Array<AssemblyParameterState>, String>>",
+       "static": true
+      },
+      {
+       "name": "buildBlueprintRegistry",
+       "kind": "method",
+       "signature": "(absolute:Null<String>, projectPath:Null<String>, ?assemblySource:String):Result<{assetStore:AssetStore, registry:ComponentRegistry}, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "BlueprintAssemblyExporter",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyExporter.hx",
@@ -5539,6 +5613,41 @@
      ]
     },
     {
+     "name": "BlueprintDocumentOpeners",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintDocumentOpeners.hx",
+     "doc": "Blueprint assembly and `ExtensionCatalog` `DocumentKindContribution` openers owned by\n`simkit.blueprint.ui`.",
+     "fields": [
+      {
+       "name": "assemblyOpener",
+       "kind": "method",
+       "signature": "():HxonDocumentOpener",
+       "static": true
+      },
+      {
+       "name": "documentKindOpeners",
+       "kind": "method",
+       "signature": "(?catalog:ExtensionCatalog):Array<HxonDocumentOpener>",
+       "static": true,
+       "doc": "Build HXON opener adapters for all `DocumentKindContribution`s registered in `catalog`."
+      },
+      {
+       "name": "findDocumentKind",
+       "kind": "method",
+       "signature": "(rootKind:String, ?path:String, ?catalog:ExtensionCatalog):Null<DocumentKindContribution>",
+       "static": true,
+       "doc": "Find a registered `DocumentKindContribution` matching `rootKind` or `path` via `ExtensionCatalog`."
+      },
+      {
+       "name": "resolveAttachment",
+       "kind": "method",
+       "signature": "(path:String, ?kind:String, ?source:String, ?assembly:EvaluatedAssembly, ?catalog:ExtensionCatalog):AttachedDocumentRecord",
+       "static": true,
+       "doc": "Validate an overlay document and build its optional typed runtime attachment capability\nthrough `ExtensionCatalog.resolveDocumentKind` in one shared path used by both project\nvariants and direct overlay opens."
+      }
+     ]
+    },
+    {
      "name": "BlueprintDragInterference",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintDragInterference.hx",
@@ -6796,6 +6905,57 @@
      ]
     },
     {
+     "name": "BlueprintOpenHost",
+     "kind": "interface",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintDocumentOpeners.hx",
+     "extends": [
+      "DocumentSessionSurface"
+     ],
+     "doc": "Narrow session surface implemented by `ProjectDocumentSession` for opening blueprint assemblies\nand extension document kinds without coupling `simkit.blueprint.ui` to `app`.",
+     "fields": [
+      {
+       "name": "blueprintCache",
+       "kind": "method",
+       "signature": "():CompiledBlueprintCache"
+      },
+      {
+       "name": "openProjectPath",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "installEmptyOverlay",
+       "kind": "method",
+       "signature": "(absolute:Null<String>):Void"
+      },
+      {
+       "name": "setAttachedRecords",
+       "kind": "method",
+       "signature": "(records:Array<AttachedDocumentRecord>):Void"
+      },
+      {
+       "name": "attachOverlay",
+       "kind": "method",
+       "signature": "(filePath:String, kind:String, ?source:String):AttachedDocumentRecord"
+      },
+      {
+       "name": "installBlueprintScene",
+       "kind": "method",
+       "signature": "(install:BlueprintSceneInstall):BlueprintSceneTarget"
+      },
+      {
+       "name": "applyBlueprintAssembly",
+       "kind": "method",
+       "signature": "(definition:Null<AssemblyDefinition>, state:Null<AssemblyState>, centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float, physical:Null<AssemblyPhysicalData>):Void"
+      },
+      {
+       "name": "assemblyLocalCenters",
+       "kind": "method",
+       "signature": "():Null<Map<String, Array<Float>>>"
+      }
+     ]
+    },
+    {
      "name": "BlueprintPreviewController",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintPreviewController.hx",
@@ -7109,6 +7269,92 @@
      ]
     },
     {
+     "name": "BlueprintSceneInstall",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintDocumentOpeners.hx",
+     "fields": [
+      {
+       "name": "absolute",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":Null<AssemblyDefinition>"
+      },
+      {
+       "name": "localCentersByDefinition",
+       "kind": "var",
+       "signature": ":Null<Map<String, Array<Float>>>"
+      },
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Map<String, GeometryData>"
+      },
+      {
+       "name": "metresPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "physical",
+       "kind": "var",
+       "signature": ":Null<AssemblyPhysicalData>"
+      },
+      {
+       "name": "records",
+       "kind": "var",
+       "signature": ":Array<SceneObjectData>"
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":Null<AssemblyState>"
+      },
+      {
+       "name": "stateRecord",
+       "kind": "var",
+       "signature": ":Null<AssemblyStateRecord>"
+      }
+     ],
+     "doc": "Parameters passed when installing a prepared blueprint assembly scene onto a `BlueprintOpenHost`."
+    },
+    {
+     "name": "BlueprintSceneTarget",
+     "kind": "interface",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintDocumentOpeners.hx",
+     "doc": "Live scene target returned when installing a compiled blueprint assembly onto a `BlueprintOpenHost`.",
+     "fields": [
+      {
+       "name": "sceneSurface",
+       "kind": "var",
+       "signature": "(get, never):SceneSurface"
+      },
+      {
+       "name": "hasObject",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "copyVisibilityOnto",
+       "kind": "method",
+       "signature": "(records:Array<SceneObjectData>):Void"
+      },
+      {
+       "name": "replaceGeneratedGeometry",
+       "kind": "method",
+       "signature": "(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void"
+      },
+      {
+       "name": "setOccurrenceTransforms",
+       "kind": "method",
+       "signature": "(transforms:Array<{id:String, rotation:Array<Float>, x:Float, y:Float, z:Float}>):Void"
+      }
+     ]
+    },
+    {
      "name": "BlueprintSessionEdits",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintSessionEdits.hx",
@@ -7271,6 +7517,75 @@
      ]
     },
     {
+     "name": "BlueprintSessionResources",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyController.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Per-document blueprint runtime resources owned via `DocumentSessionSurface.extensions`.",
+     "fields": [
+      {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<BlueprintSessionResources>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "assetStore",
+       "kind": "var",
+       "signature": "(default, null):Null<AssetStore>"
+      },
+      {
+       "name": "geometryCache",
+       "kind": "var",
+       "signature": ":Null<BlueprintGeometryCache>"
+      },
+      {
+       "name": "simModel",
+       "kind": "var",
+       "signature": ":Null<AssemblySimModel>"
+      },
+      {
+       "name": "sceneRevision",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "syncedRevision",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "syncedParameterPreviewRevision",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "setAssetStore",
+       "kind": "method",
+       "signature": "(value:Null<AssetStore>):Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
      "name": "BlueprintViewportHandles",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintViewportHandles.hx",
@@ -7415,6 +7730,52 @@
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintViewportInputHandler",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintViewportInputHandler.hx",
+     "implements": [
+      "ViewportInputHandler"
+     ],
+     "doc": "Hover routing adapter for `BlueprintViewportHandles` plugged into `EditorPerspectiveViewport`\nvia `ViewportInputHandlers`. Returns `false` from `onHover` so underlying scene object hover\ncontinues alongside handle/port highlight updates.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "priority",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Higher priorities run first: modal picks (300), sketches (200), hover overlays (100)."
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler currently participates in viewport routing."
+      },
+      {
+       "name": "onHover",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, localX:Float, localY:Float, inside:Bool):Bool",
+       "doc": "Handles uncaptured hover update (`inside == true`) or clear (`inside == false`). Return `true` to consume."
       }
      ]
     },
@@ -7852,6 +8213,74 @@
      "doc": "Real-time colliding or near-clearance occurrence pair detected during 60fps constrained drag."
     },
     {
+     "name": "FamilyDraft",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/FamilyDraft.hx",
+     "implements": [
+      "FamilyPublishDraft",
+      "Observable"
+     ],
+     "doc": "A selection on a specific part revision. Publishing writes the self-describing interface into `.part.hxon`.",
+     "fields": [
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Array<{id:String, name:String}>",
+       "final": true
+      },
+      {
+       "name": "expanded",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "failed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "published",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:FamilyPublishHost, id:String, part:DocumentHxon)"
+      },
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(projectKey:String, link:String, text:String):Bool"
+      },
+      {
+       "name": "selected",
+       "kind": "method",
+       "signature": "(key:String):Bool"
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(key:String):Void"
+      },
+      {
+       "name": "publish",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
      "name": "FamilyPublishDraft",
      "kind": "interface",
      "file": "sim/simkit/blueprint/ui/src/FamilyPublishPanel.hx",
@@ -7902,6 +8331,49 @@
        "name": "publish",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "FamilyPublishHost",
+     "kind": "interface",
+     "file": "sim/simkit/blueprint/ui/src/FamilyDraft.hx",
+     "doc": "Narrow host contract isolating `FamilyDraft` from `app.headless.DesignProject` and `ProjectDocumentSession`.",
+     "fields": [
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(projectKey:String, linkId:String, source:String):Bool"
+      },
+      {
+       "name": "isCurrent",
+       "kind": "method",
+       "signature": "(draft:FamilyDraft):Bool"
+      },
+      {
+       "name": "isDirty",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "diskSource",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "resolveFamily",
+       "kind": "method",
+       "signature": "(source:String, ?legacy:Bool):Result<Null<PublishedFamilyInfo>, String>"
+      },
+      {
+       "name": "bindFamily",
+       "kind": "method",
+       "signature": "(nextSource:String, info:PublishedFamilyInfo):Result<String, String>"
+      },
+      {
+       "name": "applyAndSave",
+       "kind": "method",
+       "signature": "(nextSource:String):Void"
       }
      ]
     },
@@ -9085,6 +9557,75 @@
      "doc": "Outcome of staging a live Manifold fast-preview source candidate."
     },
     {
+     "name": "ProjectSessionVariants",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/ProjectSessionVariants.hx",
+     "doc": "Declarative variant summaries and attached overlay capability helpers owned by `simkit.blueprint.ui`.",
+     "fields": [
+      {
+       "name": "projectFilePath",
+       "kind": "method",
+       "signature": "(projectPath:Null<String>, projectReference:Null<String>):Null<String>",
+       "static": true,
+       "doc": "Open `materia.project.hxon` manifest path when this session belongs to a project, or null."
+      },
+      {
+       "name": "attachCapability",
+       "kind": "method",
+       "signature": "(host:SessionContributorHost, kind:String, payload:ExtensionCapability, path:String = \"\"):AttachedDocumentRecord",
+       "static": true
+      },
+      {
+       "name": "detachCapabilitiesOfKind",
+       "kind": "method",
+       "signature": "(host:SessionContributorHost, kind:String):Int",
+       "static": true
+      },
+      {
+       "name": "attachedDocumentsOfKind",
+       "kind": "method",
+       "signature": "(records:Array<AttachedDocumentRecord>, kind:String):Array<AttachedDocumentRecord>",
+       "static": true
+      },
+      {
+       "name": "attachedPayloads",
+       "kind": "method",
+       "signature": "(records:Array<AttachedDocumentRecord>):Array<ExtensionCapability>",
+       "static": true
+      },
+      {
+       "name": "findAttachedPayload",
+       "kind": "method",
+       "signature": "<T>(records:Array<AttachedDocumentRecord>, extract:(ExtensionCapability) -> Null<T>):Null<T>",
+       "static": true
+      },
+      {
+       "name": "attachedPayloadsOf",
+       "kind": "method",
+       "signature": "<T>(records:Array<AttachedDocumentRecord>, extract:(ExtensionCapability) -> Null<T>):Array<T>",
+       "static": true
+      },
+      {
+       "name": "attachOverlayDocument",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, host:SessionContributorHost, filePath:String, ?kind:String, ?source:String):AttachedDocumentRecord",
+       "static": true
+      },
+      {
+       "name": "attachOverlayDocuments",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, host:SessionContributorHost, specs:Array<{kind:String, path:String}>):Void",
+       "static": true
+      },
+      {
+       "name": "resolveAndAttachOverlays",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, host:SessionContributorHost, specs:Array<{kind:String, path:String}>):Result<Void, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ProjectVariantAttachmentSummary",
      "kind": "typedef",
      "file": "sim/simkit/blueprint/ui/src/ProjectVariantModel.hx",
@@ -9462,6 +10003,42 @@
      "doc": "Inspectable summary of a declarative variant declared in `materia.project.hxon`."
     },
     {
+     "name": "PublishedFamilyInfo",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/FamilyDraft.hx",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Map<String, String>"
+      }
+     ],
+     "doc": "Resolved published family metadata inspected from a `.part.hxon` file."
+    },
+    {
+     "name": "SessionContributorHost",
+     "kind": "interface",
+     "file": "sim/simkit/blueprint/ui/src/ProjectSessionVariants.hx",
+     "doc": "Minimal host contract for reading/updating attached overlay contributor records on a session.",
+     "fields": [
+      {
+       "name": "attachedContributors",
+       "kind": "var",
+       "signature": "(default, null):Array<AttachedDocumentRecord>"
+      },
+      {
+       "name": "setAttachedRecords",
+       "kind": "method",
+       "signature": "(records:Array<AttachedDocumentRecord>):Void"
+      }
+     ]
+    },
+    {
      "name": "SnapMateOptions",
      "kind": "typedef",
      "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
@@ -9608,6 +10185,24 @@
        "signature": "():CncJob"
       }
      ]
+    },
+    {
+     "name": "CollisionBoxBounds",
+     "kind": "typedef",
+     "file": "sim/simkit/runtime/src/SceneCollision.hx",
+     "fields": [
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "halfExtents",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Box collision bounds for an object whose collision shape differs from its authored extents (e.g. a CAD part)."
     },
     {
      "name": "DeclarativeJobBridge",
@@ -9921,6 +10516,194 @@
        "signature": "(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>, ?laserRendererFactory:() -> SceneRenderer, ?plantPoses:() -> Array<SimulationPoseVisual>):Void",
        "static": true,
        "doc": "Shares what the host supplies to its domain session providers before they are asked."
+      }
+     ]
+    },
+    {
+     "name": "SceneCollision",
+     "kind": "class",
+     "file": "sim/simkit/runtime/src/SceneCollision.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Headless scene collision world (COLLISION.md CL-D14, CL8a): a scene's collision-enabled objects,\nand an open project's assembly occurrences with their collision pieces, in one collisionkit world.\nThe world is rebuilt only when what collides changes (objects, shapes, the collision flag, the\nassembly); a moved object or a jogged joint only re-poses its body. `query` answers the pairs\ncloser than the near distance at the scene's current poses, once per scene revision.\n\nWithin an assembly, the rules are CL-D3's: occurrences of one rigid body never collide, nor do\nthe bodies on either side of a moving joint, and the assembly is an articulation whose reference\nis its as-designed state (default joint values), so parts that touch by design are allowed.\nEvery other object is a movable box (CAD parts by their collision bounds), so laying two objects\ninto each other shows.",
+     "fields": [
+      {
+       "name": "EDITING_CONTACT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Objects laid flush (a box on a table) touch rather than collide: 0.1 mm while editing."
+      },
+      {
+       "name": "SIMULATION_CONTACT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Physics lets resting bodies sink in a little: 5 mm while simulating. The generated arm's\nworkpiece rests 2.04 mm into the table under MuJoCo and its suction cup grips 0.95 mm in."
+      },
+      {
+       "name": "builds",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "How many times the world was built; a pose-only change must not add one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(makeWorld:() -> CollisionWorld)",
+       "doc": "`makeWorld` gives an empty world (such as a `NativeCollisionWorld`)."
+      },
+      {
+       "name": "native",
+       "kind": "method",
+       "signature": "():SceneCollision",
+       "static": true,
+       "doc": "Construct a `SceneCollision` backed by the default `NativeCollisionWorld`."
+      },
+      {
+       "name": "query",
+       "kind": "method",
+       "signature": "(scene:SceneCollisionSource, project:Null<SimulationProjectHost>, near:Float, contact:Float = EDITING_CONTACT, ?options:SceneCollisionQueryOptions):Array<SceneCollisionEntry>",
+       "doc": "The pairs closer than `near` metres, closest first, one per pair of scene objects; a pair\noverlapping by more than `contact` metres collides. Bodies are where the scene has them or, while\na simulation runs, where `options.poses` (geometry-centred poses, by scene id) puts them.\n`project` supplies the assembly of a generated project, when one is open."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "(pairs:Array<SceneCollisionEntry>, name:(String) -> String):Null<String>",
+       "static": true,
+       "doc": "The toolbar's line for `pairs`: how many collide and how many are near, and the closest pair by\nname with its depth or gap in millimetres; null when there are none."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "keyOf",
+       "kind": "method",
+       "signature": "(scene:SceneCollisionSource, project:Null<SimulationProjectHost>, projectGeneration:Int = -1):String",
+       "static": true,
+       "doc": "What the world is built from; poses are left out on purpose."
+      }
+     ]
+    },
+    {
+     "name": "SceneCollisionEntry",
+     "kind": "class",
+     "file": "sim/simkit/runtime/src/SceneCollision.hx",
+     "doc": "Two scene objects closer than the near distance, colliding when overlapping by more than the contact tolerance.",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Scene object ids, in a stable order."
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Signed distance in metres: negative is penetration depth."
+      },
+      {
+       "name": "pointA",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "The closest points, in world metres (on `a`, then on `b`)."
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pointB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:String, b:String, distance:Float, pointA:Array<Float>, pointB:Array<Float>, overlapping:Bool)"
+      },
+      {
+       "name": "colliding",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Overlapping by more than the contact tolerance; resting or flush objects are only touching."
+      }
+     ]
+    },
+    {
+     "name": "SceneCollisionQueryOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/runtime/src/SceneCollision.hx",
+     "fields": [
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Array<SimulationPoseVisual>",
+       "optional": true
+      },
+      {
+       "name": "posesRevision",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "projectGeneration",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional pose override and assembly generation passed to `SceneCollision.query`."
+    },
+    {
+     "name": "SceneCollisionSource",
+     "kind": "interface",
+     "file": "sim/simkit/runtime/src/SceneCollision.hx",
+     "doc": "Headless scene surface queried by `SceneCollision` without coupling to `EditorScene`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "contentRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "records",
+       "kind": "method",
+       "signature": "():Array<SceneObjectData>"
+      },
+      {
+       "name": "isCadPart",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "hasCollisionBody",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "partCollisionBounds",
+       "kind": "method",
+       "signature": "(id:String):Null<CollisionBoxBounds>"
       }
      ]
     },
@@ -11710,6 +12493,64 @@
        "name": "status",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "RobotLaunchContributor",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/RobotLaunchContributor.hx",
+     "implements": [
+      "LaunchContributor"
+     ],
+     "doc": "Launch contributor handling `--robot=HOST:PORT` remote robot connection and continuous frames.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "ownsArgument",
+       "kind": "method",
+       "signature": "(arg:String):Bool",
+       "doc": "Whether this contributor recognizes and owns CLI argument `arg`."
+      },
+      {
+       "name": "usageSummary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Optional usage summary fragment appended to `materia` CLI usage text."
+      },
+      {
+       "name": "validateArgs",
+       "kind": "method",
+       "signature": "(args:Array<String>):Bool",
+       "doc": "Validates contributor-owned CLI flags; return `false` (after printing diagnostic) to abort launch."
+      },
+      {
+       "name": "wantsContinuousFrames",
+       "kind": "method",
+       "signature": "(args:Array<String>, _editor:Null<WorkbenchHost>):Bool",
+       "doc": "Whether contributor-owned flags or active runtime state require continuous frame rendering."
+      },
+      {
+       "name": "applyLaunchArgs",
+       "kind": "method",
+       "signature": "(args:Array<String>, host:LaunchHost):Void",
+       "doc": "Applies contributor-owned CLI flags after editor creation (demos, previews, remote connections)."
       }
      ]
     },

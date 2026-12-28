@@ -55400,6 +55400,20 @@
      ]
     },
     {
+     "name": "RecipeDocumentOpeners",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeDocumentOpeners.hx",
+     "doc": "HXON document opener for mechanical recipe assemblies owned by `machinekit.recipe.ui`.",
+     "fields": [
+      {
+       "name": "mechanicalOpener",
+       "kind": "method",
+       "signature": "():HxonDocumentOpener",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "RecipeHandles",
      "kind": "class",
      "file": "manufacturing/machinekit/recipe-ui/src/RecipeHandles.hx",
@@ -55628,6 +55642,138 @@
       }
      ],
      "doc": "Interference between the parts of one assembly revision."
+    },
+    {
+     "name": "RecipeMateViewportHandler",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeMateViewportHandler.hx",
+     "implements": [
+      "ViewportInputHandler"
+     ],
+     "doc": "Modal face/cylinder mate picking handler for linked recipe assemblies, plugged into\n`EditorPerspectiveViewport` via `ViewportInputHandlers`.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "priority",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Higher priorities run first: modal picks (300), sketches (200), hover overlays (100)."
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, tool:MatePickTool):Void",
+       "static": true,
+       "doc": "Starts picking faces/cylinders with `tool` on `host` until it finishes or is cancelled."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Void",
+       "static": true,
+       "doc": "Clears any active mate pick on `host`."
+      },
+      {
+       "name": "active",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Null<MatePickTool>",
+       "static": true,
+       "doc": "Returns the active mate pick tool on `host`, or `null` if none or stale."
+      },
+      {
+       "name": "pickFace",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, sceneId:Null<String>, faceIndex:Int):Void",
+       "static": true,
+       "doc": "Hands a picked face to the active mate tool; clears it once finished."
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler currently participates in viewport routing."
+      },
+      {
+       "name": "blocksContextMenu",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler blocks the viewport's right-click context menu while active."
+      },
+      {
+       "name": "blocksParameterDrag",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler blocks starting a generic parameter handle drag while active."
+      },
+      {
+       "name": "isDragging",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler owns an active drag or modal pick counted by viewport `dragging()`."
+      },
+      {
+       "name": "statusMessage",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Null<String>",
+       "doc": "User-facing status/prompt message owned by this handler, or `null`."
+      },
+      {
+       "name": "onPointerDown",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, event:UiEvent):Bool",
+       "doc": "Handles a primary pointer press. Return `true` to consume and stop dispatch."
+      },
+      {
+       "name": "onKeyDown",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, event:UiEvent):Bool",
+       "doc": "Handles key down after camera navigation keys. Return `true` to consume."
+      },
+      {
+       "name": "onCancel",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, commit:Bool):Bool",
+       "doc": "Handles explicit drag commit (`commit == true`) or cancel (`commit == false`). Return `true` if handled."
+      },
+      {
+       "name": "onDispose",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Void",
+       "doc": "Releases any per-viewport state owned by this handler when the viewport disposes."
+      }
+     ]
+    },
+    {
+     "name": "RecipeOpenHost",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeDocumentOpeners.hx",
+     "extends": [
+      "DocumentSessionSurface"
+     ],
+     "doc": "Narrow session hook allowing `RecipeDocumentOpeners` to adapt an opaque `HxonProjectOwner`\nwithout coupling `machinekit.recipe.ui` to `app.headless.DesignProject`.",
+     "fields": [
+      {
+       "name": "recipeDesignFor",
+       "kind": "method",
+       "signature": "(owner:Null<HxonProjectOwner>):Null<RecipeDesignSurface>"
+      }
+     ]
     },
     {
      "name": "RecipeProject",
