@@ -269,6 +269,307 @@
        "doc": "A response with `statusCode`."
       }
      ]
+    },
+    {
+     "name": "HttpServer",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpServer.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "NativeKit's HTTP/1.1 server built on a private libuv I/O loop and llhttp (ADR 0020).\nIncoming requests are delivered through `events.poll()` to the registered `onRequest` handler.",
+     "fields": [
+      {
+       "name": "port",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The bound TCP port (populated even when created with `port = 0`)."
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "(events:EventPump, ?options:HttpServerOptions):Result<HttpServer, NativeKitError>",
+       "static": true,
+       "doc": "Starts a native HTTP/1.1 server answering through `events`. Returns `Unsupported` on backends without a native I/O loop (e.g. Web)."
+      },
+      {
+       "name": "onRequest",
+       "kind": "method",
+       "signature": "(handler:(HttpServerRequest) -> Void):Void",
+       "doc": "Sets the callback invoked for each incoming HTTP request."
+      },
+      {
+       "name": "activeConnections",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Current number of active client connections on this server."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stops listening, closes all client connections, and releases the native server handle."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether this server has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "HttpServerOptions",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpServerOptions.hx",
+     "doc": "Configuration for starting a native `HttpServer` (ADR 0020). Zero leaves each limit at NativeKit's default.",
+     "fields": [
+      {
+       "name": "bindHost",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "IPv4 or IPv6 literal to bind (null defaults to `\"127.0.0.1\"`)."
+      },
+      {
+       "name": "port",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "TCP port to listen on; `0` requests an OS-assigned ephemeral port."
+      },
+      {
+       "name": "backlog",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Listen backlog (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "maxConnections",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Maximum concurrent client connections (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "maxRequestLineBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Maximum request-line URL bytes (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "maxHeaderBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Maximum total header bytes (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "maxHeaderCount",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Maximum header field count (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "maxBodyBytes",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "doc": "Maximum request body bytes (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "bodyBufferBytes",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "doc": "Per-request bounded pull-stream buffer size in bytes (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "responseHighWaterBytes",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "doc": "Per-connection streamed write high-water mark in bytes (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "headerTimeoutMs",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Header receive timeout in milliseconds (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "idleTimeoutMs",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Keep-alive idle timeout in milliseconds (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "bodyTimeoutMs",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Request body progress timeout in milliseconds (`0` uses NativeKit's default)."
+      },
+      {
+       "name": "sseKeepAliveMs",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Default Server-Sent Events keep-alive comment interval in milliseconds (`0` disables comments)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?bindHost:String, port:Int = 0)",
+       "doc": "Creates default HTTP server options bound to `bindHost` and `port`."
+      }
+     ]
+    },
+    {
+     "name": "HttpServerRequest",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpServerRequest.hx",
+     "doc": "One incoming HTTP/1.1 request received by `HttpServer`. Inspect metadata, pull request body chunks with backpressure,\nand answer with a whole response, a streamed/SSE response, or a zero-copy ranged file response.",
+     "fields": [
+      {
+       "name": "method",
+       "kind": "var",
+       "signature": ":HttpMethod",
+       "final": true,
+       "doc": "The HTTP method."
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The raw request target (path and optional query)."
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The path component of `target`."
+      },
+      {
+       "name": "query",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The query component of `target`, or empty string when absent."
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": "(get, never):Array<HttpHeader>",
+       "doc": "Copied request headers. They are decoded at the first use, which may be after the request's handler returned."
+      },
+      {
+       "name": "remoteAddress",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "Client IP address literal."
+      },
+      {
+       "name": "remotePort",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Client TCP port."
+      },
+      {
+       "name": "keepAlive",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the client asked for HTTP/1.1 keep-alive."
+      },
+      {
+       "name": "hasBody",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether this request carries a body."
+      },
+      {
+       "name": "contentLength",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true,
+       "doc": "Declared Content-Length, or `-1` when unknown (chunked)."
+      },
+      {
+       "name": "headerValue",
+       "kind": "method",
+       "signature": "(name:String):Null<String>",
+       "doc": "Returns the first header value matching `name` (case-insensitive), or null if absent."
+      },
+      {
+       "name": "onBodyData",
+       "kind": "method",
+       "signature": "(handler:(Bytes, Bool) -> Void):Void",
+       "doc": "Registers `handler(chunk, eof)` to pull request body chunks as they arrive and immediately drains any buffered bytes."
+      },
+      {
+       "name": "onWriteDrain",
+       "kind": "method",
+       "signature": "(handler:() -> Void):Void",
+       "doc": "Registers `handler` to fire when a backpressured streamed response becomes writable again."
+      },
+      {
+       "name": "onClose",
+       "kind": "method",
+       "signature": "(handler:(Result) -> Void):Void",
+       "doc": "Registers `handler` to fire when the request completes, aborts, or disconnects."
+      },
+      {
+       "name": "readBodyChunk",
+       "kind": "method",
+       "signature": "(maxBytes:Int = ReadChunk):Result<Null<Bytes>, NativeKitError>",
+       "doc": "Reads up to `maxBytes` currently buffered request body bytes without blocking (`null` means would-block; 0-length bytes means EOF)."
+      },
+      {
+       "name": "respond",
+       "kind": "method",
+       "signature": "(statusCode:Int, ?body:Bytes, ?responseHeaders:Array<HttpHeader>):Result<Void, NativeKitError>",
+       "doc": "Sends a complete HTTP response with optional `body` and `headers`."
+      },
+      {
+       "name": "respondText",
+       "kind": "method",
+       "signature": "(statusCode:Int, text:String, contentType:String = \"text/plain; charset=utf-8\"):Result<Void, NativeKitError>",
+       "doc": "Sends a UTF-8 text response."
+      },
+      {
+       "name": "respondFile",
+       "kind": "method",
+       "signature": "(filePath:String, honorRange:Bool = true, ?contentType:String, ?responseHeaders:Array<HttpHeader>):Result<Void, NativeKitError>",
+       "doc": "Serves a local file on the I/O thread (`uv_fs_sendfile`), optionally honoring HTTP `Range`."
+      },
+      {
+       "name": "beginStream",
+       "kind": "method",
+       "signature": "(statusCode:Int = 200, sse:Bool = false, ?responseHeaders:Array<HttpHeader>):Result<Void, NativeKitError>",
+       "doc": "Starts a streamed response (chunked transfer encoding, or Server-Sent Events when `sse` is true)."
+      },
+      {
+       "name": "writeStream",
+       "kind": "method",
+       "signature": "(chunk:Bytes):Result<Void, NativeKitError>",
+       "doc": "Writes `chunk` to an active response stream; returns `Err(Busy)` when backpressured."
+      },
+      {
+       "name": "sendSse",
+       "kind": "method",
+       "signature": "(data:String, ?eventName:String, ?eventId:String):Result<Void, NativeKitError>",
+       "doc": "Sends one formatted Server-Sent Event frame on an active SSE stream."
+      },
+      {
+       "name": "endStream",
+       "kind": "method",
+       "signature": "():Result<Void, NativeKitError>",
+       "doc": "Finishes an active response stream."
+      },
+      {
+       "name": "abort",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Aborts the request and closes its client connection."
+      }
+     ]
     }
    ]
   }
