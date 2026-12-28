@@ -3849,6 +3849,14 @@
        "final": true
       },
       {
+       "name": "PAINT_BUCKET",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Shared with the CAD workbench, whose command still answers for an open part."
+      },
+      {
        "name": "register",
        "kind": "method",
        "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
@@ -4391,7 +4399,8 @@
       {
        "name": "isDirty",
        "kind": "var",
-       "signature": "(get, never):Bool"
+       "signature": "(get, never):Bool",
+       "doc": "Whether the assembly, its lockfile or a part edited in it differs from what was last saved."
       },
       {
        "name": "new",
@@ -4560,10 +4569,28 @@
        "doc": "Open an ADR-006 `.assembly.hxon` file from disk against a scoped `ComponentRegistry`."
       },
       {
+       "name": "pendingPartSaves",
+       "kind": "method",
+       "signature": "():Array<PendingPartSave>",
+       "doc": "The edited parts that differ from their last saved text, by ID."
+      },
+      {
+       "name": "savePartEdits",
+       "kind": "method",
+       "signature": "():Result<Void, String>",
+       "doc": "Write every edited part back to the file it came from. A part without a file stays pending. Nothing is written when\none of the files was changed on disk since it was read, or when two edits claim the same file."
+      },
+      {
+       "name": "editablePartSource",
+       "kind": "method",
+       "signature": "(componentId:String):Null<String>",
+       "doc": "The text part `componentId` would be saved with: as edited here, or else as read from its file. Null when it has\nneither. An occurrence's own blueprint cannot stand in for it, since that has the occurrence's inputs written in."
+      },
+      {
        "name": "save",
        "kind": "method",
        "signature": "(?targetPath:String):Result<String, String>",
-       "doc": "Write the current accepted assembly source snapshot (and any dirty lockfile) to disk atomically."
+       "doc": "Write the edited parts, the accepted assembly source and any dirty lockfile to disk, each atomically. The parts go\nfirst, since the assembly can refer to ports that were added to them."
       },
       {
        "name": "saveLockfile",
@@ -4761,7 +4788,7 @@
        "name": "synthesizedPartSource",
        "kind": "method",
        "signature": "(componentId:String):Null<String>",
-       "doc": "Latest AST-synthesized `.part.hxon` source for `componentId` (when a raw B-Rep port was synthesized), or null."
+       "doc": "Latest `.part.hxon` source for `componentId` when it was edited in this session, or null."
       },
       {
        "name": "notifyAuthoringToolChanged",
@@ -5121,7 +5148,7 @@
        "name": "retryWithRegistry",
        "kind": "method",
        "signature": "(nextRegistry:ComponentRegistry, ?nextAssetStore:AssetStore):Result<EvaluatedAssembly, String>",
-       "doc": "Re-evaluate and recompile the current accepted source against `nextRegistry`, preserving edits and history."
+       "doc": "Re-evaluate and recompile the current accepted source against `nextRegistry`, preserving edits and history. Unsaved\npart edits stay on top of what `nextRegistry` has."
       },
       {
        "name": "previewMesh",
@@ -5523,7 +5550,7 @@
      "name": "BlueprintContextBar",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintContextBar.hx",
-     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\n- Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |\nPerp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,\nand live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)\n- Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances\n- Edit in Context for a component made from a `.part.hxon`, which replaces the bar with its own banner\n- Move-Copy (`Ctrl`-drag, or the Copy toggle) with typed spacing, `*N` repeat and `/N` divide\n- Live Physical Integrity / Clash Check with 3D highlights\n- Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)\n- 2D Drawing launcher",
+     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\n- Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |\nPerp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,\nand live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)\n- Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances\n- Edit in Context for a component made from a `.part.hxon`, which replaces the bar with its own banner\n- Move-Copy (`Ctrl`-drag, or the Copy toggle) with typed spacing, `*N` repeat and `/N` divide\n- Paint bucket (`B`): click a component to give it the chosen material, `Alt`-click to pick one up\n- Live Physical Integrity / Clash Check with 3D highlights\n- Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)\n- 2D Drawing launcher",
      "fields": [
       {
        "name": "describe",
@@ -5645,6 +5672,11 @@
        "name": "mateRollDeg",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "paintMode",
+       "kind": "var",
+       "signature": ":Bool"
       },
       {
        "name": "patternGhostCount",
@@ -6187,6 +6219,12 @@
        "kind": "method",
        "signature": "():ReadonlyArray<SnapFeature>",
        "doc": "Everything around the part that can be snapped to, in the part's own frame (mm)."
+      },
+      {
+       "name": "exportNeighbourSnapPointsForSketch",
+       "kind": "method",
+       "signature": "():Array<ExternalSnapPoint>",
+       "doc": "The neighbours' points for `ModelessFaceSketchController.externalSnapPoints`, in the part's own frame (mm)."
       },
       {
        "name": "localRay",
@@ -7509,6 +7547,12 @@
        "signature": "(source:NeighbourSource)"
       },
       {
+       "name": "sketchPoints",
+       "kind": "method",
+       "signature": "():Array<ExternalSnapPoint>",
+       "doc": "The corners, midpoints, centres and ports of every neighbour, each named for the cue of a face sketch."
+      },
+      {
        "name": "targetsUnder",
        "kind": "method",
        "signature": "(origin:Vec3, dir:Vec3):Array<SnapFeature>",
@@ -7576,6 +7620,82 @@
        "name": "assemblyLocalCenters",
        "kind": "method",
        "signature": "():Null<Map<String, Array<Float>>>"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPaintMode",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMaterialDropper.hx",
+     "doc": "The paint bucket while it is out: each click paints the component under it, and `Alt` picks a material up instead.",
+     "fields": [
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "What the last click did, or why it was refused."
+      },
+      {
+       "name": "failed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "active",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Null<BlueprintPaintMode>",
+       "static": true
+      },
+      {
+       "name": "enable",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, session:BlueprintAssemblySession):Bool",
+       "static": true,
+       "doc": "Take the bucket out, and put away whichever other tool has the pointer."
+      },
+      {
+       "name": "disable",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, session:BlueprintAssemblySession):Bool",
+       "static": true,
+       "doc": "Returns whether the bucket is out afterwards."
+      },
+      {
+       "name": "setCategory",
+       "kind": "method",
+       "signature": "(name:String):Void"
+      },
+      {
+       "name": "choose",
+       "kind": "method",
+       "signature": "(id:String):Result<Void, String>"
+      },
+      {
+       "name": "click",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, occurrenceId:Null<String>, sample:Bool):Bool",
+       "doc": "Paint the occurrence, or with `sample` take up its material. False when that was refused, with `message` saying why."
       }
      ]
     },
@@ -8652,6 +8772,18 @@
        "doc": "Keys of the part edited in context: `Esc` keeps the edit and returns to the assembly, `Shift+Esc` drops it, and\n`Ctrl+Z` / `Ctrl+Shift+Z` step through its own history. False leaves the key to the viewport."
       },
       {
+       "name": "painting",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a press paints the component under it."
+      },
+      {
+       "name": "paintObject",
+       "kind": "method",
+       "signature": "(objectId:Null<String>, sample:Bool):Bool",
+       "doc": "Paint the component shown as scene object `objectId`, or with `sample` take up its material."
+      },
+      {
        "name": "snapTo",
        "kind": "method",
        "signature": "(stepMetres:Float, geometry:Bool = false):Void",
@@ -8745,7 +8877,7 @@
      "implements": [
       "ViewportInputHandler"
      ],
-     "doc": "Hover and in-context key routing adapter for `BlueprintViewportHandles` plugged into `EditorPerspectiveViewport`\nvia `ViewportInputHandlers`. Returns `false` from `onHover` so underlying scene object hover\ncontinues alongside handle/port highlight updates.",
+     "doc": "Hover, paint bucket and in-context key routing adapter for `BlueprintViewportHandles` plugged into `EditorPerspectiveViewport`\nvia `ViewportInputHandlers`. Returns `false` from `onHover` so underlying scene object hover\ncontinues alongside handle/port highlight updates.",
      "fields": [
       {
        "name": "ID",
@@ -8775,6 +8907,24 @@
        "kind": "method",
        "signature": "(host:ViewportInputHost):Bool",
        "doc": "Whether this handler currently participates in viewport routing."
+      },
+      {
+       "name": "blocksParameterDrag",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Whether this handler blocks starting a generic parameter handle drag while active."
+      },
+      {
+       "name": "claimsAltPress",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost):Bool",
+       "doc": "Alt-click is the eyedropper of the paint bucket."
+      },
+      {
+       "name": "onPointerDown",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, event:UiEvent):Bool",
+       "doc": "Handles a primary pointer press. Return `true` to consume and stop dispatch."
       },
       {
        "name": "onHover",
@@ -10614,6 +10764,29 @@
        "signature": ""
       }
      ]
+    },
+    {
+     "name": "PendingPartSave",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "An edited part that is not saved yet; `path` is null when it came from no file."
     },
     {
      "name": "PortMarker3D",

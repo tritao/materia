@@ -32252,7 +32252,7 @@
      "extends": [
       "Feature"
      ],
-     "doc": "Subtracts an attached planar profile from a target solid.",
+     "doc": "Subtracts an attached planar profile from a target solid, against the normal of the plane it is drawn on.",
      "fields": [
       {
        "name": "depth",
@@ -36479,50 +36479,6 @@
      ]
     },
     {
-     "name": "ExportSheetFlatRequest",
-     "kind": "class",
-     "file": "core/cadkit/sheetmetal/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The file to write, ending in `.dxf` or `.svg`."
-      },
-      {
-       "name": "overwrite",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Replace a file that is already there."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, overwrite:Bool = false)"
-      }
-     ]
-    },
-    {
-     "name": "ExportedSheetFile",
-     "kind": "class",
-     "file": "core/cadkit/sheetmetal/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String)"
-      }
-     ]
-    },
-    {
      "name": "FlangeBoundary",
      "kind": "class",
      "file": "core/cadkit/sheetmetal/src/FlangeGeometry.hx",
@@ -37606,54 +37562,6 @@
      "doc": "Typed document payloads; JSON validation ends here before constructing sheet features."
     },
     {
-     "name": "SheetBendInfo",
-     "kind": "class",
-     "file": "core/cadkit/sheetmetal/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "direction",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "angleDeg",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "innerRadiusMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "allowanceMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "lengthMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:Int, direction:String, angleDeg:Float, innerRadiusMm:Float, allowanceMm:Float, lengthMm:Float)"
-      }
-     ]
-    },
-    {
      "name": "SheetBounds",
      "kind": "class",
      "file": "core/cadkit/sheetmetal/src/SheetBounds.hx",
@@ -37905,68 +37813,6 @@
        "kind": "method",
        "signature": "(sheet:Sheet, ?tooling:ProcessTooling):SheetCheckReport",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "SheetCommandHandler",
-     "kind": "class",
-     "file": "core/cadkit/sheetmetal/src/SheetCommandHandler.hx",
-     "implements": [
-      "SheetCommandService"
-     ],
-     "doc": "Sheet-metal command handler operating on whichever `.part.hxon` document the host CAD session has open.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(currentDocument:() -> Null<DocumentHxon>)"
-      },
-      {
-       "name": "inspectSheetFlat",
-       "kind": "method",
-       "signature": "():Result<SheetFlatInspection, CommandError>",
-       "doc": "Inspects whether the open `.part.hxon` part is sheet metal, plus material and bend table."
-      },
-      {
-       "name": "exportSheetFlat",
-       "kind": "method",
-       "signature": "(request:ExportSheetFlatRequest):Result<ExportedSheetFile, CommandError>",
-       "doc": "Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG."
-      }
-     ]
-    },
-    {
-     "name": "SheetCommandService",
-     "kind": "interface",
-     "file": "core/cadkit/sheetmetal/src/SheetCommandService.hx",
-     "doc": "Headless sheet-metal command surface layered cleanly in `cadkit.sheetmetal`.",
-     "fields": [
-      {
-       "name": "inspectSheetFlat",
-       "kind": "method",
-       "signature": "():Result<SheetFlatInspection, CommandError>",
-       "doc": "Inspects whether the open `.part.hxon` part is sheet metal, plus material and bend table."
-      },
-      {
-       "name": "exportSheetFlat",
-       "kind": "method",
-       "signature": "(request:ExportSheetFlatRequest):Result<ExportedSheetFile, CommandError>",
-       "doc": "Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG."
-      }
-     ]
-    },
-    {
-     "name": "SheetCommandService",
-     "kind": "module",
-     "file": "core/cadkit/sheetmetal/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "sheetCommands",
-       "kind": "method",
-       "signature": "(service:SheetCommandService):Array<ServiceMethodInfo>",
-       "static": true,
-       "doc": "The sheet-metal commands as a table for a command registry."
       }
      ]
     },
@@ -39039,36 +38885,6 @@
        "name": "walls",
        "kind": "var",
        "signature": ":Array<Int>"
-      }
-     ]
-    },
-    {
-     "name": "SheetFlatInspection",
-     "kind": "class",
-     "file": "core/cadkit/sheetmetal/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "isSheetMetal",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "materialId",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "bends",
-       "kind": "var",
-       "signature": ":Array<SheetBendInfo>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(isSheetMetal:Bool, materialId:Null<String>, bends:Array<SheetBendInfo>)"
       }
      ]
     },
@@ -40252,6 +40068,195 @@
        "signature": "(outline:WallOutline, edge:WallEdge, distance:Float):WallOutline",
        "static": true,
        "doc": "Move one straight supporting edge, positive outward, and intersect its two neighbours analytically."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cadkit.sheetmetal.commands",
+   "types": [
+    {
+     "name": "ExportSheetFlatRequest",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/commands/src/SheetCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The file to write, ending in `.dxf` or `.svg`."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "ExportedSheetFile",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/commands/src/SheetCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String)"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendInfo",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/commands/src/SheetCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "innerRadiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "allowanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, direction:String, angleDeg:Float, innerRadiusMm:Float, allowanceMm:Float, lengthMm:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SheetCommandHandler",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/commands/src/SheetCommandHandler.hx",
+     "implements": [
+      "SheetCommandService"
+     ],
+     "doc": "Sheet-metal command handler operating on whichever `.part.hxon` document the host CAD session has open.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(currentDocument:() -> Null<DocumentHxon>)"
+      },
+      {
+       "name": "inspectSheetFlat",
+       "kind": "method",
+       "signature": "():Result<SheetFlatInspection, CommandError>",
+       "doc": "Inspects whether the open `.part.hxon` part is sheet metal, plus material and bend table."
+      },
+      {
+       "name": "exportSheetFlat",
+       "kind": "method",
+       "signature": "(request:ExportSheetFlatRequest):Result<ExportedSheetFile, CommandError>",
+       "doc": "Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG."
+      }
+     ]
+    },
+    {
+     "name": "SheetCommandService",
+     "kind": "interface",
+     "file": "core/cadkit/sheetmetal/commands/src/SheetCommandService.hx",
+     "doc": "Headless sheet-metal command surface layered cleanly in `cadkit.sheetmetal.commands`.",
+     "fields": [
+      {
+       "name": "inspectSheetFlat",
+       "kind": "method",
+       "signature": "():Result<SheetFlatInspection, CommandError>",
+       "doc": "Inspects whether the open `.part.hxon` part is sheet metal, plus material and bend table."
+      },
+      {
+       "name": "exportSheetFlat",
+       "kind": "method",
+       "signature": "(request:ExportSheetFlatRequest):Result<ExportedSheetFile, CommandError>",
+       "doc": "Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG."
+      }
+     ]
+    },
+    {
+     "name": "SheetCommandService",
+     "kind": "module",
+     "file": "core/cadkit/sheetmetal/commands/src/SheetCommandService.hx",
+     "fields": [
+      {
+       "name": "sheetCommands",
+       "kind": "method",
+       "signature": "(service:SheetCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The sheet-metal commands as a table for a command registry."
+      }
+     ]
+    },
+    {
+     "name": "SheetFlatInspection",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/commands/src/SheetCommandService.hx",
+     "fields": [
+      {
+       "name": "isSheetMetal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "bends",
+       "kind": "var",
+       "signature": ":Array<SheetBendInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(isSheetMetal:Bool, materialId:Null<String>, bends:Array<SheetBendInfo>)"
       }
      ]
     }
@@ -51920,6 +51925,13 @@
        "kind": "method",
        "signature": "(?options:CadWorkbenchOptions):Workbench",
        "static": true
+      },
+      {
+       "name": "materialPicker",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, picker:MaterialPicker):View",
+       "static": true,
+       "doc": "Rows of categories and swatches for a paint bucket, with its hint below."
       }
      ]
     },
@@ -52604,6 +52616,45 @@
        "name": "DetailView",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "ExternalSnapPoint",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/ModelessFaceSketchController.hx",
+     "doc": "A point outside the part that a drawing can line up with, in the part's own frame (mm).",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What the cue calls it, such as `\"motor centre\"`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, label:String)",
+       "doc": "A point outside the part that a drawing can line up with, in the part's own frame (mm)."
       }
      ]
     },
@@ -54104,6 +54155,49 @@
      ]
     },
     {
+     "name": "MaterialPicker",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CadWorkbench.hx",
+     "fields": [
+      {
+       "name": "activeId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "choose",
+       "kind": "var",
+       "signature": ":(String) -> Void"
+      },
+      {
+       "name": "failed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "hint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "setCategory",
+       "kind": "var",
+       "signature": ":(String) -> Void"
+      },
+      {
+       "name": "swatches",
+       "kind": "var",
+       "signature": ":Array<MaterialSwatch>"
+      }
+     ],
+     "doc": "What a paint bucket offers and shows, for a part or an assembly."
+    },
+    {
      "name": "MaterialSwatch",
      "kind": "class",
      "file": "core/cadkit/ui/src/PartMaterialDropper.hx",
@@ -55012,6 +55106,12 @@
        "kind": "var",
        "signature": "(default, null):String",
        "doc": "Why the last action was refused; empty when it was not."
+      },
+      {
+       "name": "externalSnapPoints",
+       "kind": "var",
+       "signature": ":ReadonlyArray<ExternalSnapPoint>",
+       "doc": "Points of whatever surrounds the part. The pointer snaps to where they project onto the face."
       },
       {
        "name": "engaged",
@@ -56322,6 +56422,13 @@
        "final": true
       },
       {
+       "name": "METAL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "active",
        "kind": "var",
        "signature": "(default, null):Bool"
@@ -56412,6 +56519,13 @@
        "doc": "The materials of `category` (every one for null or `All`) whose ID, name or specification contains `query`."
       },
       {
+       "name": "library",
+       "kind": "method",
+       "signature": "(?category:String, ?query:String, ?custom:ReadonlyArray<MaterialDef>):Array<MaterialSwatch>",
+       "static": true,
+       "doc": "`swatches` of the library, with the project's own materials `custom` besides or in place of its own."
+      },
+      {
        "name": "resolve",
        "kind": "method",
        "signature": "(materialId:String, ?custom:ReadonlyArray<MaterialDef>):Result<MaterialDef, String>",
@@ -56466,6 +56580,13 @@
        "name": "labelOf",
        "kind": "method",
        "signature": "(id:String):String"
+      },
+      {
+       "name": "nameOf",
+       "kind": "method",
+       "signature": "(id:String, ?custom:ReadonlyArray<MaterialDef>):String",
+       "static": true,
+       "doc": "The name of a material, or `id` itself when there is no such one."
       }
      ]
     },

@@ -15732,9 +15732,9 @@
       {
        "name": "describe",
        "kind": "method",
-       "signature": "(documentId:String, source:String, version:String = \"1.0.0\"):Result<ComponentDescriptor, String>",
+       "signature": "(documentId:String, source:String, version:String = \"1.0.0\", ?sourcePath:String):Result<ComponentDescriptor, String>",
        "static": true,
-       "doc": "Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT."
+       "doc": "Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT. `sourcePath` is the\nfile it was read from."
       },
       {
        "name": "resolveReference",

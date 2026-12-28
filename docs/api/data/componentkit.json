@@ -991,6 +991,12 @@
        "final": true
       },
       {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "inputs",
        "kind": "var",
        "signature": ":ReadonlyArray<InputSpec>",
@@ -1105,6 +1111,12 @@
        "name": "sourceKind",
        "kind": "var",
        "signature": ":ComponentSourceKind"
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
       },
       {
        "name": "version",
