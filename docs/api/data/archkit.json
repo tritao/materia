@@ -12170,6 +12170,20 @@
        "doc": "Bends a run at a new point between `path[afterIndex]` and the next one. The point takes the height of the run where\nit is."
       },
       {
+       "name": "removeWaypoint",
+       "kind": "method",
+       "signature": "(plan:Plan, runId:String, pointId:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Takes a point out of the path of a run, which keeps at least two points. The point itself goes in the same edit\nwhen no other run, circuit, pipe or point uses it."
+      },
+      {
+       "name": "removePointOrWaypoint",
+       "kind": "method",
+       "signature": "(plan:Plan, pointId:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Deletes a point. One that a single run passes through leaves its path as with `removeWaypoint`; one that anything\nelse needs stays, with the reason."
+      },
+      {
        "name": "removeRun",
        "kind": "method",
        "signature": "(plan:Plan, runId:String):Result<Plan, String>",

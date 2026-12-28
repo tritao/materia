@@ -11383,7 +11383,7 @@
      "name": "BuildingIfc",
      "kind": "class",
      "file": "aec/bimkit/ifc/src/BuildingIfc.hx",
-     "doc": "IFC projection of the native architectural wall model and its catalog parts.",
+     "doc": "IFC projection of the native architectural wall model and its catalog parts. It gathers machined solids as parts of\ntheir hosts; `bimkit.IfcExporter` writes every entity, property set, material and spatial relation.",
      "fields": [
       {
        "name": "hasFraming",
@@ -11577,7 +11577,7 @@
        "kind": "method",
        "signature": "(plan:Plan, key:String, localRoom:String, simpleMode:Bool):Result<String, String>",
        "static": true,
-       "doc": "The authored element behind the selection, or why that selection cannot be deleted by itself."
+       "doc": "The authored element behind a selection that is no `removablePart` of its own, or why that selection cannot be\ndeleted by itself."
       },
       {
        "name": "floorForSelection",
@@ -12049,7 +12049,7 @@
        "final": true
       },
       {
-       "name": "delivery",
+       "name": "buildingState",
        "kind": "var",
        "signature": ":BuildingState",
        "final": true
@@ -12777,7 +12777,7 @@
        "name": "deleteSelected",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Deletes the selected element as one undoable edit. A refusal is reported in the plan and Inspector."
+       "doc": "Deletes the selected element as one undoable edit. A refusal is reported in the plan and Inspector. Every way of\ndeleting a selection comes here, so they all behave alike."
       },
       {
        "name": "settleDimension",
@@ -13430,7 +13430,7 @@
      "name": "BuildingPanel",
      "kind": "class",
      "file": "aec/bimkit/ui/src/BuildingPanel.hx",
-     "doc": "Live Building verification & delivery panel rendering `BuildingState` using Materia's `haxeon.ui`\ncomponent style: overall engineering verification verdict, BuildingCheck (clashes, steel audit,\nPortuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (`BuildingMillwork` +\n`CabinetMepAudit`), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,\nand multi-building `SiteCheck`.",
+     "doc": "Live Building verification panel rendering `BuildingState` using Materia's `haxeon.ui`\ncomponent style: overall engineering verification verdict, BuildingCheck (clashes, steel audit,\nPortuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (`BuildingMillwork` +\n`CabinetMepAudit`), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,\nand multi-building `SiteCheck`.",
      "fields": [
       {
        "name": "build",
@@ -13478,7 +13478,7 @@
        "kind": "method",
        "signature": "(state:BuildingState, editor:ArchitectureSession):Array<BuildingSourceLink>",
        "static": true,
-       "doc": "Collect all resolvable diagnostic and kit-pin HXON source links from the current delivery state."
+       "doc": "Collect all resolvable diagnostic and kit-pin HXON source links from the current building state."
       }
      ]
     },
@@ -18107,7 +18107,7 @@
        "signature": "(default, null):Null<String>"
       },
       {
-       "name": "delivery",
+       "name": "buildingState",
        "kind": "var",
        "signature": ":BuildingState",
        "final": true
