@@ -30,13 +30,15 @@ typedef PartContextAction = {
 /**
  * Floating bottom-center 3D viewport contextual action bar for `.part.hxon` topology & datum picks.
  * Surface-aware direct-modeling actions:
- * - Planar face -> Push / Pull / Offset face / Sketch on face / Hole / Split body / Mirror body / Add Rib / + Offset plane /
+ * - Planar face -> Push / Pull / Offset face / Stretch Face / Delete Face / Full-Round Fillet / Sketch on face / Hole / Split body / Mirror body / Add Rib / + Offset plane /
  *   (+ Sheet Flange / Hem / Jog on a wall-side face) / Shell / Draft
  * - Bend face between two flanges -> Corner Relief
  * - Cylindrical or conical face -> Thread (auto ISO coarse pitch) / Coaxial Hole
- * - Edge -> (+ Sheet Flange / Hem / Jog, Corner Relief on sheet-metal parts) / Fillet / Chamfer / Sweep edge
+ * - Edge -> (+ Sheet Flange / Hem / Jog, Corner Relief on sheet-metal parts) / Fillet / Chamfer / Variable Fillet /
+ *   Sweep edge
+ * - Cylindrical face also -> Delete Face
  * - Datum plane -> Sketch on plane / Split body / Mirror body
- * - Open push/pull or face offset -> its distance, 1 mm steps, Flip, Through cut, Apply and Cancel
+ * - Open push/pull, face offset, face stretch or variable fillet -> its distance, 1 mm steps, Flip, Through cut, Apply and Cancel
  */
 class PartContextPopover {
   /** Compute the contextual actions applicable to the current face, edge, or datum-plane selection on `scene`. */
@@ -63,6 +65,7 @@ class PartContextPopover {
       }
       actions.push({id: "fillet", label: "Fillet", primary: !isSheetEdge});
       actions.push({id: "chamfer", label: "Chamfer", primary: false});
+      if (part.hasSolid) actions.push({id: "variable-fillet", label: "Variable Fillet", primary: false});
       if (part.hasSweepEdge() && part.canAddSolid("sweep")) {
         actions.push({id: "sweep", label: "Sweep edge", primary: false});
       }
@@ -89,6 +92,7 @@ class PartContextPopover {
         if (part.canBeginCoaxialHole(face.index)) {
           actions.push({id: "coaxial-hole", label: "Coaxial Hole", primary: false});
         }
+        if (part.solidFacePicked) actions.push({id: "delete-face", label: "Delete Face", primary: false});
         final kindLabel = cyl.isInternal ? "Bore" : "Shaft";
         return {title: '$kindLabel Ø${formatNum(cyl.diameterMm)}mm', actions: actions};
       }
@@ -100,6 +104,9 @@ class PartContextPopover {
         actions.push({id: "push-pull", label: "Push / Pull", primary: true, shortcut: "P"});
         actions.push({id: "offset-face", label: "Offset face", primary: false, shortcut: "F"});
       }
+      if (canPull) actions.push({id: "stretch-face", label: "Stretch Face", primary: false});
+      if (part.solidFacePicked) actions.push({id: "delete-face", label: "Delete Face", primary: false});
+      if (part.fullRoundPicked) actions.push({id: "full-round", label: "Full-Round Fillet", primary: false});
       if (canSketch) actions.push({id: "sketch-on-face", label: "Sketch on face", primary: !canPull});
       if (canSketch && face.pointMm != null) actions.push({id: "hole", label: "Hole", primary: false});
       if (canSketch && part.hasSolid) {
@@ -141,12 +148,13 @@ class PartContextPopover {
   static function describeLive(part:HxonPartProject):Null<{title:String, actions:Array<PartContextAction>}> {
     final pull = part.pushPullDraft;
     final offset = part.faceOffsetDraft;
-    if (pull == null && offset == null) return null;
+    final brep = part.featureDraft?.brep;
+    if (pull == null && offset == null && brep == null) return null;
     final actions:Array<PartContextAction> = [
       {id: "live-decrease", label: "−1 mm", primary: false},
-      {id: "live-increase", label: "+1 mm", primary: false},
-      {id: "live-flip", label: "Flip", primary: false}
+      {id: "live-increase", label: "+1 mm", primary: false}
     ];
+    if (brep == null || brep.signed) actions.push({id: "live-flip", label: "Flip", primary: false});
     if (pull != null && pull.face.profile.oppositeFaceDistanceMm != null)
       actions.push({id: "live-through", label: "Through cut", primary: false});
     actions.push({id: "live-apply", label: "Apply", primary: true});
@@ -163,6 +171,8 @@ class PartContextPopover {
       final flush = pull.snapCue == null || pull.throughAll ? "" : ", " + pull.snapCue;
       return "Push/Pull " + PartDraftFields.signedText(mm) + (does == "" ? "" : ' ($does$flush)');
     }
+    final brep = part.featureDraft?.brep;
+    if (brep != null) return brep.status();
     final offset = part.faceOffsetDraft;
     if (offset == null) return null;
     final cue = offset.snapCue;
@@ -172,6 +182,7 @@ class PartContextPopover {
   static function stepLive(part:HxonPartProject, deltaMm:Float):Bool {
     part.pushPullDraft?.setDistance((part.pushPullDraft?.signedDistanceMm ?? 0.0) + deltaMm);
     _ = part.faceOffsetDraft?.setOffset((part.faceOffsetDraft?.signedOffsetMm ?? 0.0) + deltaMm);
+    part.featureDraft?.brep?.step(deltaMm);
     return previewOnce(part);
   }
 
@@ -194,6 +205,14 @@ class PartContextPopover {
         part.beginPushPull();
       case "offset-face":
         part.beginFaceOffset();
+      case "stretch-face":
+        part.beginStretchFace();
+      case "delete-face":
+        part.deleteFace();
+      case "full-round":
+        part.fullRoundFillet();
+      case "variable-fillet":
+        part.beginVariableFillet(scene.selectedCadEdgeIndex);
       case "live-decrease":
         stepLive(part, -1.0);
       case "live-increase":
@@ -201,6 +220,7 @@ class PartContextPopover {
       case "live-flip":
         part.pushPullDraft?.flip();
         part.faceOffsetDraft?.flip();
+        part.featureDraft?.brep?.flip();
         previewOnce(part);
       case "live-through":
         part.pushPullDraft?.cutThrough() == true && previewOnce(part);

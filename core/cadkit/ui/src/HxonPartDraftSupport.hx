@@ -341,10 +341,12 @@ internal class HxonPartDraftSupport {
     if (part.rolledBack) return "Return to the end of history to edit " + step.label;
     if (!step.active) return "Restore " + step.label + " to edit it";
     if (PartSolidDraft.title(step.kind) != "") return null;
+    if (step.kind == "fillet" && part.current.partDocument?.blockById(step.id)?.field("center_face") != null)
+      return step.label + " rounds a whole face • it has no dimensions";
     return switch step.kind {
       case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole", "split", "thread", "rib",
         "sheetFlange",
-        "sheetJog", "sheetHem", "sheetCorner":
+        "sheetJog", "sheetHem", "sheetCorner", "offset_face":
         null;
       default: step.label + " has no edit form • change its dimensions in the Inspector";
     };

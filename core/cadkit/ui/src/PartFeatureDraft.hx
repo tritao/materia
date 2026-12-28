@@ -52,6 +52,9 @@ class PartFeatureDraft implements std.Observable {
   public var faceOffset:Null<PartFaceOffsetDraft> {
     get return input as? PartFaceOffsetDraft;
   }
+  public var brep:Null<PartBrepEditDraft> {
+    get return input as? PartBrepEditDraft;
+  }
   public var replacement:Null<PartReferenceDraft> {
     get return input as? PartReferenceDraft;
   }

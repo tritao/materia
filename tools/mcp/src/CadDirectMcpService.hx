@@ -91,6 +91,81 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   public final source:String;
 }
 
+/**
+ * Parameters of `cad.delete_face`. Name the faces one way: `faces` and `faceIndices`, `feature`, or `select`.
+ */
+@:wire struct DeleteFaceRequest {
+  /** Persistent face names from `cad.inspect_faces`. */
+  public final faces:Null<Array<String>> = null;
+  public final faceIndices:Null<Array<Int>> = null;
+  /** The `#id` of a feature; every face it made. */
+  @:minLength(1) public final feature:Null<String> = null;
+  /** `top`, `bottom`, `front`, `back`, `left`, `right`, `hole`, `boss` or `fillet`. */
+  @:pattern("^(top|bottom|front|back|left|right|hole|boss|fillet)$") public final select:Null<String> = null;
+  /** With `select` of `hole`, `boss` or `fillet`, only those of this radius. */
+  public final radiusMm:Null<Float> = null;
+  /** The `#id` of the block whose solid to edit; the part's result when left out. */
+  @:minLength(1) public final source:Null<String> = null;
+  @:minLength(1) public final body:Null<String> = null;
+}
+
+@:wire struct DeleteFaceResult {
+  public final ok:Bool;
+  public final id:String;
+  public final volumeBeforeMm3:Float;
+  public final volumeAfterMm3:Float;
+  public final faceCountBefore:Int;
+  public final faceCountAfter:Int;
+  public final source:String;
+}
+
+/** Parameters of `cad.offset_face_brep`. Name the faces by `faces` and `faceIndices`, or by `select`. */
+@:wire struct OffsetFaceBrepRequest {
+  public final faces:Null<Array<String>> = null;
+  public final faceIndices:Null<Array<Int>> = null;
+  @:pattern("^(top|bottom|front|back|left|right|hole|boss|fillet)$") public final select:Null<String> = null;
+  /** Positive moves the faces out of the solid; negative moves them in. */
+  public final distanceMm:Float;
+  /** The `#id` of the block whose solid to edit; the part's result when left out. */
+  @:minLength(1) public final source:Null<String> = null;
+  @:minLength(1) public final body:Null<String> = null;
+}
+
+/** The radius of a variable fillet part of the way along its edges. */
+@:wire struct FilletStop {
+  /** Between 0 and 1. */
+  public final at:Float;
+  public final radiusMm:Float;
+}
+
+/** Parameters of `cad.fillet_shaped`. */
+@:wire struct ShapedFilletRequest {
+  /** Persistent edge names from `cad.inspect_topology`, for a variable fillet; every edge when left out. */
+  public final edges:Null<Array<String>> = null;
+  /** `variable` or `full_round`; `full_round` when `centerFace` is given. */
+  @:pattern("^(variable|full_round)$") public final mode:Null<String> = null;
+  public final radiusStartMm:Null<Float> = null;
+  public final radiusEndMm:Null<Float> = null;
+  public final stops:Null<Array<FilletStop>> = null;
+  /** The face a full round replaces. */
+  @:minLength(1) public final centerFace:Null<String> = null;
+  /** The two faces beside `centerFace`; found when left out. */
+  public final sideFaces:Null<Array<String>> = null;
+  /** The `#id` of the block whose solid to edit; the part's result when left out. */
+  @:minLength(1) public final source:Null<String> = null;
+  @:minLength(1) public final body:Null<String> = null;
+}
+
+/** The outcome of an edit of the solid's own faces or edges. */
+@:wire struct BrepEditResult {
+  public final ok:Bool;
+  /** The `#id` of the block added. */
+  public final id:String;
+  public final volumeBeforeMm3:Float;
+  public final volumeAfterMm3:Float;
+  public final source:String;
+}
+
 /** One named body of a part. Mass values are null when the body has no known material. */
 @:wire struct DirectBody {
   public final name:String;
@@ -163,6 +238,18 @@ interface CadDirectMcpService {
   /** Sketches a flat face's outline offset inward or outward, optionally padding or pocketing it in the same edit. */
   @:mutating @:name("cad.offset_face")
   function offsetFace(request:OffsetFaceRequest):Result<OffsetFaceResult, CadCommandError>;
+
+  /** Removes faces, such as a hole or a boss, and closes the solid over them. Works on imported solids. */
+  @:mutating @:name("cad.delete_face")
+  function deleteFace(request:DeleteFaceRequest):Result<DeleteFaceResult, CadCommandError>;
+
+  /** Moves faces out or in and stretches the faces beside them, keeping their angles. Works on imported solids. */
+  @:mutating @:name("cad.offset_face_brep")
+  function offsetFaceBrep(request:OffsetFaceBrepRequest):Result<BrepEditResult, CadCommandError>;
+
+  /** Fillets edges with a radius that varies along them, or rounds a whole face away between its two sides. */
+  @:mutating @:name("cad.fillet_shaped")
+  function filletShaped(request:ShapedFilletRequest):Result<BrepEditResult, CadCommandError>;
 
   /** Lists each named body with its material, volume, mass, centre of mass and bounds. */
   @:readOnly @:name("cad.inspect_bodies")

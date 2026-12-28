@@ -99,21 +99,18 @@ handle concepts:
 
 ---
 
-## C-3 — Higher-End B-Rep & Direct Imported-STEP Editing *(Backlog)*
+## C-3 — Higher-End B-Rep & Direct Imported-STEP Editing *(Done — `98ae8e551`)*
 
-- **Variable-radius & full-round fillets:** edge radius laws (`r_start`,
-  `r_end`, intermediate `(u, r)` stops) via `BRepFilletAPI_MakeFillet` and
-  3-face full-round blends.
-- **Guide-curve Loft & 3D Spline rails:** 3D guide/spine curves constraining
-  `BRepOffsetAPI_ThruSections` for ergonomic/aerodynamic housings.
-- **Parametric direct editing on imported STEP solids:** `delete_face`
-  (`BRepAlgoAPI_Defeaturing` for removing bosses/holes/fillets from vendor
-  STEP files) and `offset_face` (`BRepOffsetAPI_MakeThickSolid`) as first-class
-  `.part.hxon` ops after `block "import"`.
+- Variable-radius and full-round `fillet`, spine `loft`, and `delete_face` /
+  `offset_face` on native and imported STEP solids are `.part.hxon` ops.
+- Exposed to agents as `cad.delete_face`, `cad.offset_face_brep` and
+  `cad.fillet_shaped`, and in the editor as Delete Face, Stretch Face, Variable
+  Fillet and Full-Round Fillet.
+- The Manifold backend skips these ops, so their previews are exact OCCT.
 
 ---
 
-## C-4 — Selective Topological Naming: N1 & N2 *(Backlog)*
+## C-4 — Selective Topological Naming: N1 & N2 *(In Progress)*
 
 Builds on [plans/TOPOLOGICAL_NAMING.md](plans/TOPOLOGICAL_NAMING.md) (TN1–TN9
 and N3 bounded 1-level neighbour stems):
@@ -187,7 +184,7 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 
 ---
 
-## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(In Progress)*
+## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(`S-5`..`S-9` Done, `S-10` Backlog)*
 
 Builds directly on `S-1` (`SpatialInference3D` + VCB), `S-2..S-4`, `C-2`
 (multi-body), `M-Mat` (`materials.hxon` via `Embed.hxon<T>`), and Drawings
@@ -202,7 +199,7 @@ Wave 3 without adding any destructive mesh editing:
   snap directly flush/coaxial to adjacent components; `Esc` returns to the
   assembly and updates every patterned/shared instance live.
 
-### S-6 — Tape Measure & Construction Guides (`T` Key) *(Done)*
+### S-6 — Tape Measure & Construction Guides (`T` Key) *(Done — `b1c5c8cf0`)*
 - Keys while the tape is out: digits type a guide's distance, `→` / `←` / `↑` hold
   an edge's guide to X / Y / Z, `Ctrl` lets go of snaps, `Enter` takes the typed
   distance or writes a face's guide as a `datumPlane`, `Esc` steps back. Guides
@@ -213,7 +210,7 @@ Wave 3 without adding any destructive mesh editing:
   distance (`15mm`) to drop a dashed guide line or `datumPlane` in `.part.hxon`
   whose intersections serve as first-class `SpatialInference3D` snap targets.
 
-### S-7 — Live 3D Section Plane Gizmo → 2D Section View
+### S-7 — Live 3D Section Plane Gizmo → 2D Section View *(Done — `7ba1053b5`)*
 - Drop a movable clip plane onto any face and drag it live through a part or
   assembly to inspect internal clearances, bearings, O-rings, and fasteners in
   real time.
@@ -221,26 +218,36 @@ Wave 3 without adding any destructive mesh editing:
   declarative `section_view` (`DrawingSectionViewInput`) directly into Wave 3
   2D engineering drawings.
 
-### S-8 — Paint-Bucket Material Dropper (`B` Key) *(Parts done; assembly wiring open)*
+### S-8 — Paint-Bucket Material Dropper (`B` Key) *(Done — `b1c5c8cf0`, assemblies `793ea89ba`)*
 - Click paints the part or the body under the pointer, `Alt`-click picks a material
   up, `Esc` puts the bucket away.
-- Open: `BlueprintMaterialDropper` is not yet called by the assembly viewport. An
-  occurrence takes a material only through a declared `material` input.
+- An occurrence takes a material only through a declared `material` input.
 - Pick any material from `core/materialkit/materials.hxon` (or a project
   `materials.hxon` overlay) and 1-click apply it to any part, multi-body
   (`#base` / `#lid`), or assembly occurrence directly in the 3D viewport —
   updating PBR appearance, `.part.hxon` / `.assembly.hxon` `material`, BOM,
   mass/CoG reticle, and MuJoCo `<inertial>` atomically.
 
-### S-9 — X-Ray / Back-Edges Toggle (`K` Key) Mid-Drag
+### S-9 — X-Ray / Back-Edges Toggle (`K` Key) Mid-Drag *(Done — `7ba1053b5`)*
 - Toggle dashed hidden back-edges or translucent X-Ray while Push/Pulling,
   click-to-mating, or snapping so hidden internal bores and rear faces can be
   picked and flush-snapped without orbiting around.
 
-### S-10 — Protractor (`Q` Key) & 1-Click 3D Emboss / Engrave Text
+### S-10 — Protractor (`Q` Key) & 1-Click 3D Emboss / Engrave Text *(Backlog)*
 - **Protractor (`Q`):** click pivot (auto-aligns to hovered 3D face or RGB
   axis) → reference arm → drag angle (or type degrees / slope) + `Ctrl`-drag
   `*N` / `/N` to author angled `datumPlane`s or circular patterns.
 - **3D Emboss / Engrave:** click any planar face, type label text (e.g.
   `"REV B"`), and drag depth to author clean engraved/embossed markings via
   `StrokeText` + `extrude` (`pad` / `pocket`).
+
+---
+
+## Manifold Backend & Agent Tools (`M-1`, `M-2`, `A-1`) *(Done)*
+
+- **M-1** (`90eadaa2a`): shell, chamfer, fillet and draft run on the Manifold
+  backend.
+- **M-2** (`60718662f`): drags reuse a cached op prefix, and picked faces know
+  their feature.
+- **A-1** (`fe9d47dbd`): MCP direct-modeling, face-topology and multi-body tools
+  for `.part.hxon`.

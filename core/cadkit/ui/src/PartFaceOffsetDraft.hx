@@ -2,11 +2,11 @@ package cadkit.ui;
 
 import app.core.ui.DraftInput;
 import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.FaceSketchWriter;
 import cadkit.parametric.FaceTopologyQuery;
 import cadkit.parametric.HxonBlockWriter;
 import cadkit.ui.PartFeatureDraft.PartDraftFields;
 import cadkit.ui.PartFeatureDraft.PartFeatureInput;
-import cadkit.ui.PartPushPullDraft.FaceOutlineWriter;
 import cadkit.ui.PartPushPullDraft.PartFacePick;
 import spatialkit.SpatialInference3D;
 import spatialkit.SpatialInference3D.InferenceKind;
@@ -106,7 +106,7 @@ class PartFaceOffsetDraft implements std.Observable implements PartFeatureInput 
     final loop = contour;
     if (loop == null) return Err(problem);
     if (signedOffsetMm == 0.0) return Err("Drag the outline or type an offset");
-    final sketch = FaceOutlineWriter.drawn(face.sketchBlock('Face offset $number', id), id, [loop]).build(true);
+    final sketch = FaceSketchWriter.drawn(face.sketchBlock('Face offset $number', id), id, [loop]).build(true);
     return Ok((try doc.hxon.restructure([StructureEdit.Insert(doc.hxon.document.roots[0], sketch)])).source);
   }
 }

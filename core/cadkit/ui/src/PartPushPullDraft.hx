@@ -5,6 +5,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPartExtrude;
+import cadkit.parametric.FaceSketchWriter;
 import cadkit.parametric.FaceTopologyQuery;
 import cadkit.parametric.HxonBlockWriter;
 import cadkit.parametric.HxonFaceSupport;
@@ -19,7 +20,6 @@ import spatialkit.SpatialInference3D;
 import spatialkit.SpatialInference3D.DragInferenceResult;
 import spatialkit.SpatialInference3D.InferenceKind;
 import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec2;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
@@ -54,83 +54,6 @@ class PartFacePick {
   /** A `constrained` block attached to this face, without any geometry yet. */
   public function sketchBlock(label:String, id:String):HxonBlockWriter
     return HxonBlockWriter.block("constrained", label, id).ref("support", solidId).rawFields(support.fields());
-}
-
-/** Writes face loops as the points and curves of a `constrained` sketch block. */
-internal class FaceOutlineWriter {
-  /**
-   * Follow the face's own edges: every line and arc runs between the points of a `projectEdge`, so the outline moves with the
-   * solid. Falls back to plain coordinates when an edge has no unique persistent name.
-   */
-  public static function projected(block:HxonBlockWriter, sketchId:String, solidId:String,
-      loops:ReadonlyArray<FaceLoop>):HxonBlockWriter {
-    if (loops.exists(loop -> loop.edges.exists(edge -> edge.elementName == null))) return drawn(block, sketchId, loops);
-    var number = 0;
-    for (loop in loops) {
-      for (edge in loop.edges) {
-        number++;
-        final source = '${sketchId}_e$number';
-        final from = source + (edge.againstEdge ? ".b" : ".a");
-        final to = source + (edge.againstEdge ? ".a" : ".b");
-        final geometry = edge.curve.match(LineEdge) ? "line" : "circle";
-        final name = edge.elementName ?? "";
-        block.rawFields(HxonBlockWriter.block("projectEdge", null, source).ref("source", solidId)
-          .text("edge_geometry", geometry).text("edge_name", name).build());
-        curve(block, sketchId, number, edge, {center: source + ".c", start: from, end: to});
-        if (edge.curve.match(CircleEdge(_, _))) {
-          block.rawFields(HxonBlockWriter.block("pointOn", null, '${sketchId}_r$number').ref("point", source + ".r")
-            .ref("entity", '${sketchId}_c$number').build());
-        }
-      }
-    }
-    return block;
-  }
-
-  /** Draw the loops at fixed coordinates. */
-  public static function drawn(block:HxonBlockWriter, sketchId:String,
-      loops:ReadonlyArray<FaceLoop>):HxonBlockWriter {
-    var number = 0;
-    for (loop in loops) {
-      final first = number + 1;
-      final count = loop.edges.length;
-      for (edge in loop.edges) {
-        number++;
-        final center = '${sketchId}_m$number';
-        final start = '${sketchId}_p$number';
-        final end = '${sketchId}_p${number - first + 1 == count ? first : number + 1}';
-        switch edge.curve {
-          case ArcEdge(at, _, _):
-            point(block, center, at);
-            point(block, start, edge.start);
-          case CircleEdge(at, _):
-            point(block, center, at);
-          case LineEdge | FreeformEdge:
-            point(block, start, edge.start);
-        }
-        curve(block, sketchId, number, edge, {center: center, start: start, end: end});
-      }
-    }
-    return block;
-  }
-
-  static function point(block:HxonBlockWriter, id:String, at:Vec2):Void
-    block.rawFields(HxonBlockWriter.block("point", null, id).lengthMm("x", at.x.roundTo(6) + 0.0)
-      .lengthMm("y", at.y.roundTo(6) + 0.0).build());
-
-  static function curve(block:HxonBlockWriter, sketchId:String, number:Int, edge:FaceEdge,
-      points:{center:String, start:String, end:String}):Void {
-    final id = '${sketchId}_c$number';
-    block.rawFields(switch edge.curve {
-      case ArcEdge(_, _, clockwise):
-        HxonBlockWriter.block("arc", null, id).ref("center", points.center).ref("start", points.start)
-          .ref("end", points.end).bool("clockwise", clockwise).build();
-      case CircleEdge(_, radius):
-        HxonBlockWriter.block("circle", null, id).ref("center", points.center)
-          .lengthMm("radius", radius.roundTo(6)).build();
-      case LineEdge | FreeformEdge:
-        HxonBlockWriter.block("line", null, id).ref("start", points.start).ref("end", points.end).build();
-    });
-  }
 }
 
 /** The extrusion whose end cap is being pulled: its depth can simply be changed. */
@@ -300,7 +223,7 @@ class PartPushPullDraft implements std.Observable implements PartFeatureInput {
       return Err("That cut would remove the whole part");
     final loops = [profile.outer];
     for (hole in profile.holes) loops.push(hole);
-    final outline = FaceOutlineWriter.projected(face.sketchBlock('Face outline ${ids.sketch.number}', sketchId),
+    final outline = FaceSketchWriter.projected(face.sketchBlock('Face outline ${ids.sketch.number}', sketchId),
       sketchId, face.solidId, loops);
     final staged = try doc.hxon.restructure([
       StructureEdit.Insert(doc.hxon.document.roots[0], outline.build(true))

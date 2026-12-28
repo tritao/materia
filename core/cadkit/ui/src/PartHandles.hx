@@ -20,6 +20,7 @@ import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.PartMoveCopyDraft.CopyArray;
 import cadkit.ui.PartMoveCopyDraft.PartCopyPattern;
 import cadkit.ui.PartMoveCopyDraft.VcbKeys;
+import cadkit.ui.PartPushPullDraft.PartFacePick;
 import cadkit.ui.PartSolidDraft.SolidDimension;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
@@ -560,6 +561,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (pull != null) return [pushPullHandle(pull)];
     final offset = draft.faceOffset;
     if (offset != null) return [faceOffsetHandle(offset)];
+    final brep = draft.brep;
+    if (brep != null && brep.face != null) return [stretchHandle(brep, brep.face)];
     final item = scene.sceneObject(part.objectId);
     final doc = part.current.partDocument;
     if (item == null || doc == null) return [];
@@ -567,6 +570,13 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final cy = item.y;
     final cz = item.z;
     final unit = doc.part.length_unit;
+
+    if (brep != null) {
+      // Radii have no direction of their own: stand their handles side by side over the part.
+      return [for (index in 0...brep.values.length) valueHandle(brep, index,
+        Vec3(cx + (index - (brep.values.length - 1) * 0.5) * item.width * 0.5, cy, cz + item.depth * 0.5),
+        Vec3(0.0, 0.0, 1.0))];
+    }
 
     final length = draft.length;
     if (length != null) {
@@ -881,6 +891,32 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       pull.updateFromDragRay(shifted, ray.dir, [], 0.0, ray.gridMm);
       return pull.signedDistanceMm;
     }
+    };
+  }
+
+  function stretchHandle(brep:PartBrepEditDraft, face:PartFacePick):PartHandleSpec {
+    final profile = face.profile;
+    final rest = profile.toWorld(centroid(profile.outer.points));
+    return valueHandle(brep, 0, rest.add(profile.normal.scale(brep.values[0].mm)).scale(0.001), profile.normal);
+  }
+
+  /** A typed or dragged length of a B-Rep edit; `origin` is in world metres. */
+  function valueHandle(brep:PartBrepEditDraft, index:Int, origin:Vec3, axis:Vec3):PartHandleSpec {
+    final value = brep.values[index];
+    return {id: "brep:" + value.field + ":" + brep.id,
+      label: value.label,
+      origin: origin.toArray(),
+      axis: axis.toArray(),
+      value: value.mm,
+      unit: "mm",
+      minValue: brep.signed ? -10000.0 : AT_REST_MM,
+      maxValue: 10000.0,
+      canFlip: brep.signed && Math.abs(value.mm) >= AT_REST_MM,
+      flipped: false,
+      apply: (val, flip, fast) -> {
+        _ = brep.setValue(index, flip ? -val : val);
+        return previewMoved(value.mm, fast);
+      }
     };
   }
 

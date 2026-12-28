@@ -214,6 +214,9 @@ class HxonPartProject implements std.Observable {
   @:unobservable var checkedFace:Int = -1;
   @:unobservable var checkedRevision:Int = -1;
   @:unobservable var checkedFlat:Bool = false;
+  @:unobservable var checkedRoundFace:Int = -1;
+  @:unobservable var checkedRoundRevision:Int = -1;
+  @:unobservable var checkedRoundSides:Null<Array<Int>> = null;
   @:unobservable var blocksFor:String = "";
   @:unobservable var moveBlocks:Array<Null<String>> = [];
 
@@ -610,6 +613,42 @@ class HxonPartProject implements std.Observable {
       return checkedFlat;
     }
   }
+
+  /** Whether the picked face lies between two parallel side faces, which a full round can replace it with. */
+  public var fullRoundPicked:Bool {
+    get {
+      if (!flatFacePicked) return false;
+      final index = scene.pickedFaceInfo()?.index ?? -1;
+      if (checkedRoundFace != index || checkedRoundRevision != revision) {
+        checkedRoundSides = HxonPartAuthoring.fullRoundSides(this, index);
+        checkedRoundFace = index;
+        checkedRoundRevision = revision;
+      }
+      return checkedRoundSides != null;
+    }
+  }
+
+  /** Whether a face of the finished solid is picked, flat or curved, that an edit can work on. */
+  public var solidFacePicked:Bool {
+    get return (scene.pickedFaceInfo()?.index ?? -1) >= 0 && !editingFeature && !rolledBack && hasSolid
+      && !sheetFlatView;
+  }
+
+  /** Remove the picked face and close the solid over it, as one undoable edit. */
+  public function deleteFace():Bool
+    return HxonPartAuthoring.deleteFace(this);
+
+  /** Round the picked face away between its two parallel sides, as one undoable edit. */
+  public function fullRoundFillet():Bool
+    return HxonPartAuthoring.fullRoundFillet(this);
+
+  /** Open a live `PartBrepEditDraft` that stretches the picked flat face. */
+  public function beginStretchFace():Bool
+    return HxonPartAuthoring.beginStretchFace(this);
+
+  /** Open a live `PartBrepEditDraft` for a fillet of the edge whose radius varies along it. */
+  public function beginVariableFillet(edgeIndex:Int):Bool
+    return HxonPartAuthoring.beginVariableFillet(this, edgeIndex);
 
   /** Why the active sketch cannot be padded or pocketed now, or null when it can. */
   public function extrusionBlock(operation:String):Null<String>

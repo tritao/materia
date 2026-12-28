@@ -189,3 +189,79 @@ function volume(server:McpProtocol):Float
       number(pad.field("volumeAfterMm3")) * 0.005);
   });
 }
+
+@:test function deleteFaceRemovesAHoleAndRestoresTheBlock():Void {
+  withPart(BORED_BLOCK, server -> {
+    final done = call(server, "cad.delete_face", '{"select":"hole"}');
+    Expect.near(number(done.field("volumeBeforeMm3")), (1200.0 - BORE_AREA) * 10.0, 1e-3);
+    Expect.near(number(done.field("volumeAfterMm3")), 12000.0, 1e-3);
+    Expect.equal(number(done.field("faceCountBefore")), 7.0);
+    Expect.equal(number(done.field("faceCountAfter")), 6.0);
+    Expect.that(text(done.field("source")).contains("delete_face"));
+    Expect.near(volume(server), 12000.0, 1e-3);
+    _ = call(server, "cad.undo");
+    final bore = items(call(server, "cad.inspect_faces", '{"kind":"cylinder"}').field("faces"))[0];
+    final byIndex = call(server, "cad.delete_face", '{"faceIndices":[${number(bore.field("index"))}]}');
+    Expect.near(number(byIndex.field("volumeAfterMm3")), 12000.0, 1e-3);
+    Expect.equal(refusal(server, "cad.delete_face", "{}"), "invalid_input");
+    Expect.equal(refusal(server, "cad.delete_face", '{"faces":["nothing"]}'), "unknown_face");
+  });
+}
+
+final DRAFTED_BLOCK = 'part "Drafted" #p0 {\n'
+  + '  length_unit = "mm"\n'
+  + '  block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }\n'
+  + '  draft "Taper" #d1 { source = "b1" face_axis = [1, 0, 0] face_name = "hxon-b1:box.+x" pull = [0, 0, 1] angle = 8deg }\n'
+  + '}\n';
+
+@:test function offsetFaceBrepStretchesADraftedWallWithTheTop():Void {
+  withPart(DRAFTED_BLOCK, server -> {
+    final top = text(zFace(call(server, "cad.inspect_faces"), 1.0).field("name"));
+    final done = call(server, "cad.offset_face_brep", '{"faces":[${jsonText(top)}],"distanceMm":-4}');
+    final kept = 60.0 * 40.0 * 16.0 - 0.5 * 16.0 * 16.0 * Math.tan(8.0 * Math.PI / 180.0) * 40.0;
+    Expect.near(number(done.field("volumeAfterMm3")), kept, 1e-3);
+    Expect.that(text(done.field("source")).contains("offset_face"));
+    Expect.equal(refusal(server, "cad.offset_face_brep", '{"select":"top","distanceMm":0}'), "invalid_input");
+  });
+}
+
+final RIB = 'part "Rib" #p0 {\n'
+  + '  length_unit = "mm"\n'
+  + '  block "Rib" #b1 { x = 40mm y = 6mm z = 20mm }\n'
+  + '}\n';
+
+@:test function filletShapedVariesARadiusAndRoundsARibTop():Void {
+  withPart(PLAIN_BLOCK, server -> {
+    // The top edge along X that lies furthest in +Y.
+    var edge = "";
+    var best = Math.NEGATIVE_INFINITY;
+    for (item in items(call(server, "cad.inspect_topology", '{"maxEdges":64}').field("edges"))) {
+      final middle = item.field("midpoint");
+      if (Math.abs(number(item.field("tangent")?.field("x"))) < 0.9) continue;
+      final reach = number(middle?.field("z")) * 1000.0 + number(middle?.field("y"));
+      if (reach > best) {
+        best = reach;
+        edge = text(item.field("name"));
+      }
+    }
+    Expect.that(edge != "");
+    function rounded(fields:String):Float {
+      final done = call(server, "cad.fillet_shaped", '{"edges":[${jsonText(edge)}],$fields}');
+      Expect.that(text(done.field("source")).contains("fillet"));
+      final after = number(done.field("volumeAfterMm3"));
+      _ = call(server, "cad.undo");
+      return after;
+    }
+    final small = rounded('"radiusStartMm":2,"radiusEndMm":2');
+    final large = rounded('"radiusStartMm":6,"radiusEndMm":6');
+    final varied = rounded('"radiusStartMm":2,"radiusEndMm":6,"stops":[{"at":0.5,"radiusMm":3}]');
+    Expect.that(varied < small - 1.0 && varied > large + 1.0);
+    Expect.equal(refusal(server, "cad.fillet_shaped", '{"radiusStartMm":2}'), "invalid_input");
+  });
+  withPart(RIB, server -> {
+    final top = text(zFace(call(server, "cad.inspect_faces"), 1.0).field("name"));
+    final done = call(server, "cad.fillet_shaped", '{"mode":"full_round","centerFace":${jsonText(top)}}');
+    // The top 3 mm of the 6 mm rib become a half round.
+    Expect.near(number(done.field("volumeAfterMm3")), 40.0 * (6.0 * 17.0 + Math.PI * 4.5), 1e-3);
+  });
+}

@@ -416,7 +416,13 @@ internal class HxonPartFastPreview {
   internal function previewFast(part:HxonPartProject):Bool {
     final draft = part.featureDraft;
     final doc = part.current.partDocument;
-    if (draft == null || doc == null || part.pickingEdges || draft.replacement != null) return part.previewFeature();
+    if (
+      draft == null || doc == null || part.pickingEdges || draft.replacement
+        != null // The mesh backend skips face stretches and shaped fillets, so only the exact kernel can show them.
+        || draft.brep != null
+    ) {
+      return part.previewFeature();
+    }
     if (doc.part.length_unit != "mm") {
       part.recordExactFallbackCount();
       return part.previewFeature();

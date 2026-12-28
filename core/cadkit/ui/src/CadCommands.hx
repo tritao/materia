@@ -49,6 +49,9 @@ class CadCommands {
   public static function directIds():Array<String> return [
     "cad.direct.push-pull",
     "cad.direct.face-offset",
+    "cad.direct.stretch-face",
+    "cad.direct.delete-face",
+    "cad.direct.full-round-fillet",
     "cad.tool.tape-measure",
     "cad.tool.paint-bucket",
     "cad.tool.drop-datum-plane",
@@ -89,6 +92,23 @@ class CadCommands {
       _ = target.activePart()?.beginFaceOffset();
       host.invalidateView();
     }, Shortcut(UiKey.F), () -> facePicked() || host.commands.get(FRAME)?.isEnabled() == true));
+    function faceEdit(id:String, label:String, run:(HxonPartProject) -> Bool, enabled:(HxonPartProject) -> Bool):Void {
+      commands.register(Command(id, label, () -> {
+        final target = scene();
+        final part = target?.activePart();
+        if (target == null || part == null) return;
+        _ = ActiveViewportTool.of(target).cancelActive();
+        _ = run(part);
+        host.invalidateView();
+      }, null, () -> {
+        final part = scene()?.activePart();
+        return part != null && editable() && enabled(part);
+      }));
+    }
+    faceEdit("cad.direct.stretch-face", "Stretch face", part -> part.beginStretchFace(), part -> part.flatFacePicked);
+    faceEdit("cad.direct.delete-face", "Delete face", part -> part.deleteFace(), part -> part.solidFacePicked);
+    faceEdit("cad.direct.full-round-fillet", "Full-round fillet", part -> part.fullRoundFillet(),
+      part -> part.fullRoundPicked);
     commands.register(Command("cad.tool.tape-measure", "Tape measure", () -> {
       final target = scene();
       if (target == null) return;
