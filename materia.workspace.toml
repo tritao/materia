@@ -756,6 +756,10 @@ name = "cadbridge-mujoco"
 tags = ["mujoco", "cadkit"]
 
 [[projects]]
+path = "app/core/tests/haxeon.toml"
+name = "app-core-tests"
+
+[[projects]]
 path = "app/tests/haxeon.toml"
 name = "app"
 tags = ["cadkit"]
