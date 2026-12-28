@@ -1423,6 +1423,37 @@ CADKIT_API cad_result cad_feature_graph_execute_batch_with_inputs(
     uint32_t export_count,
     cad_feature_batch* out_batch CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 
+/* Options for OCCT FeatureGraph execution (fixed 16-byte zero-padding POD). */
+typedef struct cad_feature_exec_options {
+    int32_t output_op_index;
+    uint32_t flags;
+    uint32_t reserved0;
+    uint32_t reserved1;
+} cad_feature_exec_options;
+
+/* Evaluates a FeatureGraph op array in one native call and returns BOTH the final solid
+ * (`*out_shape`) and optional retained `cad_shape` handles at requested op indices
+ * (`checkpoint_ops[k] >= 0`; negative entries write handle 0). Each returned shape carries
+ * the persistent ElementMap produced by that op. On any error, `*out_shape` and every entry of
+ * `out_checkpoints` are zeroed with zero leaked handles. */
+CADKIT_API cad_result cad_feature_graph_execute_checkpointed(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const double* profile_xy CADKIT_HXI_IN_ARRAY(profile_xy_count),
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops CADKIT_HXI_IN_ARRAY(profile_loop_count),
+    uint32_t profile_loop_count,
+    const double* path_xyz CADKIT_HXI_IN_ARRAY(path_xyz_count),
+    uint32_t path_xyz_count,
+    const cad_shape_ref* import_shapes CADKIT_HXI_IN_ARRAY(import_shape_count),
+    uint32_t import_shape_count,
+    const char* feature_tags CADKIT_HXI_UTF8,
+    const cad_feature_exec_options* options,
+    const int32_t* checkpoint_ops CADKIT_HXI_IN_ARRAY(checkpoint_count),
+    uint32_t checkpoint_count,
+    cad_shape_ref* out_checkpoints CADKIT_HXI_OUT_ARRAY(checkpoint_count),
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
 CADKIT_API cad_result cad_feature_batch_result_shape(
     cad_feature_batch batch,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);

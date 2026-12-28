@@ -502,12 +502,22 @@ class FeatureGraphOpBuilders {
     } else {
       {x: 0.0, y: 0.0, z: 0.0};
     };
+    final rawExpectedCount = FeatureGraphFieldReader.readOptionalScalar(fields, ["expectedCount", "expected_count"]);
+    var expectedCount = 0.0;
+    if (rawExpectedCount != null) {
+      if (!Math.isFinite(rawExpectedCount) || rawExpectedCount < 0.0
+        || Math.floor(rawExpectedCount) != rawExpectedCount) {
+        return Err('FeatureGraph $kind "${f.id}" expected_count must be a non-negative integer');
+      }
+      expectedCount = rawExpectedCount;
+    }
     state.consumed.set(srcIdx, true);
     return Ok(state.pushOp(makeOp(isFillet ? FeatureGraphOpCode.FILLET : FeatureGraphOpCode.CHAMFER, {
       target: srcIdx,
       tool: toolIdx,
       a: axisDir,
       p0: amount,
+      p1: expectedCount,
       flags: opFlags,
       tag: tag
     })));

@@ -805,7 +805,7 @@ class BlueprintCompiler {
     try {
       switch blueprint.body {
         case Part(partSource):
-          final partOut = compilePart(blueprint, partSource, assetStore, hasElementNamePort(blueprint.ports))?;
+          final partOut = compilePart(blueprint, partSource, assetStore)?;
           compiledPart = partOut.part;
           compiledDoc = partOut.document;
           mmPerUnit = partOut.mmPerUnit;
@@ -934,16 +934,12 @@ class BlueprintCompiler {
 
   /**
    * Unified single-part OCCT compiler handling BOTH `PartBodySource.Features` and
-   * `PartBodySource.HxonSource` through ONE lowered `FeatureGraphProgramData` batch execution
+   * `PartBodySource.HxonSource` through ONE checkpointed `FeatureGraphProgramData` execution
    * path, falling back to `DocumentHxon` only when an `HxonSource` requires sheet-metal
    * flat-pattern or curved constrained sketches.
-   *
-   * The two paths name holes, extrusions and sketch walls differently, so with `stableNames` (a port refers
-   * to a name) an `HxonSource` compiles through `DocumentHxon` whatever its features are, and through the
-   * batch only when `DocumentHxon` cannot evaluate it.
    */
   static function compilePart(blueprint:Blueprint, partSource:PartBodySource,
-      assetStore:Null<AssetStore>, stableNames:Bool):Result<CompiledPartOutput, String> {
+      assetStore:Null<AssetStore>):Result<CompiledPartOutput, String> {
     var lowered:Null<LoweredFeatureGraph> = null;
     var preloadedImports:Null<PreloadedImportShapes> = null;
     var fallbackSource:Null<String> = null;
@@ -964,26 +960,17 @@ class BlueprintCompiler {
           case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
         };
         fallbackSource = effectiveSource;
-        if (stableNames) {
-          final named = DocumentHxon.parse(effectiveSource, null, null, null, null, assetStore);
-          if (named is Ok(document)) return Ok(documentOutput(document));
-          lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
+        if (blueprint.assets.length > 0 || effectiveSource.contains("import")) {
+          preloadedImports = switch preloadImportedShapes(effectiveSource, assetStore) {
+            case Ok(p): p;
+            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+          };
+        }
+        lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(effectiveSource, null,
+          preloadedImports?.boundsByKey) {
             case Ok(l): l;
             case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
           };
-        } else {
-          if (blueprint.assets.length > 0 || effectiveSource.contains("import")) {
-            preloadedImports = switch preloadImportedShapes(effectiveSource, assetStore) {
-              case Ok(p): p;
-              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-            };
-          }
-          lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(effectiveSource, null,
-            preloadedImports?.boundsByKey) {
-              case Ok(l): l;
-              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-            };
-        }
     }
 
     if (lowered != null) {
@@ -1476,12 +1463,11 @@ class BlueprintCompiler {
     The selector for element `index` of a compiled `shape` of `blueprint`: `name:` with its persistent name and
     geometric hints, or `index:` when it has no strong name of its own.
 
-    An HXON part's first name port moves it to the compile path with stable names (`compilePart`), so the name is
-    read from that path's shape. That path may order elements differently, so a part that already has ports selecting
-    by index (`hasIndexPorts`) keeps its path and gets an index.
+    Because `compilePart` executes lowerable `.part.hxon` documents through ONE checkpointed `FeatureGraph` engine,
+    every element already carries its persistent name on `shape` with zero recompilation.
    */
   public static function captureTopologySelector(blueprint:Blueprint, shape:Shape, kind:TopologyKind, index:Int,
-      hasIndexPorts:Bool, ?assetStore:AssetStore):String {
+      hasIndexPorts:Bool, ?_assetStore:AssetStore):String {
     final byIndex = 'index:$index';
     final element = elementKind(kind);
     if (index < 0 || index >= shape.subshapeCount(element)) return byIndex;
@@ -1490,24 +1476,8 @@ class BlueprintCompiler {
       case SubAssembly(_): return nameSelector(shape, kind, index) ?? byIndex;
     };
     if (partSource is Features(_)) return nameSelector(shape, kind, index) ?? byIndex;
-    if (hasElementNamePort(blueprint.ports)) return hxonNameSelector(shape, kind, index) ?? byIndex;
-    if (hasIndexPorts) return byIndex;
-
-    final picked = shape.subshape(element, index);
-    defer picked.close();
-    final named = switch compilePart(blueprint, partSource, assetStore, true) {
-      case Ok(output): output;
-      case Err(_): return byIndex;
-    };
-    defer {
-      for (exported in named.exportedFeatureShapes) exported.close();
-      named.part.close();
-      named.document?.close();
-    }
-    final geometry = TopologyFingerprint.withoutName(TopologyFingerprint.capture(picked));
-    final same = TopologyResolver.resolve(named.part.shape, geometry, element);
-    if (same.state != ReferenceState.Resolved) return byIndex;
-    return hxonNameSelector(named.part.shape, kind, same.index) ?? byIndex;
+    if (hasIndexPorts && !hasElementNamePort(blueprint.ports)) return byIndex;
+    return hxonNameSelector(shape, kind, index) ?? byIndex;
   }
 
   /** `nameSelector`, or null for a name with a generated feature number in it, which the next inserted feature shifts. */

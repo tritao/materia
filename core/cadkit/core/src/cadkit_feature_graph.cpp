@@ -494,6 +494,138 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch(
         out_batch);
 }
 
+static_assert(sizeof(cad_feature_exec_options) == 16, "cad_feature_exec_options must remain fixed 16-byte POD");
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_checkpointed(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops,
+    uint32_t profile_loop_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
+    const cad_shape_ref* import_shapes,
+    uint32_t import_shape_count,
+    const char* feature_tags,
+    const cad_feature_exec_options* options,
+    const int32_t* checkpoint_ops,
+    uint32_t checkpoint_count,
+    cad_shape_ref* out_checkpoints,
+    cad_shape* out_shape) {
+    clear_error();
+    if (out_shape == nullptr) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "out_shape must not be null");
+    }
+    *out_shape = 0;
+    if (checkpoint_count > 0u) {
+        if (checkpoint_ops == nullptr || out_checkpoints == nullptr) {
+            return fail(
+                CAD_ERROR_INVALID_ARGUMENT,
+                "checkpoint_ops and out_checkpoints must not be null when checkpoint_count > 0");
+        }
+        for (uint32_t k = 0; k < checkpoint_count; ++k) {
+            out_checkpoints[k].shape = 0;
+        }
+    }
+    const int32_t output_op_index = options != nullptr ? options->output_op_index : CAD_FEATURE_OP_NO_INPUT;
+    const uint32_t flags = options != nullptr ? options->flags : 0u;
+
+    cadkit::FeatureGraphOutput output;
+    std::vector<std::uint32_t> export_indices;
+    std::vector<std::size_t> checkpoint_export_slots;
+    try {
+        checkpoint_export_slots.assign(checkpoint_count, std::numeric_limits<std::size_t>::max());
+        export_indices.reserve(checkpoint_count);
+        for (uint32_t k = 0; k < checkpoint_count; ++k) {
+            const int32_t cp_op = checkpoint_ops[k];
+            if (cp_op < 0) continue;
+            if (static_cast<std::uint32_t>(cp_op) >= op_count) {
+                return fail(CAD_ERROR_INVALID_ARGUMENT, "checkpoint op index out of range");
+            }
+            checkpoint_export_slots[k] = export_indices.size();
+            export_indices.push_back(static_cast<std::uint32_t>(cp_op));
+        }
+
+        std::vector<std::uint32_t> loop_counts;
+        std::vector<double> loop_z;
+        const char* unpack_err = nullptr;
+        if (!unpack_profile_loops(profile_loops, profile_loop_count, profile_xy_count, loop_counts, loop_z, unpack_err)) {
+            return fail(CAD_ERROR_INVALID_ARGUMENT, unpack_err);
+        }
+
+        cadkit::FeatureGraphRequest request;
+        request.ops = ops;
+        request.op_count = op_count;
+        request.profile_xy = profile_xy;
+        request.profile_xy_count = profile_xy_count;
+        request.profile_loop_counts = loop_counts.empty() ? nullptr : loop_counts.data();
+        request.profile_loop_count = profile_loop_count;
+        request.profile_loop_z = loop_z.empty() ? nullptr : loop_z.data();
+        request.profile_loop_z_count = profile_loop_count;
+        request.path_xyz = path_xyz;
+        request.path_xyz_count = path_xyz_count;
+        request.import_shapes = import_shapes;
+        request.import_shape_count = import_shape_count;
+        request.feature_tags = split_tags(feature_tags);
+        request.output_op_index = output_op_index;
+        request.flags = flags;
+        request.export_indices = export_indices;
+
+        const cadkit::OcctFeatureGraphExecutor executor;
+        const auto status = executor.execute(request, output);
+        if (!status.ok()) {
+            return fail(status.code, status.message.c_str());
+        }
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
+    }
+
+    auto cleanup_allocated = [&]() {
+        for (uint32_t k = 0; k < checkpoint_count; ++k) {
+            if (out_checkpoints[k].shape != 0) {
+                cad_shape_destroy(out_checkpoints[k].shape);
+                out_checkpoints[k].shape = 0;
+            }
+        }
+        if (*out_shape != 0) {
+            cad_shape_destroy(*out_shape);
+            *out_shape = 0;
+        }
+    };
+
+    const cad_result result_status = insert_shape(
+        std::move(output.shape),
+        out_shape,
+        std::move(output.names),
+        true,
+        output.has_bounds ? &output.bounds : nullptr);
+    if (result_status != CAD_OK) {
+        cleanup_allocated();
+        return result_status;
+    }
+
+    for (uint32_t k = 0; k < checkpoint_count; ++k) {
+        const std::size_t slot = checkpoint_export_slots[k];
+        if (slot == std::numeric_limits<std::size_t>::max()) continue;
+        const cad_result cp_status = insert_shape(
+            std::move(output.exported[slot].shape),
+            &out_checkpoints[k].shape,
+            std::move(output.exported[slot].names),
+            true);
+        if (cp_status != CAD_OK) {
+            cleanup_allocated();
+            return cp_status;
+        }
+    }
+
+    return CAD_OK;
+}
+
 extern "C" CADKIT_API cad_result cad_feature_batch_result_shape(
     cad_feature_batch batch,
     cad_shape* out_shape) {

@@ -175,10 +175,12 @@ class NamingSurvivalWave2Smoke {
   static function testAnchorSurvival():Void {
     final original = compile(BRACKET);
     defer original.close();
+    check(original.document == null, "BRACKET compiles through FeatureGraph");
     // The +X end face and the bore wall, as an editor picks them.
     final ported = withPorts(original, "hxon-b1:box.+x", "hxon-h1:");
     final before = compile(ported);
     defer before.close();
+    check(before.document == null, "ported BRACKET compiles through FeatureGraph");
     near(port(before, "end").frame.x, 60, "the end port starts on the +X face");
     near(port(before, "bore").frame.x, 20, "the bore port starts on the bore");
     checkExact(before, "as captured");
@@ -187,6 +189,7 @@ class NamingSurvivalWave2Smoke {
       .replace("x = -10mm y = 0mm diameter", "x = -9.5mm y = 6mm diameter");
     final edited = compile(resized);
     defer edited.close();
+    check(edited.document == null, "resized BRACKET compiles through FeatureGraph");
     checkMoved(edited, "after width, depth, thickness and hole position edits");
 
     // A fillet between the plate and the hole renumbers every face; only the names still find them.
@@ -196,6 +199,7 @@ class NamingSurvivalWave2Smoke {
     check(filleted.contains("target = #f9"), "the fillet is inserted upstream");
     final rounded = compile(filleted);
     defer rounded.close();
+    check(rounded.document == null, "BRACKET with upstream fillet compiles through FeatureGraph");
     check(faceCount(rounded) == faceCount(edited) + 4, "the upstream fillet adds four faces");
     checkMoved(rounded, "after an upstream fillet");
   }
@@ -224,7 +228,7 @@ class NamingSurvivalWave2Smoke {
     final axis = capture(original, BRACKET, Axis, faceIndex(original.part.shape, n -> n.startsWith(bore)));
     check(end.startsWith("name:hxon-b1:box.+x;") && end.contains(";surface=plane;") && end.contains(";dx=1.0;"),
       'the face port stores its name and hints: $end');
-    check(axis.startsWith("name:hxon-h1-tool:") && axis.contains(";surface=cylinder;"),
+    check(axis.startsWith("name:hxon-h1:") && axis.contains(";surface=cylinder;"),
       'the bore port stores its name and hints: $axis');
     return addPort(addPort(BRACKET, "end", "face", end), "bore", "axis", axis);
   }
@@ -320,6 +324,7 @@ class NamingSurvivalWave2Smoke {
       .replace('  hole "Bore"',
       '  fillet "Upstream" #f9 { source = #b1 radius = 3mm edge_parallel = [0, 0, 1] expected_count = 4 }\n  hole "Bore"'));
     defer edited.close();
+    check(edited.document == null, "bolt circle with upstream fillet compiles through FeatureGraph");
     for (name => at in expected) {
       final bore = port(edited, name);
       check(bore.resolution == TopologyAnchorStatus.ResolvedExact, '$name resolves by name (got ${bore.resolution})');
@@ -327,18 +332,20 @@ class NamingSurvivalWave2Smoke {
     }
   }
 
-  /** A solved sketch names its walls by entity id only on the path a name port selects, so the pick is named there. */
+  /** A solved sketch stays on the unified FeatureGraph engine and keeps strong persistent wall names across edits. */
   static function testSolvedSketchCapture():Void {
     final original = compile(LUG);
     defer original.close();
+    check(original.document == null, "LUG compiles through FeatureGraph");
     final wall = findFace(original.part.shape, 0, -1);
     final selector = capture(original, LUG, Face, wall);
-    check(selector.startsWith("name:") && selector.contains("hxon-a1:e.21"),
-      'the wall is named by its sketch line: $selector');
+    check(selector.startsWith("name:") && selector.contains("hxon-b1:side(seg."),
+      'the wall is named by its FeatureGraph extrude side: $selector');
 
     final ported = addPort(LUG, "wall", "face", selector);
     final edited = compile(ported.replace("length = 60mm", "length = 75mm").replace("amount = 12mm", "amount = 20mm"));
     defer edited.close();
+    check(edited.document == null, "edited LUG compiles through FeatureGraph");
     final moved = port(edited, "wall");
     check(moved.resolution == TopologyAnchorStatus.ResolvedExact,
       'the wall resolves by name (got ${moved.resolution})');

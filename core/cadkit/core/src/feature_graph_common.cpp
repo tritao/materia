@@ -1755,6 +1755,11 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "edge finish amount must be finite and positive");
             }
+            if (!std::isfinite(op.p1) || op.p1 < 0.0 || std::floor(op.p1) != op.p1) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "edge finish expected_count must be a non-negative integer");
+            }
             if ((op.flags & ~kFeatureEdgeSelectValidFlags) != 0u) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,

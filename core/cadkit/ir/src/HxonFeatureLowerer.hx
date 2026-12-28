@@ -2,6 +2,7 @@ package cadkit.ir;
 
 import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
+import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
 import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
@@ -1079,14 +1080,21 @@ class HxonFeatureLowerer {
     final eval = state.eval;
     final isFillet = node.kind == "fillet";
     // Preserve clean Ok(null) fallback to DocumentHxon for explicit edge-ID picks,
-    // edge geometry/count predicates, vertex picks, or variable radius tables.
+    // edge geometry predicates, vertex picks, or variable radius tables.
     if (node.children.length > 0
       || node.field("edge_name") != null
-      || node.field("expected_count") != null
       || node.field("vertex") != null
       || node.field("vertices") != null
       || node.field("radii") != null) {
       return false;
+    }
+    var expectedCount:Null<Int> = null;
+    if (node.field("expected_count") != null) {
+      final rawCount = HxonLowererValues.resolveOptNum(eval, '$prefix.expected_count');
+      if (rawCount == null || !Math.isFinite(rawCount) || rawCount <= 0.0 || Math.floor(rawCount) != rawCount) {
+        return false;
+      }
+      expectedCount = Math.round(rawCount);
     }
     if (node.field("edge_geometry") != null) {
       final geom = HxonLowererValues.resolveText(eval, '$prefix.edge_geometry', "any");
@@ -1177,9 +1185,58 @@ class HxonFeatureLowerer {
         Number(resolvedAxis.z, "")
       ]));
     }
+    if (expectedCount != null) {
+      finishFields.set("expectedCount", Number(expectedCount, ""));
+    }
 
     state.loweredFeatures.push(BlueprintFeature(featId, isFillet ? "fillet" : "chamfer", finishFields));
     state.consumed.set(sourceId, true);
+
+    // Preserve planar top/bottom cap metadata when rounding or chamfering the 4 edges of a box
+    // parallel to a cardinal axis so downstream holes stay on the unified FeatureGraph engine.
+    final sourceBox = state.boxMetaById.get(sourceId);
+    final snappedAxis = resolvedAxis != null ? HxonLowererValues.snapCardinalAxis(resolvedAxis) : null;
+    if (sourceBox != null && snappedAxis != null && normalizedSelectors.length == 1
+      && normalizedSelectors[0] == SelectVertical && !sourceBox.faceHoles.keys().hasNext()) {
+      final cx = (sourceBox.xmin + sourceBox.xmax) * 0.5;
+      final cy = (sourceBox.ymin + sourceBox.ymax) * 0.5;
+      final cz = (sourceBox.zmin + sourceBox.zmax) * 0.5;
+      final hx = (sourceBox.xmax - sourceBox.xmin) * 0.5;
+      final hy = (sourceBox.ymax - sourceBox.ymin) * 0.5;
+      final hz = (sourceBox.zmax - sourceBox.zmin) * 0.5;
+      final xDir = HxonLowererValues.holeXDirection(snappedAxis);
+      final yDir = FeatureGraphCurveOps.cross3(snappedAxis, xDir);
+      final halfU = Math.abs(xDir.x) * hx + Math.abs(xDir.y) * hy + Math.abs(xDir.z) * hz;
+      final halfV = Math.abs(yDir.x) * hx + Math.abs(yDir.y) * hy + Math.abs(yDir.z) * hz;
+      final halfN = Math.abs(snappedAxis.x) * hx + Math.abs(snappedAxis.y) * hy + Math.abs(snappedAxis.z) * hz;
+      if (amount > 0.0 && amount < halfU - 1e-3 && amount < halfV - 1e-3) {
+        final octagon:Array<LoweredPoint2D> = [
+          {x: -halfU + amount, y: -halfV},
+          {x: halfU - amount, y: -halfV},
+          {x: halfU, y: -halfV + amount},
+          {x: halfU, y: halfV - amount},
+          {x: halfU - amount, y: halfV},
+          {x: -halfU + amount, y: halfV},
+          {x: -halfU, y: halfV - amount},
+          {x: -halfU, y: -halfV + amount}
+        ];
+        final capArea = 4.0 * halfU * halfV - 2.0 * amount * amount;
+        state.extrudeCapMetaById.set(featId, {
+          origin: {x: cx, y: cy, z: cz},
+          xDir: xDir,
+          yDir: yDir,
+          normal: snappedAxis,
+          from: -halfN,
+          to: halfN,
+          outer: octagon,
+          holes: [],
+          centroidU: 0.0,
+          centroidV: 0.0,
+          area: capArea,
+          faceHoles: Map()
+        });
+      }
+    }
     return true;
   }
 

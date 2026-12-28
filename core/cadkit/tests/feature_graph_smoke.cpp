@@ -3120,6 +3120,103 @@ void test_persistent_element_names() {
     assert_zero_handles();
 }
 
+void test_checkpointed_execution_and_expected_count() {
+    auto volume_of = [](cad_shape shape) {
+        double v = 0.0;
+        assert(cad_shape_volume(shape, &v) == CAD_OK);
+        return v;
+    };
+
+    cad_feature_op plate = make_op(CAD_FEATURE_OP_BOX);
+    plate.a = {0.0, 0.0, 0.0};
+    plate.b = {60.0, 40.0, 12.0};
+
+    cad_feature_op fillet = make_op(CAD_FEATURE_OP_FILLET);
+    fillet.target = 0;
+    fillet.a = {0.0, 0.0, 1.0};
+    fillet.p0 = 3.0;
+    fillet.p1 = 4.0; // expected_count = 4 vertical edges
+    fillet.flags = CAD_FEATURE_EDGE_SELECT_VERTICAL;
+
+    cad_feature_op hole = make_op(CAD_FEATURE_OP_HOLE);
+    hole.target = 1;
+    hole.a = {30.0, 20.0, -2.0};
+    hole.b = {0.0, 0.0, 1.0};
+    hole.p0 = 0.0;
+    hole.p1 = 16.0;
+    hole.p2 = 5.0;
+
+    const std::vector<cad_feature_op> ops = {plate, fillet, hole};
+    const char* tags = "hxon-b1\nhxon-f1\nhxon-h1";
+
+    // Single-shot baseline.
+    cad_shape baseline = 0;
+    assert(cad_feature_graph_execute(ops.data(), static_cast<uint32_t>(ops.size()), tags, -1, 0, &baseline) == CAD_OK);
+    const double baseline_vol = volume_of(baseline);
+    cad_shape_destroy(baseline);
+
+    // Checkpointed execution with skip (-1), intermediate box (0), filleted box (1), and final hole (2).
+    const cad_feature_exec_options opts = {CAD_FEATURE_OP_NO_INPUT, 0u, 0u, 0u};
+    const int32_t cp_ops[4] = {-1, 0, 1, 2};
+    cad_shape_ref cp_out[4] = {};
+    cad_shape final_shape = 0;
+    assert(
+        cad_feature_graph_execute_checkpointed(
+            ops.data(), static_cast<uint32_t>(ops.size()),
+            nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0,
+            tags, &opts,
+            cp_ops, 4, cp_out, &final_shape) == CAD_OK);
+    assert(cp_out[0].shape == 0);
+    assert(cp_out[1].shape != 0);
+    assert(cp_out[2].shape != 0);
+    assert(cp_out[3].shape != 0);
+    assert(final_shape != 0);
+
+    // Exact volume parity (0.000%) with single-shot execution and analytical box volume at cp[1].
+    const double final_vol = volume_of(final_shape);
+    assert(std::abs(final_vol - baseline_vol) <= 1e-9);
+    assert(std::abs(volume_of(cp_out[1].shape) - (60.0 * 40.0 * 12.0)) <= 1e-6);
+    assert(volume_of(cp_out[2].shape) < volume_of(cp_out[1].shape));
+    assert(std::abs(volume_of(cp_out[3].shape) - final_vol) <= 1e-9);
+
+    // Each checkpoint carries persistent ElementMap names from its op.
+    assert_persistent_names("cp_box", cp_out[1].shape);
+    assert(has_name(element_names(cp_out[1].shape, CAD_SHAPE_FACE), "hxon-b1:box.+x"));
+    assert_persistent_names("cp_fillet", cp_out[2].shape);
+    assert_persistent_names("cp_hole", cp_out[3].shape);
+    assert(has_name(element_names(cp_out[3].shape, CAD_SHAPE_FACE), "hxon-h1:cyl.side"));
+
+    cad_shape_destroy(final_shape);
+    for (int k = 1; k < 4; ++k) cad_shape_destroy(cp_out[k].shape);
+    assert_zero_handles();
+
+    // Error path 1: out-of-range checkpoint op index -> CAD_ERROR_INVALID_ARGUMENT, zeroed outputs, zero leaks.
+    const int32_t bad_cp[1] = {99};
+    cad_shape_ref bad_out[1] = {{12345}};
+    cad_shape bad_final = 12345;
+    assert(
+        cad_feature_graph_execute_checkpointed(
+            ops.data(), static_cast<uint32_t>(ops.size()),
+            nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0,
+            tags, &opts,
+            bad_cp, 1, bad_out, &bad_final) == CAD_ERROR_INVALID_ARGUMENT);
+    assert(bad_out[0].shape == 0);
+    assert(bad_final == 0);
+    assert_zero_handles();
+
+    // Error path 2: expected_count mismatch on fillet -> CAD_ERROR_INVALID_ARGUMENT, zero leaks.
+    cad_feature_op bad_fillet = fillet;
+    bad_fillet.p1 = 3.0;
+    const std::vector<cad_feature_op> bad_ops = {plate, bad_fillet};
+    cad_shape mismatch_shape = 0;
+    assert(
+        cad_feature_graph_execute(
+            bad_ops.data(), static_cast<uint32_t>(bad_ops.size()), "hxon-b1\nhxon-f1", -1, 0, &mismatch_shape)
+        == CAD_ERROR_INVALID_ARGUMENT);
+    assert(mismatch_shape == 0);
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -3137,6 +3234,7 @@ int main() {
     test_split_and_bolt_circle_holes();
     test_imported_shape_handles_and_post_machining();
     test_persistent_element_names();
+    test_checkpointed_execution_and_expected_count();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

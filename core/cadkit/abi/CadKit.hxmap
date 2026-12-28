@@ -39,6 +39,7 @@
     "cad_feature_opcode": "FeatureOpcode",
     "cad_feature_profile_loop": "FeatureProfileLoop",
     "cad_feature_op": "FeatureOp",
+    "cad_feature_exec_options": "FeatureExecOptions",
     "cad_feature_mesh_options": "FeatureMeshOptions",
     "cad_feature_mesh_summary": "FeatureMeshSummary"
   },

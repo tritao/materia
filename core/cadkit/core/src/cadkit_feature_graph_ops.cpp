@@ -539,6 +539,15 @@ cadkit::FeatureGraphStatus run_edge_finish_op(
             CAD_ERROR_INVALID_ARGUMENT,
             op_prefix(op_index, op.opcode) + "edge finish selector matched 0 edges");
     }
+    if (op.p1 > 0.0) {
+        const auto expected_count = static_cast<std::size_t>(std::llround(op.p1));
+        if (matched_edges != expected_count) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "edge finish selector matched " +
+                    std::to_string(matched_edges) + " edge(s), expected " + std::to_string(expected_count));
+        }
+    }
     operation.Build();
     if (!operation.IsDone() || operation.Shape().IsNull() || !BRepCheck_Analyzer(operation.Shape()).IsValid()) {
         return cadkit::FeatureGraphStatus::error(
