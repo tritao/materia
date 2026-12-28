@@ -261,7 +261,6 @@ struct SiteAccessRoute {
 
 /** Authored multi-building site document resolved into a validated bimkit.core.Site. */
 class SiteDocument {
-  @:processWide("immutable compiled schema constant; std.schema.Schema stores internal rules in a Map")
   static final contract = Once<Schema>();
 
   function new(public final site:Site, public final input:SiteInput, public final sourcePath:String,

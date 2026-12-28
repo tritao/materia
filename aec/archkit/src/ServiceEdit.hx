@@ -317,7 +317,7 @@ class ServiceEdit {
     return Math.sqrt((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y));
 
   /** Whether the items of a path are written one by one, each the ID of a point or a reference to it. */
-  static function pathItems(field:std.document.Field):Result<Array<std.expression.Expression>, String> {
+  static function pathItems(field:std.document.Field):Result<std.collections.ReadonlyArray<std.expression.Expression>, String> {
     return switch field.expression {
       case Items(values):
         for (value in values) {
