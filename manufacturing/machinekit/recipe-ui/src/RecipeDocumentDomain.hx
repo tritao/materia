@@ -1,6 +1,9 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.Main.ReferenceEditorApp;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeHostService;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeHostServices;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 import app.core.editor.SceneHierarchyProvider;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
@@ -11,10 +14,6 @@ import app.core.ui.SceneSurface;
 import app.core.ui.ViewportSurface;
 import app.core.workbench.DocumentDomain.DocumentDomainHandler;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.InspectorPanel;
-import app.project.ProjectDocumentSession;
-import app.ui.EditorPerspectiveViewport;
-import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
@@ -26,14 +25,16 @@ import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.text.Text;
 
 /** Mechanical HXON projects use the normal perspective viewport and source-owned placements, contributed by `AssemblyWorkbench`. */
 class RecipeDocumentDomain implements DocumentDomainHandler {
   public function new() {}
   public function isActive(session:DocumentSessionSurface):Bool
-    return session is ProjectDocumentSession && session.mechanical != null;
+    return session is RecipeSessionSurface && session.mechanical != null;
   public function syncLayout(workspace:DockWorkspaceModel, session:DocumentSessionSurface,
       designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void {
     if (!isActive(session) || !hasViewport || !designMode) return;
@@ -43,7 +44,7 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
     }
   }
   public function hierarchyProvider(session:DocumentSessionSurface):Null<SceneHierarchyProvider> {
-    if (!(session is ProjectDocumentSession)) return null;
+    if (!(session is RecipeSessionSurface)) return null;
     final project = session.mechanical;
     return project == null ? null : RecipeHierarchy(project);
   }
@@ -56,10 +57,10 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
   public function allowsGenericObjectEdits(session:DocumentSessionSurface):Bool return !isActive(session);
   public function supportsSimulation():Bool return false;
   public function statusSummary(session:DocumentSessionSurface):Null<String> {
-    if (!(session is ProjectDocumentSession)) return null;
+    if (!(session is RecipeSessionSurface)) return null;
     final project = session.mechanical;
     if (project == null) return null;
-    return project.current.source.document.roots[0].labels[0] + " · " + session.scene.items().length
+    return project.current.source.document.roots[0].labels[0] + " · " + session.recipeScene.sceneItems().length
       + (if (session.canSaveAssembly()) " parts · Select a linked part and drag an axis or the yaw ring"
       else if (session.canSaveRecipeAssembly()) " parts · Select a motor plate to place screws"
       else " parts · Read-only");
@@ -73,7 +74,7 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
   public function attachViewportHandles(session:DocumentSessionSurface, viewport:ViewportSurface,
       scene:SceneSurface):Void {
     _ = scene;
-    if (!(session is ProjectDocumentSession) || !(viewport is EditorPerspectiveViewport)) return;
+    if (!(session is RecipeSessionSurface) || !(viewport is RecipeViewportSurface)) return;
     final project = session.mechanical;
     if (viewport.parameters == null && project != null
       && (project.current.source.hasLinkedParts() || session.canSaveRecipeAssembly())) {
@@ -82,15 +83,15 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
   }
 
   public function canSave(session:DocumentSessionSurface):Bool
-    return !(session is ProjectDocumentSession) || session.mechanical == null || session.canSaveRecipeAssembly();
+    return !(session is RecipeSessionSurface) || session.mechanical == null || session.canSaveRecipeAssembly();
 
   public function canSaveAs(session:DocumentSessionSurface):Bool
-    return !(session is ProjectDocumentSession) || session.mechanical == null;
+    return !(session is RecipeSessionSurface) || session.mechanical == null;
 
   /** Registers linked-recipe assembly commands (concentric mating, interference checks, joint conversion). */
   public static function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
-    if (!(host is EditorWorkbenchHost)) return;
-    final editor:EditorWorkbenchHost = host;
+    final editor = host.extensions.get(RecipeHostServices.HOST);
+    if (editor == null) return;
     // Retired generated-assembly mate IDs kept disabled until AssemblyWorkbench.descriptor() drops them.
     for (retired in [
       {id: "assembly.mate-planar", label: "Mate faces: Planar"},
@@ -100,64 +101,73 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
       commands.register(Command(retired.id, retired.label, () -> {}, null, () -> false));
     }
     function canMateCoaxial():Bool {
-      return editor.perspectiveViewport != null && !editor.documents.blocked()
-        && editor.session.activeInsertion() == null && editor.session.canSaveAssembly();
+      return editor.recipeViewport != null && !host.isDocumentBlocked()
+        && editor.recipeSession.activeInsertion() == null && editor.recipeSession.canSaveAssembly();
     }
     commands.register(Command("assembly.mate-coaxial", "Mate faces: Coaxial", () -> {
-      final viewport = editor.perspectiveViewport;
+      final viewport = editor.recipeViewport;
       if (viewport == null || !canMateCoaxial()) return;
-      viewport.beginMatePick(MatePickTool(editor.session));
+      viewport.beginMatePick(MatePickTool(editor.recipeSession));
     }, null, canMateCoaxial));
     commands.register(Command("assembly.check-interference", "Check interference", () -> {
-      try editor.log(InterferenceResults.summary(editor.session.checkInterference()))
-      catch (error:Exception) editor.log("Could not check interference: " + error.message);
-      editor.invalidateView();
-    }, null, () -> editor.session.canCheckInterference() && !editor.documents.blocked()));
+      try host.log(InterferenceResults.summary(editor.recipeSession.checkInterference()))
+      catch (error:Exception) host.log("Could not check interference: " + error.message);
+      host.invalidateView();
+    }, null, () -> editor.recipeSession.canCheckInterference() && !host.isDocumentBlocked()));
     function canConvert():Bool {
-      final id = editor.scene.selectedId;
-      return id != null && editor.session.mechanical != null && !editor.documents.blocked()
-        && (editor.session.prismaticCandidate(id) != null || editor.session.revoluteCandidate(id) != null);
+      final id = editor.recipeSession.recipeScene.selectedId;
+      return id != null && editor.recipeSession.mechanical != null && !host.isDocumentBlocked()
+        && (editor.recipeSession.prismaticCandidate(id) != null || editor.recipeSession.revoluteCandidate(id) != null);
     }
     commands.register(Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
-      final id = editor.scene.selectedId;
-      final project = editor.session.mechanical;
+      final id = editor.recipeSession.recipeScene.selectedId;
+      final project = editor.recipeSession.mechanical;
       if (id == null || project == null || !canConvert()) return;
-      final slide = editor.session.prismaticCandidate(id);
-      final mate = slide ?? editor.session.revoluteCandidate(id);
+      final slide = editor.recipeSession.prismaticCandidate(id);
+      final mate = slide ?? editor.recipeSession.revoluteCandidate(id);
       if (mate == null) return;
       final base = project.current.source;
-      switch slide != null ? editor.session.makePrismatic(base, mate) : editor.session.makeRevolute(base, mate) {
+      switch slide != null
+        ? editor.recipeSession.makePrismatic(base, mate) : editor.recipeSession.makeRevolute(base, mate) {
         case Ok(_):
-          editor.session.placementError = null;
-          editor.log('Made a ${slide != null ? "prismatic" : "revolute"} joint from mate ${mate.id}');
+          editor.recipeSession.placementError = null;
+          host.log('Made a ${slide != null ? "prismatic" : "revolute"} joint from mate ${mate.id}');
         case Err(reason):
-          editor.session.rejectMateEdit(mate.id, reason);
-          editor.log("Could not make a joint: " + reason);
+          editor.recipeSession.rejectMateEdit(mate.id, reason);
+          host.log("Could not make a joint: " + reason);
       }
-      editor.invalidateView();
+      host.invalidateView();
     }, null, canConvert));
   }
 
   public static function inspectorView(host:WorkbenchHost, _context:BuildContext):Null<View> {
-    if (!(host is ReferenceEditorApp)) return null;
-    final mechanical = host.session.mechanical;
-    if (mechanical == null) return null;
-    final groupKey = host.treeModel.selectionKey();
-    final group = host.treeModel.groupInfo(groupKey);
-    return buildMechanicalSection(host, mechanical, groupKey, group, InspectorPanel.contentStyle(host));
+    final editor = host.extensions.get(RecipeHostServices.HOST);
+    final mechanical = editor?.recipeSession?.mechanical;
+    return editor == null || mechanical == null ? null : buildMechanicalSection(host, editor, mechanical);
   }
 
-  static function buildMechanicalSection(app:ReferenceEditorApp, mechanical:RecipeProject, groupKey:String,
-      group:Null<{label:String, path:String, kind:String, count:Int, shown:Int}>, style:LayoutStyle):View {
-    final scene = app.scene;
-    final session = app.session;
-    final selected = scene.object(scene.selectedId);
-    final title = if (group != null) group.label else if (selected == null) "Mechanical assembly" else selected.label;
+  static function sceneAction(host:WorkbenchHost, commandId:String, label:String, icon:Null<IconName>):CommandButton
+    return CommandButton(commandId, host.commands, variant: ButtonVariant.Secondary, displayLabel: label,
+      leadingIcon: icon);
+
+  static function buildMechanicalSection(host:WorkbenchHost, editor:RecipeHostService,
+      mechanical:RecipeProject):View {
+    final session = editor.recipeSession;
+    final scene = session.recipeScene;
+    final viewport = editor.recipeViewport;
+    final tokens = host.themeTokens();
+    final style = EditorStyles.inspectorStyle(tokens);
+    final groupKey = host.selectedTreeKey() ?? "";
+    final group = editor.selectedGroupLabel();
+    final selectKey = (key:String) -> editor.selectTreeKey(key);
+    final isStale = () -> editor.recipeSession != session || host.isDocumentBlocked();
+    final selected = scene.sceneObject(scene.selectedId);
+    final title = if (group != null) group else if (selected == null) "Mechanical assembly" else selected.label;
     final info = mechanical.current.lines().length
       + (if (session.canSaveAssembly()) " BOM lines · Linked placements" else if (session.canSaveRecipeAssembly())
       " BOM lines" else " BOM lines · Read-only");
     final rows = [
-      Keyed("heading", EditorStyles.sectionHeading(title, app.appearance.theme.tokens)),
+      Keyed("heading", EditorStyles.sectionHeading(title, tokens)),
       Keyed("recipe-summary", Text(info))
     ];
     final assembly = mechanical.current.assembly;
@@ -172,7 +182,7 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
     _ = scene.contentRevision;
     function warning(key:String, message:Null<String>):Void {
       if (message != null) {
-        rows.push(Keyed(key, Text(message, null, app.appearance.theme.tokens.danger,
+        rows.push(Keyed(key, Text(message, null, tokens.danger,
           TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       }
     }
@@ -182,27 +192,24 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
     final advisory = session.placementReport;
     if (advisory != null) {
       InterferenceResults.appendPreview(rows, session, advisory, insertion,
-        app.appearance.theme.tokens.danger);
+        tokens.danger);
     }
     if (insertion != null) {
-      AssemblyLinkInspector.placement(rows, session, insertion, app.perspectiveViewport,
-        key -> app.treeModel.selectKey(key),
-        () -> app.session != session || app.documents.blocked());
-      return InspectorPanel.scrollingRows(rows, style);
+      AssemblyLinkInspector.placement(rows, session, insertion, viewport,
+        selectKey, isStale);
+      return EditorStyles.scrollingRows(rows, style);
     }
     final member = mechanical.current.memberOf(scene.selectedId);
-    if (componentRows(rows, app, mechanical, member)) return InspectorPanel.scrollingRows(rows, style);
+    if (componentRows(rows, host, editor, mechanical, member)) return EditorStyles.scrollingRows(rows, style);
     if (member != null && session.canSaveAssembly()) {
       MateInspector.appendFreedom(rows, mechanical.current.source, member);
     }
-    AssemblyLinkInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
-      () -> app.session != session || app.documents.blocked() || app.perspectiveViewport?.activeMatePick() != null
-      || app.treeModel.selectionKey() != groupKey);
+    AssemblyLinkInspector.append(rows, session, mechanical, groupKey, selectKey,
+      () -> isStale() || editor.recipeViewport?.activeMatePick() != null || host.selectedTreeKey() != groupKey);
     if (session.canSaveAssembly()) {
       rows.push(Keyed("concentric",
-        app.sceneAction("assembly.mate-coaxial", "Concentric mate", null)));
+        sceneAction(host, "assembly.mate-coaxial", "Concentric mate", null)));
     }
-    final isStale = () -> app.session != session || app.documents.blocked();
     for (mate in mechanical.current.source.coaxialMates()) {
       if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.appendConcentric(rows, session, mechanical, mate, isStale);
@@ -213,7 +220,7 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
         if (joint != null) MateInspector.appendPrismatic(rows, session, mechanical, joint, isStale);
         else if (session.prismaticCandidate(RecipeScene.objectId(mate.child))?.id == mate.id) {
           rows.push(Keyed("convert-mates-to-joint",
-            app.sceneAction("assembly.convert-to-joint", "Make Prismatic joint", IconName.Plus)));
+            sceneAction(host, "assembly.convert-to-joint", "Make Prismatic joint", IconName.Plus)));
         } else if (session.canSaveAssembly() && mate.twist == null && mate.offset == null) {
           rows.push(Keyed("prismatic-hint", Text("Set a twist to allow a prismatic joint")));
         }
@@ -221,39 +228,39 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
         if (turn != null) MateInspector.appendRevolute(rows, session, mechanical, turn, isStale);
         else if (session.revoluteCandidate(RecipeScene.objectId(mate.child))?.id == mate.id) {
           rows.push(Keyed("convert-mates-to-joint",
-            app.sceneAction("assembly.convert-to-joint", "Make Revolute joint", IconName.Plus)));
+            sceneAction(host, "assembly.convert-to-joint", "Make Revolute joint", IconName.Plus)));
         }
       }
     }
     for (mate in mechanical.current.source.faceMates()) {
       if (scene.selectedId == RecipeScene.objectId(mate.child))
-        MateInspector.append(rows, session, mechanical, mate, isStale, app.perspectiveViewport);
+        MateInspector.append(rows, session, mechanical, mate, isStale, viewport);
     }
     RecipeInspectorSections.appendFasteners(rows, session, mechanical, isStale);
-    RecipeInspectorSections.appendPatterns(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
-      isStale, () -> app.invalidateView());
-    RecipeInspectorSections.appendRelations(rows, session, mechanical, key -> app.treeModel.selectKey(key), isStale);
+    RecipeInspectorSections.appendPatterns(rows, session, mechanical, groupKey, selectKey,
+      isStale, () -> host.invalidateView());
+    RecipeInspectorSections.appendRelations(rows, session, mechanical, selectKey, isStale);
     if (session.canCheckInterference()) {
-      rows.push(Keyed("interference", app.sceneAction("assembly.check-interference", "Check interference", null)));
-      InterferenceResults.append(rows, session, isStale, app.appearance.theme.tokens.danger);
+      rows.push(Keyed("interference", sceneAction(host, "assembly.check-interference", "Check interference", null)));
+      InterferenceResults.append(rows, session, isStale, tokens.danger);
     }
-    rows.push(Keyed("frame", app.sceneAction("scene.frame-selected", "Frame selection", null)));
-    return InspectorPanel.scrollingRows(rows, style);
+    rows.push(Keyed("frame", sceneAction(host, "scene.frame-selected", "Frame selection", null)));
+    return EditorStyles.scrollingRows(rows, style);
   }
 
   /** Only a directly authored recipe occurrence owns editable parameters. */
-  static function componentRows(rows:Array<Keyed>, app:ReferenceEditorApp, project:RecipeProject,
-      member:Null<String>):Bool {
-    final session = app.session;
+  static function componentRows(rows:Array<Keyed>, host:WorkbenchHost, editor:RecipeHostService,
+      project:RecipeProject, member:Null<String>):Bool {
+    final session = editor.recipeSession;
     final draft = session.recipeDraft;
     if (draft != null && !draft.live(session)) draft.cancel();
     if (member == null || !session.canSaveRecipeAssembly()) return false;
     final source = project.current.source;
     final block = source.document.byId(member);
     if (block == null || !source.binding.isMember(block.kind)) return false;
-    function available():Bool return app.session == session && session.mechanical == project
-      && project.current.source == source && project.current.memberOf(session.scene.selectedId) == member
-      && !app.documents.blocked() && !app.simulation.isActive() && session.canSaveRecipeAssembly();
+    function available():Bool return editor.recipeSession == session && session.mechanical == project
+      && project.current.source == source && project.current.memberOf(session.recipeScene.selectedId) == member
+      && !host.isDocumentBlocked() && !host.isSimulationActive() && session.canSaveRecipeAssembly();
     if (draft == null || !draft.live(session)) {
       rows.push(Keyed("edit-component", Button("Edit component", null, () -> {
         if (available()) session.recipeDraft = RecipeInspector(project, member);

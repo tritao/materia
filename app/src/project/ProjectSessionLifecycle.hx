@@ -7,6 +7,8 @@ import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -17,6 +19,7 @@ import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
 import processkit.session.RobotMotionTrack;
+import projectkit.authoring.ProjectFiles.LinkedDocument;
 import simkit.ui.SensorConfiguration;
 import std.fs.Path;
 
@@ -196,6 +199,32 @@ internal class ProjectSessionLifecycle {
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
     ExtrusionFrameEditing.forgetAndCloseRecipe(previousRecipe);
+  }
+
+  /** Shows `project` in a new scene, which replaces the open document. */
+  public static function installRecipe(session:ProjectDocumentSession, project:RecipeProject, shown:RecipeSceneData,
+      file:Null<String>, background:Bool):EditorScene {
+    final document = project.document;
+    final next = EditorScene(shown.records, document, null, shown.meshes, viewOnly: true);
+    final sensors = try {
+      next.prepareCadDetails();
+      SensorConfiguration(null, document);
+    } catch (error:Exception) {
+      next.dispose();
+      throw error;
+    }
+    session.replace(next, sensors, file, null, document, background);
+    session.setMechanical(project);
+    return next;
+  }
+
+  /** Replacing the document forgets its project and saved text, so set them again from the saved `item`. */
+  public static function reopenRecipe(session:ProjectDocumentSession, item:LinkedDocument, open:() -> Void):Void {
+    final project = session.designProject;
+    open();
+    session.setVariant(item.variant);
+    session.savedSource = item.variant == null ? item.document.source : null;
+    session.setDesignProject(project);
   }
 
   public static function dispose(session:ProjectDocumentSession):Void {

@@ -1,20 +1,20 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import app.core.drawing.DrawingSurface;
 import app.core.ui.DraftInput;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
-import app.project.ProjectDocumentSession;
-import app.recipe.InterferenceResults.PlacementInterference;
-import app.recipe.PatternDraft.PatternGhosts;
-import app.recipe.PlacementGizmo.FaceAlignment;
-import app.recipe.PlacementGizmo.PlacementMotion;
-import app.recipe.PlacementGizmo.PlacementPreview;
-import app.recipe.PlacementGizmo.PlacementSnap;
+import machinekit.recipe.ui.InterferenceResults.PlacementInterference;
+import machinekit.recipe.ui.PatternDraft.PatternGhosts;
+import machinekit.recipe.ui.PlacementGizmo.FaceAlignment;
+import machinekit.recipe.ui.PlacementGizmo.PlacementMotion;
+import machinekit.recipe.ui.PlacementGizmo.PlacementPreview;
+import machinekit.recipe.ui.PlacementGizmo.PlacementSnap;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import app.ui.EditorScene;
 import cadkit.scene.CadSceneGeometry;
 import haxeon.platform.app.PlatformClock;
 import haxeon.ui.Canvas;
@@ -84,15 +84,15 @@ private class PlacementDrag {
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
 class RecipeHandles implements ViewportParameters implements PrecisionDrag implements ViewportDraft implements std.Disposable {
-  final scene:EditorScene;
+  final scene:RecipeSceneSurface;
   final surface = DrawingSurface();
   var drag:Null<PlacementDrag>;
   /** Jointed parts have one authored coordinate instead of a free placement. */
   final joints:JointHandles;
 
-  public function new(final session:ProjectDocumentSession, final project:RecipeProject,
+  public function new(final session:RecipeSessionSurface, final project:RecipeProject,
       final preview:(Null<Array<SimulationPoseVisual>>) -> Void) {
-    scene = session.scene;
+    scene = session.recipeScene;
     joints = JointHandles(session, showMotion);
   }
 
@@ -155,7 +155,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       return true;
     }
     final id = selected();
-    final item = scene.object(scene.selectedId);
+    final item = scene.sceneObject(scene.selectedId);
     if (id == null || (draft == null && item == null) || drag != null) return false;
     final tool = gizmo(id, camera, width, height);
     final axis = tool.hit(x, y);
@@ -371,7 +371,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     checkedPose = "";
     nextCheck = 0;
     if (session.placementReport != null) {
-      session.setPlacementReport(null);
+      session.placementReport = null;
       checkRevision++;
     }
   }
@@ -394,7 +394,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
         final group = check.group(active.id, source);
         final poses:Array<SimulationPoseVisual> = [];
         for (id => motion in group.motions) {
-          final item = scene.object(RecipeScene.objectId(id));
+          final item = scene.sceneObject(RecipeScene.objectId(id));
           if (item != null) poses.push(PlacementMotion.preview(id, [item.x, item.y, item.z], motion));
         }
         preview(poses);
@@ -413,7 +413,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (same && (drag != null || joints.dragging()) && now < nextCheck) {
       // Never show a result for the previous position while waiting for the next sample.
       if (session.placementReport != null) {
-        session.setPlacementReport(null);
+        session.placementReport = null;
         checkRevision++;
       }
       return true;
@@ -423,11 +423,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     checkedDraft = draft;
     checkedPose = pose;
     try {
-      session.setPlacementReport(evaluate(check));
+      session.placementReport = evaluate(check);
     } catch (error:Exception) {
       final failed = InterferenceReport();
       failed.missing.push({id: id, reason: error.message});
-      session.setPlacementReport(failed);
+      session.placementReport = failed;
     }
     checkRevision++;
     nextCheck = now + 0.075;

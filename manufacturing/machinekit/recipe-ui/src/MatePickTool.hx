@@ -1,6 +1,6 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.project.ProjectDocumentSession;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import machinekit.authoring.CoaxialMate.CylinderPick;
 import machinekit.authoring.FaceMate;
 import machinekit.authoring.FaceMate.FaceMateEdit;
@@ -18,7 +18,7 @@ class MatePickTool {
   var first:Null<CylinderPick>;
   var pending:Null<{draft:PartInsertion, child:CylinderPick}>;
 
-  public static function forInsertion(session:ProjectDocumentSession, draft:PartInsertion,
+  public static function forInsertion(session:RecipeSessionSurface, draft:PartInsertion,
       child:CylinderPick):MatePickTool {
     return MatePickTool(session) {
       pending = {draft: draft, child: child},
@@ -27,13 +27,13 @@ class MatePickTool {
   }
 
   /** Picks a new parent for an existing face mate. The child, axis, side and gap stay as they are. */
-  public static function forFaceParent(session:ProjectDocumentSession, project:RecipeProject, mate:FaceMate,
+  public static function forFaceParent(session:RecipeSessionSurface, project:RecipeProject, mate:FaceMate,
       blocked:() -> Bool):MatePickTool {
     final tool = MatePickTool(session);
     final view = project.current;
     tool.reparenting = mate;
     tool.reparentLive = () -> !blocked() && session.canSaveAssembly() && session.mechanical == project
-      && project.current == view && session.scene.selectedId == RecipeScene.objectId(mate.child);
+      && project.current == view && session.recipeScene.selectedId == RecipeScene.objectId(mate.child);
     final side = mate.sign > 0 ? "maximum" : "minimum";
     tool.message = 'Pick the $side ${mate.axis.toUpperCase()} face of the new parent (Esc cancels)';
     return tool;
@@ -48,8 +48,11 @@ class MatePickTool {
       : insertion.draft.live(session) && insertion.draft.concentric == null);
   }
 
-  public function new(final session:ProjectDocumentSession) {
-    unchanged = session.matePickCheck();
+  public function new(final session:RecipeSessionSurface) {
+    final loaded = session.generation;
+    final projection = session.mechanical?.current;
+    unchanged = () -> session.generation == loaded && session.mechanical?.current == projection
+      && (projection == null || !projection.isClosed());
     message = "Pick the parent cylinder (Esc cancels)";
   }
 
@@ -123,7 +126,7 @@ class MatePickTool {
       case Ok(_):
         mateId = mate.id;
         session.placementError = null;
-        session.scene.select(RecipeScene.objectId(mate.child));
+        session.recipeScene.select(RecipeScene.objectId(mate.child));
         finished = true;
         message = "Parent face changed";
     }
@@ -142,7 +145,7 @@ class MatePickTool {
       case Err(reason): throw Exception(reason);
       case Ok(_):
         mateId = project.current.source.coaxialMates().find(m -> m.child == child.member && m.axis == parent.axis)?.id;
-        session.scene.select(RecipeScene.objectId(child.member));
+        session.recipeScene.select(RecipeScene.objectId(child.member));
         session.placementError = null;
     }
   }

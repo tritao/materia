@@ -2,12 +2,12 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.RecipeProject;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

@@ -1,6 +1,6 @@
 package app.project;
 
-import app.recipe.ProjectRecipeController;
+import machinekit.recipe.ui.ProjectRecipeController;
 import app.ui.EditorScene;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.SiteSession;

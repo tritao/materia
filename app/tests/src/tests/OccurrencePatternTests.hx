@@ -1,9 +1,9 @@
 package tests;
 
 import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject;
-import app.recipe.RecipeProject.RecipeProjection;
-import app.recipe.RecipeScene;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
+import machinekit.recipe.ui.RecipeScene;
 import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.RecipeStructureCopy;
 

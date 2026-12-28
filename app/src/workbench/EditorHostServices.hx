@@ -16,6 +16,10 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeHostService;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeHostServices;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 import machinekit.ui.CncHostService;
 import machinekit.ui.CncHostService.CncHostServices;
 import materialkit.MaterialDef;
@@ -54,6 +58,7 @@ class EditorHostServices {
     slots.set<CadHostService>(CadHostServices.HOST, documents);
     slots.set<BlueprintHostService>(BlueprintHostServices.HOST, documents);
     slots.set<CncHostService>(CncHostServices.HOST, documents);
+    slots.set<RecipeHostService>(RecipeHostServices.HOST, documents);
     final simulation = SimulationServices(app);
     slots.set<SimulationHostService>(SimulationHostServices.HOST, simulation);
     slots.set<SimulationTransportHost>(SimulationHostServices.TRANSPORT, simulation);
@@ -82,9 +87,20 @@ private class ShellServices implements PanelHostService implements ProjectBrowse
   public function inspectorBuilt(inspector:PropertyInspector):Void app.sceneInspector = inspector;
 }
 
-/** What the document in front offers the CAD, assembly, and CNC workbenches. */
-private class DocumentServices implements CadHostService implements BlueprintHostService implements CncHostService {
+/** What the document in front offers the CAD, assembly, recipe, and CNC workbenches. */
+private class DocumentServices implements CadHostService implements BlueprintHostService implements CncHostService implements RecipeHostService {
+  public var recipeSession:RecipeSessionSurface {
+    get return app.session;
+  }
+  @:borrowed public var recipeViewport:Null<RecipeViewportSurface> {
+    get return app.perspectiveViewport;
+  }
+
   public function new(final app:ReferenceEditorApp) {}
+
+  public function selectedGroupLabel():Null<String>
+    return app.treeModel.groupInfo(app.treeModel.selectionKey())?.label;
+  public function selectTreeKey(key:String):Void app.treeModel.selectKey(key);
 
   public function customMaterials():Null<Array<MaterialDef>> return app.session.customMaterials;
   public function drawingAssembly():Null<DrawingAssemblySource> return app.session.blueprintAssembly;

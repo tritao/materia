@@ -1,7 +1,7 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.ui.EditorScene;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
@@ -19,18 +19,18 @@ class InsertionPresentation {
   public function new() {}
 
   /** Match the scene resources to `draft`. Pose changes of the same draft need no scene edit. */
-  public function prepare(owner:EditorScene, draft:Null<PartInsertion>):Void {
+  public function prepare(owner:RecipeSceneSurface, draft:Null<PartInsertion>):Void {
     if (draft == shown) return;
     var changed = release(owner);
     if (draft != null) {
       try create(owner, draft) catch (error:Exception) {
         // The old node is already gone, so it must not stay in the published snapshot.
-        if (changed) owner.publish(null, false, null, true);
+        if (changed) owner.publishDisplayNodes();
         throw error;
       }
       changed = true;
     }
-    if (changed) owner.publish(null, false, null, true);
+    if (changed) owner.publishDisplayNodes();
   }
 
   /** Show the prepared node at the draft's current pose in this view only. */
@@ -45,44 +45,46 @@ class InsertionPresentation {
    * Tint both sides of every interfering pair red in this view only. Call on a view fresh from `configureRenderView`,
    * which clears earlier tints. A colliding ghost stays translucent.
    */
-  public function highlight(owner:EditorScene, view:SceneView, report:InterferenceReport,
+  public function highlight(owner:RecipeSceneSurface, view:SceneView, report:InterferenceReport,
       draft:Null<PartInsertion>):Void {
     final paths = Map<String, Bool>();
     for (pair in report.interfering) {
       paths.set(pair.a, true);
       paths.set(pair.b, true);
     }
+    final tint = owner.collidingMaterial();
     // Selection tints would mask the diagnostic on the part being dragged.
     for (path in paths.keys()) {
       if (draft != null && path == draft.id) {
         final ghost = node;
-        if (draft == shown && ghost != null) view.setDiagnosticTint(ghost, owner.presentation.collidingMaterial);
+        if (draft == shown && ghost != null) view.setDiagnosticTint(ghost, tint);
         continue;
       }
       final id = RecipeScene.objectId(path);
       if (id == owner.selectedId) view.clearSelectionOverrides();
-      final runtime = owner.bridge.runtime(id);
-      if (runtime == null) continue;
-      view.setDiagnosticTint(runtime.node, owner.presentation.collidingMaterial);
-      for (part in owner.runtimeNodesForSource(id)) view.setDiagnosticTint(part, owner.presentation.collidingMaterial);
+      final shape = owner.objectNode(id);
+      if (shape == null) continue;
+      view.setDiagnosticTint(shape, tint);
+      for (part in owner.runtimeNodesForSource(id)) view.setDiagnosticTint(part, tint);
     }
   }
 
   /** For scene disposal: release without publishing. */
-  public function dispose(owner:EditorScene):Void {
+  public function dispose(owner:RecipeSceneSurface):Void {
     release(owner);
   }
 
-  function create(owner:EditorScene, draft:PartInsertion):Void {
-    final nextGeometry = owner.scene.createGeometry();
+  function create(owner:RecipeSceneSurface, draft:PartInsertion):Void {
+    final scene = owner.runtimeContentScene();
+    final nextGeometry = scene.createGeometry();
     var nextMaterial:Null<Material> = null;
     try {
-      owner.scene.setGeometryData(nextGeometry, draft.geometry);
-      final made = owner.scene.createMaterial();
+      scene.setGeometryData(nextGeometry, draft.geometry);
+      final made = scene.createMaterial();
       nextMaterial = made;
-      owner.scene.setMaterialData(made,
+      scene.setMaterialData(made,
         MaterialData.opaque(1.0, 0.55, 0.12).setOpacity(0.45).setOpaque(false).setRoughness(0.6));
-      final edit = owner.scene.beginTransaction();
+      final edit = scene.beginTransaction();
       defer edit.dispose();
       final created = edit.createNode();
       edit.setName(created, "Insertion preview " + draft.label);
@@ -103,10 +105,10 @@ class InsertionPresentation {
   }
 
   /** Returns whether a node was destroyed. */
-  function release(owner:EditorScene):Bool {
+  function release(owner:RecipeSceneSurface):Bool {
     final current = node;
     if (current == null) return false;
-    final edit = owner.scene.beginTransaction();
+    final edit = owner.runtimeContentScene().beginTransaction();
     defer edit.dispose();
     edit.destroyNode(current);
     edit.commit();

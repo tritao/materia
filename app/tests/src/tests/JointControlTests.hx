@@ -1,7 +1,6 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.recipe.RecipeProject;
 import app.ui.EditorPerspectiveViewport;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
@@ -16,6 +15,7 @@ import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.authoring.JointControls;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.RecipeProject;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import simkit.ui.JointHandles;
 import std.fs.Files;

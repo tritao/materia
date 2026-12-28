@@ -16,11 +16,16 @@ import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import app.recipe.PartInsertion;
-import app.recipe.PatternDraft;
-import app.recipe.ProjectRecipeController;
-import app.recipe.RecipeInspector;
-import app.recipe.RecipeProject;
+import machinekit.recipe.ui.PartInsertion;
+import machinekit.recipe.ui.PatternDraft;
+import machinekit.recipe.ui.ProjectRecipeController;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeInterference;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
+import machinekit.recipe.ui.RecipeInspector;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
@@ -35,11 +40,7 @@ import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.extensions.ExtensionCapability;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
-import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
-import machinekit.authoring.AssemblyView;
-import machinekit.authoring.CoaxialMate;
-import machinekit.authoring.RecipeDocument;
 import machinekit.extrusion.ExtrusionFrameBuilder;
 import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
@@ -71,6 +72,7 @@ import processkit.session.SessionBuildContext;
 import processkit.session.SessionProvider;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.authoring.ProjectFiles.LinkedDocument;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
@@ -83,7 +85,6 @@ import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
 import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
 import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
-import simkit.ui.JointHandles.JointHandlesHost;
 import simkit.ui.SensorConfiguration;
 import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import std.Observable;
@@ -93,7 +94,7 @@ import std.document.DocumentVariant;
 import toolpathkit.motion.CncJob;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements JointHandlesHost implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements RecipeSessionSurface implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -220,13 +221,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal var assemblyFaceDescriptors:Map<String, String> = Map();
   internal var assemblyRevision:Int = 0;
 
-  internal function matePickCheck():() -> Bool {
-    final loaded = generation;
-    final projection = mechanical?.current;
-    return () -> generation == loaded && mechanical?.current == projection
-      && (projection == null || !projection.isClosed());
-  }
-
   internal var assemblyLocalCentersByDefinition:Null<Map<String, Array<Float>>> = null;
   internal var assemblyMetresPerUnit:Float = 1.0;
   internal final assemblyOccurrenceIds:Map<String, Bool> = Map();
@@ -237,7 +231,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public function staleEdits():ReadonlyArray<String> return staleProjectEdits;
   public function discardStaleEdits():Bool return ProjectSessionLifecycle.discardStaleEdits(this);
   public var onPartSaved:Null<(String) -> Void> = null;
-  public private(set) var assemblyRefreshError:Null<String> = null;
+  public var assemblyRefreshError:Null<String> = null;
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
@@ -247,9 +241,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal function setSite(value:Null<SiteSession>):Void extensions.set(SiteSession.DOC_KEY, value);
   internal function setMechanical(value:Null<RecipeProject>):Void extensions.set(RecipeProject.DOC_KEY, value);
   internal function setDesignProject(value:Null<DesignProject>):Void extensions.set(DesignProject.DOC_KEY, value);
-  internal function setAssemblyRefreshError(value:Null<String>):Void assemblyRefreshError = value;
-  internal function setPlacementReport(value:Null<InterferenceReport>):Void placementReport = value;
-  internal function bumpInterferenceRevision():Void interferenceRevision++;
   internal function setLoadedMaterialsAndMotions(materials:Array<MaterialDef>, motions:Array<RobotMotionTrack>):Void {
     customMaterials = materials;
     robotMotions = motions;
@@ -302,13 +293,12 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<() -> Void> = null;
 
-  public function allowsProjectFamilies():Bool return recipeRegistry == null;
   @:unobservable internal var publication:Null<FamilyDraft>;
 
   /** Explicit host allowlists remain closed to editor additions. */
   public function familyDraft():Null<FamilyDraft> return ProjectSessionLifecycle.familyDraft(this);
 
-  internal final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
+  public final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
   public function new(internal final demoContent:Bool = true,
       ?recipeRegistry:machinekit.component.ComponentRegistry) {
@@ -415,113 +405,40 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   @:unobservable internal var blueprintSyncedRevision:Int = -1;
   @:unobservable internal var blueprintSyncedParameterPreviewRevision:Int = -1;
   public var insertion:Null<PartInsertion>;
-  public function activeInsertion():Null<PartInsertion> return insertion?.live(this) == true ? insertion : null;
 
   /** The unapplied pattern edit of this document, previewed in the viewport. */
   public var patternDraft:Null<PatternDraft>;
   public var recipeDraft:Null<RecipeInspector>;
   public var placementError:Null<String>;
   /** Reset optimistic inspector controls even when the same error repeats. */
-  public private(set) var mateRejectionRevision:Int = 0;
-
-  public function rejectMateEdit(id:String, reason:String):Void rejectEdit('Mate #$id · $reason');
-
-  public function rejectEdit(message:String):Void {
-    placementError = message;
-    mateRejectionRevision++;
-  }
-
+  public var mateRejectionRevision:Int = 0;
   /** Transient pairs for the current placement gesture, independent of the accepted assembly check. */
-  public private(set) var placementReport:Null<InterferenceReport>;
-
+  public var placementReport:Null<InterferenceReport>;
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
-  internal var interference:Null<{
-    revision:app.recipe.RecipeProject.RecipeProjection,
-    report:InterferenceReport
-  }>;
+  public var interference:Null<RecipeInterference>;
   /** Changes whenever the result or its highlighted pair does. */
-  public private(set) var interferenceRevision:Int = 0;
-
-  public function canCheckInterference():Bool {
-    final project = mechanical;
-    return project != null && project.current.assembly != null;
-  }
-
-  /** Check the accepted revision. Runs synchronously, so only call it for an explicit user action. */
-  public function checkInterference():InterferenceReport return ProjectRecipeController.checkInterference(this);
-
-  /** Null when there is no result for the revision now shown. */
-  public function interferenceReport():Null<InterferenceReport> return ProjectRecipeController.interferenceReport(this);
-
-  /** Highlight both occurrences of a reported pair and select the first. */
-  public function selectInterference(pair:InterferencePair):Bool
-    return ProjectRecipeController.selectInterference(this, pair);
-
-  /** Discard the result and its highlight after anything moves or changes. */
-  public function invalidateInterference():Void ProjectRecipeController.invalidateInterference(this);
-
-  /** Manifest ID of the open assembly. With an occurrence path it identifies an occurrence in the project. */
-  public function mechanicalDocumentId():Null<String> return ProjectRecipeController.mechanicalDocumentId(this);
-
-  /** Whether linked parts can be placed: a saveable assembly that has some. */
-  public function canSaveAssembly():Bool return ProjectRecipeController.canSaveAssembly(this);
-
-  /** Whether the open recipe assembly is project-linked, so its source edits can be saved. */
-  public function canSaveRecipeAssembly():Bool return ProjectRecipeController.canSaveRecipeAssembly(this);
-
-  public function selectedJointMemberId():Null<String> {
-    final project = mechanical;
-    if (!canSaveAssembly() || project == null || !scene.isVisible(scene.selectedId)) return null;
-    return project.current.memberOf(scene.selectedId);
-  }
-
-  public function selectedObjectCenter():Null<Array<Float>> {
-    final item = scene.object(scene.selectedId);
-    return item == null ? null : [item.x, item.y, item.z];
-  }
-
-  public function currentRecipeSource():Null<RecipeDocument> return mechanical?.current?.source;
-
-  public function currentRecipeAssembly():Null<AssemblyView> return mechanical?.current?.assembly;
-
-  public function applyJointEdit(base:RecipeDocument, proposal:Result<RecipeDocument, String>):Void {
-    final project = mechanical;
-    if (project == null) return;
-    switch project.apply(base, proposal) {
-      case Err(reason): placementError = reason;
-      case Ok(_): placementError = null;
-    }
-  }
-
-  /** The concentric mate of part `sceneId` that can be made a prismatic joint, or null. */
-  public function prismaticCandidate(sceneId:String):Null<CoaxialMate>
-    return ProjectRecipeController.prismaticCandidate(this, sceneId);
-
-  /** Make the mate chosen on revision `base` a prismatic joint, as one undoable source edit. */
-  public function makePrismatic(base:RecipeDocument, mate:CoaxialMate):Result<Bool, String>
-    return ProjectRecipeController.makePrismatic(this, base, mate);
-
-  /** The concentric mate of part `sceneId` that can be made a revolute joint, or null. */
-  public function revoluteCandidate(sceneId:String):Null<CoaxialMate>
-    return ProjectRecipeController.revoluteCandidate(this, sceneId);
-
-  /** Make the mate chosen on revision `base` a revolute joint, as one undoable source edit. */
-  public function makeRevolute(base:RecipeDocument, mate:CoaxialMate):Result<Bool, String>
-    return ProjectRecipeController.makeRevolute(this, base, mate);
-
+  public var interferenceRevision:Int = 0;
   /** Choices held by the screw inspector between rebuilds. */
   public var screwSeatChoice:Null<String>;
   public var screwLengthChoice:Null<Float>;
 
-  /** Seat one screw on the revision `base` the choice was made from, as one undoable source edit. */
-  public function placeScrew(base:RecipeDocument, plate:String, connector:String, size:String,
-      length:Float):Result<Bool, String>
-    return ProjectRecipeController.placeScrew(this, base, plate, connector, size, length);
-
-  /** Put one through bolt with washers and nut on the revision `base` the seat was chosen from. */
-  public function placeBoltStack(base:RecipeDocument, plate:String,
-      connector:String):Result<Bool, String>
-    return ProjectRecipeController.placeBoltStack(this, base, plate, connector);
+  // ---- Recipe assembly host ----
+  public var recipeScene:RecipeSceneSurface {
+    get return scene;
+  }
+  public var recipeDesign:Null<RecipeDesignSurface> {
+    get return designProject;
+  }
+  public var recipeHistoryBytes:Int {
+    get return MAX_HISTORY_ESTIMATED_BYTES;
+  }
+  public function changedOnDisk(skipped:Array<String>):Null<String>
+    return ProjectPersistence.changedOnDisk(this, skipped);
+  public function installRecipe(project:RecipeProject, shown:RecipeSceneData, file:Null<String>,
+      background:Bool):RecipeSceneSurface
+    return ProjectSessionLifecycle.installRecipe(this, project, shown, file, background);
+  public function reopenRecipe(item:LinkedDocument, open:() -> Void):Void
+    ProjectSessionLifecycle.reopenRecipe(this, item, open);
 
   internal function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject,
       ?importBase:String):Void ProjectDocumentLoader.openDesign(this, absolute, source, parts, owner, importBase);
@@ -609,7 +526,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     ProjectDocumentLoader.openLinked(this, selection);
 
   /** Saved files this assembly uses that its geometry does not show yet. */
-  internal var pendingRefresh:Array<String> = [];
+  public var pendingRefresh:Array<String> = [];
 
   /** Refresh a dependent tab, or keep the file for `retryRefresh` when that is not possible now. */
   internal function refreshSavedPart(saved:String):Null<String>

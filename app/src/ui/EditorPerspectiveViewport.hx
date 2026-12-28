@@ -5,7 +5,6 @@ import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportAnnotations;
 import app.core.ui.ViewportParameters;
-import app.core.ui.ViewportSurface;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import app.editor.viewport.PresentationController;
 import app.editor.viewport.ViewportCameraController;
@@ -21,7 +20,8 @@ import app.editor.viewport.ViewportPresentationDriver;
 import app.editor.viewport.ViewportRenderSurface;
 import app.editor.viewport.ViewportState;
 import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
-import app.recipe.MatePickTool;
+import machinekit.recipe.ui.MatePickTool;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import app.ui.EditorScene.EditorSceneObject;
@@ -62,7 +62,7 @@ import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
-class EditorPerspectiveViewport implements ViewportSurface implements Observable implements std.Disposable {
+class EditorPerspectiveViewport implements RecipeViewportSurface implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
   public static final Kind = StyleType("editor-perspective-viewport");
 
@@ -682,6 +682,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   public function commitDrag():Null<PerspectivePointer> return ViewportInputController.commitDrag(this);
 
   public function cancelDrag():Null<PerspectivePointer> return ViewportInputController.cancelDrag(this);
+
+  public function cancelGesture():Void _ = cancelDrag();
 
   /** Apply input before panels, collision queries and presentation sample this frame. */
   public function flushAssemblyDrag():Void {

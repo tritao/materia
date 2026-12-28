@@ -8,7 +8,7 @@ import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
-import app.recipe.RecipeDocumentDomain;
+import machinekit.recipe.ui.RecipeDocumentDomain;
 import app.ui.EditorScene;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.SessionProviderCapability;

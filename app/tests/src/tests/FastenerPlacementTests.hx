@@ -2,11 +2,11 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject.RecipeProjection;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import machinekit.authoring.MotorMountEdit;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import projectkit.authoring.ProjectFiles;
 import std.fs.Files;
 import std.fs.TempDir;

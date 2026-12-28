@@ -1,6 +1,5 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.project.ProjectDocumentSession;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
@@ -15,6 +14,7 @@ import machinekit.authoring.AssemblyRelations.AssemblyRelation;
 import machinekit.authoring.MotorMountEdit;
 import machinekit.authoring.OccurrencePattern;
 import machinekit.authoring.PatternEdit;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 
 /** Fastener, pattern, and relation sections of the mechanical recipe inspector. */
 class RecipeInspectorSections {
@@ -29,11 +29,11 @@ class RecipeInspectorSections {
   }
 
   /** Screw or through bolt placement on the selected motor plate, according to its motor's flange. */
-  public static function appendFasteners(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+  public static function appendFasteners(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
       blocked:() -> Bool):Void {
     if (!session.canSaveRecipeAssembly()) return;
     final view = project.current;
-    final scene = session.scene;
+    final scene = session.recipeScene;
     final selected = scene.selectedId;
     final plate = view.memberOf(selected);
     if (plate == null) return;
@@ -84,7 +84,7 @@ class RecipeInspectorSections {
     }, available())));
   }
 
-  static function appendBolts(rows:Array<Keyed>, session:ProjectDocumentSession,
+  static function appendBolts(rows:Array<Keyed>, session:RecipeSessionSurface,
       mounts:MotorMountEdit, plate:String, available:() -> Bool):Void {
     rows.push(Keyed("bolt-heading", Text("Through bolt and nut")));
     final seats = switch mounts.boltSeats(plate) {
@@ -119,7 +119,7 @@ class RecipeInspectorSections {
   }
 
   /** Create and edit linked-part patterns from a seed, one of its copies, or the pattern's hierarchy group. */
-  public static function appendPatterns(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+  public static function appendPatterns(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
       treeKey:String, selectTreeKey:(String) -> Void, blocked:() -> Bool, redraw:() -> Void):Void {
     var draft = session.patternDraft;
     if (draft != null && (!draft.live(session) || draft.treeKey != treeKey)) {
@@ -130,9 +130,9 @@ class RecipeInspectorSections {
     if (!session.canSaveAssembly()) return;
     final view = project.current;
     final source = view.source;
-    final selected = session.scene.selectedId;
+    final selected = session.recipeScene.selectedId;
     function available():Bool return !blocked() && session.mechanical == project && project.current == view
-      && session.scene.selectedId == selected;
+      && session.recipeScene.selectedId == selected;
     function open(next:() -> PatternDraft):Void {
       if (!available()) return;
       session.patternDraft = next();
@@ -174,7 +174,7 @@ class RecipeInspectorSections {
       () -> open(() -> PatternDraft.create(session, OccurrencePattern.CIRCULAR, member, treeKey)), available())));
   }
 
-  static function appendPatternDraft(rows:Array<Keyed>, session:ProjectDocumentSession, draft:PatternDraft,
+  static function appendPatternDraft(rows:Array<Keyed>, session:RecipeSessionSurface, draft:PatternDraft,
       available:() -> Bool, selectTreeKey:(String) -> Void, redraw:() -> Void):Void {
     final spec = draft.spec;
     final id = spec.id;
@@ -237,11 +237,12 @@ class RecipeInspectorSections {
     if (failure != null) paragraph(rows, prefix + "error", failure);
     rows.push(Keyed(prefix + "apply", Button("Apply pattern", null, () -> {
       if (!current()) return;
-      final selected = session.scene.selectedId;
+      final selected = session.recipeScene.selectedId;
       if (draft.apply(session)) {
         session.patternDraft = null;
         if (draft.treeKey.startsWith("recipe-pattern:")) selectTreeKey(draft.treeKey);
-        else selectTreeKey(session.scene.object(selected) != null ? selected : RecipeScene.objectId(spec.seed));
+        else selectTreeKey(session.recipeScene.sceneObject(selected) != null
+          ? selected : RecipeScene.objectId(spec.seed));
       }
       redraw();
     }, current() && draft.preview.match(Ok(_)))));
@@ -266,11 +267,11 @@ class RecipeInspectorSections {
   }
 
   /** Navigation within the current accepted recipe. Selecting a counterpart never edits the recipe. */
-  public static function appendRelations(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+  public static function appendRelations(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
       select:(String) -> Void, blocked:() -> Bool):Void {
     final view = project.current;
     final assembly = view.assembly;
-    final selected = session.scene.selectedId;
+    final selected = session.recipeScene.selectedId;
     final path = view.memberOf(selected);
     if (assembly == null || path == null) return;
     final relations = assembly.relations;
@@ -278,7 +279,7 @@ class RecipeInspectorSections {
     final outgoing = relations.usedBy(path);
     if (incoming.length == 0 && outgoing.length == 0) return;
     function available():Bool return !blocked() && session.mechanical == project && project.current == view
-      && session.scene.selectedId == selected && session.patternDraft == null;
+      && session.recipeScene.selectedId == selected && session.patternDraft == null;
     function link(key:String, target:String, label:String):Void {
       rows.push(Keyed("relations-go-" + key, Button(label, null, () -> {
         if (available()) select(target);
@@ -286,7 +287,7 @@ class RecipeInspectorSections {
     }
     function occurrence(key:String, other:String):Void {
       final target = RecipeScene.objectId(other);
-      final label = session.scene.object(target)?.label ?? other;
+      final label = session.recipeScene.sceneObject(target)?.label ?? other;
       link(key, target, '$label · #$other');
     }
     paragraph(rows, "relations-heading", "Relations");

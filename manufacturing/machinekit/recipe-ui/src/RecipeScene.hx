@@ -1,19 +1,22 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.recipe.RecipeProject.RecipeProjection;
 import cadkit.scene.CadSceneGeometry;
 import machinekit.authoring.LinkedPartSuppression;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
+
+/** Scene records of a recipe revision, and the meshes they name. */
+typedef RecipeSceneData = {
+  final records:Array<SceneObjectData>;
+  final meshes:Map<String, GeometryData>;
+}
 
 class RecipeScene {
   public static function objectId(id:String):String return "recipe:" + id;
 
   /** Instance shapes already include the mate solution in millimetres. */
-  public static function prepare(view:RecipeProjection, generation:Int):{
-    records:Array<SceneObjectData>,
-    meshes:Map<String, GeometryData>
-  } {
+  public static function prepare(view:RecipeProjection, generation:Int):RecipeSceneData {
     final records:Array<SceneObjectData> = [];
     final meshes = Map<String, GeometryData>();
     final source = view.source;

@@ -2,11 +2,11 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject;
-import app.recipe.RecipeScene;
-import app.recipe.SubassemblyEdit;
 import haxeon.ui.FontCollection;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeScene;
+import machinekit.recipe.ui.SubassemblyEdit;
 import projectkit.authoring.ProjectFiles;
 import std.document.Document;
 import std.fs.Files;
@@ -33,7 +33,7 @@ class NestedAssemblyTests {
     }
   }
 
-  static function paths(view:app.recipe.RecipeProject.RecipeProjection):String
+  static function paths(view:machinekit.recipe.ui.RecipeProject.RecipeProjection):String
     return [for (entry in (view.assembly ?? throw Exception("No view")).occurrences()) entry.path].join(" ");
 
   static function composition(pair:String, lug:String):Void {

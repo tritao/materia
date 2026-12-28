@@ -38,6 +38,8 @@ import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
 import humankit.ui.HumanWorkerKind.WorkerVisualStore;
 import machinekit.process.cnc.StockSimulationSession;
 import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
+import machinekit.recipe.ui.InsertionPresentation;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
 import machinekit.ui.ExtrusionPlacement;
 import machinekit.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
@@ -68,7 +70,7 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements SimulationSceneHost implements std.Disposable {
+class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements RecipeSceneSurface implements Observable implements SimulationSceneHost implements std.Disposable {
   // ---- Capability surface adapters ----
   public function attachPart(value:HxonPartProject):Void extensions.set(HxonPartProject.SCENE_KEY, value);
   public function activePart():Null<HxonPartProject> return part;
@@ -99,6 +101,10 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
       kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
     return ScenePropertyProvider.common(this, id, prefix, kindProperties);
 
+  public function objectNode(id:String):Null<NodeId> return bridge.runtime(id)?.node;
+  public function collidingMaterial():Material return presentation.collidingMaterial;
+  public function publishDisplayNodes():Void publish(null, false, null, true);
+
   // ---- Core document, model, presentation, and runtime state ----
   /** Opt-in constructor phase timings used by the headless architecture profile. */
   internal var loadProfilePhases:Null<Map<String, Float>>;
@@ -116,7 +122,7 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
   /** A projected view keeps placements in its source and visibility local to this view. */
   public final viewOnly:Bool;
   internal var pendingChoice:Null<PendingReferenceChoice> = null;
-  public final insertionPreview = app.recipe.InsertionPresentation();
+  public final insertionPreview = InsertionPresentation();
   internal final presentation:ScenePresentation;
   internal var bridge:SceneBridge {
     get return presentation.bridge;

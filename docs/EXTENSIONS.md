@@ -28,7 +28,7 @@ The desktop and web editor (`app/`) keeps its shell (`Main.hx`, `EditorSessionMa
    - Built-in workbenches live in modular files (`CadWorkbench`, `SketchWorkbench`, `AssemblyWorkbench`, `CncWorkbench`, `SimulationWorkbench`) composed by `BuiltinWorkbenches`, which exposes `registerPluginFactory` and `registerArchitecturePluginFactory` for external plugins.
    - Host services reach a workbench through typed slots of `WorkbenchHost.extensions`, so a plugin workbench gets them the same way as a built-in one:
      - `HostServices` (`app-core`) has the shared shell services: `PANELS`, `PROJECT_BROWSER`, `PLAN_TOOL`, `VIEWPORT`, `INSPECTOR`, and `CATALOG`.
-     - A UI kit declares the keys of services that name its own types: `CadHostServices.HOST` (`cadkit.ui`), `BlueprintHostServices.HOST` (`simkit.blueprint.ui`), `SimulationHostServices.HOST` and `.TRANSPORT` (`simkit.ui`), and `CncHostServices.HOST` (`machinekit.ui`).
+     - A UI kit declares the keys of services that name its own types: `CadHostServices.HOST` (`cadkit.ui`), `BlueprintHostServices.HOST` (`simkit.blueprint.ui`), `SimulationHostServices.HOST` and `.TRANSPORT` (`simkit.ui`), `CncHostServices.HOST` (`machinekit.ui`), and `RecipeHostServices.HOST` (`machinekit.recipe.ui`).
      - The editor registers all of them once, in `app/src/workbench/EditorHostServices.hx`. Read a slot with `host.extensions.get(KEY)` and handle null: another host may not offer the service.
      - The `*WorkbenchOptions` of a kit's `create()` hold only what other kits contribute to that workbench, such as extra commands, panels, object kinds, and session providers.
 2. **Document Domains (`app/src/editor/EditorDomain.hx`, `EditorDomainRegistry.hx`):**

@@ -1,7 +1,7 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.project.ProjectDocumentSession;
-import app.ui.EditorPerspectiveViewport;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.widgets.Keyed;
@@ -66,11 +66,11 @@ class MateInspector {
       + (formulas.length == 0 ? "" : " · HXON · " + formulas.join(", ")))));
   }
 
-  public static function appendConcentric(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+  public static function appendConcentric(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
       mate:CoaxialMate, blocked:() -> Bool):Void {
     final view = project.current;
     final source = view.source;
-    final scene = session.scene;
+    final scene = session.recipeScene;
     function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
       && project.current == view && scene.selectedId == RecipeScene.objectId(mate.child);
     function commit(edit:() -> Result<machinekit.authoring.RecipeDocument, String>):Void {
@@ -93,7 +93,7 @@ class MateInspector {
   }
 
   /** The draft solves locally. Only Place part publishes the resulting mate. */
-  public static function appendPending(rows:Array<Keyed>, session:ProjectDocumentSession, draft:PartInsertion,
+  public static function appendPending(rows:Array<Keyed>, session:RecipeSessionSurface, draft:PartInsertion,
       mate:CoaxialMate, enabled:() -> Bool):Void {
     function available():Bool return enabled() && draft.live(session) && draft.pendingMate == mate;
     function preview(edit:() -> Result<Bool, String>):Void {
@@ -118,10 +118,10 @@ class MateInspector {
     });
   }
 
-  static function concentricControls(rows:Array<Keyed>, session:ProjectDocumentSession, mate:CoaxialMate,
+  static function concentricControls(rows:Array<Keyed>, session:RecipeSessionSurface, mate:CoaxialMate,
       prefix:String, edits:ConcentricEdits):Void {
-    final scene = session.scene;
-    final parent = scene.object(RecipeScene.objectId(mate.parent));
+    final scene = session.recipeScene;
+    final parent = scene.sceneObject(RecipeScene.objectId(mate.parent));
     final available = edits.available;
     rows.push(Keyed(prefix + "heading",
       Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
@@ -175,7 +175,7 @@ class MateInspector {
       edits.release, available())));
   }
 
-  public static function appendPrismatic(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+  public static function appendPrismatic(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
       joint:PrismaticJoint, blocked:() -> Bool):Void
     appendJoint(rows, session, project, joint.mate, {
       kind: "Prismatic",
@@ -184,7 +184,7 @@ class MateInspector {
       units: "millimetres"
     }, blocked);
 
-  public static function appendRevolute(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+  public static function appendRevolute(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
       joint:RevoluteJoint, blocked:() -> Bool):Void
     appendJoint(rows, session, project, joint.mate, {
       kind: "Revolute",
@@ -193,7 +193,7 @@ class MateInspector {
       units: "degrees"
     }, blocked);
 
-  static function appendJoint(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+  static function appendJoint(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
     mate:CoaxialMate, display:{final kind:String;
   final title:String;
   final unit:String;
@@ -210,7 +210,7 @@ class MateInspector {
     if (joint == null) return;
     final prefix = "joint-" + joint.id + "-";
     function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
-      && project.current == view && session.scene.selectedId == RecipeScene.objectId(mate.child);
+      && project.current == view && session.recipeScene.selectedId == RecipeScene.objectId(mate.child);
     function commit(edit:() -> Result<machinekit.authoring.RecipeDocument, String>):Void {
       if (!available()) return;
       switch project.apply(source, edit()) {
@@ -221,7 +221,7 @@ class MateInspector {
     function number(text:String):Float return Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
     function field(key:String, value:String, placeholder:String, editable:Bool, submit:(String) -> Void):Void {
       final input = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
-      rows.push(Keyed(prefix + key + "-" + session.scene.contentRevision + "-" + session.mateRejectionRevision,
+      rows.push(Keyed(prefix + key + "-" + session.recipeScene.contentRevision + "-" + session.mateRejectionRevision,
         TextField(value, null, input, placeholder, enabled: available(), readOnly: !editable,
         onSubmit: text -> {
           if (editable && available()) submit(text);
@@ -255,11 +255,11 @@ class MateInspector {
     }
   }
 
-  public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      mate:FaceMate, blocked:() -> Bool, ?viewport:EditorPerspectiveViewport):Void {
+  public static function append(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
+      mate:FaceMate, blocked:() -> Bool, ?viewport:RecipeViewportSurface):Void {
     final view = project.current;
     final source = view.source;
-    final scene = session.scene;
+    final scene = session.recipeScene;
     final axis = mate.axis.toUpperCase();
     final prefix = "mate-" + mate.id + "-";
     final position = view.placementOrigin(mate.child)[PlacementGizmo.axes.indexOf(mate.axis)];
@@ -292,7 +292,7 @@ class MateInspector {
     for (b in source.document.roots[0].children) {
       if (b.id != null && b.id != mate.child
         && (source.binding.isMember(b.kind)
-        || (b.kind == "linkedPart" && session.scene.object(RecipeScene.objectId(b.id)) != null))) {
+        || (b.kind == "linkedPart" && session.recipeScene.sceneObject(RecipeScene.objectId(b.id)) != null))) {
         parents.push(SelectOption(b.id, "Parent · " + b.labels[0] + " #" + b.id, b.id));
       }
     }
@@ -301,13 +301,13 @@ class MateInspector {
     if (viewport != null && picking != null && picking.reparenting?.id == mate.id) {
       rows.push(Keyed(prefix + "pick-message", Text(picking.message)));
       rows.push(Keyed(prefix + "pick-cancel", Button("Cancel parent pick", null, () -> {
-        if (viewport.activeMatePick() == picking) viewport.cancelDrag();
+        if (viewport.activeMatePick() == picking) viewport.cancelGesture();
       }, true)));
     } else {
       final pickable = picking == null && viewport != null && available() && source.editableMateField(mate, "parent");
       rows.push(Keyed(prefix + "pick-parent", Button("Pick parent face", null, () -> {
         if (viewport != null && viewport.activeMatePick() == null && available())
-          viewport.beginMatePick(app.recipe.MatePickTool.forFaceParent(session, project, mate, blocked));
+          viewport.beginMatePick(MatePickTool.forFaceParent(session, project, mate, blocked));
       }, pickable)));
     }
     choice("axis", "Axis", [for (name in ["x", "y", "z"])

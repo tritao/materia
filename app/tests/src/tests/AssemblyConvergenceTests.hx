@@ -1,6 +1,5 @@
 package tests;
 
-import app.recipe.RecipeProject;
 import cadkit.modeling.CompiledAssembly;
 import cadkit.parametric.PlacementFrames;
 import componentkit.ComponentDiagnostic;
@@ -10,6 +9,7 @@ import kinematicskit.AssemblyConstraintSolver.ConstraintBody;
 import kinematicskit.AssemblyConstraintSolver.ConstraintMate;
 import kinematicskit.AssemblyConstraintSolver.ConstraintMateKind;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.RecipeProject;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Transform3;

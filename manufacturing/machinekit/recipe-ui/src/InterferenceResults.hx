@@ -1,7 +1,7 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject.RecipeProjection;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import cadkit.Shape;
 import cadkit.parametric.PlacementFrames;
 import haxeon.ui.Color;
@@ -49,13 +49,13 @@ class InterferenceResults {
 
   static function volume(value:Float):String return value < 0.001 ? '$value' : '${value.roundTo(3)}';
 
-  public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, blocked:() -> Bool,
+  public static function append(rows:Array<Keyed>, session:RecipeSessionSurface, blocked:() -> Bool,
       warning:Color):Void {
     final revision = session.interferenceRevision;
     final report = session.interferenceReport();
     if (report == null) return;
     function name(id:String):String {
-      final item = session.scene.object(RecipeScene.objectId(id));
+      final item = session.recipeScene.sceneObject(RecipeScene.objectId(id));
       return (item == null ? "" : item.label + " ") + "#" + id;
     }
     function line(key:String, message:String, ?color:Color):Void rows.push(Keyed(key,
@@ -90,7 +90,7 @@ class InterferenceResults {
   }
 
   /** Advisory rows for a pending insertion: colliding part names and whether the check is incomplete. No actions. */
-  public static function appendPreview(rows:Array<Keyed>, session:ProjectDocumentSession, report:InterferenceReport,
+  public static function appendPreview(rows:Array<Keyed>, session:RecipeSessionSurface, report:InterferenceReport,
       draft:Null<PartInsertion>, warning:Color):Void {
     function line(key:String, message:String, ?color:Color):Void rows.push(Keyed(key,
       Text(message, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
@@ -104,7 +104,7 @@ class InterferenceResults {
           names.unshift(draft.label + " (preview)");
         }
         else {
-          final item = session.scene.object(RecipeScene.objectId(path));
+          final item = session.recipeScene.sceneObject(RecipeScene.objectId(path));
           names.push((item == null ? "" : item.label + " ") + "#" + path);
         }
       }

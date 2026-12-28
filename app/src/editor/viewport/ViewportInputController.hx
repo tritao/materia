@@ -4,7 +4,6 @@ import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
-import app.recipe.MatePickTool;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorPerspectiveViewport.PerspectivePointer;
 import app.ui.PerspectiveSceneDrag;
@@ -14,6 +13,7 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import machinekit.recipe.ui.MatePickTool;
 import simkit.blueprint.ui.BlueprintViewportHandles;
 
 /**

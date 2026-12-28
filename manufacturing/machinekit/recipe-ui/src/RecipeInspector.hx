@@ -1,7 +1,7 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import app.core.hxon.ComponentInspector;
-import app.project.ProjectDocumentSession;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -18,8 +18,8 @@ class RecipeInspector implements std.Observable {
   @:unobservable var closed = false;
   var changes = 0;
 
-  public function live(session:ProjectDocumentSession):Bool return !stale() && session.mechanical == project
-    && session.canSaveRecipeAssembly() && project.current.memberOf(session.scene.selectedId) == id;
+  public function live(session:RecipeSessionSurface):Bool return !stale() && session.mechanical == project
+    && session.canSaveRecipeAssembly() && project.current.memberOf(session.recipeScene.selectedId) == id;
 
   public function hasChanges():Bool {
     _ = changes;

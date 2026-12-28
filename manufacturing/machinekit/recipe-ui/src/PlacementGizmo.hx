@@ -1,11 +1,11 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
 import app.core.drawing.DrawingSurface;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
-import app.recipe.RecipeProject.RecipeProjection;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import app.ui.EditorScene;
 import cadkit.modeling.Plane;
 import cadkit.scene.CadSceneGeometry;
 import haxeon.ui.Canvas;
@@ -149,7 +149,7 @@ class PlacementGizmo {
     return 1000 * (dot(o, v) - projection * dot(o, d)) / denom;
   }
 
-  public function snap(scene:EditorScene, moving:Null<String>, x:Float, y:Float,
+  public function snap(scene:RecipeSceneSurface, moving:Null<String>, x:Float, y:Float,
       faceOnly:Bool = false):Null<PlacementSnap>
     return PlacementSnap.pick(scene, camera, {
       width: width,
@@ -255,7 +255,7 @@ class PlacementSnap {
       public final point:Array<Float>, public final x:Float, public final y:Float) {}
 
   /** Pick through the moving mesh without changing visibility or selection in the document. */
-  public static function pick(scene:EditorScene, camera:PerspectiveCamera,
+  public static function pick(scene:RecipeSceneSurface, camera:PerspectiveCamera,
       request:PlacementPickRequest):Null<PlacementSnap> {
     final width = request.width;
     final height = request.height;
@@ -268,15 +268,16 @@ class PlacementSnap {
     final view = SceneView().setViewProjection(matrix);
     // A pending insertion is drawn as an overlay and has no mesh to hide.
     if (moving != null) {
-      if (scene.object(moving) == null) return null;
-      view.setVisibility(scene.info(moving).node(), false);
-      for (node in scene.runtimePartNodes(moving)) view.setVisibility(node, false);
+      final node = scene.objectNode(moving);
+      if (node == null) return null;
+      view.setVisibility(node, false);
+      for (part in scene.runtimePartNodes(moving)) view.setVisibility(part, false);
     }
     final ray = camera.screenRay(x, y, width, height);
     // Parallel camera rays have no angular separation. Use the same pixel footprint at target depth.
     final tolerance = faceOnly ? 0.0 : 6 * camera.pixelSizeAt(1, height);
     final hit = scene.pickHitRayWithView(view, ray, tolerance);
-    final item = scene.object(hit.id);
+    final item = scene.sceneObject(hit.id);
     if (item == null || hit.id == moving || !scene.isVisible(hit.id)) return null;
     final center = camera.projectWithMatrix(matrix, item.x, item.y, item.z, width, height);
     if (!faceOnly && center != null) {

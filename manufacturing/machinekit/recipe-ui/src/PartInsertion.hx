@@ -1,11 +1,10 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import CadKit;
-import app.editor.viewport.ViewportFraming;
-import app.project.ProjectDocumentSession;
-import app.recipe.PlacementGizmo.FaceAlignment;
-import app.recipe.PlacementGizmo.PlacementMotion;
-import app.recipe.RecipeProject.RecipeProjection;
+import machinekit.recipe.ui.PlacementGizmo.FaceAlignment;
+import machinekit.recipe.ui.PlacementGizmo.PlacementMotion;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -23,6 +22,7 @@ import nativekit.scene.GeometryData;
 import nativekit.scene.Transform;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import spatialkit.Quat;
+import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.bytes.Bytes;
 
@@ -98,7 +98,7 @@ class PartInsertion implements std.Observable {
     cylinders = spec.found;
   }
 
-  public static function begin(session:ProjectDocumentSession, project:RecipeProject,
+  public static function begin(session:RecipeSessionSurface, project:RecipeProject,
       link:ProjectLink):std.Result<PartInsertion, String> {
     final view = project.current;
     _ = try SubassemblyEdit.editable(session, project, view.source);
@@ -168,7 +168,7 @@ class PartInsertion implements std.Observable {
     return found;
   }
 
-  public function live(session:ProjectDocumentSession):Bool
+  public function live(session:RecipeSessionSurface):Bool
     return session.insertion == this && session.mechanical?.current == view && !view.isClosed()
       && session.canSaveRecipeAssembly();
 
@@ -346,7 +346,8 @@ class PartInsertion implements std.Observable {
   /** Scene pose of `geometry` at the draft's current position and orientation. */
   public function transform():Transform {
     final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
-    return ViewportFraming.poseTransform([pose[0] * scale, pose[1] * scale, pose[2] * scale], rotation().toArray());
+    return Transform.fromRigidTransform(Transform3.from(Vec3(pose[0] * scale, pose[1] * scale, pose[2] * scale),
+      rotation()));
   }
 
   public function corners():Array<Array<Float>> {
@@ -430,7 +431,7 @@ class PartInsertion implements std.Observable {
     return next.setPlacement(id, axis, pose[index]);
   }
 
-  public function commit(session:ProjectDocumentSession):std.Result<String, String> {
+  public function commit(session:RecipeSessionSurface):std.Result<String, String> {
     final project = session.mechanical;
     if (project == null || !live(session)) return Err("Stale part insertion");
     final current = solved;

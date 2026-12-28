@@ -12,7 +12,7 @@ import std.fs.TempDir;
 class LinkedCatalogTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
-  static function poses(project:app.recipe.RecipeProject, ids:Array<String>):Array<Float> {
+  static function poses(project:machinekit.recipe.ui.RecipeProject, ids:Array<String>):Array<Float> {
     final values:Array<Float> = [];
     for (id in ids) {
       final plane = project.current.placementPose(id).location.plane;
@@ -25,7 +25,7 @@ class LinkedCatalogTests {
     return values;
   }
 
-  static function samePoses(project:app.recipe.RecipeProject, ids:Array<String>, expected:Array<Float>,
+  static function samePoses(project:machinekit.recipe.ui.RecipeProject, ids:Array<String>, expected:Array<Float>,
       when:String):Void {
     final actual = poses(project, ids);
     for (i in 0...expected.length)
@@ -73,7 +73,7 @@ class LinkedCatalogTests {
     camera.setTarget(0, 0, 0, 0.3);
     session.scene.select("recipe:c1");
     final point = camera.project(0.05, 0.008, 0.008, 800, 600) ?? throw Exception("Missing bore projection");
-    final bore = app.recipe.PlacementGizmo.PlacementSnap.pick(session.scene, camera, {
+    final bore = machinekit.recipe.ui.PlacementGizmo.PlacementSnap.pick(session.scene, camera, {
       width: 800,
       height: 600,
       moving: "recipe:c1",
@@ -82,13 +82,13 @@ class LinkedCatalogTests {
       faceOnly: true
     }) ?? throw Exception("Missing cylinder");
 
-    final insertion = app.recipe.PartInsertion.begin(session, project,
-      app.recipe.SubassemblyEdit.parts(session)[0]).unwrap();
+    final insertion = machinekit.recipe.ui.PartInsertion.begin(session, project,
+      machinekit.recipe.ui.SubassemblyEdit.parts(session)[0]).unwrap();
     session.insertion = insertion;
     final fixed = project.current.cylinder("recipe:c2", bore.face);
     final moving = insertion.cylinders.find(entry -> entry.pick.name == fixed.name)
       ?? throw Exception("Draft did not expose the named bore");
-    final tool = app.recipe.MatePickTool.forInsertion(session, insertion, moving.pick);
+    final tool = machinekit.recipe.ui.MatePickTool.forInsertion(session, insertion, moving.pick);
     tool.pick("recipe:c2", bore.face);
     check(tool.finished, "Mate failed: " + tool.message);
     insertion.place(2, 20);

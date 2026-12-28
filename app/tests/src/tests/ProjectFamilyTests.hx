@@ -3,8 +3,8 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectDocumentSession;
 import app.project.TabSessionController;
-import app.recipe.RecipeProject;
-import app.recipe.RecipeProject.RecipeProjection;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import cadkit.parametric.PartComponent;
 import machinekit.authoring.ProjectPartFamily;
 import machinekit.authoring.RecipeDocument;
@@ -157,16 +157,16 @@ class ProjectFamilyTests {
     final target = restart.session;
     final recipe = target.mechanical ?? throw Exception("Missing mixed assembly");
     final first = recipe.current.source;
-    check(app.recipe.SubassemblyEdit.families(target).exists(link -> link.id == "b1"),
+    check(machinekit.recipe.ui.SubassemblyEdit.families(target).exists(link -> link.id == "b1"),
       "Self-describing part not discovered in SubassemblyEdit.families");
-    check(app.recipe.SubassemblyEdit.insertFamily(target, recipe, first, "a2").isErr(),
+    check(machinekit.recipe.ui.SubassemblyEdit.insertFamily(target, recipe, first, "a2").isErr(),
       "Inserted an unpublished family");
-    final one = app.recipe.SubassemblyEdit.insertFamily(target, recipe, first, "b1").unwrap();
+    final one = machinekit.recipe.ui.SubassemblyEdit.insertFamily(target, recipe, first, "b1").unwrap();
     sized(recipe.current, one, 5);
     connectorAt(recipe.current, one, 0, 0);
     check(recipe.document.undo() && recipe.current.source.document.source == mixed, "Insertion undo lost source");
     check(recipe.document.redo(), "Insertion redo failed");
-    final two = app.recipe.SubassemblyEdit.insertFamily(target, recipe, recipe.current.source, "b1").unwrap();
+    final two = machinekit.recipe.ui.SubassemblyEdit.insertFamily(target, recipe, recipe.current.source, "b1").unwrap();
     check(one != two, "Duplicate occurrence ID");
     final blocks = recipe.current.source.document.roots[0].children;
     check(blocks.count(block -> block.kind == "recipe") == 1, "Duplicate recipe declaration");

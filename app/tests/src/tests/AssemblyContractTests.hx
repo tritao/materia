@@ -1,10 +1,10 @@
 package tests;
 
 import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject;
 import cadkit.ui.HxonDocumentSession;
 import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.RecipeStructureCopy;
+import machinekit.recipe.ui.RecipeProject;
 import std.document.Document;
 import std.fs.Files;
 

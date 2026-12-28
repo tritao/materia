@@ -1,6 +1,5 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.project.ProjectDocumentSession;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.widgets.Keyed;
@@ -11,6 +10,8 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.authoring.LinkedAssemblyEdit;
 import machinekit.authoring.LinkedPartSuppression;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeViewportSurface;
 import projectkit.authoring.ProjectModel.ProjectLink;
 
 /**
@@ -23,19 +24,19 @@ class AssemblyLinkInspector {
   static inline final GROUP_PREFIX = "recipe-assembly:";
 
   /** The `linkedAssembly` block of the selected hierarchy group or nested occurrence, or null. */
-  public static function selectedOwner(session:ProjectDocumentSession, project:RecipeProject,
+  public static function selectedOwner(session:RecipeSessionSurface, project:RecipeProject,
       groupKey:String):Null<String> {
     final view = project.current;
     if (groupKey.startsWith(GROUP_PREFIX)) return groupKey.removePrefix(GROUP_PREFIX);
-    final path = view.memberOf(session.scene.selectedId);
+    final path = view.memberOf(session.recipeScene.selectedId);
     final assembly = view.assembly;
     if (path == null || assembly == null) return null;
     final block = assembly.occurrence(path).source;
     return block.kind == "linkedAssembly" ? block.id : null;
   }
 
-  public static function placement(rows:Array<Keyed>, session:ProjectDocumentSession, draft:app.recipe.PartInsertion,
-      viewport:Null<app.ui.EditorPerspectiveViewport>, select:(String) -> Void, blocked:() -> Bool):Void {
+  public static function placement(rows:Array<Keyed>, session:RecipeSessionSurface, draft:PartInsertion,
+      viewport:Null<RecipeViewportSurface>, select:(String) -> Void, blocked:() -> Bool):Void {
     function available():Bool return !blocked() && draft.live(session);
     rows.push(Keyed("placing", Text("Placing " + draft.label)));
     rows.push(Keyed("placing-help", Text(draft.concentric == null ? "Drag the arrows or yaw ring"
@@ -47,7 +48,7 @@ class AssemblyLinkInspector {
       MateInspector.appendPending(rows, session, draft, fixed, () -> available() && viewport?.dragging() != true);
     } else if (viewport != null && pick != null) {
       rows.push(Keyed("placing-pick", Button("Cancel cylinder pick", null, () -> {
-        if (available() && viewport.activeMatePick() == pick) viewport.cancelDrag();
+        if (available() && viewport.activeMatePick() == pick) viewport.cancelGesture();
       }, available())));
     } else if (viewport != null && draft.cylinders.length > 0) {
       final options = [SelectOption("", "Mate cylinder…", "")].concat([for (entry in draft.cylinders)
@@ -57,13 +58,13 @@ class AssemblyLinkInspector {
       rows.push(Keyed("placing-cylinders", Select<String>(options, "", value -> {
         final entry = draft.cylinders.find(item -> item.pick.name == value);
         if (available() && entry != null && draft.concentric == null && !viewport.dragging())
-          viewport.beginMatePick(app.recipe.MatePickTool.forInsertion(session, draft, entry.pick));
+          viewport.beginMatePick(MatePickTool.forInsertion(session, draft, entry.pick));
       }, style, available(), "Mate cylinder")));
     }
     for (i in 0...4) {
       final unit = i == 3 ? "°" : " mm";
       rows.push(Keyed("placing-" + i,
-        Text(app.recipe.PlacementGizmo.axes[i].toUpperCase() + "  " + draft.pose[i] + unit)));
+        Text(PlacementGizmo.axes[i].toUpperCase() + "  " + draft.pose[i] + unit)));
       if (i == 3 && fixed == null
         && !draft.free(i)) {
         rows.push(Keyed("placing-yaw-lock", Text("Release X/Y mates to rotate")));
@@ -72,7 +73,7 @@ class AssemblyLinkInspector {
       final mate = draft.mates[i];
       if (mate != null) {
         rows.push(Keyed("release-insert-" + i,
-          Button("Release " + app.recipe.PlacementGizmo.axes[i].toUpperCase()
+          Button("Release " + PlacementGizmo.axes[i].toUpperCase()
           + ' mate · #${mate.parent} · ${mate.gap} mm',
           null, () -> {
             if (available()) draft.release(i);
@@ -92,13 +93,13 @@ class AssemblyLinkInspector {
     }, available() && pick == null)));
     rows.push(Keyed("cancel-part", Button("Cancel placement", null, () -> {
       if (!available()) return;
-      if (viewport != null && viewport.activeMatePick() != null) viewport.cancelDrag();
+      if (viewport != null && viewport.activeMatePick() != null) viewport.cancelGesture();
       session.insertion = null;
       session.placementError = null;
     }, available())));
   }
 
-  public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+  public static function append(rows:Array<Keyed>, session:RecipeSessionSurface, project:RecipeProject,
       groupKey:String, select:(String) -> Void, blocked:() -> Bool):Void {
     if (!session.canSaveRecipeAssembly()) return;
     final view = project.current;
@@ -112,8 +113,8 @@ class AssemblyLinkInspector {
     function reject(reason:String, noun:String):Void session.rejectEdit(noun + " · " + reason);
     function selectFirst(id:String):Void {
       final prefix = RecipeScene.objectId(id) + "/";
-      final leaf = session.scene.items().find(item -> item.id.startsWith(prefix));
-      if (leaf != null) session.scene.select(leaf.id);
+      final leaf = session.recipeScene.sceneItems().find(item -> item.id.startsWith(prefix));
+      if (leaf != null) session.recipeScene.select(leaf.id);
     }
     function reference(prefix:String, id:String, noun:String, links:Array<ProjectLink>, changed:() -> Void):Void {
       final target = LinkedAssemblyEdit.target(source, id);
@@ -150,7 +151,7 @@ class AssemblyLinkInspector {
           Text(title + (value == null ? " · Driven by HXON" : " · Enter to apply"))));
         if (value == null) continue;
         final input = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
-        rows.push(Keyed(prefix + axis + "-" + session.scene.contentRevision + "-"
+        rows.push(Keyed(prefix + axis + "-" + session.recipeScene.contentRevision + "-"
           + session.mateRejectionRevision,
           TextField("" + value, null, input, label + " " + title, enabled: available(),
           onSubmit: text -> {
@@ -165,7 +166,7 @@ class AssemblyLinkInspector {
     }
     // Pattern copies and nested parts have a path, but no block of their own.
     final restore = groupKey.startsWith(SUPPRESSED);
-    final part = restore ? groupKey.removePrefix(SUPPRESSED) : view.memberOf(session.scene.selectedId);
+    final part = restore ? groupKey.removePrefix(SUPPRESSED) : view.memberOf(session.recipeScene.selectedId);
     final placed = part == null ? null : source.document.byId(part);
     if (part != null && placed != null && placed.kind == "linkedPart"
       && LinkedPartSuppression.suppressed(source, part) == restore) {
@@ -238,7 +239,7 @@ class AssemblyLinkInspector {
       if (block != null) {
         final prefix = "subassembly-" + owner + "-";
         rows.push(Keyed(prefix + "heading", Text('Linked assembly #$owner · ${block.labels[0]}')));
-        final path = view.memberOf(session.scene.selectedId);
+        final path = view.memberOf(session.recipeScene.selectedId);
         if (path != null && path.startsWith(owner + "/"))
           rows.push(Keyed(prefix + "path", Text('Selected part $path · read-only, edits move #$owner')));
         reference(prefix, owner, "Linked assembly", candidates, () -> selectFirst(owner));
@@ -269,7 +270,7 @@ class AssemblyLinkInspector {
       rows.push(Keyed("linked-part-insert", Select<String>(options, "", value -> {
         final link = parts.find(link -> link.id == value);
         if (link == null || !available()) return;
-        switch app.recipe.PartInsertion.begin(session, project, link) {
+        switch PartInsertion.begin(session, project, link) {
           case Ok(draft):
             session.placementError = null;
             session.insertion = draft;

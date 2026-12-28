@@ -1,8 +1,8 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
-import app.project.ProjectDocumentSession;
 import cadkit.parametric.PlacementFrames;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
@@ -37,13 +37,13 @@ class PatternDraft {
     preview = PatternEdit.preview(base, spec);
   }
 
-  public static function edit(session:ProjectDocumentSession, id:String, treeKey:String):PatternDraft {
+  public static function edit(session:RecipeSessionSurface, id:String, treeKey:String):PatternDraft {
     final project = session.mechanical ?? throw Exception("No assembly");
     final state = PatternEdit.read(project.current.source, id);
-    return PatternDraft(project, state.spec, state.locked, session.scene.selectedId, treeKey);
+    return PatternDraft(project, state.spec, state.locked, session.recipeScene.selectedId, treeKey);
   }
 
-  public static function create(session:ProjectDocumentSession, kind:String, seed:String, treeKey:String):PatternDraft {
+  public static function create(session:RecipeSessionSurface, kind:String, seed:String, treeKey:String):PatternDraft {
     final project = session.mechanical ?? throw Exception("No assembly");
     final space = PatternEdit.requiresSeedSpace(project.current.source, seed) ? "seed" : "world";
     final fields:Map<String, String> = kind == OccurrencePattern.LINEAR
@@ -53,7 +53,7 @@ class PatternDraft {
       for (key => value in defaultCentre(project, seed, space)) fields.set(key, value);
     }
     return PatternDraft(project, {id: null, kind: kind, seed: seed, fields: fields, suppressed: []}, [],
-      session.scene.selectedId, treeKey);
+      session.recipeScene.selectedId, treeKey);
   }
 
   /** A centre beside the seed, so that the first ring is visibly a ring. */
@@ -67,10 +67,10 @@ class PatternDraft {
   public function cancel():Void cancelled = true;
 
   /** False once cancelled, or once the revision, document or selection moved on. */
-  public function live(session:ProjectDocumentSession):Bool
+  public function live(session:RecipeSessionSurface):Bool
     return !cancelled && session.patternDraft == this && session.mechanical == project && !project.current.isClosed()
       && project.current.source == base
-      && session.canSaveAssembly() && session.scene.selectedId == selectedId;
+      && session.canSaveAssembly() && session.recipeScene.selectedId == selectedId;
 
   public function set(key:String, text:String):Void {
     if (!spec.fields.exists(key) || spec.fields.get(key) == text) return;
@@ -103,7 +103,7 @@ class PatternDraft {
   }
 
   /** Commit as one undoable source edit. False leaves the draft open with `error` set. */
-  public function apply(session:ProjectDocumentSession):Bool {
+  public function apply(session:RecipeSessionSurface):Bool {
     if (!live(session)) return false;
     switch project.apply(base, PatternEdit.propose(base, spec)) {
       case Ok(_): return true;
@@ -138,7 +138,7 @@ class PatternGhosts {
     }];
   }
 
-  public static function paint(canvas:Canvas, session:ProjectDocumentSession, camera:PerspectiveCamera, width:Float,
+  public static function paint(canvas:Canvas, session:RecipeSessionSurface, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
     final draft = session.patternDraft;
     if (draft == null || !draft.live(session)) return;

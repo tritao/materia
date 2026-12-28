@@ -1,8 +1,8 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.recipe.AssemblyLinkInspector;
 import haxeon.ui.LayoutFrame;
+import machinekit.recipe.ui.AssemblyLinkInspector;
 import std.fs.Files;
 import std.fs.TempDir;
 
@@ -20,7 +20,7 @@ class LinkedPartSuppressionTests {
     check(session.scene.items().length == 2 && project.current.assembly?.partQuantity("b1") == 1,
       "Optional part counted at open");
     final volume = project.current.volume("c2");
-    check(app.recipe.SubassemblyEdit.retarget(session, project, initial, "c2", "b1").unwrap()
+    check(machinekit.recipe.ui.SubassemblyEdit.retarget(session, project, initial, "c2", "b1").unwrap()
       && project.current.volume("c2") > volume && project.current.assembly?.partQuantity("b1") == 2,
       "Replacement did not change the drilled lug");
     for (state in [true, false]) {

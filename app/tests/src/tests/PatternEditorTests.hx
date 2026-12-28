@@ -1,10 +1,10 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.recipe.RecipeProject;
-import app.recipe.RecipeProject.RecipeProjection;
-import app.recipe.PatternDraft;
-import app.recipe.PatternDraft.PatternGhosts;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
+import machinekit.recipe.ui.PatternDraft;
+import machinekit.recipe.ui.PatternDraft.PatternGhosts;
 import app.project.ProjectDocumentSession;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

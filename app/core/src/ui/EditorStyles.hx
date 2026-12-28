@@ -23,6 +23,9 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.scroll.ScrollController;
+import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 
 /** The editor's rules, layered over the theme's; they refer to its tokens, so one sheet serves both color schemes. */
@@ -68,6 +71,24 @@ class EditorStyles {
   public static function actionColumnStyle():LayoutStyle {
     final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
     return style;
+  }
+
+  /** Padded surface of a full-panel inspector, to pass to `scrollingRows`. */
+  public static function inspectorStyle(tokens:ThemeTokens):LayoutStyle {
+    final style = fillStyle();
+    style.padding = Insets(10.0, 10.0, 10.0, 10.0);
+    style.background = tokens.surface;
+    return style;
+  }
+
+  /** Metadata and property editors share one scroll document, so wrapping can grow naturally. */
+  public static function scrollingRows(rows:Array<Keyed>, style:LayoutStyle, ?controller:ScrollController):View {
+    final contentStyle = style;
+    contentStyle.height = LayoutAxis.fit();
+    final viewportStyle = style;
+    viewportStyle.padding = Insets(0, 0, 0, 0);
+    viewportStyle.childGap = 0;
+    return ScrollView(Column(rows, contentStyle), viewportStyle, ScrollAxis.Vertical, controller);
   }
 
   /** Vertical stack of plain text lines, keyed by index. */

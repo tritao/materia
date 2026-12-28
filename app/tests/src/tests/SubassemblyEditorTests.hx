@@ -2,9 +2,6 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectDocumentSession;
-import app.recipe.AssemblyLinkInspector;
-import app.recipe.RecipeScene;
-import app.recipe.SubassemblyEdit;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -13,6 +10,9 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
 import machinekit.authoring.LinkedAssemblyEdit;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.AssemblyLinkInspector;
+import machinekit.recipe.ui.RecipeScene;
+import machinekit.recipe.ui.SubassemblyEdit;
 import std.document.Document;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -495,7 +495,7 @@ class SubassemblyEditorTests {
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
-    final handles = app.recipe.RecipeHandles(session, project, _ -> {});
+    final handles = machinekit.recipe.ui.RecipeHandles(session, project, _ -> {});
     defer handles.dispose();
     final grip = camera.project(90 * camera.pixelSizeAt(camera.distance, 600), 0, 0, 800, 600)
       ?? throw Exception("No grip");
@@ -741,7 +741,7 @@ class SubassemblyEditorTests {
     check(session.tryOpenDesign(manifest), "Mixed project failed to open");
     final project = session.mechanical ?? throw Exception("Missing project");
     session.scene.select("recipe:c1");
-    function draft():app.recipe.PatternDraft return app.recipe.PatternDraft.create(session,
+    function draft():machinekit.recipe.ui.PatternDraft return machinekit.recipe.ui.PatternDraft.create(session,
       machinekit.authoring.OccurrencePattern.LINEAR, "c1", "");
     final old = draft();
     session.patternDraft = old;

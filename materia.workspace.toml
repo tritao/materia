@@ -168,6 +168,7 @@ machinekit-press-brake-testing = { path = "manufacturing/machinekit/tests/press-
 machinekit-pressbrake = { path = "manufacturing/machinekit/pressbrake" }
 machinekit-printing = { path = "manufacturing/machinekit/printing" }
 machinekit-process = { path = "manufacturing/machinekit/process" }
+machinekit-recipe-ui = { path = "manufacturing/machinekit/recipe-ui" }
 machinekit-robot = { path = "manufacturing/machinekit/robot" }
 machinekit-robotics = { path = "manufacturing/machinekit/robotics" }
 machinekit-routing = { path = "manufacturing/machinekit/routing" }
@@ -278,7 +279,7 @@ layers = [
   # L9: Cell/motion/human simulation integration
   ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "simkit-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI & examples (above all libraries and bridges)
-  ["machines/**", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "simkit-ui", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
+  ["machines/**", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "machinekit-recipe-ui", "simkit-ui", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses
   ["gearkit-tests", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
 ]

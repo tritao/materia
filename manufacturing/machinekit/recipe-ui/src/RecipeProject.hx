@@ -1,4 +1,4 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
 import app.core.project.ProjectEditCoordinator;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
@@ -13,6 +13,7 @@ import machinekit.authoring.RecipeDocument;
 import machinekit.component.Bom;
 import machinekit.component.BomItem;
 import machinekit.document.MachineKitDocuments;
+import projectkit.authoring.ProjectFiles.LinkedDocument;
 
 /** Opt-in host for one HXON recipe project. History retains only authoring snapshots. */
 class RecipeProject implements std.Disposable {
@@ -48,8 +49,19 @@ class RecipeProject implements std.Disposable {
     return apply(base, base.reparentPlacement(id, parent, local));
   }
 
+  /** Files behind the linked variants of `item`. History only needs their paths to detect a save. */
+  public static function layerFiles(item:LinkedDocument):Array<String> {
+    final files:Array<String> = [];
+    for (variant in item.partLayers) {
+      for (layer in variant.layers) {
+        if (!files.contains(layer.path)) files.push(layer.path);
+      }
+    }
+    return files;
+  }
+
   /** A link change brings its variant paths with it, including on undo and redo. */
-  internal var variantFiles:Array<String> = [];
+  public var variantFiles:Array<String> = [];
 
   public function apply(base:RecipeDocument, proposal:Result<RecipeDocument, String>,
       ?nextFiles:Array<String>):Result<Bool, String> {

@@ -2,11 +2,11 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject.RecipeProjection;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import machinekit.authoring.MotorMountEdit;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import projectkit.authoring.ProjectFiles;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -166,7 +166,7 @@ class FastenerStackTests {
     check(session.document.redo() && session.document.redo() && project.current.source == second, "Redo");
 
     final report = session.checkInterference();
-    check(report.clear(), app.recipe.InterferenceResults.summary(report));
+    check(report.clear(), machinekit.recipe.ui.InterferenceResults.summary(report));
 
     session.save();
     check(Files.readText(path).unwrap() == text, "Save");

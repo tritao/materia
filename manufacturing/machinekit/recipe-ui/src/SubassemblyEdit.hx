@@ -1,11 +1,10 @@
-package app.recipe;
+package machinekit.recipe.ui;
 
-import app.project.DesignProject;
-import app.project.ProjectDocumentSession;
-import app.project.ProjectFamilies;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 import machinekit.authoring.LinkedAssemblyEdit;
 import machinekit.authoring.LinkedAssemblyEdit.LinkedAssemblyProposal;
 import machinekit.authoring.RecipeDocument;
+import projectkit.authoring.ProjectFiles.LinkedDocument;
 import projectkit.authoring.ProjectModel.ProjectLink;
 
 /**
@@ -15,27 +14,26 @@ import projectkit.authoring.ProjectModel.ProjectLink;
  */
 class SubassemblyEdit {
   /** Assembly documents of the open project that the open assembly can name. Cycles are refused on use. */
-  public static function candidates(session:ProjectDocumentSession):Array<ProjectLink> {
-    final design = session.designProject;
+  public static function candidates(session:RecipeSessionSurface):Array<ProjectLink> {
+    final design = session.recipeDesign;
     final own = session.mechanicalDocumentId();
     return design == null || own == null ? []
       : design.links.filter(link -> link.kind == Assembly && link.id != own);
   }
 
   /** Part documents of the open project, any of which can be inserted or named by a linked part. */
-  public static function parts(session:ProjectDocumentSession):Array<ProjectLink> {
-    final design = session.designProject;
+  public static function parts(session:RecipeSessionSurface):Array<ProjectLink> {
+    final design = session.recipeDesign;
     return design?.links?.filter(link -> link.kind == Part) ?? [];
   }
 
   /** Published part documents of the open project (self-describing `.part.hxon` or legacy manifest family). */
-  public static function families(session:ProjectDocumentSession):Array<ProjectLink> {
-    final design = session.designProject;
-    return design == null ? [] : design.links.filter(link -> link.kind == Part
-      && ProjectFamilies.isLinkPublished(design, link));
+  public static function families(session:RecipeSessionSurface):Array<ProjectLink> {
+    final design = session.recipeDesign;
+    return design == null ? [] : design.links.filter(link -> link.kind == Part && design.publishesFamily(link));
   }
 
-  internal static function editable(session:ProjectDocumentSession, project:RecipeProject,
+  internal static function editable(session:RecipeSessionSurface, project:RecipeProject,
       base:RecipeDocument):Result<Void, String> {
     if (session.mechanical != project || project.current.isClosed() || project.current.source != base)
       return Err("Stale link edit");
@@ -44,27 +42,22 @@ class SubassemblyEdit {
   }
 
   /** Publish a new recipe occurrence and its dependency set in one history step. */
-  public static function insertFamily(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+  public static function insertFamily(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument,
       id:String):Result<String, String> {
     _ = try editable(session, project, base);
-    final design = session.designProject;
+    final design = session.recipeDesign;
     final own = session.mechanicalDocumentId();
     if (!session.allowsProjectFamilies() || design == null || own == null) return Err("Project families unavailable");
     final link = design.links.find(candidate -> candidate.id == id);
     if (link == null || link.kind != Part) return Err('Unpublished part #$id');
     try {
-      final source = design.read(id).item.document.source;
-      final family = switch ProjectFamilies.resolveFamily(source, link.family) {
-        case Ok(found):
-          if (found == null) return Err('Unpublished part #$id');
-          found;
-        case Err(reason): return Err(reason);
-      };
-      final type = try ProjectFamilies.bind(design, id, source, family);
+      final source = design.readLinked(id).document.source;
+      final type = try design.familyType(link, source);
+      if (type == null) return Err('Unpublished part #$id');
       final next = try base.insertFamily(type, link.label);
-      final item = design.read(own, next.source.document).item;
+      final item = design.readLinked(own, next.source.document);
       if (item.parts.get(id) != source) return Err("Family changed during insertion. Try again.");
-      _ = try project.apply(base, Ok(next.source), DesignProject.variantFiles(item));
+      _ = try project.apply(base, Ok(next.source), RecipeProject.layerFiles(item));
       return Ok(next.id);
     } catch (failure:Exception) {
       return Err(failure.message);
@@ -72,7 +65,7 @@ class SubassemblyEdit {
   }
 
   /** Insert the project assembly `link`. Returns the new block ID. */
-  public static function insert(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+  public static function insert(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument,
       link:ProjectLink):Result<String, String> {
     _ = try editable(session, project, base);
     final proposal = try LinkedAssemblyEdit.insert(base, link.label, link.id);
@@ -81,7 +74,7 @@ class SubassemblyEdit {
   }
 
   /** Insert the project part `link` as a top-level linked part. Returns the new block ID. */
-  public static function insertPart(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+  public static function insertPart(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument,
       link:ProjectLink):Result<String, String> {
     _ = try editable(session, project, base);
     final proposal = try LinkedAssemblyEdit.insertPart(base, link.label, link.id);
@@ -90,7 +83,7 @@ class SubassemblyEdit {
   }
 
   /** Remove the top-level linked part `id`, suppressed or not. Parts inside linked assemblies have no ID here. */
-  public static function removePart(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+  public static function removePart(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument,
       id:String):Result<Bool, String> {
     _ = try editable(session, project, base);
     final proposal = try LinkedAssemblyEdit.removePart(base, id);
@@ -101,7 +94,7 @@ class SubassemblyEdit {
    * Point the linked part or assembly `id` at another project document of the same kind. Its ID, name, placement and
    * relations stay as authored. A part that one of its relations cannot be solved with is refused.
    */
-  public static function retarget(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+  public static function retarget(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument,
       id:String, document:String):Result<Bool, String> {
     _ = try editable(session, project, base);
     if (LinkedAssemblyEdit.target(base, id) == document) return Ok(false);
@@ -109,14 +102,14 @@ class SubassemblyEdit {
     return apply(session, project, base, proposal);
   }
 
-  public static function place(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+  public static function place(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument,
       id:String, axis:String, value:Float):Result<Bool, String> {
     _ = try editable(session, project, base);
     return project.apply(base, LinkedAssemblyEdit.setPlacement(base, id, axis, value));
   }
 
   /** Read the documents the proposal needs as they are saved now, including ones not loaded before. */
-  internal static function apply(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+  internal static function apply(session:RecipeSessionSurface, project:RecipeProject, base:RecipeDocument,
       proposal:LinkedAssemblyProposal, ?expectedParts:Map<String, String>):Result<Bool, String> {
     final item = try read(session, proposal);
     if (expectedParts != null) {
@@ -126,16 +119,16 @@ class SubassemblyEdit {
       }
     }
     return project.apply(base, LinkedAssemblyEdit.publish(base, proposal, item.parts),
-      DesignProject.variantFiles(item));
+      RecipeProject.layerFiles(item));
   }
 
-  internal static function read(session:ProjectDocumentSession,
-      proposal:LinkedAssemblyProposal):Result<projectkit.authoring.ProjectFiles.LinkedDocument, String> {
-    final design = session.designProject;
+  internal static function read(session:RecipeSessionSurface,
+      proposal:LinkedAssemblyProposal):Result<LinkedDocument, String> {
+    final design = session.recipeDesign;
     final own = session.mechanicalDocumentId();
     if (design == null || own == null) return Err("The assembly is not linked by the open project");
     try {
-      return Ok(design.read(own, proposal.document).item);
+      return Ok(design.readLinked(own, proposal.document));
     } catch (error:Exception) {
       return Err(error.message);
     }

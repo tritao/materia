@@ -20,9 +20,6 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.widgets.scroll.ScrollController;
-import haxeon.ui.widgets.scroll.ScrollView;
-import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 
 /** Selected-object inspector dock panel delegating all domain UI to `Workbench` and `ObjectKindProvider`. */
@@ -47,13 +44,6 @@ class InspectorPanel {
   }
 
   /** Base padded surface layout shared by domain and workbench inspector views. */
-  internal static function contentStyle(app:ReferenceEditorApp):LayoutStyle {
-    final style = EditorStyles.fillStyle();
-    style.padding = Insets(10.0, 10.0, 10.0, 10.0);
-    style.background = app.appearance.theme.tokens.surface;
-    return style;
-  }
-
   static function buildGroupSection(app:ReferenceEditorApp, groupKey:String,
       group:{label:String, path:String, kind:String, count:Int, shown:Int}, style:LayoutStyle):View {
     final editable = !app.documents.blocked();
@@ -74,7 +64,7 @@ class InspectorPanel {
       Keyed("visibility", visibility),
       Keyed("isolate", isolate)
     ];
-    return scrollingRows(rows, style);
+    return EditorStyles.scrollingRows(rows, style);
   }
 
   static function appendKindCommands(app:ReferenceEditorApp, selected:EditorSceneObject, rows:Array<Keyed>):Void {
@@ -167,7 +157,7 @@ class InspectorPanel {
     // Each selected object has its own mount and keeps its state (`inspectorState`) when the selection moves away and back.
     rows.push(Keyed("properties:" + modelKey, inspector));
     _ = addProjectSections(app, rows);
-    return scrollingRows(rows, style, inspectorState.scroll);
+    return EditorStyles.scrollingRows(rows, style, inspectorState.scroll);
   }
 
   /** Retained by the observable fields read by the inspector and workbench panels. */
@@ -175,7 +165,7 @@ class InspectorPanel {
     _ = app.perspectiveViewport;
     final workbenchView = app.session.workbenches().findInspectorView(app, context);
     if (workbenchView != null) return workbenchView;
-    final style = contentStyle(app);
+    final style = EditorStyles.inspectorStyle(app.appearance.theme.tokens);
     final groupKey = app.treeModel.selectionKey();
     final group = app.treeModel.groupInfo(groupKey);
     if (group != null) return buildGroupSection(app, groupKey, group, style);
@@ -186,7 +176,7 @@ class InspectorPanel {
       // The hint is for an Inspector with nothing else to show.
       if (!addProjectSections(app, emptyRows))
         emptyRows.push(Keyed("hint", Text("Select an object to edit its properties.")));
-      return scrollingRows(emptyRows, style);
+      return EditorStyles.scrollingRows(emptyRows, style);
     }
     return buildSelectedObjectSection(app, selected, context, style);
   }
@@ -215,18 +205,6 @@ class InspectorPanel {
       Keyed("line",
         StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
     ], style);
-  }
-
-  /** Metadata and property editors share one scroll document, so wrapping can grow naturally. */
-  internal static function scrollingRows(rows:Array<Keyed>, style:LayoutStyle,
-      ?controller:ScrollController):View {
-    final contentStyle = style;
-    contentStyle.height = LayoutAxis.fit();
-    final viewportStyle = style;
-    viewportStyle.padding = Insets(0, 0, 0, 0);
-    viewportStyle.childGap = 0;
-    return ScrollView(Column(rows, contentStyle),
-      viewportStyle, ScrollAxis.Vertical, controller);
   }
 }
 
