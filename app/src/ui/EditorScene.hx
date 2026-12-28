@@ -1,5 +1,6 @@
 package app.ui;
 
+import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
@@ -24,11 +25,11 @@ import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.parametric.Feature;
 import cadkit.parametric.TopologyFingerprint;
-import cadkit.scene.CadEdgeMode;
-import cadkit.scene.CadGeometryData;
 import cadkit.ui.CadDocumentSession;
 import cadkit.ui.CadFeatureEditing;
 import cadkit.ui.CadReferenceRepair.PendingReferenceChoice;
+import cadkit.ui.CadRenderContributor;
+import cadkit.ui.CadRenderContributor.CadSessionModelRef;
 import cadkit.ui.CadSketchEditSession;
 import cadkit.ui.CadSketchPicking;
 import cadkit.ui.CadSketchPicking.CadSketchPickingSurface;
@@ -125,9 +126,15 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   public function setSelectedCadEdgeIndexValue(index:Int):Void selection.selectedCadEdgeIndex = index;
   public function setPartEdgeState(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void
     setPartEdgeSelection(indices, segments);
-  public function publishCadSessionGeometry(id:String, data:GeometryData,
-      dimensions:cadkit.scene.CadModelDimensions):Void
-    EditorSceneCadSupport.publishCadSessionGeometry(this, id, data, dimensions);
+  public function publishCadSessionGeometry(id:String, data:GeometryData, width:Float, height:Float,
+      depth:Float):Void {
+    final item = requiredObject(id);
+    setGeometryData(runtimeFor(id).geometry, data);
+    item.width = Math.max(Math.abs(width), 0.000001);
+    item.height = Math.max(Math.abs(height), 0.000001);
+    item.depth = Math.max(Math.abs(depth), 0.000001);
+    publish();
+  }
   public function publishCadHistoryGeometry(id:String, data:GeometryData):Void {
     setGeometryData(runtimeFor(id).geometry, data);
     publish();
@@ -224,8 +231,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   /** Printed-pattern textures by geometry key, and the scene textures made from them. */
   internal final generatedTextures:Map<String, PatternTexture>;
   internal final sceneTextures:Map<String, nativekit.scene.Texture> = Map();
-  public private(set) var cadEdgeMode:CadEdgeMode = Feature;
-  internal final cadDisplayGeometry:Map<String, {geometry:Geometry, data:CadGeometryData}> = [];
   internal final kinematicOccurrences:Map<String, Bool> = Map();
   internal final componentFinishes:Map<String, SceneObjectData> = Map();
   /** Generated source identity; rebuilt from the artifact rather than persisted as a label override. */
@@ -336,11 +341,9 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     EditorSceneRenderBridge.initialize(this, data);
   }
 
-  // ---- Highlights, CAD display edge mode, and render bridge ----
-  internal function setCadEdgeModeValue(mode:CadEdgeMode):Void cadEdgeMode = mode;
+  // ---- Highlights and render bridge ----
   internal function setGeometryData(geometry:Geometry, data:GeometryData):Void
-    EditorSceneCadSupport.setGeometryData(this, geometry, data);
-  public function setCadEdgeMode(mode:CadEdgeMode):Void EditorSceneCadSupport.setCadEdgeMode(this, mode);
+    EditorSceneRenderBridge.setGeometryData(this, geometry, data);
 
   public function objectDetail(id:String):String {
     final number = partNumbers.get(id);
@@ -380,7 +383,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
 
   internal function addObjects(data:Array<SceneObjectData>):Void SceneObjectMutations.addObjects(this, data);
   public function extrusionPlacementRef():ExtrusionPlacement return extrusionPlacement;
-  public function cadModelFor(id:String):Null<cadkit.scene.CadSessionModel> return cadSessions.get(id)?.model;
+  public function cadModelFor(id:String):Null<CadSessionModelRef> return cadSessions.get(id)?.model;
   public function externalExtrusionTarget(id:String):Null<ExtrusionTarget> {
     final provider = extrusionTargetProvider;
     return provider == null ? null : provider(id);
@@ -428,24 +431,24 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
 
   // ---- CAD features, imports, extrusions, and CAD edit lifecycle ----
   @:borrowed public function selectedCadFeature(id:String):Null<Feature>
-    return EditorSceneCadSupport.selectedCadFeature(this, id);
+    return CadSketchPicking.selectedCadFeature(this, id);
   public function importStep(path:String, ?supplierId:String):Bool
     return ExtrusionEditing.importStep(this, path, supplierId);
   public function importSupplierHardware(path:String, productId:String):Bool
     return ExtrusionEditing.importSupplierHardware(this, path, productId);
   public function setExtrusionLength(id:String, value:Float):Void ExtrusionEditing.setExtrusionLength(this, id, value);
   public function duplicateSelected():Bool return part == null && model.duplicateSelected(this);
-  public function deleteSelected():Bool return EditorSceneCadSupport.deleteSelected(this);
+  public function deleteSelected():Bool return SceneObjectMutations.deleteSelected(this);
   public function refreshExtrusionMates():Void if (extrusionPlacement.refresh()) publish();
   public function setExtrusionSlotDistance(id:String, distance:Float):Void
     ExtrusionEditing.setExtrusionSlotDistance(this, id, distance);
   public function detachExtrusion(id:String):Bool return ExtrusionEditing.detachExtrusion(this, id);
   public function applyCadEdit(id:String, label:String, redo:(CadDocumentSession) -> Void,
       undo:(CadDocumentSession) -> Void):Bool
-    return EditorSceneCadSupport.applyCadEdit(this, id, label, redo, undo);
+    return CadSketchPicking.applyCadEdit(this, id, label, redo, undo);
   public function syncCadSession(id:String):Void CadSketchPicking.syncCadSession(this, id);
   public function advanceCadMeshRefinement():Bool return CadSketchPicking.advanceCadMeshRefinement(this);
-  public function partFocusChanged():Void EditorSceneCadSupport.partFocusChanged(this);
+  public function partFocusChanged():Void selection.partFocusChanged(this);
   public function clearSelectedCadFace():Void CadSketchPicking.clearSelectedCadFace(this);
   public function refreshSelectionRevision():Void selection.changed(this);
   internal function markContentChanged():Void contentRevision++;
@@ -483,9 +486,9 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   public function configureAssemblyOccurrences(occurrenceIds:Array<String>,
       propertyProvider:Null<(String) -> Array<PropertyDescriptor>>,
       ?dragProvider:(String, Array<Float>) -> Null<SceneAssemblyDrag>):Void
-    EditorSceneCadSupport.configureAssemblyOccurrences(this, occurrenceIds, propertyProvider, dragProvider);
+    SceneObjectMutations.configureAssemblyOccurrences(this, occurrenceIds, propertyProvider, dragProvider);
   public function beginAssemblyDrag(id:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag>
-    return EditorSceneCadSupport.beginAssemblyDrag(this, id, worldPoint);
+    return SceneObjectMutations.beginAssemblyDrag(this, id, worldPoint);
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
   public function canMoveObject(id:String):Bool
     return !viewOnly && !id.startsWith("hxon:") && part == null && object(id) != null
@@ -538,7 +541,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   // ---- Selection, CAD history, sketch edit lifecycle, and picking ----
   public function select(id:String):Bool return selection.select(this, id);
   public function treeSelectionKey():String return selectedFeatureKey ?? selectedId;
-  public function selectTreeKey(key:String):Bool return EditorSceneCadSupport.selectTreeKey(this, key);
+  public function selectTreeKey(key:String):Bool return selection.selectTreeKeyWithPart(this, key);
   public function cadFeatureNames(id:String):Array<String> return CadSketchPicking.cadFeatureNames(this, id);
   public function cadFeatureCount(id:String):Int return CadSketchPicking.cadFeatureCount(this, id);
   public function cadFeatureNameAt(id:String, index:Int):String
@@ -680,8 +683,13 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
 
   // ---- Persistence, diagnostics, CAD session access, and disposal ----
   public function records():Array<SceneObjectData> return model.records();
-  public function recordsForSave():Array<SceneObjectData> return EditorSceneCadSupport.recordsForSave(this);
-  public function hasUnsavedSketchDraftChanges():Bool return EditorSceneCadSupport.hasUnsavedSketchDraftChanges(this);
+  public function recordsForSave():Array<SceneObjectData> return model.recordsForSave(this);
+  public function hasUnsavedSketchDraftChanges():Bool {
+    if (part?.hasDraftChanges == true) return true;
+    final present = activeSketchEdit != null;
+    return present != savedSketchDraftPresent
+      || (present && sketchController.sketchDraftRevision != savedSketchDraftRevision);
+  }
   public function markSaved():Void {
     savedSketchDraftPresent = activeSketchEdit != null;
     savedSketchDraftRevision = sketchController.sketchDraftRevision;
@@ -694,9 +702,11 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   }
   public function diagnosticState():JsonValue return EditorSceneRenderBridge.diagnosticState(this);
   public function dispose():Void EditorSceneRenderBridge.dispose(this);
-  internal static function isCadKind(kind:String):Bool return EditorSceneCadSupport.isCadKind(kind);
+  internal static function isCadKind(kind:String):Bool return ObjectKindRegistry.find(kind)?.isCad() == true;
+  internal static function isFaceHoverKind(kind:String):Bool
+    return ObjectKindRegistry.find(kind)?.supportsFaceHover() == true;
   internal function requireCadSession(id:String):CadDocumentSession
-    return EditorSceneCadSupport.requireCadSession(this, id);
+    return cadSessions.get(id) ?? throw "CAD document session is unavailable for: " + id;
 }
 
 class EditorSceneObject implements SceneItemView implements Observable {

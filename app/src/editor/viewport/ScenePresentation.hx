@@ -3,10 +3,8 @@ package app.editor.viewport;
 import CadKit;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.EditorSceneCadSupport;
 import app.ui.EditorSceneRenderBridge.SceneBridge;
 import cadkit.Shape;
-import cadkit.scene.CadGeometryData;
 import cadkit.ui.CosmeticThreadPresentation;
 import cadkit.ui.CosmeticThreadPresentation.CosmeticThreadHost;
 import cadkit.ui.CosmeticThreadPresentation.CosmeticThreadItem;
@@ -156,7 +154,7 @@ class ScenePresentation {
   /** Ensures a hidden child node contains exactly one CAD or preview face for hover rendering. */
   public function ensureFaceHover(owner:EditorScene, id:String, faceIndex:Int):Void {
     final item = owner.object(id);
-    if (item == null || !EditorSceneCadSupport.isFaceHoverKind(item.kind) || faceIndex < 0) return;
+    if (item == null || !EditorScene.isFaceHoverKind(item.kind) || faceIndex < 0) return;
     if (faceHoverIndexes.get(id) == faceIndex && faceHoverNodes.exists(id)) return;
 
     final geometryData = faceHoverGeometry(owner, id, item, faceIndex);
@@ -431,18 +429,17 @@ private class EditorCosmeticThreadHost implements CosmeticThreadHost {
       } else if (item.kind == "cad-preview" && item.meshSnapshot != null) {
         source = owner.previewGeometry(item.meshSnapshot);
       }
-      final cad = source as? CadGeometryData;
-      if (cad == null || (cad.threads.length == 0 && cad.details.length == 0)) continue;
-      result.push({
+      final entry = CosmeticThreadPresentation.itemIfDetailed({
         id: item.id,
         red: item.red,
         green: item.green,
         blue: item.blue,
         appearance: item.appearance,
         kind: item.kind,
-        geometry: cad,
+        geometry: source,
         parentNode: owner.runtimeFor(item.id).node
       });
+      if (entry != null) result.push(entry);
     }
     return result;
   }

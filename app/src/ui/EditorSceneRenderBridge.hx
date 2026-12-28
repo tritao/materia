@@ -131,7 +131,6 @@ internal class EditorSceneRenderBridge {
     owner.disposed = true;
     owner.renderContributors.disposeAll(owner);
     owner.extensions.dispose();
-    owner.cadDisplayGeometry.clear();
     owner.histories.clear();
     owner.insertionPreview.dispose(owner);
     owner.presentation.disposeCadOverlays(owner);
@@ -247,6 +246,21 @@ internal class EditorSceneRenderBridge {
       if (runtime != null && !runtime.geometry.isDisposed()) result.set(key, runtime.geometry);
     }
     return result;
+  }
+
+  public static function setGeometryData(owner:EditorScene, geometry:Geometry, data:GeometryData):Void {
+    owner.renderContributors.prepareGeometryData(owner, data);
+    owner.scene.setGeometryData(geometry, data);
+    owner.renderContributors.notifyGeometryDataAssigned(owner, geometry, data);
+  }
+
+  public static function createGeometryBatch(owner:EditorScene, data:Array<GeometryData>):Array<Geometry> {
+    for (item in data) owner.renderContributors.prepareGeometryData(owner, item);
+    final geometries = owner.scene.createGeometryBatch(data);
+    for (index in 0...geometries.length) {
+      owner.renderContributors.notifyGeometryDataAssigned(owner, geometries[index], data[index]);
+    }
+    return geometries;
   }
 
   public static function geometryKey(geometry:Geometry):String return std.Int64.toStr(geometry.id().get_value());

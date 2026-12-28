@@ -2,6 +2,7 @@ package app.core.ui;
 
 import app.core.ui.SceneSurface;
 import nativekit.scene.ChangeSet;
+import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
@@ -56,6 +57,12 @@ interface SceneRenderContributor {
    * Return `null` to defer to the default primitive box geometry.
    */
   public function prepareGeometry(_host:SceneRenderHost, _spec:SceneGeometrySpec):Null<GeometryData> return null;
+
+  /** Called right before `data` is assigned to a native geometry resource (single or batch). */
+  public function prepareGeometryData(_host:SceneRenderHost, _data:GeometryData):Void {}
+
+  /** Called right after `data` has been assigned to native `geometry`. */
+  public function onGeometryDataAssigned(_host:SceneRenderHost, _geometry:Geometry, _data:GeometryData):Void {}
 
   /** Synchronizes contributor-owned runtime visuals and prunes stale per-scene caches. */
   public function syncRender(_host:SceneRenderHost):Void {}
@@ -168,6 +175,14 @@ class SceneRenderContributors {
       if (geometry != null) return geometry;
     }
     return null;
+  }
+
+  public function prepareGeometryData(host:SceneRenderHost, data:GeometryData):Void {
+    for (contributor in contributors) contributor.prepareGeometryData(host, data);
+  }
+
+  public function notifyGeometryDataAssigned(host:SceneRenderHost, geometry:Geometry, data:GeometryData):Void {
+    for (contributor in contributors) contributor.onGeometryDataAssigned(host, geometry, data);
   }
 
   public function syncAll(host:SceneRenderHost):Void {

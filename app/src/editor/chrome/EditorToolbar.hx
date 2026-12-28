@@ -8,7 +8,7 @@ import app.core.ui.EditorStyles;
 import app.editor.viewport.PresentationControls;
 import app.editor.viewport.SceneControlsCard;
 import app.ui.PresentationViewportController;
-import cadkit.scene.CadEdgeModes;
+import cadkit.ui.CadRenderContributor;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -57,7 +57,7 @@ class EditorToolbar {
   /** Navigation, grid and display tools, which drop their labels and then their gaps as the view narrows. */
   static function toolbar(app:ReferenceEditorApp, context:BuildContext, availableWidth:Float):View {
     final simulate = app.mode == EditorMode.Simulate;
-    final edgeLabel = CadEdgeModes.label(app.scene.cadEdgeMode);
+    final edgeLabel = CadRenderContributor.edgeModeLabel(app.scene);
     final spacing = app.gridSpacingLabel();
     final navigation = [
       {key: "frame", command: "scene.frame-selected", label: "Frame", icon: IconName.Inspect},
@@ -191,7 +191,7 @@ class EditorToolbar {
       : visibility;
     controls.push(Keyed("visibility", visibilityTip));
     final edgeMode = Button(compact ? "" : edgeLabel, toolStyle, () -> {
-      app.scene.setCadEdgeMode(CadEdgeModes.next(app.scene.cadEdgeMode));
+      CadRenderContributor.cycleEdgeMode(app.scene);
       app.invalidateView();
     }, null, ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Cube, null, null, null, null, null,
       Length.px(12.0), "CAD display: "

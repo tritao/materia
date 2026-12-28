@@ -40,6 +40,18 @@ typedef CosmeticThreadItem = {
   final parentNode:NodeId;
 }
 
+/** Untyped source entry passed to `CosmeticThreadPresentation.itemIfDetailed`. */
+typedef CosmeticThreadSource = {
+  final id:String;
+  final red:Float;
+  final green:Float;
+  final blue:Float;
+  final appearance:Null<Appearance>;
+  final kind:String;
+  final geometry:Null<GeometryData>;
+  final parentNode:NodeId;
+}
+
 /** Minimal scene host contract required by `CosmeticThreadPresentation`. */
 interface CosmeticThreadHost {
   @:borrowed public function scene():Scene;
@@ -109,6 +121,22 @@ class CosmeticThreadPresentation {
   final overlays:Map<GeometryData, Map<String, SharedOverlay>> = Map();
   var sampler:Null<Sampler>;
   var ensuredContentRevision:Int = -1;
+
+  /** Wrap `source` as a cosmetic-thread/detail item when it carries CAD threads or surface details. */
+  public static function itemIfDetailed(source:CosmeticThreadSource):Null<CosmeticThreadItem> {
+    final cad = source.geometry as? CadGeometryData;
+    if (cad == null || (cad.threads.length == 0 && cad.details.length == 0)) return null;
+    return {
+      id: source.id,
+      red: source.red,
+      green: source.green,
+      blue: source.blue,
+      appearance: source.appearance,
+      kind: source.kind,
+      geometry: cad,
+      parentNode: source.parentNode
+    };
+  }
 
   public function new() {}
 

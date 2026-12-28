@@ -6,6 +6,7 @@ import app.editor.SelectionReference.PickedFace;
 import app.ui.EditorScene;
 import cadkit.Shape;
 import cadkit.parametric.TopologyFingerprint;
+import cadkit.ui.CadSketchPicking;
 
 /** Selection state has its own revision, independent of scene content. */
 class SelectionModel implements Observable {
@@ -87,5 +88,23 @@ class SelectionModel implements Observable {
     selectedFeatureKey = key;
     changed(scene);
     return true;
+  }
+
+  public function partFocusChanged(scene:EditorScene):Void {
+    final project = scene.part;
+    if (project == null) return;
+    if (scene.select(project.focusedStep == null ? "scene" : project.objectId)) return;
+    CadSketchPicking.clearSelectedCadFace(scene);
+    scene.refreshSelectionRevision();
+  }
+
+  public function selectTreeKeyWithPart(scene:EditorScene, key:String):Bool {
+    final project = scene.part;
+    if (project != null && (key == "scene" || key == project.objectId) && project.focusPickedFace(-1)) {
+      CadSketchPicking.clearSelectedCadFace(scene);
+      if (!selectTreeKey(scene, key)) scene.refreshSelectionRevision();
+      return true;
+    }
+    return selectTreeKey(scene, key);
   }
 }

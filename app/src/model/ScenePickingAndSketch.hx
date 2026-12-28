@@ -5,7 +5,6 @@ import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.EditorSceneCadSupport;
 import cadkit.ui.CadSketchPicking;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.PickResult;
@@ -247,7 +246,7 @@ class ScenePickingAndSketch {
     var faceIndex = -1;
     final item = s.object(id);
     final subelement = hit.subelement();
-    if (item != null && EditorSceneCadSupport.isFaceHoverKind(item.kind) && (subelement & 0x40000000) == 0
+    if (item != null && EditorScene.isFaceHoverKind(item.kind) && (subelement & 0x40000000) == 0
       && subelement >= 0) {
       faceIndex = subelement;
       s.ensureFaceHoverPresentation(id, faceIndex);

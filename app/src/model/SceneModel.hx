@@ -6,6 +6,7 @@ import app.headless.SceneCodec;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorSceneRenderBridge;
+import cadkit.ui.CadRenderContributor;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import projectkit.scene.SceneObjectData;
 
@@ -321,6 +322,26 @@ class SceneModel {
         rotation = item.rotation,
         worker = item.worker
       });
+    }
+    return result;
+  }
+
+  public function recordsForSave(owner:EditorScene):Array<SceneObjectData> {
+    final result = records();
+    for (record in result) {
+      if (EditorScene.isCadKind(record.type)) record.cadGraph = owner.currentCadGraph(record.id);
+    }
+    final draft = owner.activeSketchEdit;
+    if (draft != null) {
+      final encoded = CadRenderContributor.encodeSketchDraft(owner, draft);
+      var foundOwner = false;
+      for (record in result) {
+        if (record.id == owner.activeSketchObjectId) {
+          record.sketchDraft = encoded;
+          foundOwner = true;
+        }
+      }
+      if (!foundOwner) throw "sketch draft owner is no longer in the scene";
     }
     return result;
   }

@@ -5,12 +5,12 @@ import app.core.editor.ObjectKindRegistry;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
 import cadkit.parametric.ReferenceState;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyResolver;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.scene.CadGeometryData;
-import cadkit.scene.CadModelDimensions;
 import cadkit.scene.SketchDraftCodec;
 import cadkit.scene.SketchDraftCodec.SketchDraftRecord;
 import cadkit.sketch.ConstrainedSketch;
@@ -41,7 +41,8 @@ interface CadSketchPickingSurface extends CadFeatureSceneSurface {
   public function clearPickedFaceState():Void;
   public function setSelectedCadEdgeIndexValue(index:Int):Void;
   public function setPartEdgeState(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void;
-  public function publishCadSessionGeometry(id:String, data:GeometryData, dimensions:CadModelDimensions):Void;
+  public function publishCadSessionGeometry(id:String, data:GeometryData, width:Float, height:Float,
+      depth:Float):Void;
   public function publishCadHistoryGeometry(id:String, data:GeometryData):Void;
   public function forEachCadSession(visitor:(String, CadDocumentSession) -> Void):Void;
   public function partHistoriesRef():PartHistories;
@@ -55,6 +56,31 @@ interface CadSketchPickingSurface extends CadFeatureSceneSurface {
  * and constrained-sketch draft lifecycle operating on `CadSketchPickingSurface`.
  */
 class CadSketchPicking {
+  public static function applyCadEdit(s:CadSketchPickingSurface, id:String, label:String,
+      redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool {
+    s.setPendingChoiceState(null);
+    return s.document.apply(EditOperation(label,
+      () -> runCadEdit(s, id, CadReferenceRepair.offeringChoice(s, id, label, redo, undo), undo),
+      () -> runCadEdit(s, id, undo, redo)));
+  }
+
+  @:borrowed public static function selectedCadFeature(s:CadSketchPickingSurface, id:String):Null<Feature> {
+    final key = s.selectedFeatureKeyValue();
+    if (s.selectedId != id || key == null) return null;
+    final pair = key.splitOnce(":feature:");
+    if (pair == null || pair.before != id) return null;
+    final index:Null<Int> = switch Int.parse(pair.after.trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    };
+    if (index == null) return null;
+    try {
+      return s.cadSession(id).document.featureAt(index);
+    } catch (_:Exception) {
+      return null;
+    }
+  }
+
   public static function runCadEdit(s:CadSketchPickingSurface, id:String,
       edit:(CadDocumentSession) -> Void, rollback:(CadDocumentSession) -> Void):Void {
     final session = s.cadSession(id);
@@ -81,8 +107,9 @@ class CadSketchPicking {
 
   public static function syncCadSession(s:CadSketchPickingSurface, id:String):Void {
     final session = s.cadSession(id);
+    final dimensions = session.model.sceneDimensions();
     s.clearFaceHover(id);
-    s.publishCadSessionGeometry(id, session.geometry(), session.model.sceneDimensions());
+    s.publishCadSessionGeometry(id, session.geometry(), dimensions.width, dimensions.height, dimensions.depth);
     final fingerprint = s.selectedCadFaceFingerprintValue();
     if (id == s.selectedId && fingerprint != null) {
       final priorIndex = s.selectedCadFaceIndex;

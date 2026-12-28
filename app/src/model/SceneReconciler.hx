@@ -4,11 +4,11 @@ import app.editor.viewport.ScenePresentation;
 import app.editor.viewport.SceneVisibility;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.EditorSceneCadSupport;
 import app.ui.EditorSceneRenderBridge;
 import app.ui.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import app.ui.EditorSceneRenderBridge.SceneBridge;
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadRenderContributor;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;
@@ -62,7 +62,7 @@ class SceneReconciler {
       final existing = existingById.get(id);
       final sourceChanged = (record != null
         && existing != null && record.type == "cad-preview") ? existing.meshSnapshot != record.meshSnapshot : false;
-      if (record == null || existing == null || !EditorSceneCadSupport.isFaceHoverKind(record.type) || existing.kind
+      if (record == null || existing == null || !EditorScene.isFaceHoverKind(record.type) || existing.kind
         != record.type || existing.cadGraph != record.cadGraph || sourceChanged) {
         staleFaceHoverIds.push(id);
       }
@@ -95,7 +95,7 @@ class SceneReconciler {
           || item.kind != record.type || item.cadGraph != record.cadGraph) ? null : owner.cadSessions.get(record.id);
         var storedGraph = record.cadGraph;
         if (EditorScene.isCadKind(record.type) && session == null) {
-          session = EditorSceneCadSupport.createCadSession(storedGraph, record.width, record.height, record.depth,
+          session = CadRenderContributor.createCadSession(storedGraph, record.width, record.height, record.depth,
             record.type);
           prepared.stagedCadSessions.push(session);
           owner.failIfInjected("prepare.cad-session");
@@ -121,7 +121,7 @@ class SceneReconciler {
               record.width,
               record.height,
               record.depth);
-            owner.scene.setGeometryData(geometry, geometryData);
+            owner.setGeometryData(geometry, geometryData);
             if (boxKey != null) boxes.set(boxKey, geometry);
           }
           if (geometry == null) throw 'No geometry resource was prepared for "${record.id}"';
@@ -205,7 +205,7 @@ class SceneReconciler {
                 record.width,
                 record.height,
                 record.depth);
-              owner.scene.setGeometryData(geometry, geometryData);
+              owner.setGeometryData(geometry, geometryData);
               if (boxKey != null) boxes.set(boxKey, geometry);
             }
             if (geometry == null) throw 'No geometry resource was prepared for "${record.id}"';

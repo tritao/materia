@@ -2,13 +2,16 @@ package app.model;
 
 import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.SceneVisibility;
+import app.editor.viewport.ViewportPresentation;
+import app.project.SceneAssemblyDrag;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.EditorSceneCadSupport;
 import app.ui.EditorSceneRenderBridge;
 import app.ui.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadRenderContributor;
 import haxeon.ui.editing.EditHistory.EditOperation;
+import haxeon.ui.properties.PropertyDescriptor;
 import materia.project.Appearance;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
@@ -18,6 +21,7 @@ import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transform;
 import processkit.session.PrintedPatternTextures.PatternTexture;
+import projectkit.scene.ProjectSceneId;
 import projectkit.scene.SceneObjectData;
 
 /** Generic object creation, transforms, appearance, and generated refreshes for `EditorScene`. */
@@ -45,7 +49,7 @@ class SceneObjectMutations {
     var geometryData:GeometryData;
     phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
     if (EditorScene.isCadKind(kind)) {
-      session = EditorSceneCadSupport.createCadSession(storedCadGraph, width, height, depth, kind);
+      session = CadRenderContributor.createCadSession(storedCadGraph, width, height, depth, kind);
       if (storedCadGraph == null) storedCadGraph = session.encode();
       geometryData = session.geometry();
     } else if (ObjectKindRegistry.require(kind).hasGeneratedGeometry()) {
@@ -111,7 +115,7 @@ class SceneObjectMutations {
         geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
       }
       if (geometryIndex == null && EditorScene.isCadKind(item.type)) {
-        session = EditorSceneCadSupport.createCadSession(storedCadGraph, item.width, item.height, item.depth,
+        session = CadRenderContributor.createCadSession(storedCadGraph, item.width, item.height, item.depth,
           item.type);
         if (storedCadGraph == null) storedCadGraph = session.encode();
         geometryIndex = geometryData.length;
@@ -146,7 +150,7 @@ class SceneObjectMutations {
     EditorSceneRenderBridge.profileLoadEnd(s, "geometryData", preparationStarted);
 
     final geometryStarted = EditorSceneRenderBridge.profileLoadStart(s);
-    final geometries = EditorSceneCadSupport.createGeometryBatch(s, geometryData);
+    final geometries = EditorSceneRenderBridge.createGeometryBatch(s, geometryData);
     EditorSceneRenderBridge.profileLoadEnd(s, "geometryBatchCreatePublish", geometryStarted);
     final materialStarted = EditorSceneRenderBridge.profileLoadStart(s);
     final materials = s.scene.createMaterialBatch(materialData);
@@ -538,5 +542,36 @@ class SceneObjectMutations {
     item.appearance = finish;
     s.publish(null, false, changes);
     runtime.material.dispose();
+  }
+
+  public static function deleteSelected(owner:EditorScene):Bool {
+    if (owner.part != null) return false;
+    if (owner.extrusionPlacement.dependents(owner.selectedId).length > 0) {
+      throw "Detach mounted accessories before deleting their profile";
+    }
+    return owner.model.deleteSelected(owner);
+  }
+
+  public static function configureAssemblyOccurrences(owner:EditorScene,
+      occurrenceIds:Array<String>,
+      propertyProvider:Null<(String) -> Array<PropertyDescriptor>>,
+      ?dragProvider:(String, Array<Float>) -> Null<SceneAssemblyDrag>):Void {
+    owner.assemblyDragProvider = dragProvider;
+    owner.kinematicOccurrences.clear();
+    if (occurrenceIds != null) {
+      for (id in occurrenceIds) {
+        if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
+        final sceneId = ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
+        owner.kinematicOccurrences.set(sceneId, true);
+      }
+    }
+    owner.assemblyPropertyProvider = propertyProvider;
+    owner.selection.changed(owner);
+  }
+
+  public static function beginAssemblyDrag(owner:EditorScene, id:String,
+      worldPoint:Array<Float>):Null<SceneAssemblyDrag> {
+    final dragProvider = owner.assemblyDragProvider;
+    return (dragProvider == null || !owner.kinematicOccurrences.exists(id)) ? null : dragProvider(id, worldPoint);
   }
 }

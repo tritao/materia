@@ -22,7 +22,6 @@ app-headless = { workspace = true }
 "projectkit.scene" = { workspace = true }
 "materialkit" = { workspace = true }
 cadkit = { workspace = true }
-"cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
 flexspline-hobber-ui = { workspace = true }
 haxeon-document = { workspace = true }
