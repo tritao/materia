@@ -186,6 +186,7 @@ class AppTests {
       {name: "AsyncExportTests", run: () -> checkExit("AsyncExportTests", AsyncExportTests.main)},
       {name: "PartCadParityTests", run: PartCadParityTests.run},
       {name: "PartDirectModelingWave2Tests", run: PartDirectModelingWave2Tests.run},
+      {name: "Wave8DirectModelingUiTests", run: Wave8DirectModelingUiTests.run},
       {name: "SketcherWave2Tests", run: SketcherWave2Tests.run},
       {name: "DrawingsWave3Tests", run: DrawingsWave3Tests.run}
     ]);

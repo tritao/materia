@@ -178,6 +178,31 @@ class CadCommands {
     }
     commands.register(Command("cad.export-flat-dxf", "Export Flat Pattern DXF…",
       () -> runFlatExport("dxf"), null, canExportFlat));
+    function sheetFlatView(scene:CadFeatureSceneSurface):Bool {
+      final part = scene.activePart();
+      return part != null ? part.sheetFlatView
+        : scene.isCadPart(scene.selectedId) && scene.cadSession(scene.selectedId).sheetFlatView;
+    }
+    commands.register(Command("cad.toggle-flat-pattern", "Flat Pattern", () -> {
+      final scene = cadScene();
+      if (scene == null) return;
+      try {
+        CadFeatureEditing.setSelectedSheetFlatView(scene, !sheetFlatView(scene));
+        host.clearFailure();
+      } catch (failure:Exception) {
+        host.reportFailure("Could not switch the flat pattern view: " + failure.message);
+      }
+      host.invalidateView();
+    }, null, () -> {
+      final scene = cadScene();
+      if (scene == null || host.isDocumentBlocked()) return false;
+      final part = scene.activePart();
+      return part != null ? part.isSheetPart && !part.editingFeature && !part.rolledBack
+        : CadFeatureEditing.selectedSheetFeature(scene) != null;
+    }, () -> {
+      final scene = cadScene();
+      return scene != null && sheetFlatView(scene);
+    }));
     commands.register(Command("sheet.create-plan", "Create cutting plan", () -> {
       if (createCuttingPlan != null) createCuttingPlan();
     }, null, () -> createCuttingPlan != null && !host.isDocumentBlocked()));

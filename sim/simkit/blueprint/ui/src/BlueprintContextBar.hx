@@ -1,6 +1,7 @@
 package simkit.blueprint.ui;
 
 import app.core.editor.viewport.ViewportOverlayCard;
+import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -19,6 +20,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import simkit.blueprint.ui.BlueprintMateTool.MateKindOption;
 import simkit.blueprint.ui.BlueprintMateTool.MatePreviewStatus;
+import simkit.blueprint.ui.BlueprintPatternDraft.PatternKindOption;
 
 /** Snapshot summary of the interactive 3D assembly quick bar state. */
 typedef BlueprintContextBarSummary = {
@@ -43,6 +45,10 @@ typedef BlueprintContextBarSummary = {
   final constrainedDragActive:Bool;
   final dragCollisionCount:Int;
   final dragClearanceCount:Int;
+  /** Kind of the pattern being created (`"linear"`, `"circular"`, `"mirror"`), or null when none is. */
+  final patternKind:Null<String>;
+  final patternSummary:String;
+  final patternGhostCount:Int;
 }
 
 /**
@@ -50,13 +56,15 @@ typedef BlueprintContextBarSummary = {
  * - Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |
  *   Perp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,
  *   and live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)
+ * - Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances
  * - Live Physical Integrity / Clash Check with 3D highlights
  * - Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)
  * - 2D Drawing launcher
  */
 class BlueprintContextBar {
   /** Summarize current mate/explode/clash/DOF state for UI rendering and unit tests. */
-  public static function describe(blueprint:Null<BlueprintAssemblySession>):Null<BlueprintContextBarSummary> {
+  public static function describe(blueprint:Null<BlueprintAssemblySession>,
+      ?scene:SceneSurface):Null<BlueprintContextBarSummary> {
     if (blueprint == null || blueprint.closed) return null;
     final eval = blueprint.evaluated();
     if (eval == null || eval.resolved.length == 0) return null;
@@ -64,6 +72,7 @@ class BlueprintContextBar {
     final tool = blueprint.mateTool;
     final activeKind = tool.activeKind();
     final preview = tool.currentPreview;
+    final pattern = scene == null ? null : BlueprintPatternDraft.active(scene, blueprint);
     return {
       snapActive: tool.active,
       explodePercent: Math.round(blueprint.explodeFactor * 100.0),
@@ -85,15 +94,20 @@ class BlueprintContextBar {
       couplingCount: eval.couples.length,
       constrainedDragActive: blueprint.constrainedDragActive,
       dragCollisionCount: blueprint.integrityOverlay.dragCollisionCount,
-      dragClearanceCount: blueprint.integrityOverlay.dragClearanceCount
+      dragClearanceCount: blueprint.integrityOverlay.dragClearanceCount,
+      patternKind: pattern == null ? null : BlueprintPatternDraft.kindValue(pattern.kind),
+      patternSummary: pattern?.summary() ?? "",
+      patternGhostCount: pattern == null ? 0 : pattern.ghosts().length
     };
   }
 
   /** Build the floating viewport overlay bar when an `.assembly.hxon` assembly is open. */
   public static function buildLayer(host:WorkbenchHost, blueprint:Null<BlueprintAssemblySession>):Null<View> {
     if (host.isDocumentBlocked() || host.isSimulationActive()) return null;
-    final info = describe(blueprint);
+    final scene = host.sceneSurface;
+    final info = describe(blueprint, scene);
     if (blueprint == null || info == null) return null;
+    final pattern = BlueprintPatternDraft.active(scene, blueprint);
     final tokens = host.themeTokens();
     final rowStyle = LayoutStyle {
       childGap = 6.0,
@@ -108,10 +122,20 @@ class BlueprintContextBar {
 
     final items:Array<Keyed> = [Keyed("bp-ctx-title", Text("Assembly", null, tokens.textSecondary)),
       Keyed("bp-snap", Button(mateLabel, null, () -> {
+        _ = BlueprintPatternDraft.cancel(scene);
         _ = blueprint.toggleMateMode(true);
         host.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
-        Keyed("bp-clash", Button(clashLabel, null, () -> {
+        Keyed("bp-pattern", Button(pattern != null ? "Pattern (Active)" : "Pattern", null, () -> {
+      if (pattern != null) {
+        _ = BlueprintPatternDraft.cancel(scene);
+      } else if (BlueprintPatternDraft.begin(scene, blueprint) is Err(reason)) {
+        host.reportFailure(reason);
+      }
+      host.invalidateView();
+    }, pattern != null || BlueprintPatternDraft.patternSource(scene, blueprint).isOk(),
+      pattern != null ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      Keyed("bp-clash", Button(clashLabel, null, () -> {
       _ = blueprint.runIntegrityCheck();
       blueprint.setIntegrityHighlightsEnabled(true);
       BlueprintScene.applyIntegrityHighlights(host.sceneSurface, blueprint.integrityOverlay);
@@ -146,7 +170,10 @@ class BlueprintContextBar {
     }
 
     final cardRows:Array<Keyed> = [Keyed("bp-ctx-row", Row(items, rowStyle))];
-    if (info.snapActive) {
+    if (pattern != null) {
+      cardRows.push(Keyed("bp-pattern-pills", buildPatternPillRow(host, pattern, rowStyle)));
+      cardRows.push(Keyed("bp-pattern-controls", buildPatternControlsRow(host, pattern, rowStyle)));
+    } else if (info.snapActive) {
       cardRows.push(Keyed("bp-mate-pills", buildMatePillRow(host, blueprint, info, rowStyle)));
       cardRows.push(Keyed("bp-mate-controls", buildMateControlsRow(host, blueprint, info, rowStyle)));
     }
@@ -160,6 +187,88 @@ class BlueprintContextBar {
       LayoutAxis.fit(0.0, 920.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
     return ViewportOverlayCard.cornerLayer("blueprint-context-bar", card, LayoutAlignmentX.Center,
       LayoutDistribution.End);
+  }
+
+  static function buildPatternPillRow(host:WorkbenchHost, draft:BlueprintPatternDraft, rowStyle:LayoutStyle):View {
+    final pills:Array<Keyed> = [];
+    for (kind in BlueprintPatternDraft.KINDS) {
+      pills.push(Keyed("bp-pattern-kind-" + BlueprintPatternDraft.kindValue(kind),
+        Button(BlueprintPatternDraft.kindLabel(kind), null, () -> {
+          draft.setKind(kind);
+          host.invalidateView();
+        }, true, kind == draft.kind ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+    }
+    final role = draft.kind == PatternKindOption.Mirror ? "Normal " : "Axis ";
+    for (axis in BlueprintPatternDraft.AXES) {
+      pills.push(Keyed("bp-pattern-axis-" + axis, Button(role + axis, null, () -> {
+        _ = draft.setAxis(axis);
+        host.invalidateView();
+      }, true, axis == draft.axis() ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+    }
+    return Row(pills, rowStyle);
+  }
+
+  static function buildPatternControlsRow(host:WorkbenchHost, draft:BlueprintPatternDraft,
+      rowStyle:LayoutStyle):View {
+    final tokens = host.themeTokens();
+    final controls:Array<Keyed> = [];
+    function stepper(key:String, label:String, value:Int, apply:(Int) -> Bool):Void {
+      function step(delta:Int):() -> Void return () -> {
+        _ = apply(value + delta);
+        host.invalidateView();
+      };
+      controls.push(Keyed(key + "-less", Button("−", null, step(-1), true, ButtonVariant.Secondary,
+        accessibilityLabel: "Fewer: " + label)));
+      controls.push(Keyed(key, Text('$label $value')));
+      controls.push(Keyed(key + "-more", Button("+", null, step(1), true, ButtonVariant.Secondary,
+        accessibilityLabel: "More: " + label)));
+    }
+    function field(key:String, title:String, text:String, fieldWidth:Float, apply:(String) -> Bool):Void {
+      final style = LayoutStyle {
+        width = LayoutAxis.fixed(fieldWidth),
+        height = LayoutAxis.fixed(28.0)
+      };
+      controls.push(Keyed(key, TextField(text, nextText -> {
+        _ = apply(nextText);
+        host.invalidateView();
+      }, style, label: title)));
+    }
+    function number(key:String, label:String, value:Float, apply:(Float) -> Bool):Void
+      field(key, label, BlueprintQuantityInput.formatNumber(value, 2), 84.0, text -> draft.setNumber(text, apply));
+
+    switch draft.kind {
+      case Linear:
+        stepper("bp-pattern-count", "Count", draft.count, value -> draft.setCount(value));
+        number("bp-pattern-spacing", "Spacing (mm)", draft.spacingMm, value -> draft.setSpacing(value));
+        stepper("bp-pattern-count2", "Rows " + draft.secondAxis(), draft.count2,
+          value -> draft.setSecondCount(value));
+        if (draft.count2 > 1) {
+          number("bp-pattern-spacing2", "Row spacing (mm)", draft.spacing2Mm, value -> draft.setSecondSpacing(value));
+        }
+      case Circular:
+        stepper("bp-pattern-count", "Count", draft.circularCount, value -> draft.setCount(value));
+        number("bp-pattern-angle", "Total angle (deg)", draft.totalAngleDeg, value -> draft.setTotalAngle(value));
+        field("bp-pattern-center", "Centre x, y, z (mm)", draft.centerText(), 140.0,
+          text -> draft.setCenterText(text));
+        controls.push(Keyed("bp-pattern-rotate", Button("Rotate instances", null, () -> {
+          draft.setRotateInstances(!draft.rotateInstances);
+          host.invalidateView();
+        }, true, draft.rotateInstances ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+      case Mirror:
+        number("bp-pattern-plane", "Plane offset (mm)", draft.planeOffsetMm, value -> draft.setPlaneOffset(value));
+    }
+
+    controls.push(Keyed("bp-pattern-confirm", Button("Confirm Pattern", null, () -> {
+      if (BlueprintPatternDraft.confirm(host.sceneSurface, draft.blueprint) is Err(reason)) host.reportFailure(reason);
+      host.invalidateView();
+    }, true, ButtonVariant.Primary)));
+    controls.push(Keyed("bp-pattern-cancel", Button("Cancel", null, () -> {
+      _ = BlueprintPatternDraft.cancel(host.sceneSurface);
+      host.invalidateView();
+    }, true, ButtonVariant.Secondary)));
+    controls.push(Keyed("bp-pattern-status", Text(draft.summary(), null,
+      draft.message != "" ? tokens.danger : tokens.textSecondary)));
+    return Row(controls, rowStyle);
   }
 
   static function buildMatePillRow(host:WorkbenchHost, blueprint:BlueprintAssemblySession,

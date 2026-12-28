@@ -27,10 +27,12 @@ typedef PartContextAction = {
 /**
  * Floating bottom-center 3D viewport contextual action bar for `.part.hxon` topology & datum picks.
  * Surface-aware direct-modeling actions:
- * - Planar face -> Sketch on face / Hole / Split body / + Offset plane / (+ Sheet Flange) / Shell / Draft
+ * - Planar face -> Sketch on face / Hole / Split body / Mirror body / Add Rib / + Offset plane /
+ *   (+ Sheet Flange / Hem / Jog on a wall-side face) / Shell / Draft
+ * - Bend face between two flanges -> Corner Relief
  * - Cylindrical or conical face -> Thread (auto ISO coarse pitch) / Coaxial Hole
- * - Edge -> (+ Sheet Flange primary on sheet-metal parts) / Fillet / Chamfer / Sweep edge
- * - Datum plane -> Sketch on plane / Split body (`plane = #<datumId>`)
+ * - Edge -> (+ Sheet Flange / Hem / Jog, Corner Relief on sheet-metal parts) / Fillet / Chamfer / Sweep edge
+ * - Datum plane -> Sketch on plane / Split body / Mirror body
  */
 class PartContextPopover {
   /** Compute the contextual actions applicable to the current face, edge, or datum-plane selection on `scene`. */
@@ -47,6 +49,11 @@ class PartContextPopover {
       final actions:Array<PartContextAction> = [];
       if (isSheetEdge) {
         actions.push({id: "sheet-flange", label: "+ Sheet Flange", primary: true});
+        actions.push({id: "sheet-hem", label: "+ Sheet Hem", primary: false});
+        actions.push({id: "sheet-jog", label: "+ Sheet Jog", primary: false});
+      }
+      if (part.canBeginSheetCorner(edgeIndex)) {
+        actions.push({id: "sheet-corner", label: "Corner Relief", primary: false});
       }
       actions.push({id: "fillet", label: "Fillet", primary: !isSheetEdge});
       actions.push({id: "chamfer", label: "Chamfer", primary: false});
@@ -59,6 +66,14 @@ class PartContextPopover {
     // 2. Face pick on a `.part.hxon` solid (surface-aware: cylindrical/conical vs planar).
     final face = scene.pickedFaceInfo();
     if (face != null && face.index >= 0) {
+      if (part.canBeginSheetCorner(-1)) {
+        return {
+          title: 'Bend face #${face.index}',
+          actions: [
+            {id: "sheet-corner", label: "Corner Relief", primary: true}
+          ]
+        };
+      }
       final cyl = part.pickedCylinderInfo(face.index);
       if (cyl != null) {
         final iso = PartThreadDraft.inferIsoMetric(cyl.diameterMm, cyl.isInternal);
@@ -76,10 +91,16 @@ class PartContextPopover {
       final canSketch = scene.canCreateFaceSketch();
       if (canSketch) actions.push({id: "sketch-on-face", label: "Sketch on face", primary: true});
       if (canSketch && face.pointMm != null) actions.push({id: "hole", label: "Hole", primary: false});
-      if (canSketch && part.hasSolid) actions.push({id: "split", label: "Split body", primary: false});
+      if (canSketch && part.hasSolid) {
+        actions.push({id: "split", label: "Split body", primary: false});
+        actions.push({id: "mirror", label: "Mirror body", primary: false});
+        actions.push({id: "rib", label: "Add Rib", primary: false});
+      }
       if (canSketch) actions.push({id: "offset-plane", label: "+ Offset plane", primary: false});
       if (part.isSheetPart && !part.sheetFlatView && part.canBeginSheetFlange(-1)) {
         actions.push({id: "sheet-flange", label: "+ Sheet Flange", primary: false});
+        actions.push({id: "sheet-hem", label: "+ Sheet Hem", primary: false});
+        actions.push({id: "sheet-jog", label: "+ Sheet Jog", primary: false});
       }
       if (part.canAddSolid("shell")) actions.push({id: "shell", label: "Shell", primary: false});
       if (part.canAddSolid("draft")) actions.push({id: "draft", label: "Draft", primary: false});
@@ -97,6 +118,7 @@ class PartContextPopover {
       ];
       if (part.hasSolid) {
         actions.push({id: "split", label: "Split body", primary: false});
+        actions.push({id: "mirror", label: "Mirror body", primary: false});
       }
       return {title: title, actions: actions};
     }
@@ -129,6 +151,18 @@ class PartContextPopover {
           if (datumId != null) _ = part.beginDatumPlaneSplit(datumId);
         }
         part.editingFeature;
+      case "mirror":
+        final datumId = selectedDatumId(part);
+        if (scene.pickedFaceInfo() != null && part.flatFacePicked) part.beginFaceMirror();
+        else datumId != null && part.beginDatumPlaneMirror(datumId);
+      case "rib":
+        part.beginRib();
+      case "sheet-hem":
+        part.beginSheetHem();
+      case "sheet-jog":
+        part.beginSheetJog();
+      case "sheet-corner":
+        part.beginSheetCorner();
       case "thread":
         part.beginThread();
         part.editingFeature;

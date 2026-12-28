@@ -659,13 +659,14 @@ class HxonPartFeatureSessionTests {
       session.open(path);
       final reopened = session.scene.part ?? throw Exception("Missing pattern");
       check(reopened.beginFeature(1), "edit " + kind + " " + reopened.sketchMessage);
-      final edit = input(reopened);
       switch kind {
         case "mirror":
-          edit.choices[2].value = "copy";
+          final edit = reopened.mirrorDraft ?? throw Exception("Missing mirror draft");
+          edit.merge = false;
         case "linearPattern":
-          edit.choices[1].value = "[0, 1, 0]";
+          input(reopened).choices[1].value = "[0, 1, 0]";
         case "circularPattern":
+          final edit = input(reopened);
           edit.choices[2].value = "false";
           edit.dimensions[3].text = "180";
         default:

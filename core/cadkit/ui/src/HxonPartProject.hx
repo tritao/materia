@@ -19,6 +19,7 @@ import cadkit.ui.HxonPartAuthoring.PickedCylinderInfo;
 import cadkit.ui.HxonPartDraftSupport.PartFailure;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
+import cadkit.ui.SheetMetalAuthoring.SheetBendRow;
 import haxeon.ui.editing.EditorDocument;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
@@ -163,6 +164,21 @@ class HxonPartProject implements std.Observable {
   }
   public var sheetFlangeDraft:Null<SheetFlangeDraft> {
     get return featureDraft?.sheetFlange;
+  }
+  public var mirrorDraft:Null<PartMirrorDraft> {
+    get return featureDraft?.mirror;
+  }
+  public var ribDraft:Null<PartRibDraft> {
+    get return featureDraft?.rib;
+  }
+  public var sheetJogDraft:Null<SheetJogDraft> {
+    get return featureDraft?.sheetJog;
+  }
+  public var sheetHemDraft:Null<SheetHemDraft> {
+    get return featureDraft?.sheetHem;
+  }
+  public var sheetCornerDraft:Null<SheetCornerReliefDraft> {
+    get return featureDraft?.sheetCorner;
   }
   public var editingFeature:Bool {
     get return recovering || editingSketch || featureDraft != null;
@@ -539,6 +555,12 @@ class HxonPartProject implements std.Observable {
   public function sheetBends():ReadonlyArray<FlatBend>
     return HxonPartAuthoring.sheetBends(this);
 
+  /** The sheet-metal bend table (allowance, deduction, K-factor and flat length per bend); empty for other parts. */
+  public function bendTable():Array<SheetBendRow> {
+    final doc = current.partDocument;
+    return doc == null || !isSheetPart ? [] : SheetMetalAuthoring.bendTable(doc);
+  }
+
   /** Toggle between folded sheet metal and unfolded flat pattern preview without editing source. */
   public function setSheetFlatView(flat:Bool):Bool
     return HxonPartAuthoring.setSheetFlatView(this, flat);
@@ -645,6 +667,38 @@ class HxonPartProject implements std.Observable {
   /** Open a live `SheetFlangeDraft` anchored to the picked sheet edge (or wall-side face). */
   public function beginSheetFlange(?edgeIndex:Int):Bool
     return HxonPartAuthoring.beginSheetFlange(this, edgeIndex);
+
+  /** Open a live `PartMirrorDraft` across the picked planar face. */
+  public function beginFaceMirror():Bool
+    return HxonPartAuthoring.beginFaceMirror(this);
+
+  /** Open a live `PartMirrorDraft` across an authored datum plane. */
+  public function beginDatumPlaneMirror(datumId:String):Bool
+    return HxonPartAuthoring.beginDatumPlaneMirror(this, datumId);
+
+  /** Open a live `PartMirrorDraft` across a canonical `XY` / `XZ` / `YZ` plane. */
+  public function beginPlaneMirror(plane:String, offsetMm:Float = 0.0):Bool
+    return HxonPartAuthoring.beginPlaneMirror(this, plane, offsetMm);
+
+  /** Open a live `PartRibDraft` standing on the picked planar face. */
+  public function beginRib():Bool
+    return HxonPartAuthoring.beginRib(this);
+
+  /** Open a live `SheetJogDraft` on the picked free sheet edge (or wall-side face). */
+  public function beginSheetJog(?edgeIndex:Int):Bool
+    return HxonPartAuthoring.beginSheetJog(this, edgeIndex);
+
+  /** Open a live `SheetHemDraft` on the picked free sheet edge (or wall-side face). */
+  public function beginSheetHem(?edgeIndex:Int):Bool
+    return HxonPartAuthoring.beginSheetHem(this, edgeIndex);
+
+  /** Whether the picked edge or bend face lies at a corner between two flanges. */
+  public function canBeginSheetCorner(?edgeIndex:Int):Bool
+    return HxonPartAuthoring.canBeginSheetCorner(this, edgeIndex);
+
+  /** Open a live `SheetCornerReliefDraft` at the flange corner nearest the picked edge or bend face. */
+  public function beginSheetCorner(?edgeIndex:Int):Bool
+    return HxonPartAuthoring.beginSheetCorner(this, edgeIndex);
 
   public function hasSweepEdge():Bool
     return HxonPartAuthoring.hasSweepEdge(this);

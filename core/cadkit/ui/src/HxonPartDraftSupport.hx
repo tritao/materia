@@ -311,7 +311,9 @@ internal class HxonPartDraftSupport {
     if (!step.active) return "Restore " + step.label + " to edit it";
     if (PartSolidDraft.title(step.kind) != "") return null;
     return switch step.kind {
-      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole", "split", "thread", "sheetFlange":
+      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole", "split", "thread", "rib",
+        "sheetFlange",
+        "sheetJog", "sheetHem", "sheetCorner":
         null;
       default: step.label + " has no edit form • change its dimensions in the Inspector";
     };
@@ -336,7 +338,10 @@ internal class HxonPartDraftSupport {
           return false;
         }
       } else {
-        final draft = if (step.kind == "hole") {
+        final reopened = HxonPartAuthoring.reopenDraft(part.current, step.kind, step.id);
+        final draft = if (reopened != null) {
+          PartFeatureDraft(reopened, part.current.source);
+        } else if (step.kind == "hole") {
           PartFeatureDraft(PartHoleDraft(part.current, step.id), part.current.source);
         } else if (step.kind == "split") {
           PartFeatureDraft(PartSplitDraft(part.current, step.id), part.current.source);

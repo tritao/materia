@@ -9,6 +9,7 @@ name = "cadkit.ui"
 app-core = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.commands" = { workspace = true }
+"cadkit.ir" = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "componentkit.commands" = { workspace = true }

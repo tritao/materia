@@ -133,4 +133,20 @@ class PartInspector {
     for (block in visible) HxonSchemaInspector.blockDescriptors(block, policy, result);
     return result;
   }
+
+  /** Compact Inspector lines of the part's bend table, headed by the column names; empty when nothing is bent. */
+  public static function bendTableLines(project:HxonPartProject):Array<String> {
+    final rows = project.bendTable();
+    if (rows.length == 0) return [];
+    final lines = ["Bend # · Angle · Radius · K-Factor · Allowance · Deduction · Flat length (mm)"];
+    for (row in rows) {
+      final deduction = row.bendDeductionMm;
+      final deductionText = if (deduction == null) "—"
+        else '${deduction.roundTo(2)}${row.deductionOverridden ? "*" : ""}';
+      lines.push('B${row.id} · ${row.angleDeg.roundTo(2)}° · R${row.radiusMm.roundTo(2)} · ${row.kFactor.roundTo(3)}'
+        + ' · ${row.bendAllowanceMm.roundTo(2)} · $deductionText · ${row.flatLengthMm.roundTo(2)}');
+    }
+    if (rows.exists(row -> row.deductionOverridden)) lines.push("* authored bend_deduction");
+    return lines;
+  }
 }

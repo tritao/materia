@@ -25,6 +25,7 @@ import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthKind;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import simkit.blueprint.ui.BlueprintJointGizmo.JointGizmoHandle;
 import simkit.blueprint.ui.BlueprintMateTool.PortMarker3D;
+import simkit.blueprint.ui.BlueprintPatternDraft.PatternGhost;
 import spatialkit.LengthUnit;
 import std.expression.Value;
 
@@ -180,8 +181,20 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       + (blueprint.fastPreviewActive ? "1" : "0") + ":" + blueprint.integrityRevision + ":"
       + blueprint.authoringToolRevision + ":" + BlueprintQuantityInput.systemLabel(blueprint.displayUnitSystem) + ":"
       + blueprint.mateTool.revision + ":" + blueprint.jointGizmo.revision + ":"
-      + blueprint.integrityOverlay.revision + ":" + (hoveredDimensionKey ?? "") + ":" + dimensionDragRevision;
+      + blueprint.integrityOverlay.revision + ":" + patternKey() + ":" + (hoveredDimensionKey
+      ?? "") + ":" + dimensionDragRevision;
   }
+
+  function patternDraft():Null<BlueprintPatternDraft>
+    return !isCurrent() || blueprint.closed ? null : BlueprintPatternDraft.active(scene, blueprint);
+
+  function patternKey():String {
+    final draft = patternDraft();
+    return draft == null ? "" : draft.sourceId + "/" + draft.revision;
+  }
+
+  /** Poses of the instances an open `BlueprintPatternDraft` would add; empty when no pattern is being created. */
+  public function patternGhosts():Array<PatternGhost> return patternDraft()?.ghosts() ?? [];
 
   /** Whether a 3D parametric dimension handle drag is currently active. */
   public function isDraggingDimension():Bool {
@@ -360,6 +373,10 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   /** Update hovered 3D dimension handle for viewport highlight feedback; returns the hovered handle or null. */
   public function hoverAt(camera:PerspectiveCamera, width:Float, height:Float, x:Float,
       y:Float):Null<DimensionHandle3D> {
+    if (patternDraft() != null) {
+      clearHover();
+      return null;
+    }
     if (!isCurrent() || blueprint.closed || blueprint.mateTool.active) {
       if (blueprint.mateTool.active && !blueprint.closed) {
         final ray = camera.screenRay(x, y, width, height);
@@ -393,7 +410,9 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     surface.beginPaint();
     paintIntegrityOverlay(canvas, fonts, camera, width, height);
     paintJointGizmos(canvas, fonts, camera, width, height);
-    if (blueprint.mateTool.active) paintPortMarkers(canvas, fonts, camera, width, height);
+    final pattern = patternDraft();
+    if (pattern != null) paintPatternGhosts(pattern, canvas, fonts, camera, width, height);
+    else if (blueprint.mateTool.active) paintPortMarkers(canvas, fonts, camera, width, height);
     else paintDimensionHandles(canvas, fonts, camera, width, height);
     if (blueprint.fastPreviewActive)
       ViewportHandleGizmo.paintFastPreviewHud(canvas, surface, fonts, width, height, activeDragReadout());
@@ -401,7 +420,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
-    if (!isCurrent() || blueprint.closed) return false;
+    // A drag would move the source out from under its previewed copies.
+    if (!isCurrent() || blueprint.closed || patternDraft() != null) return false;
     final ray = camera.screenRay(x, y, width, height);
     final origin = [ray.originX, ray.originY, ray.originZ];
     final dir = [ray.directionX, ray.directionY, ray.directionZ];
@@ -527,6 +547,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   public function previewBounds():Null<Array<Float>> return null;
 
   public function cancelDraft():Bool {
+    if (patternDraft() != null) return BlueprintPatternDraft.cancel(scene);
     if (blueprint.mateTool.active) {
       blueprint.mateTool.cancel();
       return true;
@@ -554,6 +575,53 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   public function dispose():Void {
     finish(false);
     surface.dispose();
+  }
+
+  /** Each instance's bounding box as wire edges, joined to the source's own frame and bounds. */
+  function paintPatternGhosts(draft:BlueprintPatternDraft, canvas:Canvas, fonts:Null<FontCollection>,
+      camera:PerspectiveCamera, width:Float, height:Float):Void {
+    final ghosts = draft.ghosts();
+    if (ghosts.length == 0) return;
+    final bounds = resolveOccurrenceBoundsMm(draft.sourceId);
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    final color = Color.rgba(0.24, 0.78, 0.98, 0.90);
+    final path = PathBuilder();
+    for (ghost in ghosts) {
+      // Corner `i` takes the maximum along X, Y and Z for bits 1, 2 and 4.
+      final corners = [
+        for (i in 0...8) ghost.pose.transformPoint(i & 1 != 0 ? bounds.maxX : bounds.minX,
+          i & 2 != 0 ? bounds.maxY : bounds.minY, i & 4 != 0 ? bounds.maxZ : bounds.minZ)
+      ];
+      for (i in 0...8) {
+        for (bit in [1, 2, 4]) {
+          if (i & bit != 0) continue;
+          final a = corners[i];
+          final b = corners[i | bit];
+          final seg = camera.projectSegment({
+            x0: a.x * scale,
+            y0: a.y * scale,
+            z0: a.z * scale,
+            x1: b.x * scale,
+            y1: b.y * scale,
+            z1: b.z * scale
+          }, width, height);
+          if (seg != null) path.moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y);
+        }
+      }
+    }
+    canvas.strokeTransient(path.build(), color, 1.8);
+    final last = ghosts[ghosts.length - 1].pose;
+    final at = camera.project(last.ox * scale, last.oy * scale, last.oz * scale, width, height);
+    if (at == null) return;
+    ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, {
+      cx: at.x,
+      cy: at.y + 20.0,
+      viewportWidth: width,
+      viewportHeight: height,
+      text: draft.summary(),
+      bgColor: Color.rgba(0.12, 0.15, 0.20, 0.86),
+      borderColor: color
+    });
   }
 
   function updateDimensionDrag(drag:ActiveDimensionDrag, dx:Float, dy:Float):Void {

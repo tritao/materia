@@ -2,6 +2,9 @@ package cadkit.ui;
 
 import cadkit.Geometry;
 import cadkit.Shape;
+import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
+import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
@@ -15,6 +18,7 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.edit.DimensionInput;
 import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
+import cadkit.ui.PartFeatureDraft.PartDraftFields;
 import spatialkit.LengthUnit;
 
 private typedef FastTemplateSpec = {
@@ -30,7 +34,15 @@ private typedef FastTemplateSpec = {
   ?flangeX1Idx:Int,
   ?flangeX2Idx:Int,
   ?cachedAngleDeg:Float,
-  ?cachedRadiusMm:Float
+  ?cachedRadiusMm:Float,
+  ?shapeKey:String,
+  ?wallXIndices:Array<Int>,
+  ?riserXIndices:Array<Int>,
+  ?movedOps:Array<Int>,
+  ?riserDirection:Vector,
+  ?cachedOffsetMm:Float,
+  ?riserLengthMm:Float,
+  ?profileXy:Array<Float>
 }
 
 /** Cached reusable Manifold op template for zero-reparse live drag ticks. */
@@ -48,6 +60,17 @@ private class CachedFastTemplate {
   public final flangeX2Idx:Int;
   public final cachedAngleDeg:Float;
   public final cachedRadiusMm:Float;
+  /** Every input this template bakes in; a draft whose key differs must be lowered again. */
+  public final shapeKey:String;
+  /** `profileXy` floats that carry a sheet wall's own length. */
+  public final wallXIndices:Array<Int>;
+  /** `profileXy` floats that carry a jog riser's length, and the ops a longer riser carries along with it. */
+  public final riserXIndices:Array<Int>;
+  public final movedOps:Array<Int>;
+  public final riserDirection:Vector;
+  public final cachedOffsetMm:Float;
+  public final riserLengthMm:Float;
+  public final baseProfileXy:Array<Float>;
 
   public function new(spec:FastTemplateSpec) {
     draftId = spec.draftId;
@@ -63,6 +86,14 @@ private class CachedFastTemplate {
     flangeX2Idx = spec.flangeX2Idx ?? -1;
     cachedAngleDeg = spec.cachedAngleDeg ?? 0.0;
     cachedRadiusMm = spec.cachedRadiusMm ?? 0.0;
+    shapeKey = spec.shapeKey ?? "";
+    wallXIndices = spec.wallXIndices ?? [];
+    riserXIndices = spec.riserXIndices ?? [];
+    movedOps = spec.movedOps ?? [];
+    riserDirection = spec.riserDirection ?? Vector();
+    cachedOffsetMm = spec.cachedOffsetMm ?? 0.0;
+    riserLengthMm = spec.riserLengthMm ?? 0.0;
+    baseProfileXy = spec.profileXy ?? [];
   }
 }
 
@@ -79,7 +110,8 @@ private class CachedHolePrefix {
  *
  * Accelerates live feature drags with:
  *  1. Zero-reparse `PreparedManifoldGraph` template mutation on drag ticks #2..#N (extrude/pad/pocket,
- *     split offset/flip, hole plain/CBore/CSink/bolt-circle/through_all, sheetFlange length/angle, thread).
+ *     split offset/flip, mirror offset/merge, rib thickness/height/side, sheetJog offset/height, sheetHem length,
+ *     sheetCorner relief, hole plain/CBore/CSink/bolt-circle/through_all, sheetFlange length/angle, thread).
  *  2. `OP_MESH_INPUT` frozen-parent prefix caching downstream of B-Rep ops (`fillet`, `chamfer`, `face_name`).
  *  3. Serialized off-thread execution with latest-wins coalescing when `previewScheduler != null`.
  */
@@ -89,6 +121,8 @@ internal class HxonPartFastPreview {
   static inline final HOLE_FLAG_COUNTERSINK:Int = 2;
   static inline final SPLIT_FLAG_KEEP_POSITIVE:Int = 0;
   static inline final SPLIT_FLAG_KEEP_NEGATIVE:Int = 1;
+  /** Vertices of a round corner-relief tool in the preview; the committed relief is an exact arc. */
+  static inline final RELIEF_SEGMENTS:Int = 32;
 
   final fastWorker = LatestWinsAsyncWorker<Result<FastPreviewMesh, String>>();
   final occtWorker = LatestWinsAsyncWorker<Result<HxonDocumentSession, String>>();
@@ -152,7 +186,299 @@ internal class HxonPartFastPreview {
     if (split != null) {
       return tryPrepareSplitPrefix(part, doc, split);
     }
+    final mirror = draft.mirror;
+    if (mirror != null) return tryPrepareMirrorPrefix(part, doc, mirror);
+    final rib = draft.rib;
+    if (rib != null && rib.openWeb && rib.frame.straightMm > 0.0) return tryPrepareRibPrefix(part, doc, rib);
     return null;
+  }
+
+  static function parentMesh(doc:DocumentHxon, targetId:String, draftId:String):Null<cadkit.Mesh> {
+    final parentShape = parentSolidShape(doc, targetId, draftId);
+    if (parentShape == null) return null;
+    return try parentShape.tessellate(0.12, 0.45) catch (_:Exception) null;
+  }
+
+  static function tryPrepareMirrorPrefix(part:HxonPartProject, doc:DocumentHxon,
+      mirror:PartMirrorDraft):Null<CachedFastTemplate> {
+    final mesh = parentMesh(doc, mirror.sourceId, mirror.id);
+    if (mesh == null) return null;
+    final buffers = switch PreparedManifoldGraph.extractMeshBuffers(mesh) {
+      case Ok(b): b;
+      case Err(_): return null;
+    };
+    final opParent = CadKit.FeatureOp();
+    opParent.set_opcode(PreparedManifoldGraph.OP_MESH_INPUT);
+    opParent.set_flags(0);
+    opParent.set_target(PreparedManifoldGraph.NO_INPUT);
+    opParent.set_tool(PreparedManifoldGraph.NO_INPUT);
+    final opMirror = CadKit.FeatureOp();
+    opMirror.set_opcode(PreparedManifoldGraph.OP_MIRROR);
+    opMirror.set_target(0);
+    opMirror.set_tool(PreparedManifoldGraph.NO_INPUT);
+    applyMirror(opMirror, mirror, doc.part.length_unit);
+    part.recordPrefixCacheHit();
+    return CachedFastTemplate({
+      draftId: mirror.id,
+      draftKind: "mirror",
+      prepared: PreparedManifoldGraph({
+        componentId: part.objectId,
+        version: "preview",
+        hash: part.objectId + ":prefix-mirror",
+        ops: [opParent, opMirror],
+        idToOpIndex: ["parent" => 0, mirror.id => 1],
+        profileXy: [],
+        profileLoops: [],
+        pathXyz: [],
+        inputMeshXyz: buffers.xyz,
+        inputMeshIndices: buffers.indices,
+        outputOpIndex: 1,
+        flags: 0
+      }),
+      toolOpIndex: 1,
+      isPrefixCache: true,
+      symmetric: false,
+      planeOrigin: Vector(),
+      planeNormal: mirror.normal,
+      nudge: 0.0
+    });
+  }
+
+  /** A rib along one straight path fused onto the frozen parent mesh; its sketch may sit on a face, which never lowers. */
+  static function tryPrepareRibPrefix(part:HxonPartProject, doc:DocumentHxon,
+      rib:PartRibDraft):Null<CachedFastTemplate> {
+    final mesh = parentMesh(doc, rib.targetId, rib.id);
+    if (mesh == null) return null;
+    final buffers = switch PreparedManifoldGraph.extractMeshBuffers(mesh) {
+      case Ok(b): b;
+      case Err(_): return null;
+    };
+    final frame = rib.frame;
+    final opParent = CadKit.FeatureOp();
+    opParent.set_opcode(PreparedManifoldGraph.OP_MESH_INPUT);
+    opParent.set_flags(0);
+    opParent.set_target(PreparedManifoldGraph.NO_INPUT);
+    opParent.set_tool(PreparedManifoldGraph.NO_INPUT);
+    final opRib = CadKit.FeatureOp();
+    opRib.set_opcode(PreparedManifoldGraph.OP_RIB);
+    opRib.set_target(0);
+    opRib.set_tool(PreparedManifoldGraph.NO_INPUT);
+    opRib.set_a(Geometry.vec3(frame.originMm.x, frame.originMm.y, frame.originMm.z));
+    opRib.set_b(Geometry.vec3(frame.tangent.x, frame.tangent.y, frame.tangent.z));
+    opRib.set_c(Geometry.vec3(frame.normal.x, frame.normal.y, frame.normal.z));
+    opRib.set_profileLoopOffset(0);
+    opRib.set_profileLoopCount(1);
+    if (!applyRib(opRib, rib, doc.part.length_unit)) return null;
+    final path = CadKit.FeatureProfileLoop();
+    path.set_vertexCount(2);
+    path.set_reserved(0);
+    path.set_stationZ(0.0);
+    final half = frame.straightMm * 0.5;
+    part.recordPrefixCacheHit();
+    return CachedFastTemplate({
+      draftId: rib.id,
+      draftKind: "rib",
+      prepared: PreparedManifoldGraph({
+        componentId: part.objectId,
+        version: "preview",
+        hash: part.objectId + ":prefix-rib",
+        ops: [opParent, opRib],
+        idToOpIndex: ["parent" => 0, rib.id => 1],
+        profileXy: [-half, 0.0, half, 0.0],
+        profileLoops: [path],
+        pathXyz: [],
+        inputMeshXyz: buffers.xyz,
+        inputMeshIndices: buffers.indices,
+        outputOpIndex: 1,
+        flags: 0
+      }),
+      toolOpIndex: 1,
+      isPrefixCache: true,
+      symmetric: false,
+      planeOrigin: frame.originMm,
+      planeNormal: frame.normal,
+      nudge: 0.0
+    });
+  }
+
+  /** Write the draft's current dimensions into a rib op; false when they are not a valid rib. */
+  static function applyRib(op:CadKit.FeatureOp, rib:PartRibDraft, unit:String):Bool {
+    final thickness = PartDraftFields.lengthMm(rib.thicknessText, unit);
+    final depth = rib.openWeb ? PartDraftFields.lengthMm(rib.depthText, unit) : 0.0;
+    final angle = PartDraftFields.angleDeg(rib.draftAngleText);
+    if (thickness == null || thickness <= 0.0 || depth == null || (rib.openWeb && depth <= 0.0) || angle == null
+      || Math.abs(angle) >= 85.0) {
+      return false;
+    }
+    op.set_p0(thickness);
+    if (rib.openWeb) op.set_p1(rib.reversed ? -depth : depth);
+    op.set_p2(angle);
+    // A reversed gusset grows to the other side; a reversed web turns its depth over instead.
+    final side = if (rib.side == "both") FeatureGraphOpCode.RIB_FLAG_NONE
+      else if ((rib.side == "negative") != (rib.reversed && !rib.openWeb)) FeatureGraphOpCode.RIB_FLAG_SIDE_NEGATIVE
+      else FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE;
+    op.set_flags((rib.openWeb ? FeatureGraphOpCode.RIB_FLAG_OPEN_WEB : 0) | side);
+    return true;
+  }
+
+  static function applyMirror(op:CadKit.FeatureOp, mirror:PartMirrorDraft, unit:String):Void {
+    final origin = mirror.planeOriginMm(unit);
+    op.set_a(Geometry.vec3(origin.x, origin.y, origin.z));
+    op.set_b(Geometry.vec3(mirror.normal.x, mirror.normal.y, mirror.normal.z));
+    op.set_flags(mirror.merge ? FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL : 0);
+  }
+
+  /**
+   * A corner relief cut into the frozen parent mesh. The lowered graph notches the flange wall, while the exact
+   * kernel notches the parent wall where the seams meet, so the preview always cuts at the draft's own corner.
+   */
+  static function tryPrepareCornerTemplate(part:HxonPartProject, doc:DocumentHxon,
+      corner:SheetCornerReliefDraft):Null<CachedFastTemplate> {
+    final mesh = parentMesh(doc, corner.sourceId, corner.id);
+    if (mesh == null) return null;
+    final frame = corner.frame;
+    final margin = Math.max(0.05, corner.thicknessMm * 0.05);
+    final at = frame.cornerMm.add(frame.wallNormal.scale(margin));
+    // Unit-radius outline, scaled to the relief size on every tick.
+    final outline:Array<LoweredPoint2D> = if (corner.reliefKind == "rectangular") {
+      [{x: -1.0, y: -1.0}, {x: 1.0, y: -1.0}, {x: 1.0, y: 1.0}, {x: -1.0, y: 1.0}];
+    } else {
+      [for (i in 0...RELIEF_SEGMENTS) {
+        x: Math.cos(2.0 * Math.PI * i / RELIEF_SEGMENTS),
+        y: Math.sin(2.0 * Math.PI * i / RELIEF_SEGMENTS)
+      }];
+    };
+    final plane = LoweredPlane3D.fromOriginXNormal({x: at.x, y: at.y, z: at.z},
+      {x: frame.seam.x, y: frame.seam.y, z: frame.seam.z},
+      {x: frame.wallNormal.x, y: frame.wallNormal.y, z: frame.wallNormal.z});
+    final prepared = switch PreparedManifoldGraph.forPrefixExtrude(part.objectId, mesh, {
+      plane: plane,
+      shapeKind: "polygon",
+      isRectangle: false,
+      isCircle: false,
+      width: 0.0,
+      height: 0.0,
+      radius: 0.0,
+      outer: outline,
+      holes: []
+    }, corner.thicknessMm + 2.0 * margin, true) {
+      case Ok(p): p;
+      case Err(_): return null;
+    };
+    part.recordPrefixCacheHit();
+    return CachedFastTemplate({
+      draftId: corner.id,
+      draftKind: "sheetCorner",
+      prepared: prepared,
+      toolOpIndex: 1,
+      isPrefixCache: true,
+      symmetric: false,
+      planeOrigin: at,
+      planeNormal: frame.wallNormal,
+      nudge: 0.0,
+      shapeKey: corner.reliefKind,
+      profileXy: prepared.profileXy.copy()
+    });
+  }
+
+  /** The `profileXy` floats holding the length of sheet wall `op`, whose outline starts (0,·) (L,·) (L,·) (0,·). */
+  static function wallLengthIndices(prepared:PreparedManifoldGraph, op:Int):Null<Array<Int>> {
+    if (op < 0 || prepared.ops[op].get_opcode() != PreparedManifoldGraph.OP_EXTRUDE) return null;
+    final loop = prepared.ops[op].get_profileLoopOffset();
+    if (loop < 0 || loop >= prepared.profileLoops.length || prepared.profileLoops[loop].get_vertexCount() < 4) {
+      return null;
+    }
+    var start = 0;
+    for (k in 0...loop) start += prepared.profileLoops[k].get_vertexCount() * 2;
+    return start + 6 <= prepared.profileXy.length ? [start + 2, start + 4] : null;
+  }
+
+  static function jogKey(jog:SheetJogDraft):String
+    return '${jog.angleText}|${jog.radiusText}|${jog.bendDeductionText}|${jog.flipped}';
+
+  static function hemKey(hem:SheetHemDraft):String return '${hem.style}|${hem.gapText}|${hem.flip}';
+
+  static function withProfile(prepared:PreparedManifoldGraph, profileXy:Array<Float>):PreparedManifoldGraph {
+    final cloned = prepared.clone();
+    return PreparedManifoldGraph({
+      componentId: cloned.componentId,
+      version: cloned.version,
+      hash: cloned.hash,
+      ops: cloned.ops,
+      idToOpIndex: cloned.idToOpIndex,
+      profileXy: profileXy,
+      profileLoops: cloned.profileLoops,
+      pathXyz: cloned.pathXyz,
+      inputMeshXyz: cloned.inputMeshXyz,
+      inputMeshIndices: cloned.inputMeshIndices,
+      outputOpIndex: cloned.outputOpIndex,
+      flags: cloned.flags
+    });
+  }
+
+  /**
+   * The cached graph with a Wave 8 draft's current dimensions written into it, or null when the template does not fit
+   * the draft any more. The template itself keeps the dimensions it was lowered with.
+   */
+  static function wave8Snapshot(tmpl:CachedFastTemplate, draft:PartFeatureDraft,
+      unit:String):Null<PreparedManifoldGraph> {
+    if (tmpl.draftId != draft.input.id || tmpl.draftKind != draft.input.kind) return null;
+    final mirror = draft.mirror;
+    if (mirror != null) {
+      if (PartDraftFields.lengthMm(mirror.offsetText, unit) == null) return null;
+      final snapshot = tmpl.prepared.clone();
+      applyMirror(snapshot.ops[tmpl.toolOpIndex], mirror, unit);
+      return snapshot;
+    }
+    final rib = draft.rib;
+    if (rib != null) {
+      final snapshot = tmpl.prepared.clone();
+      return applyRib(snapshot.ops[tmpl.toolOpIndex], rib, unit) ? snapshot : null;
+    }
+    final hem = draft.sheetHem;
+    if (hem != null) {
+      final length = PartDraftFields.lengthMm(hem.lengthText, unit);
+      if (length == null || length <= 0.0 || tmpl.shapeKey != hemKey(hem)) return null;
+      final profileXy = tmpl.prepared.profileXy.copy();
+      for (index in tmpl.wallXIndices) profileXy[index] = length;
+      return withProfile(tmpl.prepared, profileXy);
+    }
+    final jog = draft.sheetJog;
+    if (jog != null) {
+      final offset = PartDraftFields.lengthMm(jog.offsetText, unit);
+      final height = PartDraftFields.lengthMm(jog.heightText, unit);
+      if (offset == null || height == null || height <= 0.0 || tmpl.shapeKey != jogKey(jog)) return null;
+      final growth = (offset - tmpl.cachedOffsetMm) / Math.sin(jog.angleDeg() * Math.PI / 180.0);
+      final riser = tmpl.riserLengthMm + growth;
+      if (riser <= 0.1) return null;
+      final profileXy = tmpl.prepared.profileXy.copy();
+      for (index in tmpl.wallXIndices) profileXy[index] = height;
+      for (index in tmpl.riserXIndices) profileXy[index] = riser;
+      final snapshot = withProfile(tmpl.prepared, profileXy);
+      final shift = tmpl.riserDirection.scale(growth);
+      for (index in tmpl.movedOps) {
+        final at = snapshot.ops[index].get_a();
+        snapshot.ops[index].set_a(Geometry.vec3(at.get_x() + shift.x, at.get_y() + shift.y, at.get_z() + shift.z));
+      }
+      return snapshot;
+    }
+    final corner = draft.sheetCorner;
+    if (corner != null) {
+      final radius = PartDraftFields.lengthMm(corner.radiusText, unit);
+      if (radius == null || radius <= 0.0 || tmpl.shapeKey != corner.reliefKind) return null;
+      return withProfile(tmpl.prepared, tmpl.baseProfileXy.map(value -> value * radius));
+    }
+    return null;
+  }
+
+  function submitSnapshot(part:HxonPartProject, draft:PartFeatureDraft, snapshot:PreparedManifoldGraph,
+      source:Null<String>):Bool {
+    var syncOk = true;
+    fastWorker.submit(part.previewScheduler,
+      () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+      res -> syncOk = applyResult(part, res, draft, source),
+      null, "manifold-preview");
+    return syncOk;
   }
 
   function tryPrepareExtrudePrefix(part:HxonPartProject, doc:DocumentHxon,
@@ -552,7 +878,75 @@ internal class HxonPartFastPreview {
       }
     }
 
+    final mirror = draft.mirror;
+    if (mirror != null) {
+      return loweredTemplate(draft, prepared, prepared.opIndex(mirror.id), PreparedManifoldGraph.OP_MIRROR, {});
+    }
+    final rib = draft.rib;
+    if (rib != null) {
+      return loweredTemplate(draft, prepared, prepared.opIndex(rib.id), PreparedManifoldGraph.OP_RIB, {});
+    }
+    final hem = draft.sheetHem;
+    if (hem != null) {
+      final wall = prepared.opIndex(hem.id + "__wall");
+      final indices = wallLengthIndices(prepared, wall);
+      if (indices == null) return null;
+      return loweredTemplate(draft, prepared, wall, PreparedManifoldGraph.OP_EXTRUDE, {
+        shapeKey: hemKey(hem),
+        wallXIndices: indices
+      });
+    }
+    final jog = draft.sheetJog;
+    if (jog != null) {
+      final riser = prepared.opIndex(jog.id + "__jog1__wall");
+      final wall = prepared.opIndex(jog.id + "__wall");
+      final bend = prepared.opIndex(jog.id + "__bend");
+      final riserIndices = wallLengthIndices(prepared, riser);
+      final wallIndices = wallLengthIndices(prepared, wall);
+      if (riserIndices == null || wallIndices == null || bend < 0) return null;
+      final along = prepared.ops[riser].get_b();
+      return loweredTemplate(draft, prepared, wall, PreparedManifoldGraph.OP_EXTRUDE, {
+        shapeKey: jogKey(jog),
+        wallXIndices: wallIndices,
+        riserXIndices: riserIndices,
+        movedOps: [bend, wall],
+        riserDirection: Vector(along.get_x(), along.get_y(), along.get_z()).normalized(),
+        cachedOffsetMm: jog.offsetMm(doc.part.length_unit),
+        riserLengthMm: prepared.profileXy[riserIndices[0]]
+      });
+    }
+
     return null;
+  }
+
+  static function loweredTemplate(draft:PartFeatureDraft, prepared:PreparedManifoldGraph, op:Int, opcode:Int, extra:{
+    ?shapeKey:String,
+    ?wallXIndices:Array<Int>,
+    ?riserXIndices:Array<Int>,
+    ?movedOps:Array<Int>,
+    ?riserDirection:Vector,
+    ?cachedOffsetMm:Float,
+    ?riserLengthMm:Float
+  }):Null<CachedFastTemplate> {
+    if (op < 0 || prepared.ops[op].get_opcode() != opcode) return null;
+    return CachedFastTemplate({
+      draftId: draft.input.id,
+      draftKind: draft.input.kind,
+      prepared: prepared,
+      toolOpIndex: op,
+      isPrefixCache: false,
+      symmetric: false,
+      planeOrigin: Vector(),
+      planeNormal: Vector.Z(),
+      nudge: 0.0,
+      shapeKey: extra.shapeKey,
+      wallXIndices: extra.wallXIndices,
+      riserXIndices: extra.riserXIndices,
+      movedOps: extra.movedOps,
+      riserDirection: extra.riserDirection,
+      cachedOffsetMm: extra.cachedOffsetMm,
+      riserLengthMm: extra.riserLengthMm
+    });
   }
 
   static function applyResult(part:HxonPartProject, result:Result<FastPreviewMesh, String>,
@@ -678,6 +1072,30 @@ internal class HxonPartFastPreview {
           return syncOk;
         }
       }
+    }
+
+    // 1c. Zero-reparse template fast path for the Wave 8 drafts.
+    final wave8 = tmpl == null ? null : wave8Snapshot(tmpl, draft, doc.part.length_unit);
+    if (wave8 != null) {
+      part.recordFastTemplateHit();
+      return submitSnapshot(part, draft, wave8, null);
+    }
+    final corner = draft.sheetCorner;
+    if (corner != null) {
+      final cornerSource = switch corner.candidate(doc) {
+        case Ok(value): value;
+        case Err(reason):
+          HxonPartDraftSupport.failEdit(part, draft.input.id, reason);
+          return false;
+      };
+      final prepared = tryPrepareCornerTemplate(part, doc, corner);
+      final snapshot = prepared == null ? null : wave8Snapshot(prepared, draft, doc.part.length_unit);
+      if (snapshot != null) {
+        cachedTemplate = prepared;
+        return submitSnapshot(part, draft, snapshot, cornerSource);
+      }
+      part.recordExactFallback();
+      return part.previewFeature();
     }
 
     // 2. Cold path: lower graph once into PreparedManifoldGraph (or prefix-cache downstream of B-Rep ops).

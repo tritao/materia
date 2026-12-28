@@ -21,7 +21,10 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.commands.CommandButton;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
 
@@ -64,6 +67,7 @@ class CadWorkbench {
         "scene.export-sheet-dxf",
         "scene.export-sheet-svg",
         "cad.export-flat-dxf",
+        "cad.toggle-flat-pattern",
         "sheet.create-plan",
         "scene.roll-back-to-feature",
         "scene.roll-forward"
@@ -137,6 +141,26 @@ class CadWorkbench {
     });
   }
 
+  /** The live dimensions of a mirror, rib, jog, hem or corner-relief draft, or null for any other draft. */
+  static function wave8Status(draft:PartFeatureDraft):Null<String> {
+    final mirror = draft.mirror;
+    if (mirror != null) {
+      final plane = if (mirror.datumId != null) "#" + mirror.datumId else mirror.plane ?? "face";
+      return 'Mirror preview • $plane ${mirror.offsetText} (${mirror.merge ? "merged" : "copy only"})';
+    }
+    final rib = draft.rib;
+    if (rib != null) {
+      return 'Rib preview • ${rib.thicknessText}${rib.openWeb ? " × " + rib.depthText : ""} (${rib.side})';
+    }
+    final jog = draft.sheetJog;
+    if (jog != null) return 'Jog preview • ${jog.offsetText} × ${jog.heightText} @ ${jog.angleText}';
+    final hem = draft.sheetHem;
+    if (hem != null) return 'Hem preview • ${hem.style} ${hem.lengthText}';
+    final corner = draft.sheetCorner;
+    if (corner != null) return 'Corner relief preview • ${corner.reliefKind} R ${corner.radiusText}';
+    return null;
+  }
+
   static function buildPartSection(host:WorkbenchHost, part:HxonPartProject, context:BuildContext,
       options:Null<CadWorkbenchOptions>):View {
     final style = EditorStyles.fillStyle();
@@ -163,7 +187,7 @@ class CadWorkbench {
         else if (split != null) 'Split preview • ${split.offsetText} (${split.keep})'
         else if (thread != null) 'Thread preview • ${thread.diameterText} × ${thread.pitchText}'
         else if (flange != null) 'Flange preview • ${flange.lengthText} @ ${flange.angleText}'
-        else draft.length?.label + " • " + draft.length?.text, style);
+        else wave8Status(draft) ?? draft.length?.label + " • " + draft.length?.text, style);
     }
     final rows = PartInspector.rows(part);
     final focus = part.focusedStep;
@@ -193,8 +217,15 @@ class CadWorkbench {
     if (hasSheetBends) {
       parts.push(Keyed("part-sheet-bends-heading",
         EditorStyles.sectionHeading("BEND TABLE", host.themeTokens())));
-      parts.push(Keyed("part-sheet-bends",
-        EditorStyles.textLines(CadInspectorSections.formatBendTable(part.sheetBends()))));
+      final lines = PartInspector.bendTableLines(part);
+      parts.push(Keyed("part-sheet-bends", EditorStyles.textLines(lines.length == 0 ? ["No bends yet"] : lines)));
+      parts.push(Keyed("part-sheet-actions", Row([
+        Keyed("flat-pattern", CommandButton("cad.toggle-flat-pattern", host.commands,
+          variant: part.sheetFlatView ? ButtonVariant.Primary : ButtonVariant.Secondary,
+          displayLabel: "Flat Pattern")),
+        Keyed("export-flat-dxf", CommandButton("cad.export-flat-dxf", host.commands,
+          variant: ButtonVariant.Secondary, displayLabel: "Export Flat DXF"))
+      ], EditorStyles.actionRowStyle())));
     }
     for (extra in extras) parts.push(extra);
     return Column(parts, EditorStyles.fillStyle());

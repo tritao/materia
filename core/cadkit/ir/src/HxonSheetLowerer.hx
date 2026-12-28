@@ -350,7 +350,12 @@ class HxonSheetLowerer {
         // Keep a tiny physical bend radius for watertight manifold revolution.
         Math.max(0.05, radiusOpt ?? 0.05);
       case "teardrop":
-        Math.max(0.1, radiusOpt ?? Math.max(0.1, hemGap * 0.5));
+        final bulb = switch PartFeatureSemantics.sheetDefaultBendRadius(srcModel.materialId, srcModel.thickness,
+          radiusOpt, srcModel.baseBendRadius) {
+            case Ok(r): r;
+            case Err(_): return false;
+          };
+        Math.max(0.1, bulb);
       default:
         return false;
     };

@@ -1,6 +1,9 @@
 package cadkit.ui;
 
 import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.ParameterKind;
+import cadkit.sketch.edit.DimensionInput;
+import std.document.Block;
 
 interface PartFeatureInput {
   public final id:String;
@@ -28,6 +31,21 @@ class PartFeatureDraft implements std.Observable {
   public var sheetFlange:Null<SheetFlangeDraft> {
     get return input as? SheetFlangeDraft;
   }
+  public var mirror:Null<PartMirrorDraft> {
+    get return input as? PartMirrorDraft;
+  }
+  public var rib:Null<PartRibDraft> {
+    get return input as? PartRibDraft;
+  }
+  public var sheetJog:Null<SheetJogDraft> {
+    get return input as? SheetJogDraft;
+  }
+  public var sheetHem:Null<SheetHemDraft> {
+    get return input as? SheetHemDraft;
+  }
+  public var sheetCorner:Null<SheetCornerReliefDraft> {
+    get return input as? SheetCornerReliefDraft;
+  }
   public var replacement:Null<PartReferenceDraft> {
     get return input as? PartReferenceDraft;
   }
@@ -52,4 +70,37 @@ class PartFeatureDraft implements std.Observable {
     validSource = null;
     return input.candidate(doc);
   }
+}
+
+/** Dimension text shared by the direct-modeling drafts: canonical `mm` / `deg` parsing and literal-field checks. */
+class PartDraftFields {
+  public static function lengthText(mm:Float):String return mm.roundTo(3) + " mm";
+
+  public static function angleText(degrees:Float):String return degrees.roundTo(3) + " deg";
+
+  /** Whether `name` is absent or a literal, so that replacing it drops no authored formula or reference. */
+  public static function isLiteral(block:Block, name:String):Bool {
+    final field = block.field(name);
+    return field == null || switch field.expression {
+      case Decimal(_, _) | Text(_) | Boolean(_) | Negative(Decimal(_, _)): true;
+      default: false;
+    };
+  }
+
+  /** A typed length in mm, or null when it is not one finite length. */
+  public static function lengthMm(text:String, unit:String = "mm"):Null<Float> {
+    final parsed = DimensionInput.parse(text, ParameterKind.Length, unit);
+    return parsed.ok && parsed.name == null && Math.isFinite(parsed.canonical) ? parsed.canonical : null;
+  }
+
+  /** A typed angle in degrees, or null when it is not one finite angle. */
+  public static function angleDeg(text:String):Null<Float> {
+    final parsed = DimensionInput.parse(text, ParameterKind.Angle, "mm");
+    return parsed.ok && parsed.name == null && Math.isFinite(parsed.canonical)
+      ? parsed.canonical * 180.0 / Math.PI : null;
+  }
+
+  /** Why a changed field cannot be written, or null when it can. */
+  public static function refusal(editable:Bool, changed:Bool, name:String):Null<String>
+    return changed && !editable ? 'Edit the driving $name expression in HXON' : null;
 }

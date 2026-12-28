@@ -4,25 +4,30 @@ import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxon.HxonTimelineStep;
+import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.HxonBlockWriter;
 import cadkit.parametric.HxonEdgePicks;
 import cadkit.parametric.HxonEdgeSelector;
 import cadkit.parametric.HxonFaceSupport;
 import cadkit.parametric.ParameterKind;
 import cadkit.scene.PartSketch;
+import cadkit.sheetmetal.Bend;
 import cadkit.sheetmetal.FlatBend;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetEdgeReference;
+import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetHxon;
 import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.edit.DimensionInput;
 import cadkit.threads.Threads;
 import cadkit.ui.HxonDocumentSession.HxonSceneNode;
+import cadkit.ui.SheetCornerReliefDraft.SheetCornerFrame;
 import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
 import std.expression.Value;
+import std.schema.HxonDocument;
 
 /** Geometric summary of a picked cylindrical or conical face on an evaluated `.part.hxon` solid. */
 typedef PickedCylinderInfo = {
@@ -36,6 +41,21 @@ typedef PickedCylinderInfo = {
   final lengthMm:Float;
   final isInternal:Bool;
   final isConical:Bool;
+}
+
+/** World frame (mm) of one straight wall edge on the folded sheet. */
+typedef SheetEdgeFrame = {
+  final midpointMm:Vector;
+  final wallNormal:Vector;
+  final edgeOutward:Vector;
+  final edgeTangent:Vector;
+}
+
+/** Two flanges bent up from one parent wall, and the corner their bend seams meet in. */
+internal typedef SheetCornerPick = {
+  final first:SheetEdgeReference;
+  final second:SheetEdgeReference;
+  final frame:SheetCornerFrame;
 }
 
 /** Resolved sheet-metal wall edge reference and 3D frame (in canonical mm) for live flange drafts. */
@@ -320,7 +340,11 @@ internal class HxonPartAuthoring {
   }
 
   static function appendOutput(doc:DocumentHxon, id:String, block:String):Result<String, String> {
-    var staged = try doc.hxon.restructure([StructureEdit.Insert(doc.hxon.document.roots[0], block)]);
+    return appendOutputTo(doc.hxon, id, block);
+  }
+
+  static function appendOutputTo(hxon:HxonDocument<HxonPart>, id:String, block:String):Result<String, String> {
+    var staged = try hxon.restructure([StructureEdit.Insert(hxon.document.roots[0], block)]);
     final output = staged.document.roots[0].field("output");
     if (output != null) {
       switch output.expression {
@@ -852,12 +876,7 @@ internal class HxonPartAuthoring {
     return false;
   }
 
-  static function resolveSheetEdgeFrame(sheet:Sheet, ref:SheetEdgeReference, mm:Float):{
-    midpointMm:Vector,
-    wallNormal:Vector,
-    edgeOutward:Vector,
-    edgeTangent:Vector
-  } {
+  static function resolveSheetEdgeFrame(sheet:Sheet, ref:SheetEdgeReference, mm:Float):SheetEdgeFrame {
     final wall = sheet.wall(ref.wall);
     final edgeRef = ref.resolve(sheet);
     final segment = wall.outline.loops()[edgeRef.loop][edgeRef.segment];
@@ -1046,5 +1065,422 @@ internal class HxonPartAuthoring {
     } catch (_:Exception) {
       return null;
     }
+  }
+
+  static function openDraft(part:HxonPartProject, input:PartFeatureDraft.PartFeatureInput):Bool {
+    _ = part.focusStep(-1);
+    HxonPartDraftSupport.holdFailure(part);
+    part.setFeatureDraft(PartFeatureDraft(input));
+    _ = part.previewFeature();
+    return true;
+  }
+
+  static function canModelSolid(part:HxonPartProject):Bool
+    return !part.editingFeature && !part.rolledBack && part.hasSolid;
+
+  /** Allocate and open a `PartMirrorDraft` of the output solid on the plane `placement` describes. */
+  static function beginMirror(part:HxonPartProject, doc:DocumentHxon, placement:{
+    ?datumId:String,
+    ?plane:String,
+    ?normal:Vector,
+    ?originMm:Vector,
+    ?offsetMm:Float
+  }):Bool {
+    final source = outputNodeId(part, doc) ?? throw Exception("Give the supporting solid a persistent ID first");
+    final alloc = HxonBlockWriter.nextId(doc, "mr", part.current.sceneTree().map(n -> n.label), "Mirror");
+    final id = alloc.id;
+    return openDraft(part, PartMirrorDraft(part.current, id, {create: spec -> {
+      final writer = HxonBlockWriter.block("mirror", 'Mirror ${alloc.number}', id).ref("source", source);
+      if (spec.datumId != null) {
+        writer.rawFields('datum_plane = #${spec.datumId}');
+      } else {
+        if (spec.plane != null) writer.text("plane", spec.plane);
+        else writer.listFloats("normal", [spec.normal.x, spec.normal.y, spec.normal.z]);
+        writer.lengthMm("offset", spec.offsetMm);
+      }
+      return appendOutput(doc, id, writer.bool("merge", spec.merge).build());
+    },
+      sourceId: source,
+      datumId: placement.datumId,
+      plane: placement.plane,
+      normal: placement.normal,
+      originMm: placement.originMm,
+      offsetMm: placement.offsetMm}));
+  }
+
+  /** Open a live `PartMirrorDraft` across the picked planar face. */
+  internal static function beginFaceMirror(part:HxonPartProject):Bool {
+    final doc = part.current.partDocument;
+    final pick = part.scene.pickedFaceInfo();
+    if (doc == null || pick == null || !canModelSolid(part) || !part.flatFacePicked) return false;
+    try {
+      final face = doc.result().subshape(CadKit.ShapeKind.Face, pick.index);
+      defer face.close();
+      final normal = Vector.fromNative(face.faceNormal()).normalized();
+      final center = Vector.fromNative(face.center()).scale(doc.document.metresPerUnit * 1000.0);
+      final plane = PartMirrorDraft.canonicalPlane(normal);
+      final along = plane == null ? normal : PartMirrorDraft.canonicalNormal(plane);
+      return beginMirror(part, doc, {plane: plane, normal: along, offsetMm: center.dot(along).roundTo(6)});
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return false;
+    }
+  }
+
+  /** Open a live `PartMirrorDraft` across an authored datum plane. */
+  internal static function beginDatumPlaneMirror(part:HxonPartProject, datumId:String):Bool {
+    final doc = part.current.partDocument;
+    if (doc == null || !canModelSolid(part)) return false;
+    final datum = doc.datumPlane(datumId);
+    if (datum == null) return false;
+    try {
+      return beginMirror(part, doc, {
+        datumId: datumId,
+        normal: datum.normal,
+        originMm: datum.origin.scale(doc.document.metresPerUnit * 1000.0)
+      });
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return false;
+    }
+  }
+
+  /** Open a live `PartMirrorDraft` across a canonical `XY` / `XZ` / `YZ` plane. */
+  internal static function beginPlaneMirror(part:HxonPartProject, plane:String, offsetMm:Float):Bool {
+    final doc = part.current.partDocument;
+    if (doc == null || !canModelSolid(part) || !PartMirrorDraft.isCanonicalPlane(plane)) return false;
+    try {
+      return beginMirror(part, doc, {plane: plane, offsetMm: offsetMm});
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return false;
+    }
+  }
+
+  /**
+   * Open a live `PartRibDraft` standing on the picked planar face. The web follows a straight open path through the
+   * face's centre along its longer side, authored as a sketch on that face in the same edit, so it can be redrawn later.
+   */
+  internal static function beginRib(part:HxonPartProject):Bool {
+    final doc = part.current.partDocument;
+    final pick = part.scene.pickedFaceInfo();
+    if (doc == null || pick == null || !canModelSolid(part) || !part.flatFacePicked) return false;
+    try {
+      final target = outputNodeId(part, doc) ?? throw Exception("Give the supporting solid a persistent ID first");
+      final mm = doc.document.metresPerUnit * 1000.0;
+      final support = HxonFaceSupport(doc, pick.index, FaceWorkplane.xForNormal);
+      final plane = support.plane;
+      final normal = plane.normal.normalized();
+      final face = doc.result().subshape(CadKit.ShapeKind.Face, pick.index);
+      defer face.close();
+      final center = Vector.fromNative(face.center());
+      final local = plane.toLocal(center);
+      final xDirection = plane.xDirection.normalized();
+      final yDirection = plane.yDirection.normalized();
+      final spanX = solidProjectionRange(face, center, xDirection);
+      final spanY = solidProjectionRange(face, center, yDirection);
+      final alongX = spanX.max - spanX.min >= spanY.max - spanY.min;
+      final span = alongX ? spanX : spanY;
+      final reach = Math.min(-span.min, span.max) * 0.8;
+      if (reach * mm < 0.5) throw Exception("The picked face is too small for a rib");
+      final length = 2.0 * reach * mm;
+      final cx = local.x * mm;
+      final cy = local.y * mm;
+      final half = reach * mm;
+      final ax = (alongX ? cx - half : cx).roundTo(3);
+      final ay = (alongX ? cy : cy - half).roundTo(3);
+      final bx = (alongX ? cx + half : cx).roundTo(3);
+      final by = (alongX ? cy : cy + half).roundTo(3);
+      final labels = part.current.sceneTree().map(n -> n.label);
+      final sketch = HxonBlockWriter.nextId(doc, "f", labels, "Rib path");
+      final alloc = HxonBlockWriter.nextId(doc, "rb", labels, "Rib");
+      final id = alloc.id;
+      final path = HxonBlockWriter.block("constrained", 'Rib path ${sketch.number}', sketch.id)
+        .ref("support", target).rawFields(support.fields()).bool("open_path", true)
+        .rawFields('point #a { x = ${ax}mm y = ${ay}mm }').rawFields('point #b { x = ${bx}mm y = ${by}mm }')
+        .rawFields('line #web { start = "a" end = "b" }').build(true);
+      return openDraft(part, PartRibDraft(part.current, id, {create: spec -> {
+        final staged = try doc.hxon.restructure([StructureEdit.Insert(doc.hxon.document.roots[0], path)]);
+        final writer = HxonBlockWriter.block("rib", 'Rib ${alloc.number}', id).ref("target", target)
+          .ref("path", sketch.id).lengthMm("thickness", spec.thicknessMm);
+        if (spec.depthMm != null) writer.lengthMm("depth", spec.depthMm);
+        if (spec.draftAngleDeg != 0.0) writer.angleDeg("draft", spec.draftAngleDeg);
+        return appendOutputTo(staged, id, writer.text("side", spec.side).build(true));
+      },
+        targetId: target,
+        frame: {
+          originMm: center.scale(mm),
+          normal: normal,
+          tangent: alongX ? xDirection : yDirection,
+          straightMm: length
+        },
+        thicknessMm: Math.max(1.0, (length * 0.06).roundTo(1)),
+        depthMm: Math.max(2.0, (length * 0.2).roundTo(1))}));
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return false;
+    }
+  }
+
+  static function canEditSheet(part:HxonPartProject):Bool
+    return !part.editingFeature && !part.rolledBack && isSheetPart(part) && !part.sheetFlatView;
+
+  static function sheetThicknessMm(doc:DocumentHxon):Float
+    return (SheetHxon.sheetFeature(doc)?.sheet()?.thickness() ?? 1.0) * doc.document.metresPerUnit * 1000.0;
+
+  /** Open a live `SheetJogDraft` on the picked free sheet edge (or wall-side face). */
+  internal static function beginSheetJog(part:HxonPartProject, ?edgeIndex:Int):Bool {
+    final doc = part.current.partDocument;
+    if (doc == null || !canEditSheet(part)) return false;
+    try {
+      final picked = switch pickedSheetEdgePickInfo(part, edgeIndex) {
+        case Ok(v): v;
+        case Err(reason): throw Exception(reason);
+      };
+      final alloc = HxonBlockWriter.nextId(doc, "jg", part.current.sceneTree().map(n -> n.label), "Jog");
+      final id = alloc.id;
+      final thickness = sheetThicknessMm(doc);
+      return openDraft(part, SheetJogDraft(part.current, id, {create: spec -> {
+        final writer = HxonBlockWriter.block("sheetJog", 'Jog ${alloc.number}', id).ref("source", picked.sourceId)
+          .int("wall", picked.ref.wall).text("edge_id", picked.ref.identity).lengthMm("offset", spec.offsetMm)
+          .lengthMm("height", spec.heightMm).angleDeg("angle", spec.angleDeg).lengthMm("radius", spec.radiusMm);
+        if (spec.bendDeductionMm != null) writer.lengthMm("bend_deduction", spec.bendDeductionMm);
+        if (spec.flipped) writer.text("side", "B");
+        return appendOutput(doc, id, writer.build(true));
+      },
+        frame: picked,
+        thicknessMm: thickness,
+        offsetMm: Math.max(10.0, Math.ceil(2.0 * picked.defaultRadiusMm + 3.0 * thickness)),
+        heightMm: 15.0,
+        radiusMm: picked.defaultRadiusMm}));
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return false;
+    }
+  }
+
+  /** Open a live `SheetHemDraft` on the picked free sheet edge (or wall-side face). */
+  internal static function beginSheetHem(part:HxonPartProject, ?edgeIndex:Int):Bool {
+    final doc = part.current.partDocument;
+    if (doc == null || !canEditSheet(part)) return false;
+    try {
+      final picked = switch pickedSheetEdgePickInfo(part, edgeIndex) {
+        case Ok(v): v;
+        case Err(reason): throw Exception(reason);
+      };
+      final alloc = HxonBlockWriter.nextId(doc, "hm", part.current.sceneTree().map(n -> n.label), "Hem");
+      final id = alloc.id;
+      final thickness = sheetThicknessMm(doc);
+      return openDraft(part, SheetHemDraft(part.current, id, {create: spec -> {
+        final writer = HxonBlockWriter.block("sheetHem", 'Hem ${alloc.number}', id).ref("source", picked.sourceId)
+          .int("wall", picked.ref.wall).text("edge_id", picked.ref.identity).text("style", spec.style)
+          .lengthMm("length", spec.lengthMm);
+        if (spec.gapMm != null) writer.lengthMm("gap", spec.gapMm);
+        if (spec.flip) writer.bool("flip", true);
+        return appendOutput(doc, id, writer.build(true));
+      },
+        frame: picked,
+        thicknessMm: thickness,
+        lengthMm: Math.max(8.0, (4.0 * thickness).roundTo(1))}));
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return false;
+    }
+  }
+
+  /** Every corner between two active flanges of one parent wall whose bend seams meet at a point. */
+  static function sheetCorners(sheet:Sheet, mm:Float):Array<SheetCornerPick> {
+    final evaluated = sheet.evaluate(sheet.folded());
+    final bends = [for (bend in sheet.bends()) if (!sheet.isRipped(bend.id)) bend];
+    final found:Array<SheetCornerPick> = [];
+    for (i in 0...bends.length) {
+      for (j in (i + 1)...bends.length) {
+        final a = bends[i];
+        final b = bends[j];
+        if (a.wallA != b.wallA || a.wallB == b.wallB) continue;
+        final pick = sheetCorner(sheet, evaluated, a, b, mm);
+        if (pick != null) found.push(pick);
+      }
+    }
+    return found;
+  }
+
+  static function sheetCorner(sheet:Sheet, evaluated:SheetEvaluation, a:Bend, b:Bend,
+      mm:Float):Null<SheetCornerPick> {
+    final sa = a.edgeA.span;
+    final sb = b.edgeA.span;
+    final adx = (sa.end.x - sa.start.x) / sa.length();
+    final ady = (sa.end.y - sa.start.y) / sa.length();
+    final bdx = (sb.end.x - sb.start.x) / sb.length();
+    final bdy = (sb.end.y - sb.start.y) / sb.length();
+    final determinant = adx * bdy - ady * bdx;
+    if (Math.abs(determinant) < 1e-8) return null;
+    final along = ((sb.start.x - sa.start.x) * bdy - (sb.start.y - sa.start.y) * bdx) / determinant;
+    final x = sa.start.x + along * adx;
+    final y = sa.start.y + along * ady;
+    // Seams that only meet well past their ends belong to opposite corners of the wall.
+    final reach = 4.0 * (sheet.thickness() + Math.max(a.radius, b.radius));
+    function past(px:Float, py:Float):Float return Math.sqrt((px - x) * (px - x) + (py - y) * (py - y));
+    if (Math.min(past(sa.start.x, sa.start.y), past(sa.end.x, sa.end.y)) > reach
+      || Math.min(past(sb.start.x, sb.start.y), past(sb.end.x, sb.end.y)) > reach) {
+      return null;
+    }
+    final parent = evaluated.wall(a.wallA);
+    final corner = parent.plane.toWorld(Vector(x, y, 0.0));
+    final first = flangeEndAt(sheet, evaluated, a, corner);
+    final second = flangeEndAt(sheet, evaluated, b, corner);
+    if (first == null || second == null) return null;
+    // An outer edge runs with its material on the left.
+    final inward = Vector(-ady - bdy, adx + bdx, 0.0).normalized();
+    return {
+      first: first,
+      second: second,
+      frame: {
+        cornerMm: corner.scale(mm),
+        wallNormal: parent.direction(Vector.Z()).normalized(),
+        seam: parent.direction(Vector(adx, ady, 0.0)).normalized(),
+        inward: parent.direction(inward).normalized()
+      }
+    };
+  }
+
+  /** The end edge of the flange `bend` carries that comes closest to `corner`. */
+  static function flangeEndAt(sheet:Sheet, evaluated:SheetEvaluation, bend:Bend,
+      corner:Vector):Null<SheetEdgeReference> {
+    final outline = sheet.wall(bend.wallB).outline;
+    final plane = evaluated.wall(bend.wallB).plane;
+    final loop = outline.loops()[0];
+    var best = Math.POSITIVE_INFINITY;
+    var identity:Null<String> = null;
+    for (index in 0...loop.length) {
+      final segment = loop[index];
+      final name = outline.identity(0, index);
+      if (name == bend.edgeB.identity || !segment.isLine()) continue;
+      final start = plane.toWorld(Vector(segment.start.x, segment.start.y, 0.0)).subtract(corner).length();
+      final end = plane.toWorld(Vector(segment.end.x, segment.end.y, 0.0)).subtract(corner).length();
+      final distance = Math.min(start, end);
+      if (distance < best - 1e-9) {
+        best = distance;
+        identity = name;
+      }
+    }
+    return identity == null ? null : SheetEdgeReference(bend.wallB, identity);
+  }
+
+  /** The flange corner nearest the picked edge, or nearest the picked bend face. */
+  static function pickedSheetCorner(part:HxonPartProject, ?edgeIndex:Int):Null<SheetCornerPick> {
+    final doc = part.current.partDocument;
+    if (doc == null || !canEditSheet(part)) return null;
+    final feature = SheetHxon.sheetFeature(doc);
+    if (feature == null) return null;
+    final mm = doc.document.metresPerUnit * 1000.0;
+    final sheet = feature.sheet();
+    final corners = sheetCorners(sheet, mm);
+    if (corners.length == 0) return null;
+    final shape = doc.result();
+    final explicitEdge = edgeIndex ?? part.scene.selectedCadEdgeIndex;
+    final isEdge = explicitEdge >= 0;
+    final index = isEdge ? explicitEdge : (part.scene.pickedFaceInfo()?.index ?? -1);
+    final kind = isEdge ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
+    if (index < 0 || index >= shape.subshapeCount(kind)) return null;
+    final picked = shape.subshape(kind, index);
+    defer picked.close();
+    if (!isEdge && picked.surfaceKind() != CadKit.SurfaceKind.Cylinder) return null;
+    final bounds = picked.bounds();
+    final low = Vector.fromNative(bounds.get_min()).scale(mm);
+    final high = Vector.fromNative(bounds.get_max()).scale(mm);
+    function distance(corner:SheetCornerPick):Float {
+      final at = corner.frame.cornerMm;
+      function outside(value:Float, min:Float, max:Float):Float
+        return Math.max(0.0, Math.max(min - value, value - max));
+      return Vector(outside(at.x, low.x, high.x), outside(at.y, low.y, high.y), outside(at.z, low.z, high.z)).length();
+    }
+    var nearest = corners[0];
+    for (corner in corners) {
+      if (distance(corner) < distance(nearest) - 1e-9) nearest = corner;
+    }
+    // Anything farther than the bends' own size belongs to another part of the sheet.
+    return distance(nearest) <= 4.0 * sheet.thickness() * mm + 1e-6 ? nearest : null;
+  }
+
+  internal static function canBeginSheetCorner(part:HxonPartProject, ?edgeIndex:Int):Bool
+    return try pickedSheetCorner(part, edgeIndex) != null catch (_:Exception) false;
+
+  /** Open a live `SheetCornerReliefDraft` at the flange corner nearest the picked edge or bend face. */
+  internal static function beginSheetCorner(part:HxonPartProject, ?edgeIndex:Int):Bool {
+    final doc = part.current.partDocument;
+    if (doc == null || !canEditSheet(part)) return false;
+    try {
+      final picked = pickedSheetCorner(part, edgeIndex)
+        ?? throw Exception("Pick an edge or bend where two flanges of one wall meet");
+      final feature = SheetHxon.sheetFeature(doc);
+      final node = part.current.sceneTree().find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == feature)
+        ?? throw Exception("Give the sheet output feature a persistent ID first");
+      final alloc = HxonBlockWriter.nextId(doc, "cr", part.current.sceneTree().map(n -> n.label), "Corner relief");
+      final id = alloc.id;
+      final thickness = sheetThicknessMm(doc);
+      return openDraft(part, SheetCornerReliefDraft(part.current, id, {
+        create: spec -> appendOutput(doc, id,
+          HxonBlockWriter.block("sheetCorner", 'Corner relief ${alloc.number}', id).ref("source", node.id)
+          .int("first_wall", picked.first.wall).text("first_edge", picked.first.identity)
+          .int("second_wall", picked.second.wall).text("second_edge", picked.second.identity).text("join", "gap")
+          .lengthMm("gap", (thickness * 0.5).roundTo(3)).text("relief", spec.relief)
+          .lengthMm("relief_size", spec.sizeMm).build(true)),
+        frame: picked.frame,
+        thicknessMm: thickness,
+        sourceId: node.id,
+        radiusMm: Math.max(1.0, thickness).roundTo(2)
+      }));
+    } catch (problem:Exception) {
+      part.report(problem.message);
+      return false;
+    }
+  }
+
+  /** Reopen the authored `rib`, `sheetJog`, `sheetHem` or `sheetCorner` block `id` as its live draft. */
+  internal static function reopenDraft(session:HxonDocumentSession, kind:String,
+      id:String):Null<PartFeatureDraft.PartFeatureInput> {
+    final doc = session.partDocument ?? throw Exception("Missing part");
+    final mm = doc.document.metresPerUnit * 1000.0;
+    function sheetOf(source:String):Sheet {
+      final feature = doc.featureByBlockId(source) as? SheetFeature
+        ?? throw Exception("The sheet feature this step edits is missing");
+      return feature.sheet();
+    }
+    return switch kind {
+      case "mirror": PartMirrorDraft(session, id);
+      case "rib": PartRibDraft(session, id);
+      case "sheetJog":
+        final data = doc.part.sheetJog.find(item -> item.header.id == id)
+          ?? throw Exception("Assign a persistent ID to the sheet jog first");
+        final sheet = sheetOf(data.source);
+        SheetJogDraft(session, id, {
+          frame: resolveSheetEdgeFrame(sheet, SheetEdgeReference(data.wall, data.edge_id), mm),
+          thicknessMm: sheet.thickness() * mm,
+          radiusMm: sheet.material.defaultRadius(data.angle.value) * mm
+        });
+      case "sheetHem":
+        final data = doc.part.sheetHem.find(item -> item.header.id == id)
+          ?? throw Exception("Assign a persistent ID to the sheet hem first");
+        final sheet = sheetOf(data.source);
+        SheetHemDraft(session, id, {
+          frame: resolveSheetEdgeFrame(sheet, SheetEdgeReference(data.wall, data.edge_id), mm),
+          thicknessMm: sheet.thickness() * mm
+        });
+      case "sheetCorner":
+        final data = doc.part.sheetCorner.find(item -> item.header.id == id)
+          ?? throw Exception("Assign a persistent ID to the sheet corner first");
+        final sheet = sheetOf(data.source);
+        function incoming(wall:Int):Bend
+          return sheet.bends().find(bend -> bend.wallB == wall) ?? throw Exception("The corner's flange is missing");
+        final corner = sheetCorner(sheet, sheet.evaluate(sheet.folded()), incoming(data.first_wall),
+          incoming(data.second_wall), mm) ?? throw Exception("The corner's bend seams do not meet");
+        SheetCornerReliefDraft(session, id, {
+          frame: corner.frame,
+          thicknessMm: sheet.thickness() * mm,
+          sourceId: data.source
+        });
+      default: null;
+    };
   }
 }

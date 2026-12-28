@@ -55,7 +55,8 @@ private class ActivePartDrag {
 /**
  * Interactive 3D viewport drag handles (`ViewportParameters`) for active `.part.hxon` feature drafts:
  * Extrude/Pad/Pocket depth (+ flip), Fillet/Chamfer radius/distance, Revolve/Draft angle,
- * Shell thickness, Pattern spacing/radius, and Hole diameter/depth.
+ * Shell thickness, Pattern spacing/radius, Hole diameter/depth, Split/Mirror plane offset, Rib thickness/height,
+ * and sheet-metal Flange, Jog, Hem and Corner-relief dimensions.
  */
 class PartHandles implements ViewportParameters implements PrecisionDrag implements InlineNumericEdit implements std.Disposable {
   static inline final SHAFT_PIXELS:Float = 58.0;
@@ -703,8 +704,186 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       return result;
     }
 
+    final mirror = draft.mirror;
+    if (mirror != null) return mirrorHandles(mirror, item, unit);
+    final rib = draft.rib;
+    if (rib != null) return ribHandles(rib, unit);
+    final jog = draft.sheetJog;
+    if (jog != null) return jogHandles(jog, unit);
+    final hem = draft.sheetHem;
+    if (hem != null) return hemHandles(hem, unit);
+    final corner = draft.sheetCorner;
+    if (corner != null) return cornerHandles(corner, unit);
+
     return [];
   }
+
+  function preview(fast:Bool):Bool return fast ? part.previewFeatureFast() : part.previewFeature();
+
+  static function metres(mm:Vector):Array<Float> return [mm.x * 0.001, mm.y * 0.001, mm.z * 0.001];
+
+  static function direction(axis:Vector):Array<Float> return [axis.x, axis.y, axis.z];
+
+  /** The plane offset; its flip toggle keeps or drops the original body. A datum plane pins the offset at zero. */
+  function mirrorHandles(mirror:PartMirrorDraft, item:SceneItemView, unit:String):Array<PartHandleSpec> {
+    if (!mirror.offsetEditable && !mirror.mergeEditable) return [];
+    final value = mirror.offsetMm(unit);
+    final normal = mirror.normal;
+    // Beside the body rather than at the world origin, which may be far from it.
+    final body = Vector(item.x, item.y, item.z).scale(1000.0);
+    final away = body.subtract(mirror.planeOriginMm(unit)).dot(normal);
+    return [{id: "mirror:offset:" + mirror.id,
+      label: mirror.merge ? "Mirror" : "Mirror only",
+      origin: metres(body.subtract(normal.scale(away))),
+      axis: direction(normal),
+      value: value,
+      unit: "mm",
+      minValue: mirror.offsetEditable ? -10000.0 : value,
+      maxValue: mirror.offsetEditable ? 10000.0 : value,
+      canFlip: mirror.mergeEditable,
+      flipped: !mirror.merge,
+      apply: (val, flip, fast) -> {
+        // Only a moved handle rewrites the text, so that toggling `merge` leaves the offset as it was typed.
+        mirror.setInput(Math.abs(val - mirror.offsetMm(unit)) < 1e-6 ? mirror.offsetText : lengthText(val), !flip);
+        return preview(fast);
+      }
+    }];
+  }
+
+  function ribHandles(rib:PartRibDraft, unit:String):Array<PartHandleSpec> {
+    final result:Array<PartHandleSpec> = [];
+    final thickness = rib.thicknessMm(unit);
+    final height = rib.openWeb ? rib.depthMm(unit) : 0.0;
+    final across = rib.thicknessAxis();
+    final side = rib.side == "negative" ? -1.0 : 1.0;
+    final reach = rib.side == "both" ? thickness * 0.5 : thickness;
+    if (rib.thicknessEditable) {
+      result.push({id: "rib:thickness:" + rib.id,
+        label: "T",
+        origin: metres(rib.frame.originMm.add(rib.depthAxis().scale(height * 0.5)).add(across.scale(side * reach))),
+        axis: direction(across.scale(side)),
+        value: thickness,
+        unit: "mm",
+        minValue: 0.1,
+        maxValue: 1000.0,
+        canFlip: rib.sideEditable,
+        flipped: rib.side == "negative",
+        apply: (val, flip, fast) -> {
+          rib.thicknessText = lengthText(val);
+          if (flip != (rib.side == "negative")) rib.flipSide();
+          return preview(fast);
+        }
+      });
+    }
+    if (rib.depthEditable) {
+      result.push({id: "rib:depth:" + rib.id,
+        label: "Height",
+        origin: metres(rib.frame.originMm.add(rib.depthAxis().scale(height))),
+        axis: direction(rib.depthAxis()),
+        value: height,
+        unit: "mm",
+        minValue: 0.1,
+        maxValue: 10000.0,
+        canFlip: false,
+        flipped: false,
+        apply: (val, _, fast) -> {
+          rib.depthText = lengthText(val);
+          return preview(fast);
+        }
+      });
+    }
+    return result;
+  }
+
+  function jogHandles(jog:SheetJogDraft, unit:String):Array<PartHandleSpec> {
+    final result:Array<PartHandleSpec> = [];
+    final offset = jog.offsetMm(unit);
+    final rise = jog.frame.wallNormal.scale(jog.flipped ? -1.0 : 1.0);
+    final step = jog.frame.midpointMm.add(rise.scale(offset));
+    if (jog.offsetEditable) {
+      result.push({id: "sheetJog:offset:" + jog.id,
+        label: "Offset",
+        origin: metres(step),
+        axis: direction(rise),
+        value: offset,
+        unit: "mm",
+        minValue: Math.fceil(jog.minimumOffsetMm(unit) * 100.0) / 100.0,
+        maxValue: 5000.0,
+        canFlip: jog.sideEditable,
+        flipped: jog.flipped,
+        apply: (val, flip, fast) -> {
+          jog.offsetText = lengthText(val);
+          jog.flipped = flip;
+          return preview(fast);
+        }
+      });
+    }
+    if (jog.heightEditable) {
+      final height = jog.heightMm(unit);
+      result.push({id: "sheetJog:height:" + jog.id,
+        label: "Height",
+        origin: metres(step.add(jog.frame.edgeOutward.scale(height))),
+        axis: direction(jog.frame.edgeOutward),
+        value: height,
+        unit: "mm",
+        minValue: 0.5,
+        maxValue: 5000.0,
+        canFlip: false,
+        flipped: false,
+        apply: (val, _, fast) -> {
+          jog.heightText = lengthText(val);
+          return preview(fast);
+        }
+      });
+    }
+    return result;
+  }
+
+  function hemHandles(hem:SheetHemDraft, unit:String):Array<PartHandleSpec> {
+    if (!hem.lengthEditable) return [];
+    final length = hem.lengthMm(unit);
+    final fold = hem.frame.wallNormal.scale(hem.direction() * (hem.thicknessMm + hem.gapMm(unit)));
+    // The return runs back over the wall it is folded from.
+    final back = hem.frame.edgeOutward.scale(-1.0);
+    return [{id: "sheetHem:length:" + hem.id,
+      label: "Hem",
+      origin: metres(hem.frame.midpointMm.add(fold).add(back.scale(length))),
+      axis: direction(back),
+      value: length,
+      unit: "mm",
+      minValue: 0.5,
+      maxValue: 1000.0,
+      canFlip: hem.flipEditable,
+      flipped: hem.flip,
+      apply: (val, flip, fast) -> {
+        hem.setInput(lengthText(val), flip);
+        return preview(fast);
+      }
+    }];
+  }
+
+  function cornerHandles(corner:SheetCornerReliefDraft, unit:String):Array<PartHandleSpec> {
+    if (!corner.radiusEditable) return [];
+    final radius = corner.radiusMm(unit);
+    final inward = corner.frame.inward;
+    return [{id: "sheetCorner:radius:" + corner.id,
+      label: corner.reliefKind == "rectangular" ? "Half width" : "R",
+      origin: metres(corner.frame.cornerMm.add(inward.scale(radius))),
+      axis: direction(inward),
+      value: radius,
+      unit: "mm",
+      minValue: 0.1,
+      maxValue: 500.0,
+      canFlip: false,
+      flipped: false,
+      apply: (val, _, fast) -> {
+        corner.radiusText = lengthText(val);
+        return preview(fast);
+      }
+    }];
+  }
+
+  static function lengthText(value:Float):String return formatNum(value) + " mm";
 
   function extrudeAxis(doc:cadkit.parametric.DocumentHxon, length:PartLengthDraft):Vector {
     final existing = doc.featureByBlockId(length.id) as? ExtrudeFeature;
