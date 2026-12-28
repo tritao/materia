@@ -187,7 +187,7 @@ class FloorPlanRenderer {
       default: false;
     });
     geometry.drawEnclosures(enclosures, editingWall);
-    paintPolygons(plan, level, frame, t, surface, canvas, fonts, view);
+    paintPolygons();
     if (tool == "Polygon" && view.polygonDraft.length > 0) paintPolygonDraft(frame, canvas, t, view);
     geometry.drawRooms(width, height - 30, editingWall);
     geometry.drawWalls(width, height - 30);
@@ -440,7 +440,7 @@ class FloorPlanRenderer {
       }
     }
     if (view.stairInset && width >= 520 && height >= 340 && (tool == "Select" || tool == "Stair")) {
-      paintStairInset(plan, level, frame, width, height, scale, tool, canvas, t, view);
+      paintStairInset(ctx, width, height);
     }
     if (view.showConstraints && tool == "Select" && entry == null && drag == null)
       annotations.drawConstraints(level);
@@ -635,8 +635,15 @@ class FloorPlanRenderer {
     surface.label(canvas, fonts, caption, {cx: width / 2, cy: height - 14, max: width - 4, color: ink});
   }
 
-  function paintPolygons(plan:archkit.Plan, level:Storey, frame:PlanFrame, t:ThemeTokens, surface:DrawingSurface,
-      canvas:Canvas, fonts:Null<FontCollection>, view:PlanPresentation):Void {
+  function paintPolygons():Void {
+    final view = ctx.view;
+    final plan = view.plan;
+    final level = view.level;
+    final frame = view.frame;
+    final t = ctx.t;
+    final surface = ctx.surface;
+    final canvas = ctx.canvas;
+    final fonts = ctx.fonts;
     for (floor in [true, false]) {
       if (!floor) overlays.drawAngledFootings();
       for (polygon in level.polygons) {
@@ -715,8 +722,15 @@ class FloorPlanRenderer {
     }
   }
 
-  static function paintStairInset(plan:archkit.Plan, level:Storey, frame:PlanFrame, width:Float, height:Float,
-      scale:Float, tool:String, canvas:Canvas, t:ThemeTokens, view:PlanPresentation):Void {
+  static function paintStairInset(ctx:FloorPlanRenderContext, width:Float, height:Float):Void {
+    final view = ctx.view;
+    final plan = view.plan;
+    final level = view.level;
+    final frame = view.frame;
+    final scale = frame.view.scale;
+    final tool = view.tool;
+    final canvas = ctx.canvas;
+    final t = ctx.t;
     final selected = tool == "Select" && view.selectedId.startsWith("hxon:")
       ? plan.building.stairs.find(s -> s.spec.id == ArchitectureGeometry.sourceId(view.selectedId)
       && s.visible(level.id)) : null;

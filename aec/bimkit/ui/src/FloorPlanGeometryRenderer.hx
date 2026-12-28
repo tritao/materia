@@ -13,13 +13,7 @@ class FloorPlanGeometryRenderer {
   /** About the width of a letter of a room's name, in pixels; it errs on the wide side. */
   static inline final NAME_ADVANCE = 8.0;
 
-  final ctx:FloorPlanRenderContext;
-  final overlays:FloorPlanOverlays;
-
-  public function new(ctx:FloorPlanRenderContext, overlays:FloorPlanOverlays) {
-    this.ctx = ctx;
-    this.overlays = overlays;
-  }
+  public function new(final ctx:FloorPlanRenderContext, final overlays:FloorPlanOverlays) {}
 
   public function drawEnclosures(enclosures:Array<archkit.Enclosure>, editingWall:Bool):Void {
     final frame = ctx.view.frame;

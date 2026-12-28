@@ -104,12 +104,12 @@ class AecWebViewerTests {
       var roofPlans = 0;
       for (d in drawings) {
         final doc = asObject(d);
-        final kind = getString(doc, "kind");
+        final drawingKind = getString(doc, "kind");
         final svg = getString(doc, "svg");
         Expect.that(svg.startsWith("<svg "), '$id drawing svg header');
         Expect.that(svg.contains("</svg>"), '$id drawing svg footer');
-        if (kind == "floor") floorPlans++;
-        else if (kind == "roof") roofPlans++;
+        if (drawingKind == "floor") floorPlans++;
+        else if (drawingKind == "roof") roofPlans++;
       }
       Expect.equal(floorPlans, storeyCount);
       Expect.equal(roofPlans, 1);

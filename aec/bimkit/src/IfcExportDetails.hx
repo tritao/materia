@@ -5,13 +5,7 @@ import bimkit.IfcExporter.IfcPropertyValue;
 
 /** Emits IFC4 decomposed wall parts, ceilings, quantities, material relations, relationships, and property sets. */
 internal class IfcExportDetails {
-  final ctx:IfcExportContext;
-  final geom:IfcExportGeometry;
-
-  public function new(ctx:IfcExportContext, geom:IfcExportGeometry) {
-    this.ctx = ctx;
-    this.geom = geom;
-  }
+  public function new(final ctx:IfcExportContext, final geom:IfcExportGeometry) {}
 
   public function createWallParts():Void {
     final representations:Map<String, Int> = [];

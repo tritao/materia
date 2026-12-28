@@ -327,7 +327,7 @@ class AecCommandHandler implements AecCommandService {
 
     return Ok(AecInspectIfcResult(ok, doc.schema(), doc.header.fileName, doc.header.authors.join(", "),
       doc.header.organizations.join(", "), doc.header.originatingSystem, doc.entityCount(),
-      doc.project == null ? null : doc.project.name, doc.sites.length, doc.buildings.length, doc.storeys.length,
+      doc.project?.name, doc.sites.length, doc.buildings.length, doc.storeys.length,
       storeyNames, doc.elements.length, elementCounts, psetCount, qtoCount, errorCount, warningCount, diagnostics));
   }
 

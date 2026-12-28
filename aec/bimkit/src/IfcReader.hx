@@ -135,6 +135,29 @@ struct IfcValidationIssue {
   public final message:String;
 }
 
+/** Initial parsed payload used to construct an `IfcDocument`. */
+typedef IfcDocumentInit = {
+  final header:IfcHeaderInfo;
+  final entities:Map<Int, IfcStepEntity>;
+  final orderedEntities:Array<IfcStepEntity>;
+  final project:Null<IfcSpatialInfo>;
+  final sites:Array<IfcSpatialInfo>;
+  final buildings:Array<IfcSpatialInfo>;
+  final storeys:Array<IfcSpatialInfo>;
+  final elements:Array<IfcElementInfo>;
+  final propertySetsByElement:Map<Int, Array<IfcPropertySetInfo>>;
+  final quantitiesByElement:Map<Int, Array<IfcQuantitySetInfo>>;
+  final voidsByOpening:Map<Int, Int>;
+  final fillsByOpening:Map<Int, Int>;
+  final parseIssues:Array<IfcValidationIssue>;
+  final hasHeaderSection:Bool;
+  final hasFileDescription:Bool;
+  final hasFileName:Bool;
+  final hasFileSchema:Bool;
+  final containedIds:Map<Int, Bool>;
+  final aggregatedParentByChild:Map<Int, Int>;
+}
+
 /** Parsed, queryable pure-data IFC4 document. */
 class IfcDocument {
   public final header:IfcHeaderInfo;
@@ -160,44 +183,26 @@ class IfcDocument {
   final containedIds:Map<Int, Bool>;
   final aggregatedParentByChild:Map<Int, Int>;
 
-  public function new(header:IfcHeaderInfo,
-      entities:Map<Int, IfcStepEntity>,
-      orderedEntities:Array<IfcStepEntity>,
-      project:Null<IfcSpatialInfo>,
-      sites:Array<IfcSpatialInfo>,
-      buildings:Array<IfcSpatialInfo>,
-      storeys:Array<IfcSpatialInfo>,
-      elements:Array<IfcElementInfo>,
-      propertySetsByElement:Map<Int, Array<IfcPropertySetInfo>>,
-      quantitiesByElement:Map<Int, Array<IfcQuantitySetInfo>>,
-      voidsByOpening:Map<Int, Int>,
-      fillsByOpening:Map<Int, Int>,
-      parseIssues:Array<IfcValidationIssue>,
-      hasHeaderSection:Bool,
-      hasFileDescription:Bool,
-      hasFileName:Bool,
-      hasFileSchema:Bool,
-      containedIds:Map<Int, Bool>,
-      aggregatedParentByChild:Map<Int, Int>) {
-    this.header = header;
-    this.entities = entities;
-    this.orderedEntities = orderedEntities;
-    this.project = project;
-    this.sites = sites;
-    this.buildings = buildings;
-    this.storeys = storeys;
-    this.elements = elements;
-    this.propertySetsByElement = propertySetsByElement;
-    this.quantitiesByElement = quantitiesByElement;
-    this.voidsByOpening = voidsByOpening;
-    this.fillsByOpening = fillsByOpening;
-    this.parseIssues = parseIssues;
-    this.hasHeaderSection = hasHeaderSection;
-    this.hasFileDescription = hasFileDescription;
-    this.hasFileName = hasFileName;
-    this.hasFileSchema = hasFileSchema;
-    this.containedIds = containedIds;
-    this.aggregatedParentByChild = aggregatedParentByChild;
+  public function new(init:IfcDocumentInit) {
+    this.header = init.header;
+    this.entities = init.entities;
+    this.orderedEntities = init.orderedEntities;
+    this.project = init.project;
+    this.sites = init.sites;
+    this.buildings = init.buildings;
+    this.storeys = init.storeys;
+    this.elements = init.elements;
+    this.propertySetsByElement = init.propertySetsByElement;
+    this.quantitiesByElement = init.quantitiesByElement;
+    this.voidsByOpening = init.voidsByOpening;
+    this.fillsByOpening = init.fillsByOpening;
+    this.parseIssues = init.parseIssues;
+    this.hasHeaderSection = init.hasHeaderSection;
+    this.hasFileDescription = init.hasFileDescription;
+    this.hasFileName = init.hasFileName;
+    this.hasFileSchema = init.hasFileSchema;
+    this.containedIds = init.containedIds;
+    this.aggregatedParentByChild = init.aggregatedParentByChild;
 
     final byId = Map<Int, IfcElementInfo>();
     final byGuid = Map<String, IfcElementInfo>();
@@ -546,25 +551,27 @@ class IfcReader {
         quantitiesByElement.get(entity.id) ?? []));
     }
 
-    return IfcDocument(headerParsed.info,
-      entities,
-      orderedEntities,
-      project,
-      sites,
-      buildings,
-      storeys,
-      elements,
-      propertySetsByElement,
-      quantitiesByElement,
-      voidsByOpening,
-      fillsByOpening,
-      parseIssues,
-      parsed.hasHeader,
-      headerParsed.hasDesc,
-      headerParsed.hasName,
-      headerParsed.hasSchema,
-      containedIds,
-      aggregatedParentByChild);
+    return IfcDocument({
+      header: headerParsed.info,
+      entities: entities,
+      orderedEntities: orderedEntities,
+      project: project,
+      sites: sites,
+      buildings: buildings,
+      storeys: storeys,
+      elements: elements,
+      propertySetsByElement: propertySetsByElement,
+      quantitiesByElement: quantitiesByElement,
+      voidsByOpening: voidsByOpening,
+      fillsByOpening: fillsByOpening,
+      parseIssues: parseIssues,
+      hasHeaderSection: parsed.hasHeader,
+      hasFileDescription: headerParsed.hasDesc,
+      hasFileName: headerParsed.hasName,
+      hasFileSchema: headerParsed.hasSchema,
+      containedIds: containedIds,
+      aggregatedParentByChild: aggregatedParentByChild
+    });
   }
 
   static function resolveStoreyId(entityId:Int,
@@ -792,10 +799,7 @@ class IfcReader {
     switch args[index] {
       case List(items):
         for (item in items) {
-          switch item {
-            case Str(s): result.push(s);
-            default:
-          }
+          if (item is Str(s)) result.push(s);
         }
       case Str(s): result.push(s);
       default:
@@ -817,10 +821,7 @@ class IfcReader {
     switch args[index] {
       case List(items):
         for (item in items) {
-          switch item {
-            case Ref(id): result.push(id);
-            default:
-          }
+          if (item is Ref(id)) result.push(id);
         }
       case Ref(id): result.push(id);
       default:

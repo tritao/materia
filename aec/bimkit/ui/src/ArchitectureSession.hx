@@ -756,8 +756,9 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
       _ = revertDraft();
       return;
     }
-    if (transact(plan, text, true)) draftToken = session.document.history.stateToken;
-    else {
+    if (transact(plan, text, true)) {
+      draftToken = session.document.history.stateToken;
+    } else {
       draft = text;
       draftError = "";
     }

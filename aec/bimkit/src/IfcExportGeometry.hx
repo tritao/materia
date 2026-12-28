@@ -9,11 +9,7 @@ import std.text.StringBuilder;
 
 /** Pure-data IFC4 placement, swept solid, and triangulated face set builders. */
 internal class IfcExportGeometry {
-  final ctx:IfcExportContext;
-
-  public function new(ctx:IfcExportContext) {
-    this.ctx = ctx;
-  }
+  public function new(final ctx:IfcExportContext) {}
 
   public function solidOverrideRepresentation(sourceId:String):Null<String> {
     final meshes = ctx.solidMeshes.get(sourceId);

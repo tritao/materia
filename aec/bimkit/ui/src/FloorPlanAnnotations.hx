@@ -24,33 +24,18 @@ typedef TempDimStyle = {
 
 /** Shared per-frame drawing context used by `FloorPlanRenderer` collaborators. */
 final class FloorPlanRenderContext {
-  public final surface:DrawingSurface;
-  public final canvas:Canvas;
-  public final fonts:Null<FontCollection>;
-  public final t:ThemeTokens;
-  public final view:PlanPresentation;
   public final occupied:Array<Rect> = [];
   public final labelBounds:Array<Rect> = [];
   /** Where each room's name and area are drawn, by room id, for its warning badge to keep clear of. */
   public final roomLabelBounds = Map<String, Rect>();
 
-  public function new(surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens,
-      view:PlanPresentation) {
-    this.surface = surface;
-    this.canvas = canvas;
-    this.fonts = fonts;
-    this.t = t;
-    this.view = view;
-  }
+  public function new(public final surface:DrawingSurface, public final canvas:Canvas,
+      public final fonts:Null<FontCollection>, public final t:ThemeTokens, public final view:PlanPresentation) {}
 }
 
 /** Internal floor-plan annotation, dimension, marker, guide, and snap-overlay renderer. */
 class FloorPlanAnnotations {
-  final ctx:FloorPlanRenderContext;
-
-  public function new(ctx:FloorPlanRenderContext) {
-    this.ctx = ctx;
-  }
+  public function new(final ctx:FloorPlanRenderContext) {}
 
   public function drawGuide(line:archkit.PlanGuide, color:Color, preview:Bool = false):Void {
     final frame = ctx.view.frame;

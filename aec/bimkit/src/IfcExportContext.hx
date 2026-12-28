@@ -29,8 +29,6 @@ internal struct HostedOpeningRecord {
 
 /** Shared mutable state and entity/GUID/material registries for a single IFC4 export run. */
 internal class IfcExportContext {
-  public final building:Building;
-  public final options:IfcExportOptions;
   public final wallParts:Map<String, Array<IfcWallPart>>;
   public final ceilings:Map<String, IfcCeiling>;
   public final solidMeshes:Map<String, Array<IfcPartGeometry>>;
@@ -63,9 +61,7 @@ internal class IfcExportContext {
   public var siteEntity:Int = 0;
   public var buildingEntity:Int = 0;
 
-  public function new(building:Building, options:IfcExportOptions) {
-    this.building = building;
-    this.options = options;
+  public function new(public final building:Building, public final options:IfcExportOptions) {
     this.wallParts = options.wallParts ?? [];
     this.ceilings = options.ceilings ?? [];
     this.solidMeshes = options.solidMeshes ?? [];

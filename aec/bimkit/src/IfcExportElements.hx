@@ -15,13 +15,7 @@ import bimkit.core.Wall;
 
 /** Emits IFC4 spatial root, storeys, spaces, and primary architectural/structural elements. */
 internal class IfcExportElements {
-  final ctx:IfcExportContext;
-  final geom:IfcExportGeometry;
-
-  public function new(ctx:IfcExportContext, geom:IfcExportGeometry) {
-    this.ctx = ctx;
-    this.geom = geom;
-  }
+  public function new(final ctx:IfcExportContext, final geom:IfcExportGeometry) {}
 
   public function createOwnerHistory(creationTimestamp:String):Void {
     final organization = ctx.step.add("IFCORGANIZATION",

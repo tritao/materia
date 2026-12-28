@@ -62,12 +62,21 @@ class ExtensionMap implements Observable implements Disposable {
     if (previous is Disposable) previous.dispose();
   }
 
-  /** Returns the existing value for `key`, or creates, stores, and returns a new one via `factory`. */
+  /**
+   * Returns the existing value for `key`, or creates, stores, and returns a new one via `factory`.
+   *
+   * Lazy initialization acts as a read-through cache and intentionally does not bump `revision`,
+   * so callers may invoke `getOrCreate` safely inside reactive `View.build()` /
+   * `DockPanelContent.observing()` scopes while still subscribing to future `set`, `remove`, or
+   * `clear` mutations via the preceding `get(key)` read.
+   */
   @:borrowed public function getOrCreate<T>(key:ExtensionKey<T>, factory:() -> T):T {
     final existing = get(key);
     if (existing != null) return existing;
     final created = factory();
-    set(key, created);
+    final previous = values.get(key.id);
+    values.set(key.id, key.encode(created));
+    if (previous is Disposable) previous.dispose();
     return created;
   }
 

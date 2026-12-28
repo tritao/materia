@@ -105,9 +105,10 @@ class ArchitectureElementInspector {
         ArchitectureInspector.areaText(volume / assigned.thickness / 1e6), category);
       ArchitectureInspector.reading(result, key + ".thickness", ceiling ? "Thickness" : "Above slab",
         assigned.thickness + " mm", category);
-      for (layer in assigned.layers)
+      for (layer in assigned.layers) {
         ArchitectureInspector.reading(result, key + ".course." + layer.id, layer.material, layer.thickness + " mm",
           category);
+      }
     }
   }
 
@@ -194,10 +195,12 @@ class ArchitectureElementInspector {
               Math.round(drop.foot.z) + " mm" + info, group);
           }
         }
-        if (part.label == "Collector")
+        if (part.label == "Collector") {
           ArchitectureInspector.reading(result, part.id + ".outlets", "Scuppers",
             [for (run in part.runs) run.edge].join(", "), group);
-        else ArchitectureInspector.reading(result, part.id + ".length", "Gutter length", length / 1000 + " m", group);
+        } else {
+          ArchitectureInspector.reading(result, part.id + ".length", "Gutter length", length / 1000 + " m", group);
+        }
         ArchitectureInspector.reading(result, part.id + ".pipes", "Downpipes", '${count}', group);
       }
       if (part.label == "Fascia") {
@@ -398,7 +401,7 @@ class ArchitectureElementInspector {
 
   static function appendCabinetRunSummary(result:Array<PropertyDescriptor>, run:bimkit.core.CabinetRun,
       view:CabinetRunView):Void {
-    final group = "Cabinet millwork & MEP";
+    final group = "Millwork & MEP";
     final hw = view.hardware;
     ArchitectureInspector.reading(result, "cabinet.units", "Units",
       '${view.units.length} (${run.count} base + worktop)', group);
@@ -410,9 +413,11 @@ class ArchitectureElementInspector {
     } else if (view.nestingError != null) {
       ArchitectureInspector.reading(result, "cabinet.sheets", "CNC sheets", view.nestingError ?? "", group);
     }
-    ArchitectureInspector.reading(result, "cabinet.hardware", "Hardware",
-      '${view.hardwareCount} (${hw.hingeCount} hinges · ${hw.handleCount} handles · ${hw.shelfPinCount} pins · '
-      + '${hw.plinthLegCount} legs)', group);
+    ArchitectureInspector.reading(result, "cabinet.hardware", "Hardware", '${view.hardwareCount} pcs', group);
+    ArchitectureInspector.reading(result, "cabinet.fittings", "Hinges / handles",
+      '${hw.hingeCount} / ${hw.handleCount}', group);
+    ArchitectureInspector.reading(result, "cabinet.supports", "Pins / legs",
+      '${hw.shelfPinCount} / ${hw.plinthLegCount}', group);
     ArchitectureInspector.reading(result, "cabinet.banding", "Edge banding",
       '${Numbers.fixed(hw.totalEdgeBandingM, 2)} m', group);
     final errs = view.mepIssues.count(i -> i.severity == MepIssueSeverity.Error);

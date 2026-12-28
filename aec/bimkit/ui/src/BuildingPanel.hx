@@ -164,12 +164,12 @@ class BuildingPanel {
       background = tokens.surfaceRaised,
       radius = CornerRadii.all(tokens.radiusSmall)
     };
+    final badgeText = if (failed) '$totalErrors fail' else if (hasReview) '$totalWarnings note' else "Pass";
     rows.push(Keyed("verify-banner", Column([
       Keyed("verify-row", Row([
         Keyed("dot", StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), accent, 4.0)),
         Keyed("title", Text(headline, null, tokens.textPrimary)),
-        Keyed("badge", badge(failed ? '$totalErrors fail' : hasReview ? '$totalWarnings note' : "Pass", accent,
-          tokens))
+        Keyed("badge", badge(badgeText, accent, tokens))
       ], rowStyle(6.0))),
       Keyed("detail", Text(detail, null, tokens.textSecondary, wrap))
     ], bannerStyle)));

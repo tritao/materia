@@ -1078,6 +1078,7 @@ class UsabilitySuite {
   }
 
   static function examplesShown(editor:UiDriver):Int {
+    editor.reveal("EXAMPLES", AccessibilityRole.Text);
     for (label in editor.labels(AccessibilityRole.Text)) {
       if (!label.endsWith(" examples") && !label.endsWith(" example")) continue;
       return Int.parse(label.split(" ")[0]).unwrap();

@@ -261,8 +261,8 @@ class CabinetRunView {
       baseDepthMm: depth, thicknessMm: WORKTOP_THICKNESS_MM, elevationMm: WORKTOP_ELEVATION_MM,
       frontOverhangMm: RUN_OVERHANG_MM, cutouts: []);
     if (CabinetUnits.countertop(ctSpec) is Ok(ct)) {
-      final ctX = alongY ? (backAtMax ? baseX - RUN_OVERHANG_MM : baseX) : startAlong;
-      final ctY = alongY ? startAlong : (backAtMax ? baseY - RUN_OVERHANG_MM : baseY);
+      final ctX = if (!alongY) startAlong else if (backAtMax) baseX - RUN_OVERHANG_MM else baseX;
+      final ctY = if (alongY) startAlong else if (backAtMax) baseY - RUN_OVERHANG_MM else baseY;
       outUnits.push(ct);
       outPlaced.push(PlacedMillworkUnit(ct, ctX, ctY, storey.elevation + WORKTOP_ELEVATION_MM, alongY, backAtMax));
     }

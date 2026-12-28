@@ -511,9 +511,10 @@ class WorkbenchRegistryTests {
     check(!map.has(countKey) && map.get(countKey) == null,
       "ExtensionMap leaked value across mismatched key unpackers sharing an id");
 
-    // getOrCreate returns existing value without invoking factory, and creates when absent.
+    // getOrCreate returns existing value without invoking factory, creates when absent, and does NOT bump revision.
     var createdCount = 0;
     final log:Array<String> = [];
+    final revBeforeGetOrCreate = map.revision;
     final first = map.getOrCreate(resourceKey, () -> {
       createdCount++;
       return TrackedDisposableExtension("first", log);
@@ -522,8 +523,8 @@ class WorkbenchRegistryTests {
       createdCount++;
       return TrackedDisposableExtension("unexpected", log);
     });
-    check(createdCount == 1 && cached == first && map.has(resourceKey),
-      "ExtensionMap.getOrCreate should create once and reuse existing value");
+    check(createdCount == 1 && cached == first && map.has(resourceKey) && map.revision == revBeforeGetOrCreate,
+      "ExtensionMap.getOrCreate should create once, reuse existing value, and not bump revision");
 
     // Setting the exact same instance must not dispose it or bump revision.
     final revBeforeSame = map.revision;

@@ -904,7 +904,11 @@ schema "part" {
     }
     field "gap" { type = "quantity:length" default = 0mm }
     field "overlap" { type = "quantity:length" default = 0mm }
-    field "relief" { type = "String" default = "round" values = ["round", "circular", "square", "obround", "rectangular"] }
+    field "relief" {
+      type = "String"
+      default = "round"
+      values = ["round", "circular", "square", "obround", "rectangular"]
+    }
     field "relief_size" { type = "quantity:length" default = 0mm }
     field "active" { type = "Bool" default = true }
   }

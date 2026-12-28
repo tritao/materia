@@ -533,9 +533,10 @@ class AecWebConfigurator {
       ZipArchive.text("index.md", readme)
     ].concat(entries);
     final zipBytes = ZipArchive.build(allEntries);
-    final stem = preset != null ? sanitizeFilenamePart(preset.id)
-      : (slugify(pipe.plan.building.label) != "" ? slugify(pipe.plan.building.label)
-      : sanitizeFilenamePart(pipe.plan.building.id));
+    final labelSlug = slugify(pipe.plan.building.label);
+    final stem = if (preset != null) sanitizeFilenamePart(preset.id)
+      else if (labelSlug != "") labelSlug
+      else sanitizeFilenamePart(pipe.plan.building.id);
 
     return Object(JsonObject.of([
       JsonField("ok", Bool(true)),
@@ -1555,8 +1556,10 @@ class AecWebConfigurator {
       ZipArchive.text("index.md", readme)
     ].concat(entries);
     final zipBytes = ZipArchive.build(allEntries);
-    final stem = preset != null ? sanitizeFilenamePart(preset.id)
-      : (slugify(doc.site.label) != "" ? slugify(doc.site.label) : sanitizeFilenamePart(doc.site.id));
+    final labelSlug = slugify(doc.site.label);
+    final stem = if (preset != null) sanitizeFilenamePart(preset.id)
+      else if (labelSlug != "") labelSlug
+      else sanitizeFilenamePart(doc.site.id);
     return Object(JsonObject.of([
       JsonField("ok", Bool(true)),
       JsonField("format", Text("zip")),

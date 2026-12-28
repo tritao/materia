@@ -87,8 +87,9 @@ class ArchitectureSourceLinks {
   public static function resolveSceneRecordId(session:ArchitectureSession, recordId:String):Null<String> {
     final trimmed = recordId.trim();
     if (trimmed == "") return null;
-    if (trimmed == "scene") return session.code.localRoom == ""
-      ? null : resolveBlockId(session, session.code.localRoom);
+    if (trimmed == "scene") {
+      return session.code.localRoom == "" ? null : resolveBlockId(session, session.code.localRoom);
+    }
     if (trimmed.startsWith("arch:storey:")) return resolveBlockId(session, trimmed.removePrefix("arch:storey:"));
     if (trimmed.startsWith("arch:space:")) {
       final id = trimmed.splitOnceLast(":")?.after ?? "";

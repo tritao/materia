@@ -8,15 +8,7 @@ import bimkit.core.Opening;
 
 /** Collects and emits IFC4 opening types, hosted doors/windows, void elements, and fill relations. */
 internal class IfcExportOpenings {
-  final ctx:IfcExportContext;
-  final geom:IfcExportGeometry;
-  final details:IfcExportDetails;
-
-  public function new(ctx:IfcExportContext, geom:IfcExportGeometry, details:IfcExportDetails) {
-    this.ctx = ctx;
-    this.geom = geom;
-    this.details = details;
-  }
+  public function new(final ctx:IfcExportContext, final geom:IfcExportGeometry, final details:IfcExportDetails) {}
 
   public function collectOpenings():Void {
     final seen = Map<String, Bool>();
