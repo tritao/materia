@@ -5,16 +5,50 @@ import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.AssetStore;
+import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.CompiledBlueprintCache;
+import componentkit.Blueprint;
+import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
+import componentkit.Blueprint.TopologyKind;
 import componentkit.ComponentDescriptor;
+import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import projectkit.authoring.PurePartComponent;
+import std.document.Block;
+import std.document.Document;
+import std.document.StructureEdit;
+import std.expression.Expression;
 import std.expression.Value;
+import std.json.Json;
+import std.text.StringBuilder;
+
+/** Structured options for inserting a geometric or kinematic mate into `.assembly.hxon`. */
+typedef AssemblyMateEditSpec = {
+  final fromOccurrence:String;
+  final fromPort:String;
+  final toOccurrence:String;
+  final toPort:String;
+  final kind:String;
+  ?label:String,
+  ?id:String,
+  ?align:String,
+  ?explicitAlign:Bool,
+  ?roll:Float,
+  ?offset:Array<Float>,
+  ?distance:Float,
+  ?angle:Float,
+  ?axis:String,
+  ?min:Float,
+  ?max:Float,
+  ?value:Float,
+  ?home:Float,
+  ?autoClearPose:Bool
+}
 
 /**
  * Pure HXON source-navigation, unit-aware parameter parsing, port/pose queries, and structural
@@ -222,6 +256,233 @@ class BlueprintSessionEdits {
     return options;
   }
 
+  /**
+   * Insert a geometric or kinematic `mate` block into `.assembly.hxon` via canonical AST editing,
+   * preserving formatting and optionally writing `distance`, `angle`, explicit `align`, and
+   * clearing the target occurrence's manual pose when ungrounded and not yet constrained.
+   */
+  public static function addAssemblyMate(source:String, spec:AssemblyMateEditSpec):Result<{
+    id:String,
+    source:String,
+    poseCleared:Bool
+  }, String> {
+    final fromOcc = spec.fromOccurrence.trim();
+    final toOcc = spec.toOccurrence.trim();
+    if (fromOcc == "" || toOcc == "") return Err("Mate endpoints must specify occurrence IDs");
+    if (fromOcc == toOcc) return Err('Cannot mate occurrence #$fromOcc to itself');
+
+    final docBefore = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (docBefore.roots.length != 1 || docBefore.roots[0].kind != "assembly") {
+      return Err("Expected one assembly root block");
+    }
+    final toBlk = docBefore.byId(toOcc);
+    if (toBlk == null || toBlk.kind != "component") return Err('Unknown component #$toOcc');
+
+    var alreadyConstrainedTo = false;
+    var hasOppositeMate = false;
+    for (child in docBefore.roots[0].children) {
+      if (child.kind != "mate") continue;
+      final existingTo = literalStringField(child, "to");
+      final existingFrom = literalStringField(child, "from");
+      final toRef = existingTo == null ? null : BlueprintJointPreview.splitPortRef(existingTo);
+      final fromRef = existingFrom == null ? null : BlueprintJointPreview.splitPortRef(existingFrom);
+      if (toRef != null && toRef.occId == toOcc) alreadyConstrainedTo = true;
+      if (fromRef != null && toRef != null && fromRef.occId == toOcc && toRef.occId == fromOcc) {
+        hasOppositeMate = true;
+      }
+    }
+
+    final explicitlyGrounded = literalBoolField(toBlk, "grounded") == true;
+    var toHasPose = false;
+    for (fieldName in ["x", "y", "z", "yaw", "pitch", "roll"]) {
+      if (toBlk.field(fieldName) != null) {
+        toHasPose = true;
+        break;
+      }
+    }
+
+    final normKind = spec.kind.trim().toLowerCase();
+    final added = try ComponentAssembly.addMate(source, fromOcc, spec.fromPort, toOcc, spec.toPort, {
+      kind: normKind,
+      label: spec.label,
+      id: spec.id,
+      axis: spec.axis,
+      min: spec.min,
+      max: spec.max,
+      value: spec.value,
+      home: spec.home,
+      align: spec.align,
+      roll: spec.roll,
+      offset: spec.offset
+    });
+
+    var doc = try Document.parse(added.source).mapErr(e -> e.describe(added.source));
+    var mutatedFields = false;
+    final normAlign = spec.align?.trim()?.toLowerCase();
+    if (spec.explicitAlign == true && normAlign == "coincident") {
+      final mateBlk = doc.byId(added.id);
+      if (mateBlk != null) {
+        doc = switch doc.setField(mateBlk, "align", '"coincident"') {
+          case Ok(next): next;
+          case Err(problem): return Err(problem.describe(doc.source));
+        };
+        mutatedFields = true;
+      }
+    }
+    final rawDistance = spec.distance;
+    if (rawDistance != null && Math.isFinite(rawDistance) && (normKind == "distance" || normKind == "planar")) {
+      final mateBlk = doc.byId(added.id);
+      if (mateBlk != null) {
+        final distVal = normKind == "distance" ? Math.abs(rawDistance) : rawDistance;
+        doc = switch doc.setField(mateBlk, "distance", formatNumber(distVal) + "mm") {
+          case Ok(next): next;
+          case Err(problem): return Err(problem.describe(doc.source));
+        };
+        mutatedFields = true;
+      }
+    }
+    final rawAngle = spec.angle;
+    if (rawAngle != null && Math.isFinite(rawAngle) && normKind == "angle") {
+      final mateBlk = doc.byId(added.id);
+      if (mateBlk != null) {
+        doc = switch doc.setField(mateBlk, "angle", formatNumber(rawAngle) + "deg") {
+          case Ok(next): next;
+          case Err(problem): return Err(problem.describe(doc.source));
+        };
+        mutatedFields = true;
+      }
+    }
+    if (mutatedFields) {
+      _ = try ComponentAssembly.schema().validate(doc, ComponentAssembly.context(), assemblyBlockPaths());
+    }
+
+    final autoClear = spec.autoClearPose ?? true;
+    final shouldClear = autoClear && !explicitlyGrounded && toHasPose && !alreadyConstrainedTo && !hasOppositeMate;
+    if (!shouldClear) {
+      return Ok({id: added.id, source: doc.source, poseCleared: false});
+    }
+    final cleared = try ComponentAssembly.clearPose(doc.source, toOcc);
+    return Ok({id: added.id, source: cleared, poseCleared: true});
+  }
+
+  /**
+   * Synthesize a clean `TopologyAnchor` `port` block inside a `.part.hxon` document via AST editing
+   * (`std.document.Document.restructure`) and validate it with `PurePartComponent.describe`.
+   */
+  public static function synthesizeTopologyPortInPartAst(partSource:String, componentId:String, version:String,
+      portName:String, topoKind:TopologyKind, selector:String):Result<{
+        source:String,
+        descriptor:ComponentDescriptor
+      }, String> {
+    final cleanName = portName.trim();
+    final cleanSelector = selector.trim();
+    if (cleanName == "") return Err("Synthesized port name must not be empty");
+    if (cleanSelector == "") return Err("Synthesized topology selector must not be empty");
+
+    final doc = try Document.parse(partSource).mapErr(e -> e.describe(partSource));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "part") {
+      return Err('Part "$componentId" expected one part root block');
+    }
+    final root = doc.roots[0];
+    for (child in root.children) {
+      if (child.kind == "port" && child.labels.length > 0 && child.labels[0] == cleanName) {
+        final existingDesc = try PurePartComponent.describe(componentId, partSource, version);
+        return Ok({source: partSource, descriptor: existingDesc});
+      }
+    }
+
+    final anchorName = switch topoKind {
+      case Axis: "axis";
+      case Edge: "edge";
+      case Face | Vertex | Point: "face";
+    };
+    final buf = StringBuilder();
+    buf.append('port ${Json.print(Text(cleanName))} {\n');
+    buf.append('  kind = "cadkit.frame"\n');
+    buf.append('  anchor = ${Json.print(Text(anchorName))}\n');
+    buf.append('  selector = ${Json.print(Text(cleanSelector))}\n');
+    buf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, buf.toString())], partBlockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(partSource));
+    };
+    final descriptor = try PurePartComponent.describe(componentId, nextDoc.source, version);
+    return Ok({source: nextDoc.source, descriptor: descriptor});
+  }
+
+  /**
+   * Wrap a non-HXON (`Code` / `Features`) `ComponentDescriptor` so its built `Blueprint` includes
+   * a synthesized `TopologyAnchor` port (without mutating the original descriptor).
+   */
+  public static function wrapDescriptorWithTopologyPort(base:ComponentDescriptor,
+      port:BlueprintPort):ComponentDescriptor {
+    final inputs = [for (spec in base.inputs) spec];
+    final hostInputs = [for (spec in base.hostInputs) spec];
+    return ComponentDescriptor({
+      id: base.id,
+      label: base.label,
+      version: base.version,
+      sourceKind: base.sourceKind
+    }, inputs, hostInputs, (authored, host) -> {
+      final bp = try base.build(authored, host);
+      for (existing in bp.ports) {
+        if (existing.name == port.name) return Ok(bp);
+      }
+      final nextPorts = [for (p in bp.ports) p];
+      nextPorts.push(port);
+      return Ok(Blueprint(bp.componentId, bp.version, bp.body, nextPorts, bp.facets, bp.findings, bp.assets));
+    }, (authored, host) -> base.describe(authored, host));
+  }
+
+  /** Build a fresh scoped `ComponentRegistry` replacing the descriptor matching `(replacement.id, replacement.version)`. */
+  public static function replaceComponentInRegistry(registry:ComponentRegistry,
+      replacement:ComponentDescriptor):Result<ComponentRegistry, String> {
+    final next = ComponentRegistry();
+    var replaced = false;
+    for (desc in registry.list()) {
+      if (desc.id == replacement.id && desc.version == replacement.version) {
+        _ = try next.register(replacement);
+        replaced = true;
+      } else {
+        _ = try next.register(desc);
+      }
+    }
+    if (!replaced) _ = try next.register(replacement);
+    return Ok(next);
+  }
+
+  static function assemblyBlockPaths():(Block) -> String {
+    return block -> block.id ?? '${block.kind}_at_${block.start}';
+  }
+
+  static function partBlockPaths():(Block) -> String {
+    return block -> block.id ?? '${block.kind}_at_${block.start}';
+  }
+
+  static function literalStringField(block:Block, name:String):Null<String> {
+    final field = block.field(name);
+    if (field == null) return null;
+    return switch field.expression {
+      case Text(s): s;
+      case Reference(id): id;
+      default: null;
+    };
+  }
+
+  static function literalBoolField(block:Block, name:String):Null<Bool> {
+    final field = block.field(name);
+    if (field == null) return null;
+    return switch field.expression {
+      case Boolean(b): b;
+      default: null;
+    };
+  }
+
+  static function formatNumber(n:Float):String {
+    return BlueprintQuantityInput.formatNumber(n, 6);
+  }
+
   static function stripBlueprintPrefix(raw:String):String {
     if (raw.startsWith(BlueprintScene.OBJECT_PREFIX)) return raw.removePrefix(BlueprintScene.OBJECT_PREFIX);
     if (raw.startsWith(BlueprintScene.VARIANT_PREFIX)) return raw.removePrefix(BlueprintScene.VARIANT_PREFIX);
@@ -229,7 +490,7 @@ class BlueprintSessionEdits {
     return raw;
   }
 
-  static function findLabeledChild(doc:std.document.Document, kind:String, label:String):Null<std.document.Block> {
+  static function findLabeledChild(doc:Document, kind:String, label:String):Null<Block> {
     for (root in doc.roots) {
       for (child in root.children) {
         if (child.kind == kind && child.labels.length > 0 && child.labels[0] == label) return child;

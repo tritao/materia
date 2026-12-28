@@ -2,12 +2,15 @@ package simkit.blueprint.ui;
 
 import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
+import kinematicskit.AssemblyMateInference.InferredJointKind;
+import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import simkit.blueprint.ui.BlueprintAssemblySession.KinematicJointState;
+import spatialkit.LengthUnit;
 
-/** 3D visual and interaction descriptor for one kinematic joint gizmo handle (world metres). */
+/** 3D visual and interaction descriptor for one explicit or inferred kinematic joint gizmo handle (world metres). */
 typedef JointGizmoHandle = {
   final jointKey:String;
   final id:Null<String>;
@@ -33,11 +36,15 @@ typedef JointGizmoHandle = {
   final previewValue:Float;
   final isPreviewDirty:Bool;
   final isActive:Bool;
+  final isInferred:Bool;
+  final inferredMateIds:Array<String>;
 }
 
 private class ActiveJointDrag {
   public final jointKey:String;
   public final kind:String;
+  public final isInferred:Bool;
+  public final toOccurrence:String;
   public final pivot:Array<Float>;
   public final axis:Array<Float>;
   public final tangentU:Array<Float>;
@@ -46,9 +53,13 @@ private class ActiveJointDrag {
   public var previousAngleDeg:Float;
   public var accumulatedDeltaDeg:Float;
 
-  public function new(handle:JointGizmoHandle, public final startCoord:Float) {
+  public function new(handle:JointGizmoHandle, public final startCoord:Float,
+      public final grabAssemblyUnits:Array<Float>, public final pivotAssemblyUnits:Array<Float>,
+      public final leverUnits:Float, public final metresPerUnit:Float) {
     this.jointKey = handle.jointKey;
     this.kind = handle.kind;
+    this.isInferred = handle.isInferred;
+    this.toOccurrence = handle.toOccurrence;
     this.pivot = handle.pivot.copy();
     this.axis = handle.axis.copy();
     this.tangentU = handle.tangentU.copy();
@@ -62,16 +73,20 @@ private class ActiveJointDrag {
 /**
  * 3D kinematic joint-drag gizmo controller for ADR-006 `BlueprintAssemblySession`.
  *
- * Computes world-space handle descriptors for every `prismatic`, `revolute`, and `continuous`
- * kinematic mate, supports ray-pick handle selection, and drives live `setJointPreview(...)`
- * motion along the joint axis or around the joint pivot without dirtying `.assembly.hxon`.
+ * Computes world-space handle descriptors for BOTH explicit kinematic mates (`prismatic`,
+ * `revolute`, `continuous`) AND inferred 1-DOF joints from `EvaluatedAssembly.inferredJoints`
+ * (`planar + coaxial -> Revolute`, `2x planar -> Prismatic`), supports ray-pick handle selection,
+ * and drives live motion along the joint axis or around the joint pivot without dirtying `.assembly.hxon`.
  */
 class BlueprintJointGizmo {
   public static inline final DEFAULT_PICK_RADIUS_M:Float = 0.06;
   public static inline final DEFAULT_RING_RADIUS_M:Float = 0.06;
   public static inline final MIN_PRISMATIC_SPAN_M:Float = 0.08;
+  static inline final INFERRED_PRISMATIC_HALF_RANGE:Float = 150.0;
+  static inline final INFERRED_LEVER_UNITS:Float = 100.0;
 
   var activeDrag:Null<ActiveJointDrag> = null;
+  var inferredPreviewValues:Map<String, Float> = Map();
 
   public private(set) var hoveredJointKey:Null<String> = null;
   public private(set) var revision:Int = 0;
@@ -92,8 +107,8 @@ class BlueprintJointGizmo {
   }
 
   /**
-   * Build 3D handle descriptors for every kinematic mate (`prismatic`, `revolute`, `continuous`)
-   * in the active assembly (world pivot & track in metres, unit world axis, limits, and live value).
+   * Build 3D handle descriptors for every explicit kinematic mate (`prismatic`, `revolute`,
+   * `continuous`) AND every inferred 1-DOF joint in `EvaluatedAssembly.inferredJoints`.
    */
   public function gizmoHandles():Array<JointGizmoHandle> {
     final assembly = session.evaluated();
@@ -101,10 +116,20 @@ class BlueprintJointGizmo {
 
     final joints = session.kinematicJoints();
     final out:Array<JointGizmoHandle> = [];
+    final explicitChildOccs = Map<String, Bool>();
     for (joint in joints) {
       final mate = findMateForJoint(assembly, joint);
       if (mate == null) continue;
       final handle = buildHandle(assembly, joint, mate);
+      if (handle != null) {
+        out.push(handle);
+        explicitChildOccs.set(handle.toOccurrence, true);
+      }
+    }
+
+    for (inferred in assembly.inferredJoints) {
+      if (explicitChildOccs.exists(inferred.childBody)) continue;
+      final handle = buildInferredHandle(assembly, inferred);
       if (handle != null) out.push(handle);
     }
     return out;
@@ -113,8 +138,9 @@ class BlueprintJointGizmo {
   /** Ray-pick the closest kinematic joint handle within `maxDistanceM` (metres) of `(rayOrigin, rayDir)`. */
   public function pickJointHandle(rayOrigin:Array<Float>, rayDir:Array<Float>,
       maxDistanceM:Float = DEFAULT_PICK_RADIUS_M):Null<JointGizmoHandle> {
-    if (rayOrigin.length < 3 || rayDir.length < 3 || !Math.isFinite(maxDistanceM) || maxDistanceM <= 0.0)
+    if (rayOrigin.length < 3 || rayDir.length < 3 || !Math.isFinite(maxDistanceM) || maxDistanceM <= 0.0) {
       return null;
+    }
     final dir = normalize3(rayDir[0], rayDir[1], rayDir[2]);
     if (dir == null) return null;
 
@@ -134,7 +160,8 @@ class BlueprintJointGizmo {
   /** Begin a continuous 3D pointer drag on `jointKey` from an initial world ray `(rayOrigin, rayDir)`. */
   public function beginDrag(jointKey:String, rayOrigin:Array<Float>,
       rayDir:Array<Float>):Result<JointGizmoHandle, String> {
-    if (session.closed || session.evaluated() == null) return Err("No open blueprint assembly");
+    final assembly = session.evaluated();
+    if (session.closed || assembly == null) return Err("No open blueprint assembly");
     if (rayOrigin.length < 3 || rayDir.length < 3) return Err("Invalid 3D drag ray");
     final dir = normalize3(rayDir[0], rayDir[1], rayDir[2]);
     if (dir == null) return Err("Zero-length drag ray direction");
@@ -152,7 +179,28 @@ class BlueprintJointGizmo {
       handle.tangentV, rayOrigin, dir);
     if (startCoord == null) return Err('Pointer ray is parallel to joint "${handle.jointKey}" drag constraint');
 
-    activeDrag = ActiveJointDrag(handle, startCoord);
+    final metresPerUnit = LengthUnit.metresPerUnit(assembly.lengthUnit);
+    final pivotUnits = [
+      handle.pivot[0] / metresPerUnit,
+      handle.pivot[1] / metresPerUnit,
+      handle.pivot[2] / metresPerUnit
+    ];
+    var grabUnits = pivotUnits.copy();
+    if (handle.isInferred) {
+      final childOcc = assembly.occurrence(handle.toOccurrence);
+      if (handle.kind == "prismatic") {
+        if (childOcc != null) grabUnits = [childOcc.pose.ox, childOcc.pose.oy, childOcc.pose.oz];
+      } else {
+        grabUnits = [
+          pivotUnits[0] + handle.tangentU[0] * INFERRED_LEVER_UNITS,
+          pivotUnits[1] + handle.tangentU[1] * INFERRED_LEVER_UNITS,
+          pivotUnits[2] + handle.tangentU[2] * INFERRED_LEVER_UNITS
+        ];
+      }
+      _ = try session.beginConstrainedDrag(handle.toOccurrence, grabUnits[0], grabUnits[1], grabUnits[2]);
+    }
+
+    activeDrag = ActiveJointDrag(handle, startCoord, grabUnits, pivotUnits, INFERRED_LEVER_UNITS, metresPerUnit);
     touch();
     return Ok(handle);
   }
@@ -170,8 +218,8 @@ class BlueprintJointGizmo {
 
   /**
    * Update the active 3D joint drag with the current pointer ray `(rayOrigin, rayDir)`.
-   * Drives `BlueprintAssemblySession.setJointPreview(...)` live (clamped to `[min, max]`,
-   * keeping `.assembly.hxon` clean until `commitJointValues()`).
+   * Explicit joints drive `BlueprintAssemblySession.setJointPreview(...)`; inferred 1-DOF joints
+   * drive live constrained drag along the inferred axis/rotation with zero OCCT recompilation.
    */
   public function updateDrag(rayOrigin:Array<Float>, rayDir:Array<Float>):Result<Float, String> {
     final drag = activeDrag;
@@ -183,7 +231,6 @@ class BlueprintJointGizmo {
     final coord = projectRayToCoordinate(drag.kind, drag.pivot, drag.axis, drag.tangentU, drag.tangentV,
       rayOrigin, dir);
     if (coord == null) {
-      // Degenerate ray angle (parallel to axis/plane): keep current preview cleanly.
       final current = currentPreviewValue(drag.jointKey) ?? drag.startValue;
       return Ok(current);
     }
@@ -197,6 +244,31 @@ class BlueprintJointGizmo {
       drag.startValue + drag.accumulatedDeltaDeg;
     };
 
+    if (drag.isInferred) {
+      final delta = targetValue - drag.startValue;
+      final target = if (drag.kind == "prismatic") {
+        final deltaUnits = delta * CadSceneGeometry.METRES_PER_MILLIMETRE / drag.metresPerUnit;
+        [
+          drag.grabAssemblyUnits[0] + drag.axis[0] * deltaUnits,
+          drag.grabAssemblyUnits[1] + drag.axis[1] * deltaUnits,
+          drag.grabAssemblyUnits[2] + drag.axis[2] * deltaUnits
+        ];
+      } else {
+        final rad = delta * Math.PI / 180.0;
+        final c = Math.cos(rad);
+        final s = Math.sin(rad);
+        [
+          drag.pivotAssemblyUnits[0] + (drag.tangentU[0] * c + drag.tangentV[0] * s) * drag.leverUnits,
+          drag.pivotAssemblyUnits[1] + (drag.tangentU[1] * c + drag.tangentV[1] * s) * drag.leverUnits,
+          drag.pivotAssemblyUnits[2] + (drag.tangentU[2] * c + drag.tangentV[2] * s) * drag.leverUnits
+        ];
+      };
+      _ = try session.updateConstrainedDrag(target[0], target[1], target[2]);
+      inferredPreviewValues.set(drag.jointKey, targetValue);
+      touch();
+      return Ok(targetValue);
+    }
+
     final applied = try session.setJointPreview(drag.jointKey, targetValue);
     touch();
     return Ok(applied);
@@ -204,8 +276,12 @@ class BlueprintJointGizmo {
 
   /** Finish the active joint drag, keeping the live preview coordinate in the 3D scene. */
   public function endDrag():Void {
-    if (activeDrag == null) return;
+    final drag = activeDrag;
+    if (drag == null) return;
     activeDrag = null;
+    if (drag.isInferred && session.constrainedDragActive) {
+      session.finishConstrainedDragPreview();
+    }
     touch();
   }
 
@@ -214,6 +290,13 @@ class BlueprintJointGizmo {
     final drag = activeDrag;
     if (drag == null) return Err("No active joint gizmo drag");
     activeDrag = null;
+    if (drag.isInferred) {
+      session.cancelConstrainedDrag();
+      if (Math.abs(drag.startValue) <= 1e-9) inferredPreviewValues.remove(drag.jointKey);
+      else inferredPreviewValues.set(drag.jointKey, drag.startValue);
+      touch();
+      return Ok(drag.startValue);
+    }
     final restored = session.setJointPreview(drag.jointKey, drag.startValue);
     touch();
     return restored;
@@ -221,10 +304,16 @@ class BlueprintJointGizmo {
 
   /** Reset internal drag/hover state without mutating the assembly (used on close/reopen). */
   public function reset():Void {
-    if (activeDrag == null && hoveredJointKey == null) return;
+    if (activeDrag == null && hoveredJointKey == null && !hasInferredPreviews()) return;
     activeDrag = null;
     hoveredJointKey = null;
+    inferredPreviewValues = Map();
     touch();
+  }
+
+  function hasInferredPreviews():Bool {
+    for (_ in inferredPreviewValues.keys()) return true;
+    return false;
   }
 
   function buildHandle(assembly:EvaluatedAssembly, joint:KinematicJointState,
@@ -290,7 +379,77 @@ class BlueprintJointGizmo {
       value: joint.value,
       previewValue: joint.previewValue,
       isPreviewDirty: joint.isPreviewDirty,
-      isActive: activeDrag != null && activeDrag.jointKey == joint.key
+      isActive: activeDrag != null && activeDrag.jointKey == joint.key,
+      isInferred: false,
+      inferredMateIds: []
+    };
+  }
+
+  function buildInferredHandle(assembly:EvaluatedAssembly, inferred:InferredMateJoint):Null<JointGizmoHandle> {
+    final axis = normalize3(inferred.axis.x, inferred.axis.y, inferred.axis.z);
+    if (axis == null) return null;
+
+    final metresPerUnit = LengthUnit.metresPerUnit(assembly.lengthUnit);
+    final pivot = [
+      inferred.pivot.x * metresPerUnit,
+      inferred.pivot.y * metresPerUnit,
+      inferred.pivot.z * metresPerUnit
+    ];
+    final basis = orthonormalPlaneBasis(axis);
+    final isPrismatic = inferred.kind == InferredJointKind.Prismatic;
+    final kindStr = (inferred.kind:String);
+    final unit = isPrismatic ? "mm" : "deg";
+    final previewVal = inferredPreviewValues.get(inferred.id) ?? 0.0;
+    final sliderMin = isPrismatic ? -INFERRED_PRISMATIC_HALF_RANGE : -180.0;
+    final sliderMax = isPrismatic ? INFERRED_PRISMATIC_HALF_RANGE : 180.0;
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+
+    final handlePos = if (isPrismatic) {
+      final offsetM = previewVal * scale;
+      [pivot[0] + axis[0] * offsetM, pivot[1] + axis[1] * offsetM, pivot[2] + axis[2] * offsetM];
+    } else {
+      pivot.copy();
+    };
+    final trackStart = if (isPrismatic) {
+      final loM = sliderMin * scale;
+      [pivot[0] + axis[0] * loM, pivot[1] + axis[1] * loM, pivot[2] + axis[2] * loM];
+    } else {
+      pivot.copy();
+    };
+    final trackEnd = if (isPrismatic) {
+      final hiM = sliderMax * scale;
+      [pivot[0] + axis[0] * hiM, pivot[1] + axis[1] * hiM, pivot[2] + axis[2] * hiM];
+    } else {
+      pivot.copy();
+    };
+
+    return {
+      jointKey: inferred.id,
+      id: inferred.id,
+      label: '${inferred.childBody} ($kindStr)',
+      kind: kindStr,
+      unit: unit,
+      fromOccurrence: inferred.parentBody,
+      toOccurrence: inferred.childBody,
+      pivot: pivot,
+      handlePosition: handlePos,
+      axis: axis,
+      tangentU: basis.u,
+      tangentV: basis.v,
+      trackStart: trackStart,
+      trackEnd: trackEnd,
+      ringRadiusM: DEFAULT_RING_RADIUS_M,
+      min: null,
+      max: null,
+      sliderMin: sliderMin,
+      sliderMax: sliderMax,
+      home: 0.0,
+      value: 0.0,
+      previewValue: previewVal,
+      isPreviewDirty: Math.abs(previewVal) > 1e-6,
+      isActive: activeDrag != null && activeDrag.jointKey == inferred.id,
+      isInferred: true,
+      inferredMateIds: [for (m in inferred.mateIds) m]
     };
   }
 
@@ -307,6 +466,8 @@ class BlueprintJointGizmo {
   }
 
   function currentPreviewValue(jointKey:String):Null<Float> {
+    final inferred = inferredPreviewValues.get(jointKey);
+    if (inferred != null) return inferred;
     for (joint in session.kinematicJoints()) {
       if (joint.key == jointKey) return joint.previewValue;
     }

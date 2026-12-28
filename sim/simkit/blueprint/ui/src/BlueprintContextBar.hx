@@ -13,8 +13,12 @@ import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
+import haxeon.ui.widgets.text.TextField;
+import simkit.blueprint.ui.BlueprintMateTool.MateKindOption;
+import simkit.blueprint.ui.BlueprintMateTool.MatePreviewStatus;
 
 /** Snapshot summary of the interactive 3D assembly quick bar state. */
 typedef BlueprintContextBarSummary = {
@@ -23,26 +27,61 @@ typedef BlueprintContextBarSummary = {
   final clashCount:Int;
   final floatingMateCount:Int;
   final checked:Bool;
+  final mateKind:String;
+  final mateKindValue:String;
+  final mateAlignLabel:String;
+  final mateRollDeg:Float;
+  final mateDistanceMm:Float;
+  final mateAngleDeg:Float;
+  final showDistanceInput:Bool;
+  final showAngleInput:Bool;
+  final previewStatus:Null<String>;
+  final previewSummary:String;
+  final canConfirmMate:Bool;
+  final inferredJointCount:Int;
+  final couplingCount:Int;
+  final constrainedDragActive:Bool;
 }
 
 /**
  * Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:
- * one-click Port Snap Mate, live Physical Integrity / Clash Check with 3D red/amber highlights,
- * Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings), and 2D Drawing launcher.
+ * - Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |
+ *   Perp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,
+ *   and live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)
+ * - Live Physical Integrity / Clash Check with 3D highlights
+ * - Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)
+ * - 2D Drawing launcher
  */
 class BlueprintContextBar {
-  /** Summarize current mate/explode/clash state for UI rendering and unit tests. */
+  /** Summarize current mate/explode/clash/DOF state for UI rendering and unit tests. */
   public static function describe(blueprint:Null<BlueprintAssemblySession>):Null<BlueprintContextBarSummary> {
     if (blueprint == null || blueprint.closed) return null;
     final eval = blueprint.evaluated();
     if (eval == null || eval.resolved.length == 0) return null;
     final report = blueprint.lastIntegrityReport();
+    final tool = blueprint.mateTool;
+    final activeKind = tool.activeKind();
+    final preview = tool.currentPreview;
     return {
-      snapActive: blueprint.portSnapTool.active,
+      snapActive: tool.active,
       explodePercent: Math.round(blueprint.explodeFactor * 100.0),
       clashCount: report == null ? 0 : report.overlaps.length,
       floatingMateCount: blueprint.integrityOverlay.floatingMateLinks.length,
-      checked: report != null
+      checked: report != null,
+      mateKind: BlueprintMateTool.kindPillLabel(activeKind),
+      mateKindValue: BlueprintMateTool.kindValue(activeKind),
+      mateAlignLabel: tool.alignModeLabel(),
+      mateRollDeg: tool.rollDeg,
+      mateDistanceMm: tool.distanceMm,
+      mateAngleDeg: tool.angleDeg,
+      showDistanceInput: activeKind == MateKindOption.Distance || activeKind == MateKindOption.Planar,
+      showAngleInput: activeKind == MateKindOption.Angle,
+      previewStatus: preview?.statusLabel,
+      previewSummary: preview?.summary ?? tool.statusMessage,
+      canConfirmMate: tool.canConfirm(),
+      inferredJointCount: eval.inferredJoints.length,
+      couplingCount: eval.couples.length,
+      constrainedDragActive: blueprint.constrainedDragActive
     };
   }
 
@@ -61,11 +100,11 @@ class BlueprintContextBar {
 
     final clashLabel = if (!info.checked) "Check Clashes" else if (info.clashCount == 0 && info.floatingMateCount == 0)
       "Clashes: 0" else 'Clashes: ${info.clashCount}';
-    final snapLabel = info.snapActive ? "Snap Mate (Active)" : "Snap Mate";
+    final mateLabel = info.snapActive ? "Mate (Active)" : "Mate";
 
     final items:Array<Keyed> = [Keyed("bp-ctx-title", Text("Assembly", null, tokens.textSecondary)),
-      Keyed("bp-snap", Button(snapLabel, null, () -> {
-        _ = blueprint.togglePortSnapMode();
+      Keyed("bp-snap", Button(mateLabel, null, () -> {
+        _ = blueprint.toggleMateMode(true);
         host.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
         Keyed("bp-clash", Button(clashLabel, null, () -> {
@@ -90,9 +129,95 @@ class BlueprintContextBar {
       _ = host.commands.execute("workspace.show.drawing");
       host.invalidateView();
     }, true, ButtonVariant.Secondary))];
-    final card = ViewportOverlayCard.card([Keyed("bp-ctx-row", Row(items, rowStyle))], tokens,
-      LayoutAxis.fit(0.0, 640.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
+
+    final cardRows:Array<Keyed> = [Keyed("bp-ctx-row", Row(items, rowStyle))];
+    if (info.snapActive) {
+      cardRows.push(Keyed("bp-mate-pills", buildMatePillRow(host, blueprint, info, rowStyle)));
+      cardRows.push(Keyed("bp-mate-controls", buildMateControlsRow(host, blueprint, info, rowStyle)));
+    }
+
+    final colStyle = LayoutStyle {
+      width = LayoutAxis.fit(),
+      height = LayoutAxis.fit(),
+      childGap = 6.0
+    };
+    final card = ViewportOverlayCard.card([Keyed("bp-ctx-col", Column(cardRows, colStyle))], tokens,
+      LayoutAxis.fit(0.0, 920.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
     return ViewportOverlayCard.cornerLayer("blueprint-context-bar", card, LayoutAlignmentX.Center,
       LayoutDistribution.End);
+  }
+
+  static function buildMatePillRow(host:WorkbenchHost, blueprint:BlueprintAssemblySession,
+      info:BlueprintContextBarSummary, rowStyle:LayoutStyle):View {
+    final tool = blueprint.mateTool;
+    final activeKind = tool.activeKind();
+    final pills:Array<Keyed> = [];
+    for (kind in BlueprintMateTool.ALL_MATE_KINDS) {
+      final label = BlueprintMateTool.kindPillLabel(kind);
+      final key = 'bp-mate-kind-${BlueprintMateTool.kindValue(kind)}';
+      pills.push(Keyed(key, Button(label, null, () -> {
+        tool.setMateKind(kind);
+        host.invalidateView();
+      }, true, kind == activeKind ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+    }
+    _ = info;
+    return Row(pills, rowStyle);
+  }
+
+  static function buildMateControlsRow(host:WorkbenchHost, blueprint:BlueprintAssemblySession,
+      info:BlueprintContextBarSummary, rowStyle:LayoutStyle):View {
+    final tool = blueprint.mateTool;
+    final tokens = host.themeTokens();
+    final controls:Array<Keyed> = [Keyed("bp-mate-flip", Button('Flip (${info.mateAlignLabel})', null, () -> {
+      _ = tool.flipAlignment();
+      host.invalidateView();
+    }, true, ButtonVariant.Secondary)),
+      Keyed("bp-mate-roll", Button('90° Roll (${Math.round(info.mateRollDeg)}°)', null, () -> {
+      _ = tool.stepRoll();
+      host.invalidateView();
+    }, true, ButtonVariant.Secondary))];
+
+    final inputStyle = LayoutStyle {
+      width = LayoutAxis.fixed(84.0),
+      height = LayoutAxis.fixed(28.0)
+    };
+    if (info.showDistanceInput) {
+      final text = BlueprintQuantityInput.formatNumber(info.mateDistanceMm, 2);
+      controls.push(Keyed("bp-mate-dist", TextField(text, nextText -> {
+        _ = tool.setDistanceFromText(nextText);
+        host.invalidateView();
+      }, inputStyle, label: "Offset (mm)")));
+    }
+    if (info.showAngleInput) {
+      final text = BlueprintQuantityInput.formatNumber(info.mateAngleDeg, 2);
+      controls.push(Keyed("bp-mate-angle", TextField(text, nextText -> {
+        _ = tool.setAngleFromText(nextText);
+        host.invalidateView();
+      }, inputStyle, label: "Angle (deg)")));
+    }
+
+    if (info.canConfirmMate) {
+      final isConflicting = tool.currentPreview?.status == MatePreviewStatus.Conflicting;
+      controls.push(Keyed("bp-mate-confirm", Button("Confirm Mate", null, () -> {
+        _ = tool.confirm();
+        host.invalidateView();
+      }, !isConflicting, ButtonVariant.Primary)));
+    }
+    controls.push(Keyed("bp-mate-cancel", Button("Cancel", null, () -> {
+      tool.cancel();
+      host.invalidateView();
+    }, true, ButtonVariant.Secondary)));
+
+    if (info.previewSummary != "") {
+      final statusColor = switch tool.currentPreview?.status {
+        case Valid: tokens.success;
+        case Implied: tokens.warning;
+        case Conflicting: tokens.danger;
+        case null: tokens.textSecondary;
+      };
+      controls.push(Keyed("bp-mate-status", Text(info.previewSummary, null, statusColor)));
+    }
+
+    return Row(controls, rowStyle);
   }
 }

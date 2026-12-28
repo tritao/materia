@@ -39,6 +39,7 @@ import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummar
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
 import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
 import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
+import simkit.blueprint.ui.BlueprintSessionEdits.AssemblyMateEditSpec;
 import std.Observable;
 import std.expression.Value;
 import std.fs.Files;
@@ -69,6 +70,9 @@ private typedef SessionSnapshot = {
   final source:String;
   final lockfileSource:Null<String>;
   final previousLockfileSource:Null<String>;
+  final registryEpoch:Int;
+  final registrySnapshot:Null<ComponentRegistry>;
+  final synthesizedPartSources:Map<String, String>;
 }
 
 /** Optional variant, parameter overrides, label, pose, and host inputs when adding a component occurrence. */
@@ -117,7 +121,9 @@ private typedef CommitRevisionOptions = {
   ?nextLockSource:String,
   ?nextPreviousLock:String,
   ?clearClashAndOverlay:Bool,
-  ?promotedPreview:Map<String, CompiledBlueprint>
+  ?promotedPreview:Map<String, CompiledBlueprint>,
+  ?nextRegistry:ComponentRegistry,
+  ?nextSynthesizedParts:Map<String, String>
 }
 
 /**
@@ -165,15 +171,15 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public private(set) var lastError:Null<String>;
   public private(set) var closed:Bool = false;
 
-  @:unobservable var portSnapToolBacking:Null<BlueprintPortSnapTool> = null;
+  @:unobservable var mateToolBacking:Null<BlueprintMateTool> = null;
   @:unobservable var jointGizmoBacking:Null<BlueprintJointGizmo> = null;
-  /** Interactive 3D port-to-port snap mating controller for this session. */
-  public var portSnapTool:BlueprintPortSnapTool {
+  /** Unified interactive 3D click-to-mate controller (named ports + raw B-Rep faces/axes). */
+  public var mateTool:BlueprintMateTool {
     get {
-      var tool = portSnapToolBacking;
+      var tool = mateToolBacking;
       if (tool == null) {
-        tool = BlueprintPortSnapTool(this);
-        portSnapToolBacking = tool;
+        tool = BlueprintMateTool(this);
+        mateToolBacking = tool;
       }
       return tool;
     }
@@ -201,6 +207,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
   @:unobservable var activeConstrainedDrag:Null<ConstrainedAssemblyDrag> = null;
   @:unobservable var preConstrainedDragAssembly:Null<EvaluatedAssembly> = null;
+  @:unobservable var synthesizedPartSourcesById:Map<String, String> = Map();
+  @:unobservable var synthesizedRegistryEpoch:Int = 0;
   @:unobservable var parameterErrors:Map<String, String> = Map();
   @:unobservable final compilation:BlueprintCompilationStore;
   @:unobservable final preview:BlueprintPreviewController = BlueprintPreviewController();
@@ -256,7 +264,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     this.history = history ?? EditHistory();
     this.compilation = BlueprintCompilationStore(blueprintCache);
     this.blueprintCache = compilation.blueprintCache;
-    this.portSnapToolBacking = BlueprintPortSnapTool(this);
+    this.mateToolBacking = BlueprintMateTool(this);
     this.jointGizmoBacking = BlueprintJointGizmo(this);
   }
 
@@ -422,6 +430,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
     final previousPreviewOwned = clearPreviewState();
     this.registry = scoped;
+    this.synthesizedPartSourcesById = Map();
+    this.synthesizedRegistryEpoch = 0;
     this.assetStore = store;
     this.source = source;
     this.path = null;
@@ -663,14 +673,62 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       ?options:SnapMateOptions):Result<String, String>
     return applyIdEdit(() -> ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, options));
 
+  /**
+   * Atomically add any geometric or kinematic `mate` (`fixed`, `coaxial`, `planar`, `parallel`,
+   * `perpendicular`, `distance`, `angle`, `revolute`, `prismatic`) as one undo step.
+   */
+  public function addAssemblyMate(spec:AssemblyMateEditSpec):Result<String, String>
+    return commitMateWithRegistry(spec, null, null);
+
+  /**
+   * Atomically commit a new assembly `mate` alongside any synthesized `TopologyAnchor` port
+   * updates in `nextRegistry` as ONE undoable edit.
+   */
+  public function commitMateWithRegistry(spec:AssemblyMateEditSpec, ?nextRegistry:ComponentRegistry,
+      ?synthesizedParts:Map<String, String>):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final edited = switch BlueprintSessionEdits.addAssemblyMate(source, spec) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final effectiveRegistry = nextRegistry ?? registry;
+    final registryChanged = nextRegistry != null;
+    final built = switch compilation.evaluateAndCompile(edited.source, effectiveRegistry, assetStore, null,
+      registryChanged) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    final mergedSynth = copyStringMap(synthesizedPartSourcesById);
+    if (synthesizedParts != null) {
+      for (k => v in synthesizedParts) mergedSynth.set(k, v);
+    }
+    commitBuiltRevision(edited.source, built, {
+      historyLabel: 'Add ${spec.kind} mate',
+      clearClashAndOverlay: true,
+      nextRegistry: registryChanged ? effectiveRegistry.fork() : null,
+      nextSynthesizedParts: registryChanged ? mergedSynth : null
+    });
+    return Ok(edited.id);
+  }
+
+  /** Latest AST-synthesized `.part.hxon` source for `componentId` (when a raw B-Rep port was synthesized), or null. */
+  public function synthesizedPartSource(componentId:String):Null<String> {
+    _ = revision;
+    return synthesizedPartSourcesById.get(componentId);
+  }
+
   /** Notify reactive inspector and viewport subscribers that 3D authoring tool state changed. */
   public function notifyAuthoringToolChanged():Void authoringToolRevision++;
 
-  /** Toggle interactive 3D port-to-port snap mating mode and return whether it is now active. */
-  public function togglePortSnapMode():Bool return portSnapTool.toggle();
+  /** Toggle interactive 3D click-to-mate mode and return whether it is now active. */
+  public function toggleMateMode(staged:Bool = false):Bool return mateTool.toggle(staged);
 
-  /** Exit interactive 3D port-to-port snap mating mode cleanly. */
-  public function cancelPortSnapMode():Void portSnapTool.cancel();
+  /** Exit interactive 3D click-to-mate mode cleanly. */
+  public function cancelMateMode():Void mateTool.cancel();
 
   /** Set the interactive assembly explode factor in `[0.0 .. 1.0]`. */
   public function setExplodeFactor(next:Float):Void {
@@ -871,12 +929,43 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     final drag = activeConstrainedDrag;
     if (closed || drag == null) return Err("No active constrained drag");
     final update = drag.moveTo(targetX, targetY, targetZ);
-    assembly = update.assembly;
+    var nextAssembly = update.assembly;
+    if (nextAssembly.couples.length > 0) {
+      final drivenSet = Map<String, Bool>();
+      for (c in nextAssembly.couples) drivenSet.set(c.driven, true);
+      final driverOverrides = Map<String, Float>();
+      var hasDrivers = false;
+      for (k => v in update.jointValues) {
+        if (!drivenSet.exists(k)) {
+          driverOverrides.set(k, v);
+          hasDrivers = true;
+        }
+      }
+      if (hasDrivers) {
+        if (nextAssembly.withJointValues(driverOverrides, registry) is Ok(coupledAsm)) {
+          nextAssembly = coupledAsm;
+        }
+      }
+    }
+    assembly = nextAssembly;
     lastError = null;
     constrainedDragRevision++;
     jointPreviewRevision++;
+    integrityOverlay.updateAssemblyOverlays(this, nextAssembly);
     notifyChanged();
     return Ok(update);
+  }
+
+  /** End an active constrained drag session while keeping live dragged poses as a non-dirty preview. */
+  public function finishConstrainedDragPreview():Void {
+    if (!constrainedDragActive && activeConstrainedDrag == null) return;
+    activeConstrainedDrag = null;
+    preConstrainedDragAssembly = null;
+    constrainedDragActive = false;
+    constrainedDragRevision++;
+    jointPreviewRevision++;
+    integrityOverlay.updateAssemblyOverlays(this);
+    notifyChanged();
   }
 
   /**
@@ -925,6 +1014,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     lastError = null;
     constrainedDragRevision++;
     jointPreviewRevision++;
+    integrityOverlay.updateAssemblyOverlays(this);
     notifyChanged();
   }
 
@@ -1276,6 +1366,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
     final oldPreviewOwned = clearPreviewState();
     registry = scoped;
+    synthesizedPartSourcesById = Map();
+    synthesizedRegistryEpoch = 0;
     assetStore = store;
     source = diskSource;
     savedSource = diskSource;
@@ -1301,6 +1393,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
     final oldPreviewOwned = clearPreviewState();
     registry = scoped;
+    synthesizedPartSourcesById = Map();
+    synthesizedRegistryEpoch = 0;
     assetStore = store;
     installAuthoredAssembly(built.assembly);
     compilation.installCompiled(built, true);
@@ -1451,9 +1545,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     syncLockfileFields();
     integrityState = null;
     clearLiveJointClashState();
-    integrityOverlay.clear();
-    portSnapTool.cancel();
+    integrityOverlay.clearAll();
+    mateTool.cancel();
     jointGizmo.reset();
+    synthesizedPartSourcesById = Map();
+    synthesizedRegistryEpoch = 0;
     lastExportStatus = null;
     lastError = null;
     closed = true;
@@ -1482,8 +1578,9 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     compileCount = compilation.compileCount;
     integrityState = null;
     clearLiveJointClashState();
-    integrityOverlay.clear();
-    portSnapTool.cancel();
+    integrityOverlay.clearAll();
+    integrityOverlay.updateAssemblyOverlays(this, built.assembly);
+    mateTool.cancel();
     jointGizmo.reset();
     lastError = null;
     revision++;
@@ -1569,12 +1666,21 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     return Err(reason);
   }
 
-  function currentSnapshot():SessionSnapshot
+  function currentSnapshot(captureRegistry:Bool = false):SessionSnapshot
     return {
       source: source,
       lockfileSource: lockfile.lockfileSource,
-      previousLockfileSource: lockfile.previousLockfileSource
+      previousLockfileSource: lockfile.previousLockfileSource,
+      registryEpoch: synthesizedRegistryEpoch,
+      registrySnapshot: captureRegistry || synthesizedRegistryEpoch > 0 ? registry.fork() : null,
+      synthesizedPartSources: copyStringMap(synthesizedPartSourcesById)
     };
+
+  static function copyStringMap(src:Map<String, String>):Map<String, String> {
+    final out = Map<String, String>();
+    for (k => v in src) out.set(k, v);
+    return out;
+  }
 
   function syncLockfileFields():Void {
     if (lockfilePath != lockfile.lockfilePath) lockfilePath = lockfile.lockfilePath;
@@ -1610,12 +1716,20 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     final replaceLockfile = options?.replaceLockfile ?? false;
     final clearClashAndOverlay = options?.clearClashAndOverlay ?? true;
     final promotedPreview = options?.promotedPreview;
-    final before = historyLabel == null ? null : currentSnapshot();
+    final nextReg = options?.nextRegistry;
+    final nextSynth = options?.nextSynthesizedParts;
+    final hasRegMutation = nextReg != null;
+    final before = historyLabel == null ? null : currentSnapshot(hasRegMutation);
     source = candidateSource;
+    if (nextReg != null) {
+      registry = nextReg;
+      if (historyLabel != null) synthesizedRegistryEpoch++;
+    }
+    if (nextSynth != null) synthesizedPartSourcesById = nextSynth;
     clearConstrainedDragState();
     final oldPreviewOwned = clearPreviewState();
     installAuthoredAssembly(built.assembly);
-    compilation.installCompiled(built, false);
+    compilation.installCompiled(built, hasRegMutation);
     compileCount = compilation.compileCount;
     if (replaceLockfile) {
       lockfile.restore(options?.nextLockSource, options?.nextPreviousLock, authoredAssembly ?? assembly);
@@ -1623,11 +1737,14 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     } else {
       refreshLockfileCache();
     }
-    if (before != null && historyLabel != null) recordHistoryStep(historyLabel, before, currentSnapshot());
+    if (before != null && historyLabel != null) {
+      recordHistoryStep(historyLabel, before, currentSnapshot(hasRegMutation));
+    }
     if (clearClashAndOverlay) {
       clearLiveJointClashState();
       integrityOverlay.clear();
     }
+    integrityOverlay.updateAssemblyOverlays(this);
     lastError = null;
     revision++;
     drawingRevision++;
@@ -1640,31 +1757,38 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   function restoreSnapshot(target:SessionSnapshot):Void {
     clearConstrainedDragState();
-    if (target.source == source) {
+    final regChanged = target.registryEpoch != synthesizedRegistryEpoch && target.registrySnapshot != null;
+    if (target.source == source && !regChanged) {
       final oldPreviewOwned = clearPreviewState();
       BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
       if (authoredAssembly != null) applyActiveAssembly(authoredAssembly);
       lockfile.restore(target.lockfileSource, target.previousLockfileSource, authoredAssembly ?? assembly);
       syncLockfileFields();
       clearAllParameterErrors();
+      integrityOverlay.updateAssemblyOverlays(this);
       lastError = null;
       revision++;
       parameterPreviewRevision++;
       notifyChanged();
       return;
     }
-    final built = switch compilation.evaluateAndCompile(target.source, registry, assetStore, null, false) {
+    final nextReg = regChanged && target.registrySnapshot != null ? target.registrySnapshot.fork() : null;
+    final evalReg = nextReg ?? registry;
+    final built = switch compilation.evaluateAndCompile(target.source, evalReg, assetStore, null, regChanged) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
         throw Exception(reason);
     };
+    if (regChanged) synthesizedRegistryEpoch = target.registryEpoch;
     clearAllParameterErrors();
     commitBuiltRevision(target.source, built, {
       replaceLockfile: true,
       nextLockSource: target.lockfileSource,
       nextPreviousLock: target.previousLockfileSource,
-      clearClashAndOverlay: true
+      clearClashAndOverlay: true,
+      nextRegistry: nextReg,
+      nextSynthesizedParts: regChanged ? copyStringMap(target.synthesizedPartSources) : null
     });
   }
 
@@ -1746,6 +1870,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     assembly = applied.assembly;
     lastError = null;
     jointPreviewRevision++;
+    integrityOverlay.updateAssemblyOverlays(this, applied.assembly);
     if (liveJointClashCheck && (!applied.unchanged || !liveJointCheckActive)) {
       runLiveJointClashCheck(applied.assembly);
     }

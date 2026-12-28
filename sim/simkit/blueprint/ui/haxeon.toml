@@ -19,6 +19,7 @@ haxeon-expression = { workspace = true }
 haxeon-platform = { workspace = true }
 haxeon-schema = { workspace = true }
 haxeon-ui = { workspace = true }
+kinematicskit = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "projectkit.drawing" = { workspace = true }

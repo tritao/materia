@@ -51,8 +51,8 @@ import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintInspectorPanel;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.ClashSeverity;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
-import simkit.blueprint.ui.BlueprintPortSnapTool.PortMarkerRole;
-import simkit.blueprint.ui.BlueprintPortSnapTool.PortSnapAlignMode;
+import simkit.blueprint.ui.BlueprintMateTool.PortMarkerRole;
+import simkit.blueprint.ui.BlueprintMateTool.PortSnapAlignMode;
 import simkit.blueprint.ui.BlueprintQuantityInput;
 import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import simkit.blueprint.ui.BlueprintScene;
@@ -2209,7 +2209,7 @@ assembly "Locked Drive Cell" {
     session.open(source, registry).unwrap();
 
     // 1. Verify portMarkers() projects both datum ports AND OCCT-resolved topology ports into world metres.
-    final tool = session.portSnapTool;
+    final tool = session.mateTool;
     final markers = tool.portMarkers();
     var hasBaseTop = false;
     var hasCapBottom = false;
@@ -2235,12 +2235,12 @@ assembly "Locked Drive Cell" {
     check(hasBaseTop && hasCapBottom && hasTopoTopFace,
       "portMarkers projected datum ports and OCCT-resolved topology ports");
 
-    // 2. Inspector toggle activates 3D port-snap mode, and cancel() exits cleanly.
+    // 2. Inspector toggle activates 3D mate mode, and cancel() exits cleanly.
     final idleLabels = renderOverviewLabels(session);
-    check(hasText(idleLabels, "Snap Port in 3D"), "inspector renders Snap Port in 3D button");
-    check(session.togglePortSnapMode(), "entered 3D port-snap mode");
+    check(hasText(idleLabels, "Mate in 3D"), "inspector renders Mate in 3D button");
+    check(session.toggleMateMode(), "entered 3D mate mode");
     final activeLabels = renderOverviewLabels(session);
-    check(hasText(activeLabels, "Cancel 3D Port Snap"), "inspector renders Cancel 3D Port Snap while active");
+    check(hasText(activeLabels, "Cancel 3D Mate"), "inspector renders Cancel 3D Mate while active");
 
     // 3. Click 1 via 3D ray aimed at b1.top (0, 0, 0.08) -> selects source & highlights compatible targets.
     final click1 = tool.clickRay([0.0, -1.0, 0.08], [0.0, 1.0, 0.0], 0.04);

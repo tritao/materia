@@ -4,8 +4,10 @@ import app.core.ui.SceneCollisionPair;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import cadkit.parametric.BlueprintIntegrity.BlueprintMateContact;
 import cadkit.scene.CadSceneGeometry;
+import projectkit.authoring.ComponentAssembly.AssemblyCoupling;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import spatialkit.LengthUnit;
 
 /** Category of a 3D physical integrity issue highlighted on an occurrence. */
 enum IntegrityIssueKind {
@@ -18,6 +20,12 @@ enum ClashSeverity {
   None;
   Warning;
   Severe;
+}
+
+/** Category of constraint-health visual emitted for an active or previewed assembly mate. */
+enum MateHealthKind {
+  Implied;
+  Conflicting;
 }
 
 /** Structured 3D descriptor for one overlapping occurrence pair. */
@@ -56,17 +64,64 @@ typedef OccurrenceHighlightState = {
   final outlined:Bool;
 }
 
+/** 3D teal overlay descriptor for an inferred 1-DOF joint (`planar+coaxial -> Revolute`, `2x planar -> Prismatic`). */
+typedef InferredDofVisual = {
+  final id:String;
+  final kind:String;
+  final parentOccurrence:String;
+  final childOccurrence:String;
+  final pivotM:Array<Float>;
+  final axis:Array<Float>;
+  final mateIds:Array<String>;
+  final colorRgb:Array<Float>;
+}
+
+/** 3D purple link arc descriptor connecting a driver and driven joint from a `block "couple"` coupling. */
+typedef CouplingArcVisual = {
+  final id:String;
+  final label:String;
+  final driverJointKey:String;
+  final drivenJointKey:String;
+  final ratio:Float;
+  final offset:Float;
+  final driverPointM:Array<Float>;
+  final drivenPointM:Array<Float>;
+  final arcApexM:Array<Float>;
+  final colorRgb:Array<Float>;
+}
+
+/** 3D amber/red badge & link descriptor for an implied (redundant) or conflicting assembly mate. */
+typedef MateHealthVisual = {
+  final mateId:String;
+  final health:MateHealthKind;
+  final fromOccurrence:String;
+  final toOccurrence:String;
+  final fromPointM:Array<Float>;
+  final toPointM:Array<Float>;
+  final midpointM:Array<Float>;
+  final label:String;
+  final isPreCommitPreview:Bool;
+  final colorRgb:Array<Float>;
+}
+
 /**
- * Live 3D clash & floating-mate highlight state derived from `BlueprintAssemblySession.runIntegrityCheck()`.
+ * Live 3D physical integrity, constraint-health, inferred-DOF, and kinematic-coupling overlay state
+ * for `BlueprintAssemblySession`.
  *
- * Maps overlapping occurrence pairs (red) and floating fixed-mate endpoint gaps (amber) into
- * structured 3D descriptors and `BlueprintScene` / `EditorScene` diagnostic highlight states,
- * and clears all highlights cleanly when integrity passes, on user clear, or on document switch.
+ * - Red clash pairs & amber floating-mate links from `runIntegrityCheck()` / live joint scrubbing
+ * - Teal inferred DOF axis/slide arrows from `EvaluatedAssembly.inferredJoints`
+ * - Purple link arcs connecting coupled joints from `EvaluatedAssembly.couples` (`block "couple"`)
+ * - Amber badges/links for `implied` / redundant mates
+ * - Red badges/links for `conflicting` mates (both active diagnostics and live pre-commit preview)
  */
 class BlueprintIntegrityOverlay {
   public static inline final SEVERE_OVERLAP_MM3:Float = 100.0;
   public static final CLASH_TINT_RGB:Array<Float> = [0.92, 0.22, 0.20];
   public static final FLOATING_TINT_RGB:Array<Float> = [0.95, 0.65, 0.16];
+  public static final TEAL_INFERRED_DOF_RGB:Array<Float> = [0.08, 0.80, 0.78];
+  public static final PURPLE_COUPLING_RGB:Array<Float> = [0.64, 0.36, 0.94];
+  public static final AMBER_IMPLIED_RGB:Array<Float> = [0.95, 0.65, 0.16];
+  public static final RED_CONFLICT_RGB:Array<Float> = [0.92, 0.22, 0.20];
 
   public private(set) var enabled:Bool = true;
   public private(set) var active:Bool = false;
@@ -77,12 +132,24 @@ class BlueprintIntegrityOverlay {
   public private(set) var clashSeverity:ClashSeverity = None;
   public private(set) var occurrenceSeverity:Map<String, ClashSeverity> = Map();
   public private(set) var occurrenceHighlights:Map<String, OccurrenceHighlightState> = Map();
+
+  public private(set) var inferredDofVisuals:Array<InferredDofVisual> = [];
+  public private(set) var couplingArcs:Array<CouplingArcVisual> = [];
+  public private(set) var impliedMateVisuals:Array<MateHealthVisual> = [];
+  public private(set) var conflictingMateVisuals:Array<MateHealthVisual> = [];
+  public private(set) var previewMateVisuals:Array<MateHealthVisual> = [];
   public private(set) var revision:Int = 0;
 
   public function new() {}
 
   /** Whether the latest integrity check reported at least one clash or floating mate. */
   public function hasIssues():Bool return clashingOccurrenceIds.length > 0 || floatingMateLinks.length > 0;
+
+  /** Whether any inferred-DOF, coupling-arc, implied-mate, conflicting-mate, or pre-commit preview visual is present. */
+  public function hasConstraintOverlays():Bool {
+    return inferredDofVisuals.length > 0 || couplingArcs.length > 0 || impliedMateVisuals.length > 0
+      || conflictingMateVisuals.length > 0 || previewMateVisuals.length > 0;
+  }
 
   /** Rebuild 3D highlight descriptors from `report` against `session`'s evaluated assembly and compiled solids. */
   public function updateFromReport(session:BlueprintAssemblySession, report:BlueprintIntegrityReport,
@@ -177,6 +244,92 @@ class BlueprintIntegrityOverlay {
     revision++;
   }
 
+  /**
+   * Synchronize inferred-DOF arrows (teal), coupling link arcs (purple), and active implied/conflicting
+   * mate health badges (amber/red) from `session`'s current `EvaluatedAssembly`.
+   */
+  public function updateAssemblyOverlays(session:BlueprintAssemblySession,
+      ?overrideAssembly:EvaluatedAssembly):Void {
+    final assembly = overrideAssembly ?? session.evaluated();
+    if (session.closed || assembly == null) {
+      clearConstraintOverlays();
+      return;
+    }
+
+    final metresPerUnit = LengthUnit.metresPerUnit(assembly.lengthUnit);
+
+    final nextInferred:Array<InferredDofVisual> = [];
+    for (joint in assembly.inferredJoints) {
+      final axis = normalize3(joint.axis.x, joint.axis.y, joint.axis.z) ?? [0.0, 0.0, 1.0];
+      nextInferred.push({
+        id: joint.id,
+        kind: (joint.kind: String),
+        parentOccurrence: joint.parentBody,
+        childOccurrence: joint.childBody,
+        pivotM: [joint.pivot.x * metresPerUnit, joint.pivot.y * metresPerUnit, joint.pivot.z * metresPerUnit],
+        axis: axis,
+        mateIds: [for (m in joint.mateIds) m],
+        colorRgb: TEAL_INFERRED_DOF_RGB.copy()
+      });
+    }
+
+    final nextCouplings:Array<CouplingArcVisual> = [];
+    for (couple in assembly.couples) {
+      collectCouplingArcs(session, assembly, couple, nextCouplings);
+    }
+
+    final nextImplied:Array<MateHealthVisual> = [];
+    final nextConflicting:Array<MateHealthVisual> = [];
+    final seenImplied = Map<String, Bool>();
+    final seenConflicting = Map<String, Bool>();
+
+    for (diag in assembly.diagnostics) {
+      if (diag.code == "assembly.impliedMate") {
+        if (!seenImplied.exists(diag.id)) {
+          seenImplied.set(diag.id, true);
+          final vis = buildMateHealthVisual(session, assembly, diag.id, Implied, false);
+          if (vis != null) nextImplied.push(vis);
+        }
+      } else if (diag.code == "assembly.conflictingMate" || diag.code == "assembly.unsatisfiedMate") {
+        if (!seenConflicting.exists(diag.id)) {
+          seenConflicting.set(diag.id, true);
+          final vis = buildMateHealthVisual(session, assembly, diag.id, Conflicting, false);
+          if (vis != null) nextConflicting.push(vis);
+        }
+      }
+    }
+
+    final diagnosis = assembly.constraintDiagnosis;
+    if (diagnosis != null) {
+      for (owner in diagnosis.conflictingOwners()) {
+        if (!seenConflicting.exists(owner)) {
+          seenConflicting.set(owner, true);
+          final vis = buildMateHealthVisual(session, assembly, owner, Conflicting, false);
+          if (vis != null) nextConflicting.push(vis);
+        }
+      }
+    }
+
+    inferredDofVisuals = nextInferred;
+    couplingArcs = nextCouplings;
+    impliedMateVisuals = nextImplied;
+    conflictingMateVisuals = nextConflicting;
+    revision++;
+  }
+
+  /** Set live pre-commit mate preview visuals (amber for implied, red for conflicting). */
+  public function setPreCommitPreview(visuals:Array<MateHealthVisual>):Void {
+    previewMateVisuals = visuals.copy();
+    revision++;
+  }
+
+  /** Clear live pre-commit mate preview visuals. */
+  public function clearPreCommitPreview():Void {
+    if (previewMateVisuals.length == 0) return;
+    previewMateVisuals = [];
+    revision++;
+  }
+
   /** Maximum overlap volume (mm³) across currently detected clash pairs, or `0.0` when clear. */
   public function maxOverlapVolumeMm3():Float {
     var maxVol = 0.0;
@@ -195,7 +348,7 @@ class BlueprintIntegrityOverlay {
     return total;
   }
 
-  /** Clear all clash and floating-mate highlights cleanly. */
+  /** Clear all clash and floating-mate highlights cleanly (preserving live assembly constraint overlays). */
   public function clear():Void {
     final hadState = active || hasIssues() || clashSeverity != None;
     clashingOccurrenceIds = [];
@@ -209,7 +362,24 @@ class BlueprintIntegrityOverlay {
     if (hadState) revision++;
   }
 
-  /** Toggle whether detected integrity issues are highlighted in the 3D viewport. */
+  /** Clear all inferred-DOF, coupling, mate-health, and pre-commit preview visuals. */
+  public function clearConstraintOverlays():Void {
+    final hadState = hasConstraintOverlays();
+    inferredDofVisuals = [];
+    couplingArcs = [];
+    impliedMateVisuals = [];
+    conflictingMateVisuals = [];
+    previewMateVisuals = [];
+    if (hadState) revision++;
+  }
+
+  /** Clear both physical-integrity highlights and constraint/DOF/coupling overlays (on session close). */
+  public function clearAll():Void {
+    clear();
+    clearConstraintOverlays();
+  }
+
+  /** Toggle whether detected integrity issues and constraint overlays are highlighted in the 3D viewport. */
   public function setEnabled(nextEnabled:Bool):Void {
     final nextActive = nextEnabled && hasIssues();
     if (enabled == nextEnabled && active == nextActive) return;
@@ -259,6 +429,106 @@ class BlueprintIntegrityOverlay {
         link.gapMm * CadSceneGeometry.METRES_PER_MILLIMETRE, link.fromPoint, link.toPoint, false));
     }
     return pairs;
+  }
+
+  static function collectCouplingArcs(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
+      couple:AssemblyCoupling, out:Array<CouplingArcVisual>):Void {
+    final drivenPt = jointWorldPointM(session, assembly, couple.driven);
+    if (drivenPt == null) return;
+    final fallbackId = couple.label.trim() != "" ? couple.label.trim() : couple.driven;
+    final baseId = couple.id ?? fallbackId;
+    final label = couple.label.trim() != "" ? couple.label.trim() : baseId;
+    for (i in 0...couple.terms.length) {
+      final term = couple.terms[i];
+      final driverPt = jointWorldPointM(session, assembly, term.joint);
+      if (driverPt == null) continue;
+      final dx = drivenPt[0] - driverPt[0];
+      final dy = drivenPt[1] - driverPt[1];
+      final dz = drivenPt[2] - driverPt[2];
+      final chord = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      final lift = Math.max(0.035, Math.min(0.25, chord * 0.25));
+      final apex = [
+        (driverPt[0] + drivenPt[0]) * 0.5,
+        (driverPt[1] + drivenPt[1]) * 0.5,
+        (driverPt[2] + drivenPt[2]) * 0.5 + lift
+      ];
+      out.push({
+        id: couple.terms.length == 1 ? baseId : '$baseId#$i',
+        label: label,
+        driverJointKey: term.joint,
+        drivenJointKey: couple.driven,
+        ratio: term.ratio,
+        offset: couple.offset,
+        driverPointM: driverPt,
+        drivenPointM: drivenPt,
+        arcApexM: apex,
+        colorRgb: PURPLE_COUPLING_RGB.copy()
+      });
+    }
+  }
+
+  static function jointWorldPointM(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
+      jointKey:String):Null<Array<Float>> {
+    final mate = BlueprintJointPreview.findKinematicMate(assembly, jointKey);
+    if (mate == null) return null;
+    final fromPt = portRefWorldPointM(session, assembly, mate.from);
+    if (fromPt != null) return fromPt;
+    final toPt = portRefWorldPointM(session, assembly, mate.to);
+    if (toPt != null) return toPt;
+    final toOcc = BlueprintJointPreview.splitPortRef(mate.to)?.occId;
+    return toOcc == null ? null : occurrenceCenterWorldM(session, assembly, toOcc);
+  }
+
+  static function buildMateHealthVisual(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
+      mateOwnerId:String, health:MateHealthKind, isPreCommitPreview:Bool):Null<MateHealthVisual> {
+    final mate = findMateByOwnerId(assembly, mateOwnerId);
+    if (mate == null) return null;
+    final fromParsed = BlueprintJointPreview.splitPortRef(mate.from);
+    final toParsed = BlueprintJointPreview.splitPortRef(mate.to);
+    if (fromParsed == null || toParsed == null) return null;
+    final fromPt = portRefWorldPointM(session, assembly, mate.from)
+      ?? occurrenceCenterWorldM(session, assembly, fromParsed.occId);
+    final toPt = portRefWorldPointM(session, assembly, mate.to)
+      ?? occurrenceCenterWorldM(session, assembly, toParsed.occId);
+    final mid = [
+      (fromPt[0] + toPt[0]) * 0.5,
+      (fromPt[1] + toPt[1]) * 0.5,
+      (fromPt[2] + toPt[2]) * 0.5
+    ];
+    final tag = switch health {
+      case Implied: 'Implied: $mateOwnerId';
+      case Conflicting: 'Conflict: $mateOwnerId';
+    };
+    final rgb = switch health {
+      case Implied: AMBER_IMPLIED_RGB.copy();
+      case Conflicting: RED_CONFLICT_RGB.copy();
+    };
+    return {
+      mateId: mateOwnerId,
+      health: health,
+      fromOccurrence: fromParsed.occId,
+      toOccurrence: toParsed.occId,
+      fromPointM: fromPt,
+      toPointM: toPt,
+      midpointM: mid,
+      label: tag,
+      isPreCommitPreview: isPreCommitPreview,
+      colorRgb: rgb
+    };
+  }
+
+  static function findMateByOwnerId(assembly:EvaluatedAssembly, ownerId:String):Null<AssemblyMate> {
+    final needle = ownerId.trim();
+    for (mate in assembly.mates) {
+      if (mate.id != null && mate.id.trim() == needle) return mate;
+    }
+    for (mate in assembly.mates) {
+      if (mate.label.trim() != "" && mate.label.trim() == needle) return mate;
+    }
+    for (mate in assembly.mates) {
+      if (mate.to == needle) return mate;
+    }
+    return null;
   }
 
   static function occurrenceCenterWorldM(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
@@ -338,6 +608,13 @@ class BlueprintIntegrityOverlay {
       case Warning: 1;
       case Severe: 2;
     };
+  }
+
+  static function normalize3(x:Float, y:Float, z:Float):Null<Array<Float>> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
+    final len = Math.sqrt(x * x + y * y + z * z);
+    if (len <= 1e-12) return null;
+    return [x / len, y / len, z / len];
   }
 
   static function sortedKeys(map:Map<String, Bool>):Array<String> {

@@ -384,14 +384,15 @@ class BlueprintInspectorSections {
 
   static function buildPortSnap3dCard(session:BlueprintAssemblySession, hasPorts:Bool, enabled:Bool,
       tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
-    final tool = session.portSnapTool;
+    final tool = session.mateTool;
+    final activeKind = BlueprintMateTool.kindPillLabel(tool.activeKind());
     final snapRows:Array<Keyed> = [Keyed("snap3d-head", Row([
-      Keyed("title", Text("3D Port Snap", null, tokens.textPrimary)),
-      Keyed("state", badge(tool.active ? "Active" : "Idle", tool.active ? tokens.accent : tokens.border, tokens))
+      Keyed("title", Text("3D Click-to-Mate", null, tokens.textPrimary)),
+      Keyed("state",
+        badge(tool.active ? activeKind : "Idle", tool.active ? tokens.accent : tokens.border, tokens))
     ], rowStyle(6.0))),
-      Keyed("snap3d-toggle",
-      Row([Keyed("mode", Button(tool.active ? "Cancel 3D Port Snap" : "Snap Port in 3D", null, () -> {
-        _ = session.togglePortSnapMode();
+      Keyed("snap3d-toggle", Row([Keyed("mode", Button(tool.active ? "Cancel 3D Mate" : "Mate in 3D", null, () -> {
+        _ = session.toggleMateMode();
       }, enabled && hasPorts, ButtonVariant.Secondary)),
         Keyed("align", Button('Align: ${tool.alignModeLabel()}', null, () -> {
       _ = tool.cycleAlignMode();
@@ -399,11 +400,19 @@ class BlueprintInspectorSections {
       Keyed("roll", Button('Roll: ${Math.round(tool.rollDeg)}°', null, () -> {
       _ = tool.stepRoll();
     }, enabled && hasPorts, ButtonVariant.Secondary))], rowStyle(4.0)))];
-    if (tool.statusMessage != "") {
+    final preview = tool.currentPreview;
+    if (preview != null) {
+      final color = switch preview.status {
+        case Valid: tokens.success;
+        case Implied: tokens.warning;
+        case Conflicting: tokens.danger;
+      };
+      snapRows.push(Keyed("snap3d-preview", Text(preview.summary, null, color, wrap)));
+    } else if (tool.statusMessage != "") {
       snapRows.push(Keyed("snap3d-status", Text(tool.statusMessage, null, tokens.textSecondary, wrap)));
     } else if (!hasPorts) {
       snapRows.push(Keyed("snap3d-empty",
-        Text("Add at least two components with ports to snap in 3D.", null, tokens.textSecondary, caption)));
+        Text("Add at least two components to mate in 3D.", null, tokens.textSecondary, caption)));
     }
     return Column(snapRows, cardStyle(tokens));
   }

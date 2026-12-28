@@ -16,9 +16,15 @@ import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import projectkit.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
+import simkit.blueprint.ui.BlueprintIntegrityOverlay.CouplingArcVisual;
+import simkit.blueprint.ui.BlueprintIntegrityOverlay.InferredDofVisual;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
+import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthKind;
+import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import simkit.blueprint.ui.BlueprintJointGizmo.JointGizmoHandle;
-import simkit.blueprint.ui.BlueprintPortSnapTool.PortMarker3D;
+import simkit.blueprint.ui.BlueprintMateTool.PortMarker3D;
+import spatialkit.LengthUnit;
 import std.expression.Value;
 
 /** 3D visual and interaction descriptor for one parametric dimension drag handle (world metres). */
@@ -124,17 +130,31 @@ private class ActiveDimensionDrag {
   }
 }
 
+private typedef ActiveConstrainedDrag = {
+  final occurrenceId:String;
+  final camera:PerspectiveCamera;
+  final width:Float;
+  final height:Float;
+  final startX:Float;
+  final startY:Float;
+  final grabWorldM:Array<Float>;
+  final planeNormal:Array<Float>;
+  final metresPerUnit:Float;
+}
+
 private enum BlueprintDragMode {
   None;
   PortClick;
   JointSlide(camera:PerspectiveCamera, width:Float, height:Float, startX:Float, startY:Float);
   DimensionSlide(drag:ActiveDimensionDrag);
+  ConstrainedSlide(drag:ActiveConstrainedDrag);
 }
 
 /**
- * Live 3D viewport overlay & pointer adapter bridging `BlueprintPortSnapTool`,
- * `BlueprintJointGizmo`, `BlueprintIntegrityOverlay`, and 3D parametric dimension drag handles
- * (backed by Manifold fast preview) into `EditorPerspectiveViewport`.
+ * Live 3D viewport overlay & pointer adapter bridging `BlueprintMateTool`,
+ * `BlueprintJointGizmo` (explicit + inferred DOFs), live 60fps constrained assembly drag,
+ * `BlueprintIntegrityOverlay` (clashes, inferred DOFs, coupling arcs, implied/conflicting mates),
+ * and 3D parametric dimension drag handles into `EditorPerspectiveViewport`.
  */
 class BlueprintViewportHandles implements ViewportParameters implements ViewportDraft implements std.Disposable {
   public static inline final FAST_PREVIEW_BADGE:String = ViewportHandleGizmo.FAST_PREVIEW_BADGE;
@@ -147,22 +167,42 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   var dragMode:BlueprintDragMode = None;
   var hoveredDimensionKey:Null<String> = null;
   var dimensionDragRevision:Int = 0;
+  var lastConstrainedUpdate:Null<ConstrainedAssemblyDragUpdate> = null;
 
   public function new(final blueprint:BlueprintAssemblySession, final scene:SceneSurface,
       final isCurrent:() -> Bool) {}
 
   public function key():String {
     return scene.selectedId + ":" + blueprint.revision + ":" + blueprint.jointPreviewRevision + ":"
+      + blueprint.constrainedDragRevision + ":"
       + (blueprint.liveJointClashCheck ? "1" : "0") + ":" + blueprint.parameterPreviewRevision + ":"
       + (blueprint.fastPreviewActive ? "1" : "0") + ":" + blueprint.integrityRevision + ":"
       + blueprint.authoringToolRevision + ":" + BlueprintQuantityInput.systemLabel(blueprint.displayUnitSystem) + ":"
-      + blueprint.portSnapTool.revision + ":" + blueprint.jointGizmo.revision + ":"
+      + blueprint.mateTool.revision + ":" + blueprint.jointGizmo.revision + ":"
       + blueprint.integrityOverlay.revision + ":" + (hoveredDimensionKey ?? "") + ":" + dimensionDragRevision;
   }
 
   /** Whether a 3D parametric dimension handle drag is currently active. */
   public function isDraggingDimension():Bool {
     return dragMode.match(DimensionSlide(_));
+  }
+
+  /** Whether a live 60fps constrained assembly drag is currently active. */
+  public function isDraggingConstrained():Bool {
+    return dragMode.match(ConstrainedSlide(_));
+  }
+
+  /** Occurrence ID currently being moved via live constrained drag, or null when idle. */
+  public function activeConstrainedDragOccurrence():Null<String> {
+    return switch dragMode {
+      case ConstrainedSlide(drag): drag.occurrenceId;
+      default: null;
+    };
+  }
+
+  /** Latest solver update from an active live constrained drag, or null. */
+  public function lastConstrainedDragUpdate():Null<ConstrainedAssemblyDragUpdate> {
+    return lastConstrainedUpdate;
   }
 
   /** Live HUD badge text when Manifold fast preview is active, or null otherwise. */
@@ -305,7 +345,14 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   /** Update hovered 3D dimension handle for viewport highlight feedback; returns the hovered handle or null. */
   public function hoverAt(camera:PerspectiveCamera, width:Float, height:Float, x:Float,
       y:Float):Null<DimensionHandle3D> {
-    if (!isCurrent() || blueprint.closed || blueprint.portSnapTool.active) {
+    if (!isCurrent() || blueprint.closed || blueprint.mateTool.active) {
+      if (blueprint.mateTool.active && !blueprint.closed) {
+        final ray = camera.screenRay(x, y, width, height);
+        final pickRadius = Math.max(0.03, camera.distance * 0.045);
+        final picked = blueprint.mateTool.pickPort([ray.originX, ray.originY, ray.originZ],
+          [ray.directionX, ray.directionY, ray.directionZ], pickRadius);
+        blueprint.mateTool.setHoveredRef(picked?.ref);
+      }
       clearHover();
       return null;
     }
@@ -331,7 +378,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     surface.beginPaint();
     paintIntegrityOverlay(canvas, fonts, camera, width, height);
     paintJointGizmos(canvas, fonts, camera, width, height);
-    if (blueprint.portSnapTool.active) paintPortMarkers(canvas, fonts, camera, width, height);
+    if (blueprint.mateTool.active) paintPortMarkers(canvas, fonts, camera, width, height);
     else paintDimensionHandles(canvas, fonts, camera, width, height);
     if (blueprint.fastPreviewActive)
       ViewportHandleGizmo.paintFastPreviewHud(canvas, surface, fonts, width, height, activeDragReadout());
@@ -345,8 +392,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     final dir = [ray.directionX, ray.directionY, ray.directionZ];
     final pickRadius = Math.max(0.03, camera.distance * 0.045);
 
-    if (blueprint.portSnapTool.active) {
-      _ = blueprint.portSnapTool.clickRay(origin, dir, pickRadius);
+    if (blueprint.mateTool.active) {
+      _ = blueprint.mateTool.clickRay(origin, dir, pickRadius);
       dragMode = PortClick;
       return true;
     }
@@ -390,7 +437,34 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       dimensionDragRevision++;
       return true;
     }
+
+    final pickedOcc = pickOccurrenceAtRay(origin, dir);
+    if (pickedOcc != null) {
+      return startConstrainedSlide(pickedOcc.occurrenceId, pickedOcc.hitWorldM, camera, width, height, x, y);
+    }
     return false;
+  }
+
+  /**
+   * Programmatically start a live 60fps constrained drag on `#occurrenceId` at screen coordinates `(x, y)`.
+   * Useful for direct viewport interactions and headless drag tests.
+   */
+  public function beginConstrainedDragOn(occurrenceId:String, camera:PerspectiveCamera, width:Float, height:Float,
+      x:Float, y:Float):Bool {
+    if (!isCurrent() || blueprint.closed) return false;
+    final assembly = blueprint.evaluated();
+    if (assembly == null) return false;
+    final occ = assembly.occurrence(occurrenceId);
+    if (occ == null) return false;
+    final ray = camera.screenRay(x, y, width, height);
+    final origin = [ray.originX, ray.originY, ray.originZ];
+    final dir = [ray.directionX, ray.directionY, ray.directionZ];
+    final hit = intersectOccurrenceRay(occ, origin, dir);
+    final scale = LengthUnit.metresPerUnit(assembly.lengthUnit);
+    final grabM = hit != null
+      ? hit.hitWorldM
+      : [occ.pose.ox * scale, occ.pose.oy * scale, occ.pose.oz * scale];
+    return startConstrainedSlide(occurrenceId, grabM, camera, width, height, x, y);
   }
 
   public function move(dx:Float, dy:Float):Void {
@@ -401,6 +475,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
           [ray.directionX, ray.directionY, ray.directionZ]);
       case DimensionSlide(drag):
         updateDimensionDrag(drag, dx, dy);
+      case ConstrainedSlide(drag):
+        updateConstrainedSlide(drag, dx, dy);
       case None | PortClick:
     }
   }
@@ -419,6 +495,12 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
           blueprint.cancelParameterPreview();
         }
         return;
+      case ConstrainedSlide(_):
+        dragMode = None;
+        lastConstrainedUpdate = null;
+        if (commit) _ = blueprint.commitConstrainedDrag();
+        else blueprint.cancelConstrainedDrag();
+        return;
       case None | PortClick:
     }
     dragMode = None;
@@ -430,13 +512,19 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   public function previewBounds():Null<Array<Float>> return null;
 
   public function cancelDraft():Bool {
-    if (blueprint.portSnapTool.active) {
-      blueprint.portSnapTool.cancel();
+    if (blueprint.mateTool.active) {
+      blueprint.mateTool.cancel();
       return true;
     }
     if (blueprint.jointGizmo.isDragging()) {
       _ = blueprint.jointGizmo.cancelDrag();
       dragMode = None;
+      return true;
+    }
+    if (dragMode.match(ConstrainedSlide(_)) || blueprint.constrainedDragActive) {
+      dragMode = None;
+      lastConstrainedUpdate = null;
+      blueprint.cancelConstrainedDrag();
       return true;
     }
     if (dragMode.match(DimensionSlide(_)) || blueprint.fastPreviewActive) {
@@ -763,7 +851,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   function paintPortMarkers(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
     final arrowLen = Math.max(0.025, camera.distance * 0.04);
-    for (marker in blueprint.portSnapTool.portMarkers()) {
+    for (marker in blueprint.mateTool.portMarkers()) {
       paintOnePortMarker(canvas, fonts, camera, width, height, marker, arrowLen);
     }
   }
@@ -811,7 +899,9 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     final color = if (isClashing) {
       Color.rgba(0.96, 0.22, 0.20, 1.0);
     } else if (handle.isActive) {
-      Color.rgba(1.0, 0.58, 0.08, 1.0);
+      handle.isInferred ? Color.rgba(0.14, 0.92, 0.90, 1.0) : Color.rgba(1.0, 0.58, 0.08, 1.0);
+    } else if (handle.isInferred) {
+      Color.rgba(0.08, 0.80, 0.78, 0.94);
     } else {
       Color.rgba(0.94, 0.48, 0.10, 0.9);
     };
@@ -885,51 +975,329 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   function paintIntegrityOverlay(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
     final overlay = blueprint.integrityOverlay;
-    if (!overlay.enabled || !overlay.active) return;
+    if (!overlay.enabled) return;
 
-    final clashColor = Color.rgba(0.95, 0.20, 0.18, 0.95);
-    for (clash in overlay.clashPairs) {
-      final seg = camera.projectSegment({
-        x0: clash.pointA[0],
-        y0: clash.pointA[1],
-        z0: clash.pointA[2],
-        x1: clash.pointB[0],
-        y1: clash.pointB[1],
-        z1: clash.pointB[2]
-      }, width, height);
-      if (seg == null) continue;
-      canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
-        clashColor, 2.5);
-      canvas.fillRect(Rect(seg[0].x - 3.0, seg[0].y - 3.0, 6.0, 6.0), clashColor);
-      canvas.fillRect(Rect(seg[1].x - 3.0, seg[1].y - 3.0, 6.0, 6.0), clashColor);
+    if (overlay.active) {
+      final clashColor = Color.rgba(0.95, 0.20, 0.18, 0.95);
+      for (clash in overlay.clashPairs) {
+        final seg = camera.projectSegment({
+          x0: clash.pointA[0],
+          y0: clash.pointA[1],
+          z0: clash.pointA[2],
+          x1: clash.pointB[0],
+          y1: clash.pointB[1],
+          z1: clash.pointB[2]
+        }, width, height);
+        if (seg == null) continue;
+        canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
+          clashColor, 2.5);
+        canvas.fillRect(Rect(seg[0].x - 3.0, seg[0].y - 3.0, 6.0, 6.0), clashColor);
+        canvas.fillRect(Rect(seg[1].x - 3.0, seg[1].y - 3.0, 6.0, 6.0), clashColor);
+      }
+
+      final gapColor = Color.rgba(0.98, 0.66, 0.16, 0.95);
+      for (link in overlay.floatingMateLinks) {
+        final seg = camera.projectSegment({
+          x0: link.fromPoint[0],
+          y0: link.fromPoint[1],
+          z0: link.fromPoint[2],
+          x1: link.toPoint[0],
+          y1: link.toPoint[1],
+          z1: link.toPoint[2]
+        }, width, height);
+        if (seg == null) continue;
+        canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
+          gapColor, 2.5);
+        canvas.fillRect(Rect(seg[0].x - 3.5, seg[0].y - 3.5, 7.0, 7.0), gapColor);
+        canvas.fillRect(Rect(seg[1].x - 3.5, seg[1].y - 3.5, 7.0, 7.0), gapColor);
+        final midX = (seg[0].x + seg[1].x) * 0.5;
+        final midY = (seg[0].y + seg[1].y) * 0.5;
+        final gapText = '${link.gapMm.roundTo(1)} mm gap';
+        surface.label(canvas, fonts, gapText, {
+          cx: midX + 6.0,
+          cy: midY - 10.0,
+          max: 120.0,
+          color: gapColor,
+          size: 11.0
+        });
+      }
     }
 
-    final gapColor = Color.rgba(0.98, 0.66, 0.16, 0.95);
-    for (link in overlay.floatingMateLinks) {
-      final seg = camera.projectSegment({
-        x0: link.fromPoint[0],
-        y0: link.fromPoint[1],
-        z0: link.fromPoint[2],
-        x1: link.toPoint[0],
-        y1: link.toPoint[1],
-        z1: link.toPoint[2]
-      }, width, height);
-      if (seg == null) continue;
-      canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
-        gapColor, 2.5);
-      canvas.fillRect(Rect(seg[0].x - 3.5, seg[0].y - 3.5, 7.0, 7.0), gapColor);
-      canvas.fillRect(Rect(seg[1].x - 3.5, seg[1].y - 3.5, 7.0, 7.0), gapColor);
-      final midX = (seg[0].x + seg[1].x) * 0.5;
-      final midY = (seg[0].y + seg[1].y) * 0.5;
-      final gapText = '${link.gapMm.roundTo(1)} mm gap';
-      surface.label(canvas, fonts, gapText, {
-        cx: midX + 6.0,
-        cy: midY - 10.0,
-        max: 120.0,
-        color: gapColor,
-        size: 11.0
+    if (!overlay.hasConstraintOverlays()) return;
+
+    for (dof in overlay.inferredDofVisuals) {
+      paintInferredDofVisual(canvas, fonts, camera, width, height, dof);
+    }
+    for (arc in overlay.couplingArcs) {
+      paintCouplingArcVisual(canvas, fonts, camera, width, height, arc);
+    }
+    for (item in overlay.impliedMateVisuals) {
+      paintMateHealthVisual(canvas, fonts, camera, width, height, item);
+    }
+    for (item in overlay.conflictingMateVisuals) {
+      paintMateHealthVisual(canvas, fonts, camera, width, height, item);
+    }
+    for (item in overlay.previewMateVisuals) {
+      paintMateHealthVisual(canvas, fonts, camera, width, height, item);
+    }
+  }
+
+  function paintInferredDofVisual(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float, dof:InferredDofVisual):Void {
+    final teal = Color.rgba(dof.colorRgb[0], dof.colorRgb[1], dof.colorRgb[2], 0.95);
+    final arrowHalfM = Math.max(0.035, Math.min(0.12, camera.distance * 0.055));
+    final tipPos = [
+      dof.pivotM[0] + dof.axis[0] * arrowHalfM,
+      dof.pivotM[1] + dof.axis[1] * arrowHalfM,
+      dof.pivotM[2] + dof.axis[2] * arrowHalfM
+    ];
+    final tipNeg = [
+      dof.pivotM[0] - dof.axis[0] * arrowHalfM,
+      dof.pivotM[1] - dof.axis[1] * arrowHalfM,
+      dof.pivotM[2] - dof.axis[2] * arrowHalfM
+    ];
+    final pCenter = camera.project(dof.pivotM[0], dof.pivotM[1], dof.pivotM[2], width, height);
+    final pPos = camera.project(tipPos[0], tipPos[1], tipPos[2], width, height);
+    final pNeg = camera.project(tipNeg[0], tipNeg[1], tipNeg[2], width, height);
+    if (pCenter != null && pPos != null) {
+      ViewportHandleGizmo.paintArrow(canvas, pCenter.x, pCenter.y, pPos.x, pPos.y, {
+        color: teal,
+        emphasized: false,
+        whiteRingDot: false
       });
     }
+    if (dof.kind == "prismatic" && pCenter != null && pNeg != null) {
+      ViewportHandleGizmo.paintArrow(canvas, pCenter.x, pCenter.y, pNeg.x, pNeg.y, {
+        color: teal,
+        emphasized: false,
+        whiteRingDot: false
+      });
+    }
+    if (pPos != null) {
+      final tag = dof.kind == "prismatic" ? 'DOF: ${dof.childOccurrence} Slide' : 'DOF: ${dof.childOccurrence} Spin';
+      ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, {
+        cx: pPos.x + 28.0,
+        cy: pPos.y - 12.0,
+        viewportWidth: width,
+        viewportHeight: height,
+        text: tag,
+        bgColor: Color.rgba(0.05, 0.16, 0.18, 0.88),
+        borderColor: teal,
+        minWidth: 74.0,
+        maxWidth: 180.0
+      });
+    }
+  }
+
+  function paintCouplingArcVisual(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float, arc:CouplingArcVisual):Void {
+    final purple = Color.rgba(arc.colorRgb[0], arc.colorRgb[1], arc.colorRgb[2], 0.95);
+    final path = PathBuilder();
+    var started = false;
+    final steps = 16;
+    for (i in 0...(steps + 1)) {
+      final t = i / steps;
+      final mt = 1.0 - t;
+      final wx = mt * mt * arc.driverPointM[0] + 2.0 * mt * t * arc.arcApexM[0] + t * t * arc.drivenPointM[0];
+      final wy = mt * mt * arc.driverPointM[1] + 2.0 * mt * t * arc.arcApexM[1] + t * t * arc.drivenPointM[1];
+      final wz = mt * mt * arc.driverPointM[2] + 2.0 * mt * t * arc.arcApexM[2] + t * t * arc.drivenPointM[2];
+      final pt = camera.project(wx, wy, wz, width, height);
+      if (pt == null) {
+        started = false;
+        continue;
+      }
+      if (!started) {
+        path.moveTo(pt.x, pt.y);
+        started = true;
+      } else {
+        path.lineTo(pt.x, pt.y);
+      }
+    }
+    if (started) canvas.strokeTransient(path.build(), purple, 2.5);
+    final p0 = camera.project(arc.driverPointM[0], arc.driverPointM[1], arc.driverPointM[2], width, height);
+    final p1 = camera.project(arc.drivenPointM[0], arc.drivenPointM[1], arc.drivenPointM[2], width, height);
+    final apexPt = camera.project(arc.arcApexM[0], arc.arcApexM[1], arc.arcApexM[2], width, height);
+    if (p0 != null) canvas.fillRoundedRect(Rect(p0.x - 3.5, p0.y - 3.5, 7.0, 7.0), 3.5, purple);
+    if (p1 != null) canvas.fillRoundedRect(Rect(p1.x - 3.5, p1.y - 3.5, 7.0, 7.0), 3.5, purple);
+    if (apexPt != null) {
+      final ratioText = BlueprintQuantityInput.formatNumber(arc.ratio, 2);
+      ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, {
+        cx: apexPt.x,
+        cy: apexPt.y - 12.0,
+        viewportWidth: width,
+        viewportHeight: height,
+        text: '${arc.label} (${ratioText}x)',
+        bgColor: Color.rgba(0.14, 0.08, 0.22, 0.90),
+        borderColor: purple,
+        minWidth: 74.0,
+        maxWidth: 190.0
+      });
+    }
+  }
+
+  function paintMateHealthVisual(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float, item:MateHealthVisual):Void {
+    final color = Color.rgba(item.colorRgb[0], item.colorRgb[1], item.colorRgb[2], 0.96);
+    final seg = camera.projectSegment({
+      x0: item.fromPointM[0],
+      y0: item.fromPointM[1],
+      z0: item.fromPointM[2],
+      x1: item.toPointM[0],
+      y1: item.toPointM[1],
+      z1: item.toPointM[2]
+    }, width, height);
+    if (seg != null) {
+      canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
+        color, item.health == MateHealthKind.Conflicting ? 3.2 : 2.4);
+      canvas.fillRoundedRect(Rect(seg[0].x - 3.5, seg[0].y - 3.5, 7.0, 7.0), 3.5, color);
+      canvas.fillRoundedRect(Rect(seg[1].x - 3.5, seg[1].y - 3.5, 7.0, 7.0), 3.5, color);
+    }
+    final midPt = camera.project(item.midpointM[0], item.midpointM[1], item.midpointM[2], width, height);
+    if (midPt != null) {
+      final bg = item.health == MateHealthKind.Conflicting
+        ? Color.rgba(0.26, 0.06, 0.06, 0.94)
+        : Color.rgba(0.22, 0.15, 0.04, 0.92);
+      ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, {
+        cx: midPt.x,
+        cy: midPt.y - 14.0,
+        viewportWidth: width,
+        viewportHeight: height,
+        text: item.label,
+        bgColor: bg,
+        borderColor: color,
+        minWidth: 80.0,
+        maxWidth: 200.0
+      });
+    }
+  }
+
+  function startConstrainedSlide(occurrenceId:String, grabWorldM:Array<Float>, camera:PerspectiveCamera,
+      width:Float, height:Float, x:Float, y:Float):Bool {
+    final assembly = blueprint.evaluated();
+    if (assembly == null) return false;
+    final metresPerUnit = LengthUnit.metresPerUnit(assembly.lengthUnit);
+    final grabX = grabWorldM[0] / metresPerUnit;
+    final grabY = grabWorldM[1] / metresPerUnit;
+    final grabZ = grabWorldM[2] / metresPerUnit;
+    return switch blueprint.beginConstrainedDrag(occurrenceId, grabX, grabY, grabZ) {
+      case Ok(_):
+        final viewDir = camera.viewDirection();
+        final normal = normalize3(viewDir[0], viewDir[1], viewDir[2]) ?? [0.0, 0.0, 1.0];
+        lastConstrainedUpdate = null;
+        dragMode = ConstrainedSlide({
+          occurrenceId: occurrenceId,
+          camera: camera,
+          width: width,
+          height: height,
+          startX: x,
+          startY: y,
+          grabWorldM: grabWorldM.copy(),
+          planeNormal: normal,
+          metresPerUnit: metresPerUnit
+        });
+        true;
+      case Err(_):
+        false;
+    };
+  }
+
+  function updateConstrainedSlide(drag:ActiveConstrainedDrag, dx:Float, dy:Float):Void {
+    final ray = drag.camera.screenRay(drag.startX + dx, drag.startY + dy, drag.width, drag.height);
+    final denom = ray.directionX * drag.planeNormal[0] + ray.directionY * drag.planeNormal[1]
+      + ray.directionZ * drag.planeNormal[2];
+    if (Math.abs(denom) <= 1e-6) return;
+    final ox = drag.grabWorldM[0] - ray.originX;
+    final oy = drag.grabWorldM[1] - ray.originY;
+    final oz = drag.grabWorldM[2] - ray.originZ;
+    final t = (ox * drag.planeNormal[0] + oy * drag.planeNormal[1] + oz * drag.planeNormal[2]) / denom;
+    if (t < 0.0 || !Math.isFinite(t)) return;
+
+    final wx = ray.originX + ray.directionX * t;
+    final wy = ray.originY + ray.directionY * t;
+    final wz = ray.originZ + ray.directionZ * t;
+    final targetX = wx / drag.metresPerUnit;
+    final targetY = wy / drag.metresPerUnit;
+    final targetZ = wz / drag.metresPerUnit;
+    if (blueprint.updateConstrainedDrag(targetX, targetY, targetZ) is Ok(update)) {
+      lastConstrainedUpdate = update;
+    }
+  }
+
+  function pickOccurrenceAtRay(rayOrigin:Array<Float>, rayDir:Array<Float>):Null<{
+    occurrenceId:String,
+    hitWorldM:Array<Float>,
+    distance:Float
+  }> {
+    final assembly = blueprint.evaluated();
+    if (assembly == null) return null;
+    var best:Null<{occurrenceId:String, hitWorldM:Array<Float>, distance:Float}> = null;
+    for (occ in assembly.resolved) {
+      if (occ.grounded == true) continue;
+      final hit = intersectOccurrenceRay(occ, rayOrigin, rayDir);
+      if (hit == null) continue;
+      if (best == null || hit.distance < best.distance) {
+        best = {
+          occurrenceId: occ.id,
+          hitWorldM: hit.hitWorldM,
+          distance: hit.distance
+        };
+      }
+    }
+    return best;
+  }
+
+  function intersectOccurrenceRay(occ:ResolvedOccurrence, rayOrigin:Array<Float>, rayDir:Array<Float>):Null<{
+    hitWorldM:Array<Float>,
+    distance:Float
+  }> {
+    final assembly = blueprint.evaluated();
+    if (assembly == null) return null;
+    final scale = LengthUnit.metresPerUnit(assembly.lengthUnit);
+    final inv = occ.pose.toTransform3().inverse();
+
+    // Transform world ray (metres -> assembly units -> local part space).
+    final oLocal = inv.transformPoint(rayOrigin[0] / scale, rayOrigin[1] / scale, rayOrigin[2] / scale);
+    final dLocal = inv.transformVector(rayDir[0], rayDir[1], rayDir[2]);
+
+    final b = resolveOccurrenceBoundsMm(occ.id);
+    var tMin = 0.0;
+    var tMax = Math.POSITIVE_INFINITY;
+
+    final origins = [oLocal.x, oLocal.y, oLocal.z];
+    final dirs = [dLocal.x, dLocal.y, dLocal.z];
+    final mins = [b.minX, b.minY, b.minZ];
+    final maxs = [b.maxX, b.maxY, b.maxZ];
+
+    for (axis in 0...3) {
+      final d = dirs[axis];
+      final o = origins[axis];
+      if (Math.abs(d) <= 1e-9) {
+        if (o < mins[axis] || o > maxs[axis]) return null;
+      } else {
+        var t0 = (mins[axis] - o) / d;
+        var t1 = (maxs[axis] - o) / d;
+        if (t0 > t1) {
+          final tmp = t0;
+          t0 = t1;
+          t1 = tmp;
+        }
+        if (t0 > tMin) tMin = t0;
+        if (t1 < tMax) tMax = t1;
+        if (tMin > tMax) return null;
+      }
+    }
+
+    final hitUnits = tMin > 0.0 ? tMin : tMax;
+    if (hitUnits < 0.0 || !Math.isFinite(hitUnits)) return null;
+    final hitDistM = hitUnits * scale;
+    return {
+      hitWorldM: [
+        rayOrigin[0] + rayDir[0] * hitDistM,
+        rayOrigin[1] + rayDir[1] * hitDistM,
+        rayOrigin[2] + rayDir[2] * hitDistM
+      ],
+      distance: hitDistM
+    };
   }
 
   function paintJointClashHud(canvas:Canvas, fonts:Null<FontCollection>, width:Float, height:Float):Void {
