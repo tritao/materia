@@ -17447,29 +17447,6 @@
      ]
     },
     {
-     "name": "PatternTexture",
-     "kind": "typedef",
-     "file": "robotics/processkit/session/src/processkit/session/PrintedPatternTextures.hx",
-     "fields": [
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "pixels",
-       "kind": "var",
-       "signature": ":Bytes"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "A gray texture, rows top first."
-    },
-    {
      "name": "PerceptionFailure",
      "kind": "class",
      "file": "robotics/processkit/session/src/processkit/session/MissionPerception.hx",
@@ -17709,67 +17686,6 @@
        "kind": "method",
        "signature": "(build:SessionBuild):Void",
        "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
-      }
-     ]
-    },
-    {
-     "name": "RobotMotionTrack",
-     "kind": "class",
-     "file": "robotics/processkit/session/src/processkit/session/RobotMotionTrack.hx",
-     "doc": "A document-owned, time-based position track for one simulated robot joint.",
-     "fields": [
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Joint index in the robot model; resolved from `jointId` when the track names its joint."
-      },
-      {
-       "name": "jointId",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Joint name, for tracks authored against a generated model whose joint order is not fixed."
-      },
-      {
-       "name": "keys",
-       "kind": "var",
-       "signature": ":Array<{position:Float, time:Float}>",
-       "final": true
-      },
-      {
-       "name": "robotId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "loop",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(robotId:String, joint:Int, loop:Bool, keys:Array<{position:Float, time:Float}>, ?jointId:String)"
-      },
-      {
-       "name": "sample",
-       "kind": "method",
-       "signature": "(seconds:Float):Float"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "():JsonValue"
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(raw:Null<Any>):Array<RobotMotionTrack>",
-       "static": true
       }
      ]
     },

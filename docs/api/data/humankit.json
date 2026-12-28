@@ -4679,19 +4679,9 @@
      "doc": "Optional simulation-host bridge stored under `HumanLaunchContributor.SIMULATION_KEY`.",
      "fields": [
       {
-       "name": "members",
+       "name": "simulationRuntime",
        "kind": "method",
-       "signature": "():SessionMembers"
-      },
-      {
-       "name": "addParticipant",
-       "kind": "method",
-       "signature": "(participant:SessionParticipant):Void"
-      },
-      {
-       "name": "removeParticipant",
-       "kind": "method",
-       "signature": "(participant:SessionParticipant):Void"
+       "signature": "():SimulationRuntime"
       }
      ]
     },

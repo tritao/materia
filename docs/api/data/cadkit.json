@@ -12769,11 +12769,18 @@
        "doc": "Convert an `AssemblyFrame` into a `BlueprintPose`."
       },
       {
-       "name": "resolveTopologyFrame",
+       "name": "resolveTopologyAnchor",
        "kind": "method",
-       "signature": "(shape:Shape, target:TopologySelector):Result<AssemblyFrame, String>",
+       "signature": "(shape:Shape, target:TopologySelector):TopologyAnchorResolution",
        "static": true,
-       "doc": "Resolve a `TopologySelector` against `shape` into a concrete 3D `AssemblyFrame`."
+       "doc": "Resolve a `TopologySelector` against `shape`. Geometric, intent and index selectors select by geometry. Any other\nselector is a persistent element name, `name:` prefix optional, and follows TN-D9: the exact name, then an alias,\nthen a structural relative, with the hints `captureTopologySelector` stored after the name separating what the name\nalone cannot. What stays tied is `Ambiguous`, never guessed."
+      },
+      {
+       "name": "captureTopologySelector",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, shape:Shape, kind:TopologyKind, index:Int, hasIndexPorts:Bool, ?_assetStore:AssetStore):String",
+       "static": true,
+       "doc": "The selector for element `index` of a compiled `shape` of `blueprint`: `name:` with its persistent name and\ngeometric hints, or `index:` when it has no strong name of its own.\n\nBecause `compilePart` executes lowerable `.part.hxon` documents through ONE checkpointed `FeatureGraph` engine,\nevery element already carries its persistent name on `shape` with zero recompilation."
       }
      ]
     },
@@ -26156,9 +26163,16 @@
        "final": true
       },
       {
+       "name": "resolution",
+       "kind": "var",
+       "signature": ":Null<TopologyAnchorStatus>",
+       "final": true,
+       "doc": "How a `TopologyAnchor` port found its element; null for a `DatumFrame` port."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, kind:String, pose:BlueprintPose, frame:AssemblyFrame, metadata:Map<String, Value>)",
+       "signature": "(name:String, kind:String, pose:BlueprintPose, frame:AssemblyFrame, metadata:Map<String, Value>, resolution:Null<TopologyAnchorStatus>)",
        "doc": "Concrete 3D frame of a resolved `BlueprintPort` (in millimetres)."
       }
      ]
@@ -26983,6 +26997,83 @@
      ]
     },
     {
+     "name": "TopologyAnchorResolution",
+     "kind": "class",
+     "file": "core/cadkit/src/cadkit/parametric/BlueprintCompiler.hx",
+     "doc": "What a `TopologyAnchor` resolved to: a frame in the shape's units, or null and why.",
+     "fields": [
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":TopologyAnchorStatus",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":Null<AssemblyFrame>",
+       "final": true
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Empty when resolved."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(status:TopologyAnchorStatus, frame:Null<AssemblyFrame>, problem:String)",
+       "doc": "What a `TopologyAnchor` resolved to: a frame in the shape's units, or null and why."
+      }
+     ]
+    },
+    {
+     "name": "TopologyAnchorStatus",
+     "kind": "enum",
+     "file": "core/cadkit/src/cadkit/parametric/BlueprintCompiler.hx",
+     "doc": "How a `TopologyAnchor` found its element (plans/TOPOLOGICAL_NAMING.md, TN-D9).",
+     "fields": [
+      {
+       "name": "ResolvedExact",
+       "kind": "case",
+       "signature": "",
+       "doc": "The one element with the stored name."
+      },
+      {
+       "name": "ResolvedAlias",
+       "kind": "case",
+       "signature": "",
+       "doc": "The element that absorbed the named one in a merge."
+      },
+      {
+       "name": "ResolvedRelative",
+       "kind": "case",
+       "signature": "",
+       "doc": "The one piece or ancestor of the named element, or the one its hints single out."
+      },
+      {
+       "name": "ResolvedGeometric",
+       "kind": "case",
+       "signature": "",
+       "doc": "A geometric, intent or index selector, or a stored name that is gone and whose exact geometry is still there."
+      },
+      {
+       "name": "Ambiguous",
+       "kind": "case",
+       "signature": "(candidates:Array<String>)",
+       "doc": "The name fits several elements and nothing tells them apart; `candidates` are their `ElementNames.label`s."
+      },
+      {
+       "name": "Missing",
+       "kind": "case",
+       "signature": "",
+       "doc": "The selector selects no single element."
+      }
+     ]
+    },
+    {
      "name": "TopologyFingerprint",
      "kind": "class",
      "file": "core/cadkit/src/cadkit/parametric/TopologyFingerprint.hx",
@@ -27620,6 +27711,13 @@
        "signature": "(shape:Shape, kind:ShapeKind, name:String):TopologyResolution",
        "static": true,
        "doc": "A persistent pick may follow one strong name or alias. It must never choose a nearby replacement."
+      },
+      {
+       "name": "resolveNameOrRelative",
+       "kind": "method",
+       "signature": "(shape:Shape, kind:ShapeKind, name:String):TopologyResolution",
+       "static": true,
+       "doc": "TN-D9 for a name stored without geometry: one exact name, an alias, or the one best relative resolves. A weak name\ncannot be confirmed, so it is unresolved."
       },
       {
        "name": "resolve",
@@ -48262,6 +48360,24 @@
      ]
     },
     {
+     "name": "CadDisplayGeometryEntry",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CadRenderContributor.hx",
+     "fields": [
+      {
+       "name": "data",
+       "kind": "var",
+       "signature": ":CadGeometryData"
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":Geometry"
+      }
+     ],
+     "doc": "Tracked native geometry handle paired with its CAD display-edge geometry data."
+    },
+    {
      "name": "CadDocumentSession",
      "kind": "class",
      "file": "core/cadkit/ui/src/CadDocumentSession.hx",
@@ -49981,7 +50097,7 @@
      "implements": [
       "SceneRenderContributor"
      ],
-     "doc": "Scene render contributor handling CAD sketch-draft restoration on scene load and sketch\nsession cleanup on scene disposal.",
+     "doc": "Scene render contributor handling CAD sketch-draft restoration on scene load, display-edge mode\ntracking across single and batched geometry uploads, and cleanup on scene disposal.",
      "fields": [
       {
        "name": "ID",
@@ -50001,10 +50117,64 @@
        "signature": "():String"
       },
       {
+       "name": "geometryKey",
+       "kind": "method",
+       "signature": "(geometry:Geometry):String",
+       "static": true
+      },
+      {
+       "name": "edgeMode",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):CadEdgeMode",
+       "static": true
+      },
+      {
+       "name": "edgeModeLabel",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):String",
+       "static": true
+      },
+      {
+       "name": "setEdgeMode",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, mode:CadEdgeMode):Void",
+       "static": true
+      },
+      {
+       "name": "cycleEdgeMode",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "static": true
+      },
+      {
+       "name": "createCadSession",
+       "kind": "method",
+       "signature": "(graph:Null<String>, width:Float, height:Float, depth:Float, kind:String = \"cad-plate\"):CadDocumentSession",
+       "static": true
+      },
+      {
+       "name": "encodeSketchDraft",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, draft:CadSketchEditSession):String",
+       "static": true
+      },
+      {
        "name": "onInitialDataLoaded",
        "kind": "method",
        "signature": "(host:SceneRenderHost, data:Array<SceneObjectData>):Void",
        "doc": "Called once after initial scene records are loaded into the native scene."
+      },
+      {
+       "name": "prepareGeometryData",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, data:GeometryData):Void",
+       "doc": "Called right before `data` is assigned to a native geometry resource (single or batch)."
+      },
+      {
+       "name": "onGeometryDataAssigned",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, geometry:Geometry, data:GeometryData):Void",
+       "doc": "Called right after `data` has been assigned to native `geometry`."
       },
       {
        "name": "dispose",
@@ -50013,6 +50183,66 @@
        "doc": "Releases contributor-managed resources tied to `host` when the scene disposes."
       }
      ]
+    },
+    {
+     "name": "CadSceneState",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadRenderContributor.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Per-scene CAD display state stored on `scene.extensions`, tracking the active edge mode\nand every live native geometry handle backed by `CadGeometryData`.",
+     "fields": [
+      {
+       "name": "SCENE_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<CadSceneState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "edgeMode",
+       "kind": "var",
+       "signature": ":CadEdgeMode"
+      },
+      {
+       "name": "displayGeometry",
+       "kind": "var",
+       "signature": ":Map<String, CadDisplayGeometryEntry>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):CadSceneState",
+       "static": true,
+       "doc": "Return the `CadSceneState` attached to `host`, creating it lazily without bumping extension revision."
+      },
+      {
+       "name": "entryFor",
+       "kind": "method",
+       "signature": "(geometry:Geometry):Null<CadDisplayGeometryEntry>"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "CadSessionModelRef",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CadRenderContributor.hx",
+     "alias": "CadSessionModel",
+     "doc": "Re-export alias so upper layers referencing `EditorScene.cadModelFor` avoid a direct `cadkit.scene` dep."
     },
     {
      "name": "CadSketchEditSession",
@@ -50084,6 +50314,18 @@
      "file": "core/cadkit/ui/src/CadSketchPicking.hx",
      "doc": "CAD edit rollback, mesh refinement, face/edge picking, timeline history queries,\nand constrained-sketch draft lifecycle operating on `CadSketchPickingSurface`.",
      "fields": [
+      {
+       "name": "applyCadEdit",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool",
+       "static": true
+      },
+      {
+       "name": "selectedCadFeature",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String):Null<Feature>",
+       "static": true
+      },
       {
        "name": "runCadEdit",
        "kind": "method",
@@ -50378,7 +50620,7 @@
       {
        "name": "publishCadSessionGeometry",
        "kind": "method",
-       "signature": "(id:String, data:GeometryData, dimensions:CadModelDimensions):Void"
+       "signature": "(id:String, data:GeometryData, width:Float, height:Float, depth:Float):Void"
       },
       {
        "name": "publishCadHistoryGeometry",
@@ -50578,6 +50820,13 @@
      "doc": "Runtime children derived from the base mesh: cosmetic threads, and the knurling and scales of surface details. They share its\npose, appearance and highlight state, and are shown or hidden together.",
      "fields": [
       {
+       "name": "itemIfDetailed",
+       "kind": "method",
+       "signature": "(source:CosmeticThreadSource):Null<CosmeticThreadItem>",
+       "static": true,
+       "doc": "Wrap `source` as a cosmetic-thread/detail item when it carries CAD threads or surface details."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -50639,6 +50888,54 @@
        "signature": "(host:CosmeticThreadHost, view:SceneView, visible:Bool):Void"
       }
      ]
+    },
+    {
+     "name": "CosmeticThreadSource",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CosmeticThreadPresentation.hx",
+     "fields": [
+      {
+       "name": "appearance",
+       "kind": "var",
+       "signature": ":Null<Appearance>"
+      },
+      {
+       "name": "blue",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":Null<GeometryData>"
+      },
+      {
+       "name": "green",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "parentNode",
+       "kind": "var",
+       "signature": ":NodeId"
+      },
+      {
+       "name": "red",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Untyped source entry passed to `CosmeticThreadPresentation.itemIfDetailed`."
     },
     {
      "name": "DraggableAnnotationRef",
@@ -51542,6 +51839,31 @@
        "signature": "(get, never):Null<SheetFlangeDraft>"
       },
       {
+       "name": "mirrorDraft",
+       "kind": "var",
+       "signature": "(get, never):Null<PartMirrorDraft>"
+      },
+      {
+       "name": "ribDraft",
+       "kind": "var",
+       "signature": "(get, never):Null<PartRibDraft>"
+      },
+      {
+       "name": "sheetJogDraft",
+       "kind": "var",
+       "signature": "(get, never):Null<SheetJogDraft>"
+      },
+      {
+       "name": "sheetHemDraft",
+       "kind": "var",
+       "signature": "(get, never):Null<SheetHemDraft>"
+      },
+      {
+       "name": "sheetCornerDraft",
+       "kind": "var",
+       "signature": "(get, never):Null<SheetCornerReliefDraft>"
+      },
+      {
        "name": "editingFeature",
        "kind": "var",
        "signature": "(get, never):Bool"
@@ -51887,6 +52209,12 @@
        "doc": "Developed bend lines for the bend table and viewport flat overlay."
       },
       {
+       "name": "bendTable",
+       "kind": "method",
+       "signature": "():Array<SheetBendRow>",
+       "doc": "The sheet-metal bend table (allowance, deduction, K-factor and flat length per bend); empty for other parts."
+      },
+      {
        "name": "setSheetFlatView",
        "kind": "method",
        "signature": "(flat:Bool):Bool",
@@ -51997,6 +52325,54 @@
        "kind": "method",
        "signature": "(?edgeIndex:Int):Bool",
        "doc": "Open a live `SheetFlangeDraft` anchored to the picked sheet edge (or wall-side face)."
+      },
+      {
+       "name": "beginFaceMirror",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Open a live `PartMirrorDraft` across the picked planar face."
+      },
+      {
+       "name": "beginDatumPlaneMirror",
+       "kind": "method",
+       "signature": "(datumId:String):Bool",
+       "doc": "Open a live `PartMirrorDraft` across an authored datum plane."
+      },
+      {
+       "name": "beginPlaneMirror",
+       "kind": "method",
+       "signature": "(plane:String, offsetMm:Float = 0.0):Bool",
+       "doc": "Open a live `PartMirrorDraft` across a canonical `XY` / `XZ` / `YZ` plane."
+      },
+      {
+       "name": "beginRib",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Open a live `PartRibDraft` standing on the picked planar face."
+      },
+      {
+       "name": "beginSheetJog",
+       "kind": "method",
+       "signature": "(?edgeIndex:Int):Bool",
+       "doc": "Open a live `SheetJogDraft` on the picked free sheet edge (or wall-side face)."
+      },
+      {
+       "name": "beginSheetHem",
+       "kind": "method",
+       "signature": "(?edgeIndex:Int):Bool",
+       "doc": "Open a live `SheetHemDraft` on the picked free sheet edge (or wall-side face)."
+      },
+      {
+       "name": "canBeginSheetCorner",
+       "kind": "method",
+       "signature": "(?edgeIndex:Int):Bool",
+       "doc": "Whether the picked edge or bend face lies at a corner between two flanges."
+      },
+      {
+       "name": "beginSheetCorner",
+       "kind": "method",
+       "signature": "(?edgeIndex:Int):Bool",
+       "doc": "Open a live `SheetCornerReliefDraft` at the flange corner nearest the picked edge or bend face."
       },
       {
        "name": "hasSweepEdge",
@@ -52989,7 +53365,7 @@
      "name": "PartContextPopover",
      "kind": "class",
      "file": "core/cadkit/ui/src/PartContextPopover.hx",
-     "doc": "Floating bottom-center 3D viewport contextual action bar for `.part.hxon` topology & datum picks.\nSurface-aware direct-modeling actions:\n- Planar face -> Sketch on face / Hole / Split body / + Offset plane / (+ Sheet Flange) / Shell / Draft\n- Cylindrical or conical face -> Thread (auto ISO coarse pitch) / Coaxial Hole\n- Edge -> (+ Sheet Flange primary on sheet-metal parts) / Fillet / Chamfer / Sweep edge\n- Datum plane -> Sketch on plane / Split body (`plane = #<datumId>`)",
+     "doc": "Floating bottom-center 3D viewport contextual action bar for `.part.hxon` topology & datum picks.\nSurface-aware direct-modeling actions:\n- Planar face -> Sketch on face / Hole / Split body / Mirror body / Add Rib / + Offset plane /\n(+ Sheet Flange / Hem / Jog on a wall-side face) / Shell / Draft\n- Bend face between two flanges -> Corner Relief\n- Cylindrical or conical face -> Thread (auto ISO coarse pitch) / Coaxial Hole\n- Edge -> (+ Sheet Flange / Hem / Jog, Corner Relief on sheet-metal parts) / Fillet / Chamfer / Sweep edge\n- Datum plane -> Sketch on plane / Split body / Mirror body",
      "fields": [
       {
        "name": "describe",
@@ -53011,6 +53387,54 @@
        "signature": "(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View>",
        "static": true,
        "doc": "Build the floating viewport overlay layer when a face, edge, or datum plane is selected, or null otherwise."
+      }
+     ]
+    },
+    {
+     "name": "PartDraftFields",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartFeatureDraft.hx",
+     "doc": "Dimension text shared by the direct-modeling drafts: canonical `mm` / `deg` parsing and literal-field checks.",
+     "fields": [
+      {
+       "name": "lengthText",
+       "kind": "method",
+       "signature": "(mm:Float):String",
+       "static": true
+      },
+      {
+       "name": "angleText",
+       "kind": "method",
+       "signature": "(degrees:Float):String",
+       "static": true
+      },
+      {
+       "name": "isLiteral",
+       "kind": "method",
+       "signature": "(block:Block, name:String):Bool",
+       "static": true,
+       "doc": "Whether `name` is absent or a literal, so that replacing it drops no authored formula or reference."
+      },
+      {
+       "name": "lengthMm",
+       "kind": "method",
+       "signature": "(text:String, unit:String = \"mm\"):Null<Float>",
+       "static": true,
+       "doc": "A typed length in mm, or null when it is not one finite length."
+      },
+      {
+       "name": "angleDeg",
+       "kind": "method",
+       "signature": "(text:String):Null<Float>",
+       "static": true,
+       "doc": "A typed angle in degrees, or null when it is not one finite angle."
+      },
+      {
+       "name": "refusal",
+       "kind": "method",
+       "signature": "(editable:Bool, changed:Bool, name:String):Null<String>",
+       "static": true,
+       "doc": "Why a changed field cannot be written, or null when it can."
       }
      ]
     },
@@ -53052,6 +53476,31 @@
        "name": "sheetFlange",
        "kind": "var",
        "signature": "(get, never):Null<SheetFlangeDraft>"
+      },
+      {
+       "name": "mirror",
+       "kind": "var",
+       "signature": "(get, never):Null<PartMirrorDraft>"
+      },
+      {
+       "name": "rib",
+       "kind": "var",
+       "signature": "(get, never):Null<PartRibDraft>"
+      },
+      {
+       "name": "sheetJog",
+       "kind": "var",
+       "signature": "(get, never):Null<SheetJogDraft>"
+      },
+      {
+       "name": "sheetHem",
+       "kind": "var",
+       "signature": "(get, never):Null<SheetHemDraft>"
+      },
+      {
+       "name": "sheetCorner",
+       "kind": "var",
+       "signature": "(get, never):Null<SheetCornerReliefDraft>"
       },
       {
        "name": "replacement",
@@ -53192,7 +53641,7 @@
       "InlineNumericEdit",
       "Disposable"
      ],
-     "doc": "Interactive 3D viewport drag handles (`ViewportParameters`) for active `.part.hxon` feature drafts:\nExtrude/Pad/Pocket depth (+ flip), Fillet/Chamfer radius/distance, Revolve/Draft angle,\nShell thickness, Pattern spacing/radius, and Hole diameter/depth.",
+     "doc": "Interactive 3D viewport drag handles (`ViewportParameters`) for active `.part.hxon` feature drafts:\nExtrude/Pad/Pocket depth (+ flip), Fillet/Chamfer radius/distance, Revolve/Draft angle,\nShell thickness, Pattern spacing/radius, Hole diameter/depth, Split/Mirror plane offset, Rib thickness/height,\nand sheet-metal Flange, Jog, Hem and Corner-relief dimensions.",
      "fields": [
       {
        "name": "FAST_PREVIEW_BADGE",
@@ -53493,6 +53942,13 @@
        "signature": "(project:HxonPartProject):Array<PropertyDescriptor>",
        "static": true,
        "doc": "The dimensions of the shown steps. A name that several sections use is led by its section, as in\n\"Body: Amount\", so that every field can be told apart by name; the step the view stands at keeps its plain names."
+      },
+      {
+       "name": "bendTableLines",
+       "kind": "method",
+       "signature": "(project:HxonPartProject):Array<String>",
+       "static": true,
+       "doc": "Compact Inspector lines of the part's bend table, headed by the column names; empty when nothing is bent."
       }
      ]
     },
@@ -53618,6 +54074,226 @@
      ]
     },
     {
+     "name": "PartMirrorDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartMirrorDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Interactive live draft for a `.part.hxon` `block \"mirror\"` feature.\nThe plane is a datum plane, a canonical `XY` / `XZ` / `YZ` plane, or a free normal (a picked planar face), moved by\n`offset` along its normal; `merge` keeps the original body. A datum plane places the mirror by itself: the kernel\nreads no offset beside one.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "datumId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "plane",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": "(default, null):Vector"
+      },
+      {
+       "name": "offsetText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "merge",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "offsetEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "mergeEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "planeEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, ?options:PartMirrorDraftOptions)"
+      },
+      {
+       "name": "canonicalNormal",
+       "kind": "method",
+       "signature": "(plane:String):Vector",
+       "static": true,
+       "doc": "The unit normal the kernel gives a canonical plane; `XZ` mirrors along +Y."
+      },
+      {
+       "name": "canonicalPlane",
+       "kind": "method",
+       "signature": "(normal:Vector):Null<String>",
+       "static": true,
+       "doc": "The canonical plane perpendicular to `normal`, or null when `normal` follows no axis."
+      },
+      {
+       "name": "isCanonicalPlane",
+       "kind": "method",
+       "signature": "(value:String):Bool",
+       "static": true
+      },
+      {
+       "name": "setPlane",
+       "kind": "method",
+       "signature": "(value:String):Bool",
+       "doc": "Choose a canonical `XY` / `XZ` / `YZ` plane. A datum-plane mirror keeps its datum."
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(offsetText:String, merge:Bool):Void"
+      },
+      {
+       "name": "toggleMerge",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "offsetMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "planeOriginMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Vector",
+       "doc": "A point on the mirror plane, in mm."
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartMirrorDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartMirrorDraft.hx",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":(PartMirrorSpec) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "datumId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "merge",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "originMm",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Creation callback and plane placement for a new `PartMirrorDraft`."
+    },
+    {
+     "name": "PartMirrorSpec",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartMirrorDraft.hx",
+     "fields": [
+      {
+       "name": "datumId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "merge",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "What one `block \"mirror\"` authors: exactly one of `datumId`, `plane` or `normal` places the plane."
+    },
+    {
      "name": "PartReferenceDraft",
      "kind": "class",
      "file": "core/cadkit/ui/src/PartReferenceDraft.hx",
@@ -53672,6 +54348,274 @@
        "signature": "(doc:DocumentHxon):Result<String, String>"
       }
      ]
+    },
+    {
+     "name": "PartRibDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartRibDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Interactive live draft for a `.part.hxon` `block \"rib\"` feature: `thickness`, `depth` (the web height of an open\npath), `draft` angle and `side` (`\"both\"` | `\"positive\"` | `\"negative\"`).",
+     "fields": [
+      {
+       "name": "SIDES",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "openWeb",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True for a web grown from an open path; false for a gusset thickened from a closed profile."
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PartRibFrame",
+       "final": true
+      },
+      {
+       "name": "reversed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Grows the web against its sketch normal; authored only in HXON."
+      },
+      {
+       "name": "thicknessText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "depthText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "draftAngleText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thicknessEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "depthEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "draftAngleEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "sideEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, ?options:PartRibDraftOptions)"
+      },
+      {
+       "name": "sectionFrame",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon, section:Null<Feature>):PartRibFrame",
+       "static": true,
+       "doc": "The placement of a section feature: the first straight segment of a sketch, or its plane's own axes."
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(thicknessText:String, ?depthText:String, ?draftAngleText:String, ?side:String):Void"
+      },
+      {
+       "name": "flipSide",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Move the material to the other side of the section; a rib grown on both sides starts at the positive one."
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "depthMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "draftAngleDeg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "thicknessAxis",
+       "kind": "method",
+       "signature": "():Vector",
+       "doc": "The unit direction the thickness is measured along."
+      },
+      {
+       "name": "depthAxis",
+       "kind": "method",
+       "signature": "():Vector",
+       "doc": "The unit direction an open web grows in."
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartRibDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartRibDraft.hx",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":(PartRibSpec) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "draftAngleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PartRibFrame",
+       "optional": true
+      },
+      {
+       "name": "openWeb",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Creation callback and section placement for a new `PartRibDraft`."
+    },
+    {
+     "name": "PartRibFrame",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartRibDraft.hx",
+     "fields": [
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "originMm",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "straightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tangent",
+       "kind": "var",
+       "signature": ":Vector"
+      }
+     ],
+     "doc": "World frame of the rib's section: a point on it (mm), its plane normal and the direction the web runs in."
+    },
+    {
+     "name": "PartRibSpec",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartRibDraft.hx",
+     "fields": [
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "draftAngleDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "What one `block \"rib\"` authors; `depthMm` is null for a closed gusset, which takes its height from the profile."
     },
     {
      "name": "PartSolidDraft",
@@ -54513,6 +55457,54 @@
      ]
     },
     {
+     "name": "SheetBendRow",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetMetalAuthoring.hx",
+     "fields": [
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendAllowanceMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendDeductionMm",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "deductionOverridden",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "flatLengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "kFactor",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One bend of a sheet-metal part as the Inspector lists it: lengths in mm, `angleDeg` signed up (+) or down (-)."
+    },
+    {
      "name": "SheetCameraTiltTracker",
      "kind": "class",
      "file": "core/cadkit/ui/src/CadFeatureEditing.hx",
@@ -54530,6 +55522,217 @@
        "doc": "Returns the new sheet base's normal once when the camera is ready to tilt, or null otherwise."
       }
      ]
+    },
+    {
+     "name": "SheetCornerFrame",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetCornerReliefDraft.hx",
+     "fields": [
+      {
+       "name": "cornerMm",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "inward",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "seam",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "wallNormal",
+       "kind": "var",
+       "signature": ":Vector"
+      }
+     ],
+     "doc": "Where two bend seams of one parent wall meet, in mm. `inward` points into the parent wall."
+    },
+    {
+     "name": "SheetCornerReliefDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SheetCornerReliefDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Interactive live draft for the relief of a `.part.hxon` `block \"sheetCorner\"`: `reliefKind` (`\"circular\"` |\n`\"rectangular\"` | `\"obround\"`) and `radius`, half the authored `relief_size` (a rectangular relief's half width).",
+     "fields": [
+      {
+       "name": "KINDS",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SheetCornerFrame",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reliefKind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "radiusText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "reliefKindEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "radiusEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, options:SheetCornerReliefDraftOptions)"
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(radiusText:String, ?reliefKind:String):Void"
+      },
+      {
+       "name": "radiusMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "widthMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "SheetCornerReliefDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetCornerReliefDraft.hx",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":(SheetCornerReliefSpec) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SheetCornerFrame"
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "reliefKind",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Corner frame, sheet thickness and creation defaults for a `SheetCornerReliefDraft`."
+    },
+    {
+     "name": "SheetCornerReliefSpec",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetCornerReliefDraft.hx",
+     "fields": [
+      {
+       "name": "relief",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sizeMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "What one `block \"sheetCorner\"` relief authors; `relief` is the schema token, `sizeMm` its diameter or width."
+    },
+    {
+     "name": "SheetEdgeFrame",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/HxonPartAuthoring.hx",
+     "fields": [
+      {
+       "name": "edgeOutward",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "edgeTangent",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "midpointMm",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "wallNormal",
+       "kind": "var",
+       "signature": ":Vector"
+      }
+     ],
+     "doc": "World frame (mm) of one straight wall edge on the folded sheet."
     },
     {
      "name": "SheetFlangeDraft",
@@ -54774,6 +55977,436 @@
      "doc": "Active sheet-metal flat pattern overlay payload projected onto the 3D viewport."
     },
     {
+     "name": "SheetHemDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SheetHemDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Interactive live draft for a `.part.hxon` `block \"sheetHem\"` feature: `style` (`\"closed\"` | `\"open\"` |\n`\"teardrop\"`), return `length`, `gap` and `flip`.",
+     "fields": [
+      {
+       "name": "STYLES",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SheetEdgeFrame",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "lengthText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "gapText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "flip",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "styleEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "lengthEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "gapEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "flipEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, options:SheetHemDraftOptions)"
+      },
+      {
+       "name": "setStyle",
+       "kind": "method",
+       "signature": "(value:String):Bool",
+       "doc": "Choose the hem style. An open or teardrop hem that has no gap yet starts at one sheet thickness."
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(lengthText:String, flip:Bool):Void"
+      },
+      {
+       "name": "flipDirection",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "gapMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "direction",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "+1 when the return folds over the wall-normal side of the sheet, -1 when it folds under."
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "SheetHemDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetHemDraft.hx",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":(SheetHemDraftSpec) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SheetEdgeFrame"
+      },
+      {
+       "name": "gapMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Edge frame, sheet thickness and creation defaults for a `SheetHemDraft`."
+    },
+    {
+     "name": "SheetHemDraftSpec",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetHemDraft.hx",
+     "fields": [
+      {
+       "name": "flip",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "gapMm",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "What one `block \"sheetHem\"` authors; `gapMm` is null for a closed hem, which has none."
+    },
+    {
+     "name": "SheetJogDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SheetJogDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Interactive live draft for a `.part.hxon` `block \"sheetJog\"` feature: step `offset`, return `height`, bend `angle`\nand `radius`, an optional `bend_deduction`, and the sheet `side` the step rises on.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SheetEdgeFrame",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsetText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "heightText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "angleText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "radiusText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "bendDeductionText",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "Blank when the bends take their allowance from the K-factor."
+      },
+      {
+       "name": "flipped",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "The step rises on side B of the sheet."
+      },
+      {
+       "name": "offsetEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "heightEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "angleEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "radiusEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bendDeductionEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "sideEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, options:SheetJogDraftOptions)"
+      },
+      {
+       "name": "flipDirection",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "offsetMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "heightMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "angleDeg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "radiusMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "minimumOffsetMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float",
+       "doc": "The smallest step whose two bends still leave the 0.1 mm riser the kernel needs between them."
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "SheetJogDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetJogDraft.hx",
+     "fields": [
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":(SheetJogDraftSpec) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SheetEdgeFrame"
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Edge frame, sheet thickness and creation defaults for a `SheetJogDraft`."
+    },
+    {
+     "name": "SheetJogDraftSpec",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetJogDraft.hx",
+     "fields": [
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendDeductionMm",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "flipped",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "What one `block \"sheetJog\"` authors."
+    },
+    {
      "name": "SheetMetalAuthoring",
      "kind": "class",
      "file": "core/cadkit/ui/src/SheetMetalAuthoring.hx",
@@ -54844,6 +56477,13 @@
        "name": "stock",
        "kind": "method",
        "signature": "(?customMaterials:Array<MaterialDef>):SheetMaterial"
+      },
+      {
+       "name": "bendTable",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Array<SheetBendRow>",
+       "static": true,
+       "doc": "The bend table of a sheet-metal `.part.hxon`, computed by `HxonSheetLowerer.computeBendTable`. That table leaves\nout bends past 179°, so hems are listed from the flat pattern, without a deduction."
       }
      ]
     },

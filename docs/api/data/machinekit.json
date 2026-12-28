@@ -1404,23 +1404,7 @@
      "name": "AssemblySet",
      "kind": "typedef",
      "file": "manufacturing/machinekit/src/machinekit/assembly/AssemblySets.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "members",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ]
+     "alias": "AssemblySet"
     },
     {
      "name": "AssemblySets",
@@ -55302,16 +55286,10 @@
        "doc": "Whether the part `link` can be inserted as a component family."
       },
       {
-       "name": "familyType",
+       "name": "resolveFamily",
        "kind": "method",
-       "signature": "(link:ProjectLink, source:String):Result<Null<ComponentType>, String>",
-       "doc": "The component type that the text `source` of part `link` publishes, or null when it publishes none."
-      },
-      {
-       "name": "familyRegistry",
-       "kind": "method",
-       "signature": "(document:Document, parts:Map<String, String>):Null<ComponentRegistry>",
-       "doc": "The built-in types and the project families `document` uses, or null when it uses no family."
+       "signature": "(id:String, source:String):Result<Null<ProjectFamily>, String>",
+       "doc": "The family interface published by part `id`'s text `source` (or its legacy manifest entry), or null."
       }
      ]
     },
@@ -55660,6 +55638,14 @@
        "final": true
       },
       {
+       "name": "SURFACE_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<RecipeViewportSurface>",
+       "static": true,
+       "final": true,
+       "doc": "Extension slot on `ViewportSurface.extensions` holding a host-provided `RecipeViewportSurface` adapter."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -55846,6 +55832,26 @@
      ]
     },
     {
+     "name": "RecipeProjectFamilies",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "doc": "Binds `ProjectFamily` metadata from a `RecipeDesignSurface` into `ComponentType` / `ComponentRegistry`.",
+     "fields": [
+      {
+       "name": "type",
+       "kind": "method",
+       "signature": "(design:RecipeDesignSurface, link:ProjectLink, source:String):Result<Null<ComponentType>, String>",
+       "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "(design:RecipeDesignSurface, document:Document, parts:Map<String, String>):Null<ComponentRegistry>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "RecipeProjection",
      "kind": "class",
      "file": "manufacturing/machinekit/recipe-ui/src/RecipeProject.hx",
@@ -56019,6 +56025,58 @@
      ]
     },
     {
+     "name": "RecipeSessionState",
+     "kind": "class",
+     "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
+     "doc": "Typed `DocumentSessionSurface.extensions` slots owned by `machinekit.recipe.ui` so host apps do\nnot need a direct dependency on `machinekit` core types (`ComponentRegistry`, `InterferenceReport`).",
+     "fields": [
+      {
+       "name": "REGISTRY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ComponentRegistry>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PLACEMENT_REPORT",
+       "kind": "var",
+       "signature": ":ExtensionKey<InterferenceReport>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "setRegistry",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, registry:Null<ComponentRegistry>):Void",
+       "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<ComponentRegistry>",
+       "static": true
+      },
+      {
+       "name": "placementReport",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<InterferenceReport>",
+       "static": true
+      },
+      {
+       "name": "setPlacementReport",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, report:Null<InterferenceReport>):Void",
+       "static": true
+      },
+      {
+       "name": "clearPlacementReport",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "RecipeSessionSurface",
      "kind": "interface",
      "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
@@ -56044,13 +56102,6 @@
        "kind": "var",
        "signature": "(get, never):Null<RecipeDesignSurface>",
        "doc": "The design project the open document belongs to, or null."
-      },
-      {
-       "name": "recipeRegistry",
-       "kind": "var",
-       "signature": ":Null<ComponentRegistry>",
-       "final": true,
-       "doc": "The host's fixed set of component types, which closes the document to project families. Null allows them."
       },
       {
        "name": "recipeHistoryBytes",
@@ -56084,12 +56135,6 @@
        "kind": "var",
        "signature": ":Int",
        "doc": "Resets optimistic inspector controls, even when the same error repeats."
-      },
-      {
-       "name": "placementReport",
-       "kind": "var",
-       "signature": ":Null<InterferenceReport>",
-       "doc": "Transient pairs for the current placement gesture, independent of the accepted assembly check."
       },
       {
        "name": "interference",
@@ -56287,11 +56332,14 @@
      "name": "RecipeViewportSurface",
      "kind": "interface",
      "file": "manufacturing/machinekit/recipe-ui/src/RecipeHostSurface.hx",
-     "extends": [
-      "ViewportSurface"
-     ],
      "doc": "The 3D viewport in which recipe placements and mates are edited.",
      "fields": [
+      {
+       "name": "dragging",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a viewport drag or modal pick is currently active."
+      },
       {
        "name": "previewPlacement",
        "kind": "method",
@@ -74719,7 +74767,7 @@
       {
        "name": "insert",
        "kind": "method",
-       "signature": "(scene:ExtrusionSceneSurface, repeat:Bool = false):Bool"
+       "signature": "(scene:ExtrusionEditingSurface, repeat:Bool = false):Bool"
       },
       {
        "name": "lastLabel",
@@ -75205,7 +75253,7 @@
       {
        "name": "extrusionScene",
        "kind": "var",
-       "signature": "(get, never):ExtrusionSceneSurface"
+       "signature": "(get, never):ExtrusionEditingSurface"
       },
       {
        "name": "extrusionFrameSession",
@@ -75447,11 +75495,6 @@
        "signature": "():Bool"
       },
       {
-       "name": "insertExtrusion",
-       "kind": "method",
-       "signature": "(partId:String, length:Float, ?slotMate:ExtrusionSlotMate):Bool"
-      },
-      {
        "name": "importSupplierHardware",
        "kind": "method",
        "signature": "(path:String, productId:String):Bool"
@@ -75460,11 +75503,6 @@
        "name": "importStep",
        "kind": "method",
        "signature": "(path:String, ?supplierId:String):Bool"
-      },
-      {
-       "name": "mountExtrusion",
-       "kind": "method",
-       "signature": "(id:String, after:ExtrusionSlotMate):Bool"
       },
       {
        "name": "detachExtrusion",
@@ -76110,6 +76148,9 @@
      "name": "StockSimulationSceneSurface",
      "kind": "interface",
      "file": "manufacturing/machinekit/ui/src/StockSimulationKind.hx",
+     "extends": [
+      "SceneRenderHost"
+     ],
      "doc": "Minimal scene capability for stock-simulation objects, implemented directly by `app.ui.EditorScene`.",
      "fields": [
       {
@@ -76122,11 +76163,6 @@
        "name": "createStockSimulation",
        "kind": "method",
        "signature": "():Bool"
-      },
-      {
-       "name": "stockSimulation",
-       "kind": "method",
-       "signature": "(id:String):StockSimulationSession"
       },
       {
        "name": "setStockSimulationPosition",

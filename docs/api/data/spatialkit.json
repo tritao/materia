@@ -265,6 +265,227 @@
      ]
     },
     {
+     "name": "DragInferenceResult",
+     "kind": "class",
+     "file": "core/spatialkit/src/spatialkit/SpatialInference3D.hx",
+     "doc": "Resolved 1D drag: `value` is the signed distance along the unit drag axis, `point` its world position.",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":InferenceKind",
+       "final": true
+      },
+      {
+       "name": "guideStart",
+       "kind": "var",
+       "signature": ":Null<Vec3>",
+       "final": true
+      },
+      {
+       "name": "guideEnd",
+       "kind": "var",
+       "signature": ":Null<Vec3>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "colorHex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(value:Float, point:Vec3, kind:InferenceKind, guideStart:Null<Vec3>, guideEnd:Null<Vec3>, label:String, colorHex:Int)",
+       "doc": "Resolved 1D drag: `value` is the signed distance along the unit drag axis, `point` its world position."
+      }
+     ]
+    },
+    {
+     "name": "InferenceKind",
+     "kind": "enum",
+     "file": "core/spatialkit/src/spatialkit/SpatialInference3D.hx",
+     "fields": [
+      {
+       "name": "Free",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AxisX",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AxisY",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AxisZ",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "LocalAxis",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Parallel",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Perpendicular",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Vertex",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Midpoint",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ArcCenter",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "OnEdge",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "OnFace",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "FlushHeight",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "InferenceLock",
+     "kind": "enum",
+     "file": "core/spatialkit/src/spatialkit/SpatialInference3D.hx",
+     "doc": "Axis or reference lock held by the gesture (arrow keys, `Shift`, or a taught edge).",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "WorldAxis",
+       "kind": "case",
+       "signature": "(axisIndex:Int)",
+       "doc": "World axis through the anchor: 0 = red X, 1 = green Y, 2 = blue Z."
+      },
+      {
+       "name": "LocalAxis",
+       "kind": "case",
+       "signature": "(origin:Vec3, direction:Vec3, colorTag:String)",
+       "doc": "Arbitrary line `origin + t * direction`, such as an active face normal or local U/V."
+      },
+      {
+       "name": "ParallelTo",
+       "kind": "case",
+       "signature": "(direction:Vec3)",
+       "doc": "Magenta lock to a line through the anchor parallel to `direction`."
+      },
+      {
+       "name": "PerpendicularTo",
+       "kind": "case",
+       "signature": "(direction:Vec3)",
+       "doc": "Magenta lock to the plane through the anchor whose normal is `direction`."
+      },
+      {
+       "name": "OnPlane",
+       "kind": "case",
+       "signature": "(origin:Vec3, normal:Vec3)",
+       "doc": "`Shift` workplane lock."
+      }
+     ]
+    },
+    {
+     "name": "InferenceResult",
+     "kind": "class",
+     "file": "core/spatialkit/src/spatialkit/SpatialInference3D.hx",
+     "doc": "Resolved cursor point with its inference cue. `guideStart -> guideEnd` is the dashed guide line.",
+     "fields": [
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":InferenceKind",
+       "final": true
+      },
+      {
+       "name": "guideStart",
+       "kind": "var",
+       "signature": ":Null<Vec3>",
+       "final": true
+      },
+      {
+       "name": "guideEnd",
+       "kind": "var",
+       "signature": ":Null<Vec3>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "colorHex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(point:Vec3, kind:InferenceKind, guideStart:Null<Vec3>, guideEnd:Null<Vec3>, label:String, colorHex:Int)",
+       "doc": "Resolved cursor point with its inference cue. `guideStart -> guideEnd` is the dashed guide line."
+      }
+     ]
+    },
+    {
      "name": "LengthUnit",
      "kind": "class",
      "file": "core/spatialkit/src/spatialkit/LengthUnit.hx",
@@ -1270,6 +1491,177 @@
        "kind": "method",
        "signature": "(roll:Float, pitch:Float, yaw:Float)",
        "doc": "Pure roll/pitch/yaw angles in radians, ZYX intrinsic order (R = Rz * Ry * Rx)."
+      }
+     ]
+    },
+    {
+     "name": "SnapFeature",
+     "kind": "enum",
+     "file": "core/spatialkit/src/spatialkit/SpatialInference3D.hx",
+     "doc": "Pure-data scene snap candidate reported by the caller's picking (the engine never\ntouches B-Rep, meshes, or renderers). Features from the dragged body and from other\nassembly bodies are treated alike, which is what makes cross-body flush snapping work.",
+     "fields": [
+      {
+       "name": "Vertex",
+       "kind": "case",
+       "signature": "(p:Vec3)",
+       "doc": "A B-Rep vertex or sketch endpoint."
+      },
+      {
+       "name": "EdgeMidpoint",
+       "kind": "case",
+       "signature": "(p:Vec3, a:Vec3, b:Vec3)",
+       "doc": "The midpoint `p` of edge `a -> b`."
+      },
+      {
+       "name": "EdgeSegment",
+       "kind": "case",
+       "signature": "(a:Vec3, b:Vec3)",
+       "doc": "A straight edge: on-edge snap target and parallel / perpendicular reference."
+      },
+      {
+       "name": "ArcCenter",
+       "kind": "case",
+       "signature": "(center:Vec3, normal:Vec3, radius:Float)",
+       "doc": "The centre of a circle or arc."
+      },
+      {
+       "name": "FacePlane",
+       "kind": "case",
+       "signature": "(origin:Vec3, normal:Vec3, label:Null<String>)",
+       "doc": "The plane of a face under the cursor. The engine treats it as an unbounded plane, so\ncallers pass only faces their picking actually reports as hovered."
+      }
+     ]
+    },
+    {
+     "name": "SpatialInference3D",
+     "kind": "class",
+     "file": "core/spatialkit/src/spatialkit/SpatialInference3D.hx",
+     "doc": "Renderer-agnostic 3D spatial inference shared by Push/Pull, on-face sketching, and\nassembly drag/patterning. All queries are pure functions of their arguments; distances\nare in world units, so callers convert their pixel snap radius with the camera's\npixel size at the cursor depth.",
+     "fields": [
+      {
+       "name": "COLOR_RED_X",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COLOR_GREEN_Y",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COLOR_BLUE_Z",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COLOR_MAGENTA",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COLOR_CYAN",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COLOR_AMBER_FLUSH",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COLOR_ON_GEOMETRY",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COLOR_FREE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "worldAxis",
+       "kind": "method",
+       "signature": "(index:Int):Vec3",
+       "static": true,
+       "doc": "Unit world axis for `index` (0 = X, 1 = Y, 2 = Z); throws for any other index."
+      },
+      {
+       "name": "axisKind",
+       "kind": "method",
+       "signature": "(index:Int):InferenceKind",
+       "static": true
+      },
+      {
+       "name": "labelFor",
+       "kind": "method",
+       "signature": "(kind:InferenceKind):String",
+       "static": true,
+       "doc": "Default cue text for `kind`."
+      },
+      {
+       "name": "colorFor",
+       "kind": "method",
+       "signature": "(kind:InferenceKind):Int",
+       "static": true,
+       "doc": "Default `0xRRGGBB` cue color for `kind`."
+      },
+      {
+       "name": "colorForTag",
+       "kind": "method",
+       "signature": "(tag:String):Int",
+       "static": true,
+       "doc": "Maps a `LocalAxis` color tag (`red`/`green`/`blue`/`magenta`/`cyan`/`amber` or `#RRGGBB`) to `0xRRGGBB`."
+      },
+      {
+       "name": "resolvePoint",
+       "kind": "method",
+       "signature": "(rayOrigin:Vec3, rayDir:Vec3, anchor:Null<Vec3>, lock:InferenceLock, candidates:ReadonlyArray<SnapFeature>, tolWorld:Float):InferenceResult",
+       "static": true,
+       "doc": "Resolve the cursor ray to a 3D point.\n\nWith a line lock (`WorldAxis`, `LocalAxis`, `ParallelTo`) the point stays on the locked\nline and hovered features project flush onto it. With a plane lock (`OnPlane`,\n`PerpendicularTo`) the point stays on the plane. Unlocked, the priority is: Vertex /\nMidpoint / ArcCenter within `tolWorld` -> magenta parallel / perpendicular to a\nreference edge -> RGB world axes from `anchor` -> on-edge -> on-face -> free."
+      },
+      {
+       "name": "projectDragAlongAxis",
+       "kind": "method",
+       "signature": "(origin:Vec3, axisDir:Vec3, rayOrigin:Vec3, rayDir:Vec3, candidates:ReadonlyArray<SnapFeature>, tolWorld:Float, gridStep:Float = 0.0):DragInferenceResult",
+       "static": true,
+       "doc": "Resolve a 1D drag along `origin + t * axisDir` (the Push/Pull distance).\n\nA hovered Vertex / EdgeMidpoint / ArcCenter (within `tolWorld` of the ray), then a hovered\nedge, then a hovered `FacePlane` -- on any body -- projects orthogonally onto the axis:\n`t = dot(hit - origin, unitAxis)`, `kind = FlushHeight`, with a guide from the projected\naxis point to the hit. Otherwise `t` is the closest approach between the cursor ray and the\ndrag line, rounded to `gridStep` when it is positive."
+      },
+      {
+       "name": "distanceToRay",
+       "kind": "method",
+       "signature": "(p:Vec3, rayOrigin:Vec3, dir:Vec3):Float",
+       "static": true,
+       "doc": "Perpendicular distance from `p` to the ray (points behind the origin measure to the origin)."
+      },
+      {
+       "name": "rayLineParameter",
+       "kind": "method",
+       "signature": "(rayOrigin:Vec3, dir:Vec3, origin:Vec3, unit:Vec3):Null<Float>",
+       "static": true,
+       "doc": "Parameter `t` on line `origin + t * unit` closest to the ray `rayOrigin + s * dir` (`s >= 0`),\nor null when the ray is parallel to the line."
+      },
+      {
+       "name": "rayPlane",
+       "kind": "method",
+       "signature": "(rayOrigin:Vec3, dir:Vec3, origin:Vec3, unitNormal:Vec3):Null<Vec3>",
+       "static": true,
+       "doc": "Forward intersection of the ray with the plane, or null when parallel or behind the eye."
       }
      ]
     },

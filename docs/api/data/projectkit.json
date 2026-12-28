@@ -1682,6 +1682,42 @@
      "doc": "A native discrete sensor mounted to a joint coordinate or a connector face. A `robot_zone`\nreports a robot body in any of its `zoneBoxes`: six numbers per box, its centre and half\nextents in millimetres, in the connector's frame."
     },
     {
+     "name": "AssemblySet",
+     "kind": "typedef",
+     "file": "core/projectkit/src/materia/assembly/AssemblySets.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "AssemblySets",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/assembly/AssemblySets.hx",
+     "doc": "Cross-cutting selections. IDs and order are deterministic; no hand-maintained member lists.",
+     "fields": [
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition):Array<AssemblySet>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "AssemblyStateRecord",
      "kind": "typedef",
      "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
@@ -4324,6 +4360,29 @@
      ]
     },
     {
+     "name": "PatternTexture",
+     "kind": "typedef",
+     "file": "core/projectkit/src/materia/project/PatternTexture.hx",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "pixels",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A gray texture, rows top first."
+    },
+    {
      "name": "Patterns",
      "kind": "class",
      "file": "core/projectkit/src/materia/project/Patterns.hx",
@@ -4335,6 +4394,67 @@
        "signature": "(pattern:String):Regex",
        "static": true,
        "doc": "`pattern` compiled; throws, naming it, when its syntax is wrong."
+      }
+     ]
+    },
+    {
+     "name": "RobotMotionTrack",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/project/RobotMotionTrack.hx",
+     "doc": "A document-owned, time-based position track for one simulated robot joint.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Joint index in the robot model; resolved from `jointId` when the track names its joint."
+      },
+      {
+       "name": "jointId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Joint name, for tracks authored against a generated model whose joint order is not fixed."
+      },
+      {
+       "name": "keys",
+       "kind": "var",
+       "signature": ":Array<{position:Float, time:Float}>",
+       "final": true
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "loop",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robotId:String, joint:Int, loop:Bool, keys:Array<{position:Float, time:Float}>, ?jointId:String)"
+      },
+      {
+       "name": "sample",
+       "kind": "method",
+       "signature": "(seconds:Float):Float"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "():JsonValue"
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(raw:Null<Any>):Array<RobotMotionTrack>",
+       "static": true
       }
      ]
     },
@@ -11791,6 +11911,70 @@
      ]
     },
     {
+     "name": "AssemblyMassEvaluator",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/AssemblyMassEvaluator.hx",
+     "doc": "Mass, centre of gravity and inertia of an evaluated assembly, without a CAD kernel. Each part takes its stated mass\nif it has one, or else its volume times its material's density. The volume is exact when `exact` supplies the solid,\nand otherwise the part's bounding box. Pattern instances and sub-assembly children count as bodies of their own.",
+     "fields": [
+      {
+       "name": "DEFAULT_DENSITY_KG_M3",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Aluminium, the default CadKit and SimKit use for a part with no material."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:Null<ComponentRegistry>, ?options:MassEvaluationOptions):AssemblyMassSummary",
+       "static": true
+      },
+      {
+       "name": "evaluateOccurrence",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence, registry:Null<ComponentRegistry>, ?options:MassEvaluationOptions):AssemblyMassSummary",
+       "static": true,
+       "doc": "The mass of one occurrence, children included, in the occurrence's own frame."
+      },
+      {
+       "name": "massByPartNumber",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:Null<ComponentRegistry>, ?options:MassEvaluationOptions):Map<String, Float>",
+       "static": true,
+       "doc": "Total mass in kg by purchasing part number. A sub-assembly's bodies go to their own part numbers, or to the\nsub-assembly's when none of them has one."
+      },
+      {
+       "name": "materialName",
+       "kind": "method",
+       "signature": "(id:String):String",
+       "static": true,
+       "doc": "Display name of a body's material ID."
+      },
+      {
+       "name": "densityKgM3",
+       "kind": "method",
+       "signature": "(bp:Null<Blueprint>, inputs:Map<String, Value>, fallback:Float):Float",
+       "static": true,
+       "doc": "Density in kg/m3 for a component: stated outright, or its material's, or `fallback`."
+      },
+      {
+       "name": "statedMassKg",
+       "kind": "method",
+       "signature": "(bp:Null<Blueprint>, inputs:Map<String, Value>):Null<Float>",
+       "static": true,
+       "doc": "Mass in kg the component states for itself, in a facet or else an input."
+      },
+      {
+       "name": "partBoundsMm",
+       "kind": "method",
+       "signature": "(bp:Blueprint, inputs:Map<String, Value>):Null<FeatureGraphBounds>",
+       "static": true,
+       "doc": "Bounds of a single part in millimetres, from its features or else its dimension parameters."
+      }
+     ]
+    },
+    {
      "name": "AssemblyMate",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -14751,6 +14935,26 @@
        "doc": "Root typed schema contract for ADR-006 `.lock.hxon` lockfiles (`lockfile.schema.hxon`)."
       }
      ]
+    },
+    {
+     "name": "MassEvaluationOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/AssemblyMassEvaluator.hx",
+     "fields": [
+      {
+       "name": "defaultDensityKgM3",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "exact",
+       "kind": "var",
+       "signature": ":Map<String, BodyMassProps>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional inputs of a mass evaluation."
     },
     {
      "name": "PreparedBulkUpgrade",

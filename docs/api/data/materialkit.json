@@ -5,6 +5,293 @@
    "name": "materialkit",
    "types": [
     {
+     "name": "ChipLoadRecord",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "minDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minChipMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "nominalChipMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxChipMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minDiameterMm:Float, maxDiameterMm:Float, minChipMm:Float, nominalChipMm:Float, maxChipMm:Float)"
+      }
+     ]
+    },
+    {
+     "name": "KFactorRecord",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "k",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ratio:Float, k:Float)"
+      }
+     ]
+    },
+    {
+     "name": "MachiningRecord",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "specificCuttingForce",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "():MaterialMachining"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(specificCuttingForce:Float)"
+      }
+     ]
+    },
+    {
+     "name": "MaterialBlock",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "doc": "One `material \"<id>\"` block.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "aliases",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "friction",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "conductive",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "baseColor",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "metallic",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "roughness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "emissive",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "alpha",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "youngsModulus",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "dampingLossFactor",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "thermalExpansionPerK",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "thermalConductivityWPerMK",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "propertiesAssumed",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "mechanical",
+       "kind": "var",
+       "signature": ":Null<MechanicalRecord>",
+       "final": true
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":Null<SheetRecord>",
+       "final": true
+      },
+      {
+       "name": "routerCutting",
+       "kind": "var",
+       "signature": ":Null<RouterRecord>",
+       "final": true
+      },
+      {
+       "name": "machining",
+       "kind": "var",
+       "signature": ":Null<MachiningRecord>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "():MaterialDef",
+       "doc": "A new portable record, which its caller may change."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, name:String, aliases:Null<Array<String>>, spec:String, density:Float, friction:Null<Float>, conductive:Null<Bool>, baseColor:Array<Float>, metallic:Float, roughness:Float, emissive:Null<Array<Float>>, alpha:Null<Float>, youngsModulus:Null<Float>, dampingLossFactor:Null<Float>, thermalExpansionPerK:Null<Float>, thermalConductivityWPerMK:Null<Float>, propertiesAssumed:Null<Bool>, mechanical:Null<MechanicalRecord>, sheet:Null<SheetRecord>, routerCutting:Null<RouterRecord>, machining:Null<MachiningRecord>)",
+       "doc": "One `material \"<id>\"` block."
+      }
+     ]
+    },
+    {
+     "name": "MaterialCatalog",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "doc": "The root of a `materials.hxon`: the built-in catalog, or a project's overlay of it.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":Array<MaterialBlock>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, material:Array<MaterialBlock>)",
+       "doc": "The root of a `materials.hxon`: the built-in catalog, or a project's overlay of it."
+      }
+     ]
+    },
+    {
+     "name": "MaterialCatalogOverlay",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalogOverlay.hx",
+     "doc": "Reads a project's `materials.hxon` at run time, in the syntax and against the contract of the embedded built-in catalog.",
+     "fields": [
+      {
+       "name": "schema",
+       "kind": "method",
+       "signature": "():Result<Schema, String>",
+       "static": true,
+       "doc": "The contract checked in as `material.schema.hxon`."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(source:String):Result<ReadonlyArray<MaterialBlock>, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "MaterialDef",
      "kind": "typedef",
      "file": "core/materialkit/src/materialkit/MaterialDef.hx",
@@ -78,14 +365,13 @@
      "name": "MaterialLibrary",
      "kind": "class",
      "file": "core/materialkit/src/materialkit/MaterialLibrary.hx",
-     "doc": "Built-in material definitions shared by generators, the BOM, and the editor.\n\nVisuals are metallic-roughness PBR, as SceneKit and glTF read them: `baseColor` is sRGB. A bare metal has\nmetallic 1 and its base colour is its reflectance at normal incidence (steel about 0.56 linear, sRGB 0.78;\naluminium about 0.91 linear), so metal reads as metal under the viewport look's studio room. Coatings that\nhide the metal (black oxide, paint) are dark or dielectric instead.",
+     "doc": "Built-in material definitions shared by generators, the BOM, and the editor. They are written in `materials.hxon`, which is\nchecked and lowered to constants when this file compiles.\n\nEvery definition returned is a new record, so changing one never changes the library.",
      "fields": [
       {
        "name": "all",
        "kind": "method",
        "signature": "():Array<MaterialDef>",
-       "static": true,
-       "doc": "Friction values are assumed handbook figures for dry contact against steel (steel and aluminium 0.6, cast\niron 0.4, copper alloys and plastics 0.35, wood 0.45, polyurethane 0.8, rubber 1.0), not measured lots."
+       "static": true
       },
       {
        "name": "sheetMaterials",
@@ -108,9 +394,37 @@
       {
        "name": "resolve",
        "kind": "method",
+       "signature": "(query:String):Null<MaterialDef>",
+       "static": true,
+       "doc": "The built-in material an authored name refers to: its ID, a common alias or trade name, its specification or its\ndisplay name. Case, spaces, dots and underscores do not matter, and \"aluminum\" is read as \"aluminium\"."
+      },
+      {
+       "name": "densityKgPerM3",
+       "kind": "method",
+       "signature": "(query:Null<String>, fallback:Float = 1000.0):Float",
+       "static": true,
+       "doc": "Density in kg/m3 of the material `query` resolves to, or `fallback` when it is missing or unknown."
+      },
+      {
+       "name": "parseOverlay",
+       "kind": "method",
+       "signature": "(hxonSource:String):Result<Array<MaterialDef>, String>",
+       "static": true,
+       "doc": "The materials of a project's own `materials.hxon`, which has the shape of the built-in one. Each is a complete definition:\none with a built-in ID replaces that material in `merge` and inherits nothing from it."
+      },
+      {
+       "name": "merge",
+       "kind": "method",
+       "signature": "(base:ReadonlyArray<MaterialDef>, overrides:ReadonlyArray<MaterialDef>):Array<MaterialDef>",
+       "static": true,
+       "doc": "`base` with each override in the place of the material that has its ID, or else at the end. The last of equal IDs counts."
+      },
+      {
+       "name": "requireIn",
+       "kind": "method",
        "signature": "(id:String, custom:Null<Array<MaterialDef>>):MaterialDef",
        "static": true,
-       "doc": "A project's own material, or else a built-in one."
+       "doc": "A project's own material, or else a built-in one, by exact ID."
       },
       {
        "name": "frictionOf",
@@ -456,6 +770,117 @@
        "name": "roughness",
        "kind": "var",
        "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "MechanicalRecord",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "uts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yield",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "youngs",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "():MaterialMechanical"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(uts:Float, yield:Float, youngs:Float)"
+      }
+     ]
+    },
+    {
+     "name": "RouterRecord",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "specificEnergyJPerMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "chipLoads",
+       "kind": "var",
+       "signature": ":Array<ChipLoadRecord>",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "():MaterialRouterCutting"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(assumed:Bool, specificEnergyJPerMm3:Float, chipLoads:Array<ChipLoadRecord>)"
+      }
+     ]
+    },
+    {
+     "name": "SheetRecord",
+     "kind": "class",
+     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "kFactorTable",
+       "kind": "var",
+       "signature": ":Array<KFactorRecord>",
+       "final": true
+      },
+      {
+       "name": "defaultRadiusRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minRadiusRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grain",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "():MaterialSheet"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kFactorTable:Array<KFactorRecord>, defaultRadiusRatio:Float, minRadiusRatio:Float, grain:Bool)"
       }
      ]
     },

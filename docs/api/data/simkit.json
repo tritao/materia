@@ -1924,8 +1924,9 @@
       {
        "name": "compile",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, ?registry:ComponentRegistry, ?options:AssemblySimOptions, ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>):Result<AssemblySimModel, String>",
-       "static": true
+       "signature": "(assembly:EvaluatedAssembly, ?registry:ComponentRegistry, ?options:AssemblySimOptions, ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>, ?exactSolids:Map<String, BodyMassProps>):Result<AssemblySimModel, String>",
+       "static": true,
+       "doc": "`exactSolids` holds the measured solids by body ID (see `MassEvaluationOptions.exact`). A body with one gets its\nexact centre of gravity and full inertia tensor; any other is a box filling its collision proxy."
       }
      ]
     },
@@ -3196,6 +3197,12 @@
      "doc": "Content-hash cache of tessellated `GeometryData`, bounding boxes, mass properties, and\nconvex collision hulls reused across `BlueprintSimulationBridge.prepare(...)` calls.\n\nHolds only managed geometry buffers (zero native OCCT handles), so live Manifold parameter\ndrags, kinematic joint drags, and single-part edits skip OCCT re-tessellation, convex-hull\nrecomputation, and mass-property queries for every unchanged occurrence.",
      "fields": [
       {
+       "name": "solidMass",
+       "kind": "var",
+       "signature": ":BlueprintSolidMass",
+       "final": true
+      },
+      {
        "name": "hits",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -3277,9 +3284,9 @@
       {
        "name": "compileArticulation",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledBoundsByOccId:Map<String, AssemblyProxyBox>, resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String>",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledBoundsByOccId:Map<String, AssemblyProxyBox>, resolvedPortPoses:Map<String, BlueprintPose>, exactSolids:Map<String, BodyMassProps>):Result<AssemblySimModel, String>",
        "static": true,
-       "doc": "Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic joints via Layer 3 `simkit-assembly`."
+       "doc": "Compile rigid-body rest poses, exact masses, OCCT-measured proxy bounds, and kinematic joints via Layer 3 `simkit-assembly`."
       },
       {
        "name": "exportMjcf",
@@ -3344,6 +3351,11 @@
        "signature": ":Map<String, AssemblyProxyBox>"
       },
       {
+       "name": "exactSolids",
+       "kind": "var",
+       "signature": ":Map<String, BodyMassProps>"
+      },
+      {
        "name": "portsByBodyId",
        "kind": "var",
        "signature": ":Map<String, Map<String, BlueprintPose>>"
@@ -3354,7 +3366,7 @@
        "signature": ":Map<String, BlueprintPose>"
       }
      ],
-     "doc": "OCCT-measured collision bounds and resolved port frames for Layer 3 articulation compilation."
+     "doc": "OCCT-measured collision bounds, solid mass properties and resolved port frames for Layer 3 articulation compilation."
     },
     {
      "name": "BlueprintSimulationBridge",
@@ -3378,7 +3390,7 @@
       {
        "name": "compileArticulation",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledBoundsByOccId:Map<String, AssemblyProxyBox>, resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String>",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledBoundsByOccId:Map<String, AssemblyProxyBox>, resolvedPortPoses:Map<String, BlueprintPose>, exactSolids:Map<String, BodyMassProps>):Result<AssemblySimModel, String>",
        "static": true,
        "doc": "Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic tree joints\nthrough Layer 3 `simkit-assembly` (`AssemblyArticulationCompiler`) using Materia's canonical\nphysical defaults (`DEFAULT_DENSITY`, `minMassKg`, `maxMassKg`)."
       },
@@ -3387,6 +3399,31 @@
        "kind": "method",
        "signature": "(session:BlueprintSceneSource, generation:Int, ?geometryCache:BlueprintGeometryCache, skipSimulationCompile:Bool = false):PreparedBlueprintScene",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSolidMass",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/src/BlueprintSolidMass.hx",
+     "doc": "Exact volume, centre of gravity and inertia of compiled solids, measured once per blueprint content hash. Holds\nplain numbers only, so moving a joint or re-posing a part never asks OCCT again.",
+     "fields": [
+      {
+       "name": "measurements",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "How many solids have been measured, for tests of the cache."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "collect",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>):Map<String, BodyMassProps>",
+       "doc": "Solids of `assembly` by body path, as `AssemblyMassEvaluator` and `AssemblyArticulationCompiler` expect them.\nParts `compiledOf` has no solid for, or whose shape encloses no volume, are left out."
       }
      ]
     },
@@ -4199,6 +4236,12 @@
        "signature": "(default, null):Int"
       },
       {
+       "name": "massOverlayVisible",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the 3D viewport shows the centre-of-gravity reticle."
+      },
+      {
        "name": "displayUnitSystem",
        "kind": "var",
        "signature": "(default, null):DisplayUnitSystem"
@@ -4273,6 +4316,18 @@
        "name": "fastPreviewCompileCount",
        "kind": "var",
        "signature": "(default, null):Int"
+      },
+      {
+       "name": "massSummary",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyMassSummary>",
+       "doc": "Mass, centre of gravity and inertia of the assembly as posed now, or null when none is open. Worked out on first\nuse after a change, from solids measured once per blueprint hash. A part in live preview counts as its box."
+      },
+      {
+       "name": "massMeasurements",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "How many solids this session has measured for its mass properties."
       },
       {
        "name": "canUndo",
@@ -4703,6 +4758,12 @@
        "kind": "method",
        "signature": "(enabled:Bool):Void",
        "doc": "Enable or disable live zero-recompile clash checking while scrubbing kinematic joints."
+      },
+      {
+       "name": "setMassOverlayVisible",
+       "kind": "method",
+       "signature": "(visible:Bool):Void",
+       "doc": "Show or hide the centre-of-gravity reticle and principal axes in the 3D viewport."
       },
       {
        "name": "clearIntegrityHighlights",
@@ -5404,12 +5465,12 @@
      "name": "BlueprintContextBar",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintContextBar.hx",
-     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\n- Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |\nPerp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,\nand live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)\n- Live Physical Integrity / Clash Check with 3D highlights\n- Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)\n- 2D Drawing launcher",
+     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\n- Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |\nPerp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,\nand live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)\n- Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances\n- Live Physical Integrity / Clash Check with 3D highlights\n- Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)\n- 2D Drawing launcher",
      "fields": [
       {
        "name": "describe",
        "kind": "method",
-       "signature": "(blueprint:Null<BlueprintAssemblySession>):Null<BlueprintContextBarSummary>",
+       "signature": "(blueprint:Null<BlueprintAssemblySession>, ?scene:SceneSurface):Null<BlueprintContextBarSummary>",
        "static": true,
        "doc": "Summarize current mate/explode/clash/DOF state for UI rendering and unit tests."
       },
@@ -5506,6 +5567,21 @@
        "name": "mateRollDeg",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "patternGhostCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "patternKind",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "patternSummary",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "previewStatus",
@@ -5803,12 +5879,6 @@
      "doc": "What the host offers the assembly workbench beyond the document's `BlueprintAssemblySession`.",
      "fields": [
       {
-       "name": "reusableSimModel",
-       "kind": "method",
-       "signature": "():Null<AssemblySimModel>",
-       "doc": "The simulation model already compiled for the open assembly, which an export can reuse."
-      },
-      {
        "name": "retryBlueprintRegistry",
        "kind": "method",
        "signature": "():Void",
@@ -6077,6 +6147,12 @@
       {
        "name": "impliedMateVisuals",
        "kind": "var",
+       "signature": "(default, null):Array<MateHealthVisual>",
+       "doc": "Labelled segments painted under the mate conflicts: implied mates, then the centre-of-gravity reticle."
+      },
+      {
+       "name": "massVisuals",
+       "kind": "var",
        "signature": "(default, null):Array<MateHealthVisual>"
       },
       {
@@ -6137,6 +6213,12 @@
        "kind": "method",
        "signature": "(session:BlueprintAssemblySession, ?overrideAssembly:EvaluatedAssembly):Void",
        "doc": "Synchronize inferred-DOF arrows (teal), coupling link arcs (purple), and active implied/conflicting\nmate health badges (amber/red) from `session`'s current `EvaluatedAssembly`."
+      },
+      {
+       "name": "setMassSummary",
+       "kind": "method",
+       "signature": "(summary:Null<AssemblyMassSummary>):Void",
+       "doc": "Show the centre-of-gravity reticle for `summary`, or remove it when null."
       },
       {
        "name": "setPreCommitPreview",
@@ -6554,6 +6636,56 @@
      ]
     },
     {
+     "name": "BlueprintMassOverlay",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMassOverlay.hx",
+     "doc": "The centre-of-gravity reticle: a marker labelled with the total mass, crossed by three ticks along the principal\naxes of inertia, smallest moment first. It is drawn with the overlay's labelled segments.",
+     "fields": [
+      {
+       "name": "ID_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COG_RGB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "AXIS_RGB",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "visuals",
+       "kind": "method",
+       "signature": "(summary:Null<AssemblyMassSummary>):Array<MateHealthVisual>",
+       "static": true,
+       "doc": "Segments for `summary` in scene metres, or none when the assembly has no mass."
+      },
+      {
+       "name": "formatMass",
+       "kind": "method",
+       "signature": "(massKg:Float):String",
+       "static": true,
+       "doc": "`kg` from one kilogram up, `g` below."
+      },
+      {
+       "name": "formatInertia",
+       "kind": "method",
+       "signature": "(kgM2:Float):String",
+       "static": true,
+       "doc": "`kg·m²`, or `kg·mm²` for parts too small to read in it."
+      }
+     ]
+    },
+    {
      "name": "BlueprintMateTool",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
@@ -6952,6 +7084,277 @@
        "name": "assemblyLocalCenters",
        "kind": "method",
        "signature": "():Null<Map<String, Array<Float>>>"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPatternDraft",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPatternDraft.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Interactive Linear / Circular / Mirror pattern of one selected occurrence. Every change only moves preview poses;\nnothing is compiled or written until `confirm`, which adds one `pattern` block as a single undo step.",
+     "fields": [
+      {
+       "name": "KINDS",
+       "kind": "var",
+       "signature": ":Array<PatternKindOption>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "AXES",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_INSTANCES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Instances one pattern may preview, so that a mistyped count cannot stall the viewport."
+      },
+      {
+       "name": "sourceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": "(default, null):PatternKindOption"
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "spacingMm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "count2",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Instances along the second direction; 1 leaves a single row."
+      },
+      {
+       "name": "spacing2Mm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "circularCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "totalAngleDeg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "rotateInstances",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "centerMm",
+       "kind": "var",
+       "signature": "(default, null):Array<Float>"
+      },
+      {
+       "name": "linearAxis",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "circularAxis",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "mirrorAxis",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "planeOffsetMm",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Distance of the mirror plane from the assembly origin along its normal."
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":BlueprintAssemblySession",
+       "final": true
+      },
+      {
+       "name": "active",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, blueprint:BlueprintAssemblySession):Null<BlueprintPatternDraft>",
+       "static": true,
+       "doc": "The open draft of `blueprint` on `scene`, or null once its document or source occurrence is gone."
+      },
+      {
+       "name": "patternSource",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, blueprint:BlueprintAssemblySession):Result<ResolvedOccurrence, String>",
+       "static": true,
+       "doc": "The selected occurrence a new pattern would copy, or why there is none."
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, blueprint:BlueprintAssemblySession):Result<BlueprintPatternDraft, String>",
+       "static": true,
+       "doc": "Open a draft on the selected occurrence, leaving click-to-mate if it was on."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Bool",
+       "static": true,
+       "doc": "Discard the open draft without touching the assembly."
+      },
+      {
+       "name": "confirm",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, blueprint:BlueprintAssemblySession):Result<String, String>",
+       "static": true,
+       "doc": "Write the pattern as one undo step and close the draft; a refused edit keeps it open and says why."
+      },
+      {
+       "name": "kindLabel",
+       "kind": "method",
+       "signature": "(kind:PatternKindOption):String",
+       "static": true
+      },
+      {
+       "name": "kindValue",
+       "kind": "method",
+       "signature": "(kind:PatternKindOption):String",
+       "static": true,
+       "doc": "The `kind` token the `pattern` block stores."
+      },
+      {
+       "name": "setKind",
+       "kind": "method",
+       "signature": "(next:PatternKindOption):Void"
+      },
+      {
+       "name": "axis",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The axis of the current kind: row direction, rotation axis or mirror-plane normal."
+      },
+      {
+       "name": "setAxis",
+       "kind": "method",
+       "signature": "(value:String):Bool"
+      },
+      {
+       "name": "secondAxis",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The second row direction of a grid: the next axis round from the first."
+      },
+      {
+       "name": "activeCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "setCount",
+       "kind": "method",
+       "signature": "(value:Int):Bool"
+      },
+      {
+       "name": "setSecondCount",
+       "kind": "method",
+       "signature": "(value:Int):Bool"
+      },
+      {
+       "name": "setSpacing",
+       "kind": "method",
+       "signature": "(mm:Float):Bool"
+      },
+      {
+       "name": "setSecondSpacing",
+       "kind": "method",
+       "signature": "(mm:Float):Bool"
+      },
+      {
+       "name": "setTotalAngle",
+       "kind": "method",
+       "signature": "(degrees:Float):Bool"
+      },
+      {
+       "name": "setRotateInstances",
+       "kind": "method",
+       "signature": "(value:Bool):Void"
+      },
+      {
+       "name": "setCenter",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Bool"
+      },
+      {
+       "name": "setPlaneOffset",
+       "kind": "method",
+       "signature": "(mm:Float):Bool"
+      },
+      {
+       "name": "setNumber",
+       "kind": "method",
+       "signature": "(text:String, apply:(Float) -> Bool):Bool",
+       "doc": "Parse a typed number and hand it to `apply`; text that is no number is refused and changes nothing."
+      },
+      {
+       "name": "setCenterText",
+       "kind": "method",
+       "signature": "(text:String):Bool",
+       "doc": "Parse a typed `x, y, z` centre in mm."
+      },
+      {
+       "name": "centerText",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "options",
+       "kind": "method",
+       "signature": "():AssemblyPatternOptions",
+       "doc": "What `addPattern` receives for the current kind."
+      },
+      {
+       "name": "ghosts",
+       "kind": "method",
+       "signature": "():Array<PatternGhost>",
+       "doc": "Every instance the pattern would add, posed as the assembly evaluator will pose it."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String"
       }
      ]
     },
@@ -7496,9 +7899,9 @@
       {
        "name": "synthesizeTopologyPortInPartAst",
        "kind": "method",
-       "signature": "(partSource:String, componentId:String, version:String, portName:String, topoKind:TopologyKind, selector:String):Result<{descriptor:ComponentDescriptor, source:String}, String>",
+       "signature": "(partSource:String, componentId:String, version:String, portName:String, pick:TopologyPick):Result<{descriptor:ComponentDescriptor, source:String}, String>",
        "static": true,
-       "doc": "Synthesize a clean `TopologyAnchor` `port` block inside a `.part.hxon` document via AST editing\n(`std.document.Document.restructure`) and validate it with `PurePartComponent.describe`."
+       "doc": "Synthesize a clean `TopologyAnchor` `port` block inside a `.part.hxon` document via AST editing\n(`std.document.Document.restructure`) and validate it with `PurePartComponent.describe`. The port selects the\npicked element by its persistent name with geometric hints, or by index when it has no strong name of its own."
       },
       {
        "name": "wrapDescriptorWithTopologyPort",
@@ -7612,6 +8015,12 @@
        "name": "key",
        "kind": "method",
        "signature": "():String"
+      },
+      {
+       "name": "patternGhosts",
+       "kind": "method",
+       "signature": "():Array<PatternGhost>",
+       "doc": "Poses of the instances an open `BlueprintPatternDraft` would add; empty when no pattern is being created."
       },
       {
        "name": "isDraggingDimension",
@@ -9410,6 +9819,52 @@
      "doc": "Visual tint and outline state applied to one `BlueprintScene` occurrence."
     },
     {
+     "name": "PatternGhost",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPatternDraft.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":BlueprintPose"
+      },
+      {
+       "name": "transform",
+       "kind": "var",
+       "signature": ":Transform3"
+      }
+     ],
+     "doc": "One instance a pattern would add, posed in assembly coordinates (mm)."
+    },
+    {
+     "name": "PatternKindOption",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPatternDraft.hx",
+     "doc": "Which kind of `pattern` block an open `BlueprintPatternDraft` will author.",
+     "fields": [
+      {
+       "name": "Linear",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Circular",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Mirror",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
      "name": "PortMarker3D",
      "kind": "typedef",
      "file": "sim/simkit/blueprint/ui/src/BlueprintMateTool.hx",
@@ -9562,6 +10017,13 @@
      "file": "sim/simkit/blueprint/ui/src/ProjectSessionVariants.hx",
      "doc": "Declarative variant summaries and attached overlay capability helpers owned by `simkit.blueprint.ui`.",
      "fields": [
+      {
+       "name": "attachedDocumentPaths",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Array<String>",
+       "static": true,
+       "doc": "Attached overlay document paths stored on `session`, omitting programmatic records without a path."
+      },
       {
        "name": "projectFilePath",
        "kind": "method",
@@ -9938,9 +10400,9 @@
        "signature": "(get, never):Array<ProjectVariantSummary>"
       },
       {
-       "name": "attachedContributors",
-       "kind": "var",
-       "signature": "(default, null):Array<AttachedDocumentRecord>"
+       "name": "attachedContributorRecords",
+       "kind": "method",
+       "signature": "():Array<AttachedDocumentRecord>"
       },
       {
        "name": "designProjectName",
@@ -10024,17 +10486,74 @@
      "name": "SessionContributorHost",
      "kind": "interface",
      "file": "sim/simkit/blueprint/ui/src/ProjectSessionVariants.hx",
+     "extends": [
+      "DocumentSessionSurface"
+     ],
      "doc": "Minimal host contract for reading/updating attached overlay contributor records on a session.",
      "fields": [
       {
-       "name": "attachedContributors",
-       "kind": "var",
-       "signature": "(default, null):Array<AttachedDocumentRecord>"
+       "name": "attachedContributorRecords",
+       "kind": "method",
+       "signature": "():Array<AttachedDocumentRecord>"
       },
       {
        "name": "setAttachedRecords",
        "kind": "method",
        "signature": "(records:Array<AttachedDocumentRecord>):Void"
+      },
+      {
+       "name": "attachCapability",
+       "kind": "method",
+       "signature": "(kind:String, payload:ExtensionCapability, path:String = \"\"):AttachedDocumentRecord",
+       "doc": "Attach a typed runtime capability contributor (declarative or programmatic) to this session.\nReplaces any existing record matching the same `kind` (case-insensitive) and `path`."
+      },
+      {
+       "name": "detachCapabilitiesOfKind",
+       "kind": "method",
+       "signature": "(kind:String):Int",
+       "doc": "Remove all attached contributor records matching `kind` (case-insensitive). Returns the number removed."
+      },
+      {
+       "name": "attachedDocumentsOfKind",
+       "kind": "method",
+       "signature": "(kind:String):Array<AttachedDocumentRecord>",
+       "doc": "All attached overlay document records matching `kind` (case-insensitive)."
+      },
+      {
+       "name": "attachedPayloads",
+       "kind": "method",
+       "signature": "():Array<ExtensionCapability>",
+       "doc": "All non-null runtime attachment capabilities contributed by attached overlay documents."
+      },
+      {
+       "name": "attachOverlay",
+       "kind": "method",
+       "signature": "(filePath:String, kind:String, ?source:String):AttachedDocumentRecord"
+      }
+     ]
+    },
+    {
+     "name": "SessionContributorStore",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/ProjectSessionVariants.hx",
+     "doc": "Per-document extension slot storing attached overlay document contributor records.",
+     "fields": [
+      {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SessionContributorStore>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "records",
+       "kind": "var",
+       "signature": ":Array<AttachedDocumentRecord>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
       }
      ]
     },
@@ -10081,6 +10600,34 @@
       }
      ],
      "doc": "Optional metadata and alignment settings when snapping a fixed mate between two occurrence ports."
+    },
+    {
+     "name": "TopologyPick",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintSessionEdits.hx",
+     "fields": [
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":Blueprint"
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":TopologyKind"
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":Shape"
+      }
+     ],
+     "doc": "An element picked on `shape`, the compiled solid of `blueprint`; an `Axis` pick indexes its axial face."
     },
     {
      "name": "VariantChoice",
@@ -10315,6 +10862,24 @@
      "doc": "Optional presentation epoch, sheet overlays, and kinematic clock override for `RuntimePresentationSnapshot`."
     },
     {
+     "name": "PreviewPerformanceTrace",
+     "kind": "class",
+     "file": "sim/simkit/runtime/src/PreviewPerformanceTrace.hx",
+     "doc": "Diagnostic desktop frames and simulation progress share a wall-clock baseline.\nRender frequency and physics progress are reported independently: neither proves\noperator input latency or physical acceptance. Enabled only for desktop captures.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "rendered",
+       "kind": "method",
+       "signature": "(simulation:SimulationRuntime):Void"
+      }
+     ]
+    },
+    {
      "name": "PrintJobCarrier",
      "kind": "interface",
      "file": "sim/simkit/runtime/src/SimulationHostSurface.hx",
@@ -10368,6 +10933,31 @@
        "signature": "():Bool"
       },
       {
+       "name": "isPlaying",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "statusText",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "geometryTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "geometryRevision",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "cursorSummary",
+       "kind": "method",
+       "signature": "():{completed:Bool, failure:Null<String>, furthest:Float, playing:Bool, status:String, time:Float}"
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(project:SimulationProjectHost, scene:SimulationSceneHost, timestep:Float, ?stockSpacing:Float)"
@@ -10388,6 +10978,137 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "ProjectSessionBuildContext",
+     "kind": "class",
+     "file": "sim/simkit/runtime/src/ProjectSessionBuildContext.hx",
+     "implements": [
+      "SessionBuildContext"
+     ],
+     "doc": "A `SimulationProjectHost` as session members see it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:SimulationProjectHost)"
+      },
+      {
+       "name": "assemblyDefinition",
+       "kind": "method",
+       "signature": "():Null<AssemblyDefinition>",
+       "doc": "The project's generated assembly, or null when the scene has none."
+      },
+      {
+       "name": "physical",
+       "kind": "method",
+       "signature": "():Null<AssemblyPhysicalData>",
+       "doc": "The assembly's physical parts, or null when they are unavailable."
+      },
+      {
+       "name": "placement",
+       "kind": "method",
+       "signature": "():Null<SessionAssemblyPlacement>",
+       "doc": "The saved placement of the assembly, or null without one; each call starts from the saved state."
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Metres per assembly CAD unit."
+      },
+      {
+       "name": "assemblyPreviewCenter",
+       "kind": "method",
+       "signature": "(definitionId:String):Null<Array<Float>>",
+       "doc": "Preview centre of a part definition in assembly CAD units, or null."
+      },
+      {
+       "name": "assemblyPlanarFaces",
+       "kind": "method",
+       "signature": "(definitionId:String):Null<Array<SessionPlanarFace>>",
+       "doc": "Measured planar faces of a part definition, or null when none were saved."
+      },
+      {
+       "name": "robotSensors",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactRobotSensor>"
+      },
+      {
+       "name": "robotTools",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactRobotTool>"
+      },
+      {
+       "name": "sheets",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactSheet>",
+       "doc": "Authored physical sheet stocks in the project."
+      },
+      {
+       "name": "mobileBase",
+       "kind": "method",
+       "signature": "():Null<SceneArtifactMobileBase>"
+      },
+      {
+       "name": "machineMotion",
+       "kind": "method",
+       "signature": "():Null<SceneArtifactMachineMotion>"
+      },
+      {
+       "name": "signals",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactCellSignal>"
+      },
+      {
+       "name": "robotMotions",
+       "kind": "method",
+       "signature": "():Array<RobotMotionTrack>",
+       "doc": "The document's robot motion tracks."
+      },
+      {
+       "name": "controllers",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactCellController>",
+       "doc": "The cell's authored robot controllers; empty for an assembly with one implicit controller."
+      },
+      {
+       "name": "missions",
+       "kind": "method",
+       "signature": "():Null<Array<SceneArtifactMission>>",
+       "doc": "One program per robot controller, or null when the project ships none."
+      },
+      {
+       "name": "hobbingScenario",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "The hobbing scenario the document selected, or null for the configured one."
+      },
+      {
+       "name": "hasSceneObject",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Whether the scene has object `id`."
+      },
+      {
+       "name": "assemblySceneId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String",
+       "doc": "Scene object id corresponding to assembly occurrence `occurrenceId`."
+      },
+      {
+       "name": "sceneObjectRotation",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>",
+       "doc": "The rotation (xyzw) of scene object `id`, or null when it has none or is absent."
+      },
+      {
+       "name": "runtimeGeometry",
+       "kind": "method",
+       "signature": "():SessionRuntimeGeometry",
+       "doc": "The scene's runtime geometry."
       }
      ]
     },
@@ -10443,6 +11164,158 @@
      ]
     },
     {
+     "name": "RobotDiagnostic",
+     "kind": "typedef",
+     "file": "sim/simkit/runtime/src/SimulationRuntime.hx",
+     "fields": [
+      {
+       "name": "fault",
+       "kind": "var",
+       "signature": ":Null<RobotFaultDiagnostic>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":Null<RobotStateDiagnostic>"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "RobotFaultDiagnostic",
+     "kind": "typedef",
+     "file": "sim/simkit/runtime/src/SimulationRuntime.hx",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "fatal",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "RobotStateDiagnostic",
+     "kind": "typedef",
+     "file": "sim/simkit/runtime/src/SimulationRuntime.hx",
+     "fields": [
+      {
+       "name": "dq",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "effort",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "fault",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "q",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "timestampNs",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "RobotWorldDiagnostic",
+     "kind": "typedef",
+     "file": "sim/simkit/runtime/src/SimulationRuntime.hx",
+     "fields": [
+      {
+       "name": "robots",
+       "kind": "var",
+       "signature": ":Array<RobotDiagnostic>"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "timestampNs",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "topologyRevision",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "RuntimePhysicsFrame",
+     "kind": "class",
+     "file": "sim/simkit/runtime/src/RuntimePresentationSnapshot.hx",
+     "doc": "Opaque physics snapshot wrapper so consumers of `RuntimePresentationSnapshot` do not import `robotkit.simulation`.",
+     "fields": [
+      {
+       "name": "snapshot",
+       "kind": "var",
+       "signature": ":Null<SimulationPresentationSnapshot>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(snapshot:Null<SimulationPresentationSnapshot>)"
+      }
+     ]
+    },
+    {
      "name": "RuntimePresentationSnapshot",
      "kind": "class",
      "file": "sim/simkit/runtime/src/RuntimePresentationSnapshot.hx",
@@ -10487,7 +11360,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(nativeSnapshot:Null<SimulationPresentationSnapshot>, robots:Array<SimulationRobotVisual>, environment:Array<SimulationPoseVisual>, actual:SimulationFidelity, ?options:PresentationSnapshotOptions)"
+       "signature": "(nativeFrame:Null<RuntimePhysicsFrame>, robots:Array<SimulationRobotVisual>, environment:Array<SimulationPoseVisual>, actual:SimulationFidelity, ?options:PresentationSnapshotOptions)"
       },
       {
        "name": "sensorFrame",
@@ -10518,6 +11391,12 @@
        "doc": "Shares what the host supplies to its domain session providers before they are asked."
       }
      ]
+    },
+    {
+     "name": "RuntimeWorld",
+     "kind": "typedef",
+     "file": "sim/simkit/runtime/src/SimulationRuntime.hx",
+     "alias": "RobotWorld"
     },
     {
      "name": "SceneCollision",
@@ -10900,14 +11779,34 @@
        "signature": "(default, null):Array<SceneArtifactCellSignal>"
       },
       {
-       "name": "attachedContributors",
+       "name": "hobbingScenario",
        "kind": "var",
-       "signature": "(default, null):Array<AttachedDocumentRecord>"
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "attachedContributorRecords",
+       "kind": "method",
+       "signature": "():Array<AttachedDocumentRecord>"
       },
       {
        "name": "simulationScene",
        "kind": "method",
        "signature": "():SimulationSceneHost"
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "assemblyFaceDescriptorsFor",
+       "kind": "method",
+       "signature": "(definitionId:String):Null<String>"
+      },
+      {
+       "name": "assemblyStateAt",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState"
       },
       {
        "name": "assemblySceneId",
@@ -11125,6 +12024,20 @@
        "signature": "():Void",
        "static": true,
        "doc": "Cancels active robot motion planners and waits for their worker threads to exit cleanly."
+      },
+      {
+       "name": "validateRobotModels",
+       "kind": "method",
+       "signature": "(models:Array<PreparedRobotModel>):Void",
+       "static": true,
+       "doc": "Validates prepared robot models against `RobotRuntimeCompiler`, throwing the first issue."
+      },
+      {
+       "name": "createDefaultWorld",
+       "kind": "method",
+       "signature": "():RobotWorld",
+       "static": true,
+       "doc": "Creates a new standalone robot world for hosts that do not import `robotkit.world`."
       },
       {
        "name": "new",
@@ -11375,6 +12288,30 @@
        "signature": "():ReadonlyArray<String>"
       },
       {
+       "name": "readOnlyRobotIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Robot world IDs that are present in `world` but not owned by this simulation."
+      },
+      {
+       "name": "worldStatusLabel",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Human-readable status label for the attached robot world."
+      },
+      {
+       "name": "closeWorld",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Closes the attached robot world."
+      },
+      {
+       "name": "worldDiagnostics",
+       "kind": "method",
+       "signature": "():RobotWorldDiagnostic",
+       "doc": "Diagnostic snapshot of the attached robot world and its robots for launch telemetry."
+      },
+      {
        "name": "capturePresentationSnapshot",
        "kind": "method",
        "signature": "():RuntimePresentationSnapshot",
@@ -11457,9 +12394,19 @@
        "signature": "():Array<SceneObjectData>"
       },
       {
+       "name": "hasObject",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "objectRotation",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>"
+      },
+      {
        "name": "objectFlags",
        "kind": "method",
-       "signature": "(id:String):Null<WireCutSceneObjectFlags>"
+       "signature": "(id:String):Null<{collisionEnabled:Bool, dynamicBody:Bool}>"
       },
       {
        "name": "isCadPart",
@@ -11556,6 +12503,44 @@
      ]
     },
     {
+     "name": "FidelityPreviewCursorState",
+     "kind": "typedef",
+     "file": "sim/simkit/ui/src/FidelityPanel.hx",
+     "fields": [
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "furthest",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "playing",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "time",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Minimal snapshot of a geometry preview cursor read by `FidelityPanel`."
+    },
+    {
      "name": "FidelityPreviewHost",
      "kind": "interface",
      "file": "sim/simkit/ui/src/FidelityPanel.hx",
@@ -11585,9 +12570,9 @@
        "signature": "():String"
       },
       {
-       "name": "kinematicPreviewCursor",
+       "name": "kinematicPreviewState",
        "kind": "method",
-       "signature": "():Null<KinematicPreview>"
+       "signature": "():Null<FidelityPreviewCursorState>"
       },
       {
        "name": "kinematicPreviewStockTime",
@@ -12354,6 +13339,12 @@
        "kind": "method",
        "signature": "(next:Null<MissionOverlay>):Void",
        "doc": "What to draw from now on; null draws nothing."
+      },
+      {
+       "name": "syncFrom",
+       "kind": "method",
+       "signature": "(controller:MissionController, active:Bool):Void",
+       "doc": "Updates the overlay directly from a `MissionController`, clearing it when inactive or hidden."
       },
       {
        "name": "paint",
@@ -13355,6 +14346,13 @@
        "signature": "(host:WorkbenchHost):Null<MachineControlPanel>",
        "static": true,
        "doc": "Returns the per-host `MachineControlPanel` if it has already been created, without allocating one."
+      },
+      {
+       "name": "laserFailure",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<String>",
+       "static": true,
+       "doc": "Returns the active laser profiler failure message for a simulation session, or null."
       },
       {
        "name": "defaultSessionProviders",

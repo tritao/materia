@@ -338,6 +338,12 @@
        "doc": "TCP port to listen on; `0` requests an OS-assigned ephemeral port."
       },
       {
+       "name": "reusePort",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Shares `port` with every server of the same user that asks for it too, so that a program can run a process for each\ncore: the kernel spreads new connections over them. Start one with port `0` and give the others its `HttpServer.port`.\nOnly Linux, Android and FreeBSD do that. Elsewhere this has no effect: the first server takes the port, and `start`\nfails for another as for any port in use."
+      },
+      {
        "name": "backlog",
        "kind": "var",
        "signature": ":Int",
@@ -421,7 +427,7 @@
      "name": "HttpServerRequest",
      "kind": "class",
      "file": "haxeon/packages/http/src/HttpServerRequest.hx",
-     "doc": "One incoming HTTP/1.1 request received by `HttpServer`. Inspect metadata, pull request body chunks with backpressure,\nand answer with a whole response, a streamed/SSE response, or a zero-copy ranged file response.",
+     "doc": "One incoming HTTP/1.1 request received by `HttpServer`. Inspect metadata, pull request body chunks with backpressure,\nand answer with a whole response, a streamed/SSE response, a zero-copy ranged file response, or a WebSocket.",
      "fields": [
       {
        "name": "method",
@@ -447,9 +453,8 @@
       {
        "name": "query",
        "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The query component of `target`, or empty string when absent."
+       "signature": "(get, never):String",
+       "doc": "The query component of `target`, or empty string when absent. `queryValue` finds one value in it."
       },
       {
        "name": "headers",
@@ -492,10 +497,23 @@
        "doc": "Declared Content-Length, or `-1` when unknown (chunked)."
       },
       {
+       "name": "isWebSocketUpgrade",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether this is a valid WebSocket opening handshake, which `upgradeWebSocket` accepts."
+      },
+      {
        "name": "headerValue",
        "kind": "method",
        "signature": "(name:String):Null<String>",
        "doc": "Returns the first header value matching `name` (case-insensitive), or null if absent."
+      },
+      {
+       "name": "queryValue",
+       "kind": "method",
+       "signature": "(name:String):Null<String>",
+       "doc": "Returns the first value `query` has for `name`, or null if absent. As in a form, `+` is a space and `%XX` a byte; a\nvalue whose escapes do not decode is returned as it was sent."
       },
       {
        "name": "onBodyData",
@@ -564,10 +582,122 @@
        "doc": "Finishes an active response stream."
       },
       {
+       "name": "upgradeWebSocket",
+       "kind": "method",
+       "signature": "(?options:HttpWebSocketOptions):Result<HttpWebSocket, NativeKitError>",
+       "doc": "Answers the request with `101 Switching Protocols` and makes its connection a WebSocket. It is `Err(InvalidData)` for\na request without `isWebSocketUpgrade`, and `Err(NotFound)` when the client did not offer `options.protocol`: the\nrequest is then still to be answered. A page of any site can open a WebSocket with the user's cookies, so a server\nthat trusts those checks the `Origin` header first."
+      },
+      {
        "name": "abort",
        "kind": "method",
        "signature": "():Void",
        "doc": "Aborts the request and closes its client connection."
+      }
+     ]
+    },
+    {
+     "name": "HttpWebSocket",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpWebSocket.hx",
+     "doc": "A client's WebSocket (RFC 6455), from `HttpServerRequest.upgradeWebSocket`. Its handlers run in `EventPump.poll`, as the\nrequest's do; set `onMessage` before the handler that upgraded the request returns, for messages without a handler are\ndropped. Sending works from any thread. NativeKit answers Pings and the client's Close by itself.",
+     "fields": [
+      {
+       "name": "closed",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the connection ended."
+      },
+      {
+       "name": "onMessage",
+       "kind": "method",
+       "signature": "(handler:(Bytes, Bool) -> Void):Void",
+       "doc": "Registers `handler(bytes, isText)` for each whole message. A text's bytes are valid UTF-8."
+      },
+      {
+       "name": "onWriteDrain",
+       "kind": "method",
+       "signature": "(handler:() -> Void):Void",
+       "doc": "Registers `handler` to fire when sending is possible again after it answered `Err(Busy)`."
+      },
+      {
+       "name": "onClose",
+       "kind": "method",
+       "signature": "(handler:(Int, String) -> Void):Void",
+       "doc": "Registers `handler(code, reason)` for the end of the connection. The code is the client's, `1005` when it gave none,\n`1006` when the connection was lost without a Close, or the one NativeKit failed the connection with: `1002` for a\nprotocol error, `1007` for text that is not UTF-8, `1009` for a message over the limit."
+      },
+      {
+       "name": "sendText",
+       "kind": "method",
+       "signature": "(text:String):Result<Void, NativeKitError>",
+       "doc": "Sends a text message. `Err(Busy)` says it was not queued because the client reads too slowly: see `onWriteDrain`."
+      },
+      {
+       "name": "sendBinary",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<Void, NativeKitError>",
+       "doc": "Sends a binary message; otherwise as `sendText`."
+      },
+      {
+       "name": "ping",
+       "kind": "method",
+       "signature": "(?bytes:Bytes):Result<Void, NativeKitError>",
+       "doc": "Sends a Ping with up to 125 bytes. Its Pong is not reported; `HttpWebSocketOptions.pingIntervalMs` finds lost clients."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "(code:Int = 1000, reason:String = \"\"):Result<Void, NativeKitError>",
+       "doc": "Starts the closing handshake, after what was sent already. `onClose` follows once the client answered, or after five\nseconds. `code` is `1000` to `1003`, `1007` to `1014` or `3000` to `4999`, and `reason` has up to 123 bytes;\nothers throw."
+      }
+     ]
+    },
+    {
+     "name": "HttpWebSocketOptions",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpWebSocketOptions.hx",
+     "doc": "How `HttpServerRequest.upgradeWebSocket` answers a client. Zero leaves each limit at NativeKit's default.",
+     "fields": [
+      {
+       "name": "protocol",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The subprotocol to select: one of those in the request's `Sec-WebSocket-Protocol` header, or null for none."
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Array<HttpHeader>",
+       "doc": "Further headers of the `101` response, such as `Set-Cookie`. Those the handshake decides are left out."
+      },
+      {
+       "name": "maxMessageBytes",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "doc": "The largest message accepted, over all its fragments (`0` is 1 MiB). A larger one closes the connection with `1009`."
+      },
+      {
+       "name": "writeHighWaterBytes",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "doc": "Pending bytes at which sending answers `Err(Busy)` (`0` uses the server's `responseHighWaterBytes`)."
+      },
+      {
+       "name": "receiveHighWaterBytes",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "doc": "Received bytes waiting for `EventPump.poll` at which the client is no longer read (`0` is 256 KiB)."
+      },
+      {
+       "name": "pingIntervalMs",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Sends a Ping to a client that has been silent for this many milliseconds, and closes the connection when it stays\nsilent for as long again. `0` disables both: a client that vanished from the network is then found only by sending."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?protocol:String)",
+       "doc": "Creates options that select `protocol`, with every limit at its default."
       }
      ]
     }

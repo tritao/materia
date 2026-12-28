@@ -5,6 +5,75 @@
    "name": "componentkit",
    "types": [
     {
+     "name": "AssemblyMassSummary",
+     "kind": "class",
+     "file": "core/componentkit/src/MassBudget.hx",
+     "doc": "Mass, centre of gravity and inertia of a whole assembly. The inertia is about `worldCogMm`, on world axes.",
+     "fields": [
+      {
+       "name": "totalMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "worldCogMm",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "worldInertiaKgM2",
+       "kind": "var",
+       "signature": ":InertiaTensor6",
+       "final": true
+      },
+      {
+       "name": "principalMomentsKgM2",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "principalAxes",
+       "kind": "var",
+       "signature": ":Array<Vec3>",
+       "final": true
+      },
+      {
+       "name": "bodies",
+       "kind": "var",
+       "signature": ":Array<BodyMassProps>",
+       "final": true
+      },
+      {
+       "name": "byMaterial",
+       "kind": "var",
+       "signature": ":Array<MaterialMassBreakdown>",
+       "final": true,
+       "doc": "Heaviest material first."
+      },
+      {
+       "name": "asBody",
+       "kind": "method",
+       "signature": "():BodyMassProps",
+       "doc": "The assembly as one rigid body in its own frame, under its heaviest material."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(totalMassKg:Float, totalVolumeMm3:Float, worldCogMm:Vec3, worldInertiaKgM2:InertiaTensor6, principalMomentsKgM2:Vec3, principalAxes:Array<Vec3>, bodies:Array<BodyMassProps>, byMaterial:Array<MaterialMassBreakdown>)",
+       "doc": "Mass, centre of gravity and inertia of a whole assembly. The inertia is about `worldCogMm`, on world axes."
+      }
+     ]
+    },
+    {
      "name": "Blueprint",
      "kind": "class",
      "file": "core/componentkit/src/Blueprint.hx",
@@ -715,6 +784,87 @@
      ]
     },
     {
+     "name": "BodyMassProps",
+     "kind": "class",
+     "file": "core/componentkit/src/MassBudget.hx",
+     "doc": "One rigid body's mass, with its centre of gravity and inertia in the body's own frame.",
+     "fields": [
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "densityKgM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "volumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "localCogMm",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "localInertiaKgM2",
+       "kind": "var",
+       "signature": ":InertiaTensor6",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":MassSourceKind",
+       "final": true
+      },
+      {
+       "name": "solid",
+       "kind": "method",
+       "signature": "(volumeMm3:Float, cogMm:Vec3, inertiaMm5:InertiaTensor6):BodyMassProps",
+       "static": true,
+       "doc": "Exact solid geometry at the density of water, not yet tied to an occurrence or a material. `inertiaMm5` is the\nunit-density centroidal inertia a CAD kernel reports, in mm⁵."
+      },
+      {
+       "name": "mirroredZ",
+       "kind": "method",
+       "signature": "():BodyMassProps",
+       "doc": "The same body reflected through its local XY plane."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrenceId:String, name:String, materialId:String, densityKgM3:Float, volumeMm3:Float, massKg:Float, localCogMm:Vec3, localInertiaKgM2:InertiaTensor6, source:MassSourceKind)",
+       "doc": "One rigid body's mass, with its centre of gravity and inertia in the body's own frame."
+      }
+     ]
+    },
+    {
      "name": "Catalog",
      "kind": "class",
      "file": "core/componentkit/src/StructDescriptor.hx",
@@ -1143,6 +1293,108 @@
      ]
     },
     {
+     "name": "InertiaTensor6",
+     "kind": "class",
+     "file": "core/componentkit/src/MassBudget.hx",
+     "doc": "Symmetric inertia tensor in kg·m² about a stated centre of gravity. The off-diagonal entries are the tensor's own\nelements (`ixy = -∫xy dm`), the convention of CadKit and MuJoCo.",
+     "fields": [
+      {
+       "name": "ixx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "iyy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "izz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ixy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ixz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "iyz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "solidBox",
+       "kind": "method",
+       "signature": "(massKg:Float, sizeMm:Vec3):InertiaTensor6",
+       "static": true,
+       "doc": "A uniform solid box of `sizeMm` about its centre."
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(o:InertiaTensor6):InertiaTensor6"
+      },
+      {
+       "name": "scaled",
+       "kind": "method",
+       "signature": "(k:Float):InertiaTensor6"
+      },
+      {
+       "name": "shifted",
+       "kind": "method",
+       "signature": "(massKg:Float, offsetM:Vec3):InertiaTensor6",
+       "doc": "Parallel-axis (Steiner) shift from the centre of gravity to a point `offsetM` metres away."
+      },
+      {
+       "name": "rotated",
+       "kind": "method",
+       "signature": "(rotation:Quat):InertiaTensor6",
+       "doc": "The tensor of the same body turned by `rotation` (`R · I · Rᵀ`)."
+      },
+      {
+       "name": "mirroredZ",
+       "kind": "method",
+       "signature": "():InertiaTensor6",
+       "doc": "The tensor of the body reflected through its local XY plane."
+      },
+      {
+       "name": "toRowMajor",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      },
+      {
+       "name": "principal",
+       "kind": "method",
+       "signature": "():PrincipalInertia",
+       "doc": "Principal moments and axes, by cyclic Jacobi rotations."
+      },
+      {
+       "name": "positiveDefinite",
+       "kind": "method",
+       "signature": "(minMoment:Float):InertiaTensor6",
+       "doc": "This tensor made safe for a rigid-body solver: every principal moment at least `minMoment`, and no moment above\nthe sum of the other two. A tensor that already satisfies both is returned unchanged."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ixx:Float = 0.0, iyy:Float = 0.0, izz:Float = 0.0, ixy:Float = 0.0, ixz:Float = 0.0, iyz:Float = 0.0)",
+       "doc": "Symmetric inertia tensor in kg·m² about a stated centre of gravity. The off-diagonal entries are the tensor's own\nelements (`ixy = -∫xy dm`), the convention of CadKit and MuJoCo."
+      }
+     ]
+    },
+    {
      "name": "InputSpec",
      "kind": "class",
      "file": "core/componentkit/src/ComponentDescriptor.hx",
@@ -1221,6 +1473,106 @@
        "kind": "method",
        "signature": "(controls:Map<String, FieldControl>, findings:ReadonlyArray<ComponentDiagnostic>)",
        "doc": "Output of `describe(inputs, host)`: dynamic choices, bounds, visibility and pre-build findings."
+      }
+     ]
+    },
+    {
+     "name": "MassBudget",
+     "kind": "class",
+     "file": "core/componentkit/src/MassBudget.hx",
+     "doc": "Combines rigid bodies into one mass budget. Pure data: no CAD kernel, host or Wasm-GC alike.",
+     "fields": [
+      {
+       "name": "M_PER_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "M2_PER_MM2",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "M3_PER_MM3",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "aggregate",
+       "kind": "method",
+       "signature": "(entries:Array<PlacedBody>, ?materialName:(String) -> String):AssemblyMassSummary",
+       "static": true,
+       "doc": "`materialName` gives the display name of a material ID; without it the ID is shown."
+      }
+     ]
+    },
+    {
+     "name": "MassSourceKind",
+     "kind": "enum",
+     "file": "core/componentkit/src/MassBudget.hx",
+     "doc": "Where a body's mass came from.",
+     "fields": [
+      {
+       "name": "ExactBRep",
+       "kind": "case",
+       "signature": "",
+       "doc": "Exact solid volume times material density."
+      },
+      {
+       "name": "AnalyticEstimate",
+       "kind": "case",
+       "signature": "",
+       "doc": "Bounding-box volume times material density."
+      },
+      {
+       "name": "ExplicitFacet",
+       "kind": "case",
+       "signature": "",
+       "doc": "A mass stated by the component, whatever its geometry."
+      }
+     ]
+    },
+    {
+     "name": "MaterialMassBreakdown",
+     "kind": "class",
+     "file": "core/componentkit/src/MassBudget.hx",
+     "doc": "Mass of every body made of one material.",
+     "fields": [
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "materialName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "totalMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "occurrenceCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(materialId:String, materialName:String, totalMassKg:Float, occurrenceCount:Int)",
+       "doc": "Mass of every body made of one material."
       }
      ]
     },
@@ -1417,6 +1769,32 @@
      ]
     },
     {
+     "name": "PlacedBody",
+     "kind": "class",
+     "file": "core/componentkit/src/MassBudget.hx",
+     "doc": "A body and its pose in the assembly, in millimetres.",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":BodyMassProps",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(body:BodyMassProps, pose:Transform3)",
+       "doc": "A body and its pose in the assembly, in millimetres."
+      }
+     ]
+    },
+    {
      "name": "PortAnchor",
      "kind": "enum",
      "file": "core/componentkit/src/Blueprint.hx",
@@ -1431,6 +1809,32 @@
        "name": "TopologyAnchor",
        "kind": "case",
        "signature": "(target:TopologySelector)"
+      }
+     ]
+    },
+    {
+     "name": "PrincipalInertia",
+     "kind": "class",
+     "file": "core/componentkit/src/MassBudget.hx",
+     "doc": "Principal moments in ascending order, with their right-handed unit axes.",
+     "fields": [
+      {
+       "name": "moments",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<Vec3>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(moments:Vec3, axes:Array<Vec3>)",
+       "doc": "Principal moments in ascending order, with their right-handed unit axes."
       }
      ]
     },
