@@ -457,10 +457,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     return false;
   }
 
-  /**
-   * Deletes the selected element as one undoable edit. A refusal is reported in the plan and Inspector. Every way of
-   * deleting a selection comes here, so they all behave alike.
-   */
+  /** Deletes the selection of the Select tool. A selection that cannot go by itself is reported instead. */
   public function deleteSelected():Void {
     if (tool != "Select") {
       status = "Choose Select to delete the selected element";
@@ -470,17 +467,35 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     final part = ArchitectureDocumentOps.removablePart(plan, key);
     // A selected wall is deleted itself, with its cabinets.
     if (part != null && part.next != key) {
-      ArchitectureDocumentOps.removePart(this, part);
+      _ = deleteById(part.id);
       return;
     }
     switch ArchitectureDocumentOps.deletable(plan, key, code.localRoom, simpleMode) {
       case Err(problem): status = problem;
-      case Ok(id):
-        final roof = plan.binding.document.byId(id)?.kind == "roof";
-        if (!create(roof ? archkit.RoofEdit.remove(plan, id) : archkit.Authoring.remove(plan, id))) return;
+      case Ok(id): _ = deleteById(id);
+    }
+  }
+
+  /**
+   * Deletes the element with this ID as one undoable edit, whatever tool is active. A refusal is reported in the plan
+   * and Inspector. Every way of deleting an element comes here, so they all behave alike.
+   */
+  public function deleteById(id:String):Bool {
+    final key = "hxon:" + id;
+    final part = ArchitectureDocumentOps.removablePart(plan, key);
+    // The ID of a wall names the wall, not the cabinets that it carries.
+    if (part != null && part.next != key) return ArchitectureDocumentOps.removePart(this, part);
+    switch ArchitectureDocumentOps.deletable(plan, key, code.localRoom, simpleMode) {
+      case Err(problem): status = problem;
+      case Ok(target):
+        final roof = plan.binding.document.byId(target)?.kind == "roof";
+        if (!create(roof ? archkit.RoofEdit.remove(plan, target) : archkit.Authoring.remove(plan, target)))
+          return false;
         code.localRoom = "";
         _ = session.sceneSurface.select("scene");
+        return true;
     }
+    return false;
   }
 
   /** The plan dimension with a changed value that is not applied yet. */

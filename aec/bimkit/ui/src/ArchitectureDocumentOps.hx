@@ -100,17 +100,18 @@ class ArchitectureDocumentOps {
   }
 
   /** Removes the part as one undoable edit and selects what is left of it. A refusal is reported in the plan. */
-  public static function removePart(session:ArchitectureSession, part:RemovablePart):Void {
+  public static function removePart(session:ArchitectureSession, part:RemovablePart):Bool {
     final plan = session.plan;
     if (!session.create(switch part.kind {
       case "serviceRun": archkit.ServiceEdit.removeRun(plan, part.id);
       case "servicePoint": archkit.ServiceEdit.removePointOrWaypoint(plan, part.id);
       default: archkit.CabinetEdit.remove(plan, part.id);
     })) {
-      return;
+      return false;
     }
     session.code.localRoom = "";
     _ = session.currentScene().select(part.next);
+    return true;
   }
 
   /**

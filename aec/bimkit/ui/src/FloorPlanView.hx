@@ -132,8 +132,8 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
 
   /** The service routes that the plan shows: those of the 3D view, while they matter to the active tool. */
   function shownRoutes(plan:archkit.Plan):Null<archkit.ServiceLayout.ServiceRoutes>
-    return editor.servicesVisible && (editor.tool == "Select" || editor.tool == "Service" || editor.tool == "Cabinets")
-      ? ServiceToolState.routesOf(plan) : null;
+    return (editor.servicesVisible && (editor.tool == "Select" || editor.tool == "Service" || editor.tool == "Cabinets"
+      || editor.tool == "Remove")) ? ServiceToolState.routesOf(plan) : null;
 
   /** The segment whose `+` is under the pointer. */
   function pickMidpoint(frame:PlanFrame, x:Float, y:Float):Null<{
@@ -169,6 +169,36 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       if (!gives) return null;
     }
     return PlanHandles.pickSegment(routes, frame, x, y);
+  }
+
+  /**
+   * The ID of what the Remove tool takes at the pointer, or null where there is nothing. Stairs, columns and beams come
+   * first, then what Select would pick there: service points, pipes, cabinets and the other elements of the plan.
+   */
+  function removalTarget(frame:PlanFrame, x:Float, y:Float):Null<String> {
+    final level = frame.level;
+    final wx = frame.view.worldX(x);
+    final wy = frame.view.worldY(y);
+    final member = PlanDrawing.stair(editor.plan, level, wx, wy) ?? PlanDrawing.column(editor.plan, level, wx, wy)
+      ?? PlanDrawing.beam(editor.plan, level, wx, wy);
+    if (member != null) return member;
+    final routes = shownRoutes(editor.plan);
+    final node = routes == null ? null : PlanHandles.pickNode(routes, frame, x, y);
+    if (node != null && editor.plan.binding.document.byId(node.id)?.kind == "servicePoint") return node.id;
+    final target = PlanDrawing.element(level, wx, wy, 5 / frame.view.scale);
+    final pipe = pickPipe(frame, target, x, y);
+    if (pipe != null) return pipe.id;
+    final cabinets = cabinetsAt(level, target, wx, wy)?.cabinetRun;
+    if (cabinets != null) return cabinets.id;
+    final room = frame.hit(level, x, y);
+    if (room != null && (target == null || level.slabs.exists(panel -> panel.id == target))) return room.id;
+    return target;
+  }
+
+  function removeAt(frame:PlanFrame, x:Float, y:Float):Void {
+    final id = removalTarget(frame, x, y);
+    if (id == null) editor.reportPreviewError("Select a room or opening");
+    else _ = editor.deleteById(id);
   }
 
   /** Handles of the selection come before the service points, which can be anywhere on the storey. */
@@ -706,6 +736,8 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           placeCabinets(frame, x, y);
         } else if (editor.tool == "Service") {
           routeService(frame, x, y);
+        } else if (editor.tool == "Remove") {
+          removeAt(frame, x, y);
         } else if (editor.create(PlanCreation.click(editor, frame, x, y)) && editor.tool == "Promote") {
           editor.roomName = "";
           editor.setTool("Select");

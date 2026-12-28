@@ -415,19 +415,6 @@ class PlanCreation implements Observable {
       if (index < 0) return Err("Click a seam between matching straight walls");
       return archkit.WallEdit.join(editor.plan, seams[index].first, seams[index].second);
     }
-    if (editor.tool == "Remove") {
-      final flight = PlanDrawing.stair(editor.plan, level, x, y);
-      if (flight != null) return Authoring.remove(editor.plan, flight);
-      final column = PlanDrawing.column(editor.plan, level, x, y);
-      if (column != null) return Authoring.remove(editor.plan, column);
-      final beam = PlanDrawing.beam(editor.plan, level, x, y);
-      if (beam != null) return Authoring.remove(editor.plan, beam);
-      final hit = frame.hit(level, px, py);
-      if (hit != null && (id == null || level.slabs.exists(p -> p.id == id)))
-        return Authoring.remove(editor.plan, hit.id);
-      if (id == null) return Err("Select a room or opening");
-      return Authoring.remove(editor.plan, id);
-    }
     if (id == null) return Err("Select a wall");
     if (editor.tool == "Merge") return Authoring.merge(editor.plan, id);
     for (w in level.walls) {
