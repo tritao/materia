@@ -1,5 +1,5 @@
 rootPackage = "cabinetrykit.tests"
-dependencies = ["archkit", "bimkit.core", "cabinetrykit", "componentkit", "drawingkit", "haxeon-expression"]
+dependencies = ["archkit", "bimkit.core", "cabinetrykit", "cnckit", "componentkit", "drawingkit", "haxeon-expression", "toolpathkit"]
 
 [package]
 name = "cabinetrykit-tests"

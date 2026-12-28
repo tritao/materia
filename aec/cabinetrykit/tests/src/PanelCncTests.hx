@@ -1,0 +1,279 @@
+import cabinetrykit.CabinetUnits;
+import cabinetrykit.CabinetUnits.BaseCabinetSpec;
+import cabinetrykit.CabinetUnits.EdgeBanding;
+import cabinetrykit.CabinetUnits.GrainDirection;
+import cabinetrykit.CabinetUnits.PanelPiece;
+import cabinetrykit.PanelCnc;
+import cabinetrykit.PanelCnc.CncPostDialect;
+import cabinetrykit.PanelCnc.RouterProfile;
+import cabinetrykit.PanelNesting;
+import cabinetrykit.PanelNesting.NestedSheet;
+import cabinetrykit.PanelNesting.PlacedPanel;
+import cabinetrykit.PanelNesting.SheetBoardSpec;
+import std.test.Expect;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.path.MoveKind;
+import toolpathkit.path.SpindleDirection;
+import toolpathkit.path.ToolpathOp;
+
+function makeSinglePanelSheet(x:Float, y:Float, width:Float, height:Float, thicknessMm:Float = 18.0,
+    kerfMm:Float = 8.0, trimMarginMm:Float = 10.0, panelId:String = "u1/panel_a",
+    label:String = "Test panel"):NestedSheet {
+  final panel = PlacedPanel(panelId, "u1", label, x, y, width, height, false, thicknessMm, EdgeBanding.none());
+  final usedM2 = panel.areaM2();
+  final boardAreaM2 = 2800.0 * 2070.0 / 1e6;
+  return NestedSheet(1, "melamine-white", thicknessMm, 2800.0, 2070.0, trimMarginMm, kerfMm, [panel], usedM2,
+    boardAreaM2 - usedM2, usedM2 / boardAreaM2, usedM2 / boardAreaM2 * 100.0);
+}
+
+@:test function postsValidToolpathProgramAcrossGrblLinuxCncAndFanuc():Void {
+  final sheet = makeSinglePanelSheet(100.0, 100.0, 600.0, 560.0, 18.0, 8.0);
+
+  final grbl = PanelCnc.generateSheet(sheet, RouterProfile(dialect: "grbl"));
+  final linux = PanelCnc.generateSheet(sheet, RouterProfile(dialect: "linuxcnc"));
+  final fanuc = PanelCnc.generateSheet(sheet, RouterProfile(dialect: "fanuc"));
+
+  // Summary & filenames.
+  Expect.equal(grbl.summary.dialect, "grbl");
+  Expect.equal(linux.summary.dialect, "linuxcnc");
+  Expect.equal(fanuc.summary.dialect, "fanuc");
+  Expect.equal(grbl.filename, "sheet-01-melamine-white-18mm-grbl.nc");
+  Expect.equal(linux.filename, "sheet-01-melamine-white-18mm-linuxcnc.nc");
+  Expect.equal(fanuc.filename, "sheet-01-melamine-white-18mm-fanuc.nc");
+  Expect.equal(grbl.summary.panelCount, 1);
+  Expect.equal(grbl.summary.passCount, 4); // ceil(18.2 / 6.0) = 4
+  Expect.equal(grbl.summary.warnings.length, 0);
+  Expect.that(grbl.summary.cutLengthMm > 0.0);
+  Expect.that(grbl.summary.rapidLengthMm > 0.0);
+  Expect.that(grbl.summary.estimatedMinutes > 0.0);
+
+  // Valid ToolpathProgram structure & SI units.
+  Expect.equal(grbl.program.setups.length, 1);
+  Expect.equal(grbl.program.setups[0].id, "1");
+  Expect.that(Math.abs(grbl.program.tools.tool(1).diameter - 0.006) < 1e-9);
+  Expect.that(grbl.program.ops.exists(op -> op.match(ToolpathOp.SetSetup("1", _))));
+  Expect.that(grbl.program.ops.exists(op -> op.match(ToolpathOp.ToolChange(1, _))));
+  Expect.that(grbl.program.ops.exists(op -> op.match(ToolpathOp.Spindle(SpindleDirection.Clockwise, 18000.0, _))));
+  Expect.that(grbl.program.ops.exists(op -> op.match(ToolpathOp.Spindle(SpindleDirection.Off, _, _))));
+  Expect.that(grbl.program.ops.exists(op -> op.match(ToolpathOp.End(_))));
+
+  // GRBL specifics: manual tool change pause, no T1 M6, no G43, no G64.
+  Expect.that(grbl.gcode.contains("G21 G90 G17 G61"));
+  Expect.that(grbl.gcode.contains("G54"));
+  Expect.that(grbl.gcode.contains("M0 (load tool T1)"));
+  Expect.that(!grbl.gcode.contains("T1 M6"));
+  Expect.that(!grbl.gcode.contains("G43"));
+  Expect.that(!grbl.gcode.contains("G64"));
+  Expect.that(grbl.gcode.contains("S18000 M3"));
+  Expect.that(grbl.gcode.contains("M5"));
+  Expect.that(grbl.gcode.contains("M2"));
+
+  // LinuxCNC specifics: standard T1 M6 + M2.
+  Expect.that(linux.gcode.contains("G21 G90 G17 G61"));
+  Expect.that(linux.gcode.contains("T1 M6"));
+  Expect.that(linux.gcode.contains("S18000 M3"));
+  Expect.that(linux.gcode.contains("M2"));
+
+  // Fanuc specifics: tape delimiters %, O0001 header, M30 program end.
+  Expect.that(fanuc.gcode.startsWith("%\nO0001 (SHEET 0001 MELAMINE-WHITE 18MM)\n"));
+  Expect.that(fanuc.gcode.contains("T1 M6"));
+  Expect.that(fanuc.gcode.contains("\nM30\n%\n"));
+  Expect.that(!fanuc.gcode.contains("\nM2\n"));
+
+  // ParseDialect coverage.
+  Expect.equal(PanelCnc.parseDialect("GRBL").unwrap(), CncPostDialect.Grbl);
+  Expect.equal(PanelCnc.parseDialect("LinuxCNC").unwrap(), CncPostDialect.LinuxCnc);
+  Expect.equal(PanelCnc.parseDialect("fanuc").unwrap(), CncPostDialect.Fanuc);
+  Expect.that(PanelCnc.parseDialect("unknown_ctrl").isErr());
+}
+
+@:test function outerProfileAppliesToolRadiusOffsetMultiPassStepDownAndFinalPassHoldingTabs():Void {
+  final sheet = makeSinglePanelSheet(100.0, 200.0, 600.0, 400.0, 18.0, 8.0);
+  final profile = RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 6.0, tabCount: 2, tabWidthMm: 12.0,
+    tabHeightMm: 2.5, spoilboardClearanceMm: 0.2, dialect: "linuxcnc");
+  final out = PanelCnc.generateSheet(sheet, profile);
+
+  var minX = Math.POSITIVE_INFINITY;
+  var maxX = Math.NEGATIVE_INFINITY;
+  var minY = Math.POSITIVE_INFINITY;
+  var maxY = Math.NEGATIVE_INFINITY;
+  var minZ = Math.POSITIVE_INFINITY;
+  final plungeDepths:Array<Float> = [];
+  final tabSegments:Array<{zMm:Float, lengthMm:Float}> = [];
+
+  for (op in out.program.ops) {
+    switch op {
+      case ToolpathOp.Move(kind, PathGeometry.Line(a, b), _, _, _):
+        final ax = a.x * 1000.0;
+        final ay = a.y * 1000.0;
+        final az = a.z * 1000.0;
+        final bx = b.x * 1000.0;
+        final by = b.y * 1000.0;
+        final bz = b.z * 1000.0;
+        if (kind == MoveKind.Cut) {
+          minX = Math.min(minX, Math.min(ax, bx));
+          maxX = Math.max(maxX, Math.max(ax, bx));
+          minY = Math.min(minY, Math.min(ay, by));
+          maxY = Math.max(maxY, Math.max(ay, by));
+          minZ = Math.min(minZ, Math.min(az, bz));
+          // Horizontal cut at tab elevation (-15.5 mm = -(18.0 - 2.5)).
+          final xyDist = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+          if (Math.abs(az - bz) < 1e-4 && Math.abs(az - (-15.5)) < 1e-3 && xyDist > 1.0) {
+            tabSegments.push({zMm: az, lengthMm: xyDist});
+          }
+        } else if (kind == MoveKind.Plunge) {
+          // Track top-of-pass plunges at the entry corner (100 - 3 = 97, 200 - 3 = 197).
+          if (Math.abs(ax - 97.0) < 1e-3 && Math.abs(ay - 197.0) < 1e-3) {
+            plungeDepths.push(bz);
+          }
+        }
+      case _:
+    }
+  }
+
+  // Exact outward 3 mm tool-radius offset around [100..700] x [200..600] -> [97..703] x [197..603].
+  Expect.that(Math.abs(minX - 97.0) < 1e-3);
+  Expect.that(Math.abs(maxX - 703.0) < 1e-3);
+  Expect.that(Math.abs(minY - 197.0) < 1e-3);
+  Expect.that(Math.abs(maxY - 603.0) < 1e-3);
+
+  // Breakthrough cut reaches -(18.0 + 0.2) = -18.2 mm across 4 passes.
+  Expect.that(Math.abs(minZ - (-18.2)) < 1e-3);
+  Expect.equal(plungeDepths.length, 4);
+  for (i in 1...plungeDepths.length) {
+    Expect.that(plungeDepths[i] < plungeDepths[i - 1]);
+    Expect.that(Math.abs(plungeDepths[i] - plungeDepths[i - 1]) <= 6.0 + 1e-3);
+  }
+  Expect.that(Math.abs(plungeDepths[plungeDepths.length - 1] - (-18.2)) < 1e-3);
+
+  // Exactly 2 holding tabs of width 12 mm at Z = -15.5 mm on the final pass.
+  Expect.equal(tabSegments.length, 2);
+  for (seg in tabSegments) {
+    Expect.that(Math.abs(seg.zMm - (-15.5)) < 1e-3);
+    Expect.that(Math.abs(seg.lengthMm - 12.0) < 1e-2);
+  }
+
+  // With tabCount = 0, no Z lifts occur at -15.5 mm.
+  final noTabs = PanelCnc.generateSheet(sheet, profile with {tabCount: 0});
+  Expect.that(!noTabs.gcode.contains("Z-15.5"));
+}
+
+@:test function ordersSmallPanelsFirstWithDeterministicTieBreaking():Void {
+  final placements = [
+    PlacedPanel("u1/large", "u1", "Large", 10.0, 10.0, 1000.0, 600.0, false, 18.0, EdgeBanding.none()),
+    PlacedPanel("u1/tie_b", "u1", "Tie B", 1020.0, 10.0, 400.0, 300.0, false, 18.0, EdgeBanding.none()),
+    PlacedPanel("u1/small", "u1", "Small", 1430.0, 10.0, 250.0, 200.0, false, 18.0, EdgeBanding.none()),
+    PlacedPanel("u1/tie_a", "u1", "Tie A", 1020.0, 320.0, 300.0, 400.0, false, 18.0, EdgeBanding.none()),
+    PlacedPanel("u1/medium", "u1", "Medium", 10.0, 620.0, 600.0, 500.0, false, 18.0, EdgeBanding.none())
+  ];
+  final sheet = NestedSheet(1, "melamine-white", 18.0, 2800.0, 2070.0, 10.0, 8.0, placements, 1.0, 4.796, 0.17,
+    17.0);
+  final out = PanelCnc.generateSheet(sheet);
+
+  final visited:Array<String> = [];
+  for (op in out.program.ops) {
+    switch op {
+      case ToolpathOp.Move(MoveKind.Cut, _, _, _, prov):
+        final ref = prov.featureRef ?? "";
+        if (ref.startsWith("profile:")) {
+          final id = ref.removePrefix("profile:");
+          if (visited.length == 0 || visited[visited.length - 1] != id) visited.push(id);
+        }
+      case _:
+    }
+  }
+
+  Expect.equal(visited.length, 5);
+  Expect.equal(visited[0], "u1/small");
+  Expect.equal(visited[1], "u1/tie_a");
+  Expect.equal(visited[2], "u1/tie_b");
+  Expect.equal(visited[3], "u1/medium");
+  Expect.equal(visited[4], "u1/large");
+}
+
+@:test function emitsWarningsForInsufficientKerfAndSheetBoundsClamping():Void {
+  // 1. Nesting kerf (4 mm) < router tool diameter (6 mm) on multi-panel sheet -> warning.
+  final p1 = PlacedPanel("u1/a", "u1", "A", 10.0, 10.0, 400.0, 300.0, false, 18.0, EdgeBanding.none());
+  final p2 = PlacedPanel("u1/b", "u1", "B", 414.0, 10.0, 400.0, 300.0, false, 18.0, EdgeBanding.none());
+  final tightKerfSheet = NestedSheet(1, "carcass", 18.0, 2800.0, 2070.0, 10.0, 4.0, [p1, p2], 0.24, 5.556, 0.04, 4.0);
+  final tightOut = PanelCnc.generateSheet(tightKerfSheet, RouterProfile(toolDiameterMm: 6.0));
+  Expect.that(tightOut.summary.warnings.exists(w -> w.contains("kerf") && w.contains("tool diameter")));
+
+  // 2. Panel placed at (1, 1) with 6 mm cutter (radius 3 mm) -> exceeds sheet edge, clamped & warned.
+  final edgeSheet = makeSinglePanelSheet(1.0, 1.0, 400.0, 300.0, 18.0, 8.0, 1.0, "u1/edge_panel");
+  final edgeOut = PanelCnc.generateSheet(edgeSheet, RouterProfile(toolDiameterMm: 6.0));
+  Expect.that(edgeOut.summary.warnings.exists(w -> w.contains("u1/edge_panel") && w.contains("clamped")));
+
+  for (op in edgeOut.program.ops) {
+    switch op {
+      case ToolpathOp.Move(_, PathGeometry.Line(a, b), _, _, _):
+        Expect.that(a.x >= -1e-9 && b.x >= -1e-9);
+        Expect.that(a.y >= -1e-9 && b.y >= -1e-9);
+        Expect.that(a.x <= 2.8 + 1e-9 && b.x <= 2.8 + 1e-9);
+        Expect.that(a.y <= 2.07 + 1e-9 && b.y <= 2.07 + 1e-9);
+      case _:
+    }
+  }
+}
+
+@:test function optionalSystem32DrillingRunsBeforeProfilingOnGablesAndNoOpsOtherwise():Void {
+  final cab = CabinetUnits.baseCabinet(BaseCabinetSpec("cab1", widthMm: 600.0, depthMm: 560.0,
+    heightMm: 720.0)).unwrap();
+  final nesting = PanelNesting.nest(cab.panels, SheetBoardSpec.euroStandard()).unwrap();
+  final programs = PanelCnc.generateAll(nesting, RouterProfile(dialect: "linuxcnc", includeDrilling: true));
+
+  // Find the carcass 18mm sheet (contains cab1/left and cab1/right gables).
+  final carcassSheet = programs.find(p -> p.summary.material == "melamine-white")
+    ?? throw Exception("Expected carcass sheet");
+  var drillToolIdx = -1;
+  var routerToolIdx = -1;
+  var drillPlunges = 0;
+  for (i in 0...carcassSheet.program.ops.length) {
+    switch carcassSheet.program.ops[i] {
+      case ToolpathOp.ToolChange(2, _):
+        drillToolIdx = i;
+      case ToolpathOp.ToolChange(1, _):
+        routerToolIdx = i;
+      case ToolpathOp.Move(MoveKind.Plunge, PathGeometry.Line(_, end), _, _, prov):
+        if ((prov.featureRef ?? "").startsWith("drill:")) {
+          drillPlunges++;
+          Expect.that(Math.abs(end.z * 1000.0 - (-12.0)) < 1e-3);
+        }
+      case _:
+    }
+  }
+  Expect.that(drillToolIdx >= 0, "Expected T2 drill tool change for gable shelf-pin bores");
+  Expect.that(routerToolIdx > drillToolIdx, "Drilling must precede perimeter profiling");
+  Expect.that(drillPlunges >= 20, 'Expected System-32 bore rows on left & right gables (got $drillPlunges)');
+
+  // Front-only sheet has no gables -> includeDrilling is a clean no-op with no T2 tool change.
+  final frontSheet = programs.find(p -> p.summary.material == "front-slab")
+    ?? throw Exception("Expected front sheet");
+  Expect.that(!frontSheet.program.ops.exists(op -> op.match(ToolpathOp.ToolChange(2, _))));
+  Expect.that(frontSheet.program.ops.exists(op -> op.match(ToolpathOp.ToolChange(1, _))));
+}
+
+@:test function generateAllIsByteForByteDeterministic():Void {
+  final panels = [
+    PanelPiece("u1/left", "u1", "Left gable", "melamine-white", 720.0, 560.0, 18.0, AlongLength,
+      EdgeBanding.frontEdge()),
+    PanelPiece("u1/right", "u1", "Right gable", "melamine-white", 720.0, 560.0, 18.0, AlongLength,
+      EdgeBanding.frontEdge()),
+    PanelPiece("u1/door_1", "u1", "Door 1", "front-oak", 716.0, 596.0, 18.0, AlongLength, EdgeBanding.allEdges())
+  ];
+  final nesting = PanelNesting.nest(panels, SheetBoardSpec(kerfMm: 8.0)).unwrap();
+  final profile = RouterProfile(dialect: "grbl", includeDrilling: true);
+
+  final runA = PanelCnc.generateAll(nesting, profile);
+  final runB = PanelCnc.generateAll(nesting, profile);
+
+  Expect.equal(runA.length, runB.length);
+  for (i in 0...runA.length) {
+    Expect.equal(runA[i].filename, runB[i].filename);
+    Expect.equal(runA[i].gcode, runB[i].gcode);
+    Expect.equal(runA[i].summary.cutLengthMm, runB[i].summary.cutLengthMm);
+    Expect.equal(runA[i].summary.rapidLengthMm, runB[i].summary.rapidLengthMm);
+    Expect.equal(runA[i].summary.estimatedMinutes, runB[i].summary.estimatedMinutes);
+    Expect.equal(runA[i].program.ops.length, runB[i].program.ops.length);
+  }
+}

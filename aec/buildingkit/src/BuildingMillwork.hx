@@ -29,6 +29,9 @@ import cabinetrykit.CabinetUnits.HardwareSchedule;
 import cabinetrykit.CabinetUnits.MillworkKind;
 import cabinetrykit.CabinetUnits.MillworkUnit;
 import cabinetrykit.CabinetUnits.PanelPiece;
+import cabinetrykit.PanelCnc;
+import cabinetrykit.PanelCnc.RouterProfile;
+import cabinetrykit.PanelCnc.SheetCncProgram;
 import cabinetrykit.PanelNesting;
 import cabinetrykit.PanelNesting.NestingResult;
 import cabinetrykit.PanelNesting.SheetBoardSpec;
@@ -279,11 +282,43 @@ class BuildingMillwork {
     return out.toString();
   }
 
+  /** Validate and normalize a CNC post dialect string (`"grbl"`, `"linuxcnc"`, or `"fanuc"`). */
+  public static function validateCncDialect(raw:String):Result<String, String> {
+    return PanelCnc.parseDialect(raw).map(PanelCnc.dialectName);
+  }
+
+  /** Generate pure-data CNC router toolpath programs and G-code for every nested sheet in `report`. */
+  public static function sheetCncPrograms(report:BuildingMillworkReport,
+      ?profile:RouterProfile):Array<SheetCncProgram> {
+    final nesting = report.nesting;
+    if (nesting == null) return [];
+    return PanelCnc.generateAll(nesting, profile);
+  }
+
+  /** Deterministic CNC sheet program summary CSV (metrics, pass count, estimated time, warnings). */
+  public static function cncSummaryCsv(programs:Array<SheetCncProgram>):String {
+    final out = StringBuilder();
+    out.append("sheet_index,filename,material,thickness_mm,dialect,panel_count,pass_count,cut_length_mm,"
+      + "rapid_length_mm,estimated_minutes,warnings\n");
+    for (prog in programs) {
+      final s = prog.summary;
+      final warnText = s.warnings.join(" | ");
+      out.append('${s.sheetIndex},${csvCell(prog.filename)},${csvCell(s.material)},${formatNumber(s.thicknessMm)},'
+        + '${csvCell(s.dialect)},${s.panelCount},${s.passCount},${Numbers.fixed(s.cutLengthMm, 2)},'
+        + '${Numbers.fixed(s.rapidLengthMm, 2)},${Numbers.fixed(s.estimatedMinutes, 2)},${csvCell(warnText)}\n');
+    }
+    return out.toString();
+  }
+
   /**
    * Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,
    * `mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download.
+   *
+   * When `cncDialect` is non-empty (`"grbl"`, `"linuxcnc"`, or `"fanuc"`) or `routerProfile` is supplied,
+   * also appends `cnc/cnc-summary.csv` and per-sheet `cnc/<filename>` G-code programs.
    */
-  public static function exportFiles(report:BuildingMillworkReport):Array<MillworkExportFile> {
+  public static function exportFiles(report:BuildingMillworkReport, cncDialect:String = "",
+      ?routerProfile:RouterProfile):Array<MillworkExportFile> {
     if (!report.hasMillwork()) return [];
     final files:Array<MillworkExportFile> = [
       MillworkExportFile("cut-list.csv", "text/csv", cutListCsv(report)),
@@ -292,6 +327,21 @@ class BuildingMillwork {
     ];
     for (sheet in sheetDxfs(report)) {
       files.push(MillworkExportFile(sheet.name.removePrefix("millwork/"), "application/dxf", sheet.dxf));
+    }
+    final cleanDialect = cncDialect.trim();
+    if (cleanDialect != "" || routerProfile != null) {
+      final effectiveProfile = if (routerProfile != null) {
+        cleanDialect != "" ? routerProfile with {dialect: cleanDialect} : routerProfile;
+      } else {
+        RouterProfile(dialect: cleanDialect);
+      };
+      final programs = sheetCncPrograms(report, effectiveProfile);
+      if (programs.length > 0) {
+        files.push(MillworkExportFile("cnc/cnc-summary.csv", "text/csv", cncSummaryCsv(programs)));
+        for (prog in programs) {
+          files.push(MillworkExportFile('cnc/${prog.filename}', "text/plain", prog.gcode));
+        }
+      }
     }
     return files;
   }

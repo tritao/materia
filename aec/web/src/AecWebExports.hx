@@ -185,9 +185,20 @@ internal class AecWebExports {
 
   /**
    * Pure-data millwork export returning `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`,
-   * structured MEP audit summary, and nested AutoCAD R12 CNC `sheet-*.dxf` cutting diagrams.
+   * structured MEP audit summary, nested AutoCAD R12 CNC `sheet-*.dxf` cutting diagrams,
+   * and optional pure-data CNC router G-code (`cnc/*.nc` + `cnc/cnc-summary.csv`) when `cncDialect` is set.
    */
-  public static function exportMillwork(presetId:String, source:Null<String>):JsonValue {
+  public static function exportMillwork(presetId:String, source:Null<String>,
+      cncDialect:Null<String> = null):JsonValue {
+    final rawDialect = cncDialect?.trim() ?? "";
+    final resolvedDialect = if (rawDialect != "") {
+      switch BuildingMillwork.validateCncDialect(rawDialect) {
+        case Ok(d): d;
+        case Err(msg): return errorJson(msg);
+      }
+    } else {
+      "";
+    };
     final preset = AecBuildingCatalog.find(presetId);
     final sourcePath = AecWebSource.pathOf(preset);
     final effectiveSource = AecWebSource.effective(preset, source);
@@ -202,14 +213,16 @@ internal class AecWebExports {
       case Err(e): return errorJson(e);
     };
     final report = BuildingMillwork.analyze(plan);
-    final filesJson:Array<JsonValue> = [for (f in BuildingMillwork.exportFiles(report)) Object(JsonObject.of([
-      JsonField("name", Text(f.name)),
-      JsonField("mimeType", Text(f.mimeType)),
-      JsonField("encoding", Text("utf-8")),
-      JsonField("content", Text(f.content))
-    ]))];
+    final filesJson:Array<JsonValue> = [
+      for (f in BuildingMillwork.exportFiles(report, resolvedDialect)) Object(JsonObject.of([
+        JsonField("name", Text(f.name)),
+        JsonField("mimeType", Text(f.mimeType)),
+        JsonField("encoding", Text("utf-8")),
+        JsonField("content", Text(f.content))
+      ]))
+    ];
 
-    return okJson([
+    final fields = [
       JsonField("buildingId", Text(plan.building.id)),
       JsonField("label", Text(plan.building.label)),
       JsonField("hasMillwork", Bool(report.hasMillwork())),
@@ -223,7 +236,9 @@ internal class AecWebExports {
       JsonField("summary", Text(BuildingMillwork.summaryMarkdown(report))),
       JsonField("audit", millworkAuditToJson(report)),
       JsonField("files", List(filesJson))
-    ]);
+    ];
+    if (resolvedDialect != "") fields.push(JsonField("cncDialect", Text(resolvedDialect)));
+    return okJson(fields);
   }
 
   /**

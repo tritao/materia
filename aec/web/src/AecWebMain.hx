@@ -43,7 +43,7 @@ class AecWebMain {
    * - `{"op": "exportSheet", "presetId": "...", "source": "...", "sheetId": "...", "sheetNumber": "...", "format": "dxf"|"svg"|"pdf"}`
    * - `{"op": "exportIfc", "presetId": "...", "source": "..."}`
    * - `{"op": "inspectIfc", "source": "...", "fileName": "...", "strictWarnings": false}`
-   * - `{"op": "exportMillwork", "presetId": "...", "source": "..."}`
+   * - `{"op": "exportMillwork", "presetId": "...", "source": "...", "cncDialect": "grbl"|"linuxcnc"|"fanuc"}`
    * - `{"op": "exportBundle", "presetId": "...", "source": "..."}`
    * - `{"op": "verify", "presetId": "...", "source": "...", "maxCost": null, "maxMass": null, "strictWarnings": false}`
    *
@@ -124,7 +124,8 @@ class AecWebMain {
       case "exportMillwork":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");
-        AecWebConfigurator.exportMillwork(id, source);
+        final cncDialect = obj.string("cncDialect");
+        AecWebConfigurator.exportMillwork(id, source, cncDialect);
       case "exportBundle":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");

@@ -342,6 +342,13 @@ class AecCommandHandler implements AecCommandService {
   };
 
   public function exportMillwork(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError> {
+    final rawDialect = request.cnc_dialect?.trim() ?? "";
+    final cncDialect = if (rawDialect != "") {
+      try BuildingMillwork.validateCncDialect(rawDialect)
+        .mapErr(msg -> CommandError("invalid_dialect", msg));
+    } else {
+      "";
+    };
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final building = plan.building;
     final report = try analyzeMillwork(plan).mapErr(msg -> CommandError("millwork_failed", msg));
@@ -349,8 +356,9 @@ class AecCommandHandler implements AecCommandService {
     try ensureDir(outDir);
 
     final written:Array<String> = [];
-    for (entry in BuildingMillwork.exportFiles(report)) {
+    for (entry in BuildingMillwork.exportFiles(report, cncDialect)) {
       final dest = Path.of(outDir).join(entry.name).toString();
+      try ensureParentDir(dest);
       try Files.writeAtomicText(dest, entry.content)
         .mapErr(e -> CommandError("export_failed", 'Cannot save ${entry.name}: ${e.describe()}'));
       written.push(dest);

@@ -50,10 +50,12 @@ class AecWebConfigurator {
 
   /**
    * Pure-data millwork export returning `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`,
-   * structured MEP audit summary, and nested AutoCAD R12 CNC `sheet-*.dxf` cutting diagrams.
+   * structured MEP audit summary, nested AutoCAD R12 CNC `sheet-*.dxf` cutting diagrams,
+   * and optional pure-data CNC router G-code (`cnc/*.nc` + `cnc/cnc-summary.csv`) when `cncDialect` is set.
    */
-  public static function exportMillwork(presetId:String, source:Null<String>):JsonValue {
-    return AecWebExports.exportMillwork(presetId, source);
+  public static function exportMillwork(presetId:String, source:Null<String>,
+      cncDialect:Null<String> = null):JsonValue {
+    return AecWebExports.exportMillwork(presetId, source, cncDialect);
   }
 
   /**

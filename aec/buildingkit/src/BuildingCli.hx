@@ -396,33 +396,67 @@ class BuildingCli {
   }
 
   static function exportMillwork(args:Array<String>):Result<Void, String> {
-    if (args.length != 2 && args.length != 3)
-      return Err("Usage: --millwork building.hxon [output-dir]");
-    final plan = try loadHouse(args[1]);
+    final positional:Array<String> = [];
+    var cncDialect = "";
+    var i = 1;
+    while (i < args.length) {
+      final arg = args[i];
+      if (arg == "--cnc") {
+        if (i + 1 < args.length && !args[i + 1].startsWith("-")
+          && BuildingMillwork.validateCncDialect(args[i + 1]).isOk()) {
+          cncDialect = try BuildingMillwork.validateCncDialect(args[i + 1]);
+          i += 2;
+        } else {
+          cncDialect = "grbl";
+          i++;
+        }
+      } else if (arg.startsWith("--cnc=")) {
+        cncDialect = try BuildingMillwork.validateCncDialect(arg.removePrefix("--cnc="));
+        i++;
+      } else {
+        positional.push(arg);
+        i++;
+      }
+    }
+    if (positional.length != 1 && positional.length != 2)
+      return Err("Usage: --millwork building.hxon [output-dir] [--cnc[=grbl|linuxcnc|fanuc]]");
+    final plan = try loadHouse(positional[0]);
     final report = BuildingMillwork.analyze(plan);
-    if (args.length == 2) {
+    if (positional.length == 1) {
       println(BuildingMillwork.summaryMarkdown(report));
       if (report.hasMillwork()) {
         print(BuildingMillwork.cutListCsv(report));
         print(BuildingMillwork.hardwareBomCsv(report));
         if (report.mepIssues.length > 0) print(BuildingMillwork.mepAuditCsv(report));
+        if (cncDialect != "") {
+          final programs = BuildingMillwork.sheetCncPrograms(report,
+            cabinetrykit.PanelCnc.RouterProfile(dialect: cncDialect));
+          if (programs.length > 0) print(BuildingMillwork.cncSummaryCsv(programs));
+        }
       }
       return Ok();
     }
-    final outDir = Path.of(args[2]);
+    final outDir = Path.of(positional[1]);
     if (!Files.metadata(outDir).isOk())
-      try Files.createDirectory(outDir).mapErr(e -> 'Cannot create ${args[2]}: ${e.describe()}');
-    final files = BuildingMillwork.exportFiles(report);
+      try Files.createDirectory(outDir).mapErr(e -> 'Cannot create ${positional[1]}: ${e.describe()}');
+    final files = BuildingMillwork.exportFiles(report, cncDialect);
     for (file in files) {
       final dest = outDir.join(file.name);
+      final parent = dest.parent();
+      if (parent != null) {
+        final dir:Path = parent;
+        if (!Files.metadata(dir).isOk())
+          try Files.createDirectory(dir).mapErr(e -> 'Cannot create ${dir.toString()}: ${e.describe()}');
+      }
       try Files.writeAtomicText(dest, file.content)
         .mapErr(e -> 'Cannot write ${dest.toString()}: ${e.describe()}');
     }
+    final cncTag = cncDialect != "" ? ', CNC=$cncDialect' : "";
     println(files.length == 0
       ? "No millwork units found; no files written."
-      : 'Wrote ${files.length} millwork files to ${args[2]} (${report.units.length} units, '
+      : 'Wrote ${files.length} millwork files to ${positional[1]} (${report.units.length} units, '
       + '${report.sheetCount()} nested sheets, ${report.mepErrorCount()} MEP errors, '
-      + '${report.mepWarningCount()} warnings)');
+      + '${report.mepWarningCount()} warnings$cncTag)');
     return Ok();
   }
 

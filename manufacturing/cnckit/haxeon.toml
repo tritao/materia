@@ -3,3 +3,6 @@ dependencies = ["spatialkit", "toolpathkit"]
 
 [package]
 name = "cnckit"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

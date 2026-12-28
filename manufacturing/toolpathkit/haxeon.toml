@@ -3,3 +3,6 @@ dependencies = ["spatialkit"]
 
 [package]
 name = "toolpathkit"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

@@ -280,6 +280,8 @@ import std.rpc.ServiceDispatch;
   @:minLength(1) public final source_path:Null<String> = null;
   /** Destination directory for `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, and nested `sheet-*.dxf` files. */
   @:minLength(1) public final output_dir:String;
+  /** Optional CNC G-code post dialect (`"grbl"`, `"linuxcnc"`, or `"fanuc"`). When set, also emits `cnc/*.nc` and `cnc/cnc-summary.csv`. */
+  @:pattern("^(grbl|linuxcnc|fanuc|GRBL|LINUXCNC|FANUC)$") public final cnc_dialect:Null<String> = null;
 }
 
 /** Structured result returned by `aec.export_millwork`. */

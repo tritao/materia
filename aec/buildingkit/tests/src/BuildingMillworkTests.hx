@@ -344,3 +344,50 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
     }
   }
 }
+
+@:test function millworkExportFilesSupportsOptionalCncGcodeDialects():Void {
+  final plan = Plan.load(straightKitchenSource).unwrap();
+  final report = BuildingMillwork.analyze(plan);
+  Expect.that(report.hasMillwork());
+  final sheets = report.sheetCount();
+  Expect.that(sheets >= 3);
+
+  // Default exportFiles() preserves exact file list with zero CNC files.
+  final baseFiles = BuildingMillwork.exportFiles(report);
+  Expect.equal(baseFiles.length, 3 + sheets);
+  Expect.that(!baseFiles.exists(f -> f.name.startsWith("cnc/")));
+
+  // Dialect validation helper.
+  Expect.equal(BuildingMillwork.validateCncDialect("GRBL").unwrap(), "grbl");
+  Expect.equal(BuildingMillwork.validateCncDialect("linuxcnc").unwrap(), "linuxcnc");
+  Expect.equal(BuildingMillwork.validateCncDialect("Fanuc").unwrap(), "fanuc");
+  Expect.that(BuildingMillwork.validateCncDialect("bad_dialect").isErr());
+
+  // GRBL export appends cnc/cnc-summary.csv + one cnc/sheet-*.nc per nested sheet.
+  final grblFiles = BuildingMillwork.exportFiles(report, "grbl");
+  Expect.equal(grblFiles.length, baseFiles.length + 1 + sheets);
+  final summaryFile = grblFiles.find(f -> f.name == "cnc/cnc-summary.csv")
+    ?? throw Exception("Missing cnc/cnc-summary.csv");
+  Expect.that(summaryFile.content.startsWith("sheet_index,filename,material,thickness_mm,dialect,"));
+  Expect.that(summaryFile.content.contains(",grbl,"));
+  final grblNcFiles = [for (f in grblFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
+  Expect.equal(grblNcFiles.length, sheets);
+  for (nc in grblNcFiles) {
+    Expect.that(nc.content.contains("G21 G90 G17 G61"));
+    Expect.that(nc.content.contains("M0 (load tool T1)"));
+    Expect.that(!nc.content.contains("T1 M6"));
+  }
+
+  // LinuxCNC and Fanuc exports emit dialect-specific G-code cleanly.
+  final linuxNc = BuildingMillwork.exportFiles(report, "linuxcnc")
+    .find(f -> f.name.startsWith("cnc/") && f.name.endsWith(".nc"))
+    ?? throw Exception("Missing LinuxCNC .nc file");
+  Expect.that(linuxNc.content.contains("T1 M6"));
+  Expect.that(linuxNc.content.contains("\nM2\n"));
+
+  final fanucNc = BuildingMillwork.exportFiles(report, "fanuc")
+    .find(f -> f.name.startsWith("cnc/") && f.name.endsWith(".nc"))
+    ?? throw Exception("Missing Fanuc .nc file");
+  Expect.that(fanucNc.content.startsWith("%\nO0001 "));
+  Expect.that(fanucNc.content.contains("\nM30\n%\n"));
+}
