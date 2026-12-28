@@ -11,6 +11,7 @@ haxeon-animation = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit = { workspace = true }
 humankit-sim = { workspace = true }
+processkit-session = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.scene" = { workspace = true }
 

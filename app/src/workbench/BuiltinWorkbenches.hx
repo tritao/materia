@@ -11,7 +11,6 @@ import app.core.workbench.WorkbenchRegistry;
 import machinekit.recipe.ui.RecipeDocumentDomain;
 import app.ui.EditorScene;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
-import app.workbench.WorkbenchCapabilities.SessionProviderCapability;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.BimWorkbench;
 import cadkit.ui.CadObjectKinds;
@@ -22,20 +21,12 @@ import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
-import hobber.session.HobbingSessionProvider;
 import hobber.ui.HobberCupControls;
 import hobber.ui.HobberScenePanel;
+import hobber.ui.HobberWorkbenchExtensions;
 import hobber.ui.HobbingProcessReport;
-import humankit.sim.WorkforceSessionProvider;
 import humankit.ui.HumanWorkerCommands;
 import humankit.ui.HumanWorkerKind;
-import machinekit.process.foam.WireCutSessionProvider;
-import machinekit.process.guard.EnclosureGuardSessionProvider;
-import machinekit.process.perception.LaserProfileSessionProvider;
-import machinekit.process.pressbrake.PressBrakeSessionProvider;
-import machinekit.process.pressbrake.SheetStockSessionProvider;
-import machinekit.process.program.MachineDigitalProgramSessionProvider;
-import machinekit.process.program.MachineProgramSessionProvider;
 import machinekit.ui.CadExtrusionModel;
 import machinekit.ui.CncWorkbench;
 import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
@@ -46,15 +37,10 @@ import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import machinekit.ui.ExtrusionObjectKind;
 import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import machinekit.ui.SheetWorkflowPanel;
-import processkit.session.MissionSessionProvider;
-import processkit.session.RobotMotionSessionProvider;
-import processkit.session.SimulatedToolsSessionProvider;
 import simkit.blueprint.ui.AssemblyWorkbench;
 import simkit.blueprint.ui.FamilyPublishPanel;
 import simkit.ui.SimulationHostService.SimulationHostServices;
 import simkit.ui.SimulationWorkbench;
-import toolpathkit.motion.CncSessionProvider;
-import toolpathkit.motion.PrintSessionProvider;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser), plus any
@@ -149,19 +135,7 @@ class BuiltinWorkbenches {
   }
 
   static function createCncWorkbench():Workbench {
-    return CncWorkbench.create({capabilities: [
-      SessionProviderCapability([
-        SheetStockSessionProvider(),
-        CncSessionProvider(),
-        PressBrakeSessionProvider(),
-        PrintSessionProvider(),
-        WireCutSessionProvider(),
-        MachineProgramSessionProvider(),
-        MachineDigitalProgramSessionProvider(),
-        HobbingSessionProvider(),
-        EnclosureGuardSessionProvider()
-      ])
-    ],
+    return CncWorkbench.create({extraSessionProviders: HobberWorkbenchExtensions.sessionProviders(),
       processReports: [() -> HobbingProcessReport()],
       viewportHeader: (host, availableWidth) -> {
         final machine = host.extensions.get(SimulationHostServices.HOST);
@@ -175,15 +149,7 @@ class BuiltinWorkbenches {
     return SimulationWorkbench.create({
       registerExtraCommands: HumanWorkerCommands.register,
       extraKinds: [workerKind],
-      capabilities: [
-        SessionProviderCapability([
-          RobotMotionSessionProvider(),
-          SimulatedToolsSessionProvider(),
-          MissionSessionProvider(),
-          LaserProfileSessionProvider(),
-          WorkforceSessionProvider()
-        ])
-      ],
+      extraSessionProviders: HumanWorkerKind.sessionProviders(),
       machineExtensions: [() -> HobberCupControls()],
       machineGuard: () -> EnclosureGuardSection(),
       extraPanels: [InspectionCameraHooks.descriptor()],

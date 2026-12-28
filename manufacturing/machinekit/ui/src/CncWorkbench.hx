@@ -10,18 +10,28 @@ import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
+import machinekit.process.foam.WireCutSessionProvider;
+import machinekit.process.guard.EnclosureGuardSessionProvider;
+import machinekit.process.pressbrake.PressBrakeSessionProvider;
+import machinekit.process.pressbrake.SheetStockSessionProvider;
+import machinekit.process.program.MachineDigitalProgramSessionProvider;
+import machinekit.process.program.MachineProgramSessionProvider;
 import machinekit.ui.CncHostService.CncHostServices;
 import machinekit.ui.CncPanel.PrinterControls;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.PrinterLink;
 import processkit.moonraker.PrinterLink.PrinterConfirmation;
 import processkit.moonraker.PrinterLink.PrinterPhase;
+import processkit.session.SessionProvider;
+import simkit.ui.SessionProviderCapability;
 import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import simkit.ui.SimulationControlSurface.MachineProcessReport;
 import simkit.ui.SimulationHostService;
 import simkit.ui.SimulationHostService.SimulationHostServices;
 import std.Disposable;
 import std.Observable;
+import toolpathkit.motion.CncSessionProvider;
+import toolpathkit.motion.PrintSessionProvider;
 
 /** Per-host live Moonraker printer connection and digital-twin mirror state, stored in `WorkbenchHost.extensions`. */
 class PrinterHostState implements Observable implements Disposable {
@@ -125,6 +135,8 @@ class PrinterHostState implements Observable implements Disposable {
 
 /** Contributions to `CncWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`. */
 typedef CncWorkbenchOptions = {
+  /** Extra providers inserted right before `EnclosureGuardSessionProvider` so they can register guarded state first. */
+  ?extraSessionProviders:Array<SessionProvider>,
   ?capabilities:Array<WorkbenchCapability>,
   ?processReports:Array<() -> MachineProcessReport>,
   ?viewportHeader:(WorkbenchHost, Float) -> Null<View>
@@ -159,8 +171,36 @@ class CncWorkbench {
     });
   }
 
+  /**
+   * Default machining session providers in deterministic build order (sheets before tools, guarded processes
+   * before `EnclosureGuardSessionProvider`).
+   */
+  public static function defaultSessionProviders(?extraBeforeGuard:Array<SessionProvider>):Array<SessionProvider> {
+    final providers:Array<SessionProvider> = [
+      SheetStockSessionProvider(),
+      CncSessionProvider(),
+      PressBrakeSessionProvider(),
+      PrintSessionProvider(),
+      WireCutSessionProvider(),
+      MachineProgramSessionProvider(),
+      MachineDigitalProgramSessionProvider()
+    ];
+    if (extraBeforeGuard != null) {
+      for (provider in extraBeforeGuard) providers.push(provider);
+    }
+    providers.push(EnclosureGuardSessionProvider());
+    return providers;
+  }
+
   public static function create(?options:CncWorkbenchOptions):Workbench {
     final processReports = options?.processReports;
+    final capabilities:Array<WorkbenchCapability> = [
+      SessionProviderCapability(defaultSessionProviders(options?.extraSessionProviders))
+    ];
+    final extraCapabilities = options?.capabilities;
+    if (extraCapabilities != null) {
+      for (capability in extraCapabilities) capabilities.push(capability);
+    }
 
     function resolvePanel(host:WorkbenchHost):CncPanel {
       return panelFor(host, panel -> {
@@ -195,7 +235,7 @@ class CncWorkbench {
         Cad,
         Assembly
       ]), MachiningCommands.register, {kinds: [stockKind],
-      capabilities: options?.capabilities ?? [],
+      capabilities: capabilities,
       panels: [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)],
       registerPanels: (_workspace, contents, host) -> {
         contents.push(DockPanelContent.observing("cnc", _ -> {

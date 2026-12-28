@@ -2,7 +2,6 @@ package app.simulation;
 
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
-import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
 import nativekit.sim.SimulationFidelity;
 import projectkit.scene.ProjectLoadControl;
 import robotkit.simulation.SimulationPresentationSnapshot;
@@ -16,6 +15,7 @@ import simkit.runtime.SimulationHostSurface.SimulationRobotSource;
 import simkit.runtime.SimulationRuntime;
 import simkit.ui.MachineControlModel;
 import simkit.ui.SensorConfiguration;
+import simkit.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import simkit.ui.SimulationControlSurface;
 
 /** The robots of the Sensors panel's configuration, as the headless runtime reads them. */

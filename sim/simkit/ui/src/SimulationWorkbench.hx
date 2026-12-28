@@ -21,6 +21,11 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
+import machinekit.process.perception.LaserProfileSessionProvider;
+import processkit.session.MissionSessionProvider;
+import processkit.session.RobotMotionSessionProvider;
+import processkit.session.SessionProvider;
+import processkit.session.SimulatedToolsSessionProvider;
 import simkit.ui.MachineControlPanel.MachineControlExtension;
 import simkit.ui.MachineControlPanel.MachineControlHost;
 import simkit.ui.MachineControlPanel.MachineGuardSection;
@@ -31,6 +36,7 @@ import simkit.ui.SimulationHostService.SimulationHostServices;
 typedef SimulationWorkbenchOptions = {
   ?registerExtraCommands:(CommandRegistry, WorkbenchHost) -> Void,
   ?extraKinds:Array<ObjectKindProvider>,
+  ?extraSessionProviders:Array<SessionProvider>,
   ?capabilities:Array<WorkbenchCapability>,
   ?machineExtensions:Array<() -> MachineControlExtension>,
   ?machineGuard:() -> MachineGuardSection,
@@ -58,6 +64,20 @@ class SimulationWorkbench {
   public static function existingMachineControlPanel(host:WorkbenchHost):Null<MachineControlPanel>
     return host.extensions.get(MachineControlPanel.HOST_KEY);
 
+  /** Default simulation session providers, with optional kit-contributed providers appended after them. */
+  public static function defaultSessionProviders(?extraProviders:Array<SessionProvider>):Array<SessionProvider> {
+    final providers:Array<SessionProvider> = [
+      RobotMotionSessionProvider(),
+      SimulatedToolsSessionProvider(),
+      MissionSessionProvider(),
+      LaserProfileSessionProvider()
+    ];
+    if (extraProviders != null) {
+      for (provider in extraProviders) providers.push(provider);
+    }
+    return providers;
+  }
+
   public static function create(?options:SimulationWorkbenchOptions):Workbench {
     var telemetry:Null<TelemetryPanel> = null;
     final sensorPanel = SensorPanel();
@@ -66,6 +86,13 @@ class SimulationWorkbench {
     final machineGuard = options?.machineGuard;
     final registerExtraPanels = options?.registerExtraPanels;
     final onFrameUpdate = options?.onFrameUpdate;
+    final capabilities:Array<WorkbenchCapability> = [
+      SessionProviderCapability(defaultSessionProviders(options?.extraSessionProviders))
+    ];
+    final extraCapabilities = options?.capabilities;
+    if (extraCapabilities != null) {
+      for (capability in extraCapabilities) capabilities.push(capability);
+    }
 
     final panels:Array<DockPanelDescriptor> = [
       DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings)
@@ -111,7 +138,7 @@ class SimulationWorkbench {
         if (registerExtraCommands != null) registerExtraCommands(commands, host);
         SimulationCommands.register(commands, host);
       }, {kinds: options?.extraKinds ?? [],
-        capabilities: options?.capabilities ?? [],
+        capabilities: capabilities,
         panels: panels,
         registerPanels: (workspace, contents, host) -> {
           contents.push(DockPanelContent.observing("machine-control", context -> {

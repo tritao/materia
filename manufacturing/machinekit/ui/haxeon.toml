@@ -22,6 +22,7 @@ machinekit-process = { workspace = true }
 materialkit = { workspace = true }
 "processkit.foam" = { workspace = true }
 "processkit.moonraker" = { workspace = true }
+processkit-session = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.scene" = { workspace = true }
 simkit-ui = { workspace = true }

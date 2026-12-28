@@ -38,7 +38,7 @@ import machinekit.recipe.ui.RecipeProject;
 import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
-import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
+import simkit.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.SiteSession;
 import cadkit.modeling.AssemblyState;
