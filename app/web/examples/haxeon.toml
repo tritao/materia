@@ -7,5 +7,7 @@ outputDir = "build"
 name = "materia-web-examples"
 
 [dependencies]
-app = { workspace = true }
 app-headless = { workspace = true }
+machinekit-catalog = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.scene" = { workspace = true }

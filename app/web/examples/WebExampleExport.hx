@@ -1,4 +1,4 @@
-import app.editor.chrome.ExampleCatalog;
+import app.headless.ExampleCatalogData;
 import app.headless.MateriaProjectRunner;
 import machinekit.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;
@@ -13,7 +13,7 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
-/** Publish the desktop catalog as immutable, independently downloadable example resources. */
+/** Publish the example catalog as immutable, independently downloadable example resources. */
 class WebExampleExport {
   static var destination:String = "";
   static function asset(bytes:Bytes, path:String,
@@ -50,7 +50,7 @@ class WebExampleExport {
     final hasVallder = hasVallderAssets();
     final published:Array<JsonValue> = [];
     var skipped = 0;
-    for (entry in ExampleCatalog.entries) {
+    for (entry in ExampleCatalogData.entries) {
       if (only != null && !only.contains(entry.id)) continue;
       if (skipMissingOptional && !hasVallder && VALLDER_EXAMPLES.contains(entry.id)) {
         println('Skipping browser example "${entry.id}": optional asset ${SupplierLibraries.vallder()} not installed');
@@ -79,8 +79,8 @@ class WebExampleExport {
         case Script(_):
         // This setup is already compiled into the guest and needs no downloads.
         case WorkerRackToTable | WorkerGallery:
-          final path = entry.id
-            == "worker-gallery" ? "app/examples/worker-gallery.materia" : "app/examples/worker-rack-to-table.materia";
+          final path = entry.kind.match(WorkerGallery)
+            ? ExampleCatalogData.WORKER_GALLERY : ExampleCatalogData.WORKER_RACK_TO_TABLE;
           source = "/" + path;
           final content = FileAccess.read(path);
           files.push(fileJson(asset(content, source, ".materia")));

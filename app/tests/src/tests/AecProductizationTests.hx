@@ -1,7 +1,7 @@
 package tests;
 
 import app.editor.chrome.ExampleCatalog;
-import app.editor.chrome.ExampleCatalog.ExampleCategory;
+import app.headless.ExampleCatalogData.ExampleCategory;
 import app.project.ProjectDocumentSession;
 import archkit.AecComponentRegistry;
 import archkit.DimensionFormat;

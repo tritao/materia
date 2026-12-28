@@ -4,7 +4,7 @@ import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorMode;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.editor.chrome.DocumentTabBar.DocumentTab;
-import app.editor.chrome.ExampleCatalog.ExampleEntry;
+import app.headless.ExampleCatalogData.ExampleEntry;
 import app.headless.DesignProject;
 import app.headless.DesignProject.DesignSelection;
 import app.headless.DesignProject.ProjectStart;

@@ -1,7 +1,7 @@
 package app.editor.chrome;
 
 import app.editor.chrome.ExampleBrowser.ExampleFamily;
-import app.editor.chrome.ExampleCatalog.ExampleEntry;
+import app.headless.ExampleCatalogData.ExampleEntry;
 import haxeon.ui.Canvas;
 import haxeon.ui.Canvas.LineCap;
 import haxeon.ui.Canvas.LineJoin;

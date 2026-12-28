@@ -2,7 +2,7 @@ package app.project;
 
 import app.Main.ReferenceEditorApp;
 import app.editor.chrome.ExampleCatalog;
-import app.editor.chrome.ExampleCatalog.ExampleEntry;
+import app.headless.ExampleCatalogData.ExampleEntry;
 import app.headless.ProjectManifestSnapshot;
 import app.project.ProjectLoadJob.ExampleLoadJob;
 import materia.project.CanonicalJson;

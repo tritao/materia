@@ -18,7 +18,8 @@ import app.editor.chrome.EditorChrome;
 import app.editor.chrome.EditorChromeState;
 import app.editor.chrome.EditorToolbar;
 import app.editor.chrome.ExampleCatalog;
-import app.editor.chrome.ExampleCatalog.ExampleEntry;
+import app.headless.ExampleCatalogData;
+import app.headless.ExampleCatalogData.ExampleEntry;
 import app.editor.InspectorPanel;
 import app.editor.InspectorPanel.RecentInspector;
 import app.editor.ProjectUiExtension;
@@ -190,8 +191,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** The scope of the Escape that leaves a plan tool, apart from the global one so that both can have the key. */
   internal static inline final PLAN_SCOPE = "plan";
   /** The saved worker documents: the rack-to-table demo, and the gallery of every case the worker is built for. */
-  public static inline final WORKER_RACK_TO_TABLE = "app/examples/worker-rack-to-table.materia";
-  public static inline final WORKER_GALLERY = "app/examples/worker-gallery.materia";
+  public static inline final WORKER_RACK_TO_TABLE = ExampleCatalogData.WORKER_RACK_TO_TABLE;
+  public static inline final WORKER_GALLERY = ExampleCatalogData.WORKER_GALLERY;
 
   public function lookAtSketch():Bool return perspectiveViewport?.lookAtSketch() ?? false;
   public function toggleSketchSlice():Void perspectiveViewport?.toggleSlice();

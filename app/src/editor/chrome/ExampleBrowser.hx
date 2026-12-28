@@ -2,7 +2,7 @@ package app.editor.chrome;
 
 import std.Observable;
 
-import app.editor.chrome.ExampleCatalog.ExampleEntry;
+import app.headless.ExampleCatalogData.ExampleEntry;
 
 typedef ExampleFamily = {
   final id:String;
