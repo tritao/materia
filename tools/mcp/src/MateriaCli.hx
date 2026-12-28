@@ -88,11 +88,13 @@ class MateriaCli {
       "                                       Validate .part.hxon, .assembly.hxon, .drawing.hxon, .ifc, .site.hxon, or building .hxon",
       "  inspect <file> [--param k=v ...] [--topology] [--mass] [--density 7850] [--fast-preview] [--json|--human]",
       "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, .ifc, or rooms",
-      "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",
-      "                                       Render headless 4-view orthographic SVG preview",
+      "  render  <file.part.hxon|file.assembly.hxon> --out <preview.png|preview.svg> [--width 960] [--height 720]",
+      "          [--views front,top,right,iso] [--azimuth <deg>] [--elevation <deg>] [--section-axis x|y|z]",
+      "          [--section-offset <mm>] [--no-edges] [--background light|dark] [--body <name>] [--param k=v ...]",
+      "                                       Render headless shaded multi-angle PNG (zero GPU) or 4-view wireframe SVG",
       "  export  <file> [--format <fmt>] [-o|--out <dest>] [--variant <id>] [--param k=v ...] [--source <part|scene>]",
       "          [--section] [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
-      "                                       Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle),",
+      "                                       Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, png, bundle),",
       "                                       CAM/robot jobs (auto, gcode, grbl, linuxcnc, klipper, marlin, xyuv, urscript, bend-csv),",
       "                                       parts (STEP, STL, flat-dxf), 2D drawings (PDF/SVG/DXF), or AEC sheets/IFC/millwork/packages",
       "  verify  <project|assembly> [--variant <id>] [--param k=v ...] [--skip-geometry] [--sweep-samples 5]",
@@ -122,8 +124,8 @@ class MateriaCli {
         "check requires a file path (.part.hxon, .assembly.hxon, .drawing.hxon, .ifc, .site.hxon, or .hxon)",
         rest, (h, a, s) -> h.check(a, s), catalog);
       case "inspect": dispatch("inspect", "inspect requires a file path", rest, (h, a, s) -> h.inspect(a, s), catalog);
-      case "render": dispatch("render", "render requires a .part.hxon path", rest, (h, a, s) -> h.render(a, s),
-        catalog);
+      case "render": dispatch("render", "render requires a .part.hxon or .assembly.hxon path", rest,
+        (h, a, s) -> h.render(a, s), catalog);
       case "export": dispatch("export", "export requires an input file path", rest,
         (h, a, s) -> h.exportDocument(a, s), catalog);
       case "verify": ProjectVerifyCliHandler.execute(rest, catalog);

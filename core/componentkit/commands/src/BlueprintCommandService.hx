@@ -405,7 +405,7 @@ import std.rpc.ServiceDispatch;
 
 /** Parameters for `blueprint.export`. Provide `path` or `source`. */
 @:wire struct BlueprintExportRequest {
-  @:pattern("^(step|stl|bom_json|bom_csv|mjcf|drawing_pdf|drawing_svg|drawing_dxf|bundle)$") public final format:String;
+  @:pattern("^(step|stl|bom_json|bom_csv|mjcf|drawing_pdf|drawing_svg|drawing_dxf|render_png|bundle)$") public final format:String;
   /** Destination file, or directory when `format` is `bundle`. */
   @:minLength(1) public final outputPath:String;
   @:minLength(1) public final path:Null<String> = null;
@@ -415,6 +415,24 @@ import std.rpc.ServiceDispatch;
   public final params:Null<Array<BlueprintParamOverride>> = null;
   public final linearDeflection:Null<Float> = null;
   public final overwrite:Bool = true;
+  /** `render_png`: image width in pixels (default 960). */
+  @:min(160) @:max(4096) public final width:Null<Int> = null;
+  /** `render_png`: image height in pixels (default 720). */
+  @:min(120) @:max(4096) public final height:Null<Int> = null;
+  /** `render_png`: view list (default `["front", "top", "right", "iso"]`). */
+  public final views:Null<Array<String>> = null;
+  /** `render_png`: custom single-view camera azimuth in degrees. */
+  public final azimuthDeg:Null<Float> = null;
+  /** `render_png`: custom single-view camera elevation in degrees. */
+  public final elevationDeg:Null<Float> = null;
+  /** `render_png`: optional section-cut axis (`x`, `y`, `z`, `-x`, `-y`, `-z`). */
+  @:pattern("^-?[xyz]$") public final sectionAxis:Null<String> = null;
+  /** `render_png`: optional section-plane offset along `sectionAxis` in mm (defaults to assembly centre). */
+  public final sectionOffsetMm:Null<Float> = null;
+  /** `render_png`: overlay crisp depth-buffered B-Rep edges (default true). */
+  public final showEdges:Null<Bool> = null;
+  /** `render_png`: backdrop theme (`light` or `dark`, default `light`). */
+  @:pattern("^(light|dark)$") public final background:Null<String> = null;
 }
 
 /** Structured result returned by `blueprint.export`. */
@@ -461,7 +479,8 @@ interface BlueprintCommandService {
 
   /**
    * Export an ADR-006 `.assembly.hxon` machine to `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`,
-   * `drawing_pdf`, `drawing_svg`, `drawing_dxf`, or `bundle` (all 8 artifacts into a directory).
+   * `drawing_pdf`, `drawing_svg`, `drawing_dxf`, `render_png` (zero-GPU shaded multi-angle PNG),
+   * or `bundle` (all 8 manufacturing/drawing artifacts into a directory).
    */
   @:name("blueprint.export")
   public function export(request:BlueprintExportRequest):Result<BlueprintExportResult, CommandError>;

@@ -2,7 +2,10 @@ import componentkit.commands.BlueprintAssemblyExport;
 import componentkit.extensions.CamPostProcessor;
 import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.ExtensionCapability;
+import materia.image.ShadedMeshRenderer;
+import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
+import std.bytes.Bytes;
 import std.document.Document;
 import std.fs.Files;
 import std.fs.Path;
@@ -45,7 +48,7 @@ interface CliDocumentHandler {
   function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('Unsupported file type for inspect: "${args.path}"');
   function render(args:CliDocumentArgs, _session:McpSession):Result<String, String>
-    return Err('render requires a .part.hxon path (got "${args.path}")');
+    return Err('render requires a .part.hxon or .assembly.hxon path (got "${args.path}")');
   function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('Unsupported file type for export: "${args.path}"');
 }
@@ -144,6 +147,95 @@ class CliJson {
       try BlueprintAssemblyExport.ensureDirectory(parent.toString());
     }
     return Files.writeAtomicText(outPath, content).mapErr(e -> 'Cannot write "$outPath": ${e.describe()}');
+  }
+
+  public static function writeBytesFile(outPath:String, bytes:Bytes):Result<Void, String> {
+    final parent = Path.of(outPath).parent();
+    if (parent != null && parent.toString() != "") {
+      try BlueprintAssemblyExport.ensureDirectory(parent.toString());
+    }
+    return Files.writeAtomic(outPath, bytes).mapErr(e -> 'Cannot write "$outPath": ${e.describe()}');
+  }
+
+  /** Parse shared CLI flags (`--width`, `--height`, `--views`, `--azimuth`, `--elevation`, `--section-axis`, `--section-offset`, `--no-edges`, `--no-axes`, `--background`) into `ShadedRenderOptions`. */
+  public static function parseShadedRenderOptions(flags:Map<String, String>):Result<ShadedRenderOptions, String> {
+    var width:Null<Int> = null;
+    final rawW = flags.get("width");
+    if (rawW != null) {
+      switch Int.parse(rawW) {
+        case Ok(n) if (n >= 160 && n <= 4096): width = n;
+        default: return Err('Invalid --width "$rawW" (expected integer 160..4096)');
+      }
+    }
+    var height:Null<Int> = null;
+    final rawH = flags.get("height");
+    if (rawH != null) {
+      switch Int.parse(rawH) {
+        case Ok(n) if (n >= 120 && n <= 4096): height = n;
+        default: return Err('Invalid --height "$rawH" (expected integer 120..4096)');
+      }
+    }
+    var views:Null<Array<String>> = null;
+    final rawViews = flags.get("views");
+    if (rawViews != null && rawViews.trim() != "") {
+      views = try ShadedMeshRenderer.parseViewList(rawViews);
+    }
+    var azimuthDeg:Null<Float> = null;
+    final rawAz = flags.get("azimuth");
+    if (rawAz != null) {
+      switch Float.parse(rawAz) {
+        case Ok(v) if (Math.isFinite(v)): azimuthDeg = v;
+        default: return Err('Invalid --azimuth "$rawAz" (expected finite angle in degrees)');
+      }
+    }
+    var elevationDeg:Null<Float> = null;
+    final rawEl = flags.get("elevation");
+    if (rawEl != null) {
+      switch Float.parse(rawEl) {
+        case Ok(v) if (Math.isFinite(v)): elevationDeg = v;
+        default: return Err('Invalid --elevation "$rawEl" (expected finite angle in degrees)');
+      }
+    }
+    var sectionAxis:Null<String> = null;
+    final rawAxis = flags.get("section-axis");
+    if (rawAxis != null && rawAxis.trim() != "") {
+      final norm = rawAxis.trim().toLowerCase();
+      switch norm {
+        case "x", "y", "z", "-x", "-y", "-z": sectionAxis = norm;
+        default: return Err('Invalid --section-axis "$rawAxis" (expected x, y, z, -x, -y, or -z)');
+      }
+    }
+    var sectionOffsetMm:Null<Float> = null;
+    final rawOffset = flags.get("section-offset");
+    if (rawOffset != null) {
+      switch Float.parse(rawOffset) {
+        case Ok(v) if (Math.isFinite(v)): sectionOffsetMm = v;
+        default: return Err('Invalid --section-offset "$rawOffset" (expected finite number in mm)');
+      }
+    }
+    final showEdges:Null<Bool> = if (flags.exists("no-edges")) false else if (flags.exists("edges")) true else null;
+    final showAxes:Null<Bool> = flags.exists("no-axes") ? false : null;
+    var background:Null<String> = null;
+    final rawBg = flags.get("background");
+    if (rawBg != null && rawBg.trim() != "") {
+      final norm = rawBg.trim().toLowerCase();
+      if (norm != "light" && norm != "dark") {
+        return Err('Invalid --background "$rawBg" (expected "light" or "dark")');
+      }
+      background = norm;
+    }
+    return Ok({
+      width: width,
+      height: height,
+      views: views,
+      azimuthDeg: azimuthDeg,
+      elevationDeg: elevationDeg,
+      sectionAxis: sectionAxis,
+      sectionOffsetMm: sectionOffsetMm,
+      showEdges: showEdges,
+      showAxes: showAxes,
+      background: background
+    });
   }
 
   public static function resolveRelativePath(baseFile:String, target:String):String {

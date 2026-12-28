@@ -9,6 +9,8 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartHxonExtension;
 import cadkit.sheetmetal.SheetHxon;
+import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
+import materia.image.ShadedMeshRenderer.ShadedRenderResult;
 import materia.project.HxonInput;
 import std.bytes.Bytes;
 import std.fs.Files;
@@ -299,8 +301,15 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
 
   public function export(request:CadExportRequest):Result<CadExportResult, CadCommandError> {
     final format = request.format;
-    if (format != "svg_views" && (request.width != null || request.height != null))
+    final isRender = format == "svg_views" || format == "png_views";
+    if (!isRender && (request.width != null || request.height != null))
       return Err(CadCommandError("invalid_input", 'Format $format does not take width or height'));
+    if (format != "png_views"
+      && (request.views != null || request.azimuthDeg != null || request.elevationDeg != null
+      || request.sectionAxis != null || request.sectionOffsetMm != null || request.showEdges != null
+      || request.background != null)) {
+      return Err(CadCommandError("invalid_input", 'Format $format does not take shaded PNG render options'));
+    }
     if (format == "flat_dxf" && request.body != null)
       return Err(CadCommandError("invalid_input", "Format flat_dxf does not take body"));
     if (request.path == null && request.source == null) return exportPart(this, request);
@@ -314,6 +323,27 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     final open = try part.current();
     final path = request.outputPath;
     if (!request.overwrite && Files.metadata(path).isOk()) return Err(fileExists(path));
+    if (request.format == "png_views") {
+      final rendered = try part.renderShadedPng({
+        width: request.width ?? 960,
+        height: request.height ?? 720,
+        views: request.views,
+        azimuthDeg: request.azimuthDeg,
+        elevationDeg: request.elevationDeg,
+        sectionAxis: request.sectionAxis,
+        sectionOffsetMm: request.sectionOffsetMm,
+        showEdges: request.showEdges ?? true,
+        background: request.background ?? "light"
+      }, request.body);
+      try writeExport(path, rendered.png);
+      final size = switch Files.metadata(path) {
+        case Ok(meta): meta.size.toInt();
+        case Err(_): 0;
+      };
+      return size > 0
+        ? Ok(CadExportResult(request.format, path, size))
+        : Err(CadCommandError("export_failed", 'Nothing was written to "$path"'));
+    }
     final shape = try exportShape(part, request.body);
     try {
       switch request.format {
@@ -371,6 +401,23 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     } catch (error:Exception) {
       return Err(CadCommandError("render_failed", error.message));
     }
+  }
+
+  /** Render headless shaded multi-angle PNG views of the open part (preserving multi-body material colors). */
+  public function renderShadedPng(?options:ShadedRenderOptions,
+      ?body:String):Result<ShadedRenderResult, CadCommandError> {
+    final open = try current();
+    final hxon = hxonDocument;
+    final items = if (hxon != null) {
+      try CadExportHelpers.documentToShadedItems(hxon, body).mapErr(msg -> CadCommandError("render_failed", msg));
+    } else {
+      if (body != null) return Err(CadCommandError("unknown_body", 'No body is named "$body"'));
+      final shape = open.outputFeatureOrNull()?.currentShape();
+      if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
+      [CadExportHelpers.shapeToShadedItem("main", shape, null, 0)];
+    };
+    return CadExportHelpers.renderShadedViewsPng(items, options)
+      .mapErr(msg -> CadCommandError("render_failed", msg));
   }
 
   function measure<T>(id:Null<Int>, read:(Document, Shape) -> T):Result<T, CadCommandError> {

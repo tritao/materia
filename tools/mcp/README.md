@@ -8,7 +8,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | `arch.*` | `archkit.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
 | `aec.*` | `buildingkit.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.inspect_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify` |
 | `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export` |
-| `cad.*` | `cadkit.commands.CadCommandService`, `cadkit.commands.CadDirectCommandService`, `projectkit.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
+| `cad.*` | `cadkit.commands.CadCommandService`, `cadkit.commands.CadDirectCommandService`, `projectkit.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`, `png_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cam.*` | `camkit.commands.CamCommandService` | `cam.list_tools`, `cam.compile_job`, `cam.export_gcode`, `cam.nest_sheet` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
@@ -67,9 +67,9 @@ The `blueprint.*` commands verify, inspect, edit and export ADR-006 `ComponentAs
   - `add_pattern`: `kind` (`linear`, `circular`, `grid`, `mirror`), `sourceOccurrence`, `count`, `spacingMm`, `axis`, `count2`, `spacing2Mm`, `axis2`, `centerMm`, `totalAngleDeg`, `planeOriginMm`, `planeNormal`.
   - `set_param`: `name`, `value` (HXON expression).
   - `set_material`: `id`, `material` (a built-in material ID or alias).
-- `blueprint.export` (`path` or `source`, `format`, `outputPath`, optional `sourcePath`, `variant`, `params`, `linearDeflection`, `overwrite`): `format` is `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`, `drawing_pdf`, `drawing_svg`, `drawing_dxf`, or `bundle` (all 8 into the directory `outputPath`).
+- `blueprint.export` (`path` or `source`, `format`, `outputPath`, optional `sourcePath`, `variant`, `params`, `linearDeflection`, `overwrite`, and shaded render options `width`, `height`, `views`, `azimuthDeg`, `elevationDeg`, `sectionAxis`, `sectionOffsetMm`, `showEdges`, `background` for `render_png`): `format` is `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`, `drawing_pdf`, `drawing_svg`, `drawing_dxf`, `render_png` (zero-GPU shaded multi-angle PNG), or `bundle` (all 8 manufacturing/drawing artifacts into the directory `outputPath`).
 
-`cad.export` (`format`, `outputPath`, optional `path` or `source`, `body`, `overwrite`, and `width`/`height` for `svg_views`) writes a part as STEP, binary STL, a sheet-metal flat-pattern DXF, or a 4-view SVG. Without `path` or `source` it exports the open part.
+`cad.export` (`format`, `outputPath`, optional `path` or `source`, `body`, `overwrite`, `width`/`height` for `svg_views`/`png_views`, and `views`, `azimuthDeg`, `elevationDeg`, `sectionAxis`, `sectionOffsetMm`, `showEdges`, `background` for `png_views`) writes a part as STEP, binary STL, a sheet-metal flat-pattern DXF, a 4-view wireframe SVG, or a zero-GPU shaded multi-angle PNG. Without `path` or `source` it exports the open part.
 
 The `cam.*` commands are stateless: each reads the documents it names (`path` or inline `source`) and closes them.
 
@@ -130,7 +130,10 @@ haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.drawing.hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect house.ifc --human
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect estate.site.hxon
 
-# Render a 4-view orthographic SVG preview
+# Render a zero-GPU shaded multi-angle PNG (parts or ADR-006 assemblies) or a 4-view wireframe SVG
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.png
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out section.png --section-axis y --azimuth 35 --elevation 25
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render machines/xyz-stage/xyz-stage.assembly.hxon --out xyz-stage.png --background dark
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.svg
 
 # Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle), parts, 2D drawings, AEC sheets/IFC, or full AEC delivery packages

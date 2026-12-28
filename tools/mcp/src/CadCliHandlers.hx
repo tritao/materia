@@ -101,15 +101,34 @@ class PartCliHandler implements CliDocumentHandler {
   }
 
   public function render(args:CliDocumentArgs, session:McpSession):Result<String, String> {
-    final outPath = args.flags.get("out");
-    if (outPath == null || outPath == "") return Err("render requires --out <preview.svg>");
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
+    if (outPath == null || outPath == "") return Err("render requires --out <preview.png|preview.svg>");
+    final fmt = (args.flags.get("format") ?? "").trim().toLowerCase();
+    final isPng = fmt == "png" || fmt == "png_views" || fmt == "png-views"
+      || (fmt == "" && outPath.toLowerCase().endsWith(".png"));
+    _ = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
+    if (isPng) {
+      final opts = try CliJson.parseShadedRenderOptions(args.flags);
+      final rendered = try session.cad.renderShadedPng(opts, args.flags.get("body")).mapErr(e -> e.toString());
+      try CliJson.writeBytesFile(outPath, rendered.png);
+      return Ok(Json.print(CliJson.obj([
+        JsonField("path", Text(outPath)),
+        JsonField("format", Text("png")),
+        JsonField("width", Integer(rendered.width)),
+        JsonField("height", Integer(rendered.height)),
+        JsonField("byteSize", Integer(rendered.png.length)),
+        JsonField("views", List([for (v in rendered.views) Text(v)])),
+        JsonField("triangleCount", Integer(rendered.triangleCount)),
+        JsonField("bodyCount", Integer(rendered.bodyCount))
+      ])));
+    }
     final width = Int.parse(args.flags.get("width") ?? "800").unwrapOr(800);
     final height = Int.parse(args.flags.get("height") ?? "600").unwrapOr(600);
-    _ = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
     final rendered = try session.cad.renderViewsSvg(RenderViewsRequest(width, height)).mapErr(e -> e.toString());
-    try Files.writeAtomicText(outPath, rendered.svg).mapErr(e -> 'Cannot write "$outPath": $e');
+    try CliJson.writeTextFile(outPath, rendered.svg);
     return Ok(Json.print(CliJson.obj([
       JsonField("path", Text(outPath)),
+      JsonField("format", Text("svg")),
       JsonField("width", Integer(rendered.width)),
       JsonField("height", Integer(rendered.height)),
       JsonField("edgeCount", Integer(rendered.edgeCount))
@@ -156,6 +175,9 @@ class PartCliHandler implements CliDocumentHandler {
     if (lowerOut.endsWith(".stl")) {
       final exp = try session.cad.exportStl(ExportStlRequest(outPath, 0.08, overwrite)).mapErr(e -> e.toString());
       return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.path))])));
+    }
+    if (lowerOut.endsWith(".png") || fmt == "png" || fmt == "png_views" || fmt == "png-views") {
+      return render(args, session);
     }
     if (args.flags.exists("sheet-flat")) {
       final exp = try session.sheet.exportSheetFlat(ExportSheetFlatRequest(outPath,

@@ -9,7 +9,10 @@ import cadkit.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.extensions.ExtensionCapability;
+import materia.image.ShadedMeshRenderer.ShadedMeshItem;
+import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.authoring.AssemblyMassEvaluator;
 import projectkit.authoring.BlueprintBomDocument;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
@@ -291,6 +294,93 @@ class BlueprintAssemblyExport {
       return Err('Could not write STL "$outputPath": ${error.describe()}');
     }
     return Ok({byteSize: out.length, triangleCount: totalTriangles});
+  }
+
+  /**
+   * Render a zero-GPU CPU shaded multi-angle PNG preview of `assembly`, deduplicating OCCT
+   * tessellation across identical blueprint hashes and coloring each occurrence from its authored
+   * material (`materialkit.material` facet, `material` input, or part header) or a deterministic
+   * per-component palette index.
+   */
+  public static function renderShadedPng(assembly:EvaluatedAssembly,
+      compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String,
+      ?options:ShadedRenderOptions):Result<{
+        byteSize:Int,
+        width:Int,
+        height:Int,
+        views:Array<String>,
+        triangleCount:Int,
+        bodyCount:Int
+      }, String> {
+    if (assembly.resolved.length == 0) {
+      return Err('Assembly "${assembly.name}" has no resolved occurrences to render');
+    }
+    _ = try ensureParentDirectory(outputPath);
+
+    final tessByHash = Map<String, Mesh>();
+    final paletteByComponent = Map<String, Int>();
+    var nextPaletteIndex = 0;
+    final items:Array<ShadedMeshItem> = [];
+    try {
+      for (occ in assembly.resolved) {
+        final compiled = lookupCompiled(compiledOf, occ.id);
+        if (compiled == null) {
+          return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
+        }
+        var localMesh = tessByHash.get(compiled.blueprintHash);
+        if (localMesh == null) {
+          localMesh = compiled.part.shape.tessellate(DEFAULT_DRAWING_LINEAR_DEFLECTION_MM,
+            DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD);
+          if (localMesh.vertexCount <= 0 || localMesh.indexCount < 3) {
+            return Err('Occurrence #${occ.id} produced an empty tessellation');
+          }
+          tessByHash.set(compiled.blueprintHash, localMesh);
+        }
+        final p = occ.pose;
+        final worldMesh = Mesh.mergeTransformed([{
+          mesh: localMesh,
+          ox: p.ox,
+          oy: p.oy,
+          oz: p.oz,
+          xx: p.xx,
+          xy: p.xy,
+          xz: p.xz,
+          yx: p.yx,
+          yy: p.yy,
+          yz: p.yz,
+          zx: p.zx,
+          zy: p.zy,
+          zz: p.zz
+        }]).mesh;
+        final existingIdx = paletteByComponent.get(occ.componentId);
+        final colorIdx = if (existingIdx != null) {
+          existingIdx;
+        } else {
+          final assigned = nextPaletteIndex;
+          nextPaletteIndex++;
+          paletteByComponent.set(occ.componentId, assigned);
+          assigned;
+        };
+        final materialId = AssemblyMassEvaluator.authoredMaterial(occ.blueprint, occ.resolvedInputs);
+        items.push(CadExportHelpers.meshToShadedItem(occ.label != "" ? occ.label : occ.id, worldMesh,
+          materialId, colorIdx));
+      }
+    } catch (error:Exception) {
+      return Err('Shaded PNG tessellation failed: ${error.message}');
+    }
+
+    final rendered = try CadExportHelpers.renderShadedViewsPng(items, options);
+    if (Files.writeAtomic(outputPath, rendered.png) is Err(error)) {
+      return Err('Could not write shaded PNG "$outputPath": ${error.describe()}');
+    }
+    return Ok({
+      byteSize: rendered.png.length,
+      width: rendered.width,
+      height: rendered.height,
+      views: rendered.views,
+      triangleCount: rendered.triangleCount,
+      bodyCount: rendered.bodyCount
+    });
   }
 
   /** Export deterministic schema-v1 `machinekit.bom` JSON via shared `BlueprintBomDocument`. */

@@ -2382,3 +2382,106 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
   Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
 }
+
+@:test function shadedPngRenderPartAndAssembly():Void {
+  final beforeCounts = CadKit.resourceCountsGetChecked();
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final dir = directory.path.toString();
+
+  function assertPngFile(path:String, expectedW:Int, expectedH:Int):Int {
+    final bytes = Files.read(path).unwrap();
+    Expect.that(bytes.length > 64, 'PNG "$path" should be non-empty');
+    Expect.equal(bytes.get(0), 0x89);
+    Expect.equal(bytes.get(1), 0x50);
+    Expect.equal(bytes.get(2), 0x4E);
+    Expect.equal(bytes.get(3), 0x47);
+    final w = ((bytes.get(16) & 0xFF) << 24) | ((bytes.get(17) & 0xFF) << 16)
+      | ((bytes.get(18) & 0xFF) << 8) | (bytes.get(19) & 0xFF);
+    final h = ((bytes.get(20) & 0xFF) << 24) | ((bytes.get(21) & 0xFF) << 16)
+      | ((bytes.get(22) & 0xFF) << 8) | (bytes.get(23) & 0xFF);
+    Expect.equal(w, expectedW);
+    Expect.equal(h, expectedH);
+    Expect.that(bytes.length < expectedW * expectedH * 4, 'PNG "$path" should be zlib-compressed');
+    return bytes.length;
+  }
+
+  // 1. CLI `render` on a multi-body .part.hxon -> 4-view shaded PNG with section cut.
+  final partPath = '$dir/enclosure.part.hxon';
+  final partSource = DirectModelingMcpTests.ENCLOSURE;
+  Files.writeAtomicText(partPath, partSource).unwrap();
+
+  final partPng = '$dir/enclosure.preview.png';
+  final cliPartOut = Json.parse(MateriaCli.execute([
+    "render",
+    partPath,
+    "--out",
+    partPng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--section-axis",
+    "y"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliPartOut.field("format")?.asText() ?? "", "png");
+  Expect.equal(cliPartOut.field("width")?.asInteger()?.toInt() ?? 0, 320);
+  Expect.equal(cliPartOut.field("height")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.that((cliPartOut.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.equal(cliPartOut.field("bodyCount")?.asInteger()?.toInt() ?? 0, 2);
+  Expect.equal((cliPartOut.field("views")?.asList() ?? []).length, 4);
+  final partBytes = assertPngFile(partPng, 320, 240);
+  Expect.equal(cliPartOut.field("byteSize")?.asInteger()?.toInt() ?? 0, partBytes);
+
+  // 2. MCP `cad.export` `format: "png_views"` with custom orbit camera and dark theme.
+  final session = McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  final customPng = '$dir/housing.custom.png';
+  final mcpPart = call(server, "cad.export",
+    '{"source":${jsonText(partSource)},"format":"png_views","outputPath":${jsonText(customPng)},'
+    + '"width":240,"height":180,"azimuthDeg":40,"elevationDeg":25,"background":"dark"}');
+  final customBytes = assertPngFile(customPng, 240, 180);
+  Expect.equal(mcpPart.field("byteSize")?.asInteger()?.toInt() ?? 0, customBytes);
+
+  // 3. CLI `render` on an ADR-006 `.assembly.hxon` machine (xyz-stage).
+  final xyzPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
+  final asmCliPng = '$dir/xyz-stage.cli.png';
+  final cliAsmOut = Json.parse(MateriaCli.execute([
+    "render",
+    xyzPath,
+    "--out",
+    asmCliPng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "front,iso"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliAsmOut.field("format")?.asText() ?? "", "png");
+  Expect.equal(cliAsmOut.field("width")?.asInteger()?.toInt() ?? 0, 320);
+  Expect.equal(cliAsmOut.field("height")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.equal((cliAsmOut.field("views")?.asList() ?? []).length, 2);
+  Expect.that((cliAsmOut.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((cliAsmOut.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 1);
+  final asmCliBytes = assertPngFile(asmCliPng, 320, 240);
+  Expect.equal(cliAsmOut.field("byteSize")?.asInteger()?.toInt() ?? 0, asmCliBytes);
+
+  // 4. MCP `blueprint.export` `format: "render_png"` with section cut and dark backdrop.
+  final asmMcpPng = '$dir/xyz-stage.mcp.png';
+  final mcpAsm = call(server, "blueprint.export",
+    '{"path":${jsonText(xyzPath)},"format":"render_png","outputPath":${jsonText(asmMcpPng)},'
+    + '"width":280,"height":210,"sectionAxis":"y","background":"dark"}');
+  Expect.equal(mcpAsm.field("format")?.asText() ?? "", "render_png");
+  Expect.that((mcpAsm.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((mcpAsm.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 1);
+  final asmMcpBytes = assertPngFile(asmMcpPng, 280, 210);
+  Expect.equal(mcpAsm.field("byteSize")?.asInteger()?.toInt() ?? 0, asmMcpBytes);
+
+  // 5. Zero OCCT handle leaks across all part & assembly shaded PNG renders.
+  final afterCounts = CadKit.resourceCountsGetChecked();
+  Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+  Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+  Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+}

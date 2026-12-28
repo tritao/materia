@@ -206,7 +206,7 @@ import std.rpc.ServiceDispatch;
 
 /** Parameters of `cad.export`. */
 @:wire struct CadExportRequest {
-  @:pattern("^(step|stl|flat_dxf|svg_views)$") public final format:String;
+  @:pattern("^(step|stl|flat_dxf|svg_views|png_views)$") public final format:String;
   @:minLength(1) public final outputPath:String;
   /** A `.part.hxon` file to export instead of the open part, which is not changed. */
   @:minLength(1) public final path:Null<String> = null;
@@ -214,10 +214,24 @@ import std.rpc.ServiceDispatch;
   @:minLength(1) public final source:Null<String> = null;
   /** A named body of a multi-body part; the part's result when left out. Not for `flat_dxf`. */
   @:minLength(1) public final body:Null<String> = null;
-  /** `svg_views` only: 800 when left out. */
+  /** `svg_views` / `png_views` only: 800 (SVG) or 960 (PNG) when left out. */
   @:min(160) @:max(2400) public final width:Null<Int> = null;
-  /** `svg_views` only: 600 when left out. */
+  /** `svg_views` / `png_views` only: 600 (SVG) or 720 (PNG) when left out. */
   @:min(120) @:max(1800) public final height:Null<Int> = null;
+  /** `png_views` only: camera view list (`front`, `back`, `left`, `right`, `top`, `bottom`, `iso`, `iso_back`). */
+  public final views:Null<Array<String>> = null;
+  /** `png_views` only: custom camera azimuth in degrees (renders a single orbit view). */
+  public final azimuthDeg:Null<Float> = null;
+  /** `png_views` only: custom camera elevation in degrees (renders a single orbit view). */
+  public final elevationDeg:Null<Float> = null;
+  /** `png_views` only: optional half-space section cut axis (`x`, `y`, or `z`). */
+  public final sectionAxis:Null<String> = null;
+  /** `png_views` only: optional section plane coordinate in mm (defaults to bounds center). */
+  public final sectionOffsetMm:Null<Float> = null;
+  /** `png_views` only: overlay crisp depth-tested B-Rep feature edges (default true). */
+  public final showEdges:Null<Bool> = null;
+  /** `png_views` only: studio backdrop theme (`light` or `dark`, default `light`). */
+  public final background:Null<String> = null;
   /** Replace a file that is already there. */
   public final overwrite:Bool = false;
 }
@@ -291,7 +305,7 @@ interface CadCommandService {
 
   /**
    * Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` (sheet-metal flat
-   * pattern) or `svg_views` (4-view orthographic drawing).
+   * pattern), `svg_views` (4-view wireframe orthographic SVG), or `png_views` (shaded multi-angle PNG).
    */
   @:mutating @:name("cad.export")
   function export(request:CadExportRequest):Result<CadExportResult, CadCommandError>;

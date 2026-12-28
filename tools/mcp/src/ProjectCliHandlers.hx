@@ -531,10 +531,40 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
     return summary != null && summary.diagnostics.length == 0 && summary.unresolvedCount == 0 ? Ok(out) : Err(out);
   }
 
+  public function render(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
+    if (outPath == null || outPath == "") return Err("render requires --out <preview.png>");
+    final opts = try CliJson.parseShadedRenderOptions(args.flags);
+    final paramList = args.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(args.params) : null;
+    final res = try session.blueprint.export(BlueprintExportRequest("render_png", outPath, args.path,
+      variant: args.flags.get("variant"), params: paramList, width: opts.width, height: opts.height,
+      views: opts.views, azimuthDeg: opts.azimuthDeg, elevationDeg: opts.elevationDeg,
+      sectionAxis: opts.sectionAxis, sectionOffsetMm: opts.sectionOffsetMm, showEdges: opts.showEdges,
+      background: opts.background)).mapErr(e -> e.toString());
+    final viewList = if (opts.azimuthDeg != null || opts.elevationDeg != null) {
+      ['AZ ${Math.round(opts.azimuthDeg ?? -45.0)} EL ${Math.round(opts.elevationDeg ?? 35.264)}'];
+    } else {
+      [for (v in (opts.views ?? ["front", "top", "right", "iso"])) v.toUpperCase()];
+    };
+    return Ok(Json.print(CliJson.obj([
+      JsonField("path", Text(res.outputPath)),
+      JsonField("format", Text("png")),
+      JsonField("assembly", Text(res.assembly)),
+      JsonField("width", Integer(opts.width ?? 960)),
+      JsonField("height", Integer(opts.height ?? 720)),
+      JsonField("byteSize", Integer(res.byteSize)),
+      JsonField("views", List([for (v in viewList) Text(v)])),
+      JsonField("triangleCount", Integer(res.triangleCount)),
+      JsonField("bodyCount", Integer(res.bodyCount)),
+      JsonField("occurrenceCount", Integer(res.occurrenceCount))
+    ])));
+  }
+
   public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {
-    final outPath = args.flags.get("out");
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
     final fmt = try BlueprintCommandHandler.resolveExportFormat(args.flags.get("format"), outPath);
     final paramList = args.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(args.params) : null;
+    final opts = fmt == "render_png" ? try CliJson.parseShadedRenderOptions(args.flags) : null;
     var deflection:Null<Float> = null;
     final rawDefl = args.flags.get("deflection");
     if (rawDefl != null) {
@@ -546,7 +576,10 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
     final destination = outPath ?? try session.blueprint.defaultExportPath(args.path, fmt, paramList)
       .mapErr(e -> e.toString());
     final res = try session.blueprint.export(BlueprintExportRequest(fmt, destination, args.path,
-      params: paramList, linearDeflection: deflection))
+      variant: args.flags.get("variant"), params: paramList, linearDeflection: deflection,
+      width: opts?.width, height: opts?.height, views: opts?.views, azimuthDeg: opts?.azimuthDeg,
+      elevationDeg: opts?.elevationDeg, sectionAxis: opts?.sectionAxis,
+      sectionOffsetMm: opts?.sectionOffsetMm, showEdges: opts?.showEdges, background: opts?.background))
       .mapErr(e -> e.toString());
     return Ok(Json.encode(res));
   }

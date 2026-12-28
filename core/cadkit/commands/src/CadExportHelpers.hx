@@ -4,9 +4,15 @@ import CadKit.CurveKind;
 import CadKit.ShapeKind;
 import cadkit.Mesh;
 import cadkit.Shape;
+import cadkit.parametric.DocumentHxon;
 import cadkit.threads.Threads;
+import materia.image.ShadedMeshRenderer;
+import materia.image.ShadedMeshRenderer.ShadedMeshItem;
+import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
+import materia.image.ShadedMeshRenderer.ShadedRenderResult;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.ThreadRenderData;
+import materialkit.MaterialLibrary;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
@@ -299,6 +305,84 @@ class CadExportHelpers {
       }
     }
     return out;
+  }
+
+  /** Build a `ShadedMeshItem` from a tessellated `Mesh` with optional `MaterialLibrary` visual lookup. */
+  public static function meshToShadedItem(label:String, mesh:Mesh, ?materialId:String,
+      colorIndex:Int = 0):ShadedMeshItem {
+    final mat = materialId == null || materialId.trim() == "" ? null : MaterialLibrary.resolve(materialId);
+    final base = mat != null && mat.visual.baseColor.length >= 3
+      ? mat.visual.baseColor
+      : ShadedMeshRenderer.paletteColor(colorIndex);
+    final metallic = mat == null ? 0.25 : mat.visual.metallic;
+    final roughness = mat == null ? 0.45 : mat.visual.roughness;
+    return {
+      label: label,
+      vertices: mesh.vertices,
+      normals: mesh.normals,
+      indices: mesh.indices,
+      edgeSegments: mesh.edgeSegments,
+      vertexCount: mesh.vertexCount,
+      indexCount: mesh.indexCount,
+      r: base[0],
+      g: base[1],
+      b: base[2],
+      metallic: metallic,
+      roughness: roughness
+    };
+  }
+
+  /** Tessellate an OCCT `Shape` into a `ShadedMeshItem` for zero-GPU CPU shaded PNG rendering. */
+  public static function shapeToShadedItem(label:String, shape:Shape, ?materialId:String,
+      colorIndex:Int = 0):ShadedMeshItem {
+    final mesh = shape.tessellate(0.12, 0.45);
+    return meshToShadedItem(label, mesh, materialId, colorIndex);
+  }
+
+  /**
+   * Collect shaded mesh items for a `DocumentHxon` (all exported multi-bodies with their authored
+   * `materials.hxon` colors, or a single named `bodyName` when supplied).
+   */
+  public static function documentToShadedItems(doc:DocumentHxon,
+      ?bodyName:String):Result<Array<ShadedMeshItem>, String> {
+    var fallbackMat:Null<String> = null;
+    for (ext in doc.extensions) {
+      final matId = ext.materialId(doc);
+      if (matId != null && matId.trim() != "") {
+        fallbackMat = matId;
+        break;
+      }
+    }
+    if (bodyName != null) {
+      final named = doc.bodies.find(item -> item.name == bodyName);
+      if (named == null) return Err('No body is named "$bodyName"');
+      final shape = named.output.currentShape();
+      if (shape == null) return Err('Body "$bodyName" has no evaluated shape');
+      return Ok([shapeToShadedItem(named.name, shape, named.metadata.material ?? fallbackMat, 0)]);
+    }
+    final items:Array<ShadedMeshItem> = [];
+    if (doc.bodies.length > 0) {
+      var colorIdx = 0;
+      for (body in doc.bodies) {
+        if (!body.metadata.export) continue;
+        final shape = body.output.currentShape();
+        if (shape == null) continue;
+        items.push(shapeToShadedItem(body.name, shape, body.metadata.material ?? fallbackMat, colorIdx));
+        colorIdx++;
+      }
+    }
+    if (items.length == 0) {
+      final shape = doc.document.outputFeatureOrNull()?.currentShape();
+      if (shape == null) return Err("The document has no evaluated shape");
+      items.push(shapeToShadedItem("main", shape, fallbackMat, 0));
+    }
+    return Ok(items);
+  }
+
+  /** Render shaded multi-angle PNG views from one or more `ShadedMeshItem`s (zero GPU). */
+  public static function renderShadedViewsPng(items:Array<ShadedMeshItem>,
+      ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
+    return ShadedMeshRenderer.renderPng(items, options);
   }
 
   static function fmt(v:Float):String {

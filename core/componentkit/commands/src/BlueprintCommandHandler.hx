@@ -11,6 +11,7 @@ import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import haxeon.mcp.CommandError;
+import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.HxonInput;
 import projectkit.authoring.BlueprintLockfileController;
 import projectkit.authoring.ComponentAssembly;
@@ -118,9 +119,10 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       if (lower.endsWith(".pdf")) return Ok("drawing_pdf");
       if (lower.endsWith(".svg")) return Ok("drawing_svg");
       if (lower.endsWith(".dxf")) return Ok("drawing_dxf");
-      return Err('Cannot infer ADR-006 export format from "$outputPath"; pass --format <step|stl|bom-json|bom-csv|mjcf|pdf|svg|dxf|bundle>');
+      if (lower.endsWith(".png")) return Ok("render_png");
+      return Err('Cannot infer ADR-006 export format from "$outputPath"; pass --format <step|stl|bom-json|bom-csv|mjcf|pdf|svg|dxf|png|bundle>');
     }
-    return Err("Specify --format <step|stl|bom-json|bom-csv|mjcf|pdf|svg|dxf|bundle> or an --out path with extension");
+    return Err("Specify --format <step|stl|bom-json|bom-csv|mjcf|pdf|svg|dxf|png|bundle> or an --out path with extension");
   }
 
   /** Where the CLI writes an export without `--out`: beside the assembly file. */
@@ -435,6 +437,9 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
           .mapErr(msg -> CommandError("export_failed", msg));
         try writeDrawingFile(composed, dest, "drawing_dxf", request.overwrite, SheetDxf.write);
+      case "render_png":
+        if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
+        try exportRenderPngFile(assembly, ctx.compiledByOcc, dest, request);
       default:
         return Err(CommandError("invalid_format", 'Unsupported format "$fmt"'));
     };
@@ -676,6 +681,25 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     return Ok(BlueprintExportFileInfo("stl", outputPath, res.byteSize, res.triangleCount, 0, 0, 0));
   }
 
+  static function exportRenderPngFile(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
+      outputPath:String, request:BlueprintExportRequest):Result<BlueprintExportFileInfo, CommandError> {
+    _ = try checkOverwrite(outputPath, request.overwrite);
+    final opts:ShadedRenderOptions = {
+      width: request.width,
+      height: request.height,
+      views: request.views,
+      azimuthDeg: request.azimuthDeg,
+      elevationDeg: request.elevationDeg,
+      sectionAxis: request.sectionAxis,
+      sectionOffsetMm: request.sectionOffsetMm,
+      showEdges: request.showEdges,
+      background: request.background
+    };
+    final res = try BlueprintAssemblyExport.renderShadedPng(assembly, id -> compiledByOcc.get(id), outputPath, opts)
+      .mapErr(msg -> CommandError("export_failed", msg));
+    return Ok(BlueprintExportFileInfo("render_png", outputPath, res.byteSize, res.triangleCount, 0, res.bodyCount, 0));
+  }
+
   static function exportBomJsonFile(assembly:EvaluatedAssembly, slug:String, outputPath:String,
       overwrite:Bool):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, overwrite);
@@ -744,9 +768,10 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       case "pdf", "drawing_pdf": Ok("drawing_pdf");
       case "svg", "drawing_svg": Ok("drawing_svg");
       case "dxf", "drawing_dxf": Ok("drawing_dxf");
+      case "png", "render_png", "render-png": Ok("render_png");
       case "bundle", "all": Ok("bundle");
       default:
-        Err('Unsupported ADR-006 export format "$raw" (expected: step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle)');
+        Err('Unsupported ADR-006 export format "$raw" (expected: step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, png, bundle)');
     };
   }
 
@@ -760,6 +785,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       case "drawing_pdf": ".drawing.pdf";
       case "drawing_svg": ".drawing.svg";
       case "drawing_dxf": ".drawing.dxf";
+      case "render_png": ".preview.png";
       default: "";
     };
   }
