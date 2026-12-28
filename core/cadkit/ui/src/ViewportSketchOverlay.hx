@@ -13,9 +13,9 @@ import cadkit.sketch.edit.SketchSpace;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
+import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
-import haxeon.ui.host.UiHostContext;
 
 /** Summary of a sketch's current constraint degrees-of-freedom state for HUD display and tests. */
 typedef SketchDofSummary = {
@@ -57,7 +57,7 @@ class ViewportSketchOverlay implements std.Disposable {
   final hudSurface = DrawingSurface();
   var annotations:Null<SketchAnnotationPainter> = null;
 
-  public function new(final scene:CadPartSceneSurface, final camera:PerspectiveCamera, final host:UiHostContext) {}
+  public function new(final scene:CadPartSceneSurface, final camera:PerspectiveCamera, final fonts:FontCollection) {}
 
   /** Releases the shaped text; the next paint shapes it again. */
   public function dispose():Void {
@@ -135,7 +135,7 @@ class ViewportSketchOverlay implements std.Disposable {
   @:borrowed function annotationPainter():SketchAnnotationPainter {
     final existing = annotations;
     if (existing != null) return existing;
-    final made = SketchAnnotationPainter(host.fonts);
+    final made = SketchAnnotationPainter(fonts);
     annotations = made;
     return made;
   }
@@ -199,7 +199,7 @@ class ViewportSketchOverlay implements std.Disposable {
     final cue = modeless.inference;
     if (cue != null) {
       hudSurface.beginPaint();
-      ViewportInferenceOverlay.paint(canvas, hudSurface, host.fonts, camera, width, height, cue);
+      ViewportInferenceOverlay.paint(canvas, hudSurface, fonts, camera, width, height, cue);
     }
     final fields = modeless.hudFields();
     if (fields.length > 0) annotationPainter().paintHud(canvas, fields, modeless.hudFocus(), pointerX, pointerY);
@@ -394,7 +394,7 @@ class ViewportSketchOverlay implements std.Disposable {
     };
     hudSurface.beginPaint();
     final pillW = Math.max(124.0, summary.label.codePointCount() * 6.8 + 18.0);
-    ViewportHandleGizmo.paintReadoutPill(canvas, hudSurface, host.fonts, {
+    ViewportHandleGizmo.paintReadoutPill(canvas, hudSurface, fonts, {
       cx: width - pillW * 0.5 - 12.0,
       cy: 24.0,
       viewportWidth: width,

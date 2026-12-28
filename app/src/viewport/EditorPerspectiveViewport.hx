@@ -324,7 +324,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
       ?style:LayoutStyle, final accessibleName:String = "Scene perspective GPU view", ?plugins:EditorPluginBundle) {
     inputHandlers = (plugins ?? BuiltinWorkbenches.defaultBundle()).createViewportInputHandlers();
     overlays = ViewportOverlays(scene, camera);
-    sketchOverlay = ViewportSketchOverlay(scene, camera, host);
+    sketchOverlay = ViewportSketchOverlay(scene, camera, host.fonts);
     this.style = style ?? ViewportRenderSurface.defaultStyle();
     inputHost.extensions.set(cadkit.ui.SketchViewportInputHandler.OVERLAY_KEY, sketchOverlay);
   }

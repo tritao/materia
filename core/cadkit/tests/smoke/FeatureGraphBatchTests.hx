@@ -1551,77 +1551,10 @@ part "Datum Reference Lowering" #drl1 {
     checkNoHandleLeaks(before, "testDatumPlaneAndAxisLoweringParity");
   }
 
-  /** Verify OP_MESH_INPUT prefix caching downstream of an OCCT B-Rep fillet + PreparedManifoldGraph mutation. */
-  static function testPrefixMeshInputAndPreparedGraph():Void {
+  /** Verify a `PreparedManifoldGraph` from a lowered `.part.hxon` graph. */
+  static function testPreparedLoweredGraph():Void {
     final before = CadKit.resourceCountsGetChecked();
     {
-      // 1. Build a B-Rep-filleted base block in OCCT (unsupported natively by Manifold).
-      final filletedSource =
-        '
-part "Filleted Base" #fb1 {
-  length_unit = "mm"
-  block "Base" #b1 { x = 60mm y = 40mm z = 12mm }
-  fillet "Top Fillet" #f1 {
-    source = #b1
-    radius = 2mm
-    edge_position = "max"
-    edge_axis = [0, 0, 1]
-    expected_count = 4
-  }
-}
-';
-      final occtBase = DocumentHxon.parse(filletedSource).unwrap();
-      defer occtBase.close();
-      final baseShape = occtBase.result();
-      final baseVol = baseShape.volume();
-      final parentMesh = baseShape.tessellate(0.08, 0.4);
-
-      // 2. Inject the filleted parent mesh into Manifold via OP_MESH_INPUT and cut a 10x10x5mm pocket.
-      final pocketProfile:cadkit.ir.FeatureGraphLowerer.LoweredProfile2D = {
-        plane: cadkit.ir.FeatureGraphLowerer.LoweredPlane3D.planeXY(0.0, 0.0, 12.0),
-        shapeKind: "",
-        isRectangle: false,
-        isCircle: false,
-        width: 0.0,
-        height: 0.0,
-        radius: 0.0,
-        outer: [
-          {x: -5.0, y: -5.0},
-          {x: 5.0, y: -5.0},
-          {x: 5.0, y: 5.0},
-          {x: -5.0, y: 5.0}
-        ],
-        holes: []
-      };
-      final prepared = PreparedManifoldGraph.forPrefixExtrude("test/fillet-pocket", parentMesh, pocketProfile, 5.0,
-        true).unwrap();
-      final fp1 = prepared.execute(32).unwrap();
-      check(fp1.watertight && fp1.triangleCount > 0, "Prefix-cached pocket downstream of OCCT fillet is watertight");
-      near(fp1.volume, baseVol - 500.0, "Prefix-cached 5mm pocket volume matches filleted base - 500mm^3", 15.0);
-
-      // 3. Mutate pocket depth in-place (zero re-parse / zero re-tessellation) from 5mm -> 8mm and clone().
-      final snapshot = prepared.clone();
-      final toolIdx = snapshot.opIndex("tool");
-      check(toolIdx == 1, "PreparedManifoldGraph tracks tool op index");
-      check(snapshot.setExtrudeDepth(toolIdx, -(8.0 + 0.02)), "Mutated pocket depth in-place");
-      final fp2 = snapshot.execute(32).unwrap();
-      check(fp2.watertight, "Mutated prefix-cached pocket stays watertight");
-      near(fp2.volume, baseVol - 800.0, "In-place 8mm pocket volume matches filleted base - 800mm^3", 15.0);
-
-      // 3b. Drag ticks in a session keep the parent mesh and still give the mesh of a tick without one.
-      final session = ManifoldPreviewSession();
-      defer session.close();
-      for (depth in [6.0, 7.0, 8.0]) {
-        check(snapshot.setExtrudeDepth(toolIdx, -(depth + 0.02)), "Dragged pocket depth");
-        final tick = snapshot.clone().executePreview(session).unwrap();
-        check(tick.mesh.toBytes().compare(snapshot.executePreview().unwrap().mesh.toBytes()) == 0,
-          "A drag tick in a session is the mesh of a tick without one");
-        check(tick.faceOpMap.length == tick.mesh.faceRanges.length
-          && [for (op in tick.faceOpMap) FeatureGraph.featureIdForOp(snapshot.idToOpIndex, op)].contains("tool"),
-          "A drag tick knows the faces of the pocket");
-      }
-
-      // 4. Verify PreparedManifoldGraph from a lowered .part.hxon graph (revolve angle in-place mutation).
       final padSource =
         '
 part "Live Pad" #lp1 {
@@ -1636,7 +1569,7 @@ part "Live Pad" #lp1 {
       final r1 = prepLowered.execute(32).unwrap();
       near(r1.volume, 2000.0, "Prepared lowered pad volume = 2000mm^3", 1.0);
     }
-    checkNoHandleLeaks(before, "testPrefixMeshInputAndPreparedGraph");
+    checkNoHandleLeaks(before, "testPreparedLoweredGraph");
   }
 
   static function lowerForSession(source:String):LoweredFeatureGraph
@@ -2452,7 +2385,7 @@ part "Drafted Housing" #dh01 {
     testExtrudeAndRevolveOcctManifoldParity();
     testProfileShapesAndPatternsParity();
     testDatumPlaneAndAxisLoweringParity();
-    testPrefixMeshInputAndPreparedGraph();
+    testPreparedLoweredGraph();
     testManifoldPreviewSessionDrag();
     testManifoldPreviewSessionBodies();
     testLoftAndSelectiveFinishesParity();

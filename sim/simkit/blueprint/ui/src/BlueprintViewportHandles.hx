@@ -11,6 +11,7 @@ import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import cadkit.scene.CadSceneGeometry;
 import cadkit.ui.FastPreviewController;
+import cadkit.ui.ModelessFaceSketchController;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.UiEvent.UiModifier;
@@ -377,6 +378,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     // A drag would move the source out from under its previewed copies.
     if (!isCurrent() || blueprint.closed || patternDraft() != null) return false;
     if (blueprint.inContextEdit.active) {
+      // A face sketch takes its presses through `BlueprintViewportInputHandler`; what it leaves orbits the view.
+      if (blueprint.inContextEdit.sketch != null) return false;
       final at:PointerPress = {camera: camera, width: width, height: height, x: x, y: y, joint: null};
       if (!blueprint.inContextEdit.beginPull(pointerRay(at, 0.0, 0.0))) return false;
       dragMode = PartPull(at);
@@ -474,14 +477,29 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     return id != null && blueprint.inContextEdit.enter(id, scene).isOk();
   }
 
+  /** The face sketch drawn on the part edited in context, or null without one. */
+  public function inContextSketch():Null<BlueprintInContextSketch>
+    return isCurrent() && !blueprint.closed ? blueprint.inContextEdit.sketch : null;
+
   /**
-   * Keys of the part edited in context: `Esc` keeps the edit and returns to the assembly, `Shift+Esc` drops it, and
+   * Keys of the part edited in context: `L`, `R`, `C`, `A` and `O` draw on a face, where `Esc` steps back out of the
+   * drawing first. Then `Esc` keeps the edit and returns to the assembly, `Shift+Esc` drops it, and
    * `Ctrl+Z` / `Ctrl+Shift+Z` step through its own history. False leaves the key to the viewport.
    */
   public function inContextKey(key:UiKey, modifiers:UiModifier):Bool {
     final edit = blueprint.inContextEdit;
     if (!edit.active || !isCurrent()) return false;
     final shift = modifiers.contains(UiModifier.Shift);
+    final sketch = edit.sketch;
+    if (sketch != null && !(shift && key == UiKey.Escape) && sketch.key(key, modifiers)) return true;
+    final chord = modifiers.contains(UiModifier.Control) || modifiers.contains(UiModifier.Alt)
+      || modifiers.contains(UiModifier.Super);
+    final tool = chord ? null : ModelessFaceSketchController.tools().find(t -> t.key == key);
+    if (sketch == null && tool != null) {
+      // A refusal is shown in the edit's banner.
+      _ = edit.beginSketch(tool.name);
+      return true;
+    }
     if (key == UiKey.Escape) {
       _ = edit.exit(!shift);
       return true;

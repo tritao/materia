@@ -4,6 +4,7 @@ import app.core.editor.viewport.ViewportOverlayCard;
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.ui.CadWorkbench;
+import cadkit.ui.ModelessFaceSketchController;
 import cadkit.ui.PartMaterialDropper;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -257,6 +258,25 @@ class BlueprintContextBar {
       () -> BlueprintAssemblyCommands.exitInContext(host, blueprint, true), true, ButtonVariant.Primary)),
       Keyed("bp-in-context-cancel", Button("Cancel", null,
       () -> BlueprintAssemblyCommands.exitInContext(host, blueprint, false), true, ButtonVariant.Secondary))];
+    final drawing = edit.sketch?.controller;
+    if (drawing == null) {
+      items.push(Keyed("bp-in-context-sketch", Button("Sketch on Face", null, () -> {
+        _ = edit.beginSketch("line");
+        host.invalidateView();
+      }, true, ButtonVariant.Secondary)));
+    } else {
+      for (tool in ModelessFaceSketchController.tools()) {
+        final name = tool.name;
+        items.push(Keyed("bp-in-context-draw-" + name, Button(tool.label, null, () -> {
+          _ = edit.beginSketch(name);
+          host.invalidateView();
+        }, true, drawing.tool == name ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+      }
+      items.push(Keyed("bp-in-context-sketch-stop", Button("Stop Sketch", null, () -> {
+        edit.endSketch();
+        host.invalidateView();
+      }, true, ButtonVariant.Secondary)));
+    }
     if (edit.message != "") items.push(Keyed("bp-in-context-message", Text(edit.message, null, tokens.danger)));
     return Row(items, rowStyle);
   }

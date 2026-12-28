@@ -73,6 +73,7 @@ class BlueprintHandlePainter implements std.Disposable {
       canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
         axisColor(axis, false), 2.0);
     }
+    if (fonts != null) edit.sketch?.paint(canvas, fonts, camera, width, height);
     if (!edit.isPulling()) return;
     final cue = edit.pullInference();
     if (cue != null) ViewportInferenceOverlay.paintDrag(canvas, surface, fonts, camera, width, height, cue);

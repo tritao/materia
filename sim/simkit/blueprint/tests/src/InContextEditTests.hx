@@ -125,6 +125,7 @@ class InContextEditTests {
     pointer(check);
     saving(check);
     sketchSnaps(check);
+    sketching(check);
     painting(check);
     paintingPanels(check);
     switching(check);
@@ -288,6 +289,69 @@ class InContextEditTests {
     final left = (part.current.partDocument ?? throw "no part").result().volume();
     check(close(volume - left, Math.abs(area) * 5.0, 0.1),
       'the pocket removes ${volume - left}, not ${Math.abs(area) * 5.0}');
+  }
+
+  /** Sketch on a face of the part while it is edited in the assembly. */
+  static function sketching(check:(Bool, String) -> Void):Void {
+    final session = open();
+    defer session.dispose();
+    final scene = StubScene();
+    final h = BlueprintViewportHandles(session, scene, () -> true);
+    defer h.dispose();
+    final edit = session.inContextEdit;
+    check(edit.beginSketch("circle").isErr() && !h.inContextKey(UiKey.C, UiModifier.empty()), "nothing to draw on");
+    _ = value(edit.enter("p1", scene), "enter");
+    final wide = blockSource.replace("x = 60mm y = 60mm", "x = 200mm y = 60mm");
+    _ = value(edit.applyPartSource(wide, "Widen"), "widen");
+
+    check(h.inContextKey(UiKey.C, UiModifier.empty()) && edit.sketch?.controller?.tool == "circle", "C draws");
+    check(h.inContextKey(UiKey.R, UiModifier.empty()) && edit.sketch?.controller?.tool == "rectangle", "R switches");
+    check(h.inContextKey(UiKey.Escape, UiModifier.empty()) && edit.active && edit.sketch == null,
+      "Esc returns to the part edit");
+    check(edit.dirty && edit.editCount == 1, "and keeps it");
+
+    check(h.inContextKey(UiKey.C, UiModifier.empty()), "draw again");
+    final drawing = edit.sketch ?? throw "no sketch";
+    check(drawing.controller.externalSnapPoints.exists(p -> p.label == "t1 centre"), "neighbours are fed in");
+    final top = measure(session, "p1").top;
+    final camera = PerspectiveCamera();
+    final bore = edit.worldMetres(Vec3(80.0, 0.0, top));
+    camera.setTarget(bore.x, bore.y, bore.z, 0.4);
+    camera.setAngle(-Math.PI * 0.4, 0.9);
+    // Where a point of the part (mm) shows in the assembly, `off` pixels to the side.
+    function pointer(x:Float, y:Float, off:Float = 0.0):FacePointer {
+      final world = edit.worldMetres(Vec3(x, y, top));
+      final p:PerspectiveScreenPoint = camera.project(world.x, world.y, world.z, W, H) ?? throw "p";
+      return FacePointer(camera:, x: p.x + off, y: p.y, width: W, height: H, shift: false, ctrl: false,
+        grid: 0.007);
+    }
+    check(!h.begin(camera, W, H, 10.0, 10.0) && !edit.isPulling(), "no Push/Pull while drawing");
+    _ = drawing.pointerMove(pointer(80.0, 0.0, 3.0));
+    _ = drawing.pointerDown(pointer(80.0, 0.0, 3.0));
+    check(drawing.controller.inference?.label == "t1 centre", 'centre cue: ${drawing.controller.inference?.label}');
+    drawing.pointerUp(pointer(80.0, 0.0, 3.0));
+    _ = drawing.pointerDown(pointer(88.0, 0.0));
+    drawing.pointerUp(pointer(88.0, 0.0));
+    final index = drawing.controller.regions.findIndex(region -> region.contains(80.0, 0.0));
+    check(index >= 0, 'a circle over the bore: ${drawing.controller.message}');
+    // Through the controller, as a drag or a typed depth does; the next input settles it.
+    _ = value(drawing.controller.commitRegionExtrude(index, -5.0), "pocket");
+    _ = drawing.pointerMove(pointer(0.0, 0.0));
+    check(edit.sketch == null && edit.editCount == 2, 'one edit: ${edit.editCount} ${edit.message}');
+    final pocketed = edit.workingPartSource;
+    check(pocketed.contains('operation = "pocket"'), "the pocket is in the part");
+    for (id in blocks(session)) check(session.previewMesh(id) != null, '$id previews the pocket');
+    check(edit.undoInContext() && edit.workingPartSource == wide, "undone in context");
+    check(edit.redoInContext() && edit.workingPartSource == pocketed, "redone");
+
+    check(h.inContextKey(UiKey.L, UiModifier.empty()) && edit.sketch != null, "L draws");
+    check(value(edit.exit(), "exit") && edit.sketch == null, "leaving ends the drawing");
+    check(session.synthesizedPartSource(BLOCK) == pocketed, "committed");
+    // The wide block less what the circle cut out of it, on every instance.
+    final removed = 200.0 * 60.0 * 20.0 - measure(session, "p1").volume;
+    check(close(removed, Math.PI * 8.0 * 8.0 * 5.0, 100.0), 'an 8 mm circle 5 mm deep removes $removed');
+    for (id in blocks(session))
+      check(close(measure(session, id).volume, measure(session, "p1").volume, 0.5), '$id is pocketed');
   }
 
   static final paintedSource =

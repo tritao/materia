@@ -143,17 +143,21 @@ class ShapeSnapIndex {
     for (i in 0...of.subshapeCount(CadKit.ShapeKind.Edge)) {
       final edge = of.subshape(CadKit.ShapeKind.Edge, i);
       defer edge.close();
-      final kind = edge.curveKind();
-      final straight = kind == CadKit.CurveKind.Line;
-      final steps = straight ? 1 : CURVE_STEPS;
-      final points = [for (step in 0...(steps + 1)) point(edge.positionAt(step / steps))];
-      var circle:Null<SnapCircle> = null;
-      if (kind == CadKit.CurveKind.Circle) {
-        final axis = edge.edgeAxis();
-        circle = SnapCircle(point(axis.get_origin()), direction(axis.get_direction()).normalized(),
-          axis.get_radius() * scale);
+      try {
+        final kind = edge.curveKind();
+        final straight = kind == CadKit.CurveKind.Line;
+        final steps = straight ? 1 : CURVE_STEPS;
+        final points = [for (step in 0...(steps + 1)) point(edge.positionAt(step / steps))];
+        var circle:Null<SnapCircle> = null;
+        if (kind == CadKit.CurveKind.Circle) {
+          final axis = edge.edgeAxis();
+          circle = SnapCircle(point(axis.get_origin()), direction(axis.get_direction()).normalized(),
+            axis.get_radius() * scale);
+        }
+        result.push(SnapEdge(points, straight, circle));
+      } catch (_:cadkit.CadKitError) {
+        // A degenerate edge the kernel cannot describe offers no snap; the others still do.
       }
-      result.push(SnapEdge(points, straight, circle));
     }
     return result;
   }
@@ -170,24 +174,28 @@ class ShapeSnapIndex {
     final edges = readEdges(picked);
     var plane:Null<{origin:Vec3, normal:Vec3}> = null;
     var cylinder:Null<SnapCircle> = null;
-    final kind = picked.surfaceKind();
-    if (kind == CadKit.SurfaceKind.Plane) {
-      plane = {origin: point(picked.center()), normal: direction(picked.faceNormal()).normalized()};
-    } else if (kind == CadKit.SurfaceKind.Cylinder) {
-      final axis = picked.faceAxis();
-      final along = direction(axis.get_direction()).normalized();
-      final origin = point(axis.get_origin());
-      // A cylinder reaches furthest along its axis on its boundary.
-      var low = Math.POSITIVE_INFINITY;
-      var high = Math.NEGATIVE_INFINITY;
-      for (edge in edges) {
-        for (at in edge.points) {
-          final height = at.sub(origin).dot(along);
-          low = Math.min(low, height);
-          high = Math.max(high, height);
+    try {
+      final kind = picked.surfaceKind();
+      if (kind == CadKit.SurfaceKind.Plane) {
+        plane = {origin: point(picked.center()), normal: direction(picked.faceNormal()).normalized()};
+      } else if (kind == CadKit.SurfaceKind.Cylinder) {
+        final axis = picked.faceAxis();
+        final along = direction(axis.get_direction()).normalized();
+        final origin = point(axis.get_origin());
+        // A cylinder reaches furthest along its axis on its boundary.
+        var low = Math.POSITIVE_INFINITY;
+        var high = Math.NEGATIVE_INFINITY;
+        for (edge in edges) {
+          for (at in edge.points) {
+            final height = at.sub(origin).dot(along);
+            low = Math.min(low, height);
+            high = Math.max(high, height);
+          }
         }
+        cylinder = SnapCircle(origin.add(along.scale((low + high) * 0.5)), along, axis.get_radius() * scale);
       }
-      cylinder = SnapCircle(origin.add(along.scale((low + high) * 0.5)), along, axis.get_radius() * scale);
+    } catch (_:cadkit.CadKitError) {
+      // A degenerate face has neither a plane nor an axis to offer.
     }
     final made = SnapFace(index, edges, plane, cylinder);
     faces.set(index, made);

@@ -82,6 +82,9 @@ class BlueprintInContextEdit implements ViewportToolHandle {
   public private(set) var message:String = "";
   public private(set) var revision:Int = 0;
 
+  /** The face sketch drawn on the edited part, or null while none is. */
+  public private(set) var sketch:Null<BlueprintInContextSketch> = null;
+
   public var dirty:Bool {
     get return active && workingPartSource != originalPartSource;
   }
@@ -178,6 +181,7 @@ class BlueprintInContextEdit implements ViewportToolHandle {
     if (!active) return;
     final shown = scene;
     dropPull();
+    dropSketch();
     solid?.dispose();
     solid = null;
     context = null;
@@ -312,6 +316,12 @@ class BlueprintInContextEdit implements ViewportToolHandle {
       final cue = dragged.snapCue;
       status = ' · Push/Pull ${dragged.text()}' + (cue == null ? "" : ' ($cue)');
     }
+    final drawing = sketch?.controller;
+    if (drawing != null) {
+      final name = drawing.tool;
+      status += name == null ? ' · Face sketch: drag a region to pull it' : ' · Face sketch ($name)';
+      if (drawing.message != "") status += ': ${drawing.message}';
+    }
     return 'Editing $occurrenceId ($componentId) · ${sharedInstanceCount()} shared instances · '
       + '${neighbourSnapTargets().length} neighbour snap targets$status';
   }
@@ -320,6 +330,8 @@ class BlueprintInContextEdit implements ViewportToolHandle {
 
   /** Show `source` on every occurrence of the part; nothing changes when it cannot be built. */
   function show(source:String):Result<Void, String> {
+    // A drawing is bound to the faces of the part as it was.
+    dropSketch();
     settling = true;
     defer settling = false;
     final outcome = session.previewInContextPart(partId, source);
@@ -416,6 +428,69 @@ class BlueprintInContextEdit implements ViewportToolHandle {
     }
     to.push(before);
     return true;
+  }
+
+  // --- Sketching on a face --------------------------------------------------------------------
+
+  /**
+   * Draw on a flat face of the edited part with the quick tool `tool`, lined up with the neighbours. A region pulled
+   * from the drawing is applied as one in-context edit, which ends the sketch.
+   */
+  public function beginSketch(tool:String):Result<Void, String> {
+    if (!active) return Err("No part is being edited in context");
+    dropPull();
+    var drawing = sketch;
+    if (drawing == null) {
+      final document = solid?.document?.partDocument;
+      final name = bodyName;
+      if (name != null
+        && document?.bodies?.find(body -> body.name == name)?.output != document?.document?.outputFeature()) {
+        return refuse('A face sketch edits the part\'s output body, which "$name" is not');
+      }
+      try {
+        drawing = BlueprintInContextSketch({
+          source: workingPartSource,
+          pose: worldPose,
+          snaps: exportNeighbourSnapPointsForSketch(),
+          settle: settleSketch
+        });
+      } catch (problem:Exception) {
+        return refuse(problem.message);
+      }
+      sketch = drawing;
+    }
+    message = "";
+    return drawing.begin(tool) ? Ok() : refuse('Cannot draw with "$tool" on this part');
+  }
+
+  /** Put the drawing away; strokes that were not pulled are dropped. */
+  public function endSketch():Void {
+    if (sketch == null) return;
+    dropSketch();
+    changed();
+  }
+
+  function dropSketch():Void {
+    final drawing = sketch;
+    sketch = null;
+    drawing?.dispose();
+  }
+
+  /** Take over what the drawing did to its part, and put it away once it is left. */
+  function settleSketch():Void {
+    final drawing = sketch;
+    if (drawing == null) return;
+    final next = drawing.part.current.source;
+    if (next != workingPartSource) {
+      if (applyPartSource(next, "Face sketch") is Err(reason)) {
+        dropSketch();
+        message = reason;
+        changed();
+      }
+      return;
+    }
+    if (drawing.controller.tool == null && !drawing.controller.drawing) dropSketch();
+    changed();
   }
 
   // --- Dragging a face ------------------------------------------------------------------------

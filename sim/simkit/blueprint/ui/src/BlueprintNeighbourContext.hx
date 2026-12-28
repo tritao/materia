@@ -2,6 +2,7 @@ package simkit.blueprint.ui;
 
 import cadkit.Shape;
 import cadkit.modeling.Vector;
+import cadkit.parametric.ShapeSnapIndex;
 import cadkit.ui.ModelessFaceSketchController.ExternalSnapPoint;
 import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
@@ -111,9 +112,13 @@ class SolidSnapGeometry {
     }
     for (plane in boxPlanes) features.push(plane);
     if (body == null || body.shape.subshapeCount(CadKit.ShapeKind.Face) > MAX_EXACT_FACES) return;
-    readFaces(body);
-    readEdges(body);
-    for (plane in facePlanes) features.push(plane);
+    // Everything is read here: the geometry is cached beyond the life of the solid.
+    final index = ShapeSnapIndex(body.shape, body.mmPerUnit);
+    for (feature in index.allFeatures()) features.push(feature);
+    for (face in 0...index.faceCount()) {
+      final plane = index.face(face)?.plane;
+      if (plane != null) facePlanes.set(face, FacePlane(plane.origin, plane.normal, "face"));
+    }
   }
 
   public static function ofBody(body:SolidBody):SolidSnapGeometry {
@@ -121,58 +126,9 @@ class SolidSnapGeometry {
     return SolidSnapGeometry(point(bounds.get_min(), body), point(bounds.get_max(), body), body);
   }
 
-  static function vector(v:CadKit.Vec3):Vec3 {
+  static function point(v:CadKit.Vec3, body:SolidBody):Vec3 {
     final read = Vector.fromNative(v);
-    return Vec3(read.x, read.y, read.z);
-  }
-
-  static function point(v:CadKit.Vec3, body:SolidBody):Vec3 return vector(v).scale(body.mmPerUnit);
-
-  function readFaces(body:SolidBody):Void {
-    for (index in 0...body.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      final face = body.shape.subshape(CadKit.ShapeKind.Face, index);
-      defer face.close();
-      try {
-        final center = point(face.center(), body);
-        switch face.surfaceKind() {
-          case Plane:
-            facePlanes.set(index, FacePlane(center, vector(face.faceNormal()).normalized(), "face"));
-          case Cylinder:
-            final axis = face.faceAxis();
-            final origin = point(axis.get_origin(), body);
-            final direction = vector(axis.get_direction()).normalized();
-            features.push(ArcCenter(origin.add(direction.scale(center.sub(origin).dot(direction))), direction,
-              axis.get_radius() * body.mmPerUnit));
-          default:
-        }
-      } catch (_:cadkit.CadKitError) {
-        // A degenerate face offers no snap; its neighbours and the bounding box still do.
-      }
-    }
-  }
-
-  function readEdges(body:SolidBody):Void {
-    for (index in 0...body.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-      final edge = body.shape.subshape(CadKit.ShapeKind.Edge, index);
-      defer edge.close();
-      try {
-        final kind = edge.curveKind();
-        if (kind == CadKit.CurveKind.Line) {
-          final a = point(edge.positionAt(0.0), body);
-          final b = point(edge.positionAt(1.0), body);
-          features.push(Vertex(a));
-          features.push(Vertex(b));
-          features.push(EdgeMidpoint(a.lerp(b, 0.5), a, b));
-          features.push(EdgeSegment(a, b));
-        } else if (kind == CadKit.CurveKind.Circle) {
-          final axis = edge.edgeAxis();
-          features.push(ArcCenter(point(axis.get_origin(), body), vector(axis.get_direction()).normalized(),
-            axis.get_radius() * body.mmPerUnit));
-        }
-      } catch (_:cadkit.CadKitError) {
-        // As for faces: skip an edge the kernel cannot describe.
-      }
-    }
+    return Vec3(read.x, read.y, read.z).scale(body.mmPerUnit);
   }
 
   /** The plane of the face a local ray meets first and how far away that is; the box stands in for a missing solid. */
