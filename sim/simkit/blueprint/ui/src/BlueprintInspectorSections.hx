@@ -27,7 +27,7 @@ import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
-import simkit.blueprint.ui.BlueprintAssemblySession.KinematicJointState;
+import simkit.blueprint.ui.BlueprintKinematicController.KinematicJointState;
 import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import std.expression.Value;
 
@@ -501,7 +501,7 @@ class BlueprintInspectorSections {
     ], rowStyle(6.0))),
       Keyed("snap3d-toggle", Row([Keyed("mode", Button(tool.active ? "Cancel 3D Mate" : "Mate in 3D", null, () -> {
         _ = session.toggleMateMode();
-      }, enabled && hasPorts, ButtonVariant.Secondary)),
+      }, enabled && hasPorts && !session.inContextEdit.active, ButtonVariant.Secondary)),
         Keyed("align", Button('Align: ${tool.alignModeLabel()}', null, () -> {
       _ = tool.cycleAlignMode();
     }, enabled && hasPorts, ButtonVariant.Secondary)),

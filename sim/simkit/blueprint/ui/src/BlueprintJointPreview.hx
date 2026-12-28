@@ -2,7 +2,7 @@ package simkit.blueprint.ui;
 
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import simkit.blueprint.ui.BlueprintAssemblySession.KinematicJointState;
+import simkit.blueprint.ui.BlueprintKinematicController.KinematicJointState;
 
 /**
  * Pure kinematic joint preview calculations and mate-override helpers for `BlueprintAssemblySession`.

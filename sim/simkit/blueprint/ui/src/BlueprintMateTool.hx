@@ -1,5 +1,6 @@
 package simkit.blueprint.ui;
 
+import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.GeometricConnectors;
 import cadkit.scene.CadSceneGeometry;
@@ -151,7 +152,9 @@ private typedef ResolvedPickPort = {
  * - Live pre-commit dry-run solve via `kinematicskit.AssemblyConstraintSolver` with `Valid`,
  *   `Implied / Redundant`, and `Conflicting` diagnostics + 3D preview poses before commit
  */
-class BlueprintMateTool {
+class BlueprintMateTool implements ViewportToolHandle {
+  public static inline final ID:String = "simkit.blueprint-mate";
+
   public static inline final DEFAULT_PICK_RADIUS_M:Float = 0.05;
   static final ROLL_STEPS:Array<Float> = [0.0, 90.0, 180.0, -90.0];
 
@@ -280,6 +283,7 @@ class BlueprintMateTool {
 
   /** Enter interactive 3D mate mode, clearing any prior draft pick. */
   public function activate(staged:Bool = false):Void {
+    session.claimViewportForMate();
     active = true;
     stagedMode = staged;
     sourceRef = null;
@@ -315,6 +319,19 @@ class BlueprintMateTool {
     session.integrityOverlay.clearPreCommitPreview();
     statusMessage = "";
     touch();
+  }
+
+  public function id():String return ID;
+
+  public function isActive():Bool return active;
+
+  /** A half-picked mate cannot be written, so it is dropped either way. */
+  public function deactivate(_commit:Bool):Void cancel();
+
+  public function statusSummary():Null<String> {
+    final preview = currentPreview;
+    if (preview != null) return preview.summary;
+    return statusMessage == "" ? null : statusMessage;
   }
 
   /** Toggle 3D mate mode on or off and return the new active state. */
@@ -834,7 +851,10 @@ class BlueprintMateTool {
       return rejectedResult(sourceRef, rawLabel, 'Unknown port "$rawLabel"');
     }
 
-    if (!active) active = true;
+    if (!active) {
+      session.claimViewportForMate();
+      active = true;
+    }
 
     final existingSource = sourcePick;
     if (existingSource == null) {

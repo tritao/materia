@@ -28,6 +28,7 @@ class AppCoreTests {
     testVcbKeys();
     testOverlayProjection();
     testOverlayDashes();
+    ActiveViewportToolTests.run(check);
     println('AppCore tests passed ($assertions assertions)');
   }
 

@@ -1,15 +1,16 @@
 package simkit.blueprint.ui;
 
+import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import cadkit.ui.PartMaterialDropper;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import simkit.blueprint.ui.BlueprintMoveCopyController.BlueprintCopyMode;
 import std.document.Document;
 import std.expression.Value;
 
 /** The paint bucket while it is out: each click paints the component under it, and `Alt` picks a material up instead. */
-class BlueprintPaintMode {
+class BlueprintPaintMode implements ViewportToolHandle {
+  public static inline final ID:String = "simkit.blueprint-paint";
   static final SCENE_KEY = ExtensionKey<BlueprintPaintMode>("simkit.blueprint-paint-mode",
     raw -> raw as? BlueprintPaintMode);
 
@@ -19,7 +20,7 @@ class BlueprintPaintMode {
   public private(set) var message:String = "";
   public private(set) var failed:Bool = false;
 
-  public function new() {}
+  public function new(final scene:SceneSurface) {}
 
   @:borrowed public static function active(scene:SceneSurface):Null<BlueprintPaintMode>
     return scene.extensions.get(SCENE_KEY);
@@ -27,10 +28,9 @@ class BlueprintPaintMode {
   /** Take the bucket out, and put away whichever other tool has the pointer. */
   public static function enable(scene:SceneSurface, session:BlueprintAssemblySession):Bool {
     if (session.closed || session.inContextEdit.active) return false;
-    _ = BlueprintPatternDraft.cancel(scene);
-    _ = BlueprintCopyMode.disable(scene);
-    if (session.mateTool.active) session.cancelMateMode();
-    scene.extensions.set(SCENE_KEY, BlueprintPaintMode());
+    final mode = BlueprintPaintMode(scene);
+    session.bindViewportTools(scene).activate(mode);
+    scene.extensions.set(SCENE_KEY, mode);
     session.notifyAuthoringToolChanged();
     return true;
   }
@@ -43,6 +43,18 @@ class BlueprintPaintMode {
     session.notifyAuthoringToolChanged();
     return false;
   }
+
+  public function id():String return ID;
+
+  public function isActive():Bool return active(scene) == this;
+
+  /** Every click is an edit of its own, so there is nothing to keep or drop. */
+  public function deactivate(_commit:Bool):Void _ = disable(scene);
+
+  public function statusSummary():Null<String>
+    return message == ""
+      ? 'Click a component to apply ${PartMaterialDropper.nameOf(materialId)}. Alt-click picks up a material'
+      : message;
 
   public function setCategory(name:String):Void if (PartMaterialDropper.categories().contains(name)) category = name;
 

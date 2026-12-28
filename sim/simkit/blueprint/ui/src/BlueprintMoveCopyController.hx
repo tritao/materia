@@ -1,5 +1,7 @@
 package simkit.blueprint.ui;
 
+import app.core.editor.viewport.ActiveViewportTool;
+import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.DraftInput;
 import app.core.ui.DraftInput.VcbCommand;
@@ -36,18 +38,35 @@ struct MoveCopyRay {
 }
 
 /** The quick bar's Copy toggle: while it is set, a plain drag copies instead of moving. */
-class BlueprintCopyMode {
+class BlueprintCopyMode implements ViewportToolHandle {
+  public static inline final ID:String = "simkit.blueprint-copy";
+  static inline final CUE:String = "Drag a component to copy it";
   static final SCENE_KEY = ExtensionKey<BlueprintCopyMode>("simkit.blueprint-copy-mode",
     raw -> raw as? BlueprintCopyMode);
 
-  public function new(public final rotate:Bool) {}
+  public function new(public final rotate:Bool, final scene:SceneSurface) {}
 
   public static function active(scene:SceneSurface):Null<BlueprintCopyMode> return scene.extensions.get(SCENE_KEY);
 
-  public static function enable(scene:SceneSurface, rotate:Bool = false):Void
-    scene.extensions.set(SCENE_KEY, BlueprintCopyMode(rotate));
+  public static function enable(scene:SceneSurface, rotate:Bool = false):Void {
+    final mode = BlueprintCopyMode(rotate, scene);
+    ActiveViewportTool.of(scene).activate(mode);
+    scene.extensions.set(SCENE_KEY, mode);
+  }
 
   public static function disable(scene:SceneSurface):Bool return scene.extensions.remove(SCENE_KEY);
+
+  public function id():String return ID;
+
+  public function isActive():Bool return active(scene) == this;
+
+  /** The pattern a copy gesture left open goes with the tool. */
+  public function deactivate(_commit:Bool):Void {
+    _ = BlueprintPatternDraft.cancel(scene);
+    _ = disable(scene);
+  }
+
+  public function statusSummary():Null<String> return CUE;
 }
 
 /**

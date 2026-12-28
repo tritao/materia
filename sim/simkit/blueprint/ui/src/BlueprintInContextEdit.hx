@@ -1,5 +1,6 @@
 package simkit.blueprint.ui;
 
+import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
 import app.core.ui.SceneSurface;
 import cadkit.parametric.FaceTopologyQuery;
 import cadkit.scene.CadSceneGeometry;
@@ -8,8 +9,6 @@ import cadkit.ui.ModelessFaceSketchController.ExternalSnapPoint;
 import cadkit.ui.PartPushPullDraft;
 import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import simkit.blueprint.ui.BlueprintMaterialDropper.BlueprintPaintMode;
-import simkit.blueprint.ui.BlueprintMoveCopyController.BlueprintCopyMode;
 import simkit.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;
 import simkit.blueprint.ui.BlueprintNeighbourContext.CoaxialSnap;
 import simkit.blueprint.ui.BlueprintNeighbourContext.SolidBody;
@@ -65,7 +64,8 @@ private class ActivePull {
  *
  * Units: `worldPose` and every `...Mm` argument are millimetres; viewport rays are world metres.
  */
-class BlueprintInContextEdit {
+class BlueprintInContextEdit implements ViewportToolHandle {
+  public static inline final ID:String = "simkit.blueprint-in-context-edit";
   static inline final METRES_PER_MM:Float = CadSceneGeometry.METRES_PER_MILLIMETRE;
   static inline final INDEX_PREFIX:String = "index:";
 
@@ -218,12 +218,17 @@ class BlueprintInContextEdit {
     ghostOthers();
   }
 
+  public function id():String return ID;
+
+  public function isActive():Bool return active;
+
+  /** A refused commit keeps the edit open, with the reason in `message`. */
+  public function deactivate(commit:Bool):Void _ = exit(commit);
+
+  public function statusSummary():Null<String> return summary();
+
   function endDrafts(scene:Null<SceneSurface>):Void {
-    if (scene != null) {
-      _ = BlueprintPatternDraft.cancel(scene);
-      _ = BlueprintCopyMode.disable(scene);
-      _ = BlueprintPaintMode.disable(scene);
-    }
+    if (scene != null) session.bindViewportTools(scene).activate(this);
     session.cancelMateMode();
     if (session.jointGizmo.isDragging()) _ = session.jointGizmo.cancelDrag();
     session.cancelConstrainedDrag();

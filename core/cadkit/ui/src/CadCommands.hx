@@ -1,5 +1,6 @@
 package cadkit.ui;
 
+import app.core.editor.viewport.ActiveViewportTool;
 import app.core.project.BackgroundExport;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.ui.CadFeatureEditing.CadFeatureSceneSurface;
@@ -52,14 +53,6 @@ class CadCommands {
     "cad.tool.clear-guides"
   ];
 
-  /** Ends whichever face tool is out, so that only one has the pointer. */
-  static function putToolsAway(scene:CadPartSceneSurface):Void {
-    PartTapeMeasureTool.existing(scene)?.end();
-    PartMaterialDropper.existing(scene)?.end();
-    final drawing = scene.extensions.get(ModelessFaceSketchController.KEY);
-    if (drawing != null && drawing.engaged) drawing.end();
-  }
-
   static function registerDirect(commands:CommandRegistry, host:WorkbenchHost):Void {
     function scene():Null<CadPartSceneSurface> return host.sceneSurface as? CadPartSceneSurface;
     function editable():Bool return !host.isDocumentBlocked() && !host.isSimulationActive();
@@ -79,7 +72,7 @@ class CadCommands {
     commands.register(Command("cad.direct.push-pull", "Push/Pull face", () -> {
       final target = scene();
       if (target == null) return;
-      putToolsAway(target);
+      _ = ActiveViewportTool.of(target).cancelActive();
       _ = target.activePart()?.beginPushPull();
       host.invalidateView();
     }, Shortcut(UiKey.P), facePicked));
@@ -90,26 +83,27 @@ class CadCommands {
         _ = host.commands.execute(FRAME);
         return;
       }
-      putToolsAway(target);
+      _ = ActiveViewportTool.of(target).cancelActive();
       _ = target.activePart()?.beginFaceOffset();
       host.invalidateView();
     }, Shortcut(UiKey.F), () -> facePicked() || host.commands.get(FRAME)?.isEnabled() == true));
     commands.register(Command("cad.tool.tape-measure", "Tape measure", () -> {
       final target = scene();
       if (target == null) return;
-      final wasOut = tape()?.active == true;
-      putToolsAway(target);
-      if (!wasOut) _ = PartTapeMeasureTool.of(target)?.begin();
+      if (!ActiveViewportTool.of(target).deactivateIf(CadViewportTools.TAPE)) {
+        CadViewportTools.claimTape(target);
+        _ = PartTapeMeasureTool.of(target)?.begin();
+      }
       host.invalidateView();
     }, Shortcut(UiKey.T), () -> canUseTool() && scene()?.activePart()?.sheetFlatView == false,
       () -> tape()?.active == true));
     commands.register(Command("cad.tool.paint-bucket", "Paint material", () -> {
       final target = scene();
       if (target == null) return;
-      final wasOut = dropper()?.active == true;
-      putToolsAway(target);
-      if (!wasOut)
+      if (!ActiveViewportTool.of(target).deactivateIf(CadViewportTools.PAINT)) {
+        CadViewportTools.claimPaint(target);
         _ = PartMaterialDropper.of(target)?.begin(host.extensions.get(CadHostServices.HOST)?.customMaterials());
+      }
       host.invalidateView();
     }, Shortcut(UiKey.B), canUseTool, () -> dropper()?.active == true));
     commands.register(Command("cad.tool.drop-datum-plane", "Drop datum plane", () -> {
@@ -133,8 +127,7 @@ class CadCommands {
       commands.register(Command("cad.draw." + name, "Draw " + tool.label.toLowerCase() + " on face", () -> {
         final target = scene();
         if (target == null) return;
-        PartTapeMeasureTool.existing(target)?.end();
-        PartMaterialDropper.existing(target)?.end();
+        CadViewportTools.claimFaceSketch(target);
         _ = ModelessFaceSketchController.of(target)?.begin(name);
         host.invalidateView();
       }, Shortcut(tool.key), () -> {

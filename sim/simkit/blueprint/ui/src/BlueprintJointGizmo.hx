@@ -7,8 +7,8 @@ import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import simkit.blueprint.ui.BlueprintAssemblySession.FlexibleSubAssemblyJointState;
-import simkit.blueprint.ui.BlueprintAssemblySession.KinematicJointState;
+import simkit.blueprint.ui.BlueprintKinematicController.FlexibleSubAssemblyJointState;
+import simkit.blueprint.ui.BlueprintKinematicController.KinematicJointState;
 import spatialkit.LengthUnit;
 
 /** 3D visual and interaction descriptor for one explicit or inferred kinematic joint gizmo handle (world metres). */

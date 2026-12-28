@@ -2,7 +2,6 @@ package simkit.blueprint.ui;
 
 import cadkit.parametric.AssetStore;
 
-import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.BlueprintLockfileController;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -10,6 +9,7 @@ import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ComponentLockfile.LockDriftKind;
 import projectkit.authoring.ComponentLockfile.LockTransition;
 import projectkit.authoring.ComponentLockfile.LockVerification;
+import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
 import std.fs.Files;
 
 /** Result of executing an assembly-wide lockfile upgrade before session state swap. */
@@ -22,7 +22,7 @@ enum BulkLockfileUpgradeOutcome {
  * Manages sibling lockfile discovery, persistence, verification caching, upgrade planning, and
  * rollback state for `BlueprintAssemblySession`.
  */
-class BlueprintLockfileSession {
+class BlueprintLockfileSession implements std.Observable {
   public private(set) var lockfilePath:Null<String> = null;
   public private(set) var lockfileSource:Null<String> = null;
   public private(set) var lockfileError:Null<String> = null;

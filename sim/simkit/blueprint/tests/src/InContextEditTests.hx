@@ -1,3 +1,4 @@
+import app.core.editor.viewport.ActiveViewportTool;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.parametric.FaceTopologyQuery;
@@ -13,9 +14,12 @@ import projectkit.authoring.PurePartComponent;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintContextBar;
 import simkit.blueprint.ui.BlueprintInContextEdit;
+import simkit.blueprint.ui.BlueprintMateTool;
 import simkit.blueprint.ui.BlueprintMaterialDropper;
 import simkit.blueprint.ui.BlueprintMaterialDropper.BlueprintPaintMode;
+import simkit.blueprint.ui.BlueprintMoveCopyController.BlueprintCopyMode;
 import simkit.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;
+import simkit.blueprint.ui.BlueprintPatternDraft;
 import simkit.blueprint.ui.BlueprintScene;
 import simkit.blueprint.ui.BlueprintViewportHandles;
 import spatialkit.SpatialInference3D.InferenceKind;
@@ -123,6 +127,7 @@ class InContextEditTests {
     sketchSnaps(check);
     painting(check);
     paintingPanels(check);
+    switching(check);
   }
 
   static final cellSource =
@@ -344,6 +349,37 @@ class InContextEditTests {
     check(BlueprintPaintMode.enable(scene, session) && session.inContextEdit.enter("p1", scene).isOk() && !shown(),
       "editing a part puts it away");
     check(!BlueprintPaintMode.enable(scene, session), "and keeps it away");
+  }
+
+  /** One modal tool at a time, whichever way the next one starts. */
+  static function switching(check:(Bool, String) -> Void):Void {
+    final session = open();
+    defer session.dispose();
+    final scene = StubScene();
+    final h = BlueprintViewportHandles(session, scene, () -> true);
+    defer h.dispose();
+    final tools = ActiveViewportTool.of(scene);
+    function pattern():Bool return BlueprintPatternDraft.active(scene, session) != null;
+    function copying():Bool return BlueprintCopyMode.active(scene) != null;
+    check(tools.activeId() == null && !h.cancelDraft(), "no tool is out at first");
+    check(BlueprintPaintMode.enable(scene, session) && session.toggleMateMode(), "mate over the bucket");
+    check(tools.activeId() == BlueprintMateTool.ID && !h.painting(), "the bucket is put away");
+    check((tools.activeStatus() ?? "").contains("Pick source"), "the status is the mate tool's");
+    _ = value(BlueprintPatternDraft.begin(scene, session, "c1"), "pattern");
+    check(tools.activeId() == BlueprintPatternDraft.ID && !session.mateTool.active, "a pattern ends the mate");
+    BlueprintCopyMode.enable(scene);
+    check(tools.activeId() == BlueprintCopyMode.ID && !pattern(), "Copy ends the pattern");
+    _ = value(BlueprintPatternDraft.begin(scene, session, "c1", BlueprintCopyMode.active(scene)), "copy draft");
+    check(copying() && pattern() && tools.activeId() == BlueprintCopyMode.ID, "its own draft leaves Copy out");
+    check(h.cancelDraft() && copying() && !pattern(), "Esc drops the draft first");
+    _ = value(BlueprintPatternDraft.begin(scene, session, "c1", BlueprintCopyMode.active(scene)), "copy draft");
+    session.mateTool.activate(true);
+    check(!copying() && !pattern(), "another tool ends Copy and its draft together");
+    _ = value(session.inContextEdit.enter("p1", scene), "enter");
+    check(tools.activeId() == BlueprintInContextEdit.ID && !session.mateTool.active, "editing a part ends the mate");
+    check(!h.cancelDraft() && session.inContextEdit.active, "Esc is left to the part edit's own keys");
+    check(tools.cancelActive(true) && !session.inContextEdit.active && tools.activeId() == null, "all put away");
+    check(session.source == assemblySource, "switching writes nothing");
   }
 
   static function entering(check:(Bool, String) -> Void):Void {

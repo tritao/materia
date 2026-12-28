@@ -130,7 +130,7 @@ class BlueprintAssemblyCommands {
       final bp = exportable(host);
       if (bp != null) {
         if (host.isDocumentBlocked() || host.isSimulationActive()) return;
-        _ = BlueprintPaintMode.disable(host.sceneSurface);
+        _ = bp.bindViewportTools(host.sceneSurface);
         bp.mateTool.activate(true);
         bp.mateTool.setMateKind(kind);
         host.invalidateView();
@@ -139,7 +139,8 @@ class BlueprintAssemblyCommands {
       if (fallback != null) _ = fallback.executeContext(CommandContext());
     }, null, () -> {
       final bp = exportable(host);
-      if (bp != null) return !host.isDocumentBlocked() && !host.isSimulationActive();
+      // Starting a mate would drop the part edit, so that has to be ended first.
+      if (bp != null) return !host.isDocumentBlocked() && !host.isSimulationActive() && !bp.inContextEdit.active;
       return fallback != null && fallback.isEnabled(CommandContext());
     }, () -> {
       final bp = exportable(host);

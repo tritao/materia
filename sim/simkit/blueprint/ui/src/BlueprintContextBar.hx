@@ -79,8 +79,6 @@ typedef BlueprintContextBarSummary = {
  * - 2D Drawing launcher
  */
 class BlueprintContextBar {
-  static inline final COPY_CUE:String = "Drag a component to copy it";
-
   /** Summarize current mate/explode/clash/DOF state for UI rendering and unit tests. */
   public static function describe(blueprint:Null<BlueprintAssemblySession>,
       ?scene:SceneSurface):Null<BlueprintContextBarSummary> {
@@ -92,7 +90,7 @@ class BlueprintContextBar {
     final activeKind = tool.activeKind();
     final preview = tool.currentPreview;
     final pattern = scene == null ? null : BlueprintPatternDraft.active(scene, blueprint);
-    final copyMode = scene != null && BlueprintCopyMode.active(scene) != null;
+    final copyTool = scene == null ? null : BlueprintCopyMode.active(scene);
     return {
       snapActive: tool.active,
       explodePercent: Math.round(blueprint.explodeFactor * 100.0),
@@ -118,8 +116,8 @@ class BlueprintContextBar {
       patternKind: pattern == null ? null : BlueprintPatternDraft.kindValue(pattern.kind),
       patternSummary: pattern?.summary() ?? "",
       patternGhostCount: pattern == null ? 0 : pattern.ghosts().length,
-      copyMode: copyMode,
-      copyCue: if (pattern != null) pattern.cue else if (copyMode) COPY_CUE else "",
+      copyMode: copyTool != null,
+      copyCue: if (pattern != null) pattern.cue else copyTool?.statusSummary() ?? "",
       paintMode: scene != null && BlueprintPaintMode.active(scene) != null,
       canEditInContext: scene != null && !blueprint.inContextEdit.active
         && blueprint.inContextEdit.canEdit(BlueprintScene.targetId(blueprint, scene.selectedId)),
@@ -134,6 +132,7 @@ class BlueprintContextBar {
     final info = describe(blueprint, scene);
     if (blueprint == null || info == null) return null;
     final pattern = BlueprintPatternDraft.active(scene, blueprint);
+    final tools = blueprint.bindViewportTools(scene);
     final tokens = host.themeTokens();
     final rowStyle = LayoutStyle {
       childGap = 6.0,
@@ -152,17 +151,13 @@ class BlueprintContextBar {
 
     final items:Array<Keyed> = [Keyed("bp-ctx-title", Text("Assembly", null, tokens.textSecondary)),
       Keyed("bp-snap", Button(mateLabel, null, () -> {
-        _ = BlueprintPatternDraft.cancel(scene);
-        _ = BlueprintCopyMode.disable(scene);
-        _ = BlueprintPaintMode.disable(scene);
         _ = blueprint.toggleMateMode(true);
         host.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
         Keyed("bp-pattern", Button(pattern != null ? "Pattern (Active)" : "Pattern", null, () -> {
-      _ = BlueprintCopyMode.disable(scene);
-      _ = BlueprintPaintMode.disable(scene);
       if (pattern != null) {
-        _ = BlueprintPatternDraft.cancel(scene);
+        // The draft of a copy gesture belongs to the Copy tool, which is put away with it.
+        _ = tools.cancelActive();
       } else if (BlueprintPatternDraft.begin(scene, blueprint) is Err(reason)) {
         host.reportFailure(reason);
       }
@@ -170,12 +165,7 @@ class BlueprintContextBar {
     }, pattern != null || BlueprintPatternDraft.patternSource(scene, blueprint).isOk(),
       pattern != null ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-copy", Button(info.copyMode ? "Copy (Active)" : "Copy", null, () -> {
-      if (!BlueprintCopyMode.disable(scene)) {
-        _ = BlueprintPatternDraft.cancel(scene);
-        _ = BlueprintPaintMode.disable(scene);
-        if (blueprint.mateTool.active) blueprint.cancelMateMode();
-        BlueprintCopyMode.enable(scene);
-      }
+      if (!tools.deactivateIf(BlueprintCopyMode.ID)) BlueprintCopyMode.enable(scene);
       host.invalidateView();
     }, true, info.copyMode ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-paint", Button(info.paintMode ? "Paint (Active)" : "Paint", null, () -> {
@@ -275,9 +265,7 @@ class BlueprintContextBar {
     return CadWorkbench.materialPicker(host, {category: paint.category,
       activeId: paint.materialId,
       swatches: PartMaterialDropper.library(paint.category),
-      hint: paint.message == ""
-      ? 'Click a component to apply ${PartMaterialDropper.nameOf(paint.materialId)}. Alt-click picks up a material'
-      : paint.message,
+      hint: paint.statusSummary() ?? "",
       failed: paint.failed,
       setCategory: name -> paint.setCategory(name),
       choose: id -> {
@@ -382,7 +370,7 @@ class BlueprintContextBar {
       host.invalidateView();
     }, true, ButtonVariant.Secondary)));
     controls.push(Keyed("bp-pattern-status",
-      Text(draft.message == "" && draft.cue != "" ? draft.cue : draft.summary(), null,
+      Text(draft.statusSummary() ?? "", null,
       draft.message != "" ? tokens.danger : tokens.textSecondary)));
     return Row(controls, rowStyle);
   }

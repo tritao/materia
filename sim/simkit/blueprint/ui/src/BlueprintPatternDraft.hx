@@ -1,5 +1,6 @@
 package simkit.blueprint.ui;
 
+import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import componentkit.Blueprint.BlueprintPose;
@@ -27,7 +28,8 @@ typedef PatternGhost = {
  * Interactive Linear / Circular / Mirror pattern of one selected occurrence. Every change only moves preview poses;
  * nothing is compiled or written until `confirm`, which adds one `pattern` block as a single undo step.
  */
-class BlueprintPatternDraft implements std.Observable {
+class BlueprintPatternDraft implements std.Observable implements ViewportToolHandle {
+  public static inline final ID:String = "simkit.blueprint-pattern";
   static final SCENE_KEY = ExtensionKey<BlueprintPatternDraft>("simkit.blueprint-pattern-draft",
     raw -> raw as? BlueprintPatternDraft);
   public static final KINDS:Array<PatternKindOption> = [Linear, Circular, Mirror];
@@ -58,7 +60,8 @@ class BlueprintPatternDraft implements std.Observable {
   public private(set) var cue:String = "";
   public private(set) var revision:Int = 0;
 
-  function new(public final blueprint:BlueprintAssemblySession, source:ResolvedOccurrence) {
+  function new(public final blueprint:BlueprintAssemblySession, final scene:SceneSurface,
+      source:ResolvedOccurrence) {
     sourceId = source.id;
     // Start clear of the source, so that the first preview never lies on top of it.
     final size = sourceSize(blueprint, source.id);
@@ -112,14 +115,17 @@ class BlueprintPatternDraft implements std.Observable {
     return Ok(occurrence);
   }
 
-  /** Open a draft on `occurrenceId`, or on the selected occurrence, leaving click-to-mate if it was on. */
+  /**
+   * Open a draft on `occurrenceId`, or on the selected occurrence, putting away whichever other tool was out. A draft
+   * that `owner` opened to show its own work belongs to that tool, which stays out.
+   */
   public static function begin(scene:SceneSurface, blueprint:BlueprintAssemblySession,
-      ?occurrenceId:String):Result<BlueprintPatternDraft, String> {
+      ?occurrenceId:String, ?owner:ViewportToolHandle):Result<BlueprintPatternDraft, String> {
     if (blueprint.closed) return Err("The assembly is closed");
     final source = try (occurrenceId == null ? patternSource(scene, blueprint)
       : occurrenceSource(blueprint, occurrenceId));
-    if (blueprint.mateTool.active) blueprint.cancelMateMode();
-    final draft = BlueprintPatternDraft(blueprint, source);
+    final draft = BlueprintPatternDraft(blueprint, scene, source);
+    blueprint.bindViewportTools(scene).activate(owner ?? draft);
     scene.extensions.set(SCENE_KEY, draft);
     return Ok(draft);
   }
@@ -138,6 +144,18 @@ class BlueprintPatternDraft implements std.Observable {
       case Err(reason): Err(reason);
     };
   }
+
+  public function id():String return ID;
+
+  public function isActive():Bool return active(scene, blueprint) == this;
+
+  /** A pattern that is refused stays open and says why. */
+  public function deactivate(commit:Bool):Void {
+    if (commit) _ = confirm(scene, blueprint);
+    else _ = cancel(scene);
+  }
+
+  public function statusSummary():Null<String> return message == "" && cue != "" ? cue : summary();
 
   function source():Null<ResolvedOccurrence> return blueprint.evaluated()?.occurrence(sourceId);
 

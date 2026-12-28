@@ -1,7 +1,5 @@
 package simkit.blueprint.ui;
 
-import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
-import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
@@ -22,6 +20,8 @@ import projectkit.authoring.ComponentAssembly.AssemblyPatternOptions;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.authoring.PurePartComponent;
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
+import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import std.document.Block;
 import std.document.Document;
 import std.document.StructureEdit;
@@ -29,6 +29,46 @@ import std.expression.Expression;
 import std.expression.Value;
 import std.json.Json;
 import std.text.StringBuilder;
+
+/** Optional variant, parameter overrides, label, pose, and host inputs when adding a component occurrence. */
+typedef AddComponentOptions = {
+  ?variantName:String,
+  ?inputs:Map<String, Value>,
+  ?label:String,
+  ?x:Float,
+  ?y:Float,
+  ?z:Float,
+  ?yaw:Float,
+  ?pitch:Float,
+  ?roll:Float,
+  ?host:Map<String, Value>
+}
+
+/** Optional metadata and alignment settings when snapping a fixed mate between two occurrence ports. */
+typedef SnapMateOptions = {
+  ?label:String,
+  ?id:String,
+  ?autoClearPose:Bool,
+  ?align:String,
+  ?roll:Float,
+  ?offset:Array<Float>
+}
+
+/** Optional length, specification, and label metadata for an assembly service connection. */
+typedef AddConnectionOptions = {
+  ?length:String,
+  ?spec:String,
+  ?label:String
+}
+
+/** Optional unit, description, category, manufacturer, and target occurrence for a BOM item. */
+typedef AddBomItemOptions = {
+  ?unit:String,
+  ?description:String,
+  ?category:String,
+  ?manufacturer:String,
+  ?forOccurrence:String
+}
 
 /** An element picked on `shape`, the compiled solid of `blueprint`; an `Axis` pick indexes its axial face. */
 typedef TopologyPick = {

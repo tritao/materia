@@ -1,5 +1,6 @@
 package cadkit.ui;
 
+import app.core.editor.viewport.ActiveViewportTool;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.hxon.HxonSchemaInspector;
 import app.core.ui.EditorStyles;
@@ -127,7 +128,7 @@ class CadWorkbench {
       viewportHudLayers: (host, width) -> {
       final scene = host.sceneSurface;
       if (scene is CadPartSceneSurface) {
-        final strip = drawingStrip(host, scene) ?? tapeStrip(host, scene) ?? materialStrip(host, scene);
+        final strip = toolStrip(host, scene);
         if (strip != null) {
           return [
             StackChild("face-tool-hud", strip, 10.0, 52.0, 2,
@@ -172,8 +173,20 @@ class CadWorkbench {
     });
   }
 
+  /** Controls and status of the face tool that has the pointer, or null when none has. */
+  static function toolStrip(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
+    final tools = ActiveViewportTool.of(scene);
+    final status = tools.activeStatus() ?? "";
+    return switch tools.activeId() {
+      case CadViewportTools.FACE_SKETCH: drawingStrip(host, scene, status);
+      case CadViewportTools.TAPE: tapeStrip(host, scene, status);
+      case CadViewportTools.PAINT: materialStrip(host, scene, status);
+      default: null;
+    };
+  }
+
   /** The quick tools and the way into the full sketcher, while a face is being drawn on. */
-  static function drawingStrip(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
+  static function drawingStrip(host:WorkbenchHost, scene:CadPartSceneSurface, hint:String):Null<View> {
     final controller = scene.extensions.get(ModelessFaceSketchController.KEY);
     if (controller == null || !controller.engaged) return null;
     final items = [for (tool in ModelessFaceSketchController.tools())
@@ -182,10 +195,6 @@ class CadWorkbench {
       displayLabel: tool.label))];
     items.push(Keyed("edit-in-sketcher", CommandButton("cad.draw.edit-in-sketcher", host.commands,
       variant: ButtonVariant.Secondary, displayLabel: "Edit in Sketcher")));
-    final hint = if (controller.message != "") controller.message
-      else if (controller.tool == null) "Drag a region to pull it, or click it to type a depth"
-      else if (!controller.drawing) "Click a flat face to draw on it. Hold Shift to keep its plane"
-      else "";
     if (hint != "") {
       final tokens = host.themeTokens();
       items.push(Keyed("hint", Text(hint, null, controller.message == "" ? tokens.textSecondary : tokens.danger)));
@@ -202,15 +211,12 @@ class CadWorkbench {
   }
 
   /** The tape measure's reading and what can be done with its guides. */
-  static function tapeStrip(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
+  static function tapeStrip(host:WorkbenchHost, scene:CadPartSceneSurface, status:String):Null<View> {
     final tool = PartTapeMeasureTool.existing(scene);
     if (tool == null || !tool.engaged) return null;
     final tokens = host.themeTokens();
-    final reading = tool.readout();
-    final shown = if (tool.message != "") tool.message else if (reading != "") reading
-      else "Click two points to measure, or drag off an edge or face for a guide";
     final items = [
-      Keyed("tape-reading", Text(shown, null, tool.message == "" ? tokens.textPrimary : tokens.danger))
+      Keyed("tape-reading", Text(status, null, tool.message == "" ? tokens.textPrimary : tokens.danger))
     ];
     if (tool.canCommitDatumPlane()) {
       items.push(Keyed("tape-datum", CommandButton("cad.tool.drop-datum-plane", host.commands,
@@ -224,14 +230,13 @@ class CadWorkbench {
   }
 
   /** The paint bucket's categories and swatches. */
-  static function materialStrip(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
+  static function materialStrip(host:WorkbenchHost, scene:CadPartSceneSurface, status:String):Null<View> {
     final tool = PartMaterialDropper.existing(scene);
     if (tool == null || !tool.engaged) return null;
     return materialPicker(host, {category: tool.category,
       activeId: tool.activeId,
       swatches: tool.swatches(tool.category),
-      hint: tool.message == "" ? 'Click to apply ${tool.labelOf(tool.activeId)}. Alt-click picks up a material'
-      : tool.message,
+      hint: status,
       failed: tool.failed,
       setCategory: name -> tool.setCategory(name),
       choose: id -> {
