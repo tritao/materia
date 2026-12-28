@@ -254,7 +254,7 @@ class AssemblyMassEvaluator {
   }
 
   /** The material a component names: its material facet, a `material` input, or its part document's header. */
-  static function authoredMaterial(bp:Null<Blueprint>, inputs:Map<String, Value>):Null<String> {
+  public static function authoredMaterial(bp:Null<Blueprint>, inputs:Map<String, Value>):Null<String> {
     final fields = bp?.facet("materialkit.material")?.fields;
     if (fields != null) {
       final named = text(fields.get("id")) ?? text(fields.get("value"));

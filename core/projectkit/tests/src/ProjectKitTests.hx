@@ -5,6 +5,7 @@ class ProjectKitTests {
     ProjectKitTestSupport.assertions += LaunchPathsTests.run();
     ProjectKitTestSupport.assertions += CheckedOperationTests.run();
     ProjectKitTestSupport.assertions += DrawingProjectionTests.run();
+    ProjectKitTestSupport.assertions += ShadedMeshRendererTests.run();
     ProjectKitTestSupport.assertions += CanonicalJsonTests.run(ProjectKitTestSupport.sceneData());
     ProjectKitTestSupport.assertions += CommandTests.run(ProjectKitTestSupport.sceneData());
     SceneScrewTests.run();
