@@ -5,6 +5,10 @@ import spatialkit.Millimetres;
 import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Radians;
+import spatialkit.SpatialInference3D;
+import spatialkit.SpatialInference3D.InferenceKind;
+import spatialkit.SpatialInference3D.InferenceLock;
+import spatialkit.SpatialInference3D.SnapFeature;
 import spatialkit.Transform3;
 import spatialkit.Vec2;
 import spatialkit.Vec3;
@@ -37,6 +41,12 @@ class SpatialKitTests {
     testTransform3();
     testLengthUnit();
     testScalarUnits();
+    testInferencePointSnaps();
+    testInferenceAxisLocks();
+    testInferenceReferenceLocks();
+    testInferencePlaneLocks();
+    testInferenceSurfaces();
+    testDragFlushHeight();
     println('SpatialKit tests passed ($assertions assertions)');
   }
 
@@ -591,5 +601,186 @@ class SpatialKitTests {
     check(rad1.isFinite() && !Radians.of(Math.NaN).isFinite(), "Radians.isFinite");
     near(Radians.checked(0.5).value, 0.5, "Radians.checked finite");
     rejects(() -> Radians.checked(Math.NaN), "Radians.checked rejects NaN");
+  }
+
+  static function nearVec(actual:Null<Vec3>, expected:Vec3, message:String, eps:Float = 1e-9):Void {
+    assertions++;
+    if (actual == null) throw '$message: expected $expected, got null';
+    if (actual.distanceTo(expected) > eps) throw '$message: expected $expected, got $actual';
+  }
+
+  static final down = Vec3(0.0, 0.0, -1.0);
+
+  static function testInferencePointSnaps():Void {
+    final features:Array<SnapFeature> = [
+      Vertex(Vec3(1.0, 1.0, 0.0)),
+      EdgeMidpoint(Vec3(3.0, 1.0, 0.0), Vec3(2.0, 1.0, 0.0), Vec3(4.0, 1.0, 0.0)),
+      ArcCenter(Vec3(6.0, 1.0, 2.0), Vec3.unitZ(), 1.5),
+      EdgeSegment(Vec3(2.0, 1.0, 0.0), Vec3(4.0, 1.0, 0.0))
+    ];
+    final vertex = SpatialInference3D.resolvePoint(Vec3(1.02, 1.0, 10.0), Vec3(0.0, 0.0, -2.0), null, None, features,
+      0.05);
+    check(vertex.kind == InferenceKind.Vertex, "vertex within tolerance snaps exactly");
+    nearVec(vertex.point, Vec3(1.0, 1.0, 0.0), "vertex point");
+    check(vertex.label == "Endpoint" && vertex.colorHex == SpatialInference3D.COLOR_CYAN, "vertex cue");
+
+    final mid = SpatialInference3D.resolvePoint(Vec3(3.03, 1.0, 10.0), down, Vec3(1.0, 1.0, 0.0), None, features,
+      0.05);
+    check(mid.kind == Midpoint && mid.label == "Midpoint", "midpoint beats axis and on-edge inference");
+    nearVec(mid.point, Vec3(3.0, 1.0, 0.0), "midpoint point");
+
+    final center = SpatialInference3D.resolvePoint(Vec3(6.0, 1.04, 10.0), down, null, None, features, 0.05);
+    check(center.kind == ArcCenter && center.colorHex == SpatialInference3D.COLOR_CYAN, "arc center snap");
+    nearVec(center.point, Vec3(6.0, 1.0, 2.0), "arc center point");
+
+    final tie:Array<SnapFeature> = [
+      EdgeMidpoint(Vec3(0.0, 0.0, 0.0), Vec3(-1.0, 0.0, 0.0), Vec3(1.0, 0.0, 0.0)),
+      Vertex(Vec3(0.0, 0.0, 0.0))
+    ];
+    check(SpatialInference3D.resolvePoint(Vec3(0.0, 0.0, 5.0), down, null, None, tie, 0.1).kind == InferenceKind.Vertex,
+      "coincident vertex outranks midpoint");
+
+    final outside = SpatialInference3D.resolvePoint(Vec3(1.2, 1.0, 10.0), down, null, None, features, 0.05);
+    check(outside.kind == Free, "features beyond tolerance are ignored");
+    nearVec(outside.point, Vec3(1.2, 1.0, 0.0), "free point without anchor lands on the ground plane");
+  }
+
+  static function testInferenceAxisLocks():Void {
+    final anchor = Vec3(0.0, 0.0, 0.0);
+    final red = SpatialInference3D.resolvePoint(Vec3(5.0, 0.02, 10.0), down, anchor, None, [], 0.05);
+    check(red.kind == AxisX && red.label == "On Red Axis" && red.colorHex == 0xE04F5F, "red axis inference");
+    nearVec(red.point, Vec3(5.0, 0.0, 0.0), "red axis point");
+    nearVec(red.guideStart, anchor, "axis guide starts at anchor");
+    nearVec(red.guideEnd, red.point, "axis guide ends at point");
+
+    final green = SpatialInference3D.resolvePoint(Vec3(-0.03, -4.0, 10.0), down, anchor, None, [], 0.05);
+    check(green.kind == AxisY && green.colorHex == 0x3FB950, "green axis inference");
+    nearVec(green.point, Vec3(0.0, -4.0, 0.0), "green axis point");
+
+    final blue = SpatialInference3D.resolvePoint(Vec3(-10.0, 0.01, 3.0), Vec3.unitX(), anchor, None, [], 0.05);
+    check(blue.kind == AxisZ && blue.label == "On Blue Axis" && blue.colorHex == 0x388BFD, "blue axis inference");
+    nearVec(blue.point, Vec3(0.0, 0.0, 3.0), "blue axis point");
+
+    final from = Vec3(1.0, 2.0, 3.0);
+    final ray = Vec3(11.0, 2.0, 7.0);
+    final left = Vec3(-1.0, 0.0, 0.0);
+    final locked = SpatialInference3D.resolvePoint(ray, left, from, WorldAxis(2), [], 0.05);
+    check(locked.kind == AxisZ, "world-axis lock keeps the blue axis");
+    nearVec(locked.point, Vec3(1.0, 2.0, 7.0), "locked point is closest approach on the axis");
+
+    final otherBody:Array<SnapFeature> = [Vertex(Vec3(-20.0, 2.0, 9.5))];
+    final flush = SpatialInference3D.resolvePoint(Vec3(11.0, 2.0, 9.5), left, from, WorldAxis(2), otherBody, 0.05);
+    check(flush.kind == FlushHeight && flush.label == "Flush" && flush.colorHex == 0xF59E0B,
+      "locked axis snaps flush to another body's vertex");
+    nearVec(flush.point, Vec3(1.0, 2.0, 9.5), "flush point stays on the locked axis");
+    nearVec(flush.guideEnd, Vec3(-20.0, 2.0, 9.5), "flush guide ends at the hovered vertex");
+
+    final local = SpatialInference3D.resolvePoint(Vec3(3.0, 0.0, 10.0), down, null,
+      LocalAxis(Vec3(0.0, 0.0, 0.0), Vec3(2.0, 2.0, 0.0), "blue"), [], 0.05);
+    check(local.kind == LocalAxis && local.colorHex == SpatialInference3D.COLOR_BLUE_Z, "local axis lock uses its tag");
+    nearVec(local.point, Vec3(1.5, 1.5, 0.0), "local axis closest point");
+    check(SpatialInference3D.colorForTag("#112233") == 0x112233, "hex color tag");
+    check(SpatialInference3D.colorForTag("bogus") == SpatialInference3D.COLOR_MAGENTA, "unknown tag falls back");
+    rejects(() -> SpatialInference3D.worldAxis(3), "world axis index is validated");
+  }
+
+  static function testInferenceReferenceLocks():Void {
+    final diagonal:Array<SnapFeature> = [EdgeSegment(Vec3(0.0, 0.0, 0.0), Vec3(1.0, 1.0, 0.0))];
+    final anchor = Vec3(5.0, 0.0, 0.0);
+    final parallel = SpatialInference3D.resolvePoint(Vec3(7.0, 2.01, 10.0), down, anchor, None, diagonal, 0.05);
+    check(parallel.kind == Parallel && parallel.label == "Parallel" && parallel.colorHex == 0xD946EF,
+      "magenta parallel inference to a reference edge");
+    nearVec(parallel.point, Vec3(7.005, 2.005, 0.0), "parallel point", 1e-6);
+    nearVec(parallel.guideStart, Vec3(0.5, 0.5, 0.0), "parallel guide starts at the reference edge");
+
+    final perpendicular = SpatialInference3D.resolvePoint(Vec3(4.0, 1.01, 10.0), down, anchor, None, diagonal, 0.05);
+    check(perpendicular.kind == Perpendicular && perpendicular.colorHex == 0xD946EF, "magenta perpendicular inference");
+    nearVec(perpendicular.guideStart, Vec3(2.5, 2.5, 0.0), "perpendicular guide starts at the foot");
+
+    final lockedParallel = SpatialInference3D.resolvePoint(Vec3(3.0, 3.5, 10.0), down, Vec3.zero(),
+      ParallelTo(Vec3(1.0, 1.0, 0.0)), [], 0.05);
+    check(lockedParallel.kind == Parallel, "parallel lock holds beyond tolerance");
+    nearVec(lockedParallel.point, Vec3(3.25, 3.25, 0.0), "parallel lock point");
+
+    final lockedPerp = SpatialInference3D.resolvePoint(Vec3(3.0, 4.0, 10.0), down, Vec3(0.0, 0.0, 2.0),
+      PerpendicularTo(Vec3.unitZ()), [], 0.05);
+    check(lockedPerp.kind == Perpendicular, "perpendicular lock is a plane through the anchor");
+    nearVec(lockedPerp.point, Vec3(3.0, 4.0, 2.0), "perpendicular lock point");
+  }
+
+  static function testInferencePlaneLocks():Void {
+    final plane = OnPlane(Vec3(0.0, 0.0, 5.0), Vec3(0.0, 0.0, 3.0));
+    final oblique = Vec3(1.0, 0.0, -1.0);
+    final onPlane = SpatialInference3D.resolvePoint(Vec3(0.0, 4.0, 10.0), oblique, null, plane, [], 0.05);
+    check(onPlane.kind == OnFace && onPlane.label == "On Plane", "shift plane lock");
+    nearVec(onPlane.point, Vec3(5.0, 4.0, 5.0), "shift plane lock point");
+
+    final below:Array<SnapFeature> = [Vertex(Vec3(1.0, 1.0, 0.0))];
+    final projected = SpatialInference3D.resolvePoint(Vec3(1.0, 1.0, 10.0), down, null, plane, below, 0.05);
+    check(projected.kind == FlushHeight, "off-plane vertex projects flush onto the locked plane");
+    nearVec(projected.point, Vec3(1.0, 1.0, 5.0), "projected plane point");
+    nearVec(projected.guideEnd, Vec3(1.0, 1.0, 0.0), "projection guide ends at the vertex");
+
+    final inPlaneAxis = SpatialInference3D.resolvePoint(Vec3(6.0, 1.02, 10.0), down, Vec3(0.0, 1.0, 5.0), plane, [],
+      0.05);
+    check(inPlaneAxis.kind == AxisX, "plane lock still infers in-plane world axes");
+    nearVec(inPlaneAxis.point, Vec3(6.0, 1.0, 5.0), "in-plane axis point");
+  }
+
+  static function testInferenceSurfaces():Void {
+    final scene:Array<SnapFeature> = [
+      FacePlane(Vec3(0.0, 0.0, 2.0), Vec3.unitZ(), "Lower"),
+      FacePlane(Vec3(0.0, 0.0, 7.5), Vec3.unitZ(), "Top"),
+      EdgeSegment(Vec3(-5.0, 3.0, 7.5), Vec3(5.0, 3.0, 7.5))
+    ];
+    final face = SpatialInference3D.resolvePoint(Vec3(1.0, 1.0, 20.0), down, null, None, scene, 0.05);
+    check(face.kind == OnFace && face.label == "On Top", "nearest hovered face plane wins");
+    nearVec(face.point, Vec3(1.0, 1.0, 7.5), "on-face point");
+
+    final edge = SpatialInference3D.resolvePoint(Vec3(1.0, 3.03, 20.0), down, null, None, scene, 0.05);
+    check(edge.kind == OnEdge && edge.label == "On Edge", "on-edge beats on-face");
+    nearVec(edge.point, Vec3(1.0, 3.0, 7.5), "on-edge point");
+
+    final clamped = SpatialInference3D.resolvePoint(Vec3(5.03, 3.0, 20.0), down, null, None, scene, 0.05);
+    check(clamped.kind == OnEdge, "on-edge near the segment end");
+    nearVec(clamped.point, Vec3(5.0, 3.0, 7.5), "on-edge point is clamped to the segment");
+  }
+
+  static function testDragFlushHeight():Void {
+    final origin = Vec3(0.0, 0.0, 1.0);
+    final axis = Vec3(0.0, 0.0, 2.0);
+    final otherBody:Array<SnapFeature> = [Vertex(Vec3(10.0, 5.0, 4.25))];
+    final vertex = SpatialInference3D.projectDragAlongAxis(origin, axis, Vec3(10.0, 5.0, 30.0), down, otherBody, 0.05);
+    check(vertex.kind == FlushHeight && vertex.label == "Flush", "cross-body vertex gives flush height");
+    near(vertex.value, 3.25, "flush t = dot(hit - origin, axis)");
+    nearVec(vertex.point, Vec3(0.0, 0.0, 4.25), "flush point on drag axis");
+    nearVec(vertex.guideStart, Vec3(0.0, 0.0, 4.25), "flush guide starts on the axis");
+    nearVec(vertex.guideEnd, Vec3(10.0, 5.0, 4.25), "flush guide ends at the hovered vertex");
+
+    final mid:Array<SnapFeature> = [EdgeMidpoint(Vec3(-3.0, 2.0, -0.5), Vec3(-4.0, 2.0, -0.5), Vec3(-2.0, 2.0, -0.5))];
+    near(SpatialInference3D.projectDragAlongAxis(origin, axis, Vec3(-3.0, 2.02, 30.0), down, mid, 0.05).value, -1.5,
+      "flush to an edge midpoint below the origin");
+
+    final arc:Array<SnapFeature> = [ArcCenter(Vec3(4.0, 0.0, 2.0), Vec3.unitZ(), 1.0)];
+    near(SpatialInference3D.projectDragAlongAxis(origin, axis, Vec3(4.0, 0.0, 30.0), down, arc, 0.05).value, 1.0,
+      "flush to an arc center");
+
+    final top:Array<SnapFeature> = [FacePlane(Vec3(3.0, 3.0, 7.5), Vec3.unitZ(), "Top")];
+    final face = SpatialInference3D.projectDragAlongAxis(origin, axis, Vec3(3.0, 3.0, 20.0), down, top, 0.05);
+    check(face.kind == FlushHeight, "hovered face gives flush height");
+    near(face.value, 6.5, "flush to face height");
+
+    final slanted = SpatialInference3D.projectDragAlongAxis(Vec3.zero(), Vec3(1.0, 0.0, 1.0), Vec3(2.0, 0.0, 30.0),
+      down, [Vertex(Vec3(2.0, 0.0, 0.0))], 0.05);
+    near(slanted.value, Math.sqrt(2.0), "flush uses the unit axis");
+
+    final free = SpatialInference3D.projectDragAlongAxis(origin, axis, Vec3(5.0, 0.0, 2.7), Vec3(-1.0, 0.0, 0.0), [],
+      0.05);
+    check(free.kind == Free && free.guideStart == null, "free drag");
+    near(free.value, 1.7, "free drag is closest approach", 1e-9);
+    near(SpatialInference3D.projectDragAlongAxis(origin, axis, Vec3(5.0, 0.0, 2.7), Vec3(-1.0, 0.0, 0.0), [], 0.05,
+      0.5).value, 1.5, "grid-stepped drag");
+    near(SpatialInference3D.projectDragAlongAxis(origin, axis, Vec3(5.0, 0.0, 2.7), down, [], 0.05).value, 0.0,
+      "ray parallel to the drag axis keeps t = 0");
   }
 }

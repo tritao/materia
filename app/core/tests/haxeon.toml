@@ -1,0 +1,19 @@
+version = 1
+entry = "AppCoreTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "app-core-tests"
+
+[dependencies]
+app-core = { workspace = true }
+haxeon-ui = { workspace = true }
+spatialkit = { workspace = true }
+"projectkit.scene" = { workspace = true }
+scenekit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120
