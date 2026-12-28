@@ -1,0 +1,43 @@
+// A NEMA 23 mount plate: a pilot recess and four M5 clearance holes on a 47.14 mm square.
+part "CAM Mount Plate" #a1 {
+  length_unit = "mm"
+  material = "aluminum-6061-t6"
+  output = #h1
+
+  body "Plate" #y1 {
+    sketch "Outline" #s0 {
+      profile = "rectangle"
+      width = 110mm
+      height = 90mm
+      plane = "XY"
+    }
+    extrude "Slab" #e1 { source = #s0 amount = 18mm direction = [0, 0, 1] }
+
+    sketch "Pilot Outline" #s1 {
+      profile = "rectangle"
+      width = 38.3mm
+      height = 38.3mm
+      plane = "XY"
+      z = 18mm
+    }
+    extrude "Pilot Recess" #p1 {
+      source = #s1
+      target = #e1
+      operation = "cut"
+      amount = 4mm
+      direction = [0, 0, -1]
+    }
+
+    hole "M5 Pattern" #h1 {
+      target = #p1
+      mode = "through-all"
+      x = 0mm
+      y = 0mm
+      diameter = 5.5mm
+      bolt_circle_diameter = 66.6656mm
+      count = 4
+      start_angle = 45deg
+      cut = true
+    }
+  }
+}

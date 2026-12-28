@@ -9,6 +9,7 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.FaceTopologyQuery;
+import cadkit.parametric.PartHxonExtension;
 import camkit.CamToolCatalog.CamCatalogTool;
 import camkit.CamToolCatalog.CamCutRecommendation;
 import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
@@ -34,7 +35,9 @@ typedef CamJobCompileOptions = {
   ?baseDir:String,
   /** Part source to compile instead of reading `part` from disk. */
   ?partSourceOverride:String,
-  ?assetStore:AssetStore
+  ?assetStore:AssetStore,
+  /** Block kinds the part may use beyond the built-in ones, such as sheet metal. */
+  ?extensions:Array<PartHxonExtension>
 }
 
 /** What one job operation compiled to. Depths are below the stock top; holes are in work coordinates, metres. */
@@ -138,11 +141,11 @@ class CamJobCompiler {
     try {
       final partRef = job.part;
       if (partRef == null) return compileWith(job, null);
-      final hash = partRef.indexOf("#");
-      final file = hash < 0 ? partRef : partRef.substr(0, hash);
-      final bodyName = hash < 0 ? null : partRef.substr(hash + 1);
+      final refParts = partRef.split("#");
+      final file = refParts[0];
+      final bodyName = refParts.length > 1 ? refParts.slice(1).join("#") : null;
       final source = options?.partSourceOverride ?? try readPart(job, file, options?.baseDir);
-      final document = try DocumentHxon.parse(source, assetStore: options?.assetStore)
+      final document = try DocumentHxon.parse(source, extensions: options?.extensions, assetStore: options?.assetStore)
         .mapErr(error -> 'Part "$file": $error');
       defer document.close();
       var shape:Null<Shape> = null;
@@ -325,8 +328,10 @@ class CamJobCompiler {
     final tag = ElementNames.creatorTag(name);
     final prefix = 'hxon-$feature';
     if (tag == prefix || tag == prefix + "-tool") return true;
-    if (!tag.startsWith(prefix + "-bc")) return false;
-    return Int.parse(tag.substr(prefix.length + 3).replace("-tool", "")).isOk();
+    final bcPrefix = prefix + "-bc";
+    if (!tag.startsWith(bcPrefix)) return false;
+    final suffix = tag.split(bcPrefix).slice(1).join(bcPrefix);
+    return Int.parse(suffix.replace("-tool", "")).isOk();
   }
 
   /**
@@ -335,10 +340,12 @@ class CamJobCompiler {
    */
   static function namedFace(shape:Shape, name:String):Result<Int, String> {
     if (FaceTopologyQuery.resolveFace(shape, ByName(name)) is Ok(index)) return Ok(index);
-    final colon = name.indexOf(":");
+    final nameParts = name.split(":");
     final found:Array<Int> = [];
-    if (colon > 0) {
-      final prefixes = [name, name.substr(0, colon) + "-tool" + name.substr(colon)];
+    if (nameParts.length > 1 && nameParts[0] != "") {
+      final head = nameParts[0];
+      final tail = nameParts.slice(1).join(":");
+      final prefixes = [name, '$head-tool:$tail'];
       for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
         final full = shape.elementName(CadKit.ShapeKind.Face, index);
         if (prefixes.exists(prefix -> full == prefix || full.startsWith(prefix + "("))) found.push(index);

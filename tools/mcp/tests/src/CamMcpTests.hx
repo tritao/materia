@@ -1,0 +1,160 @@
+import DirectModelingMcpTests.ok;
+import McpServerTests.call;
+import McpServerTests.jsonText;
+import McpServerTests.refusal;
+import haxeon.mcp.McpProtocol;
+import std.fs.Files;
+import std.fs.Path;
+import std.fs.TempDir;
+import std.json.JsonValue;
+import std.test.Expect;
+
+final SHEET_PANEL = 'part "Panel" #pn0 {\n'
+  + '  length_unit = "mm"\n'
+  + '  constrained "Base" #s1 {\n'
+  + '    plane = "XY"\n'
+  + '    point #p1 { x = 0mm y = 0mm }\n'
+  + '    point #p2 { x = 150mm y = 0mm }\n'
+  + '    point #p3 { x = 150mm y = 90mm }\n'
+  + '    point #p4 { x = 0mm y = 90mm }\n'
+  + '    line #l1 { start = "p1" end = "p2" }\n'
+  + '    line #l2 { start = "p2" end = "p3" }\n'
+  + '    line #l3 { start = "p3" end = "p4" }\n'
+  + '    line #l4 { start = "p4" end = "p1" }\n'
+  + '  }\n'
+  + '  sheetBase "Wall" #sb1 { source = #s1 material = "steel.mild" thickness = 2mm k_factor = 0.4 }\n'
+  + '}\n';
+
+function camFixture(name:String):String {
+  for (prefix in ["fixtures", "tools/mcp/tests/fixtures", "tests/fixtures"]) {
+    final candidate = '$prefix/$name';
+    if (Files.metadata(candidate).isOk())
+      return Path.of(Files.workingDirectory()).join(candidate).toString();
+  }
+  throw Exception('Cannot locate fixture "$name" from ${Files.workingDirectory()}');
+}
+
+/** Runs `body` on a fresh `cam` session, and checks that it leaves no kernel handle behind. */
+function withCam(body:(McpProtocol) -> Void):Void {
+  final before = CadKit.resourceCountsGetChecked();
+  {
+    final session = McpSession();
+    defer session.dispose();
+    body(session.protocol(["cam"]));
+  }
+  final after = CadKit.resourceCountsGetChecked();
+  Expect.equal(after.get_shapeCount(), before.get_shapeCount());
+  Expect.equal(after.get_meshCount(), before.get_meshCount());
+  Expect.equal(after.get_operationCount(), before.get_operationCount());
+}
+
+function camNumber(value:Null<JsonValue>):Float return value?.asNumber() ?? Math.NaN;
+
+function camText(value:Null<JsonValue>):String return value?.asText() ?? "";
+
+function camList(value:Null<JsonValue>):Array<JsonValue> return value?.asList() ?? [];
+
+function toolNamed(answer:JsonValue, id:String):JsonValue {
+  for (tool in camList(answer.field("tools"))) {
+    if (camText(tool.field("id")) == id) return tool;
+  }
+  throw Exception('no tool "$id"');
+}
+
+@:test function camListsToolsWithMaterialRecommendations():Void {
+  withCam(server -> {
+    final all = call(server, "cam.list_tools");
+    Expect.equal(camList(all.field("tools")).length, 23);
+    final aluminium = call(server, "cam.list_tools", '{"material":"aluminium","kind":"flat"}');
+    final stainless = call(server, "cam.list_tools", '{"material":"stainless-304","kind":"flat"}');
+    Expect.equal(camList(aluminium.field("tools")).length, 10);
+    final soft = toolNamed(aluminium, "endmill-6mm-3fl-carbide").field("recommended");
+    final hard = toolNamed(stainless, "endmill-6mm-3fl-carbide").field("recommended");
+    Expect.that(camNumber(soft?.field("rpm")) > camNumber(hard?.field("rpm")));
+    Expect.that(camNumber(soft?.field("feedMmPerMin")) > camNumber(hard?.field("feedMmPerMin")));
+    Expect.equal(refusal(server, "cam.list_tools", '{"material":"unobtainium"}'), "unknown_material");
+  });
+}
+
+@:test function camCompilesAJobAgainstItsPart():Void {
+  final job = jsonText(camFixture("cam-mount-plate.job.hxon"));
+  withCam(server -> {
+    final done = call(server, "cam.compile_job", '{"path":$job,"includeGcode":true}');
+    final operations = camList(done.field("operations"));
+    Expect.equal(operations.length, 3);
+    Expect.equal(camText(operations[0].field("kind")), "pocket");
+    Expect.near(camNumber(operations[0].field("depthMm")), 4.0, 1e-6);
+    Expect.equal(camNumber(operations[1].field("holeCount")), 4.0);
+    Expect.near(camNumber(operations[2].field("depthMm")), 18.0, 1e-6);
+    Expect.that(camNumber(done.field("totalCycleTimeSeconds")) > 0.0);
+    Expect.that(camNumber(done.field("peakForceN")) > 0.0);
+    Expect.that(camNumber(done.field("moveCount")) > 0.0);
+    final gcode = camText(done.field("gcode"));
+    Expect.equal(camNumber(done.field("gcodeLineCount")), gcode.split("\n").count(line -> line != "") + 0.0);
+    Expect.that(gcode.contains("T2 M6"));
+    final quiet = call(server, "cam.compile_job", '{"path":$job,"dialect":"grbl","includeGcode":true}');
+    final grbl = camText(quiet.field("gcode"));
+    Expect.that(!grbl.contains(" M6") && !grbl.contains("G64") && grbl.contains("M0 (load tool T2)"));
+    Expect.equal(refusal(server, "cam.compile_job", "{}"), "invalid_input");
+  });
+}
+
+@:test function camRejectsAFixtureInTheToolPath():Void {
+  final source = ok(Files.readText(camFixture("cam-mount-plate.job.hxon")))
+    .replace("x = [-90mm, -70mm]", "x = [-65mm, -55mm]");
+  final part = ok(Files.readText(camFixture("cam-mount-plate.part.hxon")));
+  withCam(server -> {
+    final args = '{"source":${jsonText(source)},"partSource":${jsonText(part)}}';
+    Expect.equal(refusal(server, "cam.compile_job", args), "compile_failed");
+    final message = McpServerTests.problem(server, "cam.compile_job", args);
+    Expect.that(message.contains("Clamp L") && message.contains("op_outline"));
+  });
+}
+
+@:test function camExportsLinuxCncGcode():Void {
+  final directory = ok(TempDir.create("materia-cam"));
+  defer directory.dispose();
+  final output = '${directory.path.toString()}/plate.ngc';
+  final args = '{"path":${jsonText(camFixture("cam-mount-plate.job.hxon"))},"outputPath":${jsonText(output)}}';
+  withCam(server -> {
+    final done = call(server, "cam.export_gcode", args);
+    final gcode = ok(Files.readText(output));
+    Expect.equal(camNumber(done.field("lineCount")), gcode.split("\n").count(line -> line != "") + 0.0);
+    for (word in ["G0 ", "G1 ", "M3", "M5", "M2"]) Expect.that(gcode.contains(word));
+    Expect.that(camNumber(done.field("totalCycleTimeSeconds")) > 0.0 && camNumber(done.field("peakForceN")) > 0.0);
+    Expect.equal(refusal(server, "cam.export_gcode", args), "file_exists");
+  });
+}
+
+@:test function camNestsSheetAndPlateBlanks():Void {
+  final directory = ok(TempDir.create("materia-nest"));
+  defer directory.dispose();
+  final layout = '${directory.path.toString()}/layout.dxf';
+  withCam(server -> {
+    final parts = '[{"source":${jsonText(SHEET_PANEL)},"quantity":4},'
+      + '{"source":${jsonText(BlueprintMcpWave2Tests.SHEET)},"quantity":3}]';
+    final done = call(server, "cam.nest_sheet",
+      '{"parts":$parts,"sheetWidthMm":600,"sheetHeightMm":400,"outputDxfPath":${jsonText(layout)}}');
+    Expect.equal(camNumber(done.field("sheetsUsed")), 1.0);
+    Expect.equal(camNumber(done.field("unplacedCount")), 0.0);
+    Expect.equal(camList(done.field("placements")).length, 7);
+    Expect.near(camNumber(done.field("utilizationPercent")), 100.0 * (4 * 150 * 90 + 3 * 80 * 50) / (600.0 * 400.0),
+      0.1);
+    Expect.that(ok(Files.readText(layout)).contains("SECTION"));
+
+    // A plate keeps its through holes and leaves out its blind recess; its material gets a sheet of its own.
+    final plate = jsonText(camFixture("cam-mount-plate.part.hxon"));
+    final mixed = call(server, "cam.nest_sheet", '{"parts":[{"path":$plate,"quantity":2},'
+      + '{"source":${jsonText(SHEET_PANEL)},"quantity":1}],"sheetWidthMm":300,"sheetHeightMm":200}');
+    Expect.equal(camNumber(mixed.field("sheetsUsed")), 2.0);
+    Expect.equal(camNumber(mixed.field("unplacedCount")), 0.0);
+    final holes = 4 * Math.PI * 2.75 * 2.75;
+    Expect.near(camNumber(mixed.field("utilizationPercent")),
+      100.0 * (2 * (110 * 90 - holes) + 150 * 90) / (2 * 300.0 * 200.0), 0.2);
+
+    final small = call(server, "cam.nest_sheet",
+      '{"parts":[{"source":${jsonText(SHEET_PANEL)},"quantity":2}],"sheetWidthMm":100,"sheetHeightMm":100}');
+    Expect.equal(camNumber(small.field("unplacedCount")), 2.0);
+    Expect.equal(camNumber(small.field("sheetsUsed")), 0.0);
+  });
+}

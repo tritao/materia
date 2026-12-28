@@ -10,6 +10,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export` |
 | `cad.*` | `cadkit.commands.CadCommandService`, `cadkit.commands.CadDirectCommandService`, `projectkit.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
+| `cam.*` | `camkit.commands.CamCommandService` | `cam.list_tools`, `cam.compile_job`, `cam.export_gcode`, `cam.nest_sheet` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
 | `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |
 | `simulation.*` | `nativekit.sim.commands.SimulationCommandService` | `simulation.list_bodies` |
@@ -70,6 +71,13 @@ The `blueprint.*` commands verify, inspect, edit and export ADR-006 `ComponentAs
 
 `cad.export` (`format`, `outputPath`, optional `path` or `source`, `body`, `overwrite`, and `width`/`height` for `svg_views`) writes a part as STEP, binary STL, a sheet-metal flat-pattern DXF, or a 4-view SVG. Without `path` or `source` it exports the open part.
 
+The `cam.*` commands are stateless: each reads the documents it names (`path` or inline `source`) and closes them.
+
+- `cam.list_tools` (optional `kind`, `material`): the built-in cutting tools, with recommended `rpm`, feeds (mm/min) and stepdown for `material`.
+- `cam.compile_job` (`path` or `source`, optional `partSource`, `dialect`: `linuxcnc` | `grbl`, `includeGcode`): compiles a `.job.hxon` against its `.part.hxon`, checking fixtures and stock bounds. Returns per-operation speeds, depths, times, forces and powers, warnings, and move and G-code line counts.
+- `cam.export_gcode` (the same inputs, `outputPath`, `overwrite`): writes the G-code atomically. GRBL output pauses with `M0` for each tool change and has no `G64`.
+- `cam.nest_sheet` (`parts`: `[{path | source, body, quantity}]`, `sheetWidthMm`, `sheetHeightMm`, `kerfMm` = 2, `marginMm` = 5, `outputDxfPath`, `overwrite`): nests sheet-metal flat patterns and flat XY plates. Parts of different materials or thicknesses go on separate sheets. A placement gives the lower-left corner of the turned blank; a blank too large for the sheet counts in `unplacedCount`. The DXF holds the sheets side by side, with arcs as 0.1 mm chords and without bend lines.
+
 The `cnc.*` and `stock.*` commands check a milling program before it reaches a machine:
 
 1. `cnc.set_tool`, `cnc.set_work_offset`, `cnc.set_home` and `cnc.set_travel` describe the machine; a program's first move
@@ -100,7 +108,7 @@ haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl --building aec/archkit/exampl
 ```
 
 `haxeon run` starts the server in `tools/mcp`, so give it absolute paths. `--help`, after the `--` of `haxeon run`, lists
-the files the server can open at the start. Use `--domains cad,project` (or `aec`, `arch`, `assembly`, `cnc`, `stock`,
+the files the server can open at the start. Use `--domains cad,project` (or `aec`, `arch`, `assembly`, `cam`, `cnc`, `stock`,
 `simulation`) to expose only the command domains your client needs.
 
 ## Direct CLI mode (`check`, `inspect`, `render`, `export`, `verify`)

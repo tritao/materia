@@ -12,6 +12,8 @@ import cadkit.commands.CadDrawingSourceProvider;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import cadkit.sheetmetal.commands.SheetCommandHandler;
+import camkit.commands.CamCommandHandler;
+import camkit.commands.CamCommandService.camCommands;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService.cncCommands;
 import componentkit.commands.BlueprintCommandHandler;
@@ -58,6 +60,8 @@ class McpSession implements std.Disposable {
   /** Cuts the open CNC program, and compares with the open part. */
   public final stock:StockCommandHandler;
   public final simulation = SimulationCommandHandler();
+  /** Works on files and sources, and holds no document. */
+  public final cam:CamCommandHandler;
   public final blueprint:BlueprintCommandHandler;
   public final verifier:ProjectVerificationGate;
   public final drawing:DrawingCommandHandler;
@@ -76,6 +80,7 @@ class McpSession implements std.Disposable {
     verifier = ProjectVerificationGate(this.catalog);
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
     direct = CadDirectCommandHandler(cad);
+    cam = CamCommandHandler(this.catalog.partExtensions());
     sheet = SheetCommandHandler(() -> cad.hxonDocument);
     arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
       MateriaExtensions.buildingExtensions(this.catalog));
@@ -90,6 +95,7 @@ class McpSession implements std.Disposable {
     registerDomain("cad", () -> cadCommands(cad)
       .concat(cadDirectCommands(direct))
       .concat(drawingCommands(drawing)));
+    registerDomain("cam", () -> camCommands(cam));
     registerDomain("cnc", () -> cncCommands(cnc));
     registerDomain("stock", () -> stockCommands(stock));
     registerDomain("simulation", () -> simulationCommands(simulation));
@@ -109,6 +115,7 @@ class McpSession implements std.Disposable {
     "aec",
     "blueprint",
     "cad",
+    "cam",
     "cnc",
     "stock",
     "simulation"

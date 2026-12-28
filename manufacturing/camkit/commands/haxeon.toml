@@ -1,0 +1,15 @@
+rootPackage = "camkit.commands"
+dependencies = [
+  "cadkit",
+  "camkit",
+  "cnckit",
+  "componentkit.extensions",
+  "haxeon-mcp",
+  "manufacturingkit.sheet",
+  "materialkit",
+  "projectkit",
+  "toolpathkit",
+]
+
+[package]
+name = "camkit-commands"
