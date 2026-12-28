@@ -19,6 +19,15 @@ class PartFeatureDraft implements std.Observable {
   public var hole:Null<PartHoleDraft> {
     get return input as? PartHoleDraft;
   }
+  public var split:Null<PartSplitDraft> {
+    get return input as? PartSplitDraft;
+  }
+  public var thread:Null<PartThreadDraft> {
+    get return input as? PartThreadDraft;
+  }
+  public var sheetFlange:Null<SheetFlangeDraft> {
+    get return input as? SheetFlangeDraft;
+  }
   public var replacement:Null<PartReferenceDraft> {
     get return input as? PartReferenceDraft;
   }

@@ -178,7 +178,8 @@ class AppTests {
         run: () -> checkExit("ViewportAnnotationsTests", ViewportAnnotationsTests.main)
       },
       {name: "AsyncExportTests", run: () -> checkExit("AsyncExportTests", AsyncExportTests.main)},
-      {name: "PartCadParityTests", run: PartCadParityTests.run}
+      {name: "PartCadParityTests", run: PartCadParityTests.run},
+      {name: "PartDirectModelingWave2Tests", run: PartDirectModelingWave2Tests.run}
     ]);
     if (everything) println("App tests passed");
     return 0;

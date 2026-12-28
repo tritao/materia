@@ -17,7 +17,7 @@ import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 
-/** Descriptor of one contextual direct-modeling action shown when a 3D face or edge is picked. */
+/** Descriptor of one contextual direct-modeling action shown when a 3D face, edge, or datum plane is picked. */
 typedef PartContextAction = {
   final id:String;
   final label:String;
@@ -25,43 +25,80 @@ typedef PartContextAction = {
 }
 
 /**
- * Floating bottom-center 3D viewport contextual action bar for `.part.hxon` face & edge picks.
- * Mirrors SolidCraft/Onshape direct-modeling workflow: pick a planar face -> Sketch / Hole / Offset Plane / Shell / Draft;
- * pick an edge -> Fillet / Chamfer / Sweep.
+ * Floating bottom-center 3D viewport contextual action bar for `.part.hxon` topology & datum picks.
+ * Surface-aware direct-modeling actions:
+ * - Planar face -> Sketch on face / Hole / Split body / + Offset plane / (+ Sheet Flange) / Shell / Draft
+ * - Cylindrical or conical face -> Thread (auto ISO coarse pitch) / Coaxial Hole
+ * - Edge -> (+ Sheet Flange primary on sheet-metal parts) / Fillet / Chamfer / Sweep edge
+ * - Datum plane -> Sketch on plane / Split body (`plane = #<datumId>`)
  */
 class PartContextPopover {
-  /** Compute the contextual actions applicable to the current face or edge selection on `scene`. */
+  /** Compute the contextual actions applicable to the current face, edge, or datum-plane selection on `scene`. */
   public static function describe(scene:CadPartSceneSurface):Null<{title:String, actions:Array<PartContextAction>}> {
     final part = scene.activePart();
     if (part == null || part.editingSketch || part.editingFeature || part.pickingReference || part.pickingEdges) {
       return null;
     }
 
-    // Edge pick takes priority when an explicit CAD edge is selected.
+    // 1. Edge pick takes priority when an explicit CAD edge is selected.
     final edgeIndex = scene.selectedCadEdgeIndex;
     if (edgeIndex >= 0) {
-      final actions:Array<PartContextAction> = [
-        {id: "fillet", label: "Fillet", primary: true},
-        {id: "chamfer", label: "Chamfer", primary: false}
-      ];
+      final isSheetEdge = part.isSheetPart && !part.sheetFlatView && part.canBeginSheetFlange(edgeIndex);
+      final actions:Array<PartContextAction> = [];
+      if (isSheetEdge) {
+        actions.push({id: "sheet-flange", label: "+ Sheet Flange", primary: true});
+      }
+      actions.push({id: "fillet", label: "Fillet", primary: !isSheetEdge});
+      actions.push({id: "chamfer", label: "Chamfer", primary: false});
       if (part.hasSweepEdge() && part.canAddSolid("sweep")) {
         actions.push({id: "sweep", label: "Sweep edge", primary: false});
       }
       return {title: 'Edge #$edgeIndex', actions: actions};
     }
 
-    // Face pick on a `.part.hxon` solid.
+    // 2. Face pick on a `.part.hxon` solid (surface-aware: cylindrical/conical vs planar).
     final face = scene.pickedFaceInfo();
     if (face != null && face.index >= 0) {
+      final cyl = part.pickedCylinderInfo(face.index);
+      if (cyl != null) {
+        final iso = PartThreadDraft.inferIsoMetric(cyl.diameterMm, cyl.isInternal);
+        final actions:Array<PartContextAction> = [
+          {id: "thread", label: 'Thread ${iso.designation}', primary: true}
+        ];
+        if (part.canBeginCoaxialHole(face.index)) {
+          actions.push({id: "coaxial-hole", label: "Coaxial Hole", primary: false});
+        }
+        final kindLabel = cyl.isInternal ? "Bore" : "Shaft";
+        return {title: '$kindLabel Ø${formatNum(cyl.diameterMm)}mm', actions: actions};
+      }
+
       final actions:Array<PartContextAction> = [];
       final canSketch = scene.canCreateFaceSketch();
       if (canSketch) actions.push({id: "sketch-on-face", label: "Sketch on face", primary: true});
       if (canSketch && face.pointMm != null) actions.push({id: "hole", label: "Hole", primary: false});
+      if (canSketch && part.hasSolid) actions.push({id: "split", label: "Split body", primary: false});
       if (canSketch) actions.push({id: "offset-plane", label: "+ Offset plane", primary: false});
+      if (part.isSheetPart && !part.sheetFlatView && part.canBeginSheetFlange(-1)) {
+        actions.push({id: "sheet-flange", label: "+ Sheet Flange", primary: false});
+      }
       if (part.canAddSolid("shell")) actions.push({id: "shell", label: "Shell", primary: false});
       if (part.canAddSolid("draft")) actions.push({id: "draft", label: "Draft", primary: false});
       if (actions.length == 0) return null;
       return {title: 'Face #${face.index}', actions: actions};
+    }
+
+    // 3. Datum plane selection (`datumPlane` block).
+    final datumId = selectedDatumId(part);
+    if (datumId != null) {
+      final datumNode = part.datumPlanes().find(d -> d.id == datumId);
+      final title = datumNode != null && datumNode.label != "" ? datumNode.label : 'Plane #$datumId';
+      final actions:Array<PartContextAction> = [
+        {id: "sketch-on-plane", label: "Sketch on plane", primary: true}
+      ];
+      if (part.hasSolid) {
+        actions.push({id: "split", label: "Split body", primary: false});
+      }
+      return {title: title, actions: actions};
     }
 
     return null;
@@ -75,8 +112,28 @@ class PartContextPopover {
       case "sketch-on-face":
         scene.createFaceSketch();
         part.editingSketch;
+      case "sketch-on-plane":
+        final datumId = selectedDatumId(part);
+        datumId != null && part.beginDatumPlaneSketch(datumId);
       case "hole":
         part.beginHole();
+        part.editingFeature;
+      case "coaxial-hole":
+        part.beginCoaxialHole();
+        part.editingFeature;
+      case "split":
+        if (scene.pickedFaceInfo() != null && part.flatFacePicked) {
+          part.beginFaceSplit();
+        } else {
+          final datumId = selectedDatumId(part);
+          if (datumId != null) _ = part.beginDatumPlaneSplit(datumId);
+        }
+        part.editingFeature;
+      case "thread":
+        part.beginThread();
+        part.editingFeature;
+      case "sheet-flange":
+        part.beginSheetFlange();
         part.editingFeature;
       case "offset-plane":
         final idx = scene.pickedFaceInfo()?.index ?? -1;
@@ -102,7 +159,7 @@ class PartContextPopover {
     };
   }
 
-  /** Build the floating viewport overlay layer when a face or edge is selected, or null otherwise. */
+  /** Build the floating viewport overlay layer when a face, edge, or datum plane is selected, or null otherwise. */
   public static function buildLayer(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
     if (host.isDocumentBlocked() || host.isSimulationActive()) return null;
     final info = describe(scene);
@@ -128,5 +185,20 @@ class PartContextPopover {
       LayoutAxis.fit(0.0, 560.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
     return ViewportOverlayCard.cornerLayer("part-context-popover", card, LayoutAlignmentX.Center,
       LayoutDistribution.End);
+  }
+
+  static function selectedDatumId(part:HxonPartProject):Null<String> {
+    final doc = part.current.partDocument;
+    if (doc == null) return null;
+    final direct = part.selectedDatumPlaneId;
+    if (direct != null && doc.datumPlane(direct) != null) return direct;
+    final focused = part.focusedStep;
+    if (focused != null && focused.kind == "datumPlane" && doc.datumPlane(focused.id) != null) return focused.id;
+    return null;
+  }
+
+  static function formatNum(v:Float):String {
+    final r = v.roundTo(2);
+    return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
 }

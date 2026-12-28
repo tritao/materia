@@ -153,10 +153,16 @@ class CadWorkbench {
         style);
     }
     if (draft != null) {
+      final split = draft.split;
+      final thread = draft.thread;
+      final flange = draft.sheetFlange;
       return Text(if (draft.pending) "Waiting for input" else if (draft.validSource == null)
         "Showing last valid preview" else if (draft.solid != null) "Previewing "
-        + PartSolidDraft.title(draft.input.kind) else if (draft.hole != null) "Hole preview" else draft.length?.label
-        + " • " + draft.length?.text, style);
+        + PartSolidDraft.title(draft.input.kind) else if (draft.hole != null) "Hole preview"
+        else if (split != null) 'Split preview • ${split.offsetText} (${split.keep})'
+        else if (thread != null) 'Thread preview • ${thread.diameterText} × ${thread.pitchText}'
+        else if (flange != null) 'Flange preview • ${flange.lengthText} @ ${flange.angleText}'
+        else draft.length?.label + " • " + draft.length?.text, style);
     }
     final rows = PartInspector.rows(part);
     final focus = part.focusedStep;

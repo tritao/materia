@@ -15,6 +15,7 @@ import cadkit.scene.PartSketch;
 import cadkit.sheetmetal.FlatBend;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.ui.HxonDocumentSession.HxonSceneNode;
+import cadkit.ui.HxonPartAuthoring.PickedCylinderInfo;
 import cadkit.ui.HxonPartDraftSupport.PartFailure;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
@@ -84,6 +85,8 @@ class HxonPartProject implements std.Observable {
   public private(set) var timeline:Array<HxonTimelineStep>;
   public private(set) var shownIndex:Int;
   public private(set) var focusedStep:Null<HxonTimelineStep>;
+  /** Currently selected `datumPlane` block `#id` (for datum-plane contextual direct modeling). */
+  public private(set) var selectedDatumPlaneId:Null<String> = null;
   public var rolledBack:Bool {
     get return shownIndex < timeline.length - 1;
   }
@@ -151,6 +154,15 @@ class HxonPartProject implements std.Observable {
 
   public var lengthDraft:Null<PartLengthDraft> {
     get return featureDraft?.length;
+  }
+  public var splitDraft:Null<PartSplitDraft> {
+    get return featureDraft?.split;
+  }
+  public var threadDraft:Null<PartThreadDraft> {
+    get return featureDraft?.thread;
+  }
+  public var sheetFlangeDraft:Null<SheetFlangeDraft> {
+    get return featureDraft?.sheetFlange;
   }
   public var editingFeature:Bool {
     get return recovering || editingSketch || featureDraft != null;
@@ -285,11 +297,30 @@ class HxonPartProject implements std.Observable {
   /** A real face pick retains its exact index and hit point for sketch-on-face. */
   public function focusPickedFace(index:Int):Bool {
     if (editingFeature) return false;
+    selectedDatumPlaneId = null;
     final id = faces.owners.get(index);
     final step = id == null ? null : timeline.find(item -> id == item.id);
     if (step == focusedStep) return false;
     renameStep = null;
     focusedStep = step;
+    return true;
+  }
+
+  /** Select an authored `datumPlane` block `#id` (or pass `null` to clear datum selection). */
+  public function selectDatumPlane(id:Null<String>):Bool {
+    if (editingFeature || current.isDisposed) return false;
+    if (id == null) {
+      if (selectedDatumPlaneId == null) return false;
+      selectedDatumPlaneId = null;
+      scene.partFocusChanged();
+      return true;
+    }
+    final doc = current.partDocument;
+    if (doc == null || doc.datumPlane(id) == null) return false;
+    selectedDatumPlaneId = id;
+    focusedStep = null;
+    renameStep = null;
+    scene.partFocusChanged();
     return true;
   }
 
@@ -300,6 +331,7 @@ class HxonPartProject implements std.Observable {
       && !HxonPartSketchSync.activateSketch(this, step.id)) {
       return false;
     }
+    selectedDatumPlaneId = null;
     renameStep = null;
     focusedStep = step;
     scene.partFocusChanged();
@@ -582,6 +614,38 @@ class HxonPartProject implements std.Observable {
   public function beginHole():Bool
     return HxonPartAuthoring.beginHole(this);
 
+  /** Inspect cylindrical/conical geometry on the picked face (or explicit `faceIndex`), or null. */
+  public function pickedCylinderInfo(?faceIndex:Int):Null<PickedCylinderInfo>
+    return HxonPartAuthoring.pickedCylinderInfo(this, faceIndex);
+
+  /** Open a live `PartSplitDraft` positioned on the picked planar face. */
+  public function beginFaceSplit():Bool
+    return HxonPartAuthoring.beginFaceSplit(this);
+
+  /** Open a live `PartSplitDraft` referencing an authored datum plane (`plane = #<datumId>`). */
+  public function beginDatumPlaneSplit(datumId:String):Bool
+    return HxonPartAuthoring.beginDatumPlaneSplit(this, datumId);
+
+  /** Open a live `PartThreadDraft` auto-inferred from the picked cylindrical/conical face. */
+  public function beginThread():Bool
+    return HxonPartAuthoring.beginThread(this);
+
+  /** Whether a coaxial hole can be placed on an end face of the picked cylindrical/conical face. */
+  public function canBeginCoaxialHole(?faceIndex:Int):Bool
+    return HxonPartAuthoring.canBeginCoaxialHole(this, faceIndex);
+
+  /** Open a live `PartHoleDraft` locked coaxially to the picked cylinder axis on its end face. */
+  public function beginCoaxialHole():Bool
+    return HxonPartAuthoring.beginCoaxialHole(this);
+
+  /** Whether a live `SheetFlangeDraft` can start from the picked sheet-metal edge or wall-side face. */
+  public function canBeginSheetFlange(?edgeIndex:Int):Bool
+    return HxonPartAuthoring.canBeginSheetFlange(this, edgeIndex);
+
+  /** Open a live `SheetFlangeDraft` anchored to the picked sheet edge (or wall-side face). */
+  public function beginSheetFlange(?edgeIndex:Int):Bool
+    return HxonPartAuthoring.beginSheetFlange(this, edgeIndex);
+
   public function hasSweepEdge():Bool
     return HxonPartAuthoring.hasSweepEdge(this);
 
@@ -820,6 +884,9 @@ class HxonPartProject implements std.Observable {
       timeline = steps;
       shownIndex = steps.length - 1;
       focusedStep = null;
+      if (selectedDatumPlaneId != null && candidate.datumPlane(selectedDatumPlaneId) == null) {
+        selectedDatumPlaneId = null;
+      }
       selectedSketch = preview.activeSketch;
     } catch (failure:Exception) {
       next.dispose();

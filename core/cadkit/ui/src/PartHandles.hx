@@ -223,7 +223,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (active.step > 0.0) next = Math.round(next / active.step) * active.step;
     else next = next.roundTo(1);
     var flipped = active.originalFlipped;
-    if (active.spec.canFlip && next < -0.5) {
+    if (active.spec.canFlip && active.spec.minValue >= 0.0 && next < -0.5) {
       flipped = !active.originalFlipped;
       next = Math.abs(next);
     }
@@ -384,6 +384,19 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     revision++;
   }
 
+  /** Trigger the flip toggle (`⇄`) on a reversible handle by id (or the first reversible handle). */
+  public function flipHandle(?handleId:String):Bool {
+    final handles = activeHandles();
+    final target = if (handleId == null) handles.find(h -> h.canFlip)
+      else handles.find(h -> h.id == handleId && h.canFlip);
+    if (target == null) return false;
+    if (target.apply(target.value, !target.flipped, false)) {
+      revision++;
+      return true;
+    }
+    return false;
+  }
+
   public function dispose():Void {
     drag = null;
     inlineSpec = null;
@@ -473,14 +486,36 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final hole = draft.hole;
     if (hole != null) {
       final result:Array<PartHandleSpec> = [];
-      final diam = hole.fields.find(f -> f.key == "diameter" && f.editable);
-      if (diam != null) {
+      final plane = hole.placementPlane;
+      final mm = doc.document.metresPerUnit * 1000.0;
+      final xField = hole.field("x");
+      final yField = hole.field("y");
+      final xParsed = xField != null ? DimensionInput.parse(xField.text, ParameterKind.Length, unit) : null;
+      final yParsed = yField != null ? DimensionInput.parse(yField.text, ParameterKind.Length, unit) : null;
+      final hxMm = xParsed != null && xParsed.ok && Math.isFinite(xParsed.canonical) ? xParsed.canonical : 0.0;
+      final hyMm = yParsed != null && yParsed.ok && Math.isFinite(yParsed.canonical) ? yParsed.canonical : 0.0;
+      final holeOrigin = if (plane != null) {
+        final world = plane.toWorld(Vector(hxMm / mm, hyMm / mm, 0.0));
+        [
+          world.x * doc.document.metresPerUnit,
+          world.y * doc.document.metresPerUnit,
+          world.z * doc.document.metresPerUnit
+        ];
+      } else {
+        [cx, cy, cz + item.depth * 0.5];
+      };
+      final xDir = plane != null ? plane.xDirection.normalized() : Vector.X();
+      final yDir = plane != null ? plane.yDirection.normalized() : Vector.Y();
+      final normal = plane != null ? plane.normal.normalized() : Vector.Z();
+
+      final diam = hole.field("diameter");
+      if (diam != null && diam.editable) {
         final parsed = DimensionInput.parse(diam.text, ParameterKind.Length, unit);
         final currentMm = parsed.ok && Math.isFinite(parsed.canonical) ? parsed.canonical : 5.0;
         result.push({id: "hole:diameter:" + hole.id,
           label: "Ø",
-          origin: [cx, cy, cz + item.depth * 0.5],
-          axis: [1.0, 0.0, 0.0],
+          origin: holeOrigin,
+          axis: [xDir.x, xDir.y, xDir.z],
           value: currentMm,
           unit: "mm",
           minValue: 0.2,
@@ -493,14 +528,14 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
           }
         });
       }
-      final depth = hole.visible("depth") ? hole.fields.find(f -> f.key == "depth" && f.editable) : null;
-      if (depth != null) {
+      final depth = hole.visible("depth") ? hole.field("depth") : null;
+      if (depth != null && depth.editable) {
         final parsed = DimensionInput.parse(depth.text, ParameterKind.Length, unit);
         final currentMm = parsed.ok && Math.isFinite(parsed.canonical) ? parsed.canonical : 5.0;
         result.push({id: "hole:depth:" + hole.id,
           label: "Depth",
-          origin: [cx, cy, cz + item.depth * 0.5],
-          axis: [0.0, 0.0, -1.0],
+          origin: holeOrigin,
+          axis: [-normal.x, -normal.y, -normal.z],
           value: currentMm,
           unit: "mm",
           minValue: 0.2,
@@ -509,6 +544,158 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
           flipped: false,
           apply: (val, _, fast) -> {
             depth.text = formatNum(val) + " mm";
+            return fast ? part.previewFeatureFast() : part.previewFeature();
+          }
+        });
+      }
+      if (hole.style == "counterbore") {
+        final cbDepth = hole.field("recess_depth");
+        final cbDia = hole.field("recess_diameter");
+        if (cbDepth != null && cbDepth.editable) {
+          final parsedDep = DimensionInput.parse(cbDepth.text, ParameterKind.Length, unit);
+          final currentDepMm = parsedDep.ok && Math.isFinite(parsedDep.canonical) ? parsedDep.canonical : 2.0;
+          final parsedDia = cbDia != null ? DimensionInput.parse(cbDia.text, ParameterKind.Length, unit) : null;
+          final radM = (parsedDia != null && parsedDia.ok && Math.isFinite(parsedDia.canonical)
+            ? parsedDia.canonical * 0.5 : 4.5) * 0.001;
+          result.push({id: "hole:cbore-depth:" + hole.id,
+            label: "CB Depth",
+            origin: [
+              holeOrigin[0] + xDir.x * radM,
+              holeOrigin[1] + xDir.y * radM,
+              holeOrigin[2] + xDir.z * radM
+            ],
+            axis: [-normal.x, -normal.y, -normal.z],
+            value: currentDepMm,
+            unit: "mm",
+            minValue: 0.1,
+            maxValue: 5000.0,
+            canFlip: false,
+            flipped: false,
+            apply: (val, _, fast) -> {
+              cbDepth.text = formatNum(val) + " mm";
+              return fast ? part.previewFeatureFast() : part.previewFeature();
+            }
+          });
+        }
+      }
+      if (hole.boltCircleEnabled) {
+        final bcd = hole.field("bolt_circle_diameter");
+        if (bcd != null && bcd.editable) {
+          final parsedBcd = DimensionInput.parse(bcd.text, ParameterKind.Length, unit);
+          final currentRadMm = parsedBcd.ok && Math.isFinite(parsedBcd.canonical) ? parsedBcd.canonical * 0.5 : 10.0;
+          result.push({id: "hole:bolt-circle:" + hole.id,
+            label: "BC R",
+            origin: holeOrigin,
+            axis: [yDir.x, yDir.y, yDir.z],
+            value: currentRadMm,
+            unit: "mm",
+            minValue: 0.5,
+            maxValue: 5000.0,
+            canFlip: false,
+            flipped: false,
+            apply: (val, _, fast) -> {
+              bcd.text = formatNum(val * 2.0) + " mm";
+              return fast ? part.previewFeatureFast() : part.previewFeature();
+            }
+          });
+        }
+      }
+      return result;
+    }
+
+    final split = draft.split;
+    if (split != null && split.offsetEditable) {
+      final currentOffMm = split.offsetMm(unit);
+      final posMm = split.baseOriginMm.add(split.normal.scale(currentOffMm));
+      return [{id: "split:offset:" + split.id,
+        label: "Offset",
+        origin: [posMm.x * 0.001, posMm.y * 0.001, posMm.z * 0.001],
+        axis: [split.normal.x, split.normal.y, split.normal.z],
+        value: currentOffMm,
+        unit: "mm",
+        minValue: -10000.0,
+        maxValue: 10000.0,
+        canFlip: split.keepEditable,
+        flipped: split.keep == "negative",
+        apply: (val, flip, fast) -> {
+          split.setInput(formatNum(val) + " mm", flip ? "negative" : "positive");
+          return fast ? part.previewFeatureFast() : part.previewFeature();
+        }
+      }];
+    }
+
+    final thread = draft.thread;
+    if (thread != null && thread.lengthEditable) {
+      final currentLenMm = thread.lengthMm(unit);
+      final tipMm = thread.originMm.add(thread.axis.scale(currentLenMm));
+      return [{id: "thread:length:" + thread.id,
+        label: "Length",
+        origin: [tipMm.x * 0.001, tipMm.y * 0.001, tipMm.z * 0.001],
+        axis: [thread.axis.x, thread.axis.y, thread.axis.z],
+        value: currentLenMm,
+        unit: "mm",
+        minValue: 0.5,
+        maxValue: 10000.0,
+        canFlip: false,
+        flipped: false,
+        apply: (val, _, fast) -> {
+          thread.lengthText = formatNum(val) + " mm";
+          return fast ? part.previewFeatureFast() : part.previewFeature();
+        }
+      }];
+    }
+
+    final flange = draft.sheetFlange;
+    if (flange != null) {
+      final result:Array<PartHandleSpec> = [];
+      final currentLenMm = flange.lengthMm(unit);
+      final currentAbsDeg = flange.angleDeg();
+      final sign = flange.flipped ? -1.0 : 1.0;
+      final rad = currentAbsDeg * Math.PI / 180.0;
+      final legDir = flange.edgeOutward.scale(Math.cos(rad))
+        .add(flange.wallNormal.scale(sign * Math.sin(rad))).normalized();
+      final sweepDir = flange.wallNormal.scale(sign * Math.cos(rad))
+        .subtract(flange.edgeOutward.scale(Math.sin(rad))).normalized();
+      final baseOrigin = [
+        flange.edgeMidpointMm.x * 0.001,
+        flange.edgeMidpointMm.y * 0.001,
+        flange.edgeMidpointMm.z * 0.001
+      ];
+      if (flange.lengthEditable) {
+        result.push({id: "sheetFlange:length:" + flange.id,
+          label: "Length",
+          origin: baseOrigin,
+          axis: [legDir.x, legDir.y, legDir.z],
+          value: currentLenMm,
+          unit: "mm",
+          minValue: 0.5,
+          maxValue: 5000.0,
+          canFlip: flange.angleEditable,
+          flipped: flange.flipped,
+          apply: (val, flip, fast) -> {
+            flange.setInput(formatNum(val) + " mm", flange.angleText, flip);
+            return fast ? part.previewFeatureFast() : part.previewFeature();
+          }
+        });
+      }
+      if (flange.angleEditable) {
+        final tipOrigin = [
+          baseOrigin[0] + legDir.x * currentLenMm * 0.001,
+          baseOrigin[1] + legDir.y * currentLenMm * 0.001,
+          baseOrigin[2] + legDir.z * currentLenMm * 0.001
+        ];
+        result.push({id: "sheetFlange:angle:" + flange.id,
+          label: "Angle",
+          origin: tipOrigin,
+          axis: [sweepDir.x, sweepDir.y, sweepDir.z],
+          value: currentAbsDeg,
+          unit: "deg",
+          minValue: 5.0,
+          maxValue: 175.0,
+          canFlip: false,
+          flipped: false,
+          apply: (val, _, fast) -> {
+            flange.setInput(flange.lengthText, formatNum(val) + " deg", flange.flipped);
             return fast ? part.previewFeatureFast() : part.previewFeature();
           }
         });
