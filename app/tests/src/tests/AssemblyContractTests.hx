@@ -1,97 +1,19 @@
 package tests;
 
+import app.project.ProjectDocumentSession;
 import app.recipe.RecipeProject;
 import cadkit.ui.HxonDocumentSession;
-import app.project.ProjectDocumentSession;
 import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.RecipeStructureCopy;
-import materia.hxon.AssemblyContract;
-import materia.hxon.AssemblyContract.AssemblyContractKind;
-import materia.hxon.AssemblyHxon;
 import std.document.Document;
 import std.fs.Files;
 
-/** Which compiler an assembly document reaches, and the copy-only structural mapping of recipe assemblies. */
+/**
+ * Verifies that legacy structural `.assembly.hxon` files are retired, ADR-006 blueprint assemblies
+ * open exclusively through `BlueprintAssemblySession`, and recipe copy-only structural mapping works.
+ */
 class AssemblyContractTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
-
-  static function resolve(source:String):Result<AssemblyContractKind, String>
-    return AssemblyContract.resolve(Document.parse(source).unwrap());
-
-  static function routes(source:String, expected:AssemblyContractKind, label:String):Void {
-    switch resolve(source) {
-      case Ok(kind): check(kind == expected, "Wrong contract for " + label);
-      case Err(reason): throw Exception(label + ": " + reason);
-    }
-  }
-
-  static function rejects(source:String, reason:String, label:String):Void {
-    switch resolve(source) {
-      case Ok(_): throw Exception("Accepted " + label);
-      case Err(message): check(message.contains(reason) && message.contains("Line "), label + ": " + message);
-    }
-  }
-
-  static function routing(bracket:String, motor:String, pair:String, mount:String):Void {
-    routes(bracket, Structural, "bracket");
-    routes(motor, Recipe, "motor");
-    final aliased = motor.replace('recipe "motor"', 'recipe "component"').replace("motorType ", "componentType ")
-      .replace('motor "Drive"', 'component "Drive"').replace("motor.id_c1.", "component.id_c1.");
-    routes(aliased, Recipe, "structural keyword as recipe alias");
-    _ = load(aliased);
-    rejects(aliased.replace('type = "a1"', 'type = "a2"'), "conflicting blocks", "unmatched alias type");
-    routes(pair, Recipe, "lug pair");
-    routes(mount, Recipe, "motor mount");
-    routes(bracket.replace("version = 13", ""), Structural, "bracket with default version");
-    routes('assembly "Empty" { version = 13 }', Structural, "empty structural");
-    routes('assembly "New" { contract = "projectkit.structure" }', Structural, "declared structural");
-    routes('assembly "New" { contract = "machinekit.recipe" version = 1 }', Recipe, "declared recipe");
-    routes('components "machinekit.assembly.motor-plate" { version = 1 }', Recipe, "components");
-
-    rejects('assembly "Empty" {}', "ambiguous", "empty assembly");
-    rejects('assembly "Empty" { version = 1 }', "ambiguous", "version 1 without blocks");
-    rejects('assembly "Unknown" { motor "Drive" #c1 { type = "a1" } }', "ambiguous", "undeclared blocks");
-    // The unknown generator is never looked up: the contract is rejected first.
-    final both =
-      'assembly "Both" { version = 1 recipe "motor" "unknown.generator" #b1 { version = 1 }
-      occurrence "Base" #c1 { component = "base" } }';
-    rejects(both, "conflicting blocks", "mixed blocks");
-    rejects(motor.replace("version = 1\n", 'version = 1\n  contract = "projectkit.structure"\n'),
-      "contradicts contract", "recipe declared structural");
-    rejects(bracket.replace("version = 13", 'version = 13 contract = "machinekit.recipe"'), "contradicts contract",
-      "structure declared recipe");
-    rejects(motor.replace("version = 1\n", 'version = 1\n  contract = "other"\n'), "unknown contract",
-      "unknown contract");
-    rejects(bracket.replace("version = 13", "version = 12"), "unsupported structural assembly version 12",
-      "old structural");
-    rejects(bracket.replace("version = 13", "version = 14"), "unsupported structural assembly version 14",
-      "future structural");
-    rejects(bracket.replace("version = 13", "version = 1"), "unsupported structural assembly version 1",
-      "structure with the recipe version");
-    rejects('assembly "New" { version = 2 recipe "motor" "unknown.generator" #b1 { version = 1 } }',
-      "unsupported recipe assembly version 2", "future recipe");
-    rejects('assembly "New" { linkedPart "A" #c1 { document = "b1" } }', "requires version", "unversioned recipe");
-    rejects('assembly "New" { version = 12 + 1 }', "literal integer", "computed version");
-    rejects('components "machinekit.assembly.motor-plate" {}', "requires a version", "unversioned components");
-  }
-
-  static function structuralEditor(bracket:String, motor:String):Void {
-    final explicit = bracket.replace("version = 13", 'contract = "projectkit.structure" // chosen\n  version = 13');
-    for (source in [bracket, explicit]) {
-      final session = HxonDocumentSession.openSource(source, "frame.assembly.hxon").unwrap();
-      defer session.dispose();
-      check(session.source == source && !session.dirty, "Structural open changed comments, formulas or IDs");
-      check(AssemblyHxon.parse(source).unwrap().source == source, "Structural roundtrip");
-    }
-    switch HxonDocumentSession.openSource(motor, "motor.assembly.hxon") {
-      case Ok(_): throw Exception("The structural editor compiled a recipe");
-      case Err(reason): check(reason.contains("recipe assembly"), reason);
-    }
-    switch HxonDocumentSession.openSource('assembly "Empty" {}', "empty.assembly.hxon") {
-      case Ok(_): throw Exception("The file suffix chose a compiler");
-      case Err(reason): check(reason.contains("ambiguous"), reason);
-    }
-  }
 
   static function fails(action:() -> Void, expected:String):Void {
     var message = "";
@@ -99,7 +21,23 @@ class AssemblyContractTests {
     check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
 
-  static function hosts(bracket:String, _motor:String, pair:String, lug:String):Void {
+  static function retiredStructuralRejected():Void {
+    final legacyStructural = 'assembly "Legacy" #a1 {\n  contract = "projectkit.structure"\n  version = 13\n'
+      + '  occurrence "Base" #o1 { component = "base" }\n}\n';
+    switch HxonDocumentSession.openSource(legacyStructural, "legacy.assembly.hxon") {
+      case Ok(_): throw Exception("HxonDocumentSession must reject .assembly.hxon");
+      case Err(reason): check(reason.contains("BlueprintAssemblySession"), reason);
+    }
+    final session = ProjectDocumentSession(false);
+    defer session.dispose();
+    scoped var temp = std.fs.TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final legacyPath = dir + "/legacy.assembly.hxon";
+    Files.writeText(legacyPath, legacyStructural).unwrap();
+    fails(() -> session.open(legacyPath), "retired");
+  }
+
+  static function hosts(pair:String, lug:String):Void {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = directory + "/pair.project.hxon";
@@ -131,11 +69,9 @@ class AssemblyContractTests {
         && !session.isDirty(), "Rejected document replaced the accepted one");
       check(Files.readText(path).unwrap() == source, "Rejected open rewrote the source");
     }
-    refused(bracket, "has no geometry");
-    refused('assembly "Empty" {}', "ambiguous");
-    refused(pair.replace("version = 1", "version = 2"), "unsupported recipe assembly version 2");
-    // An invalid structural document reports its own compiler's error.
-    refused(bracket.replace('component = "base_plate"', 'component = "missing"'), "unknown component");
+    refused('assembly "Legacy" #a1 { contract = "projectkit.structure" version = 13 }', "retired");
+    refused('assembly "Empty" {}', "requires version");
+    refused(pair.replace("version = 1", "version = 2"), "Unsupported recipe assembly version 2");
 
     Files.writeText(path, authored).unwrap();
     check(session.tryOpenDesign(manifest), "Reopen failed");
@@ -211,14 +147,12 @@ class AssemblyContractTests {
   }
 
   public static function run():Void {
-    final bracket = Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon");
     final motor = Embed.text("../../../templates/motor.assembly.hxon");
     final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     final mount = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon");
-    routing(bracket, motor, pair, mount);
-    structuralEditor(bracket, motor);
-    hosts(bracket, motor, pair, lug);
+    retiredStructuralRejected();
+    hosts(pair, lug);
     mapping(pair, lug, motor, mount);
   }
 }

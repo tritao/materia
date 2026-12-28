@@ -11,8 +11,8 @@ import kinematicskit.solve.SparseRow;
 /**
   The rows of a closure (or mate) problem at a state, diagnosed over the
   problem's columns. Rows are divided by their tolerances, so |r| <= 1 is
-  satisfied; owners are closure or mate IDs. Shared by `AssemblyLoopSolver`
-  and `AssemblyMateSolver` (through `AssemblySolve`).
+  satisfied; owners are closure or mate IDs. Used by `AssemblyLoopSolver`
+  (through `AssemblySolve`).
 
   Entries that cannot matter are dropped before the diagnosis equilibrates
   the rows (which would otherwise blow roundoff up to a unit row): those for

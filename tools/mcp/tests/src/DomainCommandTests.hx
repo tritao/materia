@@ -1,6 +1,3 @@
-import cadkit.commands.AssemblyCommandHandler;
-import cadkit.commands.AssemblyCommandService;
-import cadkit.commands.AssemblyCommandService.assemblyCommands;
 import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService;
 import cadkit.commands.CadCommandService.cadCommands;
@@ -163,13 +160,6 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   final mistyped = client.invalid("cad.open_hxon", '{"sorce":"part \\"B\\" #b {}"}');
   Expect.that(mistyped.contains('Unknown argument "sorce"'));
   Expect.equal(cadCode(cad.inspectHxon()), "no_document");
-
-  final assembly = AssemblyCommandHandler();
-  _ = assembly.newAssembly(NewAssemblyRequest("stack")).unwrap();
-  final nested = Client(assemblyCommands(assembly));
-  _ = nested.invalid("assembly.set_occurrence",
-    '{"occurrence":"plate","component":"plate","pose":{"x":0,"y":0,"z":0,"yaw":1}}');
-  Expect.equal(assembly.listOccurrences().unwrap().occurrences.length, 0);
 }
 
 @:test function schemasGiveLiteralDefaults():Void {
@@ -179,119 +169,6 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   if (stl == null) throw Exception("There is no cad.export_stl");
   Expect.near(stl.inputSchema.field("properties")?.field("deflection")?.field("default")?.asNumber() ?? 0.0,
     0.08, 1e-6);
-}
-
-/** A grounded plate and a block, each with a connector `face`, the block's 5 below its origin. */
-function plateAndBlock():AssemblyCommandHandler {
-  final assembly = AssemblyCommandHandler();
-  _ = assembly.newAssembly(NewAssemblyRequest("stack")).unwrap();
-  _ = assembly.setOccurrence(SetAssemblyOccurrenceRequest("plate", "plate", grounded: true)).unwrap();
-  _ = assembly.setOccurrence(SetAssemblyOccurrenceRequest("block", "block", AssemblyPose(40, 0, 70))).unwrap();
-  _ = assembly.setConnector(SetAssemblyConnectorRequest("plate", "face", AssemblyPose(0, 0, 10))).unwrap();
-  _ = assembly.setConnector(SetAssemblyConnectorRequest("block", "face", AssemblyPose(0, 0, -5))).unwrap();
-  return assembly;
-}
-
-@:test function assemblyTypedCalls():Void {
-  final empty = AssemblyCommandHandler();
-  Expect.equal(cadCode(empty.listOccurrences()), "no_assembly");
-  _ = empty.newAssembly(NewAssemblyRequest("empty")).unwrap();
-  Expect.equal(cadCode(empty.checkMates()), "empty_assembly");
-  Expect.equal(cadCode(empty.setOccurrence(SetAssemblyOccurrenceRequest("a"))), "missing_component");
-
-  final assembly = plateAndBlock();
-  Expect.equal(assembly.listOccurrences().unwrap().occurrences.map(item -> '${item.id}:${item.grounded}').join(","),
-    "plate:true,block:false");
-  Expect.equal(assembly.checkMates().unwrap().degreesOfFreedom, 6);
-  final seat = assembly.setMate(SetAssemblyMateRequest("seat", Planar, "plate", "face", "block", "face", value: 2))
-    .unwrap();
-  Expect.equal(seat.axis.z, 1.0);
-
-  // Checking moves nothing; solving puts the block's face 2 above the plate's.
-  final check = assembly.checkMates().unwrap();
-  Expect.that(check.converged);
-  Expect.equal(check.degreesOfFreedom, 3);
-  Expect.equal(check.movable.join(","), "block");
-  final loose = assembly.inspectOccurrence(AssemblyOccurrenceRequest("block")).unwrap();
-  Expect.near(loose.worldPose.z, 70, 1e-9);
-  Expect.that(assembly.solve().unwrap().converged);
-  final seated = assembly.inspectOccurrence(AssemblyOccurrenceRequest("block")).unwrap();
-  Expect.near(seated.worldPose.z, 17, 1e-4);
-  Expect.near(seated.connectors[0].pose.z, 12, 1e-4);
-  Expect.equal(seated.mates.map(mate -> mate.id).join(","), "seat");
-
-  _ = assembly.undo().unwrap();
-  Expect.near(assembly.inspectOccurrence(AssemblyOccurrenceRequest("block")).unwrap().worldPose.z, 70, 1e-9);
-  _ = assembly.redo().unwrap();
-  Expect.equal(cadCode(assembly.redo()), "nothing_to_redo");
-
-  // Mates that contradict each other are reported, and move nothing.
-  _ = assembly.setMate(SetAssemblyMateRequest("lift", Planar, "plate", "face", "block", "face", value: 9)).unwrap();
-  final conflict = assembly.checkMates().unwrap();
-  Expect.equal(conflict.status, "conflicting");
-  Expect.equal(conflict.conflicting.join(","), "lift,seat");
-  Expect.equal(cadCode(assembly.solve()), "mates_conflicting");
-  Expect.near(assembly.inspectOccurrence(AssemblyOccurrenceRequest("block")).unwrap().worldPose.z, 17, 1e-4);
-  Expect.equal(assembly.removeMate(RemoveAssemblyMateRequest("lift")).unwrap().mates.length, 1);
-  Expect.equal(cadCode(assembly.removeMate(RemoveAssemblyMateRequest("lift"))), "unknown_mate");
-
-  // Changing one thing of an occurrence keeps the rest.
-  final grounded = assembly.setOccurrence(SetAssemblyOccurrenceRequest("block", grounded: true)).unwrap();
-  Expect.equal(grounded.component, "block");
-  Expect.near(grounded.initialPose.z, 17, 1e-4);
-  Expect.that(grounded.grounded);
-
-  final saved = assembly.readDefinition().unwrap();
-  final reopened = AssemblyCommandHandler();
-  Expect.equal(cadCode(reopened.openDefinition(AssemblyDefinitionSource("{}"))), "invalid_assembly");
-  Expect.equal(reopened.openDefinition(saved).unwrap().occurrences.length, 2);
-  Expect.equal(reopened.readDefinition().unwrap().source, saved.source);
-}
-
-@:test function assemblyRefusesInvalidEdits():Void {
-  final assembly = plateAndBlock();
-  final before = assembly.readDefinition().unwrap().source;
-  function mate(kind:MateKind, second:String, connector:String, ?value:Float):String
-    return cadCode(assembly.setMate(SetAssemblyMateRequest("m", kind, "plate", "face", second, connector,
-      value:)));
-  Expect.equal(mate(Lock, "nope", "face"), "unknown_occurrence");
-  Expect.equal(mate(Lock, "block", "nope"), "invalid_edit");
-  Expect.equal(mate(Distance, "block", "face"), "invalid_edit");
-  Expect.equal(mate(Distance, "block", "face", 0), "invalid_edit");
-  Expect.equal(mate(Angle, "block", "face", 4), "invalid_edit");
-  Expect.equal(cadCode(assembly.setConnector(SetAssemblyConnectorRequest("nope", "face", AssemblyPose(0, 0, 0)))),
-    "unknown_component");
-  Expect.equal(cadCode(assembly.setOccurrence(SetAssemblyOccurrenceRequest("block",
-    pose: AssemblyPose(0, 0, 0, qw: 0)))),
-    "invalid_edit");
-  Expect.equal(cadCode(assembly.inspectOccurrence(AssemblyOccurrenceRequest("nope"))), "unknown_occurrence");
-  Expect.equal(assembly.readDefinition().unwrap().source, before);
-  Expect.equal(cadCode(assembly.redo()), "nothing_to_redo");
-}
-
-@:test function assemblyOverMcp():Void {
-  final assembly = AssemblyCommandHandler();
-  final client = Client(assemblyCommands(assembly));
-  client.refuses("no_assembly", "assembly.list_occurrences");
-  _ = client.answer("assembly.new_assembly", '{"id":"stack"}');
-  _ = client.answer("assembly.set_occurrence", '{"occurrence":"plate","component":"plate","grounded":true}');
-  _ = client.answer("assembly.set_occurrence", '{"occurrence":"block","component":"plate","pose":{"x":1,"y":2,"z":3}}');
-  _ = client.answer("assembly.set_connector",
-    '{"component":"plate","connector":"face","pose":{"x":0,"y":0,"z":0}}');
-  final weld = '{"mate":"weld","kind":"Lock","first":"plate","firstConnector":"face","second":"block",'
-    + '"secondConnector":"face"}';
-  Expect.that(client.answer("assembly.set_mate", weld).contains('"kind":"Lock"'));
-  Expect.that(client.answer("assembly.solve").contains('"degreesOfFreedom":0'));
-  Expect.equal(client.answer("assembly.inspect_occurrence", '{"occurrence":"block"}'),
-    Json.encode(assembly.inspectOccurrence(AssemblyOccurrenceRequest("block")).unwrap()));
-  client.refuses("unknown_occurrence", "assembly.inspect_occurrence", '{"occurrence":"nope"}');
-  client.refuses("invalid_edit", "assembly.set_mate", weld.replace('"Lock"', '"Distance"'));
-
-  client.invalid("assembly.set_mate", weld.replace('"Lock"', '"Glue"'));
-  client.invalid("assembly.set_mate", weld.replace('"weld"', '""'));
-  client.invalid("assembly.set_mate", '{"mate":"weld"}');
-  client.invalid("assembly.set_occurrence", '{"occurrence":"block","pose":{"x":1}}');
-  client.invalid("assembly.inspect_occurrence", '{"occurrence":7}');
 }
 
 @:test function simulationTypedCalls():Void {

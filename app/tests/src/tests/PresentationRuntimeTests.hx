@@ -178,7 +178,6 @@ import std.wire.JsonWire;
     final state = session.projectAssemblyState;
     if (state == null) throw "Missing engineering state";
     final originalState = AssemblyDefinitionCodec.encodeState(definition, state);
-    final originalMates = CanonicalJson.write(session.assemblyMates.solve(definition, state).result);
     final originalScene = CanonicalJson.write(session.scene.records());
     final collision = app.project.SceneCollision(() -> collisionkit.native.NativeCollisionWorld());
     final originalPairs = collision.query(session.scene, session, 0.01);
@@ -314,8 +313,6 @@ import std.wire.JsonWire;
       && AssemblyDefinitionCodec.encodeState(definition,
       state) == originalState,
       "View changes leave assembly definition and state byte-identical");
-    check(CanonicalJson.write(session.assemblyMates.solve(definition, state).result) == originalMates,
-      "Presentation preserves the mate solve result");
     check(CanonicalJson.write(session.scene.records()) == originalScene
       && SceneArtifact.encode(artifact).compare(originalArtifact) == 0,
       "View changes preserve engineering scene records, collision inputs and source artifact");

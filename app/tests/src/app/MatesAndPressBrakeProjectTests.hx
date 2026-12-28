@@ -3,41 +3,33 @@ package app;
 import BendingPartPlan;
 import RobotKitRuntime;
 import app.ProjectSourceTestSupport.check;
-import app.project.MateriaProjectRunner;
-import app.project.ProjectAssemblyController;
-import app.project.ProjectAssemblyMates;
 import app.project.ProjectDocumentSession;
-import app.project.ProjectPersistence;
-import app.project.ProjectSceneRecord;
 import app.project.ProjectSessionBuildContext;
-import app.project.SceneCodec;
-import app.recipe.MatePickTool;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
-import haxeon.ui.properties.PropertyBinding;
-import haxeon.ui.properties.PropertyValue;
+import kinematicskit.AssemblyMateInference.InferredJointKind;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.process.pressbrake.PressCarrier;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
 import machinekit.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
 import machinekit.process.program.MachineDigitalProgramPlayer;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyJointRole;
-import materia.assembly.AssemblyDefinition.AssemblyMateKind;
-import materia.assembly.AssemblyDefinition.KinematicJoint;
-import materia.assembly.AssemblyFrames;
-import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import processkit.session.AssemblyRobot;
 import processkit.session.SimulatedToolsSessionProvider;
 import processkit.session.SimulationAssemblyParts;
+import projectkit.authoring.ComponentAssembly;
 import projectkit.scene.SceneObjectData;
 import robotkit.execution.ProcessEventValue;
 import robotkit.world.RobotWorld;
+import simkit.blueprint.ui.BlueprintAssemblySession;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.fs.Files;
+import std.fs.Path;
+import std.fs.TempDir;
 
 @:access(app.project.ProjectDocumentSession)
 @:access(processkit.session.MissionPlayer)
@@ -57,636 +49,108 @@ import spatialkit.Vec3;
 @:access(toolpathkit.motion.CncProgramPlayer)
 class MatesAndPressBrakeProjectTests {
   /**
-   * Mates authored in the editor over a generated assembly (plan C4.5b): a pin seated on a plate's top face
-   * and in its bore through the project's face descriptors, undone and redone, saved and reopened, a
-   * contradicting mate reported as a conflict, and a mate removed.
+   * ADR-006 pin-in-plate mates, automatic mate-to-joint inference, live constrained drag, undo/redo,
+   * save/reopen, and conflict diagnostics through `BlueprintAssemblySession` and `ComponentAssembly`.
    */
-  public static function checkMates(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
-    final descriptors = generated.faceDescriptorsByDefinition;
-    check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
-      "the project describes its faces");
+  public static function checkMates(_root:String):Void {
+    scoped var temp = TempDir.create("materia-pin-plate-adr006").unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+
+    final platePart = 'part "Pin Plate" #pp_plate {\n'
+      + '  block "Plate" #b1 { x = 60mm y = 40mm z = 10mm }\n'
+      + '  port "top" #p_top { kind = "cadkit.frame" anchor = "datum" x = 30mm y = 20mm z = 10mm }\n'
+      + '  port "bore" #p_bore { kind = "cadkit.axis" anchor = "datum" x = 30mm y = 20mm z = 10mm }\n'
+      + '}\n';
+    final pinPart = 'part "Pin" #pp_pin {\n'
+      + '  cylinder "Shaft" #c1 { radius = 5mm from = 0mm to = 30mm }\n'
+      + '  port "base" #p_base { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 0mm z = 0mm }\n'
+      + '  port "side" #p_side { kind = "cadkit.axis" anchor = "datum" x = 0mm y = 0mm z = 0mm }\n'
+      + '}\n';
+    Files.writeText(Path.of(partsDir).join("plate.part.hxon").toString(), platePart).unwrap();
+    Files.writeText(Path.of(partsDir).join("pin.part.hxon").toString(), pinPart).unwrap();
+
+    final asmPath = Path.of(dir).join("pin-plate.assembly.hxon").toString();
+    final asmSource = 'assembly "Pin Plate" #pin_plate {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "plate" { component = "parts/plate" version = "1.0.0" }\n'
+      + '  use "pin" { component = "parts/pin" version = "1.0.0" }\n'
+      + '  component "Plate" #plate { of = "plate" grounded = true x = 0mm y = 0mm z = 0mm }\n'
+      + '  component "Pin" #pin { of = "pin" }\n'
+      + '  mate "Seat" #seat { from = "plate.top" to = "pin.base" kind = "planar" align = "face_to_face" }\n'
+      + '  mate "Shaft" #shaft { from = "plate.bore" to = "pin.side" kind = "coaxial" }\n'
+      + '}\n';
+    Files.writeText(asmPath, asmSource).unwrap();
+
     final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects, {
-      manifestPath: manifest,
-      geometryBySnapshot: generated.geometryBySnapshot,
-      assemblyDefinition: generated.assemblyDefinition,
-      assemblyState: generated.assemblyState,
-      localCentersByDefinition: generated.localCentersByDefinition,
-      metresPerUnit: generated.metresPerUnit,
-      physical: generated.physical,
-      recipeText: generated.recipeDocument,
-      motions: generated.robotMotions,
-      faceDescriptors: descriptors
-    });
-    check(session.assemblyMateStatus() == null, "a project without mates shows no mate status");
-    final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
-    final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    final base = describedFace(Present.of(descriptors), "pin", "plane", -1);
-    final side = describedFace(Present.of(descriptors), "pin", "axis", 0);
+    defer session.dispose();
+    session.open(asmPath);
+    check(session.mechanical == null, "ADR-006 pin-plate opens exclusively as BlueprintAssemblySession");
+    final bp = session.blueprintAssembly ?? throw Exception("Missing BlueprintAssemblySession");
+    final opened = bp.evaluated() ?? throw Exception("Missing evaluated ADR-006 assembly");
 
-    final seat = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-    final seated = session.assemblyMateResult;
-    check(seated != null && seated.converged && seated.report.degreesOfFreedom == 3,
-      'a planar mate leaves the pin three freedoms: ${session.assemblyMateStatus()}');
-    final shaft = session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
-    check(session.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
-      'the pin may only turn: ${session.assemblyMateStatus()}');
-    check(session.assemblyPartStillFree("project:pin") && !session.assemblyPartStillFree("project:plate"),
-      "the pin is still free to move, the grounded plate is not");
-    expectPin(session, 30, 20, 10, "the pin stands in the bore");
+    // 1. Planar + coaxial mates seat the pin in the bore and infer a Revolute joint automatically.
+    final pinPose0 = opened.occurrence("pin")?.pose ?? throw Exception("Missing pin pose");
+    check(Math.abs(pinPose0.ox - 30.0) < 1e-3 && Math.abs(pinPose0.oy - 20.0) < 1e-3
+      && Math.abs(pinPose0.oz - 10.0) < 1e-3,
+      'pin stands in the bore at (30, 20, 10), got (${pinPose0.ox}, ${pinPose0.oy}, ${pinPose0.oz})');
+    check(opened.inferredJoints.length == 1 && opened.inferredJoints[0].childBody == "pin"
+      && opened.inferredJoints[0].kind == InferredJointKind.Revolute,
+      "planar + coaxial automatically infer a Revolute joint on pin");
 
-    check(session.document.undo(), "the coaxial mate undoes");
-    check(session.assemblyMates.mates.length == 1 && session.assemblyMates.connectors.length == 2,
-      "undo removes the mate and its face connectors");
-    check(session.document.redo(), "and redoes");
-    expectPin(session, 30, 20, 10, "redo seats the pin again");
-    checkMateDrag(session, generated.metresPerUnit, base);
-
-    final output = "/tmp/materia-pin-plate-mates-" + std.process.Environment.id() + ".materia.json";
-    session.save(output);
-    final reopened = ProjectDocumentSession(false);
-    reopened.open(output);
-    check(reopened.assemblyMates.mates.length == 2, "the mates survive a save and reopen");
-    check(reopened.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
-      'and place the pin again: ${reopened.assemblyMateStatus()}');
-    expectPin(reopened, 30, 20, 10, "the reopened pin stands in the bore");
-    std.fs.Files.delete(output).unwrap();
-
-    final lift = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base, 5);
-    final status = session.assemblyMateStatus();
-    check(status != null && status.startsWith("Mates conflict"),
-      'a contradicting mate is a conflict: $status');
-    expectPin(session, 30, 20, 10, "a conflicting mate leaves the placement");
-    check(session.removeAssemblyMate(lift), "the conflicting mate can be removed");
-    check(session.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
-      'removing it settles the mates: ${session.assemblyMateStatus()}');
-    check(seat != shaft, "mates get distinct ids");
-    checkFaceRenumbering(manifest, generated);
-    checkMatePick(manifest, generated);
-    checkMateJoint(manifest, generated);
-    checkDragLifecycle(manifest, generated);
-  }
-
-  /**
-   * A rebuild that renumbers faces: a stored connector follows its own face, so picking the face that now has the
-   * old index makes another connector, and each mate keeps its face through save, reopen and undo.
-   */
-  static function checkFaceRenumbering(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
-    final descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    final top = describedFace(descriptors, "plate", "plane", 1);
-    final bottom = describedFace(descriptors, "plate", "plane", -1);
-    final base = describedFace(descriptors, "pin", "plane", -1);
-    final name = "face" + top;
-    final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects, {
-      manifestPath: manifest,
-      geometryBySnapshot: generated.geometryBySnapshot,
-      assemblyDefinition: generated.assemblyDefinition,
-      assemblyState: generated.assemblyState,
-      localCentersByDefinition: generated.localCentersByDefinition,
-      metresPerUnit: generated.metresPerUnit,
-      physical: generated.physical,
-      recipeText: generated.recipeDocument,
-      motions: generated.robotMotions,
-      faceDescriptors: descriptors
-    });
-    session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-
-    final renumbered = [for (id => text in descriptors) id => text];
-    renumbered.set("plate", swapFaces(Present.of(descriptors.get("plate")), top, bottom));
-    final definition = Present.of(generated.assemblyDefinition);
-    final missingFace = ProjectAssemblyController.overlayDefinition(definition, session.assemblyMates,
-      ["plate" => "[]"]);
-    check(missingFace.problem != null && missingFace.overlay.mates.length == 1,
-      "A missing face needs a diagnostic and must preserve the mate");
-    final rebuilt = missingFace.overlay.reframe(definition, renumbered);
-    check(connectorHeight(rebuilt, name) == 10, "the stored connector follows the top face");
-    final faces = Present.of(renumbered.get("plate"));
-    final kept = rebuilt.faceConnector("plate", bottom, faces);
-    check(kept.name == name && kept.overlay == rebuilt, "the same face under its new index reuses its connector");
-    final reserved = rebuilt.faceConnector("plate", top, faces, [name + "-2"]);
-    check(reserved.name == name + "-3", "a generator connector keeps its name");
-    final picked = rebuilt.faceConnector("plate", top, faces);
-    check(picked.name == name + "-2" && picked.overlay.connectors.length == rebuilt.connectors.length + 1,
-      'the face that took the index gets its own connector: ${picked.name}');
-    check(connectorHeight(picked.overlay, name) == 10 && connectorHeight(picked.overlay, picked.name) == 0,
-      "both connectors are on the faces they were picked on");
-    final again = picked.overlay.faceConnector("plate", top, faces);
-    check(again.name == picked.name && again.overlay == picked.overlay, "picking it again reuses the new connector");
-    var refused = false;
-    try rebuilt.faceConnector("plate", top, null) catch (_:Exception) refused = true;
-    check(refused, "a taken name does not stand in for missing descriptors");
-
-    // The edit itself, against the renumbered faces.
-    session.assemblyFaceDescriptors = Map();
-    final before = session.assemblyMates;
-    refused = false;
-    try session.addAssemblyFaceMate(AssemblyMateKind.Parallel, "project:plate", top, "project:pin", base)
-    catch (_:Exception) refused = true;
-    check(refused && session.assemblyMates == before, "a mate without descriptors is refused and changes nothing");
-    session.assemblyFaceDescriptors = renumbered;
-    final second = session.addAssemblyFaceMate(AssemblyMateKind.Parallel, "project:plate", top, "project:pin", base);
-    function expectFaces(mates:ProjectAssemblyMates, label:String):Void {
-      final mate = mates.mates.find(m -> m.id == second);
-      check(mates.mates.length == 2 && mate != null && mate.firstConnector == name + "-2"
-        && mates.mates[0].firstConnector == name, label + ": each mate names its own connector");
-      check(connectorHeight(mates, name) == 10 && connectorHeight(mates, name + "-2") == 0,
-        label + ": each connector is on its own face");
-    }
-    expectFaces(session.assemblyMates, "added");
-    final output = "/tmp/materia-pin-plate-faces-" + std.process.Environment.id() + ".materia.json";
-    session.save(output);
-    final reopened = ProjectDocumentSession(false);
-    reopened.open(output);
-    std.fs.Files.delete(output).unwrap();
-    // Reopening rebuilds the project, which numbers the faces as it first did.
-    expectFaces(reopened.assemblyMates, "reopened");
-    check(session.document.undo() && session.assemblyMates.mates.length == 1
-      && connectorHeight(session.assemblyMates, name) == 10, "undo leaves the first mate on its face");
-    check(session.document.redo(), "the second mate redoes");
-    expectFaces(session.assemblyMates, "redone");
-  }
-
-  /** `descriptors` as a rebuild that exchanged the indices of two faces would write them. */
-  static function swapFaces(descriptors:String, a:Int, b:Int):String {
-    final records = std.json.Json.parse(descriptors).unwrap().asList();
-    if (records == null) throw "The descriptors are not a list";
-    return std.json.Json.print(std.json.JsonValue.List([for (entry in records) {
-      final record = Present.of(entry.asObject());
-      final index = record.int("index");
-      std.json.JsonValue.Object(std.json.JsonObject
-        .of([for (field in record) if (field.name == "index") std.json.JsonField("index",
-        std.json.JsonValue.Integer(std.Int64.ofInt(if (index == a) b else if (index == b) a else Present.of(index))))
-        else field]));
-    }]));
-  }
-
-  static function connectorHeight(overlay:ProjectAssemblyMates, name:String):Float {
-    for (added in overlay.connectors) {
-      if (added.component == "plate" && added.connector.name == name)
-        return added.connector.frame.z.roundTo(6);
-    }
-    throw 'No connector $name on the plate';
-  }
-
-  /**
-   * Both kinds of scene drag (mate and joint) leave no history when cancelled, unmoved or stale. A generator refresh,
-   * which keeps the mate overlay, and an undo each make a drag in progress stale.
-   */
-  static function checkDragLifecycle(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
-    final descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects, {
-      manifestPath: manifest,
-      geometryBySnapshot: generated.geometryBySnapshot,
-      assemblyDefinition: generated.assemblyDefinition,
-      assemblyState: generated.assemblyState,
-      localCentersByDefinition: generated.localCentersByDefinition,
-      metresPerUnit: generated.metresPerUnit,
-      physical: generated.physical,
-      recipeText: cadkit.parametric.DocumentCodec.encode(cadkit.parametric.Document()),
-      motions: generated.robotMotions,
-      faceDescriptors: descriptors
-    });
-    final unit = generated.metresPerUnit;
-    final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
-    final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    final base = describedFace(descriptors, "pin", "plane", -1);
-    final side = describedFace(descriptors, "pin", "axis", 0);
-    session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-    session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
-
-    function recorded():String return CanonicalJson.write(Present.of(session.projectAssemblyState));
-    function live():String return CanonicalJson.write(Present.of(session.liveAssemblyState));
-    function untouched(state:String, revision:Int, label:String):Void {
-      check(recorded() == state && live() == state && session.document.revision == revision,
-        label + " left a state or history entry");
-    }
-    function start():app.project.SceneAssemblyDrag return Present.of(session.beginAssemblyDrag("project:pin",
-      [35 * unit, 20 * unit, 20 * unit]));
-    function pull(drag:app.project.SceneAssemblyDrag):Void drag.update(30 * unit, 25 * unit, 20 * unit);
-    function exercise(kind:String):Void {
-      final state = recorded();
-      final revision = session.document.revision;
-      final drag = start();
-      pull(drag);
-      check(live() != state && recorded() == state, kind + " drag did not preview");
-      drag.cancel();
-      untouched(state, revision, kind + " cancel");
-      check(!drag.commit(), kind + " drag committed after cancel");
-      check(!start().commit(), kind + " unmoved drag committed");
-      untouched(state, revision, kind + " unmoved drag");
-
-      // A generator refresh keeps the overlay and drops the drag that started before it.
-      final stale = start();
-      pull(stale);
-      final mates = session.assemblyMates.mates.length;
-      final joints = session.assemblyMates.joints.length;
-      ProjectPersistence.refreshRecipeScene(session);
-      check(session.assemblyMates.mates.length == mates && session.assemblyMates.joints.length == joints,
-        kind + " overlay was lost on refresh");
-      expectPin(session, 30, 20, 10, kind + " pin kept its place across the refresh");
-      var refreshed = recorded();
-      pull(stale);
-      check(!stale.commit() && !stale.following(), kind + " stale drag committed");
-      untouched(refreshed, revision, kind + " stale drag");
-      final cancelled = start();
-      pull(cancelled);
-      ProjectPersistence.refreshRecipeScene(session);
-      refreshed = recorded();
-      cancelled.cancel();
-      untouched(refreshed, revision, kind + " stale cancel");
-    }
-    exercise("mate");
-
-    var revision = session.document.revision;
-    final state = recorded();
-    final accepted = start();
-    pull(accepted);
-    check(accepted.commit() && session.document.revision != revision && recorded() != state, "the drag records once");
-    check(session.document.undo() && recorded() == state, "and one undo restores it");
-
-    session.convertMatesToJoint("project:pin");
-    exercise("joint");
-    final validOverlay = session.assemblyMates;
-    final priorDefinition = session.projectAssemblyDefinition;
-    final priorRevision = session.document.revision;
-    final priorState = recorded();
-    session.assemblyMates = missingComponent(validOverlay);
-    var rejected = false;
-    try ProjectPersistence.refreshRecipeScene(session) catch (failure:Exception) rejected =
-      failure.message.contains("lost-pin");
-    check(rejected && session.projectAssemblyDefinition == priorDefinition,
-      "Stale joint refresh replaced the assembly");
-    untouched(priorState, priorRevision, "failed joint refresh");
-    session.assemblyMates = validOverlay;
-    final interrupted = start();
-    pull(interrupted);
-    check(session.document.undo(), "the conversion undoes under a drag");
-    final undone = recorded();
-    revision = session.document.revision;
-    check(!interrupted.commit(), "a drag survived undo");
-    untouched(undone, revision, "drag across undo");
-  }
-
-  /**
-   * Mates to a joint (plan C4.5e): a seated pin's planar and coaxial mates leave it one turn, which becomes a
-   * revolute joint from the plate; the pin keeps its place and turns on the joint; the joint and its coordinate
-   * survive a save and reopen; undo brings the mates back.
-   */
-  static function checkMateJoint(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
-    final descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects, {
-      manifestPath: manifest,
-      geometryBySnapshot: generated.geometryBySnapshot,
-      assemblyDefinition: generated.assemblyDefinition,
-      assemblyState: generated.assemblyState,
-      localCentersByDefinition: generated.localCentersByDefinition,
-      metresPerUnit: generated.metresPerUnit,
-      physical: generated.physical,
-      recipeText: generated.recipeDocument,
-      motions: generated.robotMotions,
-      faceDescriptors: descriptors
-    });
-    final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
-    final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    final base = describedFace(descriptors, "pin", "plane", -1);
-    final side = describedFace(descriptors, "pin", "axis", 0);
-    session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-    final single = session.assemblyMateJoint("project:pin");
-    check(single != null && single.type == null, "one planar mate is not a joint");
-    session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
-    final inferred = session.assemblyMateJoint("project:pin");
-    check(inferred != null && inferred.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Revolute,
-      'planar + coaxial make a revolute joint: ${inferred == null ? "none" : inferred.reason}');
-    final generationBefore = session.generation;
-    final jointId = session.convertMatesToJoint("project:pin");
-    final definition = session.projectAssemblyDefinition;
-    check(definition != null && [for (joint in definition.joints) if (joint.id == jointId
-      && joint.parent == "plate" && joint.child == "pin") joint].length == 1,
-      "the joint joins the plate and the pin");
-    check(session.assemblyMates.mates.length == 0 && session.assemblyMates.joints.length == 1,
-      "the joint replaces the mates");
-    check(session.generation != generationBefore, "the assembly's structure changed");
-    expectPin(session, 30, 20, 10, "the jointed pin keeps its place");
-    check(session.setAssemblyJointCoordinate(jointId, 0.5), "the joint turns");
-    expectPin(session, 30, 20, 10, "turning it keeps the pin in the bore");
-
-    final output = "/tmp/materia-pin-plate-joint-" + std.process.Environment.id() + ".materia.json";
-    session.save(output);
-    final reopened = ProjectDocumentSession(false);
-    reopened.open(output);
-    std.fs.Files.delete(output).unwrap();
-    final reopenedDefinition = reopened.projectAssemblyDefinition;
-    final reopenedState = reopened.projectAssemblyState;
-    if (reopenedDefinition == null || reopenedState == null) throw "the reopened project has no assembly";
-    check([for (joint in reopenedDefinition.joints) if (joint.id == jointId) joint].length == 1,
-      "the joint survives a save and reopen");
-    final coordinate = [for (value in reopenedState.jointCoordinates) if (value.joint == jointId) value.value];
-    check(coordinate.length == 1 && Math.abs(coordinate[0]) < 1e-9,
-      'saved joint keeps its initial coordinate rather than the travel preview: $coordinate');
-    checkStaleMateJoint(reopened, jointId);
-    reopened.dispose();
-
-    check(session.document.undo() && session.document.undo(), "the turn and the conversion undo");
-    check(session.assemblyMates.mates.length == 2 && session.assemblyMates.joints.length == 0,
-      "undo brings the mates back");
-    final restored = session.projectAssemblyDefinition;
-    check(restored != null && [for (joint in restored.joints) if (joint.id == jointId) joint].length == 0,
-      "and removes the joint");
-    expectPin(session, 30, 20, 10, "the pin is where the mates put it");
-  }
-
-  /**
-   * A converted joint whose overlay names a component the generator no longer has: the project opens on the bare
-   * generated definition with a problem, a save keeps the unresolved overlay, initial coordinate and dependent
-   * choice, and the joint returns with all three once the component does.
-   */
-  static function checkStaleMateJoint(session:ProjectDocumentSession, jointId:String):Void {
-    final output = "/tmp/materia-pin-plate-stale-joint-" + std.process.Environment.id() + ".materia.json";
-    defer {
-      if (std.fs.Files.metadata(output).isOk()) std.fs.Files.delete(output).unwrap();
-    }
-    final initial = 0.35;
-    check(session.setAssemblyJointCoordinate(jointId, initial) && session.saveCurrentPoseAsInitial(),
-      "the joint has an initial coordinate of its own");
-    check(session.setAssemblyJointCoordinate(jointId, 0.8), "and a different live jog");
-    session.save(output);
-    final converted = std.fs.Files.readText(output).unwrap();
-
-    // Dependent choices need a closure: a second hinge on the same connectors, which any turn satisfies. The driven
-    // tree joint is not dependent by default, so the choice is saved.
-    final overlay = ProjectAssemblyMates.decode(savedProject(converted).assemblyMates);
-    final joints:Array<KinematicJoint> = [];
-    for (joint in overlay.joints) {
-      joints.push({
-        id: joint.id,
-        type: joint.type,
-        role: joint.role,
-        parent: joint.parent,
-        parentConnector: joint.parentConnector,
-        child: joint.child,
-        childConnector: joint.childConnector,
-        axis: joint.axis,
-        limits: joint.limits,
-        defaultValue: joint.defaultValue,
-        driven: true
-      });
-      joints.push({
-        id: joint.id + "-closure",
-        type: joint.type,
-        role: AssemblyJointRole.Closure,
-        parent: joint.parent,
-        parentConnector: joint.parentConnector,
-        child: joint.child,
-        childConnector: joint.childConnector,
-        axis: joint.axis,
-        limits: joint.limits,
-        defaultValue: joint.defaultValue
-      });
-    }
-    final authored = ProjectAssemblyMates(overlay.connectors, overlay.mates, joints).encode();
-    function reopen(text:String):ProjectDocumentSession {
-      std.fs.Files.writeText(output, text).unwrap();
-      final next = ProjectDocumentSession(false);
-      try next.open(output) catch (error:Exception) {
-        next.dispose();
-        throw error;
-      }
-      return next;
-    }
-    function expectJoint(opened:ProjectDocumentSession, label:String):Void {
-      check(opened.assemblyMateProblem == null, '$label: the overlay fits: ${opened.assemblyMateProblem}');
-      final definition = Present.of(opened.projectAssemblyDefinition);
-      check([for (joint in definition.joints) if (joint.id == jointId) joint].length == 1,
-        label + ": the joint is there");
-      check(CanonicalJson.encodeText(opened.assemblyMates.encode()) == CanonicalJson.encodeText(authored),
-        label + ": the connectors and joints are the authored ones");
-      final value = opened.initialJointCoordinate(jointId, -1);
-      check(Math.abs(value - initial) < 1e-9, '$label: the initial coordinate is $value, not $initial');
-      check(opened.assemblyJointIsDependent(jointId), label + ": the joint is still chosen as dependent");
-      expectPin(opened, 30, 20, 10, label);
-    }
-
-    final healthy = reopen(withProjectFields(converted, [
-      std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored)),
-      std.json.JsonField("assemblyDependentJoints", std.json.JsonValue.List([std.json.JsonValue.Text(jointId)]))
-    ]));
-    expectJoint(healthy, "before the component is lost");
-    healthy.save(output);
-    healthy.dispose();
-    final valid = std.fs.Files.readText(output).unwrap();
-    final before = savedProject(valid);
-    final state = Present.of(before.assemblyState);
-    final dependents = Present.of(before.assemblyDependentJoints);
-    check(dependents.length == 1 && dependents[0] == jointId, 'the dependent choice is saved: $dependents');
-
-    // Only the pin's connectors lose their component; the generator, state and dependent choice are untouched.
-    final lost = missingComponent(ProjectAssemblyMates.decode(authored)).encode();
-    final degraded = reopen(withProjectFields(valid,
-      [std.json.JsonField("assemblyMates", std.json.JsonValue.Text(lost))]));
-    final problem = degraded.assemblyMateProblem;
-    check(problem != null && problem.contains("lost-pin"), 'the lost component is reported: $problem');
-    check(Present.of(degraded.projectAssemblyDefinition).joints.length == 0, "the unresolved joint is not installed");
-    check(degraded.assemblyAuthority().match(NoAssembly) && !degraded.canMateFaces()
-      && degraded.beginAssemblyDrag("project:pin", [0.0, 0.0, 0.0]) == null, "Unresolved configuration accepted edits");
-    expectPin(degraded, 120, -40, 75, "without its joint the pin is where the generator put it");
-    check(CanonicalJson.encodeText(degraded.assemblyMates.encode()) == CanonicalJson.encodeText(lost),
-      "the unresolved overlay is kept in the session");
-    degraded.save(output);
-    degraded.dispose();
-    final resaved = std.fs.Files.readText(output).unwrap();
-    final after = savedProject(resaved);
-    final keptMates = after.assemblyMates;
-    final keptState = after.assemblyState;
-    final keptDependents = after.assemblyDependentJoints;
-    check(keptMates != null && CanonicalJson.encodeText(keptMates) == CanonicalJson.encodeText(lost),
-      'a save keeps the unresolved overlay: $keptMates');
-    check(keptState != null && CanonicalJson.encodeText(keptState) == CanonicalJson.encodeText(state),
-      'a save keeps the unresolved joint state: $keptState');
-    check(keptDependents != null && keptDependents.join(",") == dependents.join(","),
-      'a save keeps the unresolved dependent choice: $keptDependents');
-
-    // Repair the file the degraded session wrote, not the original.
-    final repaired = reopen(withProjectFields(resaved,
-      [std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored))]));
-    expectJoint(repaired, "once the component is back");
-    repaired.dispose();
-
-    // The fallback is for an overlay that does not fit: a state that names an unknown joint is still corrupt.
-    final corrupt = state.replace('"$jointId"', '"unknown-joint"');
-    check(corrupt != state, "the state names the joint");
-    var refused = false;
-    try reopen(withProjectFields(valid,
-      [std.json.JsonField("assemblyState", std.json.JsonValue.Text(corrupt))])).dispose() catch (_:Exception)
-      refused = true;
-    check(refused, "a state with an unknown joint is refused when the overlay fits");
-    refused = false;
-    try reopen(withProjectFields(resaved, [std.json.JsonField("assemblyState",
-      std.json.JsonValue.Text(corrupt))])).dispose() catch (_:Exception) refused = true;
-    check(refused, "A stale overlay masked unrelated corrupt state");
-  }
-
-  static function missingComponent(overlay:ProjectAssemblyMates):ProjectAssemblyMates
-    return ProjectAssemblyMates([for (added in overlay.connectors) {
-      component: added.component == "pin" ? "lost-pin" : added.component,
-      connector: added.connector
-    }], overlay.mates, overlay.joints);
-
-  static function savedProject(text:String):ProjectSceneRecord {
-    final record = SceneCodec.decodeProject(text);
-    if (record == null) throw "The saved scene has no project record";
-    return record;
-  }
-
-  /** Saved scene `text` with `changes` in place of (or added to) its project record's fields. */
-  static function withProjectFields(text:String, changes:Array<std.json.JsonField>):String {
-    final root = std.json.Json.parse(text).unwrap().asObject();
-    final project = root?.object("project");
-    if (root == null || project == null) throw "The saved scene has no project record";
-    final fields = [for (field in project) if (![for (change in changes) change.name].contains(field.name)) field];
-    for (change in changes) fields.push(change);
-    return std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([for (field in root) field.name
-      == "project" ? std.json.JsonField("project",
-      std.json.JsonValue.Object(std.json.JsonObject.of(fields))) : field])));
-  }
-
-  /**
-   * The two-pick mate tool (plan C4.5c): a face that cannot take the mate and a second pick on the same part
-   * are refused without losing the first pick; the second face on another part adds the mate. The mate then
-   * shows on the part's inspector, and clearing it removes the mate (undoably).
-   */
-  static function checkMatePick(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
-    final descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects, {
-      manifestPath: manifest,
-      geometryBySnapshot: generated.geometryBySnapshot,
-      assemblyDefinition: generated.assemblyDefinition,
-      assemblyState: generated.assemblyState,
-      localCentersByDefinition: generated.localCentersByDefinition,
-      metresPerUnit: generated.metresPerUnit,
-      physical: generated.physical,
-      recipeText: generated.recipeDocument,
-      motions: generated.robotMotions,
-      faceDescriptors: descriptors
-    });
-    check(session.canMateFaces(), "a project with described faces can be mated");
-    final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
-    final side = describedFace(Present.of(descriptors), "pin", "axis", 0);
-    final base = describedFace(Present.of(descriptors),
-      "pin", "plane", -1);
-    final bottom = describedFace(descriptors, "plate", "plane", -1);
-    final stale = MatePickTool(session, AssemblyMateKind.Planar);
-    stale.pick("project:plate", top);
-    session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-    final beforeUndo = MatePickTool(session, AssemblyMateKind.Planar);
-    beforeUndo.pick("project:plate", top);
-    check(session.document.undo(), "Could not undo the intervening mate");
-    for (pending in [stale, beforeUndo]) {
-      pending.pick("project:pin", base);
-      check(!pending.finished && pending.message.contains("Restart") && session.assemblyMates.mates.length == 0,
-        "An old face pick survived a mate change and undo");
-    }
-    final tool = MatePickTool(session, AssemblyMateKind.Planar);
-    tool.pick("project:pin", side);
-    check(tool.message.contains("cannot use"), 'a cylinder is refused for a planar mate: ${tool.message}');
-    tool.pick(null, -1);
-    check(tool.message == "Pick a face of an assembly part", 'a click on nothing asks again: ${tool.message}');
-    tool.pick("project:plate", top);
-    tool.pick("project:plate", bottom);
-    check(tool.message == "Pick a face of another part" && !tool.finished,
-      'a second face on the same part is refused: ${tool.message}');
-    tool.pick("project:pin", base);
-    final mateId = tool.mateId;
-    check(tool.finished && mateId != null && session.assemblyMates.mates.length == 1,
-      'the second face adds the mate: ${tool.message}');
-    check(tool.message == "Mates: 3 degrees of freedom free (pin)", 'the tool reports the result: ${tool.message}');
-
-    session.scene.select("project:pin");
-    final row = [for (property in session.scene.properties()) if (property.id == "assembly-mate:" + mateId) property];
-    check(row.length == 1, "the pin's inspector lists its mate");
-    final result = PropertyBinding(row[0], session.scene.context()).apply(PropertyValue.Bool(false));
-    check(session.assemblyMates.mates.length == 0, 'clearing the mate removes it ($result)');
-    check(session.document.undo() && session.assemblyMates.mates.length == 1, "and undo brings it back");
-  }
-
-  /**
-   * Dragging a mated part (plan C4.5d): a point on the seated pin's side pulled around the bore turns the pin,
-   * which stays in the bore; the drag commits as one undoable edit. A part without mates and joints still
-   * cannot be dragged.
-   */
-  static function checkMateDrag(session:ProjectDocumentSession, metresPerUnit:Float, pinBase:Int):Void {
-    final pending = MatePickTool(session, AssemblyMateKind.Planar);
-    pending.pick("project:pin", pinBase);
-    final definition = session.projectAssemblyDefinition;
-    final record = session.projectAssemblyState;
-    check(definition != null && record != null, "the mated assembly has a state");
-    final pose = AssemblyState(Present.of(definition), record).worldPose("pin");
-    final grab = AssemblyFrames.transformPoint(pose, 5, 0, 15);
-    final drag = session.beginAssemblyDrag("project:pin",
-      [grab.x * metresPerUnit, grab.y * metresPerUnit, grab.z * metresPerUnit]);
-    check(drag != null, "a mated pin can be dragged");
-    final dx = grab.x - 30;
-    final dy = grab.y - 20;
+    // 2. Grounded plate cannot be dragged; seated pin rotates live around the bore with 0 OCCT recompiles.
+    check(bp.beginConstrainedDrag("plate", 30.0, 20.0, 10.0).isErr(), "grounded plate refuses drag");
+    final compilesBefore = bp.compileCount;
+    final grab = pinPose0.transformPoint(5.0, 0.0, 15.0);
+    check(bp.beginConstrainedDrag("pin", grab.x, grab.y, grab.z).unwrap(), "begin pin constrained drag");
+    final dx = grab.x - 30.0;
+    final dy = grab.y - 20.0;
     final turn = 0.8;
-    final target = [
-      30 + dx * Math.cos(turn) - dy * Math.sin(turn),
-      20 + dx * Math.sin(turn) + dy * Math.cos(turn),
-      grab.z
-    ];
-    final steps = 4;
-    for (step in 1...steps + 1) {
-      final angle = turn * step / steps;
-      Present.of(drag).update((30 + dx * Math.cos(angle) - dy * Math.sin(angle)) * metresPerUnit,
-        (20 + dx * Math.sin(angle) + dy * Math.cos(angle)) * metresPerUnit,
-        grab.z * metresPerUnit);
+    for (step in 1...5) {
+      final angle = turn * step / 4.0;
+      final upd = bp.updateConstrainedDrag(30.0 + dx * Math.cos(angle) - dy * Math.sin(angle),
+        20.0 + dx * Math.sin(angle) + dy * Math.cos(angle), grab.z).unwrap();
+      check(upd.converged && upd.maxPositionError < 1e-3, "pin constrained drag stays seated in bore");
     }
-    check(Present.of(drag).following(), 'pulled around the bore, the pin follows: ${Present.of(drag).message()}');
-    check(Present.of(drag).commit(), "the drag commits");
-    pending.pick("project:pin", pinBase);
-    check(pending.message == "Pick a face of another part", "Moving the pin invalidated a valid first pick");
-    expectPin(session, 30, 20, 10, "the dragged pin stays in the bore");
-    final turned = AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
-    final moved = AssemblyFrames.transformPoint(turned, 5, 0, 15);
-    check(Math.abs(moved.x - target[0]) < 0.5 && Math.abs(moved.y - target[1]) < 0.5,
-      'the grabbed point went round to the cursor: ${moved.x}, ${moved.y} for ${target[0]}, ${target[1]}');
-    check(session.document.undo(), "the drag undoes");
-    final back = AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
-    check(Math.abs(back.qz - pose.qz) < 1e-9 && Math.abs(back.qw - pose.qw) < 1e-9, "undo turns the pin back");
-    check(session.document.redo(), "and redoes");
-    check(session.beginAssemblyDrag("project:plate", [0.03, 0.02, 0.01]) == null, "the grounded plate is not dragged");
-  }
+    check(bp.compileCount == compilesBefore, "live constrained drag performs 0 OCCT recompilations");
+    check(bp.commitConstrainedDrag().unwrap(), "pin drag commits as one undoable AST edit");
+    final dragged = bp.evaluated()?.occurrence("pin")?.pose ?? throw Exception("Missing dragged pin pose");
+    check(Math.abs(dragged.ox - 30.0) < 1e-3 && Math.abs(dragged.oy - 20.0) < 1e-3
+      && Math.abs(dragged.oz - 10.0) < 1e-3, "committed pin stays centered in the bore");
+    check(dragged.rotationErrorRad(pinPose0) > 0.3, "pin actually rotated around the bore");
 
-  /** The index of the described face of `feature` on `component`, for planes the one whose normal's z has `normalZ`'s sign. */
-  static function describedFace(descriptors:Map<String, String>, component:String, feature:String, normalZ:Int):Int {
-    final rawRecords = std.json.Json.parse(Present.of(descriptors.get(component))).unwrap().asList();
-    if (rawRecords != null) {
-      for (entry in rawRecords) {
-        final record = entry.asObject();
-        if (record == null) continue;
-        final rawDirection = record.array("direction");
-        final direction:Array<Float> = rawDirection == null ? [] : [for (v in rawDirection) v.asNumber() ?? 0.0];
-        if (record.string("feature") == feature && (normalZ == 0 || direction[2] * normalZ > 0.5)) {
-          final idx = record.int("index");
-          if (idx != null) return idx;
-        }
-      }
+    // 3. Save & reopen preserves the committed pose and inferred joint; undo/redo restores exact pose.
+    _ = bp.save().unwrap();
+    final reopened = ProjectDocumentSession(false);
+    defer reopened.dispose();
+    reopened.open(asmPath);
+    final reopenedPin = reopened.blueprintAssembly?.evaluated()?.occurrence("pin")?.pose
+      ?? throw Exception("Missing reopened pin pose");
+    check(reopenedPin.positionError(dragged) < 1e-3 && reopenedPin.rotationErrorRad(dragged) < 1e-3,
+      "reopened ADR-006 pin-plate keeps committed pose");
+
+    check(bp.undo().unwrap(), "pin drag undoes cleanly");
+    final undone = bp.evaluated()?.occurrence("pin")?.pose ?? throw Exception("Missing undone pin pose");
+    check(undone.rotationErrorRad(pinPose0) < 1e-3, "undo restores pre-drag pin rotation");
+    check(bp.redo().unwrap(), "pin drag redoes cleanly");
+
+    // 4. Conflicting mate is diagnosed cleanly by the unified kinematicskit solver.
+    final conflictSource =
+      asmSource.replace('mate "Shaft" #shaft { from = "plate.bore" to = "pin.side" kind = "coaxial" }\n',
+      'mate "Shaft" #shaft { from = "plate.bore" to = "pin.side" kind = "coaxial" }\n'
+      + '  mate "Lift" #lift { from = "plate.top" to = "pin.base" kind = "planar" align = "face_to_face" distance = 5mm }\n');
+    final registry = BlueprintAssemblySession.discoverRegistry().unwrap();
+    _ = BlueprintAssemblySession.registerProjectContext(registry, dir);
+    switch ComponentAssembly.open(conflictSource, registry) {
+      case Ok(ev):
+        final diag = ev.constraintDiagnosis;
+        check(diag != null && diag.conflictingOwners().length > 0, "contradicting planar mates report conflict");
+      case Err(reason):
+        check(reason.contains("conflict") || reason.contains("unsatisfied") || reason.contains("converge")
+          || reason.contains("mate"),
+          'contradicting planar mates rejected cleanly: $reason');
     }
-    throw 'No $feature face on $component';
-  }
-
-  static function expectPin(session:ProjectDocumentSession, x:Float, y:Float, z:Float, label:String):Void {
-    final definition = session.projectAssemblyDefinition;
-    final record = session.projectAssemblyState;
-    check(definition != null && record != null, label + ": the assembly has a state");
-    final pose = AssemblyState(Present.of(definition), record).worldPose("pin");
-    check(Math.abs(pose.x - x) < 1e-3 && Math.abs(pose.y - y) < 1e-3 && Math.abs(pose.z - z) < 1e-3,
-      '$label: pin at ${pose.x}, ${pose.y}, ${pose.z}');
   }
 
   /** Unloaded flow reference with the backend's declared finite velocity response. */

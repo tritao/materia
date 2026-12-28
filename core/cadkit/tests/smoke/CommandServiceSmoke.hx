@@ -1,16 +1,10 @@
-import cadkit.commands.AssemblyCommandHandler;
-import cadkit.commands.AssemblyCommandService;
-import cadkit.commands.AssemblyCommandService.assemblyCommands;
 import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService;
 import cadkit.commands.CadCommandService.cadCommands;
-import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinitionCodec;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.json.Json;
 import std.rpc.ServiceDispatch;
 
-/** The CAD and assembly commands on documents an application already has open, and their dispatch tables. */
+/** The CAD commands on documents an application already has open, and their dispatch tables. */
 class CommandServiceSmoke {
   static function check(value:Bool,
       message:String):Void if (!value) throw Exception("CommandServiceSmoke: " + message);
@@ -48,42 +42,10 @@ class CommandServiceSmoke {
     check(cad.inspectHxon().unwrap().params[0].value == 40.0, "undo takes back the last change that was made");
   }
 
-  /** The members of a nested assembly can be read, and its solution is not written to the definition. */
-  static function nestedAssembly():Void {
-    final frame = AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
-    final definition:AssemblyDefinition = {
-      schemaVersion: AssemblyDefinitionCodec.VERSION, id: "cell", lengthUnit: "mm", definitions: [
-        {id: "base", connectors: [{name: "top", frame: frame}]}
-      ],
-      occurrences: [
-        {id: "base", definition: "base", initialPose: frame},
-        {
-          id: "module", definition: "module", assembly: "module", initialPose: AssemblyFrame(0, 0, 100, 0, 0, 0, 1)
-        }
-      ],
-      joints: [], assemblies: [{
-        id: "module", definitions: [{id: "body", connectors: [{name: "foot", frame: frame}]}],
-        occurrences: [{id: "body", definition: "body", initialPose: AssemblyFrame(0, 0, 7, 0, 0, 0, 1)}],
-        joints: [],
-        exposedConnectors: [{name: "foot", occurrence: "body", connector: "foot"}]
-      }]
-    };
-    final assembly = AssemblyCommandHandler(AssemblyHistory(definition));
-    final body = assembly.inspectOccurrence(AssemblyOccurrenceRequest("module/body")).unwrap();
-    check((body.worldPose.z - 107).abs() < 1e-9, 'a member is in the world: ${body.worldPose}');
-    _ = assembly.setMate(SetAssemblyMateRequest("seat", Lock, "base", "top", "module", "foot")).unwrap();
-    check(assembly.checkMates().unwrap().converged, "a nested assembly's mates are checked");
-    refused(assembly.solve(), "nested_assembly");
-    refused(assembly.setOccurrence(SetAssemblyOccurrenceRequest("module", "base")), "nested_assembly");
-    check(definition.mates == null && assembly.undo().unwrap().mates.length == 0,
-      "the caller's definition is not edited");
-  }
-
   static function dispatch():Void {
     final cad = CadCommandHandler();
     defer cad.dispose();
-    final assembly = AssemblyCommandHandler();
-    final commands = cadCommands(cad).concat(assemblyCommands(assembly));
+    final commands = cadCommands(cad);
     for (command in commands) {
       check(command.doc != ""
         && command.errorSchema?.field("properties")?.field("code") != null,
@@ -91,8 +53,7 @@ class CommandServiceSmoke {
     }
     check([for (command in commands) if (command.readOnly) command.name].join(" ")
       == "cad.validate_hxon cad.read_hxon cad.inspect_hxon cad.measure_bounds cad.measure_mass "
-      + "cad.inspect_topology cad.check_fast_preview cad.render_views_svg "
-      + "assembly.read_definition assembly.list_occurrences assembly.inspect_occurrence assembly.check_mates",
+      + "cad.inspect_topology cad.check_fast_preview cad.render_views_svg",
       "the commands that change nothing");
     check(call(commands, "cad.validate_hxon",
       '{"source":"part \\"B\\" #b { block \\"Box\\" #k { x = 10mm y = 10mm z = 10mm } }"}').isOk(),
@@ -103,9 +64,8 @@ class CommandServiceSmoke {
 
   public static function run():Void {
     hxonParameters();
-    nestedAssembly();
     dispatch();
-    println("CommandServiceSmoke: CAD and assembly commands edit whole or not at all");
+    println("CommandServiceSmoke: CAD commands edit whole or not at all");
   }
 
   public static function main():Void run();

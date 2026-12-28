@@ -22,8 +22,11 @@ haxeon-document = { workspace = true }
 "componentkit.extensions" = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }
+"projectkit.authoring" = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 "projectkit.scene" = { workspace = true }
+kinematicskit = { workspace = true }
+spatialkit = { workspace = true }
 app = { workspace = true }
 app-core = { workspace = true }
 "bimkit.ui" = { workspace = true }

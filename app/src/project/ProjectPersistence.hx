@@ -508,7 +508,6 @@ class ProjectPersistence {
       || session.assemblyRuntime == null)
       ? null : AssemblyDefinitionCodec.encodeState(session.projectAssemblyDefinition,
       session.initialAssemblyState ?? session.assemblyRuntime.record());
-    final suspended = session.suspendedAssembly;
     final record:ProjectSceneRecord = {
       version: 2,
       reference: relativeReference(destination, reference),
@@ -516,13 +515,10 @@ class ProjectPersistence {
       overrides: overrides,
       removed: removed,
       instances: instances,
-      assemblyState: suspended == null ? savedAssemblyState : suspended.assemblyState,
+      assemblyState: savedAssemblyState,
       presentation: session.authoredPresentation == null
         ? null : PresentationEdits.encode(session.authoredPresentation),
-      assemblyDependentJoints: suspended == null
-        ? ProjectAssemblyController.savedDependentJoints(session) : suspended.assemblyDependentJoints,
-      assemblyMates: if (suspended != null) suspended.assemblyMates else if (session.assemblyMates.isEmpty()) null
-        else session.assemblyMates.encode()
+      assemblyDependentJoints: ProjectAssemblyController.savedDependentJoints(session)
     };
     return {record: record, authored: authored};
   }

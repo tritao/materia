@@ -57,8 +57,8 @@ class AssemblySolveOutcome {
 }
 
 /**
-  The solve both assembly solvers share (`AssemblyLoopSolver` closes loops
-  through dependent joints; `AssemblyMateSolver` places parts by mates):
+  The closure solve used by `AssemblyLoopSolver` to close kinematic loops
+  through dependent joints:
   one tolerance policy, one assembly scale, Levenberg-Marquardt, the
   closure diagnosis, and the witness check for degenerate poses. The solvers
   differ only in what may move and in how a witness pose is reached.

@@ -1,17 +1,18 @@
 package tests;
 
 import app.recipe.RecipeProject;
-import cadkit.modeling.AssemblyMateSolver;
-import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.CompiledAssembly;
 import cadkit.parametric.PlacementFrames;
 import componentkit.ComponentDiagnostic;
+import kinematicskit.AssemblyConstraintSolver;
+import kinematicskit.AssemblyConstraintSolver.AssemblyConstraintSolveResult;
+import kinematicskit.AssemblyConstraintSolver.ConstraintBody;
+import kinematicskit.AssemblyConstraintSolver.ConstraintMate;
+import kinematicskit.AssemblyConstraintSolver.ConstraintMateKind;
 import machinekit.authoring.RecipeDocument;
-import materia.assembly.AssemblyDefinition.AssemblyMateKind;
-import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import std.expression.Units;
+import spatialkit.Transform3;
 
 /**
  * What the directed recipe rules share with CadKit and where they part. A relation routes through CadKit only while
@@ -44,33 +45,52 @@ class AssemblyConvergenceTests {
   /** World Z of the frame's local Z axis. */
   static function upward(frame:AssemblyFrame):Float return AssemblyFrames.toRotationMatrix(frame)[8];
 
+  static function frameToTransform(frame:AssemblyFrame):Transform3 {
+    return Transform3(frame.x, frame.y, frame.z, frame.qx, frame.qy, frame.qz, frame.qw);
+  }
+
+  static function transformToFrame(t:Transform3):AssemblyFrame {
+    return AssemblyFrame(t.x, t.y, t.z, t.qx, t.qy, t.qz, t.qw);
+  }
+
   /**
-   * The same two lugs as a CadKit mate problem: authored placements as the seed, one mate from `c2` to `c1` between
-   * local connector frames, and `c2` grounded unless `ground` is false (then CadKit grounds the first root).
+   * The same two lugs as a `kinematicskit.AssemblyConstraintSolver` problem: authored placements as the seed,
+   * one mate from `c2` to `c1` between local port frames, and `c2` grounded unless `ground` is false.
    */
-  static function mated(source:RecipeDocument, kind:AssemblyMateKind, parent:AssemblyFrame, child:AssemblyFrame,
+  static function mated(source:RecipeDocument, kind:ConstraintMateKind, parent:AssemblyFrame, child:AssemblyFrame,
       ?value:Float, ground:Bool = true):{
-        result:AssemblyMateSolveResult,
+        result:AssemblyConstraintSolveResult,
         parent:AssemblyFrame,
         child:AssemblyFrame
       } {
     final project = RecipeProject("mated", source);
     defer project.close();
     final definition = (project.current.assembly ?? throw Exception("Missing view")).definition();
-    definition.definitions[0].connectors.push({name: "first", frame: parent});
-    definition.definitions[0].connectors.push({name: "second", frame: child});
-    for (occurrence in definition.occurrences) {
-      if (occurrence.id == "c2" && ground) occurrence.grounded = true;
+    final bodies:Array<ConstraintBody> = [];
+    for (occ in definition.occurrences) {
+      final ports = Map<String, Transform3>();
+      ports.set("first", frameToTransform(parent));
+      ports.set("second", frameToTransform(child));
+      bodies.push({
+        id: occ.id,
+        initialPose: frameToTransform(occ.initialPose),
+        grounded: occ.id == "c2" && ground,
+        ports: ports
+      });
     }
-    definition.mates = [{
-      id: "m1", kind: kind, first: "c2", firstConnector: "first", second: "c1", secondConnector: "second",
-      axis: AssemblyVector(0, 0, 1), value: value
+    final mates:Array<ConstraintMate> = [{
+      id: "m1",
+      fromBody: "c2",
+      fromPort: "first",
+      toBody: "c1",
+      toPort: "second",
+      kind: kind,
+      distance: value
     }];
-    final result = AssemblyMateSolver.solve(definition);
+    final result = AssemblyConstraintSolver.solve(bodies, mates, {lengthUnit: definition.lengthUnit ?? "mm"});
     function solved(id:String):AssemblyFrame {
-      for (root in result.rootPoses) {
-        if (root.occurrence == id) return root.pose;
-      }
+      final t = result.poses.get(id);
+      if (t != null) return transformToFrame(t);
       for (occurrence in definition.occurrences) {
         if (occurrence.id == id) return occurrence.initialPose;
       }
@@ -109,19 +129,19 @@ class AssemblyConvergenceTests {
     final directed = base.constrainCylinders(project.current.cylinder("recipe:c2", picked.face),
       project.current.cylinder("recipe:c1", picked.face)).unwrap();
     function compare(source:RecipeDocument, unmated:RecipeDocument, ground:Bool = true)
-      return mated(unmated, AssemblyMateKind.Coaxial, picked.frame, picked.frame, null, ground);
+      return mated(unmated, ConstraintMateKind.Coaxial, picked.frame, picked.frame, null, ground);
 
     // Aligned cylinders with a grounded parent and omitted twist and offset agree.
     final aligned = compare(directed, base);
     check(aligned.result.converged && same(aligned.child, pose(directed, "c1"))
       && same(aligned.parent, pose(directed, "c2")), "Aligned cylinders differ");
-    // CadKit reports the slide and turn left free. The directed rule has no numerical report.
-    check(aligned.result.report.degreesOfFreedom == 2, "Unexpected free motion");
+    // KinematicsKit reports the slide and turn left free. The directed rule has no numerical report.
+    check(aligned.result.freeDofs == 2, "Unexpected free motion");
 
-    // Grounding differs: without it CadKit holds the first root, here the directed child.
+    // Grounding differs: without explicit grounding, KinematicsKit moves both bodies instead of holding the parent.
     final ungrounded = compare(directed, base, false);
-    check(ungrounded.result.converged && same(ungrounded.child, pose(base, "c1"))
-      && !same(ungrounded.parent, pose(base, "c2")), "CadKit no longer grounds the first root");
+    check(ungrounded.result.converged && !same(ungrounded.parent, pose(base, "c2")),
+      "Ungrounded numerical solve unexpectedly held parent fixed");
 
     // Omitted and explicit zero differ. A coaxial mate has no way to lock either.
     final twisted = directed.setTwist(directed.coaxialMates()[0], 0).unwrap();
@@ -151,7 +171,7 @@ class AssemblyConvergenceTests {
     final directed = base.constrainFace("c1", "c2", "z", 1, 1).unwrap();
     final top = AssemblyFrames.translation(0, 0, 12);
     final bottom = AssemblyFrames.identity();
-    function planar(source:RecipeDocument) return mated(source, AssemblyMateKind.Planar, top, bottom, 1);
+    function planar(source:RecipeDocument) return mated(source, ConstraintMateKind.Planar, top, bottom, 1);
 
     // A level child happens to agree: only Z moves.
     final level = planar(base);
@@ -194,15 +214,20 @@ class AssemblyConvergenceTests {
     final project = RecipeProject("cycle", base);
     defer project.close();
     final definition = (project.current.assembly ?? throw Exception("Missing view")).definition();
-    definition.definitions[0].connectors.push({name: "top", frame: top});
-    definition.definitions[0].connectors.push({name: "bottom", frame: bottom});
-    function planar(id:String, first:String, second:String):materia.assembly.AssemblyDefinition.AssemblyMate return {
-      id: id, kind: AssemblyMateKind.Planar, first: first, firstConnector: "top", second: second,
-      secondConnector: "bottom", axis: AssemblyVector(0, 0, 1), value: 1
-    };
-    definition.mates = [planar("m1", "c2", "c1"), planar("m2", "c1", "c2")];
-    final numerical = AssemblyMateSolver.solve(definition);
-    check(!numerical.converged && numerical.unsatisfied.length > 0, "Contradicting mates: " + numerical.status);
+    final bodies:Array<ConstraintBody> = [for (occ in definition.occurrences) {
+      id: occ.id,
+      initialPose: frameToTransform(occ.initialPose),
+      grounded: occ.id == "c2",
+      ports: ["top" => frameToTransform(top), "bottom" => frameToTransform(bottom)]
+    }];
+    final conflictMates:Array<ConstraintMate> = [
+      {id: "m1", fromBody: "c2", fromPort: "top", toBody: "c1", toPort: "bottom", kind: Planar, distance: 1},
+      {id: "m2", fromBody: "c1", fromPort: "top", toBody: "c2", toPort: "bottom", kind: Planar, distance: 1}
+    ];
+    final numerical = AssemblyConstraintSolver.solve(bodies, conflictMates, {
+      lengthUnit: definition.lengthUnit ?? "mm"
+    });
+    check(!numerical.converged && numerical.unsatisfiedMates.length > 0, "Contradicting mates: " + numerical.status);
 
     rejected(pair.replace('placement #d1 { member = "c1"', 'placement #d1 { member = "c1" z = 3mm')
       .replace("version = 1",

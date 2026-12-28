@@ -31,44 +31,27 @@ class RecipeAssemblyCommands {
         case LinkedAssembly(_):
           !host.documents.blocked()
             && (host.session.prismaticCandidate(id) != null || host.session.revoluteCandidate(id) != null);
-        case GeneratedAssembly:
-          if (!host.canEditObjects()) {
-            false;
-          } else {
-            final joint = host.session.assemblyMateJoint(id);
-            joint != null && joint.type != null;
-          }
-        case NoAssembly: false;
+        case GeneratedAssembly | NoAssembly: false;
       };
     }
     commands.register(Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
       final id = host.scene.selectedId;
       if (id == null || !canConvert()) return;
-      switch host.session.assemblyAuthority() {
-        case LinkedAssembly(project):
-          // A mate leaves at most one of the two motions free.
-          final slide = host.session.prismaticCandidate(id);
-          final mate = slide ?? host.session.revoluteCandidate(id);
-          if (mate == null) return;
-          final base = project.current.source;
-          switch slide != null ? host.session.makePrismatic(base, mate) : host.session.makeRevolute(base, mate) {
-            case Ok(_):
-              host.session.placementError = null;
-              host.log('Made a ${slide != null ? "prismatic" : "revolute"} joint from mate ${mate.id}');
-            case Err(reason):
-              host.session.rejectMateEdit(mate.id, reason);
-              host.log("Could not make a joint: " + reason);
-          }
-          host.invalidateView();
-        case GeneratedAssembly:
-          try {
-            final joint = host.session.convertMatesToJoint(id);
-            host.log("Mates replaced by joint " + joint);
-          } catch (error:Exception) {
-            host.log("Could not make a joint: " + '$error');
-          }
-          host.documentChanged();
-        case NoAssembly:
+      if (host.session.assemblyAuthority() is LinkedAssembly(project)) {
+        // A mate leaves at most one of the two motions free.
+        final slide = host.session.prismaticCandidate(id);
+        final mate = slide ?? host.session.revoluteCandidate(id);
+        if (mate == null) return;
+        final base = project.current.source;
+        switch slide != null ? host.session.makePrismatic(base, mate) : host.session.makeRevolute(base, mate) {
+          case Ok(_):
+            host.session.placementError = null;
+            host.log('Made a ${slide != null ? "prismatic" : "revolute"} joint from mate ${mate.id}');
+          case Err(reason):
+            host.session.rejectMateEdit(mate.id, reason);
+            host.log("Could not make a joint: " + reason);
+        }
+        host.invalidateView();
       }
     }, null, canConvert));
   }
@@ -81,8 +64,7 @@ class RecipeAssemblyCommands {
       }
       return switch host.session.assemblyAuthority() {
         case LinkedAssembly(_): kind == AssemblyMateKind.Coaxial && host.session.canSaveAssembly();
-        case GeneratedAssembly: host.canEditObjects() && host.session.canMateFaces();
-        case NoAssembly: false;
+        case GeneratedAssembly | NoAssembly: false;
       };
     }
     commands.register(Command(id, label, () -> {

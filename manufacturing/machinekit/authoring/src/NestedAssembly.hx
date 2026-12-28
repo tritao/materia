@@ -3,7 +3,6 @@ package machinekit.authoring;
 import componentkit.ComponentContract;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.hxon.AssemblyContract;
 import std.document.Block;
 import std.document.Document;
 
@@ -89,10 +88,23 @@ class NestedAssembly {
       case Ok(value): value;
       case Err(problem): throw fail(path, 'document #$id: ' + problem.describe(sourceText));
     };
-    switch AssemblyContract.resolve(doc) {
-      case Ok(Recipe) if (doc.roots[0].kind == "assembly"):
-      case Ok(_): throw fail(path, 'document #$id is not a linked recipe assembly');
-      case Err(reason): throw fail(path, 'document #$id: $reason');
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly") {
+      throw fail(path, 'document #$id is not a linked recipe assembly');
+    }
+    final versionField = doc.roots[0].field("version");
+    if (versionField == null) {
+      throw fail(path, 'document #$id: a recipe assembly requires version = 1');
+    }
+    final versionNum = switch versionField.expression {
+      case Decimal(spelling, ""):
+        switch Int.parse(spelling) {
+          case Ok(v): v;
+          default: null;
+        }
+      default: null;
+    };
+    if (versionNum != 1) {
+      throw fail(path, 'document #$id: unsupported recipe assembly version');
     }
     final blocks = doc.roots[0].children;
     for (block in blocks) {

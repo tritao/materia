@@ -6,14 +6,13 @@ import app.project.SceneDocumentController;
 import cadkit.ui.HxonDocumentSession;
 import cadkit.ui.HxonDocumentSession.HxonDocumentKind;
 import cadkit.ui.HxonPartProject;
-import materia.assembly.AssemblyDefinitionCodec;
 import projectkit.scene.DocumentSet;
 import std.expression.Units;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
 
-/** Regression suite for `cadkit.ui.HxonDocumentSession` across `.part.hxon` and `.assembly.hxon`. */
+/** Regression suite for `cadkit.ui.HxonDocumentSession` across `.part.hxon`. */
 class HxonDocumentSessionTests {
   public static function check(condition:Bool, message:String):Void {
     if (!condition) throw Exception("HxonDocumentSessionTests failed: " + message);
@@ -48,8 +47,7 @@ class HxonDocumentSessionTests {
       check(session.path == path, "session records opened path");
       check(!session.dirty, "freshly opened part session is clean");
       check(!session.canUndo && !session.canRedo, "fresh part session has empty undo/redo stack");
-      check(session.partDocument != null && session.assemblyDocument == null,
-        "only partDocument accessor is populated");
+      check(session.partDocument != null, "partDocument accessor is populated");
 
       final initialSource = session.source;
       final partDoc = session.partDocument;
@@ -230,124 +228,6 @@ class HxonDocumentSessionTests {
       "disposed session rejects further edits");
   }
 
-  static function testBracketAssemblySession(root:String):Void {
-    final path = root + "/core/projectkit/examples/bracket-assembly.assembly.hxon";
-    final session = HxonDocumentSession.openPath(path).unwrap();
-    try {
-      check(session.kind == HxonDocumentKind.Assembly, "openPath dispatches .assembly.hxon to Assembly");
-      check(!session.dirty && session.assemblyDocument != null, "assembly session opens cleanly");
-
-      final initialSource = session.source;
-      final initialAsm = session.assemblyDocument;
-      check(initialAsm != null, "assemblyDocument present");
-      if (initialAsm == null) return;
-      final initialDef = initialAsm.definition;
-      final initialState = initialAsm.state;
-
-      // 1. Scene tree & formula-aware inspector rows
-      final tree = session.sceneTree();
-      check(tree.length == 27, 'bracket-assembly scene tree has 27 blocks, got ${tree.length}');
-      final slideDefaultRow = session.inspectorRow("0701", "default_value");
-      check(slideDefaultRow != null && slideDefaultRow.isSet && slideDefaultRow.isFormula
-        && !slideDefaultRow.isEditableLiteral && slideDefaultRow.rawExpression == "param.rail_span.value / 2"
-        && slideDefaultRow.displayValue == "60mm",
-        "joint Slide X default_value is a formula evaluating to 60mm");
-      if (slideDefaultRow != null) {
-        check(slideDefaultRow.drivingTargets.length == 1
-          && slideDefaultRow.drivingTargets[0].blockId == "0101"
-          && slideDefaultRow.drivingTargets[0].blockLabel == "Rail Span"
-          && slideDefaultRow.drivingTargets[0].fieldName == "value",
-          "jump-to-driving-field resolves joint.slide_x.default_value -> param #0101.value");
-      }
-
-      final pivotLowerRow = session.inspectorRow("0702", "lower");
-      check(pivotLowerRow != null && pivotLowerRow.isFormula && pivotLowerRow.drivingTargets.length == 1
-        && pivotLowerRow.drivingTargets[0].blockId == "0102",
-        "negated formula -param.arm_swing.value is detected as formula pointing to #0102");
-
-      // 2. Drag preview -> cancel -> drag preview -> commit on Rail Span (#0101)
-      session.beginDrag("0101", "value").unwrap();
-      session.updateDrag(Units.lengthMm(180.0)).unwrap();
-      check(session.source == initialSource && !session.canUndo,
-        "assembly drag preview leaves source & undo untouched");
-      final previewAsm = session.assemblyDocument;
-      check(previewAsm != null, "preview assemblyDocument available");
-      if (previewAsm != null) {
-        near(previewAsm.definition.joints[0].defaultValue, 90.0, "preview slide_x default = 180/2 = 90mm");
-      }
-      session.cancelDrag().unwrap();
-      final cancelledAsm = session.assemblyDocument;
-      check(cancelledAsm != null && AssemblyDefinitionCodec.same(cancelledAsm.definition, initialDef),
-        "cancelDrag restores exact pre-drag AssemblyDefinition");
-
-      session.beginDrag("0101", "value").unwrap();
-      session.updateDrag(Units.lengthMm(160.0)).unwrap();
-      session.updateDrag(Units.lengthMm(200.0)).unwrap();
-      session.commitDrag().unwrap();
-      check(session.undoCount == 1 && session.dirty, "commitDrag pushes ONE undo entry");
-      final afterDragAsm = session.assemblyDocument;
-      check(afterDragAsm != null, "assemblyDocument valid after commitDrag");
-      if (afterDragAsm == null) return;
-      final afterDragDef = afterDragAsm.definition;
-      near(afterDragDef.joints[0].defaultValue, 100.0, "committed slide_x default = 200/2 = 100mm");
-      near(afterDragAsm.state.jointCoordinates[0].value, 50.0, "committed state slide_x = 200/4 = 50mm");
-
-      // 3. setFieldExpression on unset optional field (`visible = false` on Aux Sensor #0504)
-      final visibleBefore = session.inspectorRow("0504", "visible");
-      check(visibleBefore != null && !visibleBefore.isSet, "Aux Sensor visible starts unset");
-      session.setFieldExpression("0504", "visible", "false").unwrap();
-      final hiddenAsm = session.assemblyDocument;
-      check(hiddenAsm != null, "assemblyDocument valid after setFieldExpression");
-      if (hiddenAsm != null) {
-        var foundHidden = false;
-        for (occ in hiddenAsm.definition.occurrences) {
-          if (occ.id == "aux_sensor") foundHidden = occ.visible == false;
-        }
-        check(foundHidden, "setFieldExpression visible=false compiles onto occurrence");
-      }
-
-      // 4. renameBlock (#0101 -> "Stage Travel"), moveBlock (#0504 -> group "Motion Stage" #0402), deleteBlock (#0601 mate)
-      session.renameBlock("0101", "Stage Travel").unwrap();
-      check(countOccurrences(session.source, "param.stage_travel.value") == 5,
-        "renameBlock rewrites all 5 rail_span references to stage_travel");
-      session.moveBlock("0504", "0402").unwrap();
-      final movedNode = session.sceneNode("0504");
-      check(movedNode != null && movedNode.parentId == "0402", "moveBlock reparents Aux Sensor to Motion Stage");
-
-      // Deleting a referenced param must fail cleanly; deleting unreferenced mate #0601 must succeed
-      check(session.deleteBlock("0101").isErr(), "deleteBlock rejects deleting referenced Stage Travel param");
-      session.deleteBlock("0601").unwrap();
-      final noMateAsm = session.assemblyDocument;
-      check(noMateAsm != null && (noMateAsm.definition.mates == null || noMateAsm.definition.mates.length == 0),
-        "deleteBlock removes unreferenced mate Sensor Seat cleanly");
-      final finalSource = session.source;
-      final finalDef = noMateAsm?.definition ?? initialDef;
-
-      // 5. Undo all 5 edits -> verify exact AssemblyDefinition + AssemblyStateRecord parity -> Redo all 5
-      check(session.undoCount == 5, 'expected 5 undo entries, got ${session.undoCount}');
-      while (session.canUndo) check(session.undo().unwrap(), "assembly undo step succeeds");
-      check(session.source == initialSource && !session.dirty, "full undo restores exact initial assembly source");
-      final restoredAsm = session.assemblyDocument;
-      check(restoredAsm != null, "assemblyDocument valid after full undo");
-      if (restoredAsm != null) {
-        check(AssemblyDefinitionCodec.same(restoredAsm.definition, initialDef),
-          "full undo restores exact AssemblyDefinition parity");
-        near(restoredAsm.state.jointCoordinates[0].value, initialState.jointCoordinates[0].value,
-          "full undo restores exact AssemblyStateRecord parity");
-      }
-
-      while (session.canRedo) check(session.redo().unwrap(), "assembly redo step succeeds");
-      check(session.source == finalSource && session.dirty, "full redo restores exact final assembly source");
-      final redoneAsm = session.assemblyDocument;
-      check(redoneAsm != null && AssemblyDefinitionCodec.same(redoneAsm.definition, finalDef),
-        "full redo restores exact final AssemblyDefinition parity");
-    } catch (error:Exception) {
-      session.dispose();
-      throw error;
-    }
-    session.dispose();
-  }
-
   static function testDirectEditAndOpenSourceDispatch():Void {
     // Verify openSource dispatches by root block header without a file path, plus editField, removeField,
     // insertBlock, and markSaved.
@@ -386,9 +266,11 @@ part "Mini Block" #c001 {
       check(session.editField("c020", "x", Units.lengthMm(60.0)).isErr(),
         "editField rejects editing a formula field directly");
     }
-    // Unsupported root kind fails cleanly
+    // Unsupported root kinds (including retired legacy assembly blocks) fail cleanly.
     check(HxonDocumentSession.openSource('unknown "Oops" #d001 {}').isErr(),
       "openSource rejects unknown root block kind");
+    check(HxonDocumentSession.openSource('assembly "Legacy" #a001 { version = 13 }', "legacy.assembly.hxon").isErr(),
+      "openSource rejects .assembly.hxon (ADR-006 assemblies use BlueprintAssemblySession)");
   }
 
   static function testLug(root:String):Void {
@@ -838,7 +720,6 @@ part "Mini Block" #c001 {
     testLug(root);
     testSketchInput(root);
     testMountingPlatePartSession(root);
-    testBracketAssemblySession(root);
     testDirectEditAndOpenSourceDispatch();
   }
 

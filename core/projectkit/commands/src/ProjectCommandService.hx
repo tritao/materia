@@ -57,13 +57,6 @@ import std.rpc.ServiceDispatch;
   public final part:Null<PartSummary>;
 }
 
-@:wire struct AssemblySourceRequest {
-  /** Inline text of an `.assembly.hxon` file (provide either `source` or `path`). */
-  public final source:Null<String> = null;
-  /** Filesystem path to an `.assembly.hxon` file (resolves relative `import` directives). */
-  public final path:Null<String> = null;
-}
-
 @:wire struct ProjectSummary {
   /** The assembly's ID. */
   public final assembly:String;
@@ -107,7 +100,7 @@ import std.rpc.ServiceDispatch;
 
 /** Every document the session has open; null for what it has not. */
 @:wire struct SessionSummary {
-  /** The project, whose assembly the `project` and `assembly` commands share. */
+  /** The open project document. */
   public final project:Null<ProjectSummary>;
   public final part:Null<OpenPartSummary>;
   public final plan:Null<OpenPlanSummary>;
@@ -115,11 +108,8 @@ import std.rpc.ServiceDispatch;
 }
 
 @:wire struct SaveProjectRequest {
-  /**
-   * The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition. An open
-   * variant keeps any `.hxon` name.
-   */
-  @:pattern("\\.(mtrg|hxon|assembly\\.json)$") public final path:String;
+  /** The file to write: `.mtrg` for a scene, or `.assembly.json` for a compiled definition. */
+  @:pattern("\\.(mtrg|assembly\\.json)$") public final path:String;
   /** Replace a file that is already there. */
   public final overwrite:Bool = false;
 }
@@ -128,17 +118,6 @@ import std.rpc.ServiceDispatch;
   public final path:String;
   /** What the document has that the file's format cannot hold, and so was not saved. */
   public final leftOut:Null<String>;
-}
-
-@:wire struct AssemblyCheck {
-  public final valid:Bool;
-  /** What is wrong with an invalid source. */
-  public final problem:Null<String>;
-  public final summary:Null<ProjectSummary>;
-}
-
-@:wire struct AssemblySource {
-  public final source:String;
 }
 
 @:wire struct ViewSummary {
@@ -211,18 +190,6 @@ interface ProjectCommandService {
   /** Lists the open document's views and its assembly and service procedures. */
   @:readOnly @:name("project.list_presentations")
   function listPresentations():Result<PresentationList, CommandError>;
-
-  /** Checks the source of an HXON assembly without opening it. */
-  @:readOnly @:name("project.validate_assembly_hxon")
-  function validateAssemblyHxon(request:AssemblySourceRequest):AssemblyCheck;
-
-  /** Returns the HXON source of the open assembly, with the changes made to it. */
-  @:readOnly @:name("project.read_assembly_hxon")
-  function readAssemblyHxon():Result<AssemblySource, CommandError>;
-
-  /** Compiles the source of an HXON assembly and opens it in place of the current document. */
-  @:mutating @:name("project.compile_assembly_hxon")
-  function compileAssemblyHxon(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>;
 
   /** Shows or hides an occurrence by default. It stays in the assembly's physics and wiring. */
   @:mutating @:name("project.set_occurrence_visibility")

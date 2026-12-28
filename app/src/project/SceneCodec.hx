@@ -218,8 +218,6 @@ class SceneCodec {
       throw "Generated project assembly state is too large";
     }
     final assemblyDependentJoints = optionalTextArray(value, "assemblyDependentJoints", 4000);
-    final assemblyMates = optionalText(value, "assemblyMates");
-    if (assemblyMates != null && assemblyMates.byteLength() > 2000000) throw "Generated project mates are too large";
     final overrideValues = field(value, "overrides").asList();
     final removedValues = field(value, "removed").asList();
     final instanceValues = field(value, "instances").asList();
@@ -299,8 +297,7 @@ class SceneCodec {
       instances: instanceRecords,
       assemblyState: assemblyState,
       presentation: presentation,
-      assemblyDependentJoints: assemblyDependentJoints,
-      assemblyMates: assemblyMates
+      assemblyDependentJoints: assemblyDependentJoints
     };
     return record;
   }

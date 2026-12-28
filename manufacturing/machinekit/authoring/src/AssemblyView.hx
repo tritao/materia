@@ -1,7 +1,5 @@
 package machinekit.authoring;
 
-import cadkit.modeling.AssemblyMateJoints;
-import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.Document;
 import cadkit.parametric.InstanceElement;
@@ -14,6 +12,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A directed source relation that evaluated part of a placement. It is not an editable constraint of the view. */
@@ -228,9 +227,14 @@ class AssemblyView {
         final parent = instance(mate.parent).shape();
         final point = mate.linePoint(parent);
         final direction = mate.travelDirection(parent);
-        final conversion = AssemblyMateJoints.convert(definition, rest,
-          AssemblyMateJoint(motion.type, "", mate.parent, mate.child, [mate.id],
-          [point.x, point.y, point.z], [direction.x, direction.y, direction.z]), motion.id);
+        final conversion = makeAxisJoint(definition, rest, {
+          id: motion.id,
+          type: motion.type,
+          parent: mate.parent,
+          child: mate.child,
+          point: [point.x, point.y, point.z],
+          axis: [direction.x, direction.y, direction.z]
+        });
         for (component in definition.definitions) {
           if (component.id == conversion.parentComponent) component.connectors.push(conversion.parentConnector);
           if (component.id == conversion.childComponent) component.connectors.push(conversion.childConnector);
@@ -301,5 +305,74 @@ class AssemblyView {
     }
     return AssemblyView(definition, state.record(), entries,
       allowances, AssemblyRelations(assembly, entries));
+  }
+
+  /** Build a tree joint along `spec.axis` through `spec.point` at coordinate 0 in `state`, with local connectors. */
+  static function makeAxisJoint(definition:AssemblyDefinition, state:AssemblyStateRecord, spec:{
+    id:String,
+    type:AssemblyJointType,
+    parent:String,
+    child:String,
+    point:Array<Float>,
+    axis:Array<Float>
+  }):{
+    joint:KinematicJoint,
+    parentComponent:String,
+    parentConnector:AssemblyConnector,
+    childComponent:String,
+    childConnector:AssemblyConnector
+  } {
+    final current = AssemblyState(definition, state);
+    final world = frameAlong(spec.point, spec.axis);
+    final parentPose = current.worldPose(spec.parent);
+    final childPose = current.worldPose(spec.child);
+    var parentComponent = "";
+    var childComponent = "";
+    for (occurrence in definition.occurrences) {
+      if (occurrence.id == spec.parent) parentComponent = occurrence.definition;
+      if (occurrence.id == spec.child) childComponent = occurrence.definition;
+    }
+    final parentConnector:AssemblyConnector = {
+      name: spec.id + "-parent",
+      frame: AssemblyFrames.compose(AssemblyFrames.inverse(parentPose), world)
+    };
+    final childConnector:AssemblyConnector = {
+      name: spec.id + "-child",
+      frame: AssemblyFrames.compose(AssemblyFrames.inverse(childPose), world)
+    };
+    final joint:KinematicJoint = {
+      id: spec.id,
+      type: spec.type,
+      role: AssemblyJointRole.Tree,
+      parent: spec.parent,
+      parentConnector: parentConnector.name,
+      child: spec.child,
+      childConnector: childConnector.name,
+      axis: AssemblyVector(0, 0, 1),
+      limits: {lower: null, upper: null, velocity: null, effort: null},
+      defaultValue: 0
+    };
+    return {
+      joint: joint,
+      parentComponent: parentComponent,
+      parentConnector: parentConnector,
+      childComponent: childComponent,
+      childConnector: childConnector
+    };
+  }
+
+  /** A frame at `point` with z along unit `axis` (x any direction across it). */
+  static function frameAlong(point:Array<Float>, axis:Array<Float>):AssemblyFrame {
+    final ax = Math.abs(axis[0]);
+    final ay = Math.abs(axis[1]);
+    final az = Math.abs(axis[2]);
+    final hint = if (ax <= ay && ax <= az) [1.0, 0.0, 0.0] else if (ay <= az) [0.0, 1.0, 0.0] else [0.0, 0.0, 1.0];
+    final along = hint[0] * axis[0] + hint[1] * axis[1] + hint[2] * axis[2];
+    var x = [hint[0] - along * axis[0], hint[1] - along * axis[1], hint[2] - along * axis[2]];
+    final length = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
+    x = [x[0] / length, x[1] / length, x[2] / length];
+    final y = [axis[1] * x[2] - axis[2] * x[1], axis[2] * x[0] - axis[0] * x[2], axis[0] * x[1] - axis[1] * x[0]];
+    return AssemblyFrames.fromRotationMatrix(point[0], point[1], point[2],
+      [x[0], y[0], axis[0], x[1], y[1], axis[1], x[2], y[2], axis[2]]);
   }
 }

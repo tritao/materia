@@ -66,7 +66,7 @@ private class TextOutput implements Writer {
   Expect.equal(lines[4], "");
   Expect.that(lines[0].contains('"serverInfo":{"name":"materia"'));
   for (name in [
-    "project.compile_assembly_hxon",
+    "project.summarize_scene",
     "arch.resize_room",
     "aec.check_house",
     "aec.budget",
@@ -81,7 +81,6 @@ private class TextOutput implements Writer {
     "cad.open_hxon",
     "cad.validate_hxon",
     "cad.validate_drawing",
-    "assembly.set_mate",
     "cnc.open_gcode",
     "stock.cut_program",
     "simulation.step"
@@ -119,94 +118,6 @@ function problem(server:McpProtocol, name:String, args:String):String {
   return result?.field("content")?.at(0)?.field("text")?.asText() ?? "";
 }
 
-function project(server:McpProtocol, field:String):Int
-  return call(server, "project.summarize_scene").field(field)?.asInteger()?.toInt() ?? -1;
-
-/** Where the project says an occurrence is. */
-function height(server:McpProtocol, occurrence:String):Float
-  return call(server, "project.inspect_occurrence", '{"occurrence":"$occurrence"}').field("occurrence")
-    ?.field("initialPose")?.field("z")?.asNumber() ?? Math.NaN;
-
-@:test function anAssemblyMadeByCommandsIsTheProject():Void {
-  final directory = TempDir.create().unwrap();
-  defer directory.dispose();
-  final session = McpSession();
-  defer session.dispose();
-  final server = session.protocol();
-  Expect.equal(refusal(server, "assembly.list_occurrences"), "no_assembly");
-  _ = call(server, "assembly.new_assembly", '{"id":"stack"}');
-  Expect.equal(project(server, "occurrences"), 0);
-  final path = '${directory.path}/stack.assembly.hxon';
-  Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "empty_assembly");
-
-  _ = call(server, "assembly.set_occurrence", '{"occurrence":"plate","component":"plate","grounded":true}');
-  _ = call(server, "assembly.set_occurrence",
-    '{"occurrence":"block","component":"block","pose":{"x":40,"y":-1.25,"z":70}}');
-  Expect.equal(project(server, "occurrences"), 2);
-  Expect.equal(height(server, "block"), 70.0);
-  for (component => z in ["plate" => 10, "block" => -5]) {
-    _ = call(server, "assembly.set_connector",
-      '{"component":"$component","connector":"face","pose":{"x":0,"y":0,"z":$z}}');
-  }
-  _ = call(server, "assembly.set_mate",
-    '{"mate":"seat","kind":"Planar","first":"plate","firstConnector":"face","second":"block","secondConnector":"face","value":2}');
-  _ = call(server, "assembly.solve");
-  Expect.near(height(server, "block"), 17, 1e-4);
-
-  // Either service takes back and repeats what the other changed.
-  _ = call(server, "project.undo");
-  Expect.equal(height(server, "block"), 70.0);
-  _ = call(server, "assembly.redo");
-  Expect.near(height(server, "block"), 17, 1e-4);
-  _ = call(server, "project.set_occurrence_visibility", '{"occurrence":"plate","visible":false}');
-  _ = call(server, "assembly.undo");
-  Expect.equal(project(server, "hiddenOccurrences"), 0);
-  _ = call(server, "assembly.redo");
-
-  _ = call(server, "project.save", '{"path":"$path"}');
-  Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "file_exists");
-  final again = McpSession(openProject(path).unwrap()?.document);
-  defer again.dispose();
-  final reopened = again.protocol();
-  Expect.equal(project(reopened, "mates"), 1);
-  Expect.equal(project(reopened, "hiddenOccurrences"), 1);
-  Expect.near(height(reopened, "block"), 17, 1e-4);
-  Expect.that(call(reopened, "assembly.check_mates").field("converged")?.asBool() == true);
-
-  // The bare definition is saved and opened too.
-  final json = '${directory.path}/stack.assembly.json';
-  _ = call(server, "project.save", '{"path":"$json"}');
-  final bare = McpSession(openProject(json).unwrap()?.document);
-  defer bare.dispose();
-  Expect.equal(project(bare.protocol(), "mates"), 1);
-}
-
-@:test function assemblyCommandsEditTheOpenProjectFile():Void {
-  final directory = TempDir.create().unwrap();
-  defer directory.dispose();
-  final path = '${directory.path}/bracket.assembly.hxon';
-  Files.writeText(path, Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon")).unwrap();
-  final session = McpSession(openProject(path).unwrap()?.document);
-  defer session.dispose();
-  final server = session.protocol();
-  _ = call(server, "assembly.set_occurrence", '{"occurrence":"arm","pose":{"x":0,"y":0,"z":50}}');
-  _ = call(server, "assembly.set_occurrence", '{"occurrence":"spare","component":"sensor_bracket"}');
-  _ = call(server, "assembly.remove_mate", '{"mate":"sensor_seat"}');
-  Expect.equal(project(server, "occurrences"), 5);
-  Expect.equal(project(server, "mates"), 0);
-  final source = call(server, "project.read_assembly_hxon").field("source")?.asText() ?? "";
-  Expect.that(source.contains("// primary carriage travel") && source.contains("z = 50mm"));
-
-  // A source compiled through the project is what the assembly commands then edit.
-  _ = call(server, "project.compile_assembly_hxon", '{"source":${Json.print(Text(source))}}');
-  Expect.equal(call(server, "assembly.list_occurrences").field("occurrences")?.asList()?.length ?? 0, 5);
-  _ = call(server, "project.save", '{"path":"$path","overwrite":true}');
-  final again = McpSession(openProject(path).unwrap()?.document);
-  defer again.dispose();
-  Expect.equal(height(again.protocol(), "arm"), 50.0);
-  Expect.equal(project(again.protocol(), "occurrences"), 5);
-}
-
 @:test function thePartAndThePlanAreInTheSameSession():Void {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
@@ -236,7 +147,7 @@ function height(server:McpProtocol, occurrence:String):Float
   _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
   _ = call(server, "arch.save_plan", '{"path":"$building"}');
   final reopenedPart = openPart(path).unwrap();
-  final again = McpSession(null, reopenedPart?.document, openPlan(building).unwrap()?.plan, null, null,
+  final again = McpSession(null, reopenedPart?.document, openPlan(building).unwrap()?.plan, null,
     reopenedPart?.hxon);
   defer again.dispose();
   Expect.near(width(again.protocol()), 50, 1e-4);
@@ -282,97 +193,6 @@ function height(server:McpProtocol, occurrence:String):Float
     openPlan(wide).unwrap()?.plan?.binding?.document?.source ?? "-");
   _ = call(server, "arch.apply_hxon", '{"source":${JsonValue.Text(house).toString()}}');
   Expect.that(problem(server, "arch.save_plan", '{"path":"$wide","overwrite":true}').contains("stack.hxon"));
-}
-
-/** Three files beside each other: an assembly, a variant that lifts its arm, and one on top that shifts its arm. */
-function assemblyVariants(directory:String):{base:String, high:String, both:String, text:Map<String, String>} {
-  final base = '$directory/bracket.assembly.hxon',
-    high = '$directory/high.hxon',
-    both = '$directory/both.assembly.hxon';
-  final text = [
-    base => Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon"),
-    high => 'variant "High" { base = "bracket.assembly.hxon" set "0503" { z = 40mm } }\n',
-    both
-      => 'variant "Both" {\n  base = "bracket.assembly.hxon"\n  overlays = ["high.hxon"]\n  // Clear of the cable.\n  set "0503" { y = 5mm }\n}\n'
-  ];
-  for (path => source in text) Files.writeText(path, source).unwrap();
-  return {base: base, high: high, both: both, text: text};
-}
-
-@:test function anAssemblyVariantIsSavedIntoItsOwnFile():Void {
-  final directory = TempDir.create().unwrap();
-  defer directory.dispose();
-  final files = assemblyVariants(directory.path.toString());
-  final opened = openProject(files.both).unwrap();
-  final session = McpSession(opened?.document, null, null, null, opened?.variant);
-  defer session.dispose();
-  final server = session.protocol();
-  Expect.equal(height(server, "arm"), 40.0);
-  final occurrences = project(server, "occurrences");
-
-  // An edit of the assembly, one of the project, and a new occurrence.
-  _ = call(server, "assembly.set_occurrence", '{"occurrence":"arm","pose":{"x":0,"y":5,"z":50}}');
-  _ = call(server, "project.set_occurrence_visibility", '{"occurrence":"arm","visible":false}');
-  _ = call(server, "assembly.set_occurrence", '{"occurrence":"spare","component":"sensor_bracket"}');
-  // The files below are never written, even when the client asks to overwrite.
-  for (path in [files.base, files.high]) {
-    Expect.that(problem(server, "project.save",
-      '{"path":"$path","overwrite":true}').contains("would lose that document"));
-    Expect.equal(refusal(server, "project.save", '{"path":"$path","overwrite":true}'), "save_refused");
-  }
-  Expect.equal(refusal(server, "project.save", '{"path":"${files.both}"}'), "file_exists");
-  _ = call(server, "project.save", '{"path":"${files.both}","overwrite":true}');
-  for (path in [files.base, files.high]) Expect.equal(Files.readText(path).unwrap(), files.text[path] ?? "");
-  final saved = Files.readText(files.both).unwrap();
-  Expect.that(saved.startsWith('variant "Both"') && saved.contains("// Clear of the cable.") && saved.contains("50mm")
-    && saved.contains("spare") && !saved.contains("Rail Span"));
-
-  final again = McpSession(openProject(files.both).unwrap()?.document);
-  defer again.dispose();
-  Expect.equal(height(again.protocol(), "arm"), 50.0);
-  Expect.equal(project(again.protocol(), "hiddenOccurrences"), 1);
-  Expect.equal(project(again.protocol(), "occurrences"), occurrences + 1);
-
-  // Undone edits leave the file again, and another name gives a second variant.
-  for (_ in 0...3) _ = call(server, "project.undo");
-  final copy = '${directory.path}/copy.assembly.hxon';
-  _ = call(server, "project.save", '{"path":"$copy"}');
-  Expect.that(!Files.readText(copy).unwrap().contains("spare"));
-  final second = McpSession(openProject(copy).unwrap()?.document);
-  defer second.dispose();
-  Expect.equal(height(second.protocol(), "arm"), 40.0);
-  // A variant can have a plain name. A complete assembly cannot.
-  final plain = '${directory.path}/plain.hxon';
-  _ = call(server, "project.save", '{"path":"$plain"}');
-  Expect.equal(Files.readText(plain).unwrap(), Files.readText(copy).unwrap());
-  Expect.equal(refusal(second.protocol(), "project.save", '{"path":"$plain","overwrite":true}'), "wrong_format");
-  // The whole assembly can still be exported.
-  final json = '${directory.path}/both.assembly.json';
-  _ = call(server, "project.save", '{"path":"$json"}');
-  final bare = McpSession(openProject(json).unwrap()?.document);
-  defer bare.dispose();
-  Expect.equal(project(bare.protocol(), "occurrences"), occurrences);
-  // Another assembly has no place in the variant.
-  _ = call(server, "project.compile_assembly_hxon",
-    '{"source":${JsonValue.Text(files.text[files.base] ?? "").toString()}}');
-  Expect.that(problem(server, "project.save",
-    '{"path":"${files.both}","overwrite":true}').contains("bracket.assembly.hxon"));
-}
-
-@:test function aProblemInAnAssemblyVariantNamesItsFile():Void {
-  final directory = TempDir.create().unwrap();
-  defer directory.dispose();
-  final files = assemblyVariants(directory.path.toString());
-  function fails(reason:String):Void switch openProject(files.both) {
-    case Ok(_): Expect.that(false);
-    case Err(error): Expect.that(error.contains(reason));
-  }
-  Files.writeText(files.high, 'variant "High" { base = "bracket.assembly.hxon" set "0503" { z = "up" } }').unwrap();
-  fails("high.hxon");
-  Files.writeText(files.high, 'variant "High" { base = "bracket.assembly.hxon" set "9999" { z = 1mm } }').unwrap();
-  fails("#9999");
-  Files.remove(files.high).unwrap();
-  fails("high.hxon");
 }
 
 @:test function theOpenProgramCutsTheOpenPartOutOfTheStock():Void {
@@ -606,7 +426,7 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final hxonPath = '${directory.path}/plate.part.hxon';
   _ = call(server, "cad.save_document", '{"path":"$hxonPath"}');
   final reopenedPart = openPart(hxonPath).unwrap();
-  final reopenedSession = McpSession(null, reopenedPart?.document, null, null, null, reopenedPart?.hxon);
+  final reopenedSession = McpSession(null, reopenedPart?.document, null, null, reopenedPart?.hxon);
   defer reopenedSession.dispose();
   Expect.near(call(reopenedSession.protocol(), "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0,
     80.0, 1e-4);
@@ -1149,19 +969,14 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   _ = Files.writeText(brokenPartPath, 'part "Bad" #x { extrude "Oops" #e1 { source = #missing height = 10mm } }\n')
     .unwrap();
 
-  final asmPath = repoFile("core/projectkit/examples/bracket-assembly.assembly.hxon");
+  final asmPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
   final buildingPath = repoFile("aec/archkit/examples/stack.hxon");
   final housePath = repoFile("aec/framingkit/examples/housing-t2.hxon");
 
-  // 1. Path-based project.* and arch.* MCP commands
+  // 1. Path-based arch.* MCP commands
   final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
-  final asmValid = call(server, "project.validate_assembly_hxon", '{"path":${jsonText(asmPath)}}');
-  Expect.that(asmValid.field("valid")?.asBool() == true);
-  final asmCompiled = call(server, "project.compile_assembly_hxon", '{"path":${jsonText(asmPath)}}');
-  Expect.equal(asmCompiled.field("occurrences")?.asInteger()?.toInt() ?? 0, 4);
-
   final planValid = call(server, "arch.validate_plan", '{"path":${jsonText(buildingPath)}}');
   Expect.that(planValid.field("valid")?.asBool() == true);
   final planApplied = call(server, "arch.apply_hxon", '{"path":${jsonText(buildingPath)}}');
@@ -1175,7 +990,6 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
 
   final checkAsm = Json.parse(MateriaCli.execute(["check", asmPath]).unwrap()).unwrap();
   Expect.that(checkAsm.field("valid")?.asBool() == true);
-  Expect.equal(checkAsm.field("occurrences")?.asInteger()?.toInt() ?? 0, 4);
 
   final checkBldg = Json.parse(MateriaCli.execute(["check", buildingPath]).unwrap()).unwrap();
   Expect.that(checkBldg.field("valid")?.asBool() == true);
@@ -1189,7 +1003,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   Expect.that(inspPart.field("fastPreview")?.field("lowered")?.asBool() == true);
 
   final inspAsm = Json.parse(MateriaCli.execute(["inspect", asmPath]).unwrap()).unwrap();
-  Expect.equal(inspAsm.field("occurrences")?.asInteger()?.toInt() ?? 0, 4);
+  Expect.that((inspAsm.field("occurrences")?.asList()?.length ?? 0) >= 1);
 
   final inspBldg = Json.parse(MateriaCli.execute(["inspect", buildingPath]).unwrap()).unwrap();
   Expect.that((inspBldg.field("rooms")?.asInteger()?.toInt() ?? 0) > 0);
@@ -1693,7 +1507,9 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   defer session.dispose();
   final server = session.protocol();
   final pickingPath = repoFile("machines/picking-station/picking-station.assembly.hxon");
-  final legacyAsmPath = repoFile("core/projectkit/examples/bracket-assembly.assembly.hxon");
+  final legacyAsmPath = '${directory.path}/legacy-structural.assembly.hxon';
+  Files.writeText(legacyAsmPath, 'assembly "Legacy" #a1 { version = 13 occurrence "Base" #o1 { component = "b" } }\n')
+    .unwrap();
 
   // 1. Domain filter `["blueprint"]` exposes only `blueprint.*` tools.
   final bpOnly = session.protocol(["blueprint"]);
@@ -1765,8 +1581,9 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   println('MCP picking-station analytical B-Rep curves: SVG(circle=$pickSvgCircles, arc=$pickSvgArcs), '
     + 'DXF(CIRCLE=$pickDxfCircles, ARC=$pickDxfArcs)');
 
-  // 5. Legacy `.assembly.hxon` cleanly refuses on `blueprint.check` without breaking legacy handlers.
+  // 5. Legacy structural `.assembly.hxon` cleanly refuses on `blueprint.check` and direct CLI `check`.
   Expect.equal(refusal(server, "blueprint.check", '{"path":${jsonText(legacyAsmPath)}}'), "not_blueprint_assembly");
+  Expect.that(MateriaCli.execute(["check", legacyAsmPath]).isErr());
 
   final afterCounts = CadKit.resourceCountsGetChecked();
   Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
@@ -1964,13 +1781,11 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
 
   // 7. Unified priority-ordered handler resolution across built-in & custom DocumentKindContributions
   final xyzPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
-  final legacyAsmPath = repoFile("core/projectkit/examples/bracket-assembly.assembly.hxon");
   final partPath = repoFile("machines/cnc-router/parts/nema-mount-plate.part.hxon");
   final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
   final buildingPath = repoFile("aec/archkit/examples/stack.hxon");
 
   Expect.equal(MateriaCli.resolveHandler(xyzPath, "assembly", catalog)?.id() ?? "", "blueprint-assembly");
-  Expect.equal(MateriaCli.resolveHandler(legacyAsmPath, "assembly", catalog)?.id() ?? "", "legacy-assembly");
   Expect.equal(MateriaCli.resolveHandler(partPath, "part", catalog)?.id() ?? "", "part");
   Expect.equal(MateriaCli.resolveHandler(sitePath, "site", catalog)?.id() ?? "", "site");
   Expect.equal(MateriaCli.resolveHandler(buildingPath, "building", catalog)?.id() ?? "", "building");

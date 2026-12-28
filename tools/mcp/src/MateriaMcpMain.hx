@@ -6,7 +6,6 @@ import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.extensions.MateriaExtensions;
-import materia.hxon.AssemblyHxon;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
 import projectkit.commands.ProjectCommandHandler;
@@ -56,18 +55,11 @@ function serve(server:McpProtocol, input:Reader, output:Writer):Result<Void, IoE
   }
 }
 
-/** Opens a project file of any kind that `project.save` writes, or a variant of an assembly with the files it builds on. */
+/** Opens a compiled project file (`.mtrg` scene artifact or `.assembly.json` definition). */
 function openProject(path:Null<String>):Result<Null<OpenedProject>, String> {
   if (path == null) return Ok(null);
   if (path.endsWith(".hxon")) {
-    final variant = try DocumentVariant.load(absolute(path));
-    if (variant == null) {
-      return Ok(OpenedProject(try ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path))
-        .mapErr(error -> error.toString())));
-    }
-    final assembly = try AssemblyHxon.parse(variant.source).mapErr(variant.explain);
-    return Ok(OpenedProject(try ProjectDocument.ofAssembly(assembly)
-      .mapErr(error -> variant.explain(error.toString())), variant));
+    return Err('HXON assembly "$path" uses ADR-006 blueprint commands (blueprint.check / blueprint.inspect / blueprint.export)');
   }
   if (path.endsWith(".assembly.json")) {
     final source = try Files.readText(path).mapErr(error -> 'Cannot read $path: $error');
@@ -129,11 +121,10 @@ function run():Result<Void, String> {
   }
   final mcpArgs = rawArgs.length > 0 && rawArgs[0] == "serve" ? rawArgs.slice(1) : rawArgs;
   final arguments = ArgumentParser("materia-mcp",
-    "Serves Materia's project, building, CAD, assembly, CNC, stock and simulation commands to an MCP client over standard input and output, or runs direct CLI subcommands (check, inspect, render, export).")
-    .option("project",
-    "Open a scene artifact (.mtrg), an .assembly.hxon file or a variant of one, or an .assembly.json definition")
+    "Serves Materia's project, building, CAD, blueprint, CNC, stock and simulation commands to an MCP client over standard input and output, or runs direct CLI subcommands (check, inspect, render, export).")
+    .option("project", "Open a scene artifact (.mtrg) or an .assembly.json definition")
     .option("building", "Open a building .hxon file, or a variant of one")
-    .option("part", "Open a .part.hxon parametric part or legacy CadKit JSON document")
+    .option("part", "Open a .part.hxon parametric part")
     .option("domains",
     'Comma-separated command domains to expose (default: all; options: ${McpSession.ALL_DOMAINS.join(",")})');
   final given = switch arguments.parse(mcpArgs) {
@@ -148,7 +139,7 @@ function run():Result<Void, String> {
   final plan = try openPlan(given.value("building"));
   final openedPart = try openPart(given.value("part"));
   final session = McpSession(project?.document, openedPart?.document, plan?.plan, plan?.variant,
-    project?.variant, openedPart?.hxon);
+    openedPart?.hxon);
   defer session.dispose();
   Stdio.setBinary();
   return serve(session.protocol(domains), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');

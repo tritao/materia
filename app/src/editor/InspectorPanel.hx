@@ -154,20 +154,6 @@ class InspectorPanel {
       }
       if (jointLines.length > 0) rows.push(Keyed("assembly-joints", EditorStyles.textLines(jointLines)));
     }
-    if (instanceId != null) {
-      // When the part's mates leave it one turn or slide, offer the joint they amount to.
-      final mateJoint = session.assemblyMateJoint(selected.id);
-      final mateJointType = mateJoint?.type;
-      if (session.assemblyPartStillFree(selected.id)) {
-        rows.push(Keyed("mate-freedom",
-          Text("Still free to move under its mates", null, app.appearance.theme.tokens.textSecondary,
-          TextStyleOverride.text(Length.px(12.0)))));
-      }
-      if (mateJointType != null) {
-        rows.push(Keyed("convert-mates-to-joint",
-          app.sceneAction("assembly.convert-to-joint", "Make " + mateJointType + " joint", IconName.Plus)));
-      }
-    }
     for (row in session.workbenches().collectInspectorSelectedObjectRows(app, selected)) rows.push(row);
     appendKindCommands(app, selected, rows);
     if (ownership != null) {

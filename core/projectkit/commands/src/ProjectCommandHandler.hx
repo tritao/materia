@@ -7,13 +7,11 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.hxon.AssemblyHxon;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.PartSelector;
 import materia.presentation.AssemblyPresentation.PresentationSource;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.PresentationCodec;
-import materia.project.HxonInput;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import projectkit.commands.ProjectCommandService;
@@ -23,7 +21,6 @@ import std.fs.Files;
 
 /** Where a document's assembly was read from, and so where a change to it is written. */
 enum ProjectDocumentOrigin {
-  Hxon(assembly:AssemblyHxon);
   Scene(scene:SceneArtifactData);
   /** Nowhere yet: it was made, or opened as a bare definition. */
   Definition;
@@ -49,11 +46,6 @@ class ProjectDocument {
     return create(Scene(scene), definition, scene.presentation);
   }
 
-  /** The document of a compiled HXON assembly, with the default view unless `presentation` gives others. */
-  public static function ofAssembly(assembly:AssemblyHxon,
-      ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>
-    return create(Hxon(assembly), assembly.definition, presentation);
-
   /** The document of a bare definition, which may still be empty and which the caller must not change afterwards. */
   public static function ofDefinition(definition:AssemblyDefinition,
       ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>
@@ -74,18 +66,15 @@ class ProjectDocument {
 
   public function withPresentation(next:AssemblyPresentation):Result<ProjectDocument, CommandError>
     return create(switch origin {
-      case Hxon(_), Definition: origin;
+      case Definition: origin;
       case Scene(scene): Scene(scene with {presentation: next});
     }, definition, next);
 
   /**
-   * The document with its assembly changed to `next`: in its HXON source, or in the scene, which must have the geometry of
+   * The document with its assembly changed to `next`: in memory or in the scene, which must have the geometry of
    * every component. Authored views stay.
    */
   public function withDefinition(next:AssemblyDefinition):Result<ProjectDocument, CommandError> return switch origin {
-    case Hxon(assembly):
-      final edited = try assembly.withDefinition(next).mapErr(message -> CommandError("edit_failed", message));
-      ofAssembly(edited, presentationOf(next));
     case Definition: ofDefinition(next, presentationOf(next));
     case Scene(scene):
       for (component in next.definitions) {
@@ -117,38 +106,24 @@ class ProjectDocument {
     }]};
   }
 
-  /** The HXON source of the assembly, written anew for one that was not opened from HXON. */
-  public function hxon():Result<String, CommandError> return switch origin {
-    case Hxon(assembly): Ok(assembly.source);
-    case Definition:
-      try hasContent();
-      AssemblyHxon.ofDefinition(definition).map(assembly -> assembly.source)
-        .mapErr(message -> CommandError("not_hxon", message));
-    case Scene(_): Err(CommandError("not_hxon", "The open document is a scene, which has no HXON source"));
-  }
-
-  /** The bytes of the file `path`, in the format its name asks for. `written` gives the text to keep there for HXON source. */
-  public function encode(path:String,
-      ?written:(path:String, source:String) -> Result<String, String>):Result<Bytes, CommandError> {
+  /** The bytes of the file `path`, in the format its name asks for. */
+  public function encode(path:String):Result<Bytes, CommandError> {
     try hasContent();
-    if (written != null && path.endsWith(".hxon"))
-      return Ok(Bytes.ofString(try written(path, try hxon()).mapErr(message -> CommandError("save_refused", message))));
-    if (path.endsWith(".assembly.hxon")) return Ok(Bytes.ofString(try hxon()));
     switch origin {
       case Scene(scene) if (path.endsWith(".mtrg")):
         try return Ok(SceneArtifact.encode(scene)) catch (error:Exception)
           return Err(CommandError("invalid_scene", error.message));
-      case Hxon(_), Definition if (path.endsWith(".assembly.json")):
+      case Definition if (path.endsWith(".assembly.json")):
         return Ok(Bytes.ofString(AssemblyDefinitionCodec.encode(definition)));
       case Scene(_): return Err(CommandError("wrong_format", "A scene is saved as .mtrg"));
-      case _: return Err(CommandError("wrong_format", "An assembly is saved as .assembly.hxon or .assembly.json"));
+      case Definition: return Err(CommandError("wrong_format", "An assembly definition is saved as .assembly.json"));
     }
   }
 
   function hasContent():Result<Void, CommandError> return definition.occurrences.length > 0 ? Ok()
     : Err(CommandError("empty_assembly", "The assembly has no occurrences"));
 
-  /** The document with an occurrence shown or hidden by default: in its HXON source, or in the scene's assembly. */
+  /** The document with an occurrence shown or hidden by default. */
   public function withVisibility(id:String, visible:Bool):Result<ProjectDocument, CommandError> {
     final current = try occurrence(id);
     if ((current.visible != false) == visible) return Ok(this);
@@ -156,24 +131,9 @@ class ProjectDocument {
       return Err(CommandError("nested_occurrence", 'Occurrence "$id" belongs to a nested assembly',
         "Change the occurrence of that assembly instead"));
     }
-    switch origin {
-      case Hxon(assembly):
-        final inputs = assembly.data.occurrence.copy();
-        for (group in assembly.data.group) {
-          for (item in group.occurrence) inputs.push(item);
-        }
-        final input = inputs.find(item -> (item.id ?? item.header.labels[0]) == id);
-        final block = input?.header?.id;
-        if (block == null)
-          return Err(CommandError("unidentified_block", 'The source block of "$id" needs a #id to be edited'));
-        final edited = try assembly.setField(block, "visible", visible ? "true" : "false")
-          .mapErr(message -> CommandError("edit_failed", message));
-        return ofAssembly(edited, presentation);
-      case Scene(_), Definition:
-        return withDefinition(definition with {
-          occurrences: [for (item in definition.occurrences) item.id == id ? item with {visible: visible} : item]
-        });
-    }
+    return withDefinition(definition with {
+      occurrences: [for (item in definition.occurrences) item.id == id ? item with {visible: visible} : item]
+    });
   }
 
   public function occurrence(id:String):Result<AssemblyComponentOccurrence, CommandError> {
@@ -189,7 +149,7 @@ class ProjectDocument {
     joints: flat.joints.length,
     mates: flat.mates?.length ?? 0,
     parts: switch origin {
-      case Hxon(_), Definition: 0;
+      case Definition: 0;
       case Scene(scene): scene.parts.length;
     },
       views: presentation.views.length,
@@ -214,15 +174,10 @@ class ProjectCommandHandler implements ProjectCommandService {
   final done:Array<ProjectDocument> = [];
 
   final beside:Null<SessionDocuments>;
-  /** The text to keep in the file `path` for the HXON source of the open document, or why it cannot be kept there. */
-  final written:Null<(path:String, source:String) -> Result<String, String>>;
 
-  /** A document composed from several files passes `written`, so that saving it does not merge them into one. */
-  public function new(?document:ProjectDocument, ?beside:SessionDocuments,
-      escaping ?written:(path:String, source:String) -> Result<String, String>) {
+  public function new(?document:ProjectDocument, ?beside:SessionDocuments) {
     this.document = document;
     this.beside = beside;
-    this.written = written;
   }
 
   /** Makes `next` the open document, as a change that can be undone. */
@@ -258,7 +213,7 @@ class ProjectCommandHandler implements ProjectCommandService {
     final flat = open.flat;
     final item = try open.occurrence(id);
     final part = switch open.origin {
-      case Hxon(_), Definition: null;
+      case Definition: null;
       case Scene(scene): scene.parts.find(part -> part.id == item.definition);
     };
     return Ok(OccurrenceDetails(item,
@@ -276,21 +231,6 @@ class ProjectCommandHandler implements ProjectCommandService {
 
   public function listPresentations():Result<PresentationList, CommandError> return Ok(presentations(try current()));
 
-  public function validateAssemblyHxon(request:AssemblySourceRequest):AssemblyCheck
-    return switch compileRequest(request) {
-      case Ok(compiled): AssemblyCheck(true, null, compiled.summary());
-      case Err(error): AssemblyCheck(false, error.message, null);
-    };
-
-  public function readAssemblyHxon():Result<AssemblySource, CommandError> return Ok(AssemblySource(try
-    (try current()).hxon()));
-
-  public function compileAssemblyHxon(request:AssemblySourceRequest):Result<ProjectSummary, CommandError> {
-    final compiled = try compileRequest(request);
-    open(compiled);
-    return Ok(compiled.summary());
-  }
-
   public function setOccurrenceVisibility(request:SetOccurrenceVisibilityRequest):Result<OccurrenceSummary, CommandError> {
     final next = try (try current()).withVisibility(request.occurrence, request.visible);
     open(next);
@@ -307,7 +247,7 @@ class ProjectCommandHandler implements ProjectCommandService {
   public function save(request:SaveProjectRequest):Result<SavedProject, CommandError> {
     final open = try current();
     final path = request.path;
-    final content = try open.encode(path, written);
+    final content = try open.encode(path);
     try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
       content)).mapErr(error -> switch error {
         case AlreadyExists: CommandError("file_exists", 'There is already a file at "$path"',
@@ -334,22 +274,6 @@ class ProjectCommandHandler implements ProjectCommandService {
     document = next;
     return Ok(next.summary());
   }
-
-  static function compileRequest(request:AssemblySourceRequest):Result<ProjectDocument, CommandError> {
-    return switch HxonInput.choose(request.path, request.source) {
-      case Ok(FromPath(path)):
-        ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path)
-          .mapErr(message -> CommandError("invalid_source", message)));
-      case Ok(FromSource(source)):
-        compile(source);
-      case Err(error):
-        Err(CommandError("invalid_input", HxonInput.describeError(error)));
-    };
-  }
-
-  static function compile(source:String):Result<ProjectDocument, CommandError>
-    return ProjectDocument.ofAssembly(try AssemblyHxon.parse(source)
-      .mapErr(message -> CommandError("invalid_source", message)));
 
   static function edited(presentation:AssemblyPresentation,
       edit:PresentationEdit):Result<AssemblyPresentation, CommandError> return switch edit {

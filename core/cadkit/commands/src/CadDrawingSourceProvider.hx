@@ -86,7 +86,7 @@ class CadDrawingSourceProvider implements DrawingSourceProvider {
           metresPerUnit: sceneData.metresPerUnit,
           items: items
         };
-      case Hxon(_) | Definition:
+      case Definition:
         null;
     };
   }

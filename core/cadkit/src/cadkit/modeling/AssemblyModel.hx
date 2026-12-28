@@ -115,7 +115,7 @@ class AssemblyModel {
   }
 
   /**
-    Fixes root instance `id` where it stands: mates (`AssemblyMateSolver`, the editor's mate drags) never move it.
+    Fixes root instance `id` where it stands: geometric mates never move it.
     An instance a joint carries cannot be grounded, nor can a grounded one hang from a joint.
    */
   public function ground(id:String):Void {

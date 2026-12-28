@@ -86,7 +86,7 @@ class ExtrusionFrameEditing {
     if (reference == null) throw "Frame project has no source reference";
     final saved = session.projectSaveData(session.path ?? reference + ".materia");
     final baseline = session.projectBaseline;
-    final definitionBefore = session.generatedAssemblyDefinition;
+    final definitionBefore = session.projectAssemblyDefinition;
     final centers = session.assemblyLocalCentersByDefinition;
     final recipeBefore = session.recipeDocument;
     final runtime = session.assemblyRuntime;
@@ -142,28 +142,15 @@ class ExtrusionFrameEditing {
         removed: recordBefore.removed,
         instances: recordBefore.instances,
         presentation: recordBefore.presentation,
-        assemblyDependentJoints: recordBefore.assemblyDependentJoints,
-        assemblyMates: recordBefore.assemblyMates};
+        assemblyDependentJoints: recordBefore.assemblyDependentJoints};
     function apply(value:GeneratedAssemblyScene, recipe:cadkit.parametric.Document,
         record:app.project.ProjectSceneRecord):Void {
       final definition = value.assemblyDefinition;
       if (definition == null || value.assemblyState == null) throw "Frame assembly state is missing";
-      final overlaid = ProjectDocumentSession.overlayDefinition(definition, session.assemblyMates,
-        value.faceDescriptorsByDefinition);
-      if (overlaid.problem != null) throw "Frame changes invalidate assembly mates: " + overlaid.problem;
-      final effective = overlaid.definition;
-      if (effective == null) throw "Frame assembly is missing";
       final stateRecord = value.assemblyState;
       if (stateRecord == null) throw "Frame state is missing";
-      final state = cadkit.modeling.AssemblyState(effective, stateRecord);
-      value.assemblyDefinition = overlaid.definition;
-      var evaluated:GeneratedAssemblyScene;
-      try evaluated = app.project.MateriaProjectRunner.evaluateAssemblyState(value,
-        state.record()) catch (failure:Exception) {
-          value.assemblyDefinition = definition;
-          throw failure;
-        }
-      value.assemblyDefinition = definition;
+      final state = cadkit.modeling.AssemblyState(definition, stateRecord);
+      final evaluated = app.project.MateriaProjectRunner.evaluateAssemblyState(value, state.record());
       final diagnostics:Array<String> = [];
       final data = ProjectDocumentSession.materializeProject(evaluated.objects, record, authored, diagnostics,
         materials);
@@ -173,14 +160,11 @@ class ExtrusionFrameEditing {
         session.scene.refreshGenerated(data, evaluated.geometryBySnapshot);
         session.setRecipeDocument(recipe);
         session.projectBaseline = evaluated.objects;
-        session.configureAssembly(session.scene, overlaid.definition);
-        session.installAssemblyRuntime(overlaid.definition, state, evaluated.localCentersByDefinition,
+        session.configureAssembly(session.scene, definition);
+        session.installAssemblyRuntime(definition, state, evaluated.localCentersByDefinition,
           evaluated.metresPerUnit, {
             dependentJointIds: record.assemblyDependentJoints,
-            faceDescriptors: evaluated.faceDescriptorsByDefinition,
-            mates: overlaid.overlay,
-            generated: definition,
-            mateProblem: overlaid.problem
+            faceDescriptors: evaluated.faceDescriptorsByDefinition
           });
         session.setProjectPhysical(evaluated.physical);
         session.scene.refreshAssemblyProperties();

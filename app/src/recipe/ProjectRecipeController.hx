@@ -135,11 +135,7 @@ class ProjectRecipeController {
 
   public static function openMechanical(session:ProjectDocumentSession, absolute:Null<String>, parsed:Document,
       parts:Null<Map<String, String>>, background:Bool = false, ?owner:DesignProject):Void {
-    switch materia.hxon.AssemblyContract.resolve(parsed) {
-      case Ok(Recipe):
-      case Ok(Structural): throw Exception(structuralCapability(parsed));
-      case Err(reason): throw Exception(reason);
-    }
+    validateRecipeDocument(parsed);
     final registry = session.recipeRegistry
       ?? (if (owner != null && parts != null) ProjectFamilies.registry(owner, parsed, parts) else null);
     final recipe = switch RecipeDocument.loadRegistered(parsed, parts, registry, owner?.path) {
@@ -189,14 +185,36 @@ class ProjectRecipeController {
     }
   }
 
-  static function structuralCapability(parsed:Document):String {
-    final compiled = switch materia.hxon.AssemblyHxon.parse(parsed.source) {
-      case Ok(value): value;
-      case Err(reason): return "Structural assembly: " + reason;
+  static function validateRecipeDocument(parsed:Document):Void {
+    if (parsed.roots.length != 1) throw Exception("Assembly document: expected one root block");
+    final root = parsed.roots[0];
+    if (root.kind != "assembly" && root.kind != "components") {
+      throw Exception('Unsupported mechanical assembly root "${root.kind}"');
+    }
+    final contract = root.field("contract");
+    if (contract != null) {
+      switch contract.expression {
+        case Text("machinekit.recipe"):
+        case Text(other):
+          throw Exception('Unsupported assembly contract "$other" (legacy structural assemblies are retired; use ADR-006 blueprint assemblies)');
+        default:
+          throw Exception("Assembly contract must be a text literal");
+      }
+    }
+    final versionField = root.field("version");
+    if (versionField == null) throw Exception("A recipe assembly requires version = 1");
+    final versionNum = switch versionField.expression {
+      case Decimal(spelling, ""):
+        switch Int.parse(spelling) {
+          case Ok(value): value;
+          default: null;
+        }
+      default: null;
     };
-    return 'Structural assembly "${compiled.definition.id}" (${materia.hxon.AssemblyContract.STRUCTURAL}) has no '
-      + "geometry the project viewport can build: it describes components, connectors and joints, and part_source "
-      + "links are not loaded. The file was not changed. Edit it as HXON source.";
+    if (versionNum == null) throw Exception("Recipe assembly version must be a literal integer");
+    if (root.kind == "assembly" && versionNum != 1) {
+      throw Exception('Unsupported recipe assembly version $versionNum; expected 1');
+    }
   }
 
   static function usesFile(layers:Null<DocumentVariant>, saved:String):Bool

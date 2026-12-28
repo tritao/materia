@@ -6,7 +6,6 @@ import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliHandlerCapability;
 import CliDocumentHandler.DocumentKindCliAdapter;
 import ProjectCliHandlers.BlueprintAssemblyCliHandler;
-import ProjectCliHandlers.LegacyAssemblyCliHandler;
 import ProjectCliHandlers.ProjectCliHandler;
 import ProjectCliHandlers.SceneCliHandler;
 import componentkit.commands.ExtensionCatalog;
@@ -24,7 +23,6 @@ class MateriaCli {
     ProjectCliHandler(),
     PartCliHandler(),
     BlueprintAssemblyCliHandler(),
-    LegacyAssemblyCliHandler(),
     DrawingCliHandler(),
     SceneCliHandler(),
     SiteCliHandler(),
@@ -84,7 +82,7 @@ class MateriaCli {
       "",
       "Direct CLI commands (file-first, JSON output, no MCP daemon):",
       "  check   <file> [--param k=v ...] [--sweep-samples 5] [--floor-z <mm>] [--json|--human]",
-      "                                       Validate .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, or building .hxon",
+      "                                       Validate .part.hxon, .assembly.hxon, .drawing.hxon, or building .hxon",
       "  inspect <file> [--param k=v ...] [--topology] [--mass] [--density 7850] [--fast-preview] [--json|--human]",
       "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, or rooms",
       "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",

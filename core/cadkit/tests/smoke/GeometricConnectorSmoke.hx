@@ -1,7 +1,5 @@
 import cadkit.Geometry;
 import cadkit.Shape;
-import cadkit.modeling.AssemblyMateSolver;
-import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssemblyDocuments;
 import cadkit.parametric.Definition;
 import cadkit.parametric.DefinitionEvaluator;
@@ -15,11 +13,16 @@ import cadkit.parametric.GeometricConnectors.GeometricCandidates;
 import cadkit.parametric.GeometricConnectors.GeometricConnectorError;
 import cadkit.parametric.GeometricConnectors.GeometricFeatureKind;
 import cadkit.parametric.ParameterKind;
+import kinematicskit.AssemblyConstraintSolver;
+import kinematicskit.AssemblyConstraintSolver.ConstraintBody;
+import kinematicskit.AssemblyConstraintSolver.ConstraintMate;
+import kinematicskit.AssemblyConstraintSolver.ConstraintMateKind;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import spatialkit.Transform3;
 
 /** A 40 mm deep, 10 mm thick plate of the given width with a radius-5 bore through it, 20 mm from its near edge. */
 private class PlateEvaluator implements DefinitionEvaluator {
@@ -207,14 +210,62 @@ class GeometricConnectorSmoke {
       "only a circle has a whole frame");
   }
 
+  static function frameToTransform(frame:AssemblyFrame):Transform3 {
+    return Transform3(frame.x, frame.y, frame.z, frame.qx, frame.qy, frame.qz, frame.qw);
+  }
+
+  static function transformToFrame(t:Transform3):AssemblyFrame {
+    return AssemblyFrame(t.x, t.y, t.z, t.qx, t.qy, t.qz, t.qw);
+  }
+
   /** The pin's base is on the plate's top (z = 10) and its axis in the bore at (x, 20); it may still turn. */
   static function expectSeated(definition:AssemblyDefinition, x:Float, label:String):Void {
-    final result = AssemblyMateSolver.solve(definition);
-    check(result.converged && result.report.degreesOfFreedom == 1,
-      '$label: the pin is seated with one turn free (${result.status}, ${result.report.degreesOfFreedom})');
-    final state = AssemblyState(definition, result.state(definition));
-    final base = state.worldConnector("pin", "base");
-    final side = state.worldConnector("pin", "side");
+    final comps = [for (c in definition.definitions) c.id => c];
+    final bodies:Array<ConstraintBody> = [];
+    for (occ in definition.occurrences) {
+      final comp = comps.get(occ.definition);
+      final ports = Map<String, Transform3>();
+      if (comp != null) {
+        for (conn in comp.connectors) ports.set(conn.name, frameToTransform(conn.frame));
+      }
+      bodies.push({
+        id: occ.id,
+        initialPose: frameToTransform(occ.initialPose),
+        grounded: occ.grounded == true,
+        ports: ports
+      });
+    }
+    final mates:Array<ConstraintMate> = [];
+    for (m in definition.mates ?? []) {
+      final kind = switch m.kind {
+        case AssemblyMateKind.Planar: ConstraintMateKind.Planar;
+        case AssemblyMateKind.Coaxial: ConstraintMateKind.Coaxial;
+        case AssemblyMateKind.Coincident: ConstraintMateKind.Coincident;
+        case AssemblyMateKind.Parallel: ConstraintMateKind.Parallel;
+        case AssemblyMateKind.Perpendicular: ConstraintMateKind.Perpendicular;
+        case AssemblyMateKind.Distance: ConstraintMateKind.Distance;
+        case AssemblyMateKind.Angle: ConstraintMateKind.Angle;
+        case AssemblyMateKind.Lock: ConstraintMateKind.Fixed;
+      };
+      mates.push({
+        id: m.id,
+        fromBody: m.first,
+        fromPort: m.firstConnector,
+        toBody: m.second,
+        toPort: m.secondConnector,
+        kind: kind,
+        distance: m.value
+      });
+    }
+    final result = AssemblyConstraintSolver.solve(bodies, mates, {lengthUnit: definition.lengthUnit ?? "mm"});
+    check(result.converged && result.freeDofs == 1,
+      '$label: the pin is seated with one turn free (${result.status}, ${result.freeDofs})');
+    final pinPose = transformToFrame(result.poses.get("pin") ?? Transform3.identity());
+    final pinDef = comps.get("pin");
+    final baseLocal = pinDef?.connectors?.find(c -> c.name == "base")?.frame ?? AssemblyFrames.identity();
+    final sideLocal = pinDef?.connectors?.find(c -> c.name == "side")?.frame ?? AssemblyFrames.identity();
+    final base = AssemblyFrames.compose(pinPose, baseLocal);
+    final side = AssemblyFrames.compose(pinPose, sideLocal);
     near(base.z, 10, '$label: the pin stands on the plate');
     near(side.x, x, '$label: the pin is in the bore (x)');
     near(side.y, 20, '$label: the pin is in the bore (y)');

@@ -63,7 +63,6 @@ class HaxeonSmoke {
       {name: "AssemblyLoopSmoke", run: AssemblyLoopSmoke.run},
       {name: "ClosureKindsSmoke", run: ClosureKindsSmoke.run},
       {name: "MateRowsSmoke", run: MateRowsSmoke.run},
-      {name: "MateSolverSmoke", run: MateSolverSmoke.run},
       {name: "GeometricConnectorSmoke", run: GeometricConnectorSmoke.run},
       {name: "SketchFreedomSmoke", run: SketchFreedomSmoke.run},
       {name: "SketchReferenceSmoke", run: SketchReferenceSmoke.run},

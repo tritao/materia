@@ -16,8 +16,6 @@ import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import projectkit.authoring.ProjectModel.ProjectVariant;
 import projectkit.authoring.ProjectReader;
-import projectkit.commands.ProjectCommandService.AssemblySourceRequest;
-import projectkit.commands.ProjectCommandService.ListOccurrencesRequest;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -498,7 +496,7 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
   public function priority():Int return CliHandlerPriority.BUILTIN_SPECIFIC;
 
   public function matches(path:String):Bool
-    return path.toLowerCase().endsWith(".assembly.hxon") && BlueprintCommandHandler.isBlueprintAssemblyFile(path);
+    return path.toLowerCase().endsWith(".assembly.hxon");
 
   public function check(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     final paramList = args.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(args.params) : null;
@@ -549,53 +547,6 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
       fmt == "bundle" ? null : outPath, fmt == "bundle" ? outPath : null, paramList, deflection, true))
       .mapErr(e -> e.toString());
     return Ok(Json.encode(res));
-  }
-}
-
-/** Handles legacy `.assembly.hxon` files. */
-class LegacyAssemblyCliHandler implements CliDocumentHandler {
-  public function new() {}
-
-  public function id():String return "legacy-assembly";
-
-  public function documentKind():String return "assembly";
-
-  public function priority():Int return CliHandlerPriority.BUILTIN;
-
-  public function matches(path:String):Bool return path.toLowerCase().endsWith(".assembly.hxon");
-
-  public function check(args:CliDocumentArgs, session:McpSession):Result<String, String> {
-    final res = session.project.validateAssemblyHxon(AssemblySourceRequest(null, args.path));
-    final json = Json.print(CliJson.obj([
-      JsonField("kind", Text("assembly")),
-      JsonField("path", Text(args.path)),
-      JsonField("valid", Bool(res.valid)),
-      JsonField("occurrences", Integer(res.summary == null ? 0 : res.summary.occurrences)),
-      JsonField("error", res.problem == null ? Null : Text(res.problem))
-    ]));
-    return res.valid ? Ok(json) : Err(json);
-  }
-
-  public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
-    final summary = try session.project.compileAssemblyHxon(AssemblySourceRequest(null, args.path))
-      .mapErr(e -> e.toString());
-    final occs = try session.project.listOccurrences(ListOccurrencesRequest()).mapErr(e -> e.toString());
-    return Ok(Json.print(CliJson.obj([
-      JsonField("kind", Text("assembly")),
-      JsonField("path", Text(args.path)),
-      JsonField("assembly", Text(summary.assembly)),
-      JsonField("lengthUnit", Text(summary.lengthUnit)),
-      JsonField("occurrences", Integer(occs.total)),
-      JsonField("components", Integer(summary.components)),
-      JsonField("mates", Integer(summary.mates)),
-      JsonField("joints", Integer(summary.joints))
-    ])));
-  }
-
-  public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {
-    final outPath = args.flags.get("out");
-    if (outPath == null || outPath == "") return Err("export requires --out <destination>");
-    return CliJson.exportMechanicalDrawing(session, "part", outPath, args.flags);
   }
 }
 

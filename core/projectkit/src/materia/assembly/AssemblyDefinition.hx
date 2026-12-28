@@ -123,7 +123,7 @@ typedef AssemblyJointJerkLimit = JointJerkLimitSpec;
   @:id(3) var initialPose:AssemblyFrame;
   /** References an entry in AssemblyDefinition.assemblies. */
   @:id(4) @:optional var assembly:String;
-  /** Mates never move it (see `AssemblyMateSolver`). */
+  /** Mates never move it (see `kinematicskit.AssemblyConstraintSolver`). */
   @:id(5) @:optional var grounded:Bool;
   /** Include owning this occurrence; empty for the root assembly. */
   @:id(6) @:optional var includePath:String;

@@ -471,15 +471,6 @@ class EditorChrome {
       placement: TooltipPlacement.Above, fillAnchor: true,
       onlyWhenTruncated: true);
     final items:Array<Keyed> = [Keyed("selection", selectionTip)];
-    final mates = app.session.assemblyMateStatus();
-    if (mates != null) {
-      final trouble = mates.startsWith("Mates conflict") || app.session.assemblyMateProblem != null;
-      items.push(Keyed("mates",
-        Text(shortenLabel(mates, wide ? 72 : 32),
-        null,
-        trouble ? app.appearance.theme.tokens.danger : app.appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0)))));
-    }
     if (wide) {
       items.push(Keyed("grid",
         Text(statusGridLabel(app),

@@ -27,13 +27,10 @@ import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.SiteSession;
-import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
-import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.GeometricConnectors;
-import cadkit.parametric.GeometricConnectors.GeometricFeatureKind;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.extensions.ExtensionCapability;
@@ -47,7 +44,6 @@ import machinekit.authoring.RecipeDocument;
 import machinekit.extrusion.ExtrusionFrameBuilder;
 import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -221,21 +217,15 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public private(set) var sheets:Array<SceneArtifactSheet> = [];
   public private(set) var signals:Array<SceneArtifactCellSignal> = [];
   internal var assemblyRuntime:Null<AssemblyState> = null;
-  /** Mates authored over the generated assembly, and the face connectors they name (see `ProjectAssemblyMates`). */
-  public private(set) var assemblyMates:ProjectAssemblyMates = ProjectAssemblyMates.empty();
-  /** The last placement by the mates: status and diagnosis; null when there are none. */
-  public private(set) var assemblyMateResult:Null<AssemblyMateSolveResult> = null;
-  /** Why the mates could not be laid over the rebuilt project (a face lost or ambiguous), or null. */
-  public private(set) var assemblyMateProblem:Null<String> = null;
   internal var assemblyFaceDescriptors:Map<String, String> = Map();
-  /** The project's own definition, before the mates overlay; `projectAssemblyDefinition` is it with the overlay laid over. */
-  internal var generatedAssemblyDefinition:Null<AssemblyDefinition> = null;
-  internal var mateJointCache:Null<{key:String, joint:AssemblyMateJoint}> = null;
   internal var assemblyRevision:Int = 0;
-  /** Face picks survive pose updates, but not a new assembly definition or mate overlay. */
-  internal var assemblyDefinitionRevision:Int = 0;
 
-  internal function matePickCheck():() -> Bool return ProjectAssemblyMateController.matePickCheck(this);
+  internal function matePickCheck():() -> Bool {
+    final loaded = generation;
+    final projection = mechanical?.current;
+    return () -> generation == loaded && mechanical?.current == projection
+      && (projection == null || !projection.isClosed());
+  }
 
   internal var assemblyLocalCentersByDefinition:Null<Map<String, Array<Float>>> = null;
   internal var assemblyMetresPerUnit:Float = 1.0;
@@ -244,8 +234,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal var projectBaseline:Null<Array<SceneObjectData>> = null;
   internal var staleProjectEdits:Array<String> = [];
   internal var staleProjectRecord:Null<ProjectSceneRecord> = null;
-  /** Saved configuration that belongs to a joint overlay the generator cannot currently resolve. */
-  internal var suspendedAssembly:Null<ProjectSceneRecord> = null;
   public function staleEdits():ReadonlyArray<String> return staleProjectEdits;
   public function discardStaleEdits():Bool return ProjectSessionLifecycle.discardStaleEdits(this);
   public var onPartSaved:Null<(String) -> Void> = null;
@@ -295,9 +283,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal function setBlueprintGeometryCache(value:Null<BlueprintGeometryCache>):Void blueprintGeometryCache = value;
   internal function setBlueprintSimModel(value:Null<AssemblySimModel>):Void blueprintSimModel = value;
   internal function setExternalChangeNotice(value:Null<String>):Void externalChangeNotice = value;
-  internal function setAssemblyMates(value:ProjectAssemblyMates):Void assemblyMates = value;
-  internal function setAssemblyMateResult(value:Null<AssemblyMateSolveResult>):Void assemblyMateResult = value;
-  internal function setAssemblyMateProblem(value:Null<String>):Void assemblyMateProblem = value;
   internal function bumpGeneration():Void generation++;
 
   internal function setGeneratedSimulationData(data:GeneratedSimulationData):Void {
@@ -697,63 +682,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
       ?options:ProjectAssemblyController.AssemblyRuntimeOptions):Void
     ProjectAssemblyController.installAssemblyRuntime(this, definition, state, centers, metresPerUnit, options);
 
-  internal static function overlayDefinition(generated:Null<AssemblyDefinition>,
-      overlay:ProjectAssemblyMates,
-      descriptors:Null<Map<String, String>>):{
-        definition:Null<AssemblyDefinition>,
-        overlay:ProjectAssemblyMates,
-        problem:Null<String>
-      } return ProjectAssemblyMateController.overlayDefinition(generated, overlay, descriptors);
-
-  /** The joint the mates of part `sceneId` amount to, or null. Cached until the assembly next changes. */
-  public function assemblyMateJoint(sceneId:String):Null<AssemblyMateJoint>
-    return ProjectAssemblyMateController.assemblyMateJoint(this, sceneId);
-
-  /** Replaces the mates of part `sceneId` by the joint they amount to, as one undoable edit; returns the joint's id. */
-  public function convertMatesToJoint(sceneId:String):String
-    return ProjectAssemblyMateController.convertMatesToJoint(this, sceneId);
-
-  /** Mates face `firstFace` of `first` to face `secondFace` of `second`, as one undoable edit; returns the mate's id. */
-  public function addAssemblyFaceMate(kind:AssemblyMateKind, first:String, firstFace:Int, second:String,
-      secondFace:Int, ?value:Float):String
-    return ProjectAssemblyMateController.addAssemblyFaceMate(this, {
-      kind: kind,
-      first: first,
-      firstFace: firstFace,
-      second: second,
-      secondFace: secondFace,
-      value: value
-    });
-
-  /** Mates two existing connectors on the components of `first` and `second`, as one undoable edit. */
-  public function addAssemblyConnectorMate(kind:AssemblyMateKind, first:String, firstConnector:String, second:String,
-      secondConnector:String, ?value:Float):String
-    return ProjectAssemblyMateController.addAssemblyConnectorMate(this, {
-      kind: kind,
-      first: first,
-      firstConnector: firstConnector,
-      second: second,
-      secondConnector: secondConnector,
-      value: value
-    });
-
-  /** Removes mate `id` (and the face connectors only it named), as one undoable edit; the parts stay where they are. */
-  public function removeAssemblyMate(id:String):Bool return ProjectAssemblyMateController.removeAssemblyMate(this, id);
-
-  /** The feature face `faceIndex` of part `sceneId` offers a mate (from the project's face descriptors), or null. */
-  public function assemblyFaceFeature(sceneId:String, faceIndex:Int):Null<GeometricFeatureKind>
-    return ProjectAssemblyMateController.assemblyFaceFeature(this, sceneId, faceIndex);
-
-  /** Whether faces of this project's parts can be mated (it has an assembly and described faces). */
-  public function canMateFaces():Bool return ProjectAssemblyMateController.canMateFaces(this);
-
-  /** Whether the mates still let part `sceneId` move (see `AssemblyMateSolveResult.movable`). */
-  public function assemblyPartStillFree(sceneId:String):Bool
-    return ProjectAssemblyMateController.assemblyPartStillFree(this, sceneId);
-
-  /** A one-line account of the mates for the status bar, or null when there are none. */
-  public function assemblyMateStatus():Null<String> return ProjectAssemblyMateController.assemblyMateStatus(this);
-
   /** Change a tree-joint coordinate as one undoable editor operation. */
   public function setAssemblyJointCoordinate(jointId:String, value:Float):Bool
     return ProjectAssemblyController.setAssemblyJointCoordinate(this, jointId, value);
@@ -885,7 +813,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     projectBaseline = null;
     staleProjectEdits = [];
     staleProjectRecord = null;
-    suspendedAssembly = null;
     projectAssemblyDefinition = null;
     projectAssemblyState = null;
     initialAssemblyState = null;

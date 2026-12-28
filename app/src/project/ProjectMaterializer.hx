@@ -242,21 +242,8 @@ class ProjectMaterializer {
         generated.recipeDocument = reconciled.text;
       }
     }
-    // The saved state belongs to the definition with the mates overlay laid over it (a mate may have become a joint).
-    final generatedDefinition = generated.assemblyDefinition;
-    final original = ProjectAssemblyMates.decode(project.assemblyMates);
-    final overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
-      original,
-      generated.faceDescriptorsByDefinition);
-    // A converted joint removes the child's root pose and adds a coordinate. Neither can be
-    // interpreted against the bare generator. Keep the saved configuration intact until repair.
-    final suspended = overlaid.problem != null && original.joints.length > 0 && generatedDefinition != null;
-    if (suspended && generatedDefinition != null)
-      ProjectAssemblyController.validateSuspended(generatedDefinition, original, project);
-    generated.assemblyDefinition = suspended ? generatedDefinition : overlaid.definition;
     // Null means no saved choice (derive from the definition); an empty list is an explicit choice of none.
-    final dependentJoints = (suspended
-      || project.assemblyDependentJoints == null) ? null : project.assemblyDependentJoints.copy();
+    final dependentJoints = project.assemblyDependentJoints?.copy();
     if (dependentJoints != null)
       ProjectAssemblyController.validateAssemblyDependentJoints(generated.assemblyDefinition, dependentJoints);
     final savedPresentation = project.presentation == null ? null : PresentationEdits.decode(project.presentation);
@@ -270,7 +257,7 @@ class ProjectMaterializer {
         savedPresentation);
     }
     var stateRecord = generated.assemblyState;
-    if (!suspended && project.assemblyState != null) {
+    if (project.assemblyState != null) {
       if (generated.assemblyDefinition == null) throw "Generated project state has no kinematic assembly definition";
       stateRecord = AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition, project.assemblyState);
     }
@@ -326,7 +313,6 @@ class ProjectMaterializer {
     session.setPresentation(presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
       session.generatedPresentation,
       session.authoredPresentation));
-    session.suspendedAssembly = suspended ? project : null;
     session.staleProjectEdits = diagnostics;
     session.staleProjectRecord = diagnostics.length == 0 ? null : project;
     ProjectAssemblyController.installAssemblyRuntime(session,
@@ -335,11 +321,7 @@ class ProjectMaterializer {
       generated.localCentersByDefinition,
       generated.metresPerUnit, {
         dependentJointIds: dependentJoints,
-        faceDescriptors: generated.faceDescriptorsByDefinition,
-        mates: suspended ? original : overlaid.overlay,
-        generated: generatedDefinition,
-        mateProblem: suspended
-          ? "Joint editing paused until the generator is repaired. " + overlaid.problem : overlaid.problem
+        faceDescriptors: generated.faceDescriptorsByDefinition
       });
     session.setGeneratedSimulationData({
       physical: generated.physical,
@@ -361,13 +343,6 @@ class ProjectMaterializer {
       encodedRecipe:Null<String>,
       saved:{record:ProjectSceneRecord, authored:Array<SceneObjectData>}):Void {
     var generated = MateriaProjectRunner.loadProject(reference, encodedRecipe);
-    final generatedDefinition = generated.assemblyDefinition;
-    final overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
-      session.assemblyMates,
-      generated.faceDescriptorsByDefinition);
-    if (session.assemblyMates.joints.length > 0 && (generatedDefinition == null || overlaid.problem != null))
-      throw Exception("Cannot refresh saved joints. " + (overlaid.problem ?? "Missing assembly definition"));
-    generated.assemblyDefinition = overlaid.definition;
     var stateRecord = generated.assemblyState;
     if (saved.record.assemblyState != null
       && generated.assemblyDefinition != null) {
@@ -405,17 +380,13 @@ class ProjectMaterializer {
     session.setNavigation(generated.navigation);
     session.generatedPresentation = generated.presentation;
     session.setPresentation(nextPresentation);
-    session.suspendedAssembly = null;
     ProjectAssemblyController.installAssemblyRuntime(session,
       generated.assemblyDefinition,
       nextState,
       generated.localCentersByDefinition,
       generated.metresPerUnit, {
         dependentJointIds: dependentJoints,
-        faceDescriptors: generated.faceDescriptorsByDefinition,
-        mates: overlaid.overlay,
-        generated: generatedDefinition,
-        mateProblem: overlaid.problem
+        faceDescriptors: generated.faceDescriptorsByDefinition
       });
   }
 

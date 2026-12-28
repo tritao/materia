@@ -1,11 +1,13 @@
 import haxeon.mcp.CommandError;
 import haxeon.mcp.CommandRegistry;
 import haxeon.mcp.McpProtocol;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyJointRole;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.hxon.AssemblyHxon;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
@@ -36,10 +38,73 @@ class CommandTests {
     case Err(error): same(error.code, code, "refusal");
   }
 
-  static function source():String return Embed.text("../../examples/bracket-assembly.assembly.hxon");
+  static function fixtureDefinition():AssemblyDefinition {
+    final origin = AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
+    return {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "bracket_assembly",
+      lengthUnit: "mm",
+      definitions: [
+        {id: "base_plate", connectors: [{name: "rail_mount", frame: origin}, {name: "aux_mount", frame: origin}]},
+        {
+          id: "carriage",
+          connectors: [{name: "slide_mount", frame: origin}, {name: "arm_pivot", frame: origin}]
+        },
+        {
+          id: "swivel_arm",
+          connectors: [{name: "pivot_bore", frame: origin}, {name: "tip_flange", frame: origin}]
+        },
+        {id: "sensor_bracket", connectors: [{name: "seat", frame: origin}]}
+      ],
+      occurrences: [
+        {id: "base", definition: "base_plate", initialPose: origin, grounded: true},
+        {id: "aux_sensor", definition: "sensor_bracket", initialPose: origin},
+        {id: "carriage", definition: "carriage", initialPose: origin, groupPath: "motion"},
+        {id: "arm", definition: "swivel_arm", initialPose: origin, groupPath: "motion"}
+      ],
+      joints: [
+        {
+          id: "slide_x",
+          type: AssemblyJointType.Prismatic,
+          role: AssemblyJointRole.Tree,
+          parent: "base",
+          parentConnector: "rail_mount",
+          child: "carriage",
+          childConnector: "slide_mount",
+          axis: AssemblyVector(1, 0, 0),
+          limits: {lower: 0.0, upper: 120.0, velocity: null, effort: null},
+          defaultValue: 60.0
+        },
+        {
+          id: "arm_pivot",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "carriage",
+          parentConnector: "arm_pivot",
+          child: "arm",
+          childConnector: "pivot_bore",
+          axis: AssemblyVector(0, 0, 1),
+          limits: {lower: -1.5, upper: 1.5, velocity: null, effort: null},
+          defaultValue: 0.0
+        }
+      ],
+      mates: [
+        {
+          id: "sensor_seat",
+          kind: AssemblyMateKind.Planar,
+          first: "base",
+          firstConnector: "aux_mount",
+          second: "aux_sensor",
+          secondConnector: "seat",
+          axis: AssemblyVector(0, 0, 1),
+          value: 0.0
+        }
+      ]
+    };
+  }
 
   static function opened():ProjectCommandHandler
-    return ProjectCommandHandler(ProjectDocument.ofAssembly(AssemblyHxon.parse(source()).unwrap()).unwrap());
+    return ProjectCommandHandler(ProjectDocument.ofDefinition(fixtureDefinition()).unwrap());
 
   static function server(handler:ProjectCommandHandler):McpProtocol {
     final registry = CommandRegistry();
@@ -138,8 +203,8 @@ class CommandTests {
     }
     same([for (name => item in byName)
       if (item.field("annotations")?.field("readOnlyHint")?.asBool() == false) name].join(" "),
-      "project.compile_assembly_hxon project.set_occurrence_visibility project.apply_presentation_edit project.save "
-      + "project.undo project.redo", "the tools without readOnlyHint");
+      "project.set_occurrence_visibility project.apply_presentation_edit project.save project.undo project.redo",
+      "the tools without readOnlyHint");
     same(byName.get("project.set_occurrence_visibility")?.field("inputSchema")?.toString() ?? "",
       '{"type":"object","properties":{"occurrence":{"type":"string","minLength":1,"description":"An occurrence of the document\'s own '
       + 'assembly, not of one nested in it."},"visible":{"type":"boolean"}},"required":["occurrence","visible"],'
@@ -176,19 +241,14 @@ class CommandTests {
       "a typed undo reaches MCP");
   }
 
-  static function hxonCommands():Void {
-    final handler = ProjectCommandHandler();
-    refused(handler.summarizeScene(), "no_document");
-    refused(handler.undo(), "no_document");
-    check(handler.validateAssemblyHxon(AssemblySourceRequest(source())).summary?.occurrences == 4, "a valid source");
-    final broken = source().replace('component = "swivel_arm"', 'component = "missing"');
-    final invalid = handler.validateAssemblyHxon(AssemblySourceRequest(broken));
-    check(!invalid.valid && invalid.summary == null && (invalid.problem ?? "").contains("missing"),
-      "an invalid source");
-    check(handler.document == null, "checking opens nothing");
-    refused(handler.compileAssemblyHxon(AssemblySourceRequest(broken)), "invalid_source");
-    check(handler.compileAssemblyHxon(AssemblySourceRequest(source())).unwrap().joints == 2, "compiled");
+  static function definitionCommands():Void {
+    final empty = ProjectCommandHandler();
+    refused(empty.summarizeScene(), "no_document");
+    refused(empty.undo(), "no_document");
+
+    final handler = opened();
     refused(handler.undo(), "nothing_to_undo");
+    check(handler.summarizeScene().unwrap().joints == 2, "compiled");
 
     final page = handler.listOccurrences(ListOccurrencesRequest(offset: 1, limit: 2)).unwrap();
     same(page.total + ":" + page.occurrences.map(item -> item.id).join(","), "4:aux_sensor,carriage", "a page");
@@ -201,88 +261,36 @@ class CommandTests {
     handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", true)).unwrap();
     check(handler.document == before, "showing what is shown changes nothing");
     check(!handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap().visible, "hidden");
-    final edited = handler.readAssemblyHxon().unwrap().source;
-    check(edited.contains("visible = false") && edited.contains("// primary carriage travel"),
-      "the change is written to the source, which keeps its comments");
-    check(AssemblyHxon.parse(edited).unwrap().definition.occurrences[3].visible == false, "the source compiles hidden");
+    check(handler.summarizeScene().unwrap().hiddenOccurrences == 1, "one hidden occurrence");
     handler.undo().unwrap();
-    same(handler.readAssemblyHxon().unwrap().source, source(), "undo restores the source");
+    check(handler.summarizeScene().unwrap().hiddenOccurrences == 0, "undo restores visibility");
     handler.redo().unwrap();
-    same(handler.readAssemblyHxon().unwrap().source, edited, "redo repeats the change");
+    check(handler.summarizeScene().unwrap().hiddenOccurrences == 1, "redo repeats visibility");
     refused(handler.redo(), "nothing_to_redo");
     handler.undo().unwrap();
     handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("base", false)).unwrap();
     refused(handler.redo(), "nothing_to_redo");
   }
 
-  /** A changed definition is written into the source it came from, where only what differs changes. */
-  static function definitionEdits():Void {
-    final document = ProjectDocument.ofAssembly(AssemblyHxon.parse(source()).unwrap()).unwrap();
-    final before = document.definition;
-    final still = AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
-    same(document.withDefinition(before).unwrap().hxon().unwrap(), source(),
-      "no difference leaves the source as it was");
-
-    final turned = AssemblyFrame(1.5, -2, 0, 0, 0, 1, 0);
-    // The second component's ID has the slug of the first one's label, so its block needs another label.
-    final next = document.withDefinition(before with {
-      definitions: [for (item in before.definitions) item.id == "carriage"
-        ? item with {connectors: item.connectors.concat([{name: "stop", frame: turned}])} : item].concat([
-          {id: "base-plate", connectors: [{name: "face", frame: still}]}
-        ]),
-      occurrences: [for (item in before.occurrences) item.id == "arm" ? item with {initialPose: turned} : item].concat([
-        {id: "spare", definition: "base-plate", initialPose: turned, grounded: true}
-      ]),
-      joints: [for (item in before.joints) item.id == "slide_x" ? item with {defaultValue: 30} : item],
-      mates: [{
-        id: "tilt", kind: AssemblyMateKind.Angle, first: "base", firstConnector: "aux_mount", second: "spare",
-        secondConnector: "face", axis: AssemblyVector(0, 0, 1), value: 0.5
-      }]
-    }).unwrap();
-    final text = next.hxon().unwrap();
-    final read = AssemblyHxon.parse(text).unwrap().definition;
-    check(AssemblyDefinitionCodec.same(read, next.definition), "the source compiles to the document's definition");
-    same(read.occurrences.map(item -> item.id).join(","), "spare,base,aux_sensor,carriage,arm", "occurrences");
-    final arm = read.occurrences.find(item -> item.id == "arm");
-    check(arm?.initialPose == turned && arm?.groupPath == "motion", "the arm moved within its group");
-    check(read.definitions.find(item -> item.id == "carriage")?.connectors?.length == 3, "a new connector");
-    check(read.mates?.length == 1 && (read.mates ?? [])[0]?.value == 0.5, "a mate in place of another");
-    check(read.joints[0].defaultValue == 30 && read.joints[0].limits.upper == 120, "a joint's default");
-    check(text.contains("// primary carriage travel") && text.contains("upper = param.rail_span.value"),
-      "comments and other formulas stay");
-    same('${next.presentation.views[0].camera.match(Frame(_, _, _, _))} ${next.summary().occurrences}', "true 5",
-      "the generated view is made again");
-
-    refused(document.withDefinition(before with {joints: []}), "edit_failed");
-    final anonymous = source().replace('occurrence "Arm" #0503', 'occurrence "Arm"');
-    refused(ProjectDocument.ofAssembly(AssemblyHxon.parse(anonymous).unwrap()).unwrap()
-      .withDefinition(next.definition), "edit_failed");
-  }
-
   static function saving():Void {
     final directory = TempDir.create().unwrap();
     defer directory.dispose();
     final handler = opened();
-    final path = '${directory.path}/arm.assembly.hxon';
-    refused(ProjectCommandHandler().save(SaveProjectRequest(path)), "no_document");
-    _ = handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap();
-    check(handler.save(SaveProjectRequest(path)).unwrap().leftOut == null, "everything is saved");
-    same(Files.readText(path).unwrap(), handler.readAssemblyHxon().unwrap().source, "the file is the edited source");
-    refused(handler.save(SaveProjectRequest(path)), "file_exists");
-    check(handler.save(SaveProjectRequest(path, overwrite: true)).isOk(), "replaces a file when asked to");
-    refused(handler.save(SaveProjectRequest('${directory.path}/none/a.assembly.hxon')), "save_failed");
-    refused(handler.save(SaveProjectRequest('${directory.path}/arm.mtrg')), "wrong_format");
     final json = '${directory.path}/arm.assembly.json';
-    _ = handler.save(SaveProjectRequest(json)).unwrap();
+    refused(ProjectCommandHandler().save(SaveProjectRequest(json)), "no_document");
+    _ = handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap();
+    check(handler.save(SaveProjectRequest(json)).unwrap().leftOut == null, "everything is saved");
+    refused(handler.save(SaveProjectRequest(json)), "file_exists");
+    check(handler.save(SaveProjectRequest(json, overwrite: true)).isOk(), "replaces a file when asked to");
+    refused(handler.save(SaveProjectRequest('${directory.path}/none/a.assembly.json')), "save_failed");
+    refused(handler.save(SaveProjectRequest('${directory.path}/arm.mtrg')), "wrong_format");
     final definition = AssemblyDefinitionCodec.decode(Files.readText(json).unwrap());
     check(definition.occurrences.count(item -> item.visible == false) == 1, "the bare definition has the change");
-    // It has joints, which are not written to new HXON source.
-    refused(ProjectDocument.ofDefinition(definition).unwrap().hxon(), "not_hxon");
 
     final view = PresentationView("tip", "Arm tip", Frame([{occurrence: "arm", subtree: false}], 0, 0.5, 1.2), [],
       [], 0.5);
     _ = handler.applyPresentationEdit(ApplyPresentationEditRequest(SaveView(view))).unwrap();
-    check(handler.save(SaveProjectRequest(path, overwrite: true)).unwrap().leftOut != null,
+    check(handler.save(SaveProjectRequest(json, overwrite: true)).unwrap().leftOut != null,
       "says that the view is not in the file");
   }
 
@@ -316,7 +324,7 @@ class CommandTests {
 
   static function sceneCommands(scene:SceneArtifactData):Void {
     refused(ProjectDocument.ofScene(scene), "no_assembly");
-    final definition = AssemblyHxon.parse(source()).unwrap().definition;
+    final definition = fixtureDefinition();
     final placed = scene with {
       assemblyDefinition: definition,
       parts: [scene.parts[0] with {id: "swivel_arm", materialId: "steel-c45"}]
@@ -324,7 +332,6 @@ class CommandTests {
     final handler = ProjectCommandHandler(ProjectDocument.ofScene(placed).unwrap());
     final part = handler.inspectOccurrence(InspectOccurrenceRequest("arm")).unwrap().part;
     check(part != null && part.triangles == 4 && part.massKg == 2.4 && part.material == "steel-c45", "the arm's part");
-    refused(handler.readAssemblyHxon(), "not_hxon");
     handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap();
     final hidden = switch handler.document?.origin {
       case Scene(next): (next.assemblyDefinition?.occurrences ?? []).count(item -> item.visible == false);
@@ -366,8 +373,7 @@ class CommandTests {
     protocol();
     toolList();
     toolCalls();
-    hxonCommands();
-    definitionEdits();
+    definitionCommands();
     saving();
     presentationEdits();
     sceneCommands(scene);

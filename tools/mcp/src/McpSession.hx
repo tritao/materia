@@ -4,10 +4,7 @@ import archkit.Plan;
 import archkit.commands.ArchCommandHandler;
 import archkit.commands.ArchCommandService.archCommands;
 import buildingkit.commands.AecCommandHandler;
-import cadkit.commands.AssemblyCommandHandler;
-import cadkit.commands.AssemblyCommandService.assemblyCommands;
 import cadkit.commands.CadCommandHandler;
-import cadkit.commands.CadCommandService.CadCommandError;
 import cadkit.commands.CadCommandService.cadCommands;
 import cadkit.commands.CadDrawingSourceProvider;
 import cadkit.parametric.Document;
@@ -20,10 +17,8 @@ import componentkit.commands.BlueprintCommandService.blueprintCommands;
 import componentkit.commands.ExtensionCatalog;
 import componentkit.commands.ProjectVerificationGate;
 import componentkit.commands.ProjectVerificationGate.projectVerifyCommands;
-import haxeon.mcp.CommandError;
 import haxeon.mcp.CommandRegistry;
 import haxeon.mcp.McpProtocol;
-import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.extensions.MateriaExtensions;
 import materia.project.HxonInput;
@@ -42,8 +37,8 @@ import stockkit.commands.StockCommandService.stockCommands;
 import toolpathkit.path.ToolpathProgram;
 
 /**
- * The documents one client works on, each held once: the project, whose assembly the `project` and `assembly` commands both
- * edit in one undo history, the CAD part, the building plan, the CNC program with the stock it cuts, and the simulation.
+ * The documents one client works on, each held once: the project, the CAD part, the building plan,
+ * the CNC program with the stock it cuts, the blueprint verifier, and the simulation.
  */
 class McpSession implements std.Disposable {
   public final project:ProjectCommandHandler;
@@ -54,7 +49,6 @@ class McpSession implements std.Disposable {
   public final cad:CadCommandHandler;
   /** Sheet-metal extension commands operating on the open part. */
   public final sheet:SheetCommandHandler;
-  public final assembly:AssemblyCommandHandler;
   public final cnc = CncCommandHandler();
   /** Cuts the open CNC program, and compares with the open part. */
   public final stock:StockCommandHandler;
@@ -68,10 +62,10 @@ class McpSession implements std.Disposable {
 
   /**
    * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of
-   * files that `plan` was composed from, if any, and `projectVariant` the one of `project`.
+   * files that `plan` was composed from, if any.
    */
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
-      ?projectVariant:DocumentVariant, ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
+      ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
     this.catalog = catalog ?? MateriaExtensions.builtin();
     blueprint = BlueprintCommandHandler(this.catalog);
     verifier = ProjectVerificationGate(this.catalog);
@@ -79,10 +73,8 @@ class McpSession implements std.Disposable {
     sheet = SheetCommandHandler(() -> cad.hxonDocument);
     arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
       MateriaExtensions.buildingExtensions(this.catalog));
-    this.project = ProjectCommandHandler(project, OpenDocuments(cad, arch, cnc),
-      projectVariant == null ? null : VariantFiles(projectVariant).text);
+    this.project = ProjectCommandHandler(project, OpenDocuments(cad, arch, cnc));
     stock = StockCommandHandler(StockDocuments(cad, cnc));
-    assembly = AssemblyCommandHandler(ProjectAssembly(this.project));
     drawing = DrawingCommandHandler(CadDrawingSourceProvider(cad, this.project));
     registerDomain("project", () -> projectCommands(this.project)
       .concat(projectVerifyCommands(verifier))
@@ -90,7 +82,6 @@ class McpSession implements std.Disposable {
     registerDomain("arch", () -> archCommands(arch));
     registerDomain("blueprint", () -> blueprintCommands(blueprint));
     registerDomain("cad", () -> cadCommands(cad).concat(drawingCommands(drawing)));
-    registerDomain("assembly", () -> assemblyCommands(assembly));
     registerDomain("cnc", () -> cncCommands(cnc));
     registerDomain("stock", () -> stockCommands(stock));
     registerDomain("simulation", () -> simulationCommands(simulation));
@@ -110,7 +101,6 @@ class McpSession implements std.Disposable {
     "aec",
     "blueprint",
     "cad",
-    "assembly",
     "cnc",
     "stock",
     "simulation"
@@ -158,32 +148,6 @@ private class VariantFiles {
     final next = try (try variant.at(absolute(path))).revise(source);
     variant = next;
     return Ok(next.active.document.source);
-  }
-}
-
-/** The project's assembly as the one the assembly commands edit. */
-private class ProjectAssembly implements AssemblyDocument {
-  final project:ProjectCommandHandler;
-
-  public function new(project:ProjectCommandHandler) this.project = project;
-
-  public function current():Null<AssemblyDefinition> return project.document?.definition;
-
-  public function open(next:AssemblyDefinition):Result<Void, CadCommandError>
-    return show(ProjectDocument.ofDefinition(next));
-
-  public function change(next:AssemblyDefinition):Result<Void, CadCommandError> {
-    final open = project.document;
-    return show(open == null ? ProjectDocument.ofDefinition(next) : open.withDefinition(next));
-  }
-
-  public function undo():Bool return project.undo().isOk();
-
-  public function redo():Bool return project.redo().isOk();
-
-  function show(next:Result<ProjectDocument, CommandError>):Result<Void, CadCommandError> {
-    project.open(try next.mapErr(error -> CadCommandError(error.code, error.message, error.details)));
-    return Ok();
   }
 }
 
