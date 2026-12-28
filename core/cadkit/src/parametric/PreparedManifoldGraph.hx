@@ -50,6 +50,10 @@ class PreparedManifoldGraph {
   public static inline final OP_SPLIT = 23;
   public static inline final OP_IMPORT_MESH = 24;
   public static inline final NO_INPUT = -1;
+  /** `CAD_FEATURE_GRAPH_FLAG_LOD_PREVIEW`: 20 segments per circle, for a mesh that is replaced while dragging. */
+  public static inline final LOD_PREVIEW = 4;
+  /** The segments `LOD_PREVIEW` stands for, for profiles that are sampled before the graph runs. */
+  public static inline final LOD_PREVIEW_SEGMENTS = 20;
 
   public final componentId:String;
   public final version:String;
@@ -124,8 +128,13 @@ class PreparedManifoldGraph {
     });
   }
 
+  /** Execute at the coarse level of detail used while a handle moves. */
+  public function executePreview():Result<FastPreviewMesh, String> return run(0, flags | LOD_PREVIEW);
+
   /** Execute the prepared graph directly in one native Manifold call (zero HXON parsing/lowering). */
-  public function execute(circularSegments:Int = 0):Result<FastPreviewMesh, String> {
+  public function execute(circularSegments:Int = 0):Result<FastPreviewMesh, String> return run(circularSegments, flags);
+
+  function run(circularSegments:Int, flags:Int):Result<FastPreviewMesh, String> {
     try {
       if (inputMeshXyz.length > 0 && inputMeshIndices.length > 0) {
         final opts = CadKit.FeatureMeshOptions();

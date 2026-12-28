@@ -19,6 +19,8 @@ import cadkit.ui.CadRenderContributor;
 import cadkit.ui.CadWorkbench;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
+import cadkit.ui.PartMaterialDropper.PartMaterialDropperInput;
+import cadkit.ui.PartTapeMeasureTool.PartTapeMeasureInput;
 import cadkit.ui.SketchLaunchContributor;
 import cadkit.ui.SketchViewportInputHandler;
 import cadkit.ui.SketchWorkbench;
@@ -118,6 +120,8 @@ class BuiltinWorkbenches {
         .withViewportInputHandler(() -> RecipeMateViewportHandler())
         .withViewportInputHandler(() -> SketchViewportInputHandler())
         .withViewportInputHandler(() -> ModelessFaceSketchInput())
+        .withViewportInputHandler(() -> PartTapeMeasureInput())
+        .withViewportInputHandler(() -> PartMaterialDropperInput())
         .withViewportInputHandler(() -> BlueprintViewportInputHandler());
   }
 

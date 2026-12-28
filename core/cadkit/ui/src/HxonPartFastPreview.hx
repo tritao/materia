@@ -156,7 +156,7 @@ internal class HxonPartFastPreview {
     }
     final doc = part.current.partDocument;
     final profiles = doc != null
-      ? FeatureGraphLowerer.solvedProfilesFromDocument(doc, 32)
+      ? FeatureGraphLowerer.solvedProfilesFromDocument(doc, PreparedManifoldGraph.LOD_PREVIEW_SEGMENTS)
       : Map<String, SolvedSketchProfile>();
     cachedSolvedProfiles = profiles;
     cachedSolvedProfilesRevision = part.revision;
@@ -599,7 +599,7 @@ internal class HxonPartFastPreview {
       source:Null<String>):Bool {
     var syncOk = true;
     fastWorker.submit(part.previewScheduler,
-      () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+      () -> snapshot.executePreview(),
       res -> syncOk = applyResult(part, res, draft, source),
       null, "manifold-preview");
     return syncOk;
@@ -628,7 +628,7 @@ internal class HxonPartFastPreview {
     final parentShape = sketchFeat.support.currentShape();
     if (parentShape == null) return null;
     final solvedProf = FeatureGraphLowerer.profileFromSolvedSketch(sketchFeat, null,
-      FastPreviewController.MOVING_CIRCULAR_SEGMENTS);
+      PreparedManifoldGraph.LOD_PREVIEW_SEGMENTS);
     if (solvedProf == null) return null;
     var parentMesh:Null<cadkit.Mesh> = null;
     try parentMesh = parentShape.tessellate(0.12, 0.45) catch (_:Exception) return null;
@@ -807,7 +807,7 @@ internal class HxonPartFastPreview {
     final snapshot = activePrepared.clone();
     var syncOk = true;
     fastWorker.submit(part.previewScheduler,
-      () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+      () -> snapshot.executePreview(),
       res -> syncOk = applyResult(part, res, draft, null),
       null, "manifold-preview");
     return syncOk;
@@ -1082,6 +1082,8 @@ internal class HxonPartFastPreview {
         final key = part.objectId + ":fast:" + part.revision + ":" + part.nextPreviewSerial();
         final built = FastPreviewController.buildScenePreview(part.objectId, root.label, key, fp,
           part.scene.sceneObject(part.objectId), LengthUnit.METRES_PER_MM);
+        final doc = part.current.partDocument;
+        if (doc != null) HxonPartDraftSupport.paintMaterial(built.item, doc);
         part.scene.replacePartGeometry(built.item, [key => built.geometry]);
         if (candidateSource != null) {
           draft.validSource = candidateSource;
@@ -1136,7 +1138,7 @@ internal class HxonPartFastPreview {
           final snapshot = tmpl.prepared.clone();
           var syncOk = true;
           fastWorker.submit(part.previewScheduler,
-            () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+            () -> snapshot.executePreview(),
             res -> syncOk = applyResult(part, res, draft, null),
             null, "manifold-preview");
           return syncOk;
@@ -1156,7 +1158,7 @@ internal class HxonPartFastPreview {
         final snapshot = tmpl.prepared.clone();
         var syncOk = true;
         fastWorker.submit(part.previewScheduler,
-          () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+          () -> snapshot.executePreview(),
           res -> syncOk = applyResult(part, res, draft, null),
           null, "manifold-preview");
         return syncOk;
@@ -1192,7 +1194,7 @@ internal class HxonPartFastPreview {
           part.recordFastTemplateHit();
           var syncOk = true;
           fastWorker.submit(part.previewScheduler,
-            () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+            () -> snapshot.executePreview(),
             res -> syncOk = applyResult(part, res, draft, null),
             null, "manifold-preview");
           return syncOk;
@@ -1238,7 +1240,7 @@ internal class HxonPartFastPreview {
     };
     if (lowered != null) {
       if (BlueprintCompiler.prepareLoweredFastPreview(part.objectId, lowered,
-        FastPreviewController.MOVING_CIRCULAR_SEGMENTS, false) is Ok(p)) {
+        PreparedManifoldGraph.LOD_PREVIEW_SEGMENTS, false) is Ok(p)) {
         prepared = p;
         cachedTemplate = tryCacheLoweredTemplate(doc, draft, p);
       }
@@ -1257,7 +1259,7 @@ internal class HxonPartFastPreview {
     final snapshot = prepared.clone();
     var syncOk = true;
     fastWorker.submit(part.previewScheduler,
-      () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+      () -> snapshot.executePreview(),
       res -> syncOk = applyResult(part, res, draft, source),
       null, "manifold-preview");
     return syncOk;

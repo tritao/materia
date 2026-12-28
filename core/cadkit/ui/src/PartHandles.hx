@@ -2,6 +2,7 @@ package cadkit.ui;
 
 import app.core.drawing.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
+import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.DraftInput;
 import app.core.ui.DraftInput.VcbCommand;
 import app.core.ui.PerspectiveCamera;
@@ -10,6 +11,7 @@ import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import cadkit.modeling.Vector;
+import cadkit.parametric.FaceTopologyQuery;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.edit.DimensionInput;
@@ -24,6 +26,13 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.core.UiKey;
+import spatialkit.SpatialInference3D;
+import spatialkit.SpatialInference3D.InferenceKind;
+import spatialkit.SpatialInference3D.InferenceResult;
+import spatialkit.SpatialInference3D.SnapFeature;
+import spatialkit.Vec2;
+import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 typedef PartHandleSpec = {
   final id:String;
@@ -40,7 +49,26 @@ typedef PartHandleSpec = {
   /** Set for a handle that can repeat (`*N`) or divide (`/N`) its value; null writes a single copy. */
   ?repeat:(Null<VcbCommand>, Float) -> Result<Bool, String>,
   /** A copy of the finished solid: it shows ghosts and opens its pattern only when it is dropped. */
-  ?copies:Bool
+  ?copies:Bool,
+  /**
+   * Set for a handle that follows the pointer's ray through the part and can stop flush with other geometry. Returns the
+   * new value, or null when the ray says nothing about it and the distance moved on screen should count.
+   */
+  ?follow:(PartDragRay) -> Null<Float>
+}
+
+/** The pointer's ray through the part while a handle is dragged, in part millimetres. */
+struct PartDragRay {
+  public final origin:Vec3;
+  /** Unit direction. */
+  public final dir:Vec3;
+  /** The ray the drag was started with. */
+  public final startOrigin:Vec3;
+  public final startDir:Vec3;
+  public final startValue:Float;
+  public final candidates:ReadonlyArray<SnapFeature>;
+  public final toleranceMm:Float;
+  public final gridMm:Float;
 }
 
 private class ActivePartDrag {
@@ -55,6 +83,8 @@ private class ActivePartDrag {
   public var lastPreviewAt:Float = 0.0;
   /** Whether the open draft currently shows a typed count. */
   public var counted:Bool = false;
+  /** The view the drag is measured in, for a handle that follows the pointer's ray. */
+  public var view:Null<{camera:PerspectiveCamera, width:Float, height:Float}> = null;
 
   public function new(public final spec:PartHandleSpec, public final startX:Float, public final startY:Float,
       public final dirX:Float, public final dirY:Float,
@@ -77,15 +107,15 @@ private class ActivePartDrag {
       default: null;
     };
     if (typed == null || typed < spec.minValue || typed > spec.maxValue) return null;
-    // A typed copy distance goes the way the drag went.
-    return spec.copies == true && dragged < 0.0 ? -typed : typed;
+    // A typed copy, pull or offset distance goes the way the drag went.
+    return (spec.copies == true || spec.follow != null) && dragged < 0.0 ? -typed : typed;
   }
 }
 
 /**
  * Interactive 3D viewport drag handles (`ViewportParameters`) for active `.part.hxon` feature drafts:
  * Extrude/Pad/Pocket depth (+ flip), Fillet/Chamfer radius/distance, Revolve/Draft angle,
- * Shell thickness, Pattern spacing/radius, Hole diameter/depth, Split/Mirror plane offset, Rib thickness/height,
+ * Push/Pull distance, Face Offset, Shell thickness, Pattern spacing/radius, Hole diameter/depth, Split/Mirror plane offset, Rib thickness/height,
  * and sheet-metal Flange, Jog, Hem and Corner-relief dimensions. A selected solid without an open draft offers copy
  * handles instead, and copy and pattern handles take the VCB counts `*N` and `/N`.
  */
@@ -93,6 +123,11 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   static inline final SHAFT_PIXELS:Float = 58.0;
   static inline final HIT_RADIUS_PIXELS:Float = 14.0;
   static inline final FLIP_OFFSET_PIXELS:Float = 24.0;
+  static inline final SNAP_PIXELS:Float = 10.0;
+  /** A pull or offset shorter than this does nothing. */
+  static inline final AT_REST_MM:Float = 1e-4;
+  /** How closely the view may run along a pull before the ray says nothing about its distance. */
+  static inline final END_ON_COS:Float = 0.97;
   static inline final FAST_PREVIEW_INTERVAL_SECONDS:Float = 0.016;
   static inline final EXACT_PREVIEW_INTERVAL_SECONDS:Float = 0.06;
   public static inline final FAST_PREVIEW_BADGE:String = ViewportHandleGizmo.FAST_PREVIEW_BADGE;
@@ -106,7 +141,11 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   var inlineError:String = "";
   var revision:Int = 0;
 
-  public function new(final part:HxonPartProject, final scene:CadPartSceneSurface) {}
+  final geometry:PartSnapGeometry;
+
+  public function new(final part:HxonPartProject, final scene:CadPartSceneSurface) {
+    geometry = PartSnapGeometry(part);
+  }
 
   public function key():String {
     final draft = part.featureDraft;
@@ -124,6 +163,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (handles.length == 0) return;
     surface.beginPaint();
     paintCopyGhosts(canvas, camera, width, height);
+    paintDirectCues(canvas, fonts, camera, width, height);
     for (spec in handles) {
       final projected = projectHandle(spec, camera, width, height);
       if (projected == null) continue;
@@ -249,7 +289,9 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       final unitsPerPixel = spec.unit == "deg"
         ? 1.5
         : computeMmPerPixel(spec, camera, width, height);
-      drag = ActivePartDrag(spec, x, y, projected.dx, projected.dy, unitsPerPixel);
+      final started = ActivePartDrag(spec, x, y, projected.dx, projected.dy, unitsPerPixel);
+      started.view = {camera: camera, width: width, height: height};
+      drag = started;
       revision++;
       return true;
     }
@@ -269,6 +311,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       flipped = !active.originalFlipped;
       next = Math.abs(next);
     }
+    final followed = follow(active, dx, dy);
+    if (followed != null) next = followed;
     next = Math.max(active.spec.minValue, Math.min(active.spec.maxValue, next));
     if (Math.abs(next - active.value) < 1e-4 && flipped == active.flipped) return;
     active.value = next;
@@ -287,6 +331,39 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     revision++;
   }
 
+  static function rayMm(camera:PerspectiveCamera, x:Float, y:Float, width:Float,
+      height:Float):{origin:Vec3, dir:Vec3} {
+    final ray = camera.screenRay(x, y, width, height);
+    return {
+      origin: Vec3(ray.originX, ray.originY, ray.originZ).scale(1000.0),
+      dir: Vec3(ray.directionX, ray.directionY, ray.directionZ).normalized()
+    };
+  }
+
+  /** The value under the pointer for a handle that follows its ray, or null for one that moves by screen distance. */
+  function follow(active:ActivePartDrag, dx:Float, dy:Float):Null<Float> {
+    final toValue = active.spec.follow;
+    final view = active.view;
+    if (toValue == null || view == null) return null;
+    final camera = view.camera;
+    final x = active.startX + dx;
+    final y = active.startY + dy;
+    final start = rayMm(camera, active.startX, active.startY, view.width, view.height);
+    final now = rayMm(camera, x, y, view.width, view.height);
+    final candidates = geometry.snaps(geometry.pick(camera, x, y, view.width, view.height));
+    for (target in PartTapeMeasureTool.targetsOf(scene)) candidates.push(target);
+    final at = active.spec.origin;
+    final depth = Math.max(1.0, Vec3(at[0], at[1], at[2]).scale(1000.0).sub(now.origin).dot(now.dir));
+    return toValue(PartDragRay(origin: now.origin,
+      dir: now.dir,
+      startOrigin: start.origin,
+      startDir: start.dir,
+      startValue: active.originalValue,
+      candidates:,
+      toleranceMm: SNAP_PIXELS * camera.pixelSizeAt(depth, view.height),
+      gridMm: active.step > 0.0 ? active.step : 0.1));
+  }
+
   public function finish(commit:Bool):Void {
     final active = drag;
     drag = null;
@@ -302,7 +379,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       return;
     }
     if (commit) {
-      if (part.previewScheduler != null && part.fastPreviewActive) {
+      if (part.previewScheduler != null && part.fastPreviewActive
+        && !(active.spec.follow != null && Math.abs(active.value) < AT_REST_MM)) {
         if (part.lengthDraft != null) {
           part.previewLengthAsync(formatNum(active.value) + " mm", active.flipped);
         }
@@ -477,6 +555,10 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   public function activeHandles():Array<PartHandleSpec> {
     final draft = part.featureDraft;
     if (draft == null || part.editingSketch || part.pickingReference || part.pickingEdges) return [];
+    final pull = draft.pushPull;
+    if (pull != null) return [pushPullHandle(pull)];
+    final offset = draft.faceOffset;
+    if (offset != null) return [faceOffsetHandle(offset)];
     final item = scene.sceneObject(part.objectId);
     final doc = part.current.partDocument;
     if (item == null || doc == null) return [];
@@ -762,6 +844,149 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (corner != null) return cornerHandles(corner, unit);
 
     return [];
+  }
+
+  /** Pulls the face along its normal from the middle of its outline. */
+  function pushPullHandle(pull:PartPushPullDraft):PartHandleSpec {
+    final profile = pull.face.profile;
+    final rest = profile.toWorld(centroid(profile.outer.points));
+    final value = pull.signedDistanceMm;
+    return {id: "push-pull:" + pull.id,
+      label: "Push/Pull",
+      origin: rest.add(profile.normal.scale(value)).scale(0.001).toArray(),
+      axis: profile.normal.toArray(),
+      value: value,
+      unit: "mm",
+      minValue: -10000.0,
+      maxValue: 10000.0,
+      canFlip: Math.abs(value) >= AT_REST_MM,
+      flipped: false,
+      apply: (val, flip, fast) -> {
+        final wanted = flip ? -val : val;
+        // Setting the same distance again would forget what the drag snapped to.
+        if (Math.abs(wanted - pull.signedDistanceMm) > 1e-6) pull.setDistance(wanted);
+        return previewMoved(pull.signedDistanceMm, fast);
+      },
+        follow: ray -> {
+      if (Math.abs(ray.dir.dot(profile.normal)) > END_ON_COS) return null;
+      pull.updateFromDragRay(ray.origin, ray.dir,
+        PartSnapGeometry.flush(ray.candidates, profile.origin, profile.normal), ray.toleranceMm, ray.gridMm);
+      if (pull.inference?.kind == InferenceKind.FlushHeight) return pull.signedDistanceMm;
+      // The arrow is grabbed at its tip, beside the face's own origin; measure from where it was grabbed.
+      final grabbed = SpatialInference3D.rayLineParameter(ray.startOrigin, ray.startDir, rest, profile.normal)
+        ?? ray.startValue;
+      final shifted = ray.origin.add(profile.origin.sub(rest))
+        .sub(profile.normal.scale(grabbed - ray.startValue));
+      pull.updateFromDragRay(shifted, ray.dir, [], 0.0, ray.gridMm);
+      return pull.signedDistanceMm;
+    }
+    };
+  }
+
+  /** Moves the outline in or out from the middle of its longest side. */
+  function faceOffsetHandle(offset:PartFaceOffsetDraft):PartHandleSpec {
+    final profile = offset.face.profile;
+    final points = profile.outer.points;
+    var from = points[0];
+    var to = points[1 % points.length];
+    for (i in 0...points.length) {
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
+      if (between(a, b) > between(from, to) + 1e-9) {
+        from = a;
+        to = b;
+      }
+    }
+    // The outline runs counterclockwise, so its outside is on the right.
+    final length = Math.max(1e-9, between(from, to));
+    final outward = profile.xAxis.scale((to.y - from.y) / length)
+      .add(profile.yAxis.scale((from.x - to.x) / length));
+    final rest = profile.toWorld(Vec2((from.x + to.x) * 0.5, (from.y + to.y) * 0.5));
+    final value = offset.signedOffsetMm;
+    return {id: "face-offset:" + offset.id,
+      label: "Offset",
+      origin: rest.add(outward.scale(value)).scale(0.001).toArray(),
+      axis: outward.toArray(),
+      value: value,
+      unit: "mm",
+      minValue: -10000.0,
+      maxValue: 10000.0,
+      canFlip: Math.abs(value) >= AT_REST_MM,
+      flipped: false,
+      apply: (val, flip, fast) -> {
+        final wanted = flip ? -val : val;
+        if (Math.abs(wanted - offset.signedOffsetMm) > 1e-6) _ = offset.setOffset(wanted);
+        return previewMoved(offset.signedOffsetMm, fast);
+      },
+        follow: ray -> {
+      final grabbed = SpatialInference3D.rayPlane(ray.startOrigin, ray.startDir, profile.origin, profile.normal);
+      if (grabbed == null) return null;
+      final ownOutline = (at:Vec3) -> Math.abs(at.sub(profile.origin).dot(profile.normal)) < 1e-6
+        && Math.abs(FaceTopologyQuery.signedDistance(points, profile.toLocal(at))) < 1e-6;
+      final targets = ray.candidates.filter(feature -> switch feature {
+        case Vertex(p) | EdgeMidpoint(p, _, _) | ArcCenter(p, _, _): !ownOutline(p);
+        case EdgeSegment(_, _) | FacePlane(_, _, _): false;
+      });
+      _ = offset.updateFromDragRay(ray.origin, ray.dir, targets, ray.toleranceMm, ray.gridMm);
+      if (offset.snapCue != null) return offset.signedOffsetMm;
+      final shift = grabbed.sub(rest).dot(outward) - ray.startValue;
+      _ = offset.updateFromDragRay(ray.origin.sub(outward.scale(shift)), ray.dir, [], 0.0, ray.gridMm);
+      return offset.signedOffsetMm;
+    }
+    };
+  }
+
+  static function between(a:Vec2, b:Vec2):Float
+    return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+
+  /** The centre of area of a closed polygon. */
+  static function centroid(points:ReadonlyArray<Vec2>):Vec2 {
+    final area = FaceTopologyQuery.signedArea(points);
+    if (Math.abs(area) < 1e-9) return points[0];
+    var x = 0.0;
+    var y = 0.0;
+    for (i in 0...points.length) {
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
+      final cross = a.x * b.y - b.x * a.y;
+      x += (a.x + b.x) * cross;
+      y += (a.y + b.y) * cross;
+    }
+    return Vec2(x / (6.0 * area), y / (6.0 * area));
+  }
+
+  /** Previews a pull or offset, or shows the committed solid when it was brought back to nothing. */
+  function previewMoved(value:Float, fast:Bool):Bool
+    return Math.abs(value) < AT_REST_MM ? HxonPartDraftSupport.showAtRest(part) : preview(fast);
+
+  /** The offset outline and, during a drag, what the pull or offset has snapped to. */
+  function paintDirectCues(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float):Void {
+    final outline = part.faceOffsetDraft?.contourWorld() ?? [];
+    if (outline.length > 1) {
+      final path = PathBuilder();
+      for (i in 0...outline.length) {
+        final a = outline[i].scale(0.001);
+        final b = outline[(i + 1) % outline.length].scale(0.001);
+        final segment = camera.projectSegment({
+          x0: a.x,
+          y0: a.y,
+          z0: a.z,
+          x1: b.x,
+          y1: b.y,
+          z1: b.z
+        }, width, height);
+        if (segment != null) path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
+      }
+      canvas.strokeTransient(path.build(), ViewportInferenceOverlay.color(SpatialInference3D.COLOR_CYAN), 1.8);
+    }
+    if (drag == null) return;
+    final pulled = part.pushPullDraft?.inference;
+    final cue = pulled == null ? part.faceOffsetDraft?.inference : ViewportInferenceOverlay.fromDrag(pulled);
+    if (cue == null || cue.kind == InferenceKind.Free || cue.kind == InferenceKind.OnFace) return;
+    ViewportInferenceOverlay.paint(canvas, surface, fonts, camera, width, height,
+      InferenceResult(cue.point.scale(0.001), cue.kind, cue.guideStart?.scale(0.001), cue.guideEnd?.scale(0.001),
+      cue.label, cue.colorHex));
   }
 
   /** The open draft's handles, or the copy handles of a selected solid when no draft is open. */

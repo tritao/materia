@@ -3,6 +3,7 @@ package cadkit.ui;
 import app.core.editor.viewport.ViewportOverlayCard;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
+import cadkit.ui.PartFeatureDraft.PartDraftFields;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -97,7 +98,7 @@ class PartContextPopover {
       final canPull = canSketch && part.hasSolid;
       if (canPull) {
         actions.push({id: "push-pull", label: "Push / Pull", primary: true, shortcut: "P"});
-        actions.push({id: "offset-face", label: "Offset face", primary: false, shortcut: "O"});
+        actions.push({id: "offset-face", label: "Offset face", primary: false, shortcut: "F"});
       }
       if (canSketch) actions.push({id: "sketch-on-face", label: "Sketch on face", primary: !canPull});
       if (canSketch && face.pointMm != null) actions.push({id: "hole", label: "Hole", primary: false});
@@ -141,9 +142,6 @@ class PartContextPopover {
     final pull = part.pushPullDraft;
     final offset = part.faceOffsetDraft;
     if (pull == null && offset == null) return null;
-    final name = pull != null ? "Push / Pull" : "Offset face";
-    final cue = pull != null ? pull.snapCue : offset?.snapCue;
-    final value = pull != null ? pull.text() : offset?.text() ?? "";
     final actions:Array<PartContextAction> = [
       {id: "live-decrease", label: "−1 mm", primary: false},
       {id: "live-increase", label: "+1 mm", primary: false},
@@ -153,7 +151,22 @@ class PartContextPopover {
       actions.push({id: "live-through", label: "Through cut", primary: false});
     actions.push({id: "live-apply", label: "Apply", primary: true});
     actions.push({id: "live-cancel", label: "Cancel", primary: false});
-    return {title: '$name • $value' + (cue == null ? "" : ' • $cue'), actions: actions};
+    return {title: liveStatus(part) ?? "", actions: actions};
+  }
+
+  /** What an open push/pull or face offset does now, such as `Push/Pull +12.5 mm (Pad)`; null for any other draft. */
+  public static function liveStatus(part:HxonPartProject):Null<String> {
+    final pull = part.pushPullDraft;
+    if (pull != null) {
+      final mm = pull.signedDistanceMm;
+      final does = if (pull.throughAll) "Through Cut" else if (mm > 0.0) "Pad" else if (mm < 0.0) "Pocket" else "";
+      final flush = pull.snapCue == null || pull.throughAll ? "" : ", " + pull.snapCue;
+      return "Push/Pull " + PartDraftFields.signedText(mm) + (does == "" ? "" : ' ($does$flush)');
+    }
+    final offset = part.faceOffsetDraft;
+    if (offset == null) return null;
+    final cue = offset.snapCue;
+    return "Face Offset " + PartDraftFields.signedText(offset.signedOffsetMm) + (cue == null ? "" : ' ($cue)');
   }
 
   static function stepLive(part:HxonPartProject, deltaMm:Float):Bool {

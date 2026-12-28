@@ -627,6 +627,7 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
     final lock = InferenceLock.OnPlane(at, normal);
     if (free) return SpatialInference3D.resolvePoint(origin, dir, null, lock, [], reach);
     final snaps = sketch == null ? on.snaps.copy() : strokeSnaps(on);
+    for (target in PartTapeMeasureTool.targetsOf(part.scene, spatialkit.LengthUnit.METRES_PER_MM)) snaps.push(target);
     if (sketch == null && workplaneLocked)
       return SpatialInference3D.resolvePoint(origin, dir, null, lock, snaps, reach);
     final anchor = gestureAnchor(on);

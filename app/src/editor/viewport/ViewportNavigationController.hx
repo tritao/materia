@@ -149,7 +149,8 @@ class ViewportNavigationController {
       return true;
     }
     if (event.button != 0 && event.button != 2) return true;
-    final navigate = event.button == 2 || (event.button == 0 && event.modifiers.contains(UiModifier.Alt));
+    final navigate = event.button == 2 || (event.button == 0 && event.modifiers.contains(UiModifier.Alt)
+      && !vp.inputHandlers.claimsAltPress(vp.inputHost));
     if (navigate) {
       vp.navigationPointer = event.pointerId;
       vp.navigationMode = event.modifiers.contains(UiModifier.Shift) ? 2 : 1;

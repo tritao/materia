@@ -237,7 +237,8 @@ class EditorPluginBundleTests {
       && launch.find(HumanLaunchContributor.ID) != null,
       "Default bundle missing built-in launch contributors");
     final handlerIds = [for (handler in bundle.createViewportInputHandlers().all()) handler.id()];
-    check(handlerIds.join(",") == "machinekit.recipe.mate-pick,cadkit.sketch,simkit.blueprint.handles",
+    check(handlerIds.join(",") == "machinekit.recipe.mate-pick,cadkit.tape-measure,cadkit.material-dropper,"
+      + "cadkit.modeless-face-sketch,cadkit.sketch,simkit.blueprint.handles",
       'Unexpected default input handler order: ${handlerIds.join(",")}');
     final openerIds = [for (opener in bundle.hxonOpeners()) opener.id()];
     check(openerIds.contains("building") && openerIds.contains("site")

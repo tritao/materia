@@ -147,14 +147,15 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 - Extend `DraftInput` with VCB multiplier/divider shorthand (`*5` / `5x` repeat
   at spacing, `/5` divide dragged span evenly).
 
-### S-2 — 1-Click Face Push/Pull & Direct 3D Face Offset *(Core landed; viewport wiring open)*
+### S-2 — 1-Click Face Push/Pull & Direct 3D Face Offset *(Done)*
 - Landed: `FaceTopologyQuery`, `PartPushPullDraft`, `PartFaceOffsetDraft`, their
   context-bar actions and Manifold previews. A pull is drawn on `projectEdge`
   points, so it follows later edits of its base; a through cut is `through_all`
   only when nothing lies behind the wall it cuts.
-- Open: drag handles in `PartHandles` (feeding `updateFromDragRay`), the `P` / `O`
-  keys, and a status line in `CadWorkbench`. Until then the context bar steps,
-  flips and applies the open draft.
+- Landed: drag handles in `PartHandles` (feeding `updateFromDragRay`), the `P` / `F`
+  keys, a status line, and `LOD_PREVIEW` meshes (20 segments per circle) while a
+  handle moves. `O` stays the sketch offset of S-3. With no flat face picked, `F`
+  frames the selection as before.
 - Add `FaceTopologyQuery` (`core/cadkit/src/parametric/`) extracting a
   picked planar face's workplane, outer/inner boundary loops, and opposite
   parallel face distance (by persistent `ElementMap` name).
@@ -162,11 +163,11 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
   Manifold `pad` (or smart edit-in-place on the cap of the last extrude); drag
   inward → `pocket` auto-snapping to a clean `through_all` cut at the opposing
   face; integrates S-1 flush-height snapping.
-- **Direct 3D Face Offset (`O` or popover `Offset face`):** drag a face's
+- **Direct 3D Face Offset (`F` or popover `Offset face`):** drag a face's
   outer/inner perimeter inward/outward directly in 3D to create instant walls
   and recesses ready for immediate Push/Pull.
 
-### S-3 — Modeless "Draw on Any Face" & Instant Region Pull *(In Progress)*
+### S-3 — Modeless "Draw on Any Face" & Instant Region Pull *(Done — `295211c08`)*
 - Expose `Line (L)`, `Rect (R)`, `Circle (C)`, `Arc (A)`, `Offset (O)` directly
   in `CadWorkbench` with zero workbench switching.
 - Hovering any 3D planar face auto-locks onto its plane (`Shift` holds it beyond
@@ -186,13 +187,13 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 
 ---
 
-## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(Backlog)*
+## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(In Progress)*
 
 Builds directly on `S-1` (`SpatialInference3D` + VCB), `S-2..S-4`, `C-2`
 (multi-body), `M-Mat` (`materials.hxon` via `Embed.hxon<T>`), and Drawings
 Wave 3 without adding any destructive mesh editing:
 
-### S-5 — In-Context Part Editing ("Double-Click in Assembly")
+### S-5 — In-Context Part Editing ("Double-Click in Assembly") *(Done — `a85aa25b6`)*
 - Double-click any occurrence in `AssemblyWorkbench` to edit its `.part.hxon`
   in-place at its world `Transform3` while the rest of the assembly renders as
   translucent ghost context.
@@ -201,7 +202,11 @@ Wave 3 without adding any destructive mesh editing:
   snap directly flush/coaxial to adjacent components; `Esc` returns to the
   assembly and updates every patterned/shared instance live.
 
-### S-6 — Tape Measure & Construction Guides (`T` Key)
+### S-6 — Tape Measure & Construction Guides (`T` Key) *(Done)*
+- Keys while the tape is out: digits type a guide's distance, `→` / `←` / `↑` hold
+  an edge's guide to X / Y / Z, `Ctrl` lets go of snaps, `Enter` takes the typed
+  distance or writes a face's guide as a `datumPlane`, `Esc` steps back. Guides
+  live in the session and are not saved with the part.
 - **3D Caliper:** click two vertices, edges, or faces for instant live
   readouts (`distance`, `ΔX / ΔY / ΔZ`, diameter, angle).
 - **Offset Construction Guides:** drag off any edge or face and type a VCB
@@ -216,7 +221,11 @@ Wave 3 without adding any destructive mesh editing:
   declarative `section_view` (`DrawingSectionViewInput`) directly into Wave 3
   2D engineering drawings.
 
-### S-8 — Paint-Bucket Material Dropper (`B` Key)
+### S-8 — Paint-Bucket Material Dropper (`B` Key) *(Parts done; assembly wiring open)*
+- Click paints the part or the body under the pointer, `Alt`-click picks a material
+  up, `Esc` puts the bucket away.
+- Open: `BlueprintMaterialDropper` is not yet called by the assembly viewport. An
+  occurrence takes a material only through a declared `material` input.
 - Pick any material from `core/materialkit/materials.hxon` (or a project
   `materials.hxon` overlay) and 1-click apply it to any part, multi-body
   (`#base` / `#lid`), or assembly occurrence directly in the 3D viewport —

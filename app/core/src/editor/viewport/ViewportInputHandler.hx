@@ -61,6 +61,9 @@ interface ViewportInputHandler {
   /** Whether this handler blocks starting a generic parameter handle drag while active. */
   public function blocksParameterDrag(_host:ViewportInputHost):Bool return false;
 
+  /** Whether this handler takes an Alt+left press that would otherwise turn the view. */
+  public function claimsAltPress(_host:ViewportInputHost):Bool return false;
+
   /** Whether this handler owns an active drag or modal pick counted by viewport `dragging()`. */
   public function isDragging(_host:ViewportInputHost):Bool return false;
 
@@ -158,6 +161,13 @@ class ViewportInputHandlers {
   public function blocksParameterDrag(host:ViewportInputHost):Bool {
     for (handler in handlers) {
       if (handler.isActive(host) && handler.blocksParameterDrag(host)) return true;
+    }
+    return false;
+  }
+
+  public function claimsAltPress(host:ViewportInputHost):Bool {
+    for (handler in handlers) {
+      if (handler.isActive(host) && handler.claimsAltPress(host)) return true;
     }
     return false;
   }

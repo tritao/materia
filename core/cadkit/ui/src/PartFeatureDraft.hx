@@ -86,6 +86,27 @@ class PartFeatureDraft implements std.Observable {
 class PartDraftFields {
   public static function lengthText(mm:Float):String return mm.roundTo(3) + " mm";
 
+  /** `value` with exactly `digits` decimals. */
+  public static function fixed(value:Float, digits:Int):String {
+    var scale = 1;
+    for (_ in 0...digits) scale *= 10;
+    final scaled = Math.fround(Math.abs(value) * scale);
+    if (!Math.isFinite(scaled) || scaled > 2.0e9) return '$value';
+    final units = scaled.toInt();
+    final whole = Math.floor(scaled / scale);
+    var decimals = '${units - whole * scale}';
+    while (decimals.byteLength() < digits) decimals = "0" + decimals;
+    return (value < 0.0 && units > 0 ? "-" : "") + whole + (digits > 0 ? "." + decimals : "");
+  }
+
+  /** A signed distance for a status line, such as `+12.5 mm` or `-10.0 mm`. */
+  public static function signedText(mm:Float):String {
+    final shown = mm.roundTo(3);
+    var digits = 1;
+    while (digits < 3 && Math.abs(shown.roundTo(digits) - shown) > 1e-9) digits++;
+    return (shown > 0.0 ? "+" : "") + fixed(shown, digits) + " mm";
+  }
+
   public static function angleText(degrees:Float):String return degrees.roundTo(3) + " deg";
 
   /** Whether `name` is absent or a literal, so that replacing it drops no authored formula or reference. */

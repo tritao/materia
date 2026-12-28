@@ -1,5 +1,6 @@
 package cadkit.ui;
 
+import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.hxon.HxonSchemaInspector;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
@@ -11,9 +12,12 @@ import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
+import cadkit.ui.PartTapeMeasureTool.PartTapeOverlayLayer;
 import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
+import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
@@ -23,6 +27,7 @@ import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.commands.CommandButton;
+import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
@@ -72,7 +77,7 @@ class CadWorkbench {
         "sheet.create-plan",
         "scene.roll-back-to-feature",
         "scene.roll-forward"
-      ].concat(CadCommands.drawIds())), (commands, host) -> {
+      ].concat(CadCommands.drawIds()).concat(CadCommands.directIds())), (commands, host) -> {
         CadCommands.register(commands, host,
           {createCuttingPlan: createCuttingPlan == null ? null : () -> createCuttingPlan(host)});
       }, {kinds: CadObjectKinds.all(),
@@ -89,7 +94,10 @@ class CadWorkbench {
         },
           viewportOverlays: context -> {
       final scene = context.scene;
-      return scene is SheetBendOverlaySource ? [SheetBendOverlayLayer(scene)] : [];
+      final layers:Array<ViewportOverlayLayer> = [];
+      if (scene is SheetBendOverlaySource) layers.push(SheetBendOverlayLayer(scene));
+      if (scene is CadPartSceneSurface) layers.push(PartTapeOverlayLayer(scene));
+      return layers;
     },
       viewportFooter: host -> {
       final scene = host.sceneSurface;
@@ -104,10 +112,10 @@ class CadWorkbench {
       viewportHudLayers: (host, width) -> {
       final scene = host.sceneSurface;
       if (scene is CadPartSceneSurface) {
-        final drawing = drawingStrip(host, scene);
-        if (drawing != null) {
+        final strip = drawingStrip(host, scene) ?? tapeStrip(host, scene) ?? materialStrip(host, scene);
+        if (strip != null) {
           return [
-            StackChild("face-drawing-hud", drawing, 10.0, 52.0, 2,
+            StackChild("face-tool-hud", strip, 10.0, 52.0, 2,
               LayoutAxis.fixed(Math.max(200.0, width * 0.5)))
           ];
         }
@@ -167,11 +175,71 @@ class CadWorkbench {
       final tokens = host.themeTokens();
       items.push(Keyed("hint", Text(hint, null, controller.message == "" ? tokens.textSecondary : tokens.danger)));
     }
+    return stripRow(items);
+  }
+
+  static function stripRow(items:Array<Keyed>):View {
     final style = EditorStyles.actionRowStyle();
     style.wrapMode = LayoutWrapMode.Wrap;
     style.childGap = 4.0;
     style.rowGap = 4.0;
     return Row(items, style);
+  }
+
+  /** The tape measure's reading and what can be done with its guides. */
+  static function tapeStrip(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
+    final tool = PartTapeMeasureTool.existing(scene);
+    if (tool == null || !tool.engaged) return null;
+    final tokens = host.themeTokens();
+    final reading = tool.readout();
+    final shown = if (tool.message != "") tool.message else if (reading != "") reading
+      else "Click two points to measure, or drag off an edge or face for a guide";
+    final items = [
+      Keyed("tape-reading", Text(shown, null, tool.message == "" ? tokens.textPrimary : tokens.danger))
+    ];
+    if (tool.canCommitDatumPlane()) {
+      items.push(Keyed("tape-datum", CommandButton("cad.tool.drop-datum-plane", host.commands,
+        variant: ButtonVariant.Primary, displayLabel: "Drop Datum Plane")));
+    }
+    if (tool.guides.length > 0) {
+      items.push(Keyed("tape-clear", CommandButton("cad.tool.clear-guides", host.commands,
+        variant: ButtonVariant.Secondary, displayLabel: "Clear Guides")));
+    }
+    return stripRow(items);
+  }
+
+  /** The paint bucket's categories and swatches. */
+  static function materialStrip(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
+    final tool = PartMaterialDropper.existing(scene);
+    if (tool == null || !tool.engaged) return null;
+    final tokens = host.themeTokens();
+    final pills = [for (name in PartMaterialDropper.categories())
+      Keyed("category-" + name, Button(name, null, () -> {
+        tool.setCategory(name);
+        host.invalidateView();
+      }, true, tool.category == name ? ButtonVariant.Primary : ButtonVariant.Secondary))];
+    final swatches = [for (item in tool.swatches(tool.category)) {
+      final chip = LayoutStyle {
+        width = LayoutAxis.fixed(12.0),
+        height = LayoutAxis.fixed(12.0),
+        background = Color.rgba(item.red, item.green, item.blue, 1.0)
+      };
+      Keyed("swatch-" + item.id, Button(item.label, null, () -> {
+        _ = tool.choose(item.id);
+        host.invalidateView();
+      }, true, tool.activeId == item.id ? ButtonVariant.Primary : ButtonVariant.Secondary,
+        leadingView: Row([], chip)));
+    }];
+    final hint = tool.message == ""
+      ? 'Click to apply ${tool.labelOf(tool.activeId)}. Alt-click picks up a material' : tool.message;
+    return Column([
+      Keyed("categories", stripRow(pills)),
+      Keyed("swatches", stripRow(swatches)),
+      Keyed("hint", Text(hint, null, tool.failed ? tokens.danger : tokens.textSecondary))
+    ], LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 4.0
+    });
   }
 
   /** The live dimensions of a mirror, rib, jog, hem or corner-relief draft, or null for any other draft. */
@@ -220,7 +288,8 @@ class CadWorkbench {
         else if (split != null) 'Split preview • ${split.offsetText} (${split.keep})'
         else if (thread != null) 'Thread preview • ${thread.diameterText} × ${thread.pitchText}'
         else if (flange != null) 'Flange preview • ${flange.lengthText} @ ${flange.angleText}'
-        else wave8Status(draft) ?? draft.length?.label + " • " + draft.length?.text, style);
+        else wave8Status(draft) ?? PartContextPopover.liveStatus(part)
+        ?? draft.length?.label + " • " + draft.length?.text, style);
     }
     final rows = PartInspector.rows(part);
     final focus = part.focusedStep;

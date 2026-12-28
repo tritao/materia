@@ -8,6 +8,8 @@ import cadkit.parametric.HxonReferenceRepair.HxonPickTarget;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.scene.CadSceneGeometry;
 import cadkit.scene.PartSketch;
+import materia.project.Appearance;
+import materialkit.MaterialLibrary;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 import std.document.Block;
@@ -111,6 +113,7 @@ internal class HxonPartDraftSupport {
       width = size.width, height = size.height, depth = size.depth,
       red = 0.54, green = 0.62, blue = 0.71, visible, mass = 0.0, dynamicBody = false, collisionEnabled = false
     };
+    paintMaterial(item, part);
     var activeSketch:Null<PartSketch> = null;
     if (withSketch) {
       for (node in session.sceneTree()) {
@@ -123,6 +126,34 @@ internal class HxonPartDraftSupport {
     }
     if (preferred != null && activeSketch == null) throw Exception("The active sketch is no longer solved");
     return {item: item, meshes: meshes, activeSketch: activeSketch};
+  }
+
+  /** Shows the material of the part's displayed solid. A part without one, or with an unknown one, keeps its colour. */
+  internal static function paintMaterial(item:SceneObjectData, doc:DocumentHxon):Void {
+    final output = doc.document.outputFeature();
+    final body = doc.bodies.find(entry -> entry.output == output);
+    final authored = PartMaterialDropper.authoredMaterial(doc, body?.name);
+    final material = authored == null ? null : MaterialLibrary.resolve(authored);
+    if (material == null) return;
+    final color = material.visual.baseColor;
+    item.red = color[0];
+    item.green = color[1];
+    item.blue = color[2];
+    item.appearance = Appearances.forMaterial(material.id);
+    item.materialId = material.id;
+  }
+
+  /** Shows the committed solid again for a draft that was brought back to doing nothing. */
+  internal static function showAtRest(part:HxonPartProject):Bool {
+    final draft = part.featureDraft;
+    if (draft == null) return false;
+    part.fastPreview.clearCache(part);
+    part.setFastPreviewActive(false);
+    clearFailure(part);
+    draft.validSource = null;
+    final shown = project(part.current, part.revision, {withSketch: false, serial: part.nextPreviewSerial()});
+    part.scene.replacePartGeometry(shown.item, shown.meshes);
+    return true;
   }
 
   internal static function enterRecovery(part:HxonPartProject, issues:Array<HxonPickTarget>):Void {

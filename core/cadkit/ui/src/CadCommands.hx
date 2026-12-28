@@ -8,6 +8,7 @@ import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.Shortcut;
+import haxeon.ui.core.UiKey;
 
 /** Commands of the CAD workbench that belong to kits above CadKit. */
 typedef CadCommandOptions = {
@@ -39,6 +40,88 @@ class CadCommands {
     return ids;
   }
 
+  static inline final FRAME:String = "scene.frame-selected";
+
+  /** Direct-modeling commands: P push/pull, F face offset, T tape measure, B paint bucket, and clearing the guides. */
+  public static function directIds():Array<String> return [
+    "cad.direct.push-pull",
+    "cad.direct.face-offset",
+    "cad.tool.tape-measure",
+    "cad.tool.paint-bucket",
+    "cad.tool.drop-datum-plane",
+    "cad.tool.clear-guides"
+  ];
+
+  /** Ends whichever face tool is out, so that only one has the pointer. */
+  static function putToolsAway(scene:CadPartSceneSurface):Void {
+    PartTapeMeasureTool.existing(scene)?.end();
+    PartMaterialDropper.existing(scene)?.end();
+    final drawing = scene.extensions.get(ModelessFaceSketchController.KEY);
+    if (drawing != null && drawing.engaged) drawing.end();
+  }
+
+  static function registerDirect(commands:CommandRegistry, host:WorkbenchHost):Void {
+    function scene():Null<CadPartSceneSurface> return host.sceneSurface as? CadPartSceneSurface;
+    function editable():Bool return !host.isDocumentBlocked() && !host.isSimulationActive();
+    function facePicked():Bool return editable() && scene()?.activePart()?.flatFacePicked == true;
+    function tape():Null<PartTapeMeasureTool> {
+      final target = scene();
+      return target == null ? null : PartTapeMeasureTool.existing(target);
+    }
+    function dropper():Null<PartMaterialDropper> {
+      final target = scene();
+      return target == null ? null : PartMaterialDropper.existing(target);
+    }
+    function canUseTool():Bool {
+      final part = scene()?.activePart();
+      return part != null && editable() && !part.editingFeature && !part.rolledBack && part.hasSolid;
+    }
+    commands.register(Command("cad.direct.push-pull", "Push/Pull face", () -> {
+      final target = scene();
+      if (target == null) return;
+      putToolsAway(target);
+      _ = target.activePart()?.beginPushPull();
+      host.invalidateView();
+    }, Shortcut(UiKey.P), facePicked));
+    // F also frames the selection. A disabled command would keep the key from it, so this one passes the key on.
+    commands.register(Command("cad.direct.face-offset", "Offset face outline", () -> {
+      final target = scene();
+      if (target == null || !facePicked()) {
+        _ = host.commands.execute(FRAME);
+        return;
+      }
+      putToolsAway(target);
+      _ = target.activePart()?.beginFaceOffset();
+      host.invalidateView();
+    }, Shortcut(UiKey.F), () -> facePicked() || host.commands.get(FRAME)?.isEnabled() == true));
+    commands.register(Command("cad.tool.tape-measure", "Tape measure", () -> {
+      final target = scene();
+      if (target == null) return;
+      final wasOut = tape()?.active == true;
+      putToolsAway(target);
+      if (!wasOut) _ = PartTapeMeasureTool.of(target)?.begin();
+      host.invalidateView();
+    }, Shortcut(UiKey.T), () -> canUseTool() && scene()?.activePart()?.sheetFlatView == false,
+      () -> tape()?.active == true));
+    commands.register(Command("cad.tool.paint-bucket", "Paint material", () -> {
+      final target = scene();
+      if (target == null) return;
+      final wasOut = dropper()?.active == true;
+      putToolsAway(target);
+      if (!wasOut)
+        _ = PartMaterialDropper.of(target)?.begin(host.extensions.get(CadHostServices.HOST)?.customMaterials());
+      host.invalidateView();
+    }, Shortcut(UiKey.B), canUseTool, () -> dropper()?.active == true));
+    commands.register(Command("cad.tool.drop-datum-plane", "Drop datum plane", () -> {
+      if (tape()?.commitGuideDatumPlane() is Err(reason)) host.reportFailure(reason);
+      host.invalidateView();
+    }, null, () -> editable() && tape()?.canCommitDatumPlane() == true));
+    commands.register(Command("cad.tool.clear-guides", "Clear guides", () -> {
+      tape()?.clearGuides();
+      host.invalidateView();
+    }, null, () -> (tape()?.guides?.length ?? 0) > 0));
+  }
+
   static function registerDrawing(commands:CommandRegistry, host:WorkbenchHost):Void {
     // Reading does not make a controller: enabled states are asked for in every frame, for every scene.
     function scene():Null<CadPartSceneSurface> return host.sceneSurface as? CadPartSceneSurface;
@@ -50,6 +133,8 @@ class CadCommands {
       commands.register(Command("cad.draw." + name, "Draw " + tool.label.toLowerCase() + " on face", () -> {
         final target = scene();
         if (target == null) return;
+        PartTapeMeasureTool.existing(target)?.end();
+        PartMaterialDropper.existing(target)?.end();
         _ = ModelessFaceSketchController.of(target)?.begin(name);
         host.invalidateView();
       }, Shortcut(tool.key), () -> {
@@ -69,6 +154,7 @@ class CadCommands {
     function cadScene():Null<CadFeatureSceneSurface> return host.sceneSurface as? CadFeatureSceneSurface;
     if (cadScene() == null) return;
     registerDrawing(commands, host);
+    registerDirect(commands, host);
     /** Whether `scene` is still the open one: its document may be replaced while a file is being chosen. */
     function stillOpen(scene:CadFeatureSceneSurface):Bool {
       if (cadScene() == scene) return true;
