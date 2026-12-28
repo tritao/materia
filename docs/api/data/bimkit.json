@@ -314,7 +314,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:IfcHeaderInfo, entities:Map<Int, IfcStepEntity>, orderedEntities:Array<IfcStepEntity>, project:Null<IfcSpatialInfo>, sites:Array<IfcSpatialInfo>, buildings:Array<IfcSpatialInfo>, storeys:Array<IfcSpatialInfo>, elements:Array<IfcElementInfo>, propertySetsByElement:Map<Int, Array<IfcPropertySetInfo>>, quantitiesByElement:Map<Int, Array<IfcQuantitySetInfo>>, voidsByOpening:Map<Int, Int>, fillsByOpening:Map<Int, Int>, parseIssues:Array<IfcValidationIssue>, hasHeaderSection:Bool, hasFileDescription:Bool, hasFileName:Bool, hasFileSchema:Bool, containedIds:Map<Int, Bool>, aggregatedParentByChild:Map<Int, Int>)"
+       "signature": "(init:IfcDocumentInit)"
       },
       {
        "name": "schema",
@@ -423,6 +423,109 @@
        "doc": "Run structural, reference, GlobalId, and containment validation checks."
       }
      ]
+    },
+    {
+     "name": "IfcDocumentInit",
+     "kind": "typedef",
+     "file": "aec/bimkit/src/IfcReader.hx",
+     "fields": [
+      {
+       "name": "aggregatedParentByChild",
+       "kind": "var",
+       "signature": ":Map<Int, Int>"
+      },
+      {
+       "name": "buildings",
+       "kind": "var",
+       "signature": ":Array<IfcSpatialInfo>"
+      },
+      {
+       "name": "containedIds",
+       "kind": "var",
+       "signature": ":Map<Int, Bool>"
+      },
+      {
+       "name": "elements",
+       "kind": "var",
+       "signature": ":Array<IfcElementInfo>"
+      },
+      {
+       "name": "entities",
+       "kind": "var",
+       "signature": ":Map<Int, IfcStepEntity>"
+      },
+      {
+       "name": "fillsByOpening",
+       "kind": "var",
+       "signature": ":Map<Int, Int>"
+      },
+      {
+       "name": "hasFileDescription",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "hasFileName",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "hasFileSchema",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "hasHeaderSection",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":IfcHeaderInfo"
+      },
+      {
+       "name": "orderedEntities",
+       "kind": "var",
+       "signature": ":Array<IfcStepEntity>"
+      },
+      {
+       "name": "parseIssues",
+       "kind": "var",
+       "signature": ":Array<IfcValidationIssue>"
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":Null<IfcSpatialInfo>"
+      },
+      {
+       "name": "propertySetsByElement",
+       "kind": "var",
+       "signature": ":Map<Int, Array<IfcPropertySetInfo>>"
+      },
+      {
+       "name": "quantitiesByElement",
+       "kind": "var",
+       "signature": ":Map<Int, Array<IfcQuantitySetInfo>>"
+      },
+      {
+       "name": "sites",
+       "kind": "var",
+       "signature": ":Array<IfcSpatialInfo>"
+      },
+      {
+       "name": "storeys",
+       "kind": "var",
+       "signature": ":Array<IfcSpatialInfo>"
+      },
+      {
+       "name": "voidsByOpening",
+       "kind": "var",
+       "signature": ":Map<Int, Int>"
+      }
+     ],
+     "doc": "Initial parsed payload used to construct an `IfcDocument`."
     },
     {
      "name": "IfcElementInfo",
@@ -14203,6 +14306,25 @@
      "doc": "Shared per-frame drawing context used by `FloorPlanRenderer` collaborators.",
      "fields": [
       {
+       "name": "occupied",
+       "kind": "var",
+       "signature": ":Array<Rect>",
+       "final": true
+      },
+      {
+       "name": "labelBounds",
+       "kind": "var",
+       "signature": ":Array<Rect>",
+       "final": true
+      },
+      {
+       "name": "roomLabelBounds",
+       "kind": "var",
+       "signature": ":Map<String, Rect>",
+       "final": true,
+       "doc": "Where each room's name and area are drawn, by room id, for its warning badge to keep clear of."
+      },
+      {
        "name": "surface",
        "kind": "var",
        "signature": ":DrawingSurface",
@@ -14231,25 +14353,6 @@
        "kind": "var",
        "signature": ":PlanPresentation",
        "final": true
-      },
-      {
-       "name": "occupied",
-       "kind": "var",
-       "signature": ":Array<Rect>",
-       "final": true
-      },
-      {
-       "name": "labelBounds",
-       "kind": "var",
-       "signature": ":Array<Rect>",
-       "final": true
-      },
-      {
-       "name": "roomLabelBounds",
-       "kind": "var",
-       "signature": ":Map<String, Rect>",
-       "final": true,
-       "doc": "Where each room's name and area are drawn, by room id, for its warning badge to keep clear of."
       },
       {
        "name": "new",

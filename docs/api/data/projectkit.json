@@ -11286,7 +11286,7 @@
        "optional": true
       }
      ],
-     "doc": "Optional unit, description, category, manufacturer, occurrence scope, and ID for assembly BOM items."
+     "doc": "Optional unit, description, category, occurrence scope, and ID for assembly BOM items."
     },
     {
      "name": "AssemblyComponentInput",
@@ -11355,6 +11355,18 @@
        "final": true
       },
       {
+       "name": "flexible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "joint_overrides",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
        "name": "set",
        "kind": "var",
        "signature": ":Array<AssemblyAssignInput>",
@@ -11369,7 +11381,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, of:String, variant:Null<String>, x:Quantity, y:Quantity, z:Quantity, yaw:Quantity, pitch:Quantity, roll:Quantity, grounded:Null<Bool>, set:Array<AssemblyAssignInput>, host:Array<AssemblyAssignInput>)",
+       "signature": "(header:BlockHeader, of:String, variant:Null<String>, x:Quantity, y:Quantity, z:Quantity, yaw:Quantity, pitch:Quantity, roll:Quantity, grounded:Null<Bool>, flexible:Bool = false, joint_overrides:Null<JsonValue>, set:Array<AssemblyAssignInput>, host:Array<AssemblyAssignInput>)",
        "doc": "Typed schema contract for one `component` block inside `.assembly.hxon`."
       }
      ]
@@ -12284,6 +12296,214 @@
      ]
     },
     {
+     "name": "AssemblyPatternInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one declarative `pattern` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "count2",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spacing2",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "axis2",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "angle_step",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "total_angle",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "rotate_instances",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "plane_origin",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "plane_normal",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "skip",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, kind:String = \"linear\", source:String, count:Int = 1, spacing:Null<JsonValue>, axis:Null<JsonValue>, count2:Int = 1, spacing2:Null<JsonValue>, axis2:Null<JsonValue>, center:Null<JsonValue>, angle_step:Null<JsonValue>, total_angle:Null<JsonValue>, rotate_instances:Bool = true, plane_origin:Null<JsonValue>, plane_normal:Null<JsonValue>, skip:Null<JsonValue>)",
+       "doc": "Typed schema contract for one declarative `pattern` block inside `.assembly.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPatternOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "angleStepDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "axis2",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "centerMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "count2",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "planeNormal",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "planeOriginMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "rotateInstances",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "skip",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "optional": true
+      },
+      {
+       "name": "spacing2Mm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "spacingMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "totalAngleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional fields for adding a declarative `block \"pattern\"` into `.assembly.hxon`."
+    },
+    {
      "name": "AssemblyPortInput",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -12446,9 +12666,15 @@
        "final": true
       },
       {
+       "name": "pattern",
+       "kind": "var",
+       "signature": ":Array<AssemblyPatternInput>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, length_unit:String = \"mm\", use:Array<AssemblyUseInput>, param:Array<AssemblyParamInput>, variant:Array<AssemblyVariantInput>, component:Array<AssemblyComponentInput>, mate:Array<AssemblyMateInput>, couple:Array<AssemblyCoupleInput>, connection:Array<AssemblyConnectionInput>, bomItem:Array<AssemblyBomItemInput>, port:Array<AssemblyPortInput>)",
+       "signature": "(header:BlockHeader, length_unit:String = \"mm\", use:Array<AssemblyUseInput>, param:Array<AssemblyParamInput>, variant:Array<AssemblyVariantInput>, component:Array<AssemblyComponentInput>, mate:Array<AssemblyMateInput>, couple:Array<AssemblyCoupleInput>, connection:Array<AssemblyConnectionInput>, bomItem:Array<AssemblyBomItemInput>, port:Array<AssemblyPortInput>, pattern:Array<AssemblyPatternInput>)",
        "doc": "Root typed schema contract for fixed-grammar ADR-006 `.assembly.hxon` files (`assembly.schema.hxon`)."
       }
      ]
@@ -13001,6 +13227,34 @@
        "doc": "Losslessly add a `component` occurrence referencing an already-declared `use` alias,\npreserving surrounding formatting and comments."
       },
       {
+       "name": "addPattern",
+       "kind": "method",
+       "signature": "(source:String, kind:String, sourceOccId:String, ?options:AssemblyPatternOptions):Result<{id:String, source:String}, String>",
+       "static": true,
+       "doc": "Losslessly add a declarative `pattern` block (`\"linear\"`, `\"circular\"`, or `\"mirror\"`)."
+      },
+      {
+       "name": "removePattern",
+       "kind": "method",
+       "signature": "(source:String, id:String):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly remove a declarative `pattern` block by its `#id` (or matching label)."
+      },
+      {
+       "name": "setFlexible",
+       "kind": "method",
+       "signature": "(source:String, occurrenceId:String, flexible:Bool):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly toggle `flexible = true|false` on a sub-assembly component occurrence."
+      },
+      {
+       "name": "setJointOverrides",
+       "kind": "method",
+       "signature": "(source:String, occurrenceId:String, overrides:Map<String, Float>):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly persist per-instance `joint_overrides` (and `flexible = true`) on a sub-assembly occurrence."
+      },
+      {
        "name": "removeComponent",
        "kind": "method",
        "signature": "(source:String, id:String, pruneReferences:Bool = true):Result<String, String>",
@@ -13550,6 +13804,12 @@
        "final": true
       },
       {
+       "name": "patterns",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintPattern>",
+       "final": true
+      },
+      {
        "name": "diagnostics",
        "kind": "var",
        "signature": ":ReadonlyArray<ComponentDiagnostic>",
@@ -13604,6 +13864,23 @@
        "name": "variant",
        "kind": "method",
        "signature": "(id:String):Null<AssemblyVariant>"
+      },
+      {
+       "name": "pattern",
+       "kind": "method",
+       "signature": "(id:String):Null<BlueprintPattern>"
+      },
+      {
+       "name": "authoredOccurrences",
+       "kind": "method",
+       "signature": "():Array<ResolvedOccurrence>",
+       "doc": "All non-pattern authored occurrences (source components before pattern expansion)."
+      },
+      {
+       "name": "patternInstances",
+       "kind": "method",
+       "signature": "(patternId:String):Array<ResolvedOccurrence>",
+       "doc": "Expanded pattern occurrences produced by `patternId`."
       },
       {
        "name": "occurrence",
@@ -13675,8 +13952,14 @@
       {
        "name": "toBlueprint",
        "kind": "method",
-       "signature": "(componentId:String, version:String, ?facets:Array<BlueprintFacet>):Blueprint",
+       "signature": "(componentId:String, version:String, ?facets:Array<BlueprintFacet>, includeFlexibleMetadata:Bool = false):Blueprint",
        "doc": "Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports and rolled-up BOM facets."
+      },
+      {
+       "name": "withSubAssemblyJointValues",
+       "kind": "method",
+       "signature": "(occId:String, overrides:Map<String, Float>, registry:ComponentRegistry):Result<EvaluatedAssembly, String>",
+       "doc": "Evaluate a new pure-data `EvaluatedAssembly` with a flexible sub-assembly occurrence's internal\njoint coordinates overridden independently per instance."
       },
       {
        "name": "withJointValues",
@@ -13844,6 +14127,12 @@
        "name": "params",
        "kind": "var",
        "signature": ":Array<AssemblyParam>"
+      },
+      {
+       "name": "patterns",
+       "kind": "var",
+       "signature": ":Array<BlueprintPattern>",
+       "optional": true
       },
       {
        "name": "pendingTopologyMates",
@@ -15373,6 +15662,36 @@
        "final": true
       },
       {
+       "name": "flexible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "jointOverrides",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "isPatternInstance",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "patternId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourceOccurrenceId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(spec:ResolvedOccurrenceSpec)"
@@ -15415,6 +15734,12 @@
        "signature": ":Array<ComponentDiagnostic>"
       },
       {
+       "name": "flexible",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
        "name": "grounded",
        "kind": "var",
        "signature": ":Null<Bool>",
@@ -15447,9 +15772,27 @@
        "signature": ":InterfaceState"
       },
       {
+       "name": "isPatternInstance",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "jointOverrides",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "optional": true
+      },
+      {
        "name": "label",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "patternId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
       },
       {
        "name": "pose",
@@ -15470,6 +15813,12 @@
        "name": "sourceKind",
        "kind": "var",
        "signature": ":ComponentSourceKind"
+      },
+      {
+       "name": "sourceOccurrenceId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
       },
       {
        "name": "variantId",
@@ -16053,9 +16402,30 @@
        "doc": "Optional inline `.drawing.hxon` source text controlling views, offsets, title block, and annotations."
       },
       {
+       "name": "showCenterlines",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Render automatic centermarks and bolt-circle pitch circles (default true)."
+      },
+      {
+       "name": "showCallouts",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Render automatic engineering hole and thread callouts (default true)."
+      },
+      {
+       "name": "autoBalloons",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Automatically place perimeter BOM callout balloons on assembly views (default false)."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(path:String, source:String = \"auto\", format:String = \"A3\", portrait:Bool = false, includeSection:Bool = false, sectionAxis:Int = 1, showHiddenLines:Bool = true, showDimensions:Bool = true, showBom:Bool = true, explodeFactor:Float = 0.0, scale:Float = 0.0, drawingPath:Null<String> = null, drawingSource:Null<String> = null)",
+       "signature": "(path:String, source:String = \"auto\", format:String = \"A3\", portrait:Bool = false, includeSection:Bool = false, sectionAxis:Int = 1, showHiddenLines:Bool = true, showDimensions:Bool = true, showBom:Bool = true, explodeFactor:Float = 0.0, scale:Float = 0.0, drawingPath:Null<String> = null, drawingSource:Null<String> = null, showCenterlines:Bool = true, showCallouts:Bool = true, autoBalloons:Bool = false)",
        "doc": "Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing)."
       }
      ]
@@ -17069,6 +17439,13 @@
        "doc": "Merge posed assembly `SceneArtifactPart` streams (with optional radial `explodeFactor`) and build BOM rows."
       },
       {
+       "name": "attachComponentAnchors",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, specs:Array<DrawingViewSpec>, metresPerUnit:Float, anchors:Array<AssemblyOccurrenceAnchor>):Void",
+       "static": true,
+       "doc": "Project world-space assembly occurrence anchors onto each projected view for accurate BOM balloons."
+      },
+      {
        "name": "composeAutoSheet",
        "kind": "method",
        "signature": "(part:SceneArtifactPart, metresPerUnit:Float, boundsCenter:Array<Float>, title:String, bomRows:Array<DrawingBomRow>, ?options:AutoSheetOptions):Result<AutoComposedDrawingSheet, String>",
@@ -17088,6 +17465,50 @@
        "signature": "(raw:String, maxChars:Int):String",
        "static": true,
        "doc": "Truncate a BOM description cleanly to at most `maxChars` Unicode codepoints with `\"...\"`."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyOccurrenceAnchor",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/AssemblyDrawingMerge.hx",
+     "doc": "World-space anchor point representing one distinct BOM component item in an assembly drawing.",
+     "fields": [
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "worldX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "worldY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "worldZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(item:String, componentId:String, worldX:Float, worldY:Float, worldZ:Float)",
+       "doc": "World-space anchor point representing one distinct BOM component item in an assembly drawing."
       }
      ]
     },
@@ -17730,6 +18151,88 @@
      ]
     },
     {
+     "name": "DrawingComponentAnchor",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "doc": "Projected 2D anchor point (model mm, +Y up) for one assembly component occurrence.",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(componentId:String, x:Float, y:Float)",
+       "doc": "Projected 2D anchor point (model mm, +Y up) for one assembly component occurrence."
+      }
+     ]
+    },
+    {
+     "name": "DrawingDatumInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one ISO 5459 `datum` feature triangle child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, label:String = \"A\", x:Float = 0.0, y:Float = 0.0, targetX:Float = 0.0, targetY:Float = 0.0)",
+       "doc": "Typed schema contract for one ISO 5459 `datum` feature triangle child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
      "name": "DrawingDetailInput",
      "kind": "class",
      "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
@@ -18003,6 +18506,18 @@
        "final": true
       },
       {
+       "name": "datumC",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "modifier",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "x",
        "kind": "var",
        "signature": ":Float",
@@ -18029,7 +18544,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, symbol:String = \"⌖\", tolerance:String = \"∅0.1\", datumA:String = \"A\", datumB:String = \"\", x:Float = 0.0, y:Float = 0.0, targetX:Float = 0.0, targetY:Float = 0.0)",
+       "signature": "(header:BlockHeader, symbol:String = \"⌖\", tolerance:String = \"∅0.1\", datumA:String = \"A\", datumB:String = \"\", datumC:String = \"\", modifier:String = \"\", x:Float = 0.0, y:Float = 0.0, targetX:Float = 0.0, targetY:Float = 0.0)",
        "doc": "Typed schema contract for one `gdt` child block inside `.drawing.hxon`."
       }
      ]
@@ -18250,6 +18765,13 @@
        "doc": "Builds standard mechanical engineering drawing view specs (Front, Top, Right, Isometric,\nand an optional center-plane Section A-A along X=0, Y=1, or Z=2)."
       },
       {
+       "name": "projectWorldPoint",
+       "kind": "method",
+       "signature": "(view:DrawingViewSpec, metresPerUnit:Float, wx:Float, wy:Float, wz:Float):{x:Float, y:Float}",
+       "static": true,
+       "doc": "Project a single 3D model-space point `(wx, wy, wz)` into view millimetres (+Y up)."
+      },
+      {
        "name": "project",
        "kind": "method",
        "signature": "(part:SceneArtifactPart, metresPerUnit:Float, view:DrawingViewSpec, ?analyticalCircles:Array<DrawingAnalyticalCircle>, ?features:DrawingFeatureMetadata):ProjectedDrawingView",
@@ -18387,7 +18909,7 @@
      "name": "DrawingSectionSpec",
      "kind": "class",
      "file": "core/projectkit/drawing/src/DrawingProjection.hx",
-     "doc": "A section keeps the selected half-space of the source part.",
+     "doc": "A section keeps the selected half-space of the source part and hatches the cut face.",
      "fields": [
       {
        "name": "origin",
@@ -18408,10 +18930,84 @@
        "final": true
       },
       {
+       "name": "hatchAngleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hatchSpacingMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(origin:Array<Float>, normal:Array<Float>, keepPositive:Bool)",
-       "doc": "A section keeps the selected half-space of the source part."
+       "signature": "(origin:Array<Float>, normal:Array<Float>, keepPositive:Bool, hatchAngleDeg:Float = 45.0, hatchSpacingMm:Float = 3.0)",
+       "doc": "A section keeps the selected half-space of the source part and hatches the cut face."
+      }
+     ]
+    },
+    {
+     "name": "DrawingSectionViewInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one explicit ISO 128-40 `section_view` cutting plane inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lookX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lookY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, parent:String = \"Top\", x1:Float = 0.0, y1:Float = 0.0, x2:Float = 0.0, y2:Float = 0.0, lookX:Float = 0.0, lookY:Float = 1.0)",
+       "doc": "Typed schema contract for one explicit ISO 128-40 `section_view` cutting plane inside `.drawing.hxon`."
       }
      ]
     },
@@ -18436,6 +19032,62 @@
        "kind": "method",
        "signature": "(at:Float, across:Float, scale:Float, grid:Float, radius:Float = 8):Null<SnapTarget>",
        "doc": "Prefer the nearest geometric target. Grid is a fallback within the same tolerance."
+      }
+     ]
+    },
+    {
+     "name": "DrawingSurfaceFinishInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one ISO 1302 `surface_finish` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "ra",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, ra:String = \"Ra 1.6\", process:String = \"machined\", x:Float = 0.0, y:Float = 0.0, targetX:Float = 0.0, targetY:Float = 0.0)",
+       "doc": "Typed schema contract for one ISO 1302 `surface_finish` child block inside `.drawing.hxon`."
       }
      ]
     },
@@ -18920,6 +19572,18 @@
        "final": true
       },
       {
+       "name": "surfaceFinish",
+       "kind": "var",
+       "signature": ":Array<DrawingSurfaceFinishInput>",
+       "final": true
+      },
+      {
+       "name": "datum",
+       "kind": "var",
+       "signature": ":Array<DrawingDatumInput>",
+       "final": true
+      },
+      {
        "name": "dim",
        "kind": "var",
        "signature": ":Array<DrawingDimInput>",
@@ -18938,6 +19602,12 @@
        "final": true
       },
       {
+       "name": "sectionView",
+       "kind": "var",
+       "signature": ":Array<DrawingSectionViewInput>",
+       "final": true
+      },
+      {
        "name": "detail",
        "kind": "var",
        "signature": ":Array<DrawingDetailInput>",
@@ -18946,7 +19616,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, source:String = \"\", explode:Float = 0.0, format:String = \"A3\", portrait:Bool = false, scale:Float = 0.0, sectionAxis:Int = 1, front:Bool = true, top:Bool = true, right:Bool = true, iso:Bool = true, section:Bool = false, hiddenLines:Bool = true, dimensions:Bool = true, centerlines:Bool = true, callouts:Bool = true, bom:Bool = true, autoBalloons:Bool = false, drawnBy:String = \"Materia\", checkedBy:String = \"\", revision:String = \"A\", offset:Array<DrawingOffsetInput>, balloon:Array<DrawingBalloonInput>, gdt:Array<DrawingGdtInput>, dim:Array<DrawingDimInput>, assocDim:Array<DrawingAssocDimInput>, diameterDim:Array<DrawingDiameterDimInput>, detail:Array<DrawingDetailInput>)",
+       "signature": "(header:BlockHeader, source:String = \"\", explode:Float = 0.0, format:String = \"A3\", portrait:Bool = false, scale:Float = 0.0, sectionAxis:Int = 1, front:Bool = true, top:Bool = true, right:Bool = true, iso:Bool = true, section:Bool = false, hiddenLines:Bool = true, dimensions:Bool = true, centerlines:Bool = true, callouts:Bool = true, bom:Bool = true, autoBalloons:Bool = false, drawnBy:String = \"Materia\", checkedBy:String = \"\", revision:String = \"A\", offset:Array<DrawingOffsetInput>, balloon:Array<DrawingBalloonInput>, gdt:Array<DrawingGdtInput>, surfaceFinish:Array<DrawingSurfaceFinishInput>, datum:Array<DrawingDatumInput>, dim:Array<DrawingDimInput>, assocDim:Array<DrawingAssocDimInput>, diameterDim:Array<DrawingDiameterDimInput>, sectionView:Array<DrawingSectionViewInput>, detail:Array<DrawingDetailInput>)",
        "doc": "Root typed schema contract for `.drawing.hxon` mechanical engineering drawing sheets."
       }
      ]
@@ -18970,6 +19640,12 @@
        "name": "checkedBy",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "datums",
+       "kind": "var",
+       "signature": ":Array<DatumSpec>",
+       "optional": true
       },
       {
        "name": "detailViews",
@@ -19052,6 +19728,12 @@
        "signature": ":Int"
       },
       {
+       "name": "sectionViews",
+       "kind": "var",
+       "signature": ":Array<SectionCutSpec>",
+       "optional": true
+      },
+      {
        "name": "sheetNumber",
        "kind": "var",
        "signature": ":String"
@@ -19092,6 +19774,12 @@
        "name": "source",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "surfaceFinishes",
+       "kind": "var",
+       "signature": ":Array<SurfaceFinishSpec>",
+       "optional": true
       },
       {
        "name": "viewportOffsets",
@@ -19252,6 +19940,11 @@
        "name": "center",
        "kind": "var",
        "signature": ":Array<Float>"
+      },
+      {
+       "name": "occurrenceAnchors",
+       "kind": "var",
+       "signature": ":Array<AssemblyOccurrenceAnchor>"
       }
      ],
      "doc": "Merged world-space assembly geometry, bounding center, and aggregated BOM rows."
@@ -19282,6 +19975,12 @@
        "name": "callouts",
        "kind": "var",
        "signature": ":Array<DrawingCallout>"
+      },
+      {
+       "name": "componentAnchors",
+       "kind": "var",
+       "signature": ":Array<DrawingComponentAnchor>",
+       "optional": true
       },
       {
        "name": "lengthUnit",

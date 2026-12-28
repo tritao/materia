@@ -568,6 +568,20 @@
      ]
     },
     {
+     "name": "HobberWorkbenchExtensions",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobberWorkbenchExtensions.hx",
+     "doc": "Workbench extensions contributed by the flexspline hobber UI kit.",
+     "fields": [
+      {
+       "name": "sessionProviders",
+       "kind": "method",
+       "signature": "():Array<SessionProvider>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "HobbingGearReport",
      "kind": "class",
      "file": "machines/flexspline-hobber/ui/src/HobbingGearReport.hx",

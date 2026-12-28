@@ -53,6 +53,12 @@
        "final": true
       },
       {
+       "name": "patterns",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintPattern>",
+       "final": true
+      },
+      {
        "name": "featuresBody",
        "kind": "method",
        "signature": "(features:ReadonlyArray<BlueprintFeature>):BlueprintBody",
@@ -118,7 +124,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(componentId:String, version:String, body:BlueprintBody, ports:ReadonlyArray<BlueprintPort>, facets:ReadonlyArray<BlueprintFacet>, findings:ReadonlyArray<ComponentDiagnostic>, assets:ReadonlyArray<PinnedAssetRef> = [])",
+       "signature": "(componentId:String, version:String, body:BlueprintBody, ports:ReadonlyArray<BlueprintPort>, facets:ReadonlyArray<BlueprintFacet>, findings:ReadonlyArray<ComponentDiagnostic>, assets:ReadonlyArray<PinnedAssetRef> = [], patterns:ReadonlyArray<BlueprintPattern> = [])",
        "doc": "Pure-data output of evaluating a component. Contains no callbacks, native handles or solids."
       }
      ]
@@ -178,9 +184,21 @@
        "final": true
       },
       {
+       "name": "flexible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "jointOverrides",
+       "kind": "var",
+       "signature": ":Null<Map<String, Float>>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, componentId:String, version:String, inputs:Map<String, Value>, pose:BlueprintPose)",
+       "signature": "(id:String, componentId:String, version:String, inputs:Map<String, Value>, pose:BlueprintPose, flexible:Bool = false, jointOverrides:Null<Map<String, Float>> = null)",
        "doc": "One placed child occurrence inside a SubAssembly blueprint body."
       }
      ]
@@ -260,6 +278,211 @@
        "kind": "method",
        "signature": "(blueprint:Blueprint):String",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPattern",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "Pure-data declarative pattern specification expanded deterministically into concrete occurrences.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":BlueprintPatternKind",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axisX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axisY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axisZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "count2",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spacing2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axis2X",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axis2Y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axis2Z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angleStepDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalAngleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hasAngleStep",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "rotateInstances",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "planeOriginX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "planeOriginY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "planeOriginZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "planeNormalX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "planeNormalY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "planeNormalZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "skip",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:BlueprintPatternKind, source:String, label:String = \"\", count:Int = 1, spacing:Float = 0.0, axisX:Float = 1.0, axisY:Float = 0.0, axisZ:Float = 0.0, count2:Int = 1, spacing2:Float = 0.0, axis2X:Float = 0.0, axis2Y:Float = 1.0, axis2Z:Float = 0.0, centerX:Float = 0.0, centerY:Float = 0.0, centerZ:Float = 0.0, angleStepDeg:Float = 0.0, totalAngleDeg:Float = 360.0, hasAngleStep:Bool = false, rotateInstances:Bool = true, planeOriginX:Float = 0.0, planeOriginY:Float = 0.0, planeOriginZ:Float = 0.0, planeNormalX:Float = 1.0, planeNormalY:Float = 0.0, planeNormalZ:Float = 0.0, skip:ReadonlyArray<Int> = [])",
+       "doc": "Pure-data declarative pattern specification expanded deterministically into concrete occurrences."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPatternKind",
+     "kind": "enum",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "Pattern kind for declarative component arrays and reflections (`block \"pattern\"`).",
+     "fields": [
+      {
+       "name": "Linear",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Circular",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Mirror",
+       "kind": "case",
+       "signature": ""
       }
      ]
     },

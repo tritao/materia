@@ -6607,6 +6607,27 @@
        "static": true
       },
       {
+       "name": "lowerSheetJog",
+       "kind": "method",
+       "signature": "(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool",
+       "static": true,
+       "doc": "Lower a Z-stepped double-bend `sheetJog` into two opposite bends (`+angle` riser then `-angle` return flange)\nwith exact vertical step kinematics from `PartFeatureSemantics.computeSheetJogGeometry`."
+      },
+      {
+       "name": "lowerSheetCorner",
+       "kind": "method",
+       "signature": "(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool",
+       "static": true,
+       "doc": "Lower a `sheetCorner` relief cutout (circular, rectangular, or obround) at the bend/corner\nintersection on the specified wall of a `LoweredSheetModel`."
+      },
+      {
+       "name": "computeBendTable",
+       "kind": "method",
+       "signature": "(model:LoweredSheetModel):Array<SheetBendTableEntry>",
+       "static": true,
+       "doc": "Compute pure-data DIN 6935 / neutral-axis bend table entries for every bend in `model`."
+      },
+      {
        "name": "lowerSheetCut",
        "kind": "method",
        "signature": "(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool",
@@ -6967,6 +6988,11 @@
        "signature": ":Float"
       },
       {
+       "name": "bendDeduction",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
        "name": "edgeAEnd",
        "kind": "var",
        "signature": ":LoweredPoint2D"
@@ -7068,6 +7094,11 @@
        "signature": ":Array<LoweredSheetCutRecord>"
       },
       {
+       "name": "explicitBendDeduction",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
        "name": "explicitKFactor",
        "kind": "var",
        "signature": ":Null<Float>"
@@ -7103,7 +7134,7 @@
        "signature": ":Array<LoweredSheetWall>"
       }
      ],
-     "doc": "Pure-data sheet-metal model tracked across `sheetBase`, `sheetFlange`, `sheetCut`, and `sheetHem`."
+     "doc": "Pure-data sheet-metal model tracked across `sheetBase`, `sheetFlange`, `sheetCut`, `sheetHem`, `sheetJog`, and `sheetCorner`."
     },
     {
      "name": "LoweredSheetWall",
@@ -7786,7 +7817,7 @@
        "kind": "method",
        "signature": "(raw:String):Result<SheetReliefKind, String>",
        "static": true,
-       "doc": "Parse a `.part.hxon` `sheetFlange.relief` token."
+       "doc": "Parse a `.part.hxon` `sheetFlange.relief` / `sheetCorner.relief` token."
       },
       {
        "name": "validateSheetBendParams",
@@ -7836,6 +7867,27 @@
        "signature": "(thickness:Float, innerRadius:Float, angleRad:Float, kFactor:Float):Result<Float, String>",
        "static": true,
        "doc": "Bend deduction `BD = 2 · OSSB - BA`."
+      },
+      {
+       "name": "sheetBendAllowanceFromDeduction",
+       "kind": "method",
+       "signature": "(thickness:Float, innerRadius:Float, angleRad:Float, bendDeduction:Float):Result<Float, String>",
+       "static": true,
+       "doc": "Neutral-axis bend allowance implied by an explicit bend deduction override `BA = 2 · OSSB - BD`."
+      },
+      {
+       "name": "resolveSheetBendAllowance",
+       "kind": "method",
+       "signature": "(thickness:Float, innerRadius:Float, angleRad:Float, kFactor:Float, bendDeductionOpt:Null<Float>):Result<{allowance:Float, deduction:Float, insideSetback:Float, outsideSetback:Float}, String>",
+       "static": true,
+       "doc": "Resolve bend allowance and bend deduction, honoring an optional explicit `bend_deduction` override."
+      },
+      {
+       "name": "computeSheetJogGeometry",
+       "kind": "method",
+       "signature": "(offset:Float, angleRad:Float, innerRadius:Float, thickness:Float, kFactor:Float, bendDeductionOpt:Null<Float> = null):Result<ResolvedSheetJogGeometry, String>",
+       "static": true,
+       "doc": "Compute Z-stepped double-bend jog geometry (riser straight wall length and flat-pattern delta)\nmatching two opposite bends of `±angleRad` with inner radius `innerRadius`."
       },
       {
        "name": "sheetFlangeLeg",
@@ -8568,6 +8620,62 @@
      ]
     },
     {
+     "name": "ResolvedSheetJogGeometry",
+     "kind": "class",
+     "file": "core/cadkit/ir/src/PartFeatureSemantics.hx",
+     "doc": "Validated Z-stepped double-bend jog geometry (riser straight wall and flat-length contribution).",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angleRad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "innerRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "riserLeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "singleBendAllowance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "singleBendDeduction",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flatRiserSpan",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offset:Float, angleRad:Float, innerRadius:Float, riserLeg:Float, singleBendAllowance:Float, singleBendDeduction:Float, flatRiserSpan:Float)",
+       "doc": "Validated Z-stepped double-bend jog geometry (riser straight wall and flat-length contribution)."
+      }
+     ]
+    },
+    {
      "name": "ResolvedShellThickness",
      "kind": "class",
      "file": "core/cadkit/ir/src/PartFeatureSemantics.hx",
@@ -8810,9 +8918,21 @@
        "final": true
       },
       {
+       "name": "starts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "leadInChamfer",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(majorDiameter:Float, minorDiameter:Float, pitch:Float, length:Float, turns:Float, internal:Bool, leftHanded:Bool, cosmetic:Bool, startAngleDeg:Float, segmentsPerTurn:Int)",
+       "signature": "(majorDiameter:Float, minorDiameter:Float, pitch:Float, length:Float, turns:Float, internal:Bool, leftHanded:Bool, cosmetic:Bool, startAngleDeg:Float, segmentsPerTurn:Int, starts:Int, leadInChamfer:Float)",
        "doc": "Complete validated parametric 3D or cosmetic thread specification shared across OCCT and FeatureGraph IR."
       }
      ]
@@ -8867,6 +8987,69 @@
       }
      ],
      "doc": "Internal 3D rigid transform (rotation columns `rx`/`ry`/`rz` + translation `t`)."
+    },
+    {
+     "name": "SheetBendTableEntry",
+     "kind": "typedef",
+     "file": "core/cadkit/ir/src/HxonSheetLowerer.hx",
+     "fields": [
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendAllowance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendDeduction",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deductionOverridden",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "innerRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "insideSetback",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kFactor",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outsideSetback",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wallA",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "wallB",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Pure-data bend-table row computed from a `LoweredSheetModel` (DIN 6935 / neutral-axis math)."
     },
     {
      "name": "SheetFlangePosition",
@@ -8937,6 +9120,11 @@
       },
       {
        "name": "SheetReliefRectangular",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "SheetReliefCircular",
        "kind": "case",
        "signature": ""
       },
@@ -9459,6 +9647,12 @@
        "signature": ":Bool"
       },
       {
+       "name": "leadInChamfer",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
        "name": "length",
        "kind": "var",
        "signature": ":Float",
@@ -9498,6 +9692,12 @@
        "name": "startAngleDeg",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "starts",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ],
      "doc": "Raw inputs for resolving an ISO metric external, internal, or cosmetic thread specification."
@@ -18771,6 +18971,12 @@
        "final": true
       },
       {
+       "name": "sheetJog",
+       "kind": "var",
+       "signature": ":Array<HxonPartSheetJog>",
+       "final": true
+      },
+      {
        "name": "sheetRip",
        "kind": "var",
        "signature": ":Array<HxonPartSheetRip>",
@@ -18803,7 +19009,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, length_unit:String, output:Null<String>, material:Null<String>, description:Null<String>, param:Array<HxonPartParam>, datumPlane:Array<HxonPartDatumPlane>, datumAxis:Array<HxonPartDatumAxis>, body:Array<HxonPartBody>, sketch:Array<HxonPartSketch>, constrained:Array<HxonPartConstrained>, profile:Array<HxonPartProfile>, block:Array<HxonPartBlock>, cylinder:Array<HxonPartCylinder>, extrude:Array<HxonPartExtrude>, revolve:Array<HxonPartRevolve>, hole:Array<HxonPartHole>, fillet:Array<HxonPartFillet>, chamfer:Array<HxonPartChamfer>, boolean:Array<HxonPartBoolean>, linearPattern:Array<HxonPartLinearPattern>, circularPattern:Array<HxonPartCircularPattern>, mirror:Array<HxonPartMirror>, shell:Array<HxonPartShell>, draft:Array<HxonPartDraft>, sweep:Array<HxonPartSweep>, loft:Array<HxonPartLoft>, helix:Array<HxonPartHelix>, rib:Array<HxonPartRib>, thread:Array<HxonPartThread>, split:Array<HxonPartSplit>, sheetBase:Array<HxonPartSheetBase>, sheetFlange:Array<HxonPartSheetFlange>, sheetCut:Array<HxonPartSheetCut>, sheetHem:Array<HxonPartSheetHem>, sheetRip:Array<HxonPartSheetRip>, sheetCorner:Array<HxonPartSheetCorner>, port:Array<HxonPartPort>, imports:Array<HxonPartImport>, facet:Array<HxonPartFacet>)"
+       "signature": "(header:BlockHeader, length_unit:String, output:Null<String>, material:Null<String>, description:Null<String>, param:Array<HxonPartParam>, datumPlane:Array<HxonPartDatumPlane>, datumAxis:Array<HxonPartDatumAxis>, body:Array<HxonPartBody>, sketch:Array<HxonPartSketch>, constrained:Array<HxonPartConstrained>, profile:Array<HxonPartProfile>, block:Array<HxonPartBlock>, cylinder:Array<HxonPartCylinder>, extrude:Array<HxonPartExtrude>, revolve:Array<HxonPartRevolve>, hole:Array<HxonPartHole>, fillet:Array<HxonPartFillet>, chamfer:Array<HxonPartChamfer>, boolean:Array<HxonPartBoolean>, linearPattern:Array<HxonPartLinearPattern>, circularPattern:Array<HxonPartCircularPattern>, mirror:Array<HxonPartMirror>, shell:Array<HxonPartShell>, draft:Array<HxonPartDraft>, sweep:Array<HxonPartSweep>, loft:Array<HxonPartLoft>, helix:Array<HxonPartHelix>, rib:Array<HxonPartRib>, thread:Array<HxonPartThread>, split:Array<HxonPartSplit>, sheetBase:Array<HxonPartSheetBase>, sheetFlange:Array<HxonPartSheetFlange>, sheetCut:Array<HxonPartSheetCut>, sheetHem:Array<HxonPartSheetHem>, sheetJog:Array<HxonPartSheetJog>, sheetRip:Array<HxonPartSheetRip>, sheetCorner:Array<HxonPartSheetCorner>, port:Array<HxonPartPort>, imports:Array<HxonPartImport>, facet:Array<HxonPartFacet>)"
       }
      ]
     },
@@ -19179,6 +19385,12 @@
        "final": true
       },
       {
+       "name": "sheetJog",
+       "kind": "var",
+       "signature": ":Array<HxonPartSheetJog>",
+       "final": true
+      },
+      {
        "name": "sheetRip",
        "kind": "var",
        "signature": ":Array<HxonPartSheetRip>",
@@ -19193,7 +19405,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, output:Null<String>, active:Bool, datumPlane:Array<HxonPartDatumPlane>, datumAxis:Array<HxonPartDatumAxis>, imports:Array<HxonPartImport>, sketch:Array<HxonPartSketch>, constrained:Array<HxonPartConstrained>, profile:Array<HxonPartProfile>, block:Array<HxonPartBlock>, cylinder:Array<HxonPartCylinder>, extrude:Array<HxonPartExtrude>, revolve:Array<HxonPartRevolve>, hole:Array<HxonPartHole>, fillet:Array<HxonPartFillet>, chamfer:Array<HxonPartChamfer>, boolean:Array<HxonPartBoolean>, linearPattern:Array<HxonPartLinearPattern>, circularPattern:Array<HxonPartCircularPattern>, mirror:Array<HxonPartMirror>, shell:Array<HxonPartShell>, draft:Array<HxonPartDraft>, sweep:Array<HxonPartSweep>, loft:Array<HxonPartLoft>, helix:Array<HxonPartHelix>, rib:Array<HxonPartRib>, thread:Array<HxonPartThread>, split:Array<HxonPartSplit>, sheetBase:Array<HxonPartSheetBase>, sheetFlange:Array<HxonPartSheetFlange>, sheetCut:Array<HxonPartSheetCut>, sheetHem:Array<HxonPartSheetHem>, sheetRip:Array<HxonPartSheetRip>, sheetCorner:Array<HxonPartSheetCorner>)"
+       "signature": "(header:BlockHeader, output:Null<String>, active:Bool, datumPlane:Array<HxonPartDatumPlane>, datumAxis:Array<HxonPartDatumAxis>, imports:Array<HxonPartImport>, sketch:Array<HxonPartSketch>, constrained:Array<HxonPartConstrained>, profile:Array<HxonPartProfile>, block:Array<HxonPartBlock>, cylinder:Array<HxonPartCylinder>, extrude:Array<HxonPartExtrude>, revolve:Array<HxonPartRevolve>, hole:Array<HxonPartHole>, fillet:Array<HxonPartFillet>, chamfer:Array<HxonPartChamfer>, boolean:Array<HxonPartBoolean>, linearPattern:Array<HxonPartLinearPattern>, circularPattern:Array<HxonPartCircularPattern>, mirror:Array<HxonPartMirror>, shell:Array<HxonPartShell>, draft:Array<HxonPartDraft>, sweep:Array<HxonPartSweep>, loft:Array<HxonPartLoft>, helix:Array<HxonPartHelix>, rib:Array<HxonPartRib>, thread:Array<HxonPartThread>, split:Array<HxonPartSplit>, sheetBase:Array<HxonPartSheetBase>, sheetFlange:Array<HxonPartSheetFlange>, sheetCut:Array<HxonPartSheetCut>, sheetHem:Array<HxonPartSheetHem>, sheetJog:Array<HxonPartSheetJog>, sheetRip:Array<HxonPartSheetRip>, sheetCorner:Array<HxonPartSheetCorner>)"
       }
      ]
     },
@@ -21457,6 +21669,12 @@
        "final": true
       },
       {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "normal",
        "kind": "var",
        "signature": ":Array<Float>",
@@ -21481,6 +21699,12 @@
        "final": true
       },
       {
+       "name": "merge",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
        "name": "active",
        "kind": "var",
        "signature": ":Bool",
@@ -21489,7 +21713,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, source:String, normal:Array<Float>, offset:Millimetres, datum_plane:Null<String>, mode:String, active:Bool)"
+       "signature": "(header:BlockHeader, source:String, plane:Null<String>, normal:Array<Float>, offset:Millimetres, datum_plane:Null<String>, mode:String, merge:Null<Bool>, active:Bool)"
       }
      ]
     },
@@ -22201,6 +22425,12 @@
        "final": true
       },
       {
+       "name": "bend_deduction",
+       "kind": "var",
+       "signature": ":Null<Millimetres>",
+       "final": true
+      },
+      {
        "name": "grain_angle",
        "kind": "var",
        "signature": ":Null<Radians>",
@@ -22221,7 +22451,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, source:String, material:String, thickness:Millimetres, k_factor:Null<Float>, bend_radius:Null<Millimetres>, grain_angle:Null<Radians>, side:String, active:Bool)"
+       "signature": "(header:BlockHeader, source:String, material:String, thickness:Millimetres, k_factor:Null<Float>, bend_radius:Null<Millimetres>, bend_deduction:Null<Millimetres>, grain_angle:Null<Radians>, side:String, active:Bool)"
       }
      ]
     },
@@ -22411,6 +22641,12 @@
        "final": true
       },
       {
+       "name": "bend_deduction",
+       "kind": "var",
+       "signature": ":Null<Millimetres>",
+       "final": true
+      },
+      {
        "name": "length_spec",
        "kind": "var",
        "signature": ":String",
@@ -22479,7 +22715,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, source:String, wall:Int, edge_id:String, length:Millimetres, angle:Radians, radius:Null<Millimetres>, bend_radius:Null<Millimetres>, length_spec:String, position:String, offset:Millimetres, gap1:Millimetres, gap2:Millimetres, extend1:Millimetres, extend2:Millimetres, relief:String, relief_width:Millimetres, relief_depth:Millimetres, active:Bool)"
+       "signature": "(header:BlockHeader, source:String, wall:Int, edge_id:String, length:Millimetres, angle:Radians, radius:Null<Millimetres>, bend_radius:Null<Millimetres>, bend_deduction:Null<Millimetres>, length_spec:String, position:String, offset:Millimetres, gap1:Millimetres, gap2:Millimetres, extend1:Millimetres, extend2:Millimetres, relief:String, relief_width:Millimetres, relief_depth:Millimetres, active:Bool)"
       }
      ]
     },
@@ -22519,6 +22755,12 @@
        "final": true
       },
       {
+       "name": "style",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "length",
        "kind": "var",
        "signature": ":Millimetres",
@@ -22543,6 +22785,12 @@
        "final": true
       },
       {
+       "name": "flip",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
        "name": "active",
        "kind": "var",
        "signature": ":Bool",
@@ -22551,7 +22799,97 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, source:String, wall:Int, edge_id:String, type:String, length:Millimetres, gap:Millimetres, radius:Null<Millimetres>, side:String, active:Bool)"
+       "signature": "(header:BlockHeader, source:String, wall:Int, edge_id:String, type:String, style:Null<String>, length:Millimetres, gap:Millimetres, radius:Null<Millimetres>, side:String, flip:Null<Bool>, active:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "HxonPartSheetJog",
+     "kind": "class",
+     "file": "core/cadkit/src/cadkit/parametric/DocumentHxonSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "edge_id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Millimetres",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Null<Millimetres>",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Null<Millimetres>",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Radians",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Null<Millimetres>",
+       "final": true
+      },
+      {
+       "name": "bend_radius",
+       "kind": "var",
+       "signature": ":Null<Millimetres>",
+       "final": true
+      },
+      {
+       "name": "bend_deduction",
+       "kind": "var",
+       "signature": ":Null<Millimetres>",
+       "final": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, source:String, wall:Int, edge_id:String, offset:Millimetres, height:Null<Millimetres>, length:Null<Millimetres>, angle:Radians, radius:Null<Millimetres>, bend_radius:Null<Millimetres>, bend_deduction:Null<Millimetres>, side:String, active:Bool)"
       }
      ]
     },
@@ -23329,6 +23667,18 @@
        "final": true
       },
       {
+       "name": "starts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "lead_in_chamfer",
+       "kind": "var",
+       "signature": ":Millimetres",
+       "final": true
+      },
+      {
        "name": "segments_per_turn",
        "kind": "var",
        "signature": ":Int",
@@ -23343,7 +23693,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, target:String, pitch:Millimetres, major_diameter:Null<Millimetres>, diameter:Null<Millimetres>, nominal_diameter:Null<Millimetres>, minor_diameter:Null<Millimetres>, length:Millimetres, origin_x:Millimetres, origin_y:Millimetres, origin_z:Millimetres, axis:Array<Float>, x_axis:Null<Array<Float>>, datum_axis:Null<String>, start_angle:Radians, side:String, is_internal:Null<Bool>, left_handed:Bool, cosmetic:Bool, segments_per_turn:Int, active:Bool)"
+       "signature": "(header:BlockHeader, target:String, pitch:Millimetres, major_diameter:Null<Millimetres>, diameter:Null<Millimetres>, nominal_diameter:Null<Millimetres>, minor_diameter:Null<Millimetres>, length:Millimetres, origin_x:Millimetres, origin_y:Millimetres, origin_z:Millimetres, axis:Array<Float>, x_axis:Null<Array<Float>>, datum_axis:Null<String>, start_angle:Radians, side:String, is_internal:Null<Bool>, left_handed:Bool, cosmetic:Bool, starts:Int, lead_in_chamfer:Millimetres, segments_per_turn:Int, active:Bool)"
       }
      ]
     },
@@ -37739,6 +38089,148 @@
      ]
     },
     {
+     "name": "SheetJogFeature",
+     "kind": "class",
+     "file": "core/cadkit/sheetmetal/src/SheetJogFeature.hx",
+     "extends": [
+      "SheetFeature"
+     ],
+     "implements": [
+      "SheetGraphEvaluator"
+     ],
+     "doc": "Z-stepped double-bend jog feature evaluated cleanly during recompute with exact riser kinematics.",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": "(get, never):Parameter"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": "(get, never):Parameter"
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": "(get, never):Parameter"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": "(get, never):Parameter"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":SheetSide",
+       "final": true
+      },
+      {
+       "name": "useMaterialRadius",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bendDeduction",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "wallIds",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "bendIds",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":SheetFeature",
+       "final": true
+      },
+      {
+       "name": "edge",
+       "kind": "var",
+       "signature": ":SheetEdgeReference",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:SheetFeature, edge:SheetEdgeReference, spec:SheetJogSpec)"
+      },
+      {
+       "name": "dependencies",
+       "kind": "method",
+       "signature": "():Array<FeatureId>"
+      },
+      {
+       "name": "dependencyFeatures",
+       "kind": "method",
+       "signature": "():ReadonlyArray<Feature>"
+      },
+      {
+       "name": "serializationType",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "buildSheet",
+       "kind": "method",
+       "signature": "(context:EvaluationContext):Sheet"
+      }
+     ]
+    },
+    {
+     "name": "SheetJogSpec",
+     "kind": "typedef",
+     "file": "core/cadkit/sheetmetal/src/SheetJogFeature.hx",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendDeduction",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":SheetSide",
+       "optional": true
+      }
+     ],
+     "doc": "Parameters for creating a Z-stepped double-bend `SheetJogFeature`."
+    },
+    {
      "name": "SheetMaterial",
      "kind": "class",
      "file": "core/cadkit/sheetmetal/src/SheetMaterial.hx",
@@ -43432,9 +43924,9 @@
      "kind": "class",
      "file": "core/cadkit/src/cadkit/sketch/edit/EllipseTool.hx",
      "implements": [
-      "SketchTool"
+      "SketchHudTool"
      ],
-     "doc": "Ellipses: click the centre, then the end of the major semi-axis (which also sets its direction), then a point the ellipse passes\nthrough, whose distance from the major axis is the minor semi-axis. A centre or major end that snaps to a point uses it.",
+     "doc": "Ellipses: click the centre, then the end of the major semi-axis (which also sets its direction), then a point the ellipse passes\nthrough, whose distance from the major axis is the minor semi-axis. Supports lockable HUD fields for major radius, rotation angle,\nand minor radius. A centre or major end that snaps to a point uses it.",
      "fields": [
       {
        "name": "new",
@@ -43445,6 +43937,29 @@
        "name": "name",
        "kind": "method",
        "signature": "():String"
+      },
+      {
+       "name": "hudFields",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Array<HudField>",
+       "doc": "The fields for the gesture in progress, with their live values; empty when there is no gesture."
+      },
+      {
+       "name": "lockField",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, index:Int, input:DimensionInput):Void",
+       "doc": "Holds field `index` at the typed value (`input.shown`, or `input.canonical` for an angle)."
+      },
+      {
+       "name": "unlockField",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, index:Int):Void"
+      },
+      {
+       "name": "commitFromHud",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Bool",
+       "doc": "Finishes the gesture as a click at the cursor would, with the locked numbers applied; false when it cannot."
       },
       {
        "name": "pointerDown",
@@ -43566,6 +44081,11 @@
        "name": "name",
        "kind": "method",
        "signature": "():String"
+      },
+      {
+       "name": "setRadius",
+       "kind": "method",
+       "signature": "(value:Float):Void"
       },
       {
        "name": "pointerDown",
@@ -43960,14 +44480,20 @@
      "kind": "class",
      "file": "core/cadkit/src/cadkit/sketch/edit/OffsetTool.hx",
      "implements": [
+      "SketchHudTool",
       "SketchOperationTool"
      ],
-     "doc": "Offset: click a curve (it and everything joined to it is the chain), then click the side to offset to; the distance is how far that\nsecond click is from the chain, unless `distance` is set. Escape drops the chosen chain.",
+     "doc": "Offset: click a curve (it and everything joined to it is the chain), then click the side to offset to; the distance is how far that\nsecond click is from the chain, unless `distance` is set (or locked in the HUD). Press F to flip the offset side. Escape drops the chosen chain.",
      "fields": [
       {
        "name": "distance",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "flip",
+       "kind": "var",
+       "signature": ":Bool"
       },
       {
        "name": "lastResult",
@@ -43983,6 +44509,34 @@
        "name": "name",
        "kind": "method",
        "signature": "():String"
+      },
+      {
+       "name": "toggleFlip",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "hudFields",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Array<HudField>",
+       "doc": "The fields for the gesture in progress, with their live values; empty when there is no gesture."
+      },
+      {
+       "name": "lockField",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, index:Int, input:DimensionInput):Void",
+       "doc": "Holds field `index` at the typed value (`input.shown`, or `input.canonical` for an angle)."
+      },
+      {
+       "name": "unlockField",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, index:Int):Void"
+      },
+      {
+       "name": "commitFromHud",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Bool",
+       "doc": "Finishes the gesture as a click at the cursor would, with the locked numbers applied; false when it cannot."
       },
       {
        "name": "pointerDown",
@@ -44324,6 +44878,20 @@
      "doc": "Regular polygons: click the centre, then a corner (mode \"inscribed\") or the middle of a side (mode \"circumscribed\";\nM switches). The sides are held equal and the corners on a construction circle, so the polygon stays regular whatever is\ndimensioned. `sides` is 6 until set.",
      "fields": [
       {
+       "name": "MIN_SIDES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_SIDES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "sides",
        "kind": "var",
        "signature": ":Int"
@@ -44339,9 +44907,27 @@
        "signature": "(sides:Int = 6, mode:String = \"inscribed\")"
       },
       {
+       "name": "clampSides",
+       "kind": "method",
+       "signature": "(value:Int):Int",
+       "static": true
+      },
+      {
        "name": "name",
        "kind": "method",
        "signature": "():String"
+      },
+      {
+       "name": "toggleMode",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Switches between inscribed (corner radius) and circumscribed (apothem / across flats) sizing."
+      },
+      {
+       "name": "setAcrossFlats",
+       "kind": "method",
+       "signature": "(value:Float):Void",
+       "doc": "Lock polygon size directly by across-flats distance (switches to circumscribed mode)."
       },
       {
        "name": "hudFields",
@@ -46470,14 +47056,25 @@
      "doc": "Slots: click the two centres, then a point on the edge to give the width. It draws two lines and two semicircular\narcs that meet at shared points, the lines tangent to both arcs and the arcs equal, so the slot stays a slot whatever\nis dimensioned. A centre that snaps to a point uses it.",
      "fields": [
       {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(mode:String = \"center\")"
       },
       {
        "name": "name",
        "kind": "method",
        "signature": "():String"
+      },
+      {
+       "name": "toggleMode",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Switches between center-to-center length and overall end-to-end length."
       },
       {
        "name": "hudFields",
@@ -48035,6 +48632,13 @@
        "static": true
       },
       {
+       "name": "setCadPlateParameter",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String, name:String, value:Float):Void",
+       "static": true,
+       "doc": "Validate and apply one named metre parameter edit on a `cad-plate` object as an undoable CAD edit."
+      },
+      {
        "name": "setBracketHoleRadius",
        "kind": "method",
        "signature": "(scene:CadFeatureSceneSurface, id:String, value:Float):Void",
@@ -49029,6 +49633,21 @@
      ]
     },
     {
+     "name": "CadPartCreation",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadPartCreation.hx",
+     "doc": "Creation helpers for authored CAD scene objects.",
+     "fields": [
+      {
+       "name": "importStepRecord",
+       "kind": "method",
+       "signature": "(id:String, path:String, ?labelOverride:String, ?configure:(CadImportedModel) -> Void):SceneObjectData",
+       "static": true,
+       "doc": "Import a STEP file into a new `cad-step` scene record, closing the transient model before returning."
+      }
+     ]
+    },
+    {
      "name": "CadPartSceneSurface",
      "kind": "interface",
      "file": "core/cadkit/ui/src/HxonPartProject.hx",
@@ -49356,6 +49975,46 @@
      ]
     },
     {
+     "name": "CadRenderContributor",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadRenderContributor.hx",
+     "implements": [
+      "SceneRenderContributor"
+     ],
+     "doc": "Scene render contributor handling CAD sketch-draft restoration on scene load and sketch\nsession cleanup on scene disposal.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "onInitialDataLoaded",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, data:Array<SceneObjectData>):Void",
+       "doc": "Called once after initial scene records are loaded into the native scene."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "doc": "Releases contributor-managed resources tied to `host` when the scene disposes."
+      }
+     ]
+    },
+    {
      "name": "CadSketchEditSession",
      "kind": "class",
      "file": "core/cadkit/ui/src/CadSketchEditSession.hx",
@@ -49416,6 +50075,340 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Discard the isolated draft without changing the authored document."
+      }
+     ]
+    },
+    {
+     "name": "CadSketchPicking",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadSketchPicking.hx",
+     "doc": "CAD edit rollback, mesh refinement, face/edge picking, timeline history queries,\nand constrained-sketch draft lifecycle operating on `CadSketchPickingSurface`.",
+     "fields": [
+      {
+       "name": "runCadEdit",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String, edit:(CadDocumentSession) -> Void, rollback:(CadDocumentSession) -> Void):Void",
+       "static": true
+      },
+      {
+       "name": "applyConstrainedSketchSnapshot",
+       "kind": "method",
+       "signature": "(session:CadDocumentSession, featureId:Int, sketch:ConstrainedSketch):Void",
+       "static": true
+      },
+      {
+       "name": "syncCadSession",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String):Void",
+       "static": true
+      },
+      {
+       "name": "advanceCadMeshRefinement",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true,
+       "doc": "Refine preview meshes after they have had one frame to reach the viewport."
+      },
+      {
+       "name": "remapSelectedCadFace",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, session:CadDocumentSession, priorFace:Null<Shape>, fingerprint:TopologyFingerprint):Int",
+       "static": true,
+       "doc": "Find the selected face again after a recompute: by its topological name, then its geometry (TopologyResolver)."
+      },
+      {
+       "name": "selectCadFaceHit",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String, index:Int, x:Float, y:Float):Void",
+       "static": true
+      },
+      {
+       "name": "clearSelectedCadFace",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Void",
+       "static": true
+      },
+      {
+       "name": "setPartEdgesFromGeometry",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, mesh:Null<GeometryData>, indices:Array<Int>):Bool",
+       "static": true
+      },
+      {
+       "name": "cadFaceName",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String, index:Int):Null<String>",
+       "static": true
+      },
+      {
+       "name": "hasSourcePreviewOccurrence",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String):Bool",
+       "static": true
+      },
+      {
+       "name": "cadFeatureNames",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String):Array<String>",
+       "static": true
+      },
+      {
+       "name": "cadFeatureCount",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String):Int",
+       "static": true
+      },
+      {
+       "name": "cadFeatureNameAt",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String, index:Int):String",
+       "static": true,
+       "doc": "A tree row's text: the feature's label (or its type), led by its group; suppressed and rolled-back steps say so."
+      },
+      {
+       "name": "canRollBackToStep",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, sourceId:String):Bool",
+       "static": true,
+       "doc": "Whether the generated part owning step `sourceId` can be shown as it stood after that step."
+      },
+      {
+       "name": "rollBackToStep",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, sourceId:String):Bool",
+       "static": true,
+       "doc": "Show the part as it stood after step `sourceId`. View state: no undo entry, nothing saved."
+      },
+      {
+       "name": "rollHistoryForward",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, objectId:String):Bool",
+       "static": true
+      },
+      {
+       "name": "canRollBackToSelectedFeature",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true,
+       "doc": "A history row other than the one the view already ends at is selected."
+      },
+      {
+       "name": "rollBackToSelectedFeature",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true,
+       "doc": "Show the part as it stood after the selected feature. View state: it adds nothing to undo history and is not saved."
+      },
+      {
+       "name": "canRollForward",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "rollForward",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "createSketch",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true,
+       "doc": "Start a blank sketch draft without adding an unevaluated feature to the document."
+      },
+      {
+       "name": "beginSketchDraftPointDrag",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, pointId:String):Bool",
+       "static": true,
+       "doc": "Starts dragging sketch point `pointId` of the active draft (plan C5.3); false when there is no draft or no\nsuch point. `dragSketchDraftPoint` previews, `endSketchDraftPointDrag` keeps the result or restores the draft."
+      },
+      {
+       "name": "dragSketchDraftPoint",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, x:Float, y:Float):Bool",
+       "static": true,
+       "doc": "Pulls the dragged sketch point towards (x, y) on the sketch plane, as far as the draft's constraints allow."
+      },
+      {
+       "name": "endSketchDraftPointDrag",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, keep:Bool):Void",
+       "static": true,
+       "doc": "Ends a sketch point drag: `keep` makes the dragged shape the draft's, otherwise the draft is restored."
+      },
+      {
+       "name": "sketchDraftPointNear",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, x:Float, y:Float, radius:Float):Null<String>",
+       "static": true,
+       "doc": "The draft point nearest (x, y) on the sketch plane within `radius`, from the current solution; null if none."
+      },
+      {
+       "name": "canBeginSelectedSketchEdit",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "beginSelectedSketchEdit",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "openCadSketch",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, id:String, session:CadSketchEditSession, plane:Plane):Void",
+       "static": true
+      },
+      {
+       "name": "closeCadSketch",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Void",
+       "static": true
+      },
+      {
+       "name": "restoreSketchDraft",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, owner:SceneObjectData):Void",
+       "static": true
+      },
+      {
+       "name": "sketchDraftFeatureIndex",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface, draft:CadSketchEditSession):Int",
+       "static": true
+      },
+      {
+       "name": "cancelSelectedSketchEdit",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "applySelectedSketchEdit",
+       "kind": "method",
+       "signature": "(s:CadSketchPickingSurface):Bool",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CadSketchPickingSurface",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/CadSketchPicking.hx",
+     "extends": [
+      "CadFeatureSceneSurface"
+     ],
+     "doc": "Minimal scene hooks for CAD history rollback, face/edge selection, and sketch-draft lifecycle.\nImplemented by `app.ui.EditorScene` alongside `CadFeatureSceneSurface`.",
+     "fields": [
+      {
+       "name": "selectedFeatureKeyValue",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "setSelectedFeatureKeyState",
+       "kind": "method",
+       "signature": "(key:Null<String>):Void"
+      },
+      {
+       "name": "activeSketchEditState",
+       "kind": "method",
+       "signature": "():Null<CadSketchEditSession>"
+      },
+      {
+       "name": "activeSketchObjectIdState",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "setActiveSketchEditState",
+       "kind": "method",
+       "signature": "(session:Null<CadSketchEditSession>, objectId:Null<String>):Void"
+      },
+      {
+       "name": "sketchPointDragState",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "setSketchPointDragState",
+       "kind": "method",
+       "signature": "(pointId:Null<String>):Void"
+      },
+      {
+       "name": "setSelectedIdValue",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "markSketchDraftSaved",
+       "kind": "method",
+       "signature": "(present:Bool, revision:Int):Void"
+      },
+      {
+       "name": "clearPartEdgeAndFaceState",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "setSelectedCadFaceState",
+       "kind": "method",
+       "signature": "(face:Shape, index:Int, x:Float, y:Float, fingerprint:TopologyFingerprint):Void"
+      },
+      {
+       "name": "clearPickedFaceState",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "setSelectedCadEdgeIndexValue",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "setPartEdgeState",
+       "kind": "method",
+       "signature": "(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void"
+      },
+      {
+       "name": "publishCadSessionGeometry",
+       "kind": "method",
+       "signature": "(id:String, data:GeometryData, dimensions:CadModelDimensions):Void"
+      },
+      {
+       "name": "publishCadHistoryGeometry",
+       "kind": "method",
+       "signature": "(id:String, data:GeometryData):Void"
+      },
+      {
+       "name": "forEachCadSession",
+       "kind": "method",
+       "signature": "(visitor:(String, CadDocumentSession) -> Void):Void"
+      },
+      {
+       "name": "partHistoriesRef",
+       "kind": "method",
+       "signature": "():PartHistories"
+      },
+      {
+       "name": "sourceMapRef",
+       "kind": "method",
+       "signature": "():Null<SceneSourceMap>"
+      },
+      {
+       "name": "notifySelectionChanged",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "clearFaceHover",
+       "kind": "method",
+       "signature": "(id:String):Void"
       }
      ]
     },
@@ -49644,6 +50637,49 @@
        "name": "show",
        "kind": "method",
        "signature": "(host:CosmeticThreadHost, view:SceneView, visible:Bool):Void"
+      }
+     ]
+    },
+    {
+     "name": "DraggableAnnotationRef",
+     "kind": "enum",
+     "file": "core/cadkit/ui/src/MechanicalDrawingSession.hx",
+     "doc": "Reference to a user-editable draggable annotation on the 2D engineering sheet.",
+     "fields": [
+      {
+       "name": "Dim",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "AssocDim",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "DiameterDim",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "Balloon",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "Gdt",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "SurfaceFinish",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "Datum",
+       "kind": "case",
+       "signature": "(id:String)"
       }
      ]
     },
@@ -49882,6 +50918,16 @@
       },
       {
        "name": "Gdt",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "SurfaceFinish",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Datum",
        "kind": "case",
        "signature": ""
       },
@@ -51387,9 +52433,39 @@
        "signature": ":String"
       },
       {
+       "name": "gdtDatumC",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "gdtModifier",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "surfaceFinishRa",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "surfaceFinishProcess",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "datumLabel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "selectedViewportId",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "selectedAnnotation",
+       "kind": "var",
+       "signature": ":Null<DraggableAnnotationRef>"
       },
       {
        "name": "pendingDimStart",
@@ -51415,6 +52491,18 @@
        "final": true
       },
       {
+       "name": "surfaceFinishes",
+       "kind": "var",
+       "signature": ":Array<SurfaceFinishSpec>",
+       "final": true
+      },
+      {
+       "name": "datums",
+       "kind": "var",
+       "signature": ":Array<DatumSpec>",
+       "final": true
+      },
+      {
        "name": "dimensions",
        "kind": "var",
        "signature": ":Array<LinearDimSpec>",
@@ -51430,6 +52518,12 @@
        "name": "diameterDims",
        "kind": "var",
        "signature": ":Array<DiameterDimSpec>",
+       "final": true
+      },
+      {
+       "name": "sectionViews",
+       "kind": "var",
+       "signature": ":Array<SectionCutSpec>",
        "final": true
       },
       {
@@ -51563,8 +52657,26 @@
       {
        "name": "addGdtFrame",
        "kind": "method",
-       "signature": "(x:Float, y:Float, targetX:Float, targetY:Float, ?options:{?datumA:String, ?datumB:String, ?symbol:String, ?tolerance:String}):String",
+       "signature": "(x:Float, y:Float, targetX:Float, targetY:Float, ?options:{?datumA:String, ?datumB:String, ?datumC:String, ?modifier:String, ?symbol:String, ?tolerance:String}):String",
        "doc": "Place an ISO 1101 GD&T feature-control frame at `(x, y)` with leader to `(targetX, targetY)` in paper mm."
+      },
+      {
+       "name": "addSurfaceFinish",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, targetX:Float, targetY:Float, ?ra:String, ?process:String):String",
+       "doc": "Place an ISO 1302 surface finish checkmark callout at `(x, y)` pointing at `(targetX, targetY)` in paper mm."
+      },
+      {
+       "name": "addDatum",
+       "kind": "method",
+       "signature": "(label:String, x:Float, y:Float, targetX:Float, targetY:Float):String",
+       "doc": "Place an ISO 5459 datum feature triangle (`▼ [label]`) at `(x, y)` touching `(targetX, targetY)` in paper mm."
+      },
+      {
+       "name": "addSectionView",
+       "kind": "method",
+       "signature": "(spec:SectionCutSpec):Void",
+       "doc": "Add a declarative ISO 128-40 cutting-plane section callout on `parentViewId`."
       },
       {
        "name": "addLinearDimension",
@@ -51606,6 +52718,72 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Cycle standard ISO 1101 GD&T geometric characteristic symbols."
+      },
+      {
+       "name": "cycleGdtModifier",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cycle ISO 1101 material condition modifiers (`\"\"`, `Ⓜ`, `Ⓛ`, `Ⓢ`)."
+      },
+      {
+       "name": "cycleSurfaceFinishProcess",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cycle ISO 1302 surface finish processes (`machined`, `cast`, `any`)."
+      },
+      {
+       "name": "cycleSurfaceFinishRa",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cycle common ISO 1302 surface roughness values."
+      },
+      {
+       "name": "cycleDatumLabel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cycle datum feature letter (`A`..`D`)."
+      },
+      {
+       "name": "isDraggingAnnotation",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when an interactive annotation drag is currently in progress."
+      },
+      {
+       "name": "hitTestAnnotation",
+       "kind": "method",
+       "signature": "(paperX:Float, paperY:Float, toleranceMm:Float = 5.0):Null<DraggableAnnotationRef>",
+       "doc": "Hit-test draggable annotations (balloons, GD&T frames, surface finish, datums, dimensions) in paper mm."
+      },
+      {
+       "name": "beginAnnotationDrag",
+       "kind": "method",
+       "signature": "(ref:DraggableAnnotationRef, paperX:Float, paperY:Float):Bool",
+       "doc": "Begin an interactive live drag on `ref` starting at `(paperX, paperY)`."
+      },
+      {
+       "name": "updateAnnotationDrag",
+       "kind": "method",
+       "signature": "(paperX:Float, paperY:Float, snapGridMm:Float = 1.0):Bool",
+       "doc": "Update an in-progress live annotation drag with optional grid snapping (paper mm)."
+      },
+      {
+       "name": "commitAnnotationDrag",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Commit an active annotation drag as a single undoable step (ignoring sub-0.2 mm jitter)."
+      },
+      {
+       "name": "cancelAnnotationDrag",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancel an active annotation drag and restore its pre-drag coordinates cleanly."
+      },
+      {
+       "name": "moveAnnotation",
+       "kind": "method",
+       "signature": "(ref:DraggableAnnotationRef, dxMm:Float, dyMm:Float, snapGridMm:Float = 0.0):Bool",
+       "doc": "Programmatically move a draggable annotation by `(dxMm, dyMm)` paper mm (undoable, optional grid snap)."
       },
       {
        "name": "cycleGdtTolerance",
@@ -53711,7 +54889,7 @@
       {
        "name": "paint",
        "kind": "method",
-       "signature": "(canvas:Canvas, annotations:Array<SketchAnnotation>, project:(Float, Float) -> Null<PerspectiveScreenPoint>, ?editing:String, editText:String = \"\", editError:String = \"\", ?selected:ReadonlyArray<String>):Void",
+       "signature": "(canvas:Canvas, annotations:Array<SketchAnnotation>, project:(Float, Float) -> Null<PerspectiveScreenPoint>, ?editing:String, editText:String = \"\", editError:String = \"\", ?style:SketchAnnotationStyle):Void",
        "doc": "Paints every annotation; `project` maps sketch units to screen pixels (null when behind the eye). The dimension named by\n`editing` shows `editText` with a caret (and `editError` under it) instead of its value."
       },
       {
@@ -53721,6 +54899,38 @@
        "doc": "The heads-up fields of a gesture beside the cursor (`x`, `y` in pixels): \"length  12.5\", the focused one outlined, a locked one marked."
       }
      ]
+    },
+    {
+     "name": "SketchAnnotationStyle",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SketchAnnotationPainter.hx",
+     "fields": [
+      {
+       "name": "conflicting",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "optional": true
+      },
+      {
+       "name": "hovered",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "redundant",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "optional": true
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional hover and solver-diagnostic styling for `SketchAnnotationPainter.paint`."
     },
     {
      "name": "SketchCommands",
@@ -53898,6 +55108,12 @@
        "kind": "var",
        "signature": ":Null<String>",
        "doc": "What the pointer is over (a point or an entity id), for the highlight; null when nothing."
+      },
+      {
+       "name": "hoverConstraintId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The constraint badge currently under the pointer, for hover highlighting; null when nothing."
       },
       {
        "name": "new",
@@ -54080,6 +55296,24 @@
        "doc": "The draft's curves as display polylines within `deflection` sketch units (the native tessellation), with the free/constrained\nand selected state each is drawn by. Cached until the draft changes."
       },
       {
+       "name": "setHoverConstraint",
+       "kind": "method",
+       "signature": "(id:Null<String>):Void",
+       "doc": "Tracks which constraint badge is under the pointer for hover highlighting."
+      },
+      {
+       "name": "deleteConstraint",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Selects and deletes a single constraint badge as one undoable edit."
+      },
+      {
+       "name": "commitDimensionValue",
+       "kind": "method",
+       "signature": "(id:String, text:String):Bool",
+       "doc": "Commits an edited numeric dimension value as one undoable edit."
+      },
+      {
        "name": "annotations",
        "kind": "method",
        "signature": "(pixel:Float):Array<SketchAnnotation>",
@@ -54167,6 +55401,13 @@
        "doc": "The pointer is over it."
       },
       {
+       "name": "dofState",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Live DOF classification: `\"construction\"`, `\"conflicting\"`, `\"redundant\"`, `\"under\"`, or `\"constrained\"`."
+      },
+      {
        "name": "entityId",
        "kind": "var",
        "signature": ":String",
@@ -54187,7 +55428,14 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(entityId:String, points:Array<Float>, construction:Bool, free:Bool, selected:Bool, hovered:Bool = false)"
+       "signature": "(entityId:String, points:Array<Float>, construction:Bool, free:Bool, selected:Bool, hovered:Bool = false, ?dofState:String)"
+      },
+      {
+       "name": "classify",
+       "kind": "method",
+       "signature": "(construction:Bool, free:Bool, conflicting:Bool, redundant:Bool):String",
+       "static": true,
+       "doc": "Classify a sketch curve's live DOF state for color-coding."
       }
      ]
     },
@@ -54666,17 +55914,30 @@
        "doc": "Releases the shaped text; the next paint shapes it again."
       },
       {
+       "name": "colorForDof",
+       "kind": "method",
+       "signature": "(dofState:String):Color",
+       "static": true,
+       "doc": "Color corresponding to a curve's live DOF state (`\"conflicting\"`, `\"redundant\"`, `\"construction\"`, `\"under\"`, `\"constrained\"`)."
+      },
+      {
        "name": "computeDofSummary",
        "kind": "method",
        "signature": "(sketch:ConstrainedSketch, solution:Null<SolvedSketch>, hasConflicts:Bool = false):SketchDofSummary",
        "static": true,
-       "doc": "Compute the live DOF summary (`constrained` / `under` / `conflict`) for a sketch and its latest solution."
+       "doc": "Compute the live DOF summary (`constrained` / `under` / `redundant` / `conflict`) for a sketch and its latest solution."
       },
       {
        "name": "constraintAt",
        "kind": "method",
        "signature": "(x:Float, y:Float):Null<String>",
        "doc": "The constraint whose glyph or label was last drawn at a viewport point, or null."
+      },
+      {
+       "name": "hoverConstraintAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Null<String>",
+       "doc": "Updates the hovered constraint badge for the viewport point and returns its id (or null)."
       },
       {
        "name": "isDimensionAt",
@@ -54689,6 +55950,13 @@
        "kind": "method",
        "signature": "(canvas:Canvas, width:Float, height:Float, gridVisible:Bool, pointerX:Float, pointerY:Float):Void",
        "doc": "Draws what the scene shows of its sketch; `pointerX`, `pointerY` is where the tool's value fields go (viewport pixels)."
+      },
+      {
+       "name": "diagnosticGeometry",
+       "kind": "method",
+       "signature": "(diagnostic:Null<SolveDiagnostic>, sketch:ConstrainedSketch, wantRedundant:Bool):Map<String, Bool>",
+       "static": true,
+       "doc": "The points and curves named by conflicting (or redundant) constraints in `diagnostic`.\nEmpty while the sketch solves cleanly."
       },
       {
        "name": "gridSpacing",

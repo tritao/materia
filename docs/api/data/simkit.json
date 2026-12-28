@@ -4060,6 +4060,16 @@
        "signature": "(default, null):Int"
       },
       {
+       "name": "dragInterferencePairs",
+       "kind": "var",
+       "signature": "(default, null):Array<DragInterferencePair>"
+      },
+      {
+       "name": "dragClearanceThresholdMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "liveJointClashCheck",
        "kind": "var",
        "signature": "(default, null):Bool"
@@ -4481,6 +4491,48 @@
        "kind": "method",
        "signature": "(id:String, alias:String, ?options:AddComponentOptions):Result<Bool, String>",
        "doc": "Add a `component` occurrence referencing an existing `use` alias as one undo step."
+      },
+      {
+       "name": "addPattern",
+       "kind": "method",
+       "signature": "(kind:String, sourceOccId:String, ?options:AssemblyPatternOptions):Result<String, String>",
+       "doc": "Add a declarative `pattern` block (`\"linear\"`, `\"circular\"`, or `\"mirror\"`) as one undo step."
+      },
+      {
+       "name": "removePattern",
+       "kind": "method",
+       "signature": "(patternId:String):Result<Bool, String>",
+       "doc": "Remove a declarative `pattern` block by `#id` as one undo step."
+      },
+      {
+       "name": "setFlexible",
+       "kind": "method",
+       "signature": "(occurrenceId:String, flexible:Bool):Result<Bool, String>",
+       "doc": "Toggle `flexible = true|false` on a sub-assembly occurrence as one undo step."
+      },
+      {
+       "name": "setJointOverrides",
+       "kind": "method",
+       "signature": "(occurrenceId:String, overrides:Map<String, Float>):Result<Bool, String>",
+       "doc": "Persist per-instance `joint_overrides` on a flexible sub-assembly occurrence as one undo step."
+      },
+      {
+       "name": "flexibleSubAssemblyJoints",
+       "kind": "method",
+       "signature": "():Array<FlexibleSubAssemblyJointState>",
+       "doc": "All kinematic joints exposed by `flexible = true` sub-assembly instances in this assembly."
+      },
+      {
+       "name": "setFlexibleJointPreview",
+       "kind": "method",
+       "signature": "(occId:String, jointId:String, value:Float):Result<Float, String>",
+       "doc": "Scrub a flexible sub-assembly instance's internal joint live without dirtying `.assembly.hxon`."
+      },
+      {
+       "name": "commitFlexibleJointOverrides",
+       "kind": "method",
+       "signature": "(occId:String):Result<Bool, String>",
+       "doc": "Commit live previewed flexible sub-assembly joint overrides into `.assembly.hxon` as one undo step."
       },
       {
        "name": "removeComponent",
@@ -5327,6 +5379,16 @@
        "signature": ":Int"
       },
       {
+       "name": "dragClearanceCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "dragCollisionCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
        "name": "explodePercent",
        "kind": "var",
        "signature": ":Int"
@@ -5473,6 +5535,42 @@
        "name": "integrityCollisionPairs",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface):Array<SceneCollisionPair>"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintDragInterference",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintDragInterference.hx",
+     "doc": "Fast, zero-OCCT-allocation broadphase AABB + 15-axis OBB Separating Axis Theorem (SAT)\ninterference and clearance detector for live 60fps constrained drag.",
+     "fields": [
+      {
+       "name": "DEFAULT_CLEARANCE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CONTACT_TOLERANCE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "captureBoundsCache",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession):Map<String, LocalBoundsMm>",
+       "static": true,
+       "doc": "Snapshot local-space bounding boxes (in mm) for every resolved occurrence in `session`\nonce at drag start so per-frame drag checks never touch OCCT."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, boundsCache:Map<String, LocalBoundsMm>, clearanceThresholdMm:Float = DEFAULT_CLEARANCE_MM, ?focusOccurrenceId:String):Array<DragInterferencePair>",
+       "static": true,
+       "doc": "Evaluate colliding and near-clearance occurrence pairs for `assembly` using cached local bounds.\nDirect mate partners are allowed flush contact within `CONTACT_TOLERANCE_MM` without false alarms,\nwhile actual penetration (`> CONTACT_TOLERANCE_MM`) is always reported as `Collision`."
       }
      ]
     },
@@ -5728,6 +5826,13 @@
        "doc": "Live Kinematic Joints section (automatically visible when the assembly has 1+ kinematic mates).\nScrubs poses via `session.setJointPreview` without dirtying `.assembly.hxon`, with per-joint Home,\nHome All, and Apply to File controls."
       },
       {
+       "name": "buildPatternsSection",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, assembly:EvaluatedAssembly, enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Null<View>",
+       "static": true,
+       "doc": "Assembly Mates list + Snap Fixed Mate (Auto-Pose) port-to-port creator."
+      },
+      {
        "name": "buildMatesSection",
        "kind": "method",
        "signature": "(session:BlueprintAssemblySession, assembly:EvaluatedAssembly, enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View",
@@ -5876,6 +5981,21 @@
        "signature": "(default, null):Array<MateHealthVisual>"
       },
       {
+       "name": "dragInterferencePairs",
+       "kind": "var",
+       "signature": "(default, null):Array<DragInterferencePair>"
+      },
+      {
+       "name": "dragCollisionCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "dragClearanceCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
        "name": "revision",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -5920,6 +6040,18 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Clear live pre-commit mate preview visuals."
+      },
+      {
+       "name": "updateFromDragInterference",
+       "kind": "method",
+       "signature": "(pairs:Array<DragInterferencePair>):Void",
+       "doc": "Apply live 60fps constrained-drag interference/clearance results (red for `Collision`,\namber for `Clearance`) without touching OCCT or overwriting cached integrity reports."
+      },
+      {
+       "name": "clearDragInterference",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear live constrained-drag interference/clearance highlights cleanly."
       },
       {
        "name": "maxOverlapVolumeMm3",
@@ -7095,6 +7227,20 @@
        "doc": "Fill in session defaults (`assetStore`, `cache`) for `BlueprintIntegrityOptions`."
       },
       {
+       "name": "addPattern",
+       "kind": "method",
+       "signature": "(source:String, kind:String, sourceOccId:String, ?options:AssemblyPatternOptions):Result<{id:String, source:String}, String>",
+       "static": true,
+       "doc": "Add a declarative `block \"pattern\"` (`\"linear\"`, `\"circular\"`, or `\"mirror\"`) via canonical AST editing."
+      },
+      {
+       "name": "removePattern",
+       "kind": "method",
+       "signature": "(source:String, patternId:String):Result<String, String>",
+       "static": true,
+       "doc": "Remove a declarative `block \"pattern\"` by its `#id` (or matching label)."
+      },
+      {
        "name": "addAssemblyMate",
        "kind": "method",
        "signature": "(source:String, spec:AssemblyMateEditSpec):Result<{id:String, poseCleared:Bool, source:String}, String>",
@@ -7640,6 +7786,72 @@
      ]
     },
     {
+     "name": "DragInterferenceKind",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintDragInterference.hx",
+     "doc": "Classification of a real-time interference or clearance event during constrained drag.",
+     "fields": [
+      {
+       "name": "Collision",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Clearance",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "DragInterferencePair",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintDragInterference.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "distanceMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":DragInterferenceKind"
+      },
+      {
+       "name": "pointA",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "pointB",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "sceneIdA",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sceneIdB",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Real-time colliding or near-clearance occurrence pair detected during 60fps constrained drag."
+    },
+    {
      "name": "FamilyPublishDraft",
      "kind": "interface",
      "file": "sim/simkit/blueprint/ui/src/FamilyPublishPanel.hx",
@@ -7706,6 +7918,99 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "FlexibleSubAssemblyJointState",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "axisVec",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "isPreviewDirty",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "jointId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "previewValue",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sliderMax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sliderMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "toOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Live inspector descriptor for one kinematic joint inside a flexible sub-assembly instance."
     },
     {
      "name": "FloatingMateLink",
@@ -8140,6 +8445,56 @@
       }
      ],
      "doc": "Live inspector descriptor for one kinematic mate (`prismatic`, `revolute`, or `continuous`)."
+    },
+    {
+     "name": "LocalBoundsMm",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintDragInterference.hx",
+     "doc": "Local-space axis-aligned bounding box in millimetres cached at drag start (zero OCCT calls per frame).",
+     "fields": [
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)",
+       "doc": "Local-space axis-aligned bounding box in millimetres cached at drag start (zero OCCT calls per frame)."
+      }
+     ]
     },
     {
      "name": "LockfileVerification",
@@ -9239,6 +9594,22 @@
      ]
     },
     {
+     "name": "CncJobCarrier",
+     "kind": "interface",
+     "file": "sim/simkit/runtime/src/SimulationHostSurface.hx",
+     "extends": [
+      "ExtensionCapability"
+     ],
+     "doc": "Runtime capability carrier exposing a `CncJob` to `SimulationProjectHost`.",
+     "fields": [
+      {
+       "name": "cncJobValue",
+       "kind": "method",
+       "signature": "():CncJob"
+      }
+     ]
+    },
+    {
      "name": "DeclarativeJobBridge",
      "kind": "class",
      "file": "sim/simkit/runtime/src/DeclarativeJobBridge.hx",
@@ -9347,6 +9718,22 @@
       }
      ],
      "doc": "Optional presentation epoch, sheet overlays, and kinematic clock override for `RuntimePresentationSnapshot`."
+    },
+    {
+     "name": "PrintJobCarrier",
+     "kind": "interface",
+     "file": "sim/simkit/runtime/src/SimulationHostSurface.hx",
+     "extends": [
+      "ExtensionCapability"
+     ],
+     "doc": "Runtime capability carrier exposing a `SceneArtifactPrinting` job to `SimulationProjectHost`.",
+     "fields": [
+      {
+       "name": "printJobValue",
+       "kind": "method",
+       "signature": "():SceneArtifactPrinting"
+      }
+     ]
     },
     {
      "name": "ProjectKinematicPreview",
@@ -9950,6 +10337,13 @@
        "doc": "Desktop playback owns its ticks on a worker; headless callers keep explicit stepping."
       },
       {
+       "name": "shutdownPlanners",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true,
+       "doc": "Cancels active robot motion planners and waits for their worker threads to exit cleanly."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(world:RobotWorld, backend:Int = DETERMINISTIC)"
@@ -10332,6 +10726,22 @@
        "name": "pickRayWithView",
        "kind": "method",
        "signature": "(view:SceneView, ray:PerspectiveRay, edgeAngularTolerance:Float = 0.0):String"
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobCarrier",
+     "kind": "interface",
+     "file": "sim/simkit/runtime/src/SimulationHostSurface.hx",
+     "extends": [
+      "ExtensionCapability"
+     ],
+     "doc": "Runtime capability carrier exposing a `WireCutJob` to `SimulationProjectHost`.",
+     "fields": [
+      {
+       "name": "wireCutJobValue",
+       "kind": "method",
+       "signature": "():WireCutJob"
       }
      ]
     }
@@ -11367,6 +11777,63 @@
      ]
     },
     {
+     "name": "ScriptedSetup",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/ScriptedSetup.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Data-only output populated by a compiled setup script.",
+     "fields": [
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": "(default, null):Null<SensorConfiguration>"
+      },
+      {
+       "name": "objects",
+       "kind": "var",
+       "signature": "(default, null):Array<SceneObjectData>"
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "define",
+       "kind": "method",
+       "signature": "(reference:String, version:Int, sensors:SensorConfiguration, objects:Array<SceneObjectData>, backend:Int, timestep:Float):Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
      "name": "SensorConfiguration",
      "kind": "class",
      "file": "sim/simkit/ui/src/SensorConfiguration.hx",
@@ -11669,6 +12136,64 @@
        "name": "sensorFrame",
        "kind": "method",
        "signature": "(robotId:Null<String>, sensorId:String):Null<SensorFrame>"
+      }
+     ]
+    },
+    {
+     "name": "SessionProviderCapability",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/SessionProviderCapability.hx",
+     "implements": [
+      "WorkbenchCapability",
+      "SessionProviderContributor"
+     ],
+     "doc": "`WorkbenchCapability` wrapper contributing simulation `SessionProvider`s from a `DeclaredWorkbench`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(providers:Array<SessionProvider>)"
+      },
+      {
+       "name": "sessionProviders",
+       "kind": "method",
+       "signature": "():ReadonlyArray<SessionProvider>"
+      }
+     ]
+    },
+    {
+     "name": "SessionProviderContributor",
+     "kind": "interface",
+     "file": "sim/simkit/ui/src/SessionProviderCapability.hx",
+     "doc": "Optional capability implemented by workbenches that contribute simulation `SessionProvider`s.",
+     "fields": [
+      {
+       "name": "sessionProviders",
+       "kind": "method",
+       "signature": "():ReadonlyArray<SessionProvider>"
+      }
+     ]
+    },
+    {
+     "name": "SetupScript",
+     "kind": "interface",
+     "file": "sim/simkit/ui/src/SetupScript.hx",
+     "doc": "Compiled Haxe setup script. Evaluation returns data/configuration only.",
+     "fields": [
+      {
+       "name": "reference",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "version",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(output:ScriptedSetup):Void"
       }
      ]
     },
@@ -11991,6 +12516,13 @@
        "doc": "Returns the per-host `MachineControlPanel` if it has already been created, without allocating one."
       },
       {
+       "name": "defaultSessionProviders",
+       "kind": "method",
+       "signature": "(?extraProviders:Array<SessionProvider>):Array<SessionProvider>",
+       "static": true,
+       "doc": "Default simulation session providers, with optional kit-contributed providers appended after them."
+      },
+      {
        "name": "create",
        "kind": "method",
        "signature": "(?options:SimulationWorkbenchOptions):Workbench",
@@ -12019,6 +12551,12 @@
        "name": "extraPanels",
        "kind": "var",
        "signature": ":Array<DockPanelDescriptor>",
+       "optional": true
+      },
+      {
+       "name": "extraSessionProviders",
+       "kind": "var",
+       "signature": ":Array<SessionProvider>",
        "optional": true
       },
       {
@@ -12091,6 +12629,44 @@
        "kind": "method",
        "signature": "(frame:() -> Null<SimulationFrameSummary>, surface:Color, textSecondary:Color, ?simulation:SimulationControlSurface):View",
        "doc": "Colours come from the caller on every build; worker and snapshot data is read from observable simulation fields."
+      }
+     ]
+    },
+    {
+     "name": "TwoRobotSetupScript",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/TwoRobotSetupScript.hx",
+     "implements": [
+      "SetupScript"
+     ],
+     "doc": "Example used by Materia and the headless scripted-setup runner.",
+     "fields": [
+      {
+       "name": "REFERENCE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "reference",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "version",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(output:ScriptedSetup):Void"
       }
      ]
     },
@@ -12254,6 +12830,20 @@
        "name": "startAngle",
        "kind": "var",
        "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "WorkbenchSessionProviders",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/SessionProviderCapability.hx",
+     "doc": "Collects simulation `SessionProvider`s from active workbenches without coupling `Workbench` to `processkit-session`.",
+     "fields": [
+      {
+       "name": "collect",
+       "kind": "method",
+       "signature": "(registry:WorkbenchRegistry):Array<SessionProvider>",
+       "static": true
       }
      ]
     }

@@ -74060,10 +74060,10 @@
      "doc": "What the host offers the CNC workbench for a real printer, beyond its `SimulationHostService`.",
      "fields": [
       {
-       "name": "createPrinterLink",
+       "name": "printerEventPump",
        "kind": "method",
-       "signature": "():PrinterLink",
-       "doc": "Makes the unconnected link to the printer, which reports on the host's event loop. Called once per host."
+       "signature": "():Null<EventPump>",
+       "doc": "Event pump that printer links report on, or null when running headless."
       },
       {
        "name": "isDocumentOpen",
@@ -74093,7 +74093,7 @@
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/ProcessJobCapabilities.hx",
      "implements": [
-      "ExtensionCapability"
+      "CncJobCarrier"
      ],
      "doc": "Typed runtime capability carrying a generated or programmatic `CncJob` on a document session.",
      "fields": [
@@ -74114,6 +74114,11 @@
        "name": "new",
        "kind": "method",
        "signature": "(job:CncJob)"
+      },
+      {
+       "name": "cncJobValue",
+       "kind": "method",
+       "signature": "():CncJob"
       },
       {
        "name": "of",
@@ -74191,6 +74196,13 @@
      "doc": "CNC / Machining workbench: stock cutting, printing, wire-cut, press-brake, and pluggable machine reports.",
      "fields": [
       {
+       "name": "registerHardwareDrivers",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true,
+       "doc": "Registers native hardware display and LED drivers once per host startup."
+      },
+      {
        "name": "existingPrinter",
        "kind": "method",
        "signature": "(host:WorkbenchHost):Null<PrinterHostState>",
@@ -74219,6 +74231,13 @@
        "doc": "Returns the per-host `CncPanel`, creating and optionally configuring it on first access."
       },
       {
+       "name": "defaultSessionProviders",
+       "kind": "method",
+       "signature": "(?extraBeforeGuard:Array<SessionProvider>):Array<SessionProvider>",
+       "static": true,
+       "doc": "Default machining session providers in deterministic build order (sheets before tools, guarded processes\nbefore `EnclosureGuardSessionProvider`)."
+      },
+      {
        "name": "create",
        "kind": "method",
        "signature": "(?options:CncWorkbenchOptions):Workbench",
@@ -74235,6 +74254,12 @@
        "name": "capabilities",
        "kind": "var",
        "signature": ":Array<WorkbenchCapability>",
+       "optional": true
+      },
+      {
+       "name": "extraSessionProviders",
+       "kind": "var",
+       "signature": ":Array<SessionProvider>",
        "optional": true
       },
       {
@@ -74627,6 +74652,257 @@
      ]
     },
     {
+     "name": "ExtrusionEditing",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionEditing.hx",
+     "doc": "Authored STEP/supplier imports and extrusion library mutations operating on `ExtrusionEditingSurface`.",
+     "fields": [
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, path:String, ?supplierId:String):Bool",
+       "static": true
+      },
+      {
+       "name": "insertExtrusion",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, partId:String, length:Float, ?slotMate:ExtrusionSlotMate):Bool",
+       "static": true,
+       "doc": "Insert a library part through the same membership edit used by authored CAD."
+      },
+      {
+       "name": "importSupplierHardware",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, path:String, productId:String):Bool",
+       "static": true
+      },
+      {
+       "name": "mountExtrusion",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, id:String, after:ExtrusionSlotMate):Bool",
+       "static": true
+      },
+      {
+       "name": "setExtrusionLength",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, id:String, value:Float):Void",
+       "static": true
+      },
+      {
+       "name": "setExtrusionSlotDistance",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, id:String, distance:Float):Void",
+       "static": true
+      },
+      {
+       "name": "detachExtrusion",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, id:String):Bool",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionEditingSurface",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionEditing.hx",
+     "extends": [
+      "ExtrusionSceneSurface"
+     ],
+     "doc": "Scene editing hooks needed to insert, import, mount, resize, and detach extrusion objects.",
+     "fields": [
+      {
+       "name": "allocateSceneId",
+       "kind": "method",
+       "signature": "(prefix:String):String"
+      },
+      {
+       "name": "addSceneRecord",
+       "kind": "method",
+       "signature": "(label:String, record:SceneObjectData):Bool"
+      },
+      {
+       "name": "applyCadEdit",
+       "kind": "method",
+       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
+      },
+      {
+       "name": "notifyExtrusionSelection",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionFrameEditing",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionFrameEditing.hx",
+     "doc": "Generated extrusion-frame and CadKit recipe document editing within a project's shared history;\nauthored attachments keep stable parent IDs.",
+     "fields": [
+      {
+       "name": "settings",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface):Null<ExtrusionFrameBuilder>",
+       "static": true
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface):Array<PropertyDescriptor>",
+       "static": true
+      },
+      {
+       "name": "problems",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface, proposed:ExtrusionFrameBuilder):Array<String>",
+       "static": true
+      },
+      {
+       "name": "resize",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface, proposed:ExtrusionFrameBuilder):Bool",
+       "static": true
+      },
+      {
+       "name": "extrusionTarget",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface, sceneId:String):Null<ExtrusionTarget>",
+       "static": true,
+       "doc": "The source CAD frame, before generated preview centring, in millimetres."
+      },
+      {
+       "name": "applyRecipeEdit",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface, label:String, change:() -> Void):Bool",
+       "static": true,
+       "doc": "Edit a generated part and rebuild its geometry within the project history."
+      },
+      {
+       "name": "releaseFrameRecipes",
+       "kind": "method",
+       "signature": "(retained:Array<Document>, except:Null<Document>):Void",
+       "static": true
+      },
+      {
+       "name": "forgetAndCloseRecipe",
+       "kind": "method",
+       "signature": "(recipe:Null<Document>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionFrameResizeContext",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionFrameEditing.hx",
+     "fields": [
+      {
+       "name": "before",
+       "kind": "var",
+       "signature": ":GeneratedAssemblyScene"
+      },
+      {
+       "name": "materials",
+       "kind": "var",
+       "signature": ":Array<MaterialDef>"
+      },
+      {
+       "name": "recipeBefore",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "runtime",
+       "kind": "var",
+       "signature": ":AssemblyState"
+      },
+      {
+       "name": "saved",
+       "kind": "var",
+       "signature": ":ProjectSaveData"
+      }
+     ],
+     "doc": "Snapshot of a rectangular frame project prior to resize."
+    },
+    {
+     "name": "ExtrusionFrameSessionSurface",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionFrameEditing.hx",
+     "doc": "Narrow session surface used by `ExtrusionFrameEditing` to inspect and edit rectangular frame recipes.",
+     "fields": [
+      {
+       "name": "edits",
+       "kind": "var",
+       "signature": "(default, null):ProjectEditCoordinator"
+      },
+      {
+       "name": "projectReference",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "recipeDocument",
+       "kind": "var",
+       "signature": "(default, null):Null<Document>"
+      },
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": "(default, null):Null<AssemblyDefinition>"
+      },
+      {
+       "name": "extrusionSceneSurface",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionSceneSurface"
+      },
+      {
+       "name": "extrusionAssemblyRuntime",
+       "kind": "method",
+       "signature": "():Null<AssemblyState>"
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "extrusionFrameResizeContext",
+       "kind": "method",
+       "signature": "():ExtrusionFrameResizeContext"
+      },
+      {
+       "name": "retainFrameRecipe",
+       "kind": "method",
+       "signature": "(recipe:Document):Void"
+      },
+      {
+       "name": "applyResizedFrame",
+       "kind": "method",
+       "signature": "(payload:ResizedFramePayload):Void"
+      },
+      {
+       "name": "refreshRecipeSceneForEdit",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "extrusionFrameSettings",
+       "kind": "method",
+       "signature": "():Null<ExtrusionFrameBuilder>"
+      },
+      {
+       "name": "extrusionFrameProblems",
+       "kind": "method",
+       "signature": "(proposed:ExtrusionFrameBuilder):Array<String>"
+      },
+      {
+       "name": "resizeExtrusionFrame",
+       "kind": "method",
+       "signature": "(proposed:ExtrusionFrameBuilder):Bool"
+      }
+     ]
+    },
+    {
      "name": "ExtrusionLibraryPanel",
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/ExtrusionLibraryPanel.hx",
@@ -74786,6 +75062,11 @@
        "signature": "(get, never):ExtrusionSceneSurface"
       },
       {
+       "name": "extrusionFrameSession",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionFrameSessionSurface"
+      },
+      {
        "name": "isKinematicPreviewOpen",
        "kind": "method",
        "signature": "():Bool"
@@ -74819,21 +75100,6 @@
        "name": "extrusionRecipeDocument",
        "kind": "method",
        "signature": "():Null<Document>"
-      },
-      {
-       "name": "extrusionFrameSettings",
-       "kind": "method",
-       "signature": "():Null<ExtrusionFrameBuilder>"
-      },
-      {
-       "name": "extrusionFrameProblems",
-       "kind": "method",
-       "signature": "(proposed:ExtrusionFrameBuilder):Array<String>"
-      },
-      {
-       "name": "resizeExtrusionFrame",
-       "kind": "method",
-       "signature": "(proposed:ExtrusionFrameBuilder):Bool"
       },
       {
        "name": "openGeneratedFrameArtifact",
@@ -74940,33 +75206,7 @@
      "name": "ExtrusionPoseUpdate",
      "kind": "typedef",
      "file": "manufacturing/machinekit/ui/src/ExtrusionPlacement.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
+     "alias": "SceneObjectPoseUpdate"
     },
     {
      "name": "ExtrusionProjectSchedule",
@@ -74989,6 +75229,40 @@
        "name": "new",
        "kind": "method",
        "signature": "(scene:ExtrusionSceneSurface, ?recipe:Document)"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionRenderContributor",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionRenderContributor.hx",
+     "implements": [
+      "SceneRenderContributor"
+     ],
+     "doc": "Scene render contributor solving mounted extrusion accessory follower poses right before\nscene snapshots publish.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "beforePublish",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Bool",
+       "doc": "Runs right before scene publication commits a new snapshot (such as solving follower poses).\nReturn `true` when transforms changed and full spatial bounds should be refreshed."
       }
      ]
     },
@@ -75199,7 +75473,7 @@
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/ProcessJobCapabilities.hx",
      "implements": [
-      "ExtensionCapability"
+      "PrintJobCarrier"
      ],
      "doc": "Typed runtime capability carrying a generated or programmatic `SceneArtifactPrinting` print job.",
      "fields": [
@@ -75220,6 +75494,11 @@
        "name": "new",
        "kind": "method",
        "signature": "(job:SceneArtifactPrinting)"
+      },
+      {
+       "name": "printJobValue",
+       "kind": "method",
+       "signature": "():SceneArtifactPrinting"
       },
       {
        "name": "of",
@@ -75417,6 +75696,59 @@
      ]
     },
     {
+     "name": "ProcessJobCapabilities",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ProcessJobCapabilities.hx",
+     "doc": "Helpers for attaching generated manufacturing process job capabilities to a document session.",
+     "fields": [
+      {
+       "name": "attachGenerated",
+       "kind": "method",
+       "signature": "(attach:(String, ExtensionCapability) -> Void, generated:GeneratedAssemblyScene):Void",
+       "static": true,
+       "doc": "Attaches any generated CNC, printing, or hot-wire job carried by `generated`."
+      }
+     ]
+    },
+    {
+     "name": "ResizedFramePayload",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionFrameEditing.hx",
+     "fields": [
+      {
+       "name": "data",
+       "kind": "var",
+       "signature": ":Array<SceneObjectData>"
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition"
+      },
+      {
+       "name": "dependentJointIds",
+       "kind": "var",
+       "signature": ":Null<Array<String>>"
+      },
+      {
+       "name": "evaluated",
+       "kind": "var",
+       "signature": ":GeneratedAssemblyScene"
+      },
+      {
+       "name": "recipe",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":AssemblyState"
+      }
+     ],
+     "doc": "Evaluated frame state applied to the session during resize, undo, or redo."
+    },
+    {
      "name": "SheetWorkflowPanel",
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/SheetWorkflowPanel.hx",
@@ -75467,6 +75799,13 @@
      ],
      "doc": "A block of stock cut by a machining program with StockKit. Its inspector\nscrubs the program, switches between colouring by operation and by\ndeviation from the finished part, and names the operation and G-code line\nof the last surface picked in the viewport.",
      "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
       {
        "name": "new",
        "kind": "method",
@@ -75540,6 +75879,88 @@
      ]
     },
     {
+     "name": "StockSimulationRenderContributor",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/StockSimulationRenderContributor.hx",
+     "implements": [
+      "SceneRenderContributor"
+     ],
+     "doc": "Scene render contributor owning StockKit simulation geometry, scrubbing updates,\nsurface picking, and per-scene session cleanup.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "sessionFor",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):StockSimulationSession",
+       "static": true
+      },
+      {
+       "name": "setPosition",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String, position:Int):Void",
+       "static": true
+      },
+      {
+       "name": "setColouring",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String, mode:String):Void",
+       "static": true
+      },
+      {
+       "name": "prepareGeometry",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, spec:SceneGeometrySpec):Null<GeometryData>",
+       "doc": "Supplies custom initial/fallback geometry for an authored object kind (such as simulated stock).\nReturn `null` to defer to the default primitive box geometry."
+      },
+      {
+       "name": "syncRender",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "doc": "Synchronizes contributor-owned runtime visuals and prunes stale per-scene caches."
+      },
+      {
+       "name": "onObjectPicked",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String, subelement:Int):Void",
+       "doc": "Handles domain-specific subelement picking on object `id`."
+      },
+      {
+       "name": "suppressesPickedFace",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):Bool",
+       "doc": "Whether object `id` suppresses generic CAD/preview picked-face reporting."
+      },
+      {
+       "name": "onObjectRemoved",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):Void",
+       "doc": "Called when an object is removed from the scene during reconciliation."
+      },
+      {
+       "name": "onSceneCleared",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "doc": "Called when reconciliation clears all objects from the scene."
+      }
+     ]
+    },
+    {
      "name": "StockSimulationSceneSurface",
      "kind": "interface",
      "file": "manufacturing/machinekit/ui/src/StockSimulationKind.hx",
@@ -75605,6 +76026,16 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "getOrCreate",
+       "kind": "method",
+       "signature": "(id:String, width:Float, height:Float, depth:Float):StockSimulationSession"
+      },
+      {
+       "name": "prune",
+       "kind": "method",
+       "signature": "(keep:(String) -> Bool):Void"
       }
      ]
     },
@@ -75613,7 +76044,7 @@
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/ProcessJobCapabilities.hx",
      "implements": [
-      "ExtensionCapability"
+      "WireCutJobCarrier"
      ],
      "doc": "Typed runtime capability carrying a generated or programmatic `WireCutJob` hot-wire cutting job.",
      "fields": [
@@ -75634,6 +76065,11 @@
        "name": "new",
        "kind": "method",
        "signature": "(job:WireCutJob)"
+      },
+      {
+       "name": "wireCutJobValue",
+       "kind": "method",
+       "signature": "():WireCutJob"
       },
       {
        "name": "of",
