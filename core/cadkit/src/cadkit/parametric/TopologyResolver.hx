@@ -24,6 +24,15 @@ class TopologyResolver {
       ?? TopologyResolution(-1, ReferenceState.Unresolved);
   }
 
+  /**
+    TN-D9 for a name stored without geometry: one exact name, an alias, or the one best relative resolves. A weak name
+    cannot be confirmed, so it is unresolved.
+   */
+  public static function resolveNameOrRelative(shape:Shape, kind:CadKit.ShapeKind, name:String):TopologyResolution {
+    return byName(name, shape.elementNames(kind), _ -> InvalidScore, shape.elementAliases(kind))
+      ?? TopologyResolution(-1, ReferenceState.Unresolved);
+  }
+
   public static function resolve(shape:Shape,
       fingerprint:TopologyFingerprint, kind:CadKit.ShapeKind, ?identity:Shape):TopologyResolution {
     if (fingerprint.kind != kind) return TopologyResolution(-1, ReferenceState.Unresolved);

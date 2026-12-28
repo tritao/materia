@@ -10,6 +10,7 @@ import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.TopologyResolution.ResolutionMethod;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintFeature;
@@ -28,6 +29,34 @@ import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.expression.Units;
 import std.expression.Value;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
+/** How a `TopologyAnchor` found its element (plans/TOPOLOGICAL_NAMING.md, TN-D9). */
+enum TopologyAnchorStatus {
+  /** The one element with the stored name. */
+  ResolvedExact;
+  /** The element that absorbed the named one in a merge. */
+  ResolvedAlias;
+  /** The one piece or ancestor of the named element, or the one its hints single out. */
+  ResolvedRelative;
+  /** A geometric, intent or index selector, or a stored name that is gone and whose exact geometry is still there. */
+  ResolvedGeometric;
+  /** The name fits several elements and nothing tells them apart; `candidates` are their `ElementNames.label`s. */
+  Ambiguous(candidates:Array<String>);
+  /** The selector selects no single element. */
+  Missing;
+}
+
+/** What a `TopologyAnchor` resolved to: a frame in the shape's units, or null and why. */
+struct TopologyAnchorResolution {
+  public final status:TopologyAnchorStatus;
+  public final frame:Null<AssemblyFrame>;
+  /** Empty when resolved. */
+  public final problem:String;
+}
 
 /** Concrete 3D frame of a resolved `BlueprintPort` (in millimetres). */
 struct ResolvedPort {
@@ -36,6 +65,8 @@ struct ResolvedPort {
   public final pose:BlueprintPose;
   public final frame:AssemblyFrame;
   public final metadata:Map<String, Value>;
+  /** How a `TopologyAnchor` port found its element; null for a `DatumFrame` port. */
+  public final resolution:Null<TopologyAnchorStatus>;
 }
 
 /** Inputs used to construct a `CompiledBlueprint`. */
@@ -708,7 +739,8 @@ class BlueprintCompiler {
           final worldPose = frameToPose(worldFrame);
           final qualifiedName = occ.id + "." + portName;
           worldPorts.set(qualifiedName,
-            ResolvedPort(qualifiedName, childPort.kind, worldPose, worldFrame, childPort.metadata));
+            ResolvedPort(qualifiedName, childPort.kind, worldPose, worldFrame, childPort.metadata,
+            childPort.resolution));
         }
       }
 
@@ -716,7 +748,8 @@ class BlueprintCompiler {
         final targetPort = worldPorts.get(promoted.target);
         if (targetPort != null) {
           worldPorts.set(promoted.name,
-            ResolvedPort(promoted.name, targetPort.kind, targetPort.pose, targetPort.frame, targetPort.metadata));
+            ResolvedPort(promoted.name, targetPort.kind, targetPort.pose, targetPort.frame, targetPort.metadata,
+            targetPort.resolution));
         }
       }
 
@@ -772,7 +805,7 @@ class BlueprintCompiler {
     try {
       switch blueprint.body {
         case Part(partSource):
-          final partOut = compilePart(blueprint, partSource, assetStore)?;
+          final partOut = compilePart(blueprint, partSource, assetStore, hasElementNamePort(blueprint.ports))?;
           compiledPart = partOut.part;
           compiledDoc = partOut.document;
           mmPerUnit = partOut.mmPerUnit;
@@ -858,7 +891,8 @@ class BlueprintCompiler {
               final worldPose = frameToPose(worldFrame);
               final qualifiedName = child.id + "." + portName;
               resolvedPorts.set(qualifiedName,
-                ResolvedPort(qualifiedName, childPort.kind, worldPose, worldFrame, childPort.metadata));
+                ResolvedPort(qualifiedName, childPort.kind, worldPose, worldFrame, childPort.metadata,
+                childPort.resolution));
             }
           }
 
@@ -902,10 +936,14 @@ class BlueprintCompiler {
    * Unified single-part OCCT compiler handling BOTH `PartBodySource.Features` and
    * `PartBodySource.HxonSource` through ONE lowered `FeatureGraphProgramData` batch execution
    * path, falling back to `DocumentHxon` only when an `HxonSource` requires sheet-metal
-   * flat-pattern, curved constrained sketches, or persistent `ElementMap` topology naming.
+   * flat-pattern or curved constrained sketches.
+   *
+   * The two paths name holes, extrusions and sketch walls differently, so with `stableNames` (a port refers
+   * to a name) an `HxonSource` compiles through `DocumentHxon` whatever its features are, and through the
+   * batch only when `DocumentHxon` cannot evaluate it.
    */
   static function compilePart(blueprint:Blueprint, partSource:PartBodySource,
-      assetStore:Null<AssetStore>):Result<CompiledPartOutput, String> {
+      assetStore:Null<AssetStore>, stableNames:Bool):Result<CompiledPartOutput, String> {
     var lowered:Null<LoweredFeatureGraph> = null;
     var preloadedImports:Null<PreloadedImportShapes> = null;
     var fallbackSource:Null<String> = null;
@@ -926,28 +964,26 @@ class BlueprintCompiler {
           case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
         };
         fallbackSource = effectiveSource;
-        final hasNamePort = hasElementNamePort(blueprint.ports);
-        preloadedImports = if (!hasNamePort
-          && (blueprint.assets.length > 0 || effectiveSource.contains("import"))) {
-            switch preloadImportedShapes(effectiveSource, assetStore) {
+        if (stableNames) {
+          final named = DocumentHxon.parse(effectiveSource, null, null, null, null, assetStore);
+          if (named is Ok(document)) return Ok(documentOutput(document));
+          lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
+            case Ok(l): l;
+            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+          };
+        } else {
+          if (blueprint.assets.length > 0 || effectiveSource.contains("import")) {
+            preloadedImports = switch preloadImportedShapes(effectiveSource, assetStore) {
               case Ok(p): p;
               case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-            }
-          } else {
-          null;
-        };
-        lowered = if (hasNamePort) {
-          switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
-            case Ok(l): l;
-            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+            };
           }
-        } else {
-          switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(effectiveSource, null,
+          lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(effectiveSource, null,
             preloadedImports?.boundsByKey) {
-            case Ok(l): l;
-            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-          }
-        };
+              case Ok(l): l;
+              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+            };
+        }
     }
 
     if (lowered != null) {
@@ -974,23 +1010,26 @@ class BlueprintCompiler {
     if (docSource == null) {
       return Err('Blueprint "${blueprint.componentId}" produced no part geometry');
     }
-    final docHxon = switch DocumentHxon.parse(docSource, null, null, null, null, assetStore) {
-      case Ok(d): d;
-      case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+    return switch DocumentHxon.parse(docSource, null, null, null, null, assetStore) {
+      case Ok(document): Ok(documentOutput(document));
+      case Err(e): Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
     };
+  }
+
+  static function documentOutput(docHxon:DocumentHxon):CompiledPartOutput {
     final featuresById = Map<String, Feature>();
     for (step in docHxon.timeline()) {
       final feat = docHxon.featureByBlockId(step.id);
       if (feat != null) featuresById.set(step.id, feat);
     }
-    return Ok({
+    return {
       part: Part(docHxon.result().cloneShape()),
       document: docHxon.document,
       mmPerUnit: LengthUnit.metresPerUnit(docHxon.part.length_unit) * 1000.0,
       featuresById: featuresById,
       exportedFeatureShapes: Map(),
       finalFeatureIds: Map()
-    });
+    };
   }
 
   /** Convert a kernel-free `BlueprintPose` into a CadKit/ProjectKit `AssemblyFrame`. */
@@ -1269,7 +1308,7 @@ class BlueprintCompiler {
       case DatumFrame(pose):
         if (!pose.isValid()) return Err("datum pose is invalid");
         final frame = poseToFrame(pose);
-        Ok(ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata));
+        Ok(ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata, null));
 
       case TopologyAnchor(target):
         final sourceShape = if (target.feature != "") {
@@ -1295,49 +1334,243 @@ class BlueprintCompiler {
         } else {
           partShape;
         };
-        final rawFrame = try resolveTopologyFrame(sourceShape, target);
+        final anchor = resolveTopologyAnchor(sourceShape, target);
+        final rawFrame = anchor.frame;
+        if (rawFrame == null) return Err(anchor.problem);
         final frame = mmPerUnit == 1.0
           ? rawFrame
           : AssemblyFrame(rawFrame.x * mmPerUnit, rawFrame.y * mmPerUnit, rawFrame.z * mmPerUnit,
           rawFrame.qx, rawFrame.qy, rawFrame.qz, rawFrame.qw);
         final pose = frameToPose(frame);
         if (!pose.isValid()) return Err("resolved topology frame is invalid");
-        Ok(ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata));
+        Ok(ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata, anchor.status));
     };
   }
 
-  /** Resolve a `TopologySelector` against `shape` into a concrete 3D `AssemblyFrame`. */
-  public static function resolveTopologyFrame(shape:Shape, target:TopologySelector):Result<AssemblyFrame, String> {
+  /**
+    Resolve a `TopologySelector` against `shape`. Geometric, intent and index selectors select by geometry. Any other
+    selector is a persistent element name, `name:` prefix optional, and follows TN-D9: the exact name, then an alias,
+    then a structural relative, with the hints `captureTopologySelector` stored after the name separating what the name
+    alone cannot. What stays tied is `Ambiguous`, never guessed.
+   */
+  public static function resolveTopologyAnchor(shape:Shape, target:TopologySelector):TopologyAnchorResolution {
     final selector = target.selector.trim();
-    if (selector == "") return Err("empty topology selector");
-
-    final subshape = switch target.kind {
-      case Face: try selectFace(shape, selector);
-      case Axis: try selectAxis(shape, selector);
-      case Edge: try selectEdge(shape, selector);
-      case Vertex, Point: try selectVertex(shape, selector);
+    if (selector == "") return missingAnchor("empty topology selector");
+    if (!isGeometricOrIndexSelector(selector)) return resolveNamedAnchor(shape, target.kind, selector);
+    final selected = switch target.kind {
+      case Face: selectFace(shape, selector);
+      case Axis: selectAxis(shape, selector);
+      case Edge: selectEdge(shape, selector);
+      case Vertex, Point: selectVertex(shape, selector);
     };
-    defer subshape.close();
+    return switch selected {
+      case Ok(subshape): anchorAt(subshape, ResolvedGeometric);
+      case Err(problem): missingAnchor(problem);
+    };
+  }
 
+  static function missingAnchor(problem:String):TopologyAnchorResolution
+    return TopologyAnchorResolution(Missing, null, problem);
+
+  /** The frame of `subshape`, which this closes. */
+  static function anchorAt(subshape:Shape, status:TopologyAnchorStatus):TopologyAnchorResolution {
+    defer subshape.close();
     return try {
       if (subshape.kind() == CadKit.ShapeKind.Vertex) {
         final p = subshape.center();
-        Ok(AssemblyFrames.translation(p.get_x(), p.get_y(), p.get_z()));
+        TopologyAnchorResolution(status, AssemblyFrames.translation(p.get_x(), p.get_y(), p.get_z()), "");
       } else {
-        Ok(GeometricConnectors.frameOf(subshape));
+        TopologyAnchorResolution(status, GeometricConnectors.frameOf(subshape), "");
       }
     } catch (error:Exception) {
-      Err(error.message);
+      missingAnchor(error.message);
+    };
+  }
+
+  static function resolveNamedAnchor(shape:Shape, kind:TopologyKind, selector:String):TopologyAnchorResolution {
+    final stored = switch parseNameSelector(selector, kind) {
+      case Ok(s): s;
+      case Err(problem): return missingAnchor(problem);
+    };
+    final hints = stored.hints;
+    var element = hints?.kind ?? elementKind(kind);
+    var found = hints != null ? TopologyResolver.resolve(shape, hints, element)
+      : TopologyResolver.resolveNameOrRelative(shape, element, stored.name);
+    // An axis may also be named by a circular edge.
+    if (hints == null && kind == Axis && found.state == ReferenceState.Unresolved) {
+      element = CadKit.ShapeKind.Edge;
+      found = TopologyResolver.resolveNameOrRelative(shape, element, stored.name);
+    }
+
+    var index = found.index;
+    var status:TopologyAnchorStatus = ResolvedGeometric;
+    if (found.state == ReferenceState.Ambiguous) {
+      final fitting = hints == null ? found.candidates
+        : [for (candidate in found.candidates) if (fitsHints(shape, candidate, hints)) candidate];
+      if (fitting.length != 1)
+        return ambiguousAnchor(shape, element, stored.name, fitting.length == 0 ? found.candidates : fitting);
+      index = fitting[0];
+      status = ResolvedRelative;
+    } else if (found.state != ReferenceState.Resolved) {
+      return missingAnchor('no ${kindWord(element)} is named "${stored.name}"');
+    } else if (found.method == ResolutionMethod.Relative) {
+      status = ResolvedRelative;
+    } else if (found.method == ResolutionMethod.Name) {
+      status = shape.elementNames(element)[index] == stored.name ? ResolvedExact : ResolvedAlias;
+    }
+
+    final subshape = shape.subshape(element, index);
+    if (kind == Axis && !hasAxis(subshape)) {
+      subshape.close();
+      return missingAnchor('"${stored.name}" names a ${kindWord(element)} without an axis');
+    }
+    return anchorAt(subshape, status);
+  }
+
+  static function ambiguousAnchor(shape:Shape, element:CadKit.ShapeKind, name:String,
+      candidates:Array<Int>):TopologyAnchorResolution {
+    final names = shape.elementNames(element);
+    final labels = [for (index in candidates) ElementNames.label(names[index])];
+    final choices:Array<String> = [];
+    for (at in 0...candidates.length) {
+      final subshape = shape.subshape(element, candidates[at]);
+      defer subshape.close();
+      choices.push('${labels[at]} (${TopologyFingerprint.capture(subshape).describe()})');
+    }
+    return TopologyAnchorResolution(Ambiguous(labels), null,
+      '"${ElementNames.label(name)}" is ambiguous between ${choices.join("; ")}');
+  }
+
+  /** Whether the element is the same kind of surface or curve as the hints and, where it is flat or straight, points the same way. */
+  static function fitsHints(shape:Shape, index:Int, hints:TopologyFingerprint):Bool {
+    final subshape = shape.subshape(hints.kind, index);
+    defer subshape.close();
+    final candidate = TopologyFingerprint.capture(subshape);
+    if (candidate.surfaceKind != hints.surfaceKind || candidate.curveKind != hints.curveKind) return false;
+    final dot = candidate.dx * hints.dx + candidate.dy * hints.dy + candidate.dz * hints.dz;
+    if (hints.surfaceKind == CadKit.SurfaceKind.Plane) return dot > 1.0 - 1e-6;
+    if (hints.curveKind == CadKit.CurveKind.Line) return Math.abs(dot) > 1.0 - 1e-6;
+    return true;
+  }
+
+  static function elementKind(kind:TopologyKind):CadKit.ShapeKind {
+    return switch kind {
+      case Face, Axis: CadKit.ShapeKind.Face;
+      case Edge: CadKit.ShapeKind.Edge;
+      case Vertex, Point: CadKit.ShapeKind.Vertex;
+    };
+  }
+
+  static function kindWord(kind:CadKit.ShapeKind):String {
+    if (kind == CadKit.ShapeKind.Face) return "face";
+    return kind == CadKit.ShapeKind.Edge ? "edge" : "vertex";
+  }
+
+  static function hasAxis(subshape:Shape):Bool {
+    if (subshape.kind() == CadKit.ShapeKind.Face) return isAxialSurface(subshape.surfaceKind());
+    final curve = subshape.curveKind();
+    return curve == CadKit.CurveKind.Circle || curve == CadKit.CurveKind.Ellipse;
+  }
+
+  /**
+    The selector for element `index` of a compiled `shape` of `blueprint`: `name:` with its persistent name and
+    geometric hints, or `index:` when it has no strong name of its own.
+
+    An HXON part's first name port moves it to the compile path with stable names (`compilePart`), so the name is
+    read from that path's shape. That path may order elements differently, so a part that already has ports selecting
+    by index (`hasIndexPorts`) keeps its path and gets an index.
+   */
+  public static function captureTopologySelector(blueprint:Blueprint, shape:Shape, kind:TopologyKind, index:Int,
+      hasIndexPorts:Bool, ?assetStore:AssetStore):String {
+    final byIndex = 'index:$index';
+    final element = elementKind(kind);
+    if (index < 0 || index >= shape.subshapeCount(element)) return byIndex;
+    final partSource = switch blueprint.body {
+      case Part(source): source;
+      case SubAssembly(_): return nameSelector(shape, kind, index) ?? byIndex;
+    };
+    if (partSource is Features(_)) return nameSelector(shape, kind, index) ?? byIndex;
+    if (hasElementNamePort(blueprint.ports)) return hxonNameSelector(shape, kind, index) ?? byIndex;
+    if (hasIndexPorts) return byIndex;
+
+    final picked = shape.subshape(element, index);
+    defer picked.close();
+    final named = switch compilePart(blueprint, partSource, assetStore, true) {
+      case Ok(output): output;
+      case Err(_): return byIndex;
+    };
+    defer {
+      for (exported in named.exportedFeatureShapes) exported.close();
+      named.part.close();
+      named.document?.close();
+    }
+    final geometry = TopologyFingerprint.withoutName(TopologyFingerprint.capture(picked));
+    final same = TopologyResolver.resolve(named.part.shape, geometry, element);
+    if (same.state != ReferenceState.Resolved) return byIndex;
+    return hxonNameSelector(named.part.shape, kind, same.index) ?? byIndex;
+  }
+
+  /** `nameSelector`, or null for a name with a generated feature number in it, which the next inserted feature shifts. */
+  static function hxonNameSelector(shape:Shape, kind:TopologyKind, index:Int):Null<String> {
+    return try {
+      DocumentHxon.requireStableName(shape.elementNames(elementKind(kind))[index]);
+      nameSelector(shape, kind, index);
+    } catch (_:ParametricError) {
+      null;
+    };
+  }
+
+  /** `name:<element name>;<hint>=<value>...`, or null unless the name is strong and the element's alone. */
+  static function nameSelector(shape:Shape, kind:TopologyKind, index:Int):Null<String> {
+    final element = elementKind(kind);
+    final names = shape.elementNames(element);
+    final name = names[index];
+    if (name == "" || !ElementNames.isStrong(name) || [for (other in names) if (other == name) other].length != 1)
+      return null;
+    final subshape = shape.subshape(element, index);
+    defer subshape.close();
+    final record = DocumentCodec.encodeFingerprint(TopologyFingerprint.capture(subshape)).asObject();
+    if (record == null) return null;
+    final parts = ['name:$name'];
+    for (field in record) {
+      if (field.name == "name") continue;
+      parts.push('${field.name}=${field.value.asText() ?? Json.print(field.value)}');
+    }
+    return parts.join(";");
+  }
+
+  /** Reads `nameSelector` text, or a bare name. The hints drop a name made by other naming rules (TN-D13). */
+  static function parseNameSelector(selector:String, kind:TopologyKind):Result<{
+    name:String,
+    hints:Null<TopologyFingerprint>
+  }, String> {
+    final parts = (stripPrefix(selector, "name:") ?? selector).split(";");
+    final name = parts[0].trim();
+    if (name == "") return Err('topology selector "$selector" has no element name');
+    if (parts.length == 1) return Ok({name: name, hints: null});
+    final fields = [JsonField("name", Text(name))];
+    var element = elementKind(kind);
+    for (part in parts.slice(1)) {
+      final equals = part.indexOf("=");
+      if (equals <= 0) return Err('topology selector hint "$part" is not "name=value"');
+      final key = part.substring(0, equals).trim();
+      final text = part.substring(equals + 1).trim();
+      final value:JsonValue = switch Float.parse(text) {
+        case Ok(number): Number(number);
+        case Err(_): Text(text);
+      };
+      // Only an edge's hints say where along it the position was taken.
+      if (key == "anchor") element = CadKit.ShapeKind.Edge;
+      fields.push(JsonField(key, value));
+    }
+    return try {
+      Ok({name: name, hints: DocumentCodec.decodeFingerprint(JsonValue.Object(JsonObject.of(fields)), element)});
+    } catch (error:ParametricError) {
+      Err('topology selector "$selector": ${error.message}');
     };
   }
 
   static function selectFace(shape:Shape, selector:String):Result<Shape, String> {
-    if (ElementNames.isStrong(selector)) {
-      final match = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Face, selector);
-      if (match.state == ReferenceState.Resolved) return Ok(shape.subshape(CadKit.ShapeKind.Face, match.index));
-      if (match.state == ReferenceState.Ambiguous) return Err('face selector "$selector" is ambiguous');
-    }
-
     final indexSpec = stripPrefix(selector, "index:");
     if (indexSpec != null) {
       final idx = try parseIndex(indexSpec, shape.subshapeCount(CadKit.ShapeKind.Face), "face");
@@ -1354,28 +1587,10 @@ class BlueprintCompiler {
       return selectPlanarFaceByDirection(shape, dirSpec.mode, dirSpec.dir, selector, dirSpec.requireSigned);
     }
 
-    return selectByElementName(shape, CadKit.ShapeKind.Face, selector, false);
+    return Err('selector "$selector" does not select a face');
   }
 
   static function selectAxis(shape:Shape, selector:String):Result<Shape, String> {
-    if (ElementNames.isStrong(selector)) {
-      final faceMatch = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Face, selector);
-      if (faceMatch.state == ReferenceState.Resolved) {
-        final face = shape.subshape(CadKit.ShapeKind.Face, faceMatch.index);
-        if (isAxialSurface(face.surfaceKind())) return Ok(face);
-        face.close();
-        return Err('axis selector "$selector" matched a non-axial face');
-      }
-      final edgeMatch = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Edge, selector);
-      if (edgeMatch.state == ReferenceState.Resolved) {
-        final edge = shape.subshape(CadKit.ShapeKind.Edge, edgeMatch.index);
-        if (edge.curveKind() == CadKit.CurveKind.Circle || edge.curveKind() == CadKit.CurveKind.Ellipse)
-          return Ok(edge);
-        edge.close();
-        return Err('axis selector "$selector" matched a non-circular edge');
-      }
-    }
-
     final indexSpec = stripPrefix(selector, "index:");
     if (indexSpec != null) {
       final idx = try parseIndex(indexSpec, shape.subshapeCount(CadKit.ShapeKind.Face), "face");
@@ -1396,16 +1611,10 @@ class BlueprintCompiler {
       return selectCurveEdge(shape, CadKit.CurveKind.Circle, circleSpec ?? "", selector);
     }
 
-    return selectByElementName(shape, CadKit.ShapeKind.Face, selector, true);
+    return Err('selector "$selector" does not select an axis');
   }
 
   static function selectEdge(shape:Shape, selector:String):Result<Shape, String> {
-    if (ElementNames.isStrong(selector)) {
-      final match = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Edge, selector);
-      if (match.state == ReferenceState.Resolved) return Ok(shape.subshape(CadKit.ShapeKind.Edge, match.index));
-      if (match.state == ReferenceState.Ambiguous) return Err('edge selector "$selector" is ambiguous');
-    }
-
     final indexSpec = stripPrefix(selector, "index:");
     if (indexSpec != null) {
       final idx = try parseIndex(indexSpec, shape.subshapeCount(CadKit.ShapeKind.Edge), "edge");
@@ -1422,23 +1631,17 @@ class BlueprintCompiler {
       return selectCurveEdge(shape, CadKit.CurveKind.Line, lineSpec ?? "", selector);
     }
 
-    return selectByElementName(shape, CadKit.ShapeKind.Edge, selector, false);
+    return Err('selector "$selector" does not select an edge');
   }
 
   static function selectVertex(shape:Shape, selector:String):Result<Shape, String> {
-    if (ElementNames.isStrong(selector)) {
-      final match = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Vertex, selector);
-      if (match.state == ReferenceState.Resolved) return Ok(shape.subshape(CadKit.ShapeKind.Vertex, match.index));
-      if (match.state == ReferenceState.Ambiguous) return Err('vertex selector "$selector" is ambiguous');
-    }
-
     final indexSpec = stripPrefix(selector, "index:");
     if (indexSpec != null) {
       final idx = try parseIndex(indexSpec, shape.subshapeCount(CadKit.ShapeKind.Vertex), "vertex");
       return Ok(shape.subshape(CadKit.ShapeKind.Vertex, idx));
     }
 
-    return selectByElementName(shape, CadKit.ShapeKind.Vertex, selector, false);
+    return Err('selector "$selector" does not select a vertex');
   }
 
   static function selectPlanarFaceByDirection(shape:Shape, mode:String, dir:Vector,
@@ -1558,29 +1761,6 @@ class BlueprintCompiler {
     if (winners.length != 1)
       return Err('edge selector "$rawSelector" matched ${winners.length} edges (expected 1)');
     return Ok(shape.subshape(CadKit.ShapeKind.Edge, winners[0]));
-  }
-
-  static function selectByElementName(shape:Shape, kind:CadKit.ShapeKind, selector:String,
-      axialOnly:Bool):Result<Shape, String> {
-    final names = shape.elementNames(kind);
-    final exact:Array<Int> = [];
-    final partial:Array<Int> = [];
-    for (i in 0...names.length) {
-      final name = names[i];
-      if (name != selector && !name.contains(selector)) continue;
-      if (axialOnly) {
-        final sub = shape.subshape(kind, i);
-        final ok = isAxialSurface(sub.surfaceKind());
-        sub.close();
-        if (!ok) continue;
-      }
-      if (name == selector) exact.push(i) else partial.push(i);
-    }
-    if (exact.length == 1) return Ok(shape.subshape(kind, exact[0]));
-    if (exact.length > 1) return Err('selector "$selector" matched ${exact.length} elements');
-    if (partial.length == 1) return Ok(shape.subshape(kind, partial[0]));
-    if (partial.length > 1) return Err('selector "$selector" is ambiguous (${partial.length} matches)');
-    return Err('selector "$selector" did not match any topology element');
   }
 
   static function isAxialSurface(surface:CadKit.SurfaceKind):Bool

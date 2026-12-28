@@ -4,7 +4,8 @@
 // edges and vertices are derived from their adjacent faces, except boundary
 // and wire edges and their vertices, which keep tracked names. Names are
 // canonical text: atoms are escaped ([A-Za-z0-9_.+-] kept, other bytes %XX),
-// structure uses ( ) { } | , : and the weak markers # ~ @.
+// structure uses ( ) { } | , : and the weak markers # ~ @. A `{...}` clause
+// tells the pieces of a split element apart and never holds another clause.
 #pragma once
 
 #include <NCollection_IndexedMap.hxx>
@@ -22,7 +23,7 @@
 namespace cadkit_naming {
 
 // Bumped whenever a rule change would rename an element (TN-D13).
-constexpr std::uint32_t kSchemeVersion = 1;
+constexpr std::uint32_t kSchemeVersion = 2;
 
 enum class ElementKind { Face, Edge, Vertex, Solid };
 

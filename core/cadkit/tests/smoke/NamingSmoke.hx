@@ -5,7 +5,7 @@ import cadkit.Shape;
 /** Topological names seen from Haxe (plans/TOPOLOGICAL_NAMING.md, TN1): the core's names cross the ABI intact. */
 class NamingSmoke {
   public static function run():Void {
-    check(Shape.namingScheme() == 1, "naming scheme 1");
+    check(Shape.namingScheme() == 2, "naming scheme 2");
     final box = Shape.box(10, 20, 30);
     final faces = box.elementNames(CadKit.ShapeKind.Face);
     check(faces.length == 6 && faces.contains("box.+z"), "box faces are named by role: " + faces.join(","));

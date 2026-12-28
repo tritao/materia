@@ -54,7 +54,7 @@ class NamingGoldenSmoke {
       document.close();
     }
     if (Shape.namingScheme()
-      != 1) {
+      != 2) {
       failures.push("naming scheme changed: update GOLDEN and the documents' migration together");
     }
     if (!printing && failures.length > 0) throw "NamingGoldenSmoke:\n  " + failures.join("\n  ");

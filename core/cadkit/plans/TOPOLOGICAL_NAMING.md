@@ -228,8 +228,12 @@ history:
 2. **Modified one-to-one:** keeps its name.
 3. **Modified one-to-many (split):** each piece gets
    `parent{faces bounding only this piece}`.
-   - Neighbours are compared by their names before any split suffix, so two
-     split faces that touch cannot make the rule circular.
+   - Neighbours are compared and quoted by their stems (their names with every
+     `{...}` and ordinal removed), so two split faces that touch cannot make
+     the rule circular and a clause never holds another clause (N3).
+   - A piece that is split again gets one new clause in place of its old one,
+     with `split<n>` in it (n: how many times it was split), so a part of a
+     piece never takes the whole piece's name.
    - Pieces still identical after that get `~k` in a deterministic geometric
      order, and are weak.
 4. **Many-to-one (merge):** the smallest source name is canonical; the others
@@ -960,7 +964,47 @@ fuse, and the hob is built unnamed (editor hob 41 s / 2.48 GB -> 37 s / 2.18 GB)
   audit of every reader of names: connectors found by name, mates, drawings,
   CAM, edge picks, the naming audit. Named parts then also take the general
   fuse; their names and cached fuse keys change once.
-- **N3: bounded names.** A name that tells pieces apart by their neighbours
-  quotes each neighbour's stem (its name without its own `{...}`), so no name
-  holds more than one level, however many booleans built the part. Falls back
-  to the sector key, then the ordinal. Lower priority once N1 and N2 land.
+- **N3: bounded names (done 2026-12-28, naming scheme 2).** A name that tells
+  pieces apart by their neighbours quotes each neighbour's stem (its name
+  without any `{...}`), so no name holds more than one level, however many
+  booleans built the part. Falls back to the sector key, then the ordinal.
+  - A name still lists each real neighbour once, so its length follows the
+    face's own adjacency, not the number of operations. In `naming_smoke`, 24
+    crossing cuts give 358 faces: mean name 41 bytes (36 after 12 cuts),
+    longest 343, on a wall that borders 22 faces.
+  - Before, the same model nested clauses from the third cut on.
+  - Pieces still alike get a clause of what tells them apart *instead of* the
+    one they share: a clause that lists all four walls hides which two a corner
+    borders.
+  - Fins and teeth border pieces with one stem. They quote what those
+    neighbours' clauses say, flat, and only as much as tells the group apart.
+  - `MachineKitNamingAudit` still finds every component's faces strongly named.
+    Over the brake resistor, helical pinion and axis servo, the longest name
+    went from 6440 to 472 characters and the mean from 248 to 59.
+
+## ADR-006 blueprints: ports by name (2026-12-28)
+
+- **Every FeatureGraph op names its result.** `cad_feature_graph_execute` stamps
+  each op with its tag. An untagged helper op takes the next tagged op's tag and
+  its distance from it (`hxon-h1.1`), so inserting a feature upstream does not
+  rename it; with no tagged op after it, `fg<opIndex>`.
+- **A `TopologyAnchor` selector that is not geometric is an element name** and
+  follows TN-D9 (`BlueprintCompiler.resolveTopologyAnchor`). It reports
+  `ResolvedExact`, `ResolvedAlias`, `ResolvedRelative`, `ResolvedGeometric`,
+  `Ambiguous` with the candidates in words, or `Missing`.
+- **Picked ports store name and fingerprint in the selector**:
+  `name:hxon-b1:box.+x;surface=plane;...;naming=2`, the fields a document's
+  fingerprint has. `;` cannot occur in a name. A selector from another naming
+  scheme drops its name and resolves by geometry (TN-D13).
+- **A part with a name port compiles through `DocumentHxon`.** The batch and the
+  document name most holes, extrusions and sketch walls differently
+  (`hxon-h1:cyl.side`, `hxon-h1-tool:bore:cyl.side`), and which one a part takes
+  depends on its features: a fillet under a hole moves it to the document. One
+  path keeps names through such edits. The batch remains for the few sources the
+  document cannot evaluate, such as a multi-edge fillet without
+  `expected_count`; an edit that crosses that line reports `Missing`.
+  - `captureTopologySelector` reads a picked element's name from that path.
+  - A part that already has `index:` ports keeps its path, because the other may
+    order faces differently, and gets another `index:` port.
+  - Bolt-circle bores are named by their place on the circle
+    (`hxon-h1-bc2:bore:cyl.side`), not by feature number.

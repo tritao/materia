@@ -5,7 +5,9 @@ import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import cadkit.Shape;
 import cadkit.parametric.AssetStore;
+import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.CompiledBlueprintCache;
@@ -27,6 +29,14 @@ import std.expression.Expression;
 import std.expression.Value;
 import std.json.Json;
 import std.text.StringBuilder;
+
+/** An element picked on `shape`, the compiled solid of `blueprint`; an `Axis` pick indexes its axial face. */
+typedef TopologyPick = {
+  blueprint:Blueprint,
+  shape:Shape,
+  kind:TopologyKind,
+  index:Int
+}
 
 /** Structured options for inserting a geometric or kinematic mate into `.assembly.hxon`. */
 typedef AssemblyMateEditSpec = {
@@ -382,17 +392,16 @@ class BlueprintSessionEdits {
 
   /**
    * Synthesize a clean `TopologyAnchor` `port` block inside a `.part.hxon` document via AST editing
-   * (`std.document.Document.restructure`) and validate it with `PurePartComponent.describe`.
+   * (`std.document.Document.restructure`) and validate it with `PurePartComponent.describe`. The port selects the
+   * picked element by its persistent name with geometric hints, or by index when it has no strong name of its own.
    */
   public static function synthesizeTopologyPortInPartAst(partSource:String, componentId:String, version:String,
-      portName:String, topoKind:TopologyKind, selector:String):Result<{
+      portName:String, pick:TopologyPick):Result<{
         source:String,
         descriptor:ComponentDescriptor
       }, String> {
     final cleanName = portName.trim();
-    final cleanSelector = selector.trim();
     if (cleanName == "") return Err("Synthesized port name must not be empty");
-    if (cleanSelector == "") return Err("Synthesized topology selector must not be empty");
 
     final doc = try Document.parse(partSource).mapErr(e -> e.describe(partSource));
     if (doc.roots.length != 1 || doc.roots[0].kind != "part") {
@@ -406,7 +415,14 @@ class BlueprintSessionEdits {
       }
     }
 
-    final anchorName = switch topoKind {
+    var hasIndexPorts = false;
+    for (child in root.children) {
+      if (child.kind == "port" && (literalStringField(child, "selector") ?? "").trim().startsWith("index:"))
+        hasIndexPorts = true;
+    }
+    final selector = BlueprintCompiler.captureTopologySelector(pick.blueprint, pick.shape, pick.kind, pick.index,
+      hasIndexPorts);
+    final anchorName = switch pick.kind {
       case Axis: "axis";
       case Edge: "edge";
       case Face | Vertex | Point: "face";
@@ -415,7 +431,7 @@ class BlueprintSessionEdits {
     buf.append('port ${Json.print(Text(cleanName))} {\n');
     buf.append('  kind = "cadkit.frame"\n');
     buf.append('  anchor = ${Json.print(Text(anchorName))}\n');
-    buf.append('  selector = ${Json.print(Text(cleanSelector))}\n');
+    buf.append('  selector = ${Json.print(Text(selector))}\n');
     buf.append('}');
 
     final nextDoc = switch doc.restructure([Insert(root, buf.toString())], partBlockPaths()) {

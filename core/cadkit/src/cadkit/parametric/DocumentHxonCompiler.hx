@@ -760,6 +760,9 @@ class DocumentHxonCompiler {
               for (idx in 0...centers.length) {
                 final c = centers[idx];
                 final tool = addHoleTool(c.x, c.y, '$label.bc$idx');
+                // Without its own name a bore is named by feature number, which an earlier feature shifts.
+                final holeId = data.header.id;
+                if (holeId != null) cadDoc.nameFeature(tool, 'hxon-$holeId-bc$idx');
                 combinedTool = combinedTool == null
                   ? tool
                   : cadDoc.add(BooleanFeature(combinedTool, tool, BooleanOperation.Fuse));

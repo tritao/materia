@@ -282,10 +282,10 @@ class BlueprintDirectAssemblyTests {
 
     final synthPlateSrc = session.synthesizedPartSource("local.plate_bore") ?? "";
     final synthFlangeSrc = session.synthesizedPartSource("local.flange_bore") ?? "";
-    check(synthPlateSrc.contains('anchor = "axis"') && synthPlateSrc.contains('selector = "index:$plateCylIdx"'),
-      "Plate .part.hxon AST contains synthesized axis TopologyAnchor port");
-    check(synthFlangeSrc.contains('anchor = "axis"') && synthFlangeSrc.contains('selector = "index:$flangeCylIdx"'),
-      "Flange .part.hxon AST contains synthesized axis TopologyAnchor port");
+    check(synthPlateSrc.contains('anchor = "axis"') && synthPlateSrc.contains('selector = "name:hxon-'),
+      "Plate .part.hxon AST selects the synthesized axis port by its persistent name");
+    check(synthFlangeSrc.contains('anchor = "axis"') && synthFlangeSrc.contains('selector = "name:hxon-'),
+      "Flange .part.hxon AST selects the synthesized axis port by its persistent name");
 
     // Verify flange bore is now coaxial with plate bore (both centered at X=0mm, Y=0mm in world)!
     final f1After = session.occurrence("f1") ?? throw "Missing f1";

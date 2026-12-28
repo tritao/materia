@@ -1022,7 +1022,7 @@ class BlueprintMateTool {
           reusedRef: null
         });
 
-      case BrepFace(occId, faceIndex, surfaceKind, topoKind, selector):
+      case BrepFace(occId, faceIndex, surfaceKind, topoKind, _):
         final occ = assembly.occurrence(occId);
         if (occ == null) return Err('Unknown occurrence "#$occId"');
 
@@ -1044,6 +1044,9 @@ class BlueprintMateTool {
         final portName = freshTopologyPortName(occ, '${basePrefix}_$faceIndex');
         final bp = occ.blueprint;
         if (bp == null) return Err('Occurrence "#$occId" has no blueprint');
+        final compiled = session.compiled(occId);
+        if (compiled == null) return Err('Occurrence "#$occId" has no compiled B-Rep solid');
+        final shape = compiled.part.shape;
 
         final nextRegistry = switch bp.body {
           case Part(HxonSource(_, partSource, _)):
@@ -1051,12 +1054,18 @@ class BlueprintMateTool {
               ?? session.synthesizedPartSource(occ.componentId)
               ?? partSource;
             final synth = try BlueprintSessionEdits.synthesizeTopologyPortInPartAst(latestSource, occ.componentId,
-              occ.version, portName, topoKind, selector);
+              occ.version, portName, {
+                blueprint: bp,
+                shape: shape,
+                kind: topoKind,
+                index: faceIndex
+              });
             synthesizedPartSources.set(occ.componentId, synth.source);
             try BlueprintSessionEdits.replaceComponentInRegistry(workingRegistry, synth.descriptor);
 
           default:
             final existingDesc = try workingRegistry.resolve(occ.componentId, occ.version);
+            final selector = BlueprintCompiler.captureTopologySelector(bp, shape, topoKind, faceIndex, false);
             final newPort = BlueprintPort.topology(portName, "cadkit.frame", "", topoKind, selector);
             final wrapped = BlueprintSessionEdits.wrapDescriptorWithTopologyPort(existingDesc, newPort);
             try BlueprintSessionEdits.replaceComponentInRegistry(workingRegistry, wrapped);

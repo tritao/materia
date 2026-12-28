@@ -1,5 +1,6 @@
 #include "cadkit.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
@@ -2962,6 +2963,163 @@ void test_imported_shape_handles_and_post_machining() {
     assert_zero_handles();
 }
 
+std::vector<std::string> element_names(cad_shape shape, cad_shape_kind kind) {
+    std::uint32_t capacity = 0;
+    cad_shape_copy_element_names_bytes(shape, kind, nullptr, &capacity);
+    std::string text(capacity, '\0');
+    assert(cad_shape_copy_element_names_bytes(
+        shape, kind, reinterpret_cast<std::uint8_t*>(text.data()), &capacity) == CAD_OK);
+    std::vector<std::string> result(1);
+    for (char c : text) {
+        if (c == '\n') result.emplace_back();
+        else result.back() += c;
+    }
+    return result;
+}
+
+bool has_name(const std::vector<std::string>& names, const std::string& name) {
+    return std::find(names.begin(), names.end(), name) != names.end();
+}
+
+// Every face and edge name is unique, strong, and starts from a tagged op.
+void assert_persistent_names(const char* label, cad_shape shape) {
+    for (auto kind : {CAD_SHAPE_FACE, CAD_SHAPE_EDGE}) {
+        auto names = element_names(shape, kind);
+        for (const auto& name : names) {
+            const bool strong = !name.empty() && name.find_first_of("#~@") == std::string::npos &&
+                name.find(':') != std::string::npos;
+            if (!strong) std::cerr << label << ": weak or untagged name " << name << "\n";
+            assert(strong);
+        }
+        std::sort(names.begin(), names.end());
+        assert(std::adjacent_find(names.begin(), names.end()) == names.end());
+    }
+}
+
+// The batch executor names every op's result as Document.recompute would, whether or not the caller tags the op.
+void test_persistent_element_names() {
+    static_assert(sizeof(cad_feature_op) == 128, "cad_feature_op is a fixed 128-byte ABI struct");
+    const std::vector<double> xy = {0, 0, 40, 0, 40, 30, 0, 30,        // extrude: rectangle
+                                    10, 0, 20, 0, 20, 8, 10, 8,        // revolve: ring section, off the axis
+                                    6, 6, 24, 6, 6, 20};               // rib: triangle
+    const auto loops = make_loops({4u, 4u, 3u});
+    const auto run = [&](const std::vector<cad_feature_op>& ops, const char* tags) {
+        cad_shape shape = 0;
+        const auto status = cad_feature_graph_execute_with_profiles(
+            ops.data(), static_cast<std::uint32_t>(ops.size()), xy.data(), static_cast<std::uint32_t>(xy.size()),
+            loops.data(), static_cast<std::uint32_t>(loops.size()), nullptr, 0, tags, -1, CAD_FEATURE_GRAPH_FLAG_NONE, &shape);
+        if (status != CAD_OK) std::cerr << cad_last_error() << "\n";
+        assert(status == CAD_OK);
+        return shape;
+    };
+    const auto box = [&](cad_vec3 at, cad_vec3 size) {
+        auto op = make_op(CAD_FEATURE_OP_BOX);
+        op.a = at;
+        op.b = size;
+        return op;
+    };
+    const auto on = [&](std::uint32_t opcode, int target, int tool = CAD_FEATURE_OP_NO_INPUT) {
+        auto op = make_op(opcode);
+        op.target = target;
+        op.tool = tool;
+        return op;
+    };
+    const auto plate = box({0, 0, 0}, {40, 30, 10});
+    auto cylinder = make_op(CAD_FEATURE_OP_CYLINDER);
+    cylinder.b = {0, 0, 1};
+    cylinder.p1 = 12;
+    cylinder.p2 = 5;
+    auto sphere = make_op(CAD_FEATURE_OP_SPHERE);
+    sphere.p0 = 5;
+    auto extrude = make_op(CAD_FEATURE_OP_EXTRUDE);
+    extrude.b = {1, 0, 0};
+    extrude.c = {0, 0, 1};
+    extrude.p0 = 10;
+    extrude.profile_loop_count = 1;
+    auto revolve = make_op(CAD_FEATURE_OP_REVOLVE);
+    revolve.b = {0, 0, 1};
+    revolve.p0 = 360;
+    revolve.profile_loop_offset = 1;
+    revolve.profile_loop_count = 1;
+    auto hole = on(CAD_FEATURE_OP_HOLE, 0);
+    hole.a = {12, 11, 0};
+    hole.b = {0, 0, 1};
+    hole.p0 = -5;
+    hole.p1 = 15;
+    hole.p2 = 3;
+    auto counterbore = hole;
+    counterbore.p0 = 0;
+    counterbore.p1 = 20;
+    counterbore.p3 = 5;
+    counterbore.c = {4, 0, 0};
+    counterbore.flags = CAD_FEATURE_HOLE_FLAG_COUNTERBORE;
+    auto fillet = on(CAD_FEATURE_OP_FILLET, 1);
+    fillet.p0 = 1;
+    fillet.flags = CAD_FEATURE_EDGE_SELECT_VERTICAL;
+    auto chamfer = fillet;
+    chamfer.opcode = CAD_FEATURE_OP_CHAMFER;
+    auto mirror = on(CAD_FEATURE_OP_MIRROR, 1);
+    mirror.b = {1, 0, 0};
+    mirror.flags = CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL;
+    auto split = on(CAD_FEATURE_OP_SPLIT, 1);
+    split.a = {30, 0, 0};
+    split.b = {-1, 0, 0};
+    auto rib = on(CAD_FEATURE_OP_RIB, 0);
+    rib.a = {0, 15, 4};
+    rib.b = {1, 0, 0};
+    rib.c = {0, -1, 0};
+    rib.p0 = 4;
+    rib.profile_loop_offset = 2;
+    rib.profile_loop_count = 1;
+    const auto slot = box({18, -5, 6}, {4, 40, 10});
+
+    struct Case {
+        const char* label;
+        std::vector<cad_feature_op> ops;
+        const char* face;  // one name the last op must give or keep
+    };
+    const std::vector<Case> cases = {
+        {"box", {plate}, "a:box.+z"},
+        {"cylinder", {cylinder}, "a:cyl.side"},
+        {"extrude", {extrude}, "a:side(seg.1)"},
+        {"revolve", {revolve}, "a:side(seg.1)"},
+        {"hole", {plate, hole}, "b:cyl.side"},
+        {"counterbore", {plate, counterbore}, nullptr},
+        {"cut", {plate, slot, on(CAD_FEATURE_OP_CUT, 0, 1)}, "b:box.-z"},
+        {"fillet", {plate, hole, fillet}, "c:fillet(E(a:box.+x|a:box.+y))"},
+        {"chamfer", {plate, hole, chamfer}, "c:chamfer(E(a:box.+x|a:box.+y))"},
+        {"mirror", {plate, hole, mirror}, "c:m:b:cyl.side"},
+        {"rib", {plate, rib}, nullptr},
+        {"split", {plate, hole, split}, "b:cyl.side"},
+    };
+    for (const auto& entry : cases) {
+        const auto tagged = run(entry.ops, "a\nb\nc");
+        assert_persistent_names(entry.label, tagged);
+        const auto faces = element_names(tagged, CAD_SHAPE_FACE);
+        if (entry.face != nullptr && !has_name(faces, entry.face)) {
+            for (const auto& name : faces) std::cerr << "  " << name << "\n";
+            std::cerr << entry.label << " has no face " << entry.face << "\n";
+            assert(false);
+        }
+        cad_shape_destroy(tagged);
+        // Without tags the ops are stamped by index, so names are just as strong and unique.
+        const auto untagged = run(entry.ops, "");
+        assert_persistent_names(entry.label, untagged);
+        cad_shape_destroy(untagged);
+    }
+
+    // An untagged step belongs to the tagged op it leads up to: a feature added before it leaves its names alone.
+    const auto pocketed = run({plate, slot, on(CAD_FEATURE_OP_CUT, 0, 1)}, "base\n\npocket");
+    assert(has_name(element_names(pocketed, CAD_SHAPE_FACE), "pocket.1:box.-z"));
+    cad_shape_destroy(pocketed);
+    auto rounded = fillet;
+    rounded.target = 0;
+    const auto shifted = run({plate, rounded, slot, on(CAD_FEATURE_OP_CUT, 1, 2)}, "base\nround\n\npocket");
+    assert(has_name(element_names(shifted, CAD_SHAPE_FACE), "pocket.1:box.-z"));
+    cad_shape_destroy(shifted);
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -2978,6 +3136,7 @@ int main() {
     test_counterbore_countersink_and_threads();
     test_split_and_bolt_circle_holes();
     test_imported_shape_handles_and_post_machining();
+    test_persistent_element_names();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

@@ -134,6 +134,25 @@ std::vector<std::string> split_tags(const char* tags) {
     return out;
 }
 
+// The tag each op stamps its new names with. An op without one is a step of the feature whose tagged op follows it (a
+// pocket's tool, a thread's sweep), so it is named after that feature, counting back from it: unlike an op index, that does
+// not change when a feature is added before it. `fg<index>` names the ops of a program that has no tag left to count from.
+std::vector<std::string> stamp_tags(const cadkit::FeatureGraphRequest& request) {
+    std::vector<std::string> tags(request.op_count);
+    std::size_t owner = request.op_count;
+    for (std::size_t i = request.op_count; i-- > 0;) {
+        if (i < request.feature_tags.size() && !request.feature_tags[i].empty()) {
+            owner = i;
+            tags[i] = request.feature_tags[i];
+        } else if (owner < request.op_count) {
+            tags[i] = tags[owner] + "." + std::to_string(owner - i);
+        } else {
+            tags[i] = "fg" + std::to_string(i);
+        }
+    }
+    return tags;
+}
+
 } // namespace
 
 namespace cadkit {
@@ -153,12 +172,12 @@ FeatureGraphStatus OcctFeatureGraphExecutor::execute(
         std::vector<naming::NamedShape> results(request.op_count);
         std::vector<bool> consumed(request.op_count, false);
         const std::vector<std::uint64_t> loop_offsets = compute_profile_loop_offsets(request);
+        const std::vector<std::string> tags = stamp_tags(request);
 
         for (std::uint32_t i = 0; i < request.op_count; ++i) {
-            const std::string tag = (i < request.feature_tags.size()) ? request.feature_tags[i] : std::string();
             naming::NamedShape produced;
             const auto st = feature_graph_ops::execute_occt_op(
-                i, request, loop_offsets, tag, unnamed, results, consumed, produced);
+                i, request, loop_offsets, tags[i], unnamed, results, consumed, produced);
             if (!st.ok()) {
                 return st;
             }

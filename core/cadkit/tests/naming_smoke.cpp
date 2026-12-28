@@ -71,7 +71,7 @@ cad_shape box() {
 
 void check_primitives() {
     std::uint32_t version = 0;
-    assert(cad_naming_scheme_version(&version) == CAD_OK && version == 1);
+    assert(cad_naming_scheme_version(&version) == CAD_OK && version == 2);
 
     auto block = box();
     assert(name_set(block, CAD_SHAPE_FACE) ==
@@ -449,6 +449,133 @@ void check_solids_aliases_labels() {
     assert(label_of("bore:cyl.side@1") == "bore \u203A side (copy 2)");
 }
 
+// How deep `{...}` clauses nest in a name.
+int clause_depth(const std::string& name) {
+    int depth = 0, deepest = 0;
+    for (char c : name) {
+        if (c == '{') deepest = std::max(deepest, ++depth);
+        if (c == '}') --depth;
+    }
+    assert(depth == 0);
+    return deepest;
+}
+
+struct NameShape {
+    std::size_t longest = 0;
+    std::size_t weak = 0;
+    double mean = 0;  // of the faces
+};
+
+// Every name unique and at most one clause deep; how long they get.
+NameShape measure(cad_shape shape) {
+    NameShape result;
+    for (auto kind : {CAD_SHAPE_FACE, CAD_SHAPE_EDGE, CAD_SHAPE_VERTEX, CAD_SHAPE_SOLID}) {
+        const auto list = names(shape, kind);
+        assert(std::set<std::string>(list.begin(), list.end()).size() == list.size());
+        for (const auto& name : list) {
+            if (clause_depth(name) > 1) std::fprintf(stderr, "nested: %s\n", name.c_str());
+            assert(clause_depth(name) <= 1);
+            result.longest = std::max(result.longest, name.size());
+            if (kind == CAD_SHAPE_FACE) result.mean += static_cast<double>(name.size()) / static_cast<double>(list.size());
+            if (kind == CAD_SHAPE_FACE && weak(name)) {
+                ++result.weak;
+                if (verbose()) std::fprintf(stderr, "weak face: %s\n", name.c_str());
+            }
+        }
+    }
+    return result;
+}
+
+// N3: a clause quotes its neighbours' stems, so names stay one clause deep and do not grow with the number of
+// cuts that split the faces.
+void check_bounded_clauses() {
+    cad_shape body = 0;
+    assert(cad_box(400, 400, 20, &body) == CAD_OK);
+    body = tagged(body, "f0");
+    const auto cut = [&](cad_shape tool) {
+        cad_shape next = 0;
+        assert(cad_cut(body, tool, &next) == CAD_OK);
+        cad_shape_destroy(tool);
+        cad_shape_destroy(body);
+        body = next;
+    };
+    // Crossing slots split the top, the slot floors and the slot walls over and over; every third step drills a crossing.
+    std::vector<NameShape> measured;
+    for (int step = 0; step < 24; ++step) {
+        const std::string tag = "f" + std::to_string(step + 1);
+        const double at = 30.0 + 30.0 * (step / 3);
+        cad_shape tool = 0;
+        if (step % 3 == 0) {
+            assert(cad_box(8, 500, 30, &tool) == CAD_OK);
+            tool = moved(tagged(tool, tag.c_str()), cad_vec3{at, -50, 12});
+        } else if (step % 3 == 1) {
+            assert(cad_box(500, 8, 30, &tool) == CAD_OK);
+            tool = moved(tagged(tool, tag.c_str()), cad_vec3{-50, at, 10});
+        } else {
+            assert(cad_cylinder(6, 60, &tool) == CAD_OK);
+            tool = moved(tagged(tool, tag.c_str()), cad_vec3{at + 4, at + 4, -20});
+        }
+        cut(tool);
+        measured.push_back(measure(body));
+        if (verbose())
+            std::fprintf(stderr, "cut %d: %zu faces, longest name %zu, mean face name %.1f, weak %zu\n", step + 1,
+                         names(body, CAD_SHAPE_FACE).size(), measured.back().longest, measured.back().mean, measured.back().weak);
+    }
+    // Twice the cuts: names stay as long as they were on average, and strong. The longest is a wall that every crossing slot
+    // meets: it lists the faces around it once each, so it grows with them and never faster.
+    assert(measured[23].weak == 0);
+    assert(measured[23].mean <= measured[11].mean * 1.25);
+    assert(measured[23].longest <= measured[11].longest * 2);
+    cad_shape_destroy(body);
+}
+
+// A piece split again gets a new clause in place of its old one, and pieces of different siblings stay told apart.
+void check_resplit() {
+    cad_shape plate = 0, along = 0, across = 0, halves = 0, quarters = 0;
+    assert(cad_box(60, 40, 10, &plate) == CAD_OK);
+    plate = tagged(plate, "f1");
+    assert(cad_box(4, 60, 6, &along) == CAD_OK);
+    along = moved(tagged(along, "f2"), cad_vec3{28, -10, 6});
+    assert(cad_box(80, 4, 6, &across) == CAD_OK);
+    across = moved(tagged(across, "f3"), cad_vec3{-10, 18, 6});
+    assert(cad_cut(plate, along, &halves) == CAD_OK);
+    assert(contains(name_set(halves, CAD_SHAPE_FACE), "f1:box.+z{f1:box.-x,f2:box.-x}"));
+    assert(cad_cut(halves, across, &quarters) == CAD_OK);
+    expect_complete("cut (crossing slots)", quarters);
+    const auto faces = name_set(quarters, CAD_SHAPE_FACE);
+    assert(contains(faces, "f1:box.+z{f1:box.-x,f1:box.-y,split2}") && contains(faces, "f1:box.+z{f1:box.+x,f1:box.+y,split2}"));
+    // Cut the left quarters once more: the outer parts are bounded as the quarters were, but do not take their names.
+    cad_shape third = 0, eighths = 0;
+    assert(cad_box(4, 60, 6, &third) == CAD_OK);
+    third = moved(tagged(third, "f4"), cad_vec3{10, -10, 6});
+    assert(cad_cut(quarters, third, &eighths) == CAD_OK);
+    expect_complete("cut (third slot)", eighths);
+    const auto parts = name_set(eighths, CAD_SHAPE_FACE);
+    assert(contains(parts, "f1:box.+z{f1:box.-x,f1:box.-y,split3}") && !contains(parts, "f1:box.+z{f1:box.-x,f1:box.-y,split2}"));
+    // The quarters the slot missed keep theirs.
+    assert(contains(parts, "f1:box.+z{f1:box.+x,f1:box.+y,split2}"));
+    for (auto shape : {plate, along, across, halves, quarters, third, eighths}) cad_shape_destroy(shape);
+}
+
+// Corners a round tool leaves of a frame whose clause already names all four walls: each is told by the walls it borders,
+// which adding them to that clause would hide.
+void check_corner_split() {
+    cad_shape plate = 0, outer = 0, inner = 0, groove = 0, round = 0, framed = 0, corners = 0;
+    assert(cad_box(40, 40, 10, &plate) == CAD_OK);
+    plate = tagged(plate, "f1");
+    assert(cad_box(24, 24, 6, &outer) == CAD_OK);
+    outer = moved(tagged(outer, "f2"), cad_vec3{8, 8, 6});
+    assert(cad_box(16, 16, 6, &inner) == CAD_OK);
+    inner = moved(tagged(inner, "f3"), cad_vec3{12, 12, 6});
+    assert(cad_cut(outer, inner, &groove) == CAD_OK && cad_cut(plate, groove, &framed) == CAD_OK);
+    assert(cad_cylinder(24, 30, &round) == CAD_OK);
+    round = moved(tagged(round, "f4"), cad_vec3{20, 20, -10});
+    assert(cad_cut(framed, round, &corners) == CAD_OK);
+    expect_complete("cut (corners of a frame)", corners);
+    assert(contains(name_set(corners, CAD_SHAPE_FACE), "f1:box.+z{f1:box.+x,f1:box.+y,split2}"));
+    for (auto shape : {plate, outer, inner, groove, round, framed, corners}) cad_shape_destroy(shape);
+}
+
 }  // namespace
 
 int main() {
@@ -461,6 +588,9 @@ int main() {
     check_operations();
     check_matching();
     check_solids_aliases_labels();
+    check_resplit();
+    check_corner_split();
+    check_bounded_clauses();
     std::puts("cadkit naming smoke passed");
     return 0;
 }

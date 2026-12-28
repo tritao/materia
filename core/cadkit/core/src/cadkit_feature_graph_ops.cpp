@@ -1202,12 +1202,12 @@ cadkit::FeatureGraphStatus run_draft_op(
     return cadkit::FeatureGraphStatus::success();
 }
 
-void maybe_stamp(
+void stamp_op(
     naming::NamedShape& entry,
     const std::string& tag,
     const std::vector<naming::NamedShape>& inputs,
     bool unnamed) {
-    if (unnamed || tag.empty() || !entry.names) return;
+    if (unnamed || !entry.names) return;
     entry.names = naming::stamp(entry.shape, *entry.names, tag, inputs);
 }
 
@@ -1499,13 +1499,13 @@ cadkit::FeatureGraphStatus execute_occt_op(
         } else {
             out_produced = std::move(base);
         }
-        maybe_stamp(out_produced, tag, {}, unnamed);
+        stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
     case CAD_FEATURE_OP_CYLINDER: {
         out_produced = build_cylinder_solid(op.a, op.b, op.p0, op.p1, op.p2, unnamed);
-        maybe_stamp(out_produced, tag, {}, unnamed);
+        stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1525,7 +1525,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         } else {
             out_produced = std::move(base);
         }
-        maybe_stamp(out_produced, tag, {}, unnamed);
+        stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1567,7 +1567,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             op_index, op.opcode, results[target_idx], tool, unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1579,7 +1579,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         if (!st.ok()) return st;
         consumed[first_idx] = true;
         consumed[second_idx] = true;
-        maybe_stamp(out_produced, tag, {results[first_idx], results[second_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[first_idx], results[second_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1591,7 +1591,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         if (!st.ok()) return st;
         consumed[first_idx] = true;
         consumed[second_idx] = true;
-        maybe_stamp(out_produced, tag, {results[first_idx], results[second_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[first_idx], results[second_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1603,7 +1603,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         if (!st.ok()) return st;
         consumed[first_idx] = true;
         consumed[second_idx] = true;
-        maybe_stamp(out_produced, tag, {results[first_idx], results[second_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[first_idx], results[second_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1613,7 +1613,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         trsf.SetTranslation(gp_Vec(op.a.x, op.a.y, op.a.z));
         out_produced = apply_rigid_trsf(results[target_idx], trsf, unnamed);
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1630,7 +1630,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             dx.Z(), dy.Z(), dz.Z(), op.a.z);
         out_produced = apply_rigid_trsf(results[target_idx], trsf, unnamed);
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1640,7 +1640,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             op_index, request, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1650,7 +1650,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             op_index, request, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1660,7 +1660,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         auto st = build_occt_extrude_solid(
             op_index, op, frame, op.a, loops, op.p0, op.p1, unnamed, out_produced);
         if (!st.ok()) return st;
-        maybe_stamp(out_produced, tag, {}, unnamed);
+        stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1700,7 +1700,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             out_produced.unnamed = unnamed;
             out_produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, revol);
         }
-        maybe_stamp(out_produced, tag, {}, unnamed);
+        stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1733,7 +1733,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         auto st = combine_pattern_copies(op_index, op.opcode, copies, unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1766,7 +1766,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         auto st = combine_pattern_copies(op_index, op.opcode, copies, unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1791,7 +1791,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             st = build_occt_loft_solid(op_index, op, frame, stations, resampled, ruled, unnamed, out_produced);
             if (!st.ok()) return st;
         }
-        maybe_stamp(out_produced, tag, {}, unnamed);
+        stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1859,7 +1859,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             }
         }
 
-        maybe_stamp(out_produced, tag, {}, unnamed);
+        stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1868,7 +1868,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         auto st = run_shell_op(op_index, request, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1904,7 +1904,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         }
 
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1913,7 +1913,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         auto st = run_draft_op(op_index, request, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -1936,10 +1936,10 @@ cadkit::FeatureGraphStatus execute_occt_op(
                 op_index, op.opcode, results[target_idx], rib_solid, unnamed, out_produced);
             if (!st.ok()) return st;
             consumed[target_idx] = true;
-            maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+            stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
         } else {
             out_produced = std::move(rib_solid);
-            maybe_stamp(out_produced, tag, {}, unnamed);
+            stamp_op(out_produced, tag, {}, unnamed);
         }
         return cadkit::FeatureGraphStatus::success();
     }
@@ -1988,7 +1988,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             gp_Trsf identity;
             out_produced = apply_rigid_trsf(src, identity, unnamed);
             consumed[target_idx] = true;
-            maybe_stamp(out_produced, tag, {src}, unnamed);
+            stamp_op(out_produced, tag, {src}, unnamed);
             return cadkit::FeatureGraphStatus::success();
         }
 
@@ -2046,7 +2046,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         }
 
         consumed[target_idx] = true;
-        maybe_stamp(out_produced, tag, {src}, unnamed);
+        stamp_op(out_produced, tag, {src}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
@@ -2118,7 +2118,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
         }
 
         out_produced = std::move(current);
-        maybe_stamp(out_produced, tag, {}, unnamed);
+        stamp_op(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 

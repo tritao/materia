@@ -134,11 +134,108 @@ std::string revolution_sector(const TopoDS_Shape& shape) {
     return "u" + std::to_string(static_cast<long>(std::lround(middle * 180.0 / M_PI)) % 360);
 }
 
-// Gives each group of equal names a weak ordinal `~k` in the order of `position`.
+bool is_sector(const std::string& item) {
+    return item.size() > 1 && item[0] == 'u' && item.find_first_not_of("0123456789", 1) == std::string::npos;
+}
+
+// `name` as another name's clause quotes it: without its own `{...}` clauses and ordinals, wherever they are in it. No clause
+// ever holds another (N3), so a name's length does not depend on how many operations split the faces around the element.
+std::string stem(const std::string& name) {
+    std::string result;
+    int depth = 0;
+    for (std::size_t i = 0; i < name.size(); ++i) {
+        const char c = name[i];
+        const auto digit = [&](std::size_t at) { return at < name.size() && std::isdigit(static_cast<unsigned char>(name[at])); };
+        if (c == '{') {
+            ++depth;
+        } else if (c == '}') {
+            --depth;
+        } else if (c == '~' && digit(i + 1)) {
+            while (digit(i + 1)) ++i;
+        } else if (depth == 0) {
+            result += c;
+        }
+    }
+    return result;
+}
+
+// The element a split piece is a piece of, and what its trailing clause tells it apart by. A piece split again gets a new
+// clause in place of its old one; `split<n>` in it counts the splits, so a part of a piece is never named as the whole was.
+struct PieceName {
+    std::string element;
+    std::set<std::string> clause;
+    int splits = 0;
+
+    std::string text() const {
+        auto items = clause;
+        if (splits > 1) items.insert("split" + std::to_string(splits));
+        return element + "{" + join(std::vector<std::string>(items.begin(), items.end()), ",", false) + "}";
+    }
+};
+
+PieceName piece_name(const std::string& name) {
+    PieceName result{name, {}, 0};
+    auto& element = result.element;
+    const auto ordinal = element.find_last_not_of("0123456789");
+    if (ordinal != std::string::npos && ordinal + 1 < element.size() && element[ordinal] == '~') element.erase(ordinal);
+    if (element.empty() || element.back() != '}') return result;
+    result.splits = 1;
+    // A clause holds no other clause, so its opening brace is the last one.
+    const auto open = element.rfind('{');
+    std::string item;
+    int depth = 0;
+    for (std::size_t i = open + 1; i < element.size(); ++i) {
+        const char c = element[i];
+        if (c == '(') ++depth;
+        if (c == ')') --depth;
+        if (depth == 0 && (c == ',' || c == '}')) {
+            if (item.rfind("split", 0) == 0 && item.find_first_not_of("0123456789", 5) == std::string::npos && item.size() > 5)
+                result.splits = std::atoi(item.c_str() + 5);
+            else if (!item.empty())
+                result.clause.insert(item);
+            item.clear();
+        } else {
+            item += c;
+        }
+    }
+    element.erase(open);
+    return result;
+}
+
+std::set<std::string> common_to(const std::vector<std::set<std::string>>& sets) {
+    std::set<std::string> common = sets.front();
+    for (const auto& set : sets) {
+        std::set<std::string> kept;
+        std::set_intersection(common.begin(), common.end(), set.begin(), set.end(), std::inserter(kept, kept.begin()));
+        common = std::move(kept);
+    }
+    return common;
+}
+
+// Removes from `sets` every item they stay distinct and non-empty without, so a clause quotes no more than tells its group
+// apart. Sets that are not so to begin with are left alone.
+void keep_telling(std::vector<std::set<std::string>>& sets) {
+    const auto distinct = [&]() {
+        const std::set<std::set<std::string>> different(sets.begin(), sets.end());
+        return different.size() == sets.size() && different.count({}) == 0;
+    };
+    if (!distinct()) return;
+    std::set<std::string> items;
+    for (const auto& set : sets) items.insert(set.begin(), set.end());
+    for (const auto& item : items) {
+        auto trimmed = sets;
+        for (auto& set : trimmed) set.erase(item);
+        std::swap(sets, trimmed);
+        if (!distinct()) std::swap(sets, trimmed);
+    }
+}
+
+// Gives each group of equal names a weak ordinal `~k` in the order of `position`, skipping those already taken.
 template <typename Position>
 void number_duplicates(std::vector<std::string>& names, Position position) {
     std::map<std::string, std::vector<std::size_t>> groups;
     for (std::size_t i = 0; i < names.size(); ++i) groups[names[i]].push_back(i);
+    std::set<std::string> taken(names.begin(), names.end());
     for (auto& group : groups) {
         auto& members = group.second;
         if (members.size() < 2) continue;
@@ -146,7 +243,11 @@ void number_duplicates(std::vector<std::string>& names, Position position) {
         for (auto member : members) ordered.emplace_back(position(member), member);
         std::stable_sort(ordered.begin(), ordered.end(),
                          [](const auto& a, const auto& b) { return point_before(a.first, b.first); });
-        for (std::size_t k = 0; k < ordered.size(); ++k) names[ordered[k].second] += "~" + std::to_string(k);
+        std::size_t k = 0;
+        for (const auto& member : ordered) {
+            while (!taken.insert(group.first + "~" + std::to_string(k)).second) ++k;
+            names[member.second] = group.first + "~" + std::to_string(k);
+        }
     }
 }
 
@@ -266,8 +367,8 @@ void ElementMap::derive(const TopoDS_Shape& shape) const {
         TopoDS_Vertex first, last;
         TopExp::Vertices(TopoDS::Edge(edgeIndex(i)), first, last);
         std::vector<std::string> ends;
-        if (!first.IsNull()) ends.push_back(entry(vertexNames, vertexIndex.FindIndex(first)));
-        if (!last.IsNull()) ends.push_back(entry(vertexNames, vertexIndex.FindIndex(last)));
+        if (!first.IsNull()) ends.push_back(stem(entry(vertexNames, vertexIndex.FindIndex(first))));
+        if (!last.IsNull()) ends.push_back(stem(entry(vertexNames, vertexIndex.FindIndex(last))));
         name += "{" + join(ends, ",", true) + "}";
     }
     number_duplicates(edgeNames, [&](std::size_t i) {
@@ -525,8 +626,8 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
         Adjacency edgeFaces;
         ShapeIndex faceIndex;
         bool adjacencyBuilt = false;
-        // The names of the faces that share an edge with `piece`, as `names` gives them.
-        auto neighbours = [&](std::size_t piece, const std::vector<std::string>& names) {
+        // The positions of the faces that share an edge with `piece`.
+        auto adjacent = [&](std::size_t piece) {
                 if (!adjacencyBuilt) {
                     adjacencyBuilt = true;
                     if (kind == ElementKind::Face) {
@@ -534,7 +635,7 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
                         faceIndex = resultIndex;
                     }
                 }
-                std::set<std::string> result;
+                std::set<std::size_t> found;
                 for (int e = 1; e <= edgeFaces.Extent(); ++e) {
                     const auto& faces = edgeFaces(e);
                     bool touches = false;
@@ -542,35 +643,74 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
                     if (!touches) continue;
                     for (const auto& face : faces) {
                         const int other = faceIndex.FindIndex(face);
-                        if (other > 0 && other != static_cast<int>(piece + 1) && !names[static_cast<std::size_t>(other - 1)].empty())
-                            result.insert(names[static_cast<std::size_t>(other - 1)]);
+                        if (other > 0 && other != static_cast<int>(piece + 1)) found.insert(static_cast<std::size_t>(other - 1));
                     }
                 }
-                return result;
+                return found;
+            };
+        // The stems of the names `names` gives the faces that share an edge with `piece`.
+        auto neighbours = [&](std::size_t piece, const std::vector<std::string>& names) {
+                std::set<std::string> stems;
+                for (auto other : adjacent(piece))
+                    if (!names[other].empty()) stems.insert(stem(names[other]));
+                return stems;
+            };
+        // What the clauses of those names say, as items of one clause: a neighbour's own angular sector is quoted with its stem.
+        auto neighbour_clauses = [&](std::size_t piece, const std::vector<std::string>& names) {
+                std::set<std::string> items;
+                for (auto other : adjacent(piece)) {
+                    const auto neighbour = piece_name(names[other]);
+                    for (const auto& item : neighbour.clause)
+                        items.insert(is_sector(item) ? stem(neighbour.element) + "." + item : item);
+                }
+                return items;
             };
         if (!splits.empty()) {
-            std::vector<std::string> named(count);
+            // The pieces of one element are named together, however many operations it took to split them: a piece split again
+            // gets a new clause, not one more, and stays told apart from the pieces of its siblings split in the same operation.
+            struct Piece {
+                std::size_t position;
+                std::set<std::string> around;
+                PieceName before;              // the piece it was split from
+                bool named;                    // by this family: not carried, nor another family's
+            };
+            std::map<std::pair<std::string, std::size_t>, std::vector<Piece>> families;
+            std::vector<bool> claimed(count, false);
             for (const auto& split : splits) {
+                const auto parent = piece_name(split.parent);
+                auto& family = families[{parent.element, split.slot}];
+                for (auto position : split.pieces) {
+                    const bool free = assigned[position].empty() && !claimed[position];  // a carried name wins
+                    claimed[position] = true;
+                    family.push_back({position,
+                                      kind == ElementKind::Face ? neighbours(position, assigned) : std::set<std::string>{},
+                                      parent, free});
+                }
+            }
+            std::vector<std::string> named = assigned;
+            std::map<std::string, int> uses;
+            for (auto& [key, family] : families) {
                 std::vector<std::set<std::string>> around;
-                for (auto piece : split.pieces) around.push_back(kind == ElementKind::Face ? neighbours(piece, assigned) : std::set<std::string>{});
-                std::set<std::string> common = around.front();
-                for (const auto& set : around) {
-                    std::set<std::string> kept;
-                    std::set_intersection(common.begin(), common.end(), set.begin(), set.end(), std::inserter(kept, kept.begin()));
-                    common = kept;
-                }
-                for (std::size_t k = 0; k < split.pieces.size(); ++k) {
-                    std::vector<std::string> own;
-                    std::set_difference(around[k].begin(), around[k].end(), common.begin(), common.end(), std::back_inserter(own));
-                    const auto piece = split.pieces[k];
-                    if (!assigned[piece].empty() || !named[piece].empty()) continue;  // a carried name wins
-                    named[piece] = split.parent + "{" + join(own, ",", true) + "}";
-                    slots[piece] = split.slot;
+                for (const auto& piece : family) around.push_back(piece.around);
+                const auto common = common_to(around);
+                for (auto& piece : family) {
+                    if (!piece.named) continue;
+                    for (const auto& name : common) piece.around.erase(name);
+                    named[piece.position] = PieceName{key.first, piece.around, piece.before.splits + 1}.text();
+                    slots[piece.position] = key.second;
                 }
             }
-            for (std::size_t i = 0; i < count; ++i) {
-                if (!named[i].empty()) assigned[i] = named[i];
+            for (const auto& name : named) uses[name]++;
+            // A piece whose new clause is not its own is also told apart by the clause it had.
+            for (const auto& [key, family] : families) {
+                for (const auto& piece : family) {
+                    if (!piece.named || uses[named[piece.position]] < 2) continue;
+                    PieceName refined{key.first, piece.around, piece.before.splits + 1};
+                    refined.clause.insert(piece.before.clause.begin(), piece.before.clause.end());
+                    named[piece.position] = refined.text();
+                }
             }
+            assigned = std::move(named);
         }
         // Rule 6: one name brought by several inputs.
         std::map<std::string, std::set<std::size_t>> origins;
@@ -591,52 +731,68 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
             bool any = false;
             for (const auto& name : duplicates) any = any || !name.empty();
             if (any && kind == ElementKind::Face) {
+                const auto alike = [&]() {
+                    std::map<std::string, std::vector<std::size_t>> groups;
+                    for (std::size_t i = 0; i < count; ++i) if (!duplicates[i].empty()) groups[duplicates[i]].push_back(i);
+                    return groups;
+                };
+                // Gives each piece a clause of its own items, if that gives every piece of the group a name nothing else has. The
+                // clause they share tells none of them apart and may even hold those items, so it stays only when it is needed to
+                // tell the group from other pieces.
+                const auto tell_apart = [&](const std::string& name, const std::vector<std::size_t>& pieces,
+                                            const std::vector<std::set<std::string>>& own) {
+                    for (const bool shared : {false, true}) {
+                        std::set<std::string> taken(assigned.begin(), assigned.end());
+                        std::vector<std::string> refined;
+                        for (const auto& items : own) {
+                            auto piece = piece_name(name);
+                            if (!shared) piece.clause.clear();
+                            piece.clause.insert(items.begin(), items.end());
+                            if (items.empty() || !taken.insert(piece.text()).second) break;
+                            refined.push_back(piece.text());
+                        }
+                        if (refined.size() < pieces.size()) continue;
+                        for (std::size_t k = 0; k < pieces.size(); ++k) {
+                            assigned[pieces[k]] = refined[k];
+                            duplicates[pieces[k]].clear();
+                        }
+                        return;
+                    }
+                };
                 // Pieces of one face of revolution: named by their angular sector when that tells every piece apart.
-                std::map<std::string, std::vector<std::size_t>> groups;
-                for (std::size_t i = 0; i < count; ++i) if (!duplicates[i].empty()) groups[duplicates[i]].push_back(i);
-                for (const auto& [name, pieces] : groups) {
-                    std::set<std::string> sectors;
-                    std::vector<std::string> keys;
+                for (const auto& [name, pieces] : alike()) {
+                    std::vector<std::set<std::string>> sectors;
                     for (auto piece : pieces) {
-                        keys.push_back(revolution_sector(resultIndex(static_cast<int>(piece) + 1)));
-                        sectors.insert(keys.back());
+                        const auto sector = revolution_sector(resultIndex(static_cast<int>(piece) + 1));
+                        if (!sector.empty()) sectors.push_back({sector});
                     }
-                    if (sectors.count("") || sectors.size() != pieces.size()) continue;
-                    const bool emptySplit = name.size() >= 2 && name.compare(name.size() - 2, 2, "{}") == 0;
-                    for (std::size_t k = 0; k < pieces.size(); ++k) {
-                        assigned[pieces[k]] = emptySplit ? name.substr(0, name.size() - 1) + keys[k] + "}" : name + "{" + keys[k] + "}";
-                        duplicates[pieces[k]].clear();
-                    }
+                    if (sectors.size() == pieces.size()) tell_apart(name, pieces, sectors);
                 }
                 // Pieces still alike: told apart again by the faces that bound only them, now that those are named. Every group reads
-                // the names as they stood before this pass: a name given here never enters another, so a run of alike pieces each
-                // bounded by the next (a hob's teeth) cannot nest names along the run.
+                // the names as they stood before this pass: a name given here never enters another.
                 const std::vector<std::string> before = assigned;
-                groups.clear();
-                for (std::size_t i = 0; i < count; ++i) if (!duplicates[i].empty()) groups[duplicates[i]].push_back(i);
-                for (const auto& [name, pieces] : groups) {
-                    std::vector<std::set<std::string>> around;
-                    for (auto piece : pieces) around.push_back(neighbours(piece, before));
-                    std::set<std::string> common = around.front();
-                    for (const auto& set : around) {
-                        std::set<std::string> kept;
-                        std::set_intersection(common.begin(), common.end(), set.begin(), set.end(), std::inserter(kept, kept.begin()));
-                        common = kept;
+                for (const auto& [name, pieces] : alike()) {
+                    std::vector<std::set<std::string>> own;
+                    for (auto piece : pieces) own.push_back(neighbours(piece, before));
+                    const auto common = common_to(own);
+                    for (auto& items : own)
+                        for (const auto& shared : common) items.erase(shared);
+                    tell_apart(name, pieces, own);
+                }
+                // Pieces whose neighbours are pieces with one stem (fins, teeth): told apart by what those neighbours' clauses say.
+                // A round can name the neighbours of the pieces still alike, so it is worth another.
+                for (int round = 0; round < 3; ++round) {
+                    const std::vector<std::string> known = assigned;
+                    for (const auto& [name, pieces] : alike()) {
+                        std::vector<std::set<std::string>> own;
+                        for (auto piece : pieces) {
+                            own.push_back(neighbours(piece, known));
+                            own.back().merge(neighbour_clauses(piece, known));
+                        }
+                        keep_telling(own);
+                        tell_apart(name, pieces, own);
                     }
-                    std::set<std::string> distinct;
-                    std::vector<std::string> owns;
-                    for (const auto& set : around) {
-                        std::vector<std::string> own;
-                        std::set_difference(set.begin(), set.end(), common.begin(), common.end(), std::back_inserter(own));
-                        owns.push_back(join(own, ",", true));
-                        distinct.insert(owns.back());
-                    }
-                    if (distinct.size() != pieces.size() || distinct.count("")) continue;
-                    const bool emptySplit = name.size() >= 2 && name.compare(name.size() - 2, 2, "{}") == 0;
-                    for (std::size_t k = 0; k < pieces.size(); ++k) {
-                        assigned[pieces[k]] = emptySplit ? name.substr(0, name.size() - 1) + owns[k] + "}" : name + "{" + owns[k] + "}";
-                        duplicates[pieces[k]].clear();
-                    }
+                    if (assigned == known) break;
                 }
                 any = false;
                 for (const auto& name : duplicates) any = any || !name.empty();
