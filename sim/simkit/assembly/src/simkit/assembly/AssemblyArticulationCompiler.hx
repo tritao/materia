@@ -527,41 +527,8 @@ class AssemblyArticulationCompiler {
   }
 
   static function frameAlongAxis(pivot:Vec3, rawAxis:Vec3):BlueprintPose {
-    final len = Math.sqrt(rawAxis.x * rawAxis.x + rawAxis.y * rawAxis.y + rawAxis.z * rawAxis.z);
-    final zx = len > 1e-12 ? rawAxis.x / len : 0.0;
-    final zy = len > 1e-12 ? rawAxis.y / len : 0.0;
-    final zz = len > 1e-12 ? rawAxis.z / len : 1.0;
-    final ax = Math.abs(zx);
-    final ay = Math.abs(zy);
-    final az = Math.abs(zz);
-    var hx = 0.0;
-    var hy = 0.0;
-    var hz = 0.0;
-    if (ax <= ay && ax <= az) {
-      hx = 1.0;
-    } else if (ay <= az) {
-      hy = 1.0;
-    } else {
-      hz = 1.0;
-    }
-    final along = hx * zx + hy * zy + hz * zz;
-    var xx = hx - along * zx;
-    var xy = hy - along * zy;
-    var xz = hz - along * zz;
-    final xLen = Math.sqrt(xx * xx + xy * xy + xz * xz);
-    if (xLen > 1e-12) {
-      xx /= xLen;
-      xy /= xLen;
-      xz /= xLen;
-    } else {
-      xx = 1.0;
-      xy = 0.0;
-      xz = 0.0;
-    }
-    final yx = zy * xz - zz * xy;
-    final yy = zz * xx - zx * xz;
-    final yz = zx * xy - zy * xx;
-    return BlueprintPose(pivot.x, pivot.y, pivot.z, xx, xy, xz, yx, yy, yz, zx, zy, zz);
+    final axis = rawAxis.length() > 1e-12 ? rawAxis : Vec3.unitZ();
+    return BlueprintPose.fromTransform3(Transform3.fromAxisZ(pivot, axis));
   }
 
   static function resolveJointFrame(assembly:EvaluatedAssembly, parentOcc:ResolvedOccurrence, fromPortName:String,

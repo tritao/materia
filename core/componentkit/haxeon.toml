@@ -6,6 +6,7 @@ rootPackage = "componentkit"
 name = "componentkit"
 
 [dependencies]
+spatialkit = { workspace = true }
 "haxeon-expression" = { workspace = true }
 "haxeon-document" = { workspace = true }
 "haxeon-schema" = { workspace = true }

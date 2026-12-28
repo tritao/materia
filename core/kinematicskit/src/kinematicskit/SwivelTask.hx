@@ -1,5 +1,6 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /** Shoulder, elbow, and wrist body indices and local point offsets for a `SwivelTask`. */
@@ -136,7 +137,7 @@ class SwivelTask implements KinematicTask {
   function worldPoints(snapshot:KinematicSnapshot):Void {
     for (p in 0...3) {
       snapshot.bodyPoseInto(bodies[p], pose, 0);
-      FlatTransform.rotate(pose, 0, local[3 * p], local[3 * p + 1], local[3 * p + 2], scratch, 3 * p);
+      Transform3.rotateFlat(pose, 0, local[3 * p], local[3 * p + 1], local[3 * p + 2], scratch, 3 * p);
       scratch[3 * p] += pose[0];
       scratch[3 * p + 1] += pose[1];
       scratch[3 * p + 2] += pose[2];

@@ -195,24 +195,6 @@ class AssemblyConstraintSolver {
   static inline final DEG_TO_RAD:Float = Math.PI / 180.0;
   static inline final RAD_TO_DEG:Float = 180.0 / Math.PI;
 
-  /**
-   * Build a `Transform3` from a 12-float rigid frame (`ox, oy, oz` plus column-major 3x3 rotation
-   * `[xx, xy, xz, yx, yy, yz, zx, zy, zz]`, matching `BlueprintPose`).
-   */
-  public static function transformFromFrame12(ox:Float, oy:Float, oz:Float, rotColumnMajor:Array<Float>):Transform3 {
-    final q = Quat.fromColumnMajorMatrix(rotColumnMajor);
-    return Transform3(ox, oy, oz, q.x, q.y, q.z, q.w);
-  }
-
-  /**
-   * Convert a `Transform3` into a 12-float rigid frame (`[ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz]`,
-   * matching `BlueprintPose`).
-   */
-  public static function transformToFrame12(t:Transform3):Array<Float> {
-    final m = t.rotation().toColumnMajorMatrix();
-    return [t.x, t.y, t.z, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]];
-  }
-
   /** Build the local alignment transform for `align` (`coincident` | `face_to_face`), Z-roll (deg), and offset. */
   public static function mateAlignmentTransform(align:Null<String>, rollDeg:Float, offsetX:Float, offsetY:Float,
       offsetZ:Float):Transform3 {

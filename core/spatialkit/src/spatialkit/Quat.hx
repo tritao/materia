@@ -63,6 +63,32 @@ struct Quat implements Hashable {
     return fromMatrixRows(Vec3(m[0], m[1], m[2]), Vec3(m[3], m[4], m[5]), Vec3(m[6], m[7], m[8]));
   }
 
+  /**
+   * Builds a unit quaternion from a row-major 3x3 rotation matrix (9 values), verifying that all
+   * entries are finite, columns are orthonormal within `tolerance`, and determinant is +1.
+   */
+  public static function fromCheckedRowMajorMatrix(m:Array<Float>, tolerance:Float = 1e-6):Quat {
+    if (m == null || m.length != 9) throw "Rotation matrix requires exactly nine components";
+    for (value in m) {
+      if (!Math.isFinite(value)) throw "Rotation matrix must be finite";
+    }
+    var departure = 0.0;
+    for (i in 0...3) {
+      for (j in 0...3) {
+        final dot = m[i] * m[j] + m[3 + i] * m[3 + j] + m[6 + i] * m[6 + j];
+        departure = Math.max(departure, Math.abs(dot - (i == j ? 1.0 : 0.0)));
+      }
+    }
+    final determinant = m[0] * (m[4] * m[8] - m[5] * m[7])
+      - m[1] * (m[3] * m[8] - m[5] * m[6])
+      + m[2] * (m[3] * m[7] - m[4] * m[6]);
+    if (departure > tolerance || determinant < 0.0) {
+      throw 'Rotation matrix [${m.join(", ")}] is not a proper rotation: columns are $departure from orthonormal'
+        + ' and determinant is $determinant';
+    }
+    return fromRowMajorMatrix(m);
+  }
+
   /** Builds a unit quaternion from a column-major 3x3 rotation matrix (9 values). */
   public static function fromColumnMajorMatrix(m:Array<Float>):Quat {
     if (m == null || m.length != 9) throw "Rotation matrix requires exactly nine components";
@@ -97,6 +123,12 @@ struct Quat implements Hashable {
     final len = norm();
     if (!Math.isFinite(len) || len <= 1e-12) throw "Quat cannot be built from a zero-length quaternion";
     return Quat(x / len, y / len, z / len, w / len);
+  }
+
+  /** Returns a unit quaternion in the canonical `w >= 0` hemisphere for deterministic comparisons. */
+  public function canonical():Quat {
+    final unit = normalized();
+    return unit.w < 0.0 ? Quat(-unit.x, -unit.y, -unit.z, -unit.w) : unit;
   }
 
   /** Hamilton product: applies `other` after this rotation (`this * other`). */

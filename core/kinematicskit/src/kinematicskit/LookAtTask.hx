@@ -36,8 +36,7 @@ class LookAtTask implements KinematicTask {
     ux = axis.x / norm;
     uy = axis.y / norm;
     uz = axis.z / norm;
-    FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset, "Look-at task offset"),
-      offsetFlat,
+    (offset == null ? Transform3.identity() : Transform3.checked(offset, "Look-at task offset")).writeFlat(offsetFlat,
       0);
     this.name = name ?? model.bodyIds[body];
     setTarget(target);
@@ -83,7 +82,7 @@ class LookAtTask implements KinematicTask {
     final s = scratch;
     snapshot.attachedPoseInto(body, offsetFlat, 0, s, 0);
     snapshot.pointJacobianColumns(body, s[0], s[1], s[2], layout, pointJacobian);
-    FlatTransform.rotate(s, 0, ux, uy, uz, s, 7);
+    Transform3.rotateFlat(s, 0, ux, uy, uz, s, 7);
     final ax = s[7];
     final ay = s[8];
     final az = s[9];

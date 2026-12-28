@@ -83,7 +83,7 @@ class ConstrainedAssemblyDrag {
     final solvedPoses = Map<String, Transform3>();
     final initialPoses = Map<String, BlueprintPose>();
     for (occ in assembly.resolved) {
-      solvedPoses.set(occ.id, ComponentAssemblyEval.blueprintPoseToTransform3(occ.pose));
+      solvedPoses.set(occ.id, occ.pose.toTransform3());
       initialPoses.set(occ.id, occ.pose);
     }
 
@@ -278,7 +278,7 @@ class ConstrainedAssemblyDrag {
   function toBlueprintPoses(raw:Map<String, Transform3>):Map<String, BlueprintPose> {
     final out = Map<String, BlueprintPose>();
     for (occId => t in raw) {
-      out.set(occId, ComponentAssemblyEval.transform3ToBlueprintPose(t));
+      out.set(occId, BlueprintPose.fromTransform3(t));
     }
     return out;
   }

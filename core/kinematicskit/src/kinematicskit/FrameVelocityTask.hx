@@ -31,10 +31,8 @@ class FrameVelocityTask implements KinematicTask {
       || body < 0 || body >= model.bodyCount()) {
       throw "Frame velocity task requires a body of the model";
     }
-    FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset,
-      "Frame velocity task offset"),
-      offsetFlat,
-      0);
+    (offset == null ? Transform3.identity() : Transform3.checked(offset, "Frame velocity task offset"))
+      .writeFlat(offsetFlat, 0);
     this.name = name ?? model.bodyIds[body] + " velocity";
   }
 
@@ -53,10 +51,8 @@ class FrameVelocityTask implements KinematicTask {
       throw "Frame velocity task reference must be a body of the model";
     }
     referenceBody = reference;
-    FlatTransform.write(referenceOffset == null ? Transform3.identity() : Transform3.checked(referenceOffset,
-      "Frame velocity task reference offset"),
-      referenceFlat,
-      0);
+    (referenceOffset == null ? Transform3.identity() : Transform3.checked(referenceOffset,
+      "Frame velocity task reference offset")).writeFlat(referenceFlat, 0);
     return this;
   }
 

@@ -92,10 +92,10 @@ class KinematicSnapshot {
       final parentOffset = model.jointParent[joint] * 7;
       final childOffset = model.jointChild[joint] * 7;
       // scratch[0..6]: world joint frame; scratch[7..13]: motion; scratch[14..20]: frame after motion.
-      FlatTransform.compose(poses, parentOffset, parentTJoint, joint * 7, scratch, 0);
+      Transform3.composeFlat(poses, parentOffset, parentTJoint, joint * 7, scratch, 0);
       final kind = model.jointKind[joint];
       if (kind == JointKind.Fixed) {
-        FlatTransform.compose(scratch, 0, jointTChild, joint * 7, poses, childOffset);
+        Transform3.composeFlat(scratch, 0, jointTChild, joint * 7, poses, childOffset);
         continue;
       }
       final a = joint * 3;
@@ -105,7 +105,7 @@ class KinematicSnapshot {
       origins[a] = scratch[0];
       origins[a + 1] = scratch[1];
       origins[a + 2] = scratch[2];
-      FlatTransform.rotate(scratch, 0, ax, ay, az, axes, a);
+      Transform3.rotateFlat(scratch, 0, ax, ay, az, axes, a);
       final value = values[joint];
       if (kind == JointKind.Revolute) {
         final s = Math.sin(value * 0.5);
@@ -125,8 +125,8 @@ class KinematicSnapshot {
         scratch[12] = 0.0;
         scratch[13] = 1.0;
       }
-      FlatTransform.compose(scratch, 0, scratch, 7, scratch, 14);
-      FlatTransform.compose(scratch, 14, jointTChild, joint * 7, poses, childOffset);
+      Transform3.composeFlat(scratch, 0, scratch, 7, scratch, 14);
+      Transform3.composeFlat(scratch, 14, jointTChild, joint * 7, poses, childOffset);
     }
     for (i in 0...roots.length) state.rootPose(roots[i]).writeFlat(previousRoots, i * 7);
     evaluated = true;
@@ -195,7 +195,7 @@ class KinematicSnapshot {
 
   public function framePose(frame:Int):Transform3 {
     requireEvaluated();
-    FlatTransform.compose(poses, model.frameBody[frame] * 7, model.frameOffset, frame * 7, scratch, 0);
+    Transform3.composeFlat(poses, model.frameBody[frame] * 7, model.frameOffset, frame * 7, scratch, 0);
     return Transform3.readFlat(scratch, 0);
   }
 
@@ -210,7 +210,7 @@ class KinematicSnapshot {
   public function attachedPoseInto(body:Int,
       bodyTPoint:Array<Float>, pointOffset:Int, out:Array<Float>, offset:Int):Void {
     requireEvaluated();
-    FlatTransform.compose(poses, body * 7, bodyTPoint, pointOffset, out, offset);
+    Transform3.composeFlat(poses, body * 7, bodyTPoint, pointOffset, out, offset);
   }
 
   /** World origin of a movable joint's frame (its position before its own motion). */
@@ -234,7 +234,7 @@ class KinematicSnapshot {
    */
   public function frameJacobian(frame:Int, ?out:Array<Float>):Array<Float> {
     requireEvaluated();
-    FlatTransform.compose(poses, model.frameBody[frame] * 7, model.frameOffset, frame * 7, scratch, 0);
+    Transform3.composeFlat(poses, model.frameBody[frame] * 7, model.frameOffset, frame * 7, scratch, 0);
     return pointJacobian(model.frameBody[frame], scratch[0], scratch[1], scratch[2], out);
   }
 

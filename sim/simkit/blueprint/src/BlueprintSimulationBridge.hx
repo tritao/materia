@@ -36,6 +36,7 @@ import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import spatialkit.ConvexHullVertices;
+import spatialkit.LengthUnit;
 import spatialkit.Transform3;
 import std.units.Length;
 
@@ -640,7 +641,7 @@ class BlueprintSimulationBridge {
   }
 
   static function transform3ToMmFrame(t:Transform3):AssemblyFrame {
-    return AssemblyFrame(Length.m(t.x).toMm(), Length.m(t.y).toMm(), Length.m(t.z).toMm(), t.qx, t.qy, t.qz, t.qw);
+    return AssemblyFrames.fromTransform(t, LengthUnit.MM_PER_METRE);
   }
 
   static function clampFinite(value:Float, lower:Null<Float>, upper:Null<Float>):Float {

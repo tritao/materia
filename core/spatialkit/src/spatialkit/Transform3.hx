@@ -48,6 +48,102 @@ struct Transform3 implements Hashable {
     return Transform3(0.0, 0.0, 0.0, ax * s, ay * s, az * s, Math.cos(half));
   }
 
+  /** Rotation of `angleDeg` degrees about `axis` (normalized internally); returns identity for zero axis/angle. */
+  public static function fromAxisAngleDeg(axis:Vec3, angleDeg:Float):Transform3 {
+    final lenSq = axis.lengthSquared();
+    if (lenSq <= 1e-18 || angleDeg == 0.0) return identity();
+    final invLen = 1.0 / Math.sqrt(lenSq);
+    return axisAngle(axis.x * invLen, axis.y * invLen, axis.z * invLen, angleDeg * (Math.PI / 180.0));
+  }
+
+  /** Rigid rotation of `angleDeg` degrees about `axis` passing through `pivot`. */
+  public static function rotationAroundAxisDeg(pivot:Vec3, axis:Vec3, angleDeg:Float):Transform3 {
+    final lenSq = axis.lengthSquared();
+    if (lenSq <= 1e-18 || angleDeg == 0.0) return identity();
+    final invLen = 1.0 / Math.sqrt(lenSq);
+    final q = Quat.axisAngle(axis.x * invLen, axis.y * invLen, axis.z * invLen, angleDeg * (Math.PI / 180.0));
+    final rp = q.rotate(pivot);
+    return Transform3(pivot.x - rp.x, pivot.y - rp.y, pivot.z - rp.z, q.x, q.y, q.z, q.w);
+  }
+
+  /**
+   * Builds a transform from translation `(x, y, z)` and intrinsic Z-Y-X Euler angles in degrees
+   * (`R = Rz(yawDeg) * Ry(pitchDeg) * Rx(rollDeg)`).
+   */
+  public static function fromEulerDeg(x:Float, y:Float, z:Float, yawDeg:Float, pitchDeg:Float,
+      rollDeg:Float):Transform3 {
+    if (yawDeg == 0.0 && pitchDeg == 0.0 && rollDeg == 0.0) return fromTranslation(x, y, z);
+    final degToRad = Math.PI / 180.0;
+    final q = Quat.fromRollPitchYaw(rollDeg * degToRad, pitchDeg * degToRad, yawDeg * degToRad);
+    return Transform3(x, y, z, q.x, q.y, q.z, q.w);
+  }
+
+  /** Builds a transform from `origin` and orthonormal right-handed basis columns `(xAxis, yAxis, zAxis)`. */
+  public static function fromBasis(origin:Vec3, xAxis:Vec3, yAxis:Vec3, zAxis:Vec3):Transform3 {
+    final q = Quat.fromColumnMajorMatrix([
+      xAxis.x,
+      xAxis.y,
+      xAxis.z,
+      yAxis.x,
+      yAxis.y,
+      yAxis.z,
+      zAxis.x,
+      zAxis.y,
+      zAxis.z
+    ]);
+    return Transform3(origin.x, origin.y, origin.z, q.x, q.y, q.z, q.w);
+  }
+
+  /**
+   * Builds a transform from translation `(x, y, z)` and a row-major 3x3 proper rotation matrix
+   * (orthonormal columns, determinant +1 within `tolerance`).
+   */
+  public static function fromRowMajorMatrix(x:Float, y:Float, z:Float, matrix:Array<Float>,
+      tolerance:Float = 1e-6):Transform3 {
+    final q = Quat.fromCheckedRowMajorMatrix(matrix, tolerance);
+    return Transform3(x, y, z, q.x, q.y, q.z, q.w);
+  }
+
+  /** Reads a 12-float frame `[ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz]` (column-major basis) from `values`. */
+  public static function fromFlat12(values:Array<Float>, offset:Int = 0):Transform3 {
+    if (values == null || offset < 0 || offset + 12 > values.length) {
+      throw "Transform3.fromFlat12 requires at least 12 values from offset";
+    }
+    final q = Quat.fromColumnMajorMatrix([
+      values[offset + 3],
+      values[offset + 4],
+      values[offset + 5],
+      values[offset + 6],
+      values[offset + 7],
+      values[offset + 8],
+      values[offset + 9],
+      values[offset + 10],
+      values[offset + 11]
+    ]);
+    return Transform3(values[offset], values[offset + 1], values[offset + 2], q.x, q.y, q.z, q.w);
+  }
+
+  /** Builds a frame at `origin` whose local +Y axis points along `direction`. */
+  public static function fromAxisY(origin:Vec3, direction:Vec3):Transform3 {
+    final length = direction.length();
+    if (!Math.isFinite(length) || length < 1e-9) throw "Transform3 axis has zero length";
+    final ux = direction.x / length;
+    final uy = direction.y / length;
+    final uz = direction.z / length;
+    if (uy < -0.999999) return Transform3(origin.x, origin.y, origin.z, 1.0, 0.0, 0.0, 0.0);
+    final factor = Math.sqrt(2.0 * (1.0 + uy));
+    return Transform3(origin.x, origin.y, origin.z, uz / factor, 0.0, -ux / factor, factor * 0.5);
+  }
+
+  /** Builds a right-handed frame at `origin` whose local +Z axis points along `normal`. */
+  public static function fromAxisZ(origin:Vec3, normal:Vec3):Transform3 {
+    final n = normal.normalized();
+    final rawX = Math.abs(n.z) < 0.9 ? Vec3(-n.y, n.x, 0.0) : Vec3(n.z, 0.0, -n.x);
+    final xAxis = rawX.normalized();
+    final yAxis = n.cross(xAxis).normalized();
+    return fromBasis(origin, xAxis, yAxis, n);
+  }
+
   /** Planar Z-up pose at `(x, y, z)` with heading `yaw` radians about +Z. */
   public static function fromPlanar(x:Float, y:Float, yaw:Float, z:Float = 0.0):Transform3 {
     final half = yaw * 0.5;
@@ -95,6 +191,48 @@ struct Transform3 implements Hashable {
 
   /** Projects the local +X heading onto a Z-up planar yaw angle in radians. */
   public function toYaw():Float return Math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz));
+
+  /** Extracts intrinsic Z-Y-X Euler angles in degrees (`yaw`, `pitch`, `roll`) matching `fromEulerDeg`. */
+  public function toEulerDeg():{yaw:Float, pitch:Float, roll:Float} {
+    final m = rotation().normalized().toColumnMajorMatrix();
+    final radToDeg = 180.0 / Math.PI;
+    final rawSp = -m[2];
+    final sp = if (rawSp < -1.0) -1.0 else if (rawSp > 1.0) 1.0 else rawSp;
+    final pitchRad = Math.asin(sp);
+    final cp = Math.cos(pitchRad);
+    var yawDeg = 0.0;
+    var rollDeg = 0.0;
+    if (Math.abs(cp) > 1e-6) {
+      yawDeg = Math.atan2(m[1], m[0]) * radToDeg;
+      rollDeg = Math.atan2(m[5], m[8]) * radToDeg;
+    } else {
+      yawDeg = Math.atan2(-m[3], m[4]) * radToDeg;
+    }
+    final pitchDeg = pitchRad * radToDeg;
+    return {
+      yaw: Math.abs(yawDeg) < 1e-9 ? 0.0 : yawDeg,
+      pitch: Math.abs(pitchDeg) < 1e-9 ? 0.0 : pitchDeg,
+      roll: Math.abs(rollDeg) < 1e-9 ? 0.0 : rollDeg
+    };
+  }
+
+  /** Local +X basis axis expressed in the parent frame. */
+  public function basisX():Vec3 return transformVector(1.0, 0.0, 0.0);
+
+  /** Local +Y basis axis expressed in the parent frame. */
+  public function basisY():Vec3 return transformVector(0.0, 1.0, 0.0);
+
+  /** Local +Z basis axis expressed in the parent frame. */
+  public function basisZ():Vec3 return transformVector(0.0, 0.0, 1.0);
+
+  /** Row-major 3x3 rotation matrix (9 values). */
+  public function toRowMajorMatrix():Array<Float> return rotation().normalized().toRowMajorMatrix();
+
+  /** 12-float frame `[x, y, z, xx, xy, xz, yx, yy, yz, zx, zy, zz]` (origin + column-major 3x3 basis). */
+  public function toFlat12():Array<Float> {
+    final m = rotation().normalized().toColumnMajorMatrix();
+    return [x, y, z, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]];
+  }
 
   /** Column-major 4x4 homogeneous matrix (16 values). */
   public function toColumnMajorArray():Array<Float> {
@@ -178,6 +316,24 @@ struct Transform3 implements Hashable {
   /** Rotates a free vector `v` (no translation) into the parent frame. */
   public function transformVectorVec(v:Vec3):Vec3 return transformVector(v.x, v.y, v.z);
 
+  /** Returns a copy with translation shifted by `(dx, dy, dz)` in the parent frame. */
+  public function translated(dx:Float, dy:Float, dz:Float):Transform3 return Transform3(x + dx,
+    y + dy,
+    z + dz,
+    qx,
+    qy,
+    qz,
+    qw);
+
+  /** Returns a copy with translation replaced by `(tx, ty, tz)`. */
+  public function withTranslation(tx:Float, ty:Float, tz:Float):Transform3 return Transform3(tx,
+    ty,
+    tz,
+    qx,
+    qy,
+    qz,
+    qw);
+
   /** Returns a copy with translation scaled by `factor` and rotation unchanged. */
   public function scaled(factor:Float):Transform3 return Transform3(x * factor,
     y * factor,
@@ -186,6 +342,89 @@ struct Transform3 implements Hashable {
     qy,
     qz,
     qw);
+
+  /** Euclidean distance between this transform's translation and `other`'s translation. */
+  public function positionError(other:Transform3):Float {
+    final dx = x - other.x;
+    final dy = y - other.y;
+    final dz = z - other.z;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+
+  /** Geodesic SO(3) rotation angle error in radians between this transform and `other`. */
+  public function rotationErrorRad(other:Transform3):Float return rotation().angularDistance(other.rotation());
+
+  /** True when translation distance <= `posTol` and geodesic rotation error <= `rotTol` radians. */
+  public function closeTo(other:Transform3, posTol:Float = 1e-6, rotTol:Float = 1e-6):Bool
+    return positionError(other) <= posTol && rotationErrorRad(other) <= rotTol;
+
+  /** True when all components are finite and the quaternion norm is within `tolerance` of 1. */
+  public function isValid(tolerance:Float = 1e-3):Bool {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z) || !Math.isFinite(qx)
+      || !Math.isFinite(qy) || !Math.isFinite(qz) || !Math.isFinite(qw)) {
+      return false;
+    }
+    final squared = qx * qx + qy * qy + qz * qz + qw * qw;
+    return Math.isFinite(squared) && Math.abs(Math.sqrt(squared) - 1.0) <= tolerance;
+  }
+
+  /** Zero-allocation flat 7-float composition: `out[oi..] = a[ai..] · b[bi..]`; `out` may alias either input. */
+  public static function composeFlat(a:Array<Float>, ai:Int, b:Array<Float>, bi:Int, out:Array<Float>, oi:Int):Void {
+    final ax = a[ai];
+    final ay = a[ai + 1];
+    final az = a[ai + 2];
+    final aqx = a[ai + 3];
+    final aqy = a[ai + 4];
+    final aqz = a[ai + 5];
+    final aqw = a[ai + 6];
+    final bx = b[bi];
+    final by = b[bi + 1];
+    final bz = b[bi + 2];
+    final bqx = b[bi + 3];
+    final bqy = b[bi + 4];
+    final bqz = b[bi + 5];
+    final bqw = b[bi + 6];
+    final tx = 2.0 * (aqy * bz - aqz * by);
+    final ty = 2.0 * (aqz * bx - aqx * bz);
+    final tz = 2.0 * (aqx * by - aqy * bx);
+    out[oi] = bx + aqw * tx + aqy * tz - aqz * ty + ax;
+    out[oi + 1] = by + aqw * ty + aqz * tx - aqx * tz + ay;
+    out[oi + 2] = bz + aqw * tz + aqx * ty - aqy * tx + az;
+    out[oi + 3] = aqw * bqx + aqx * bqw + aqy * bqz - aqz * bqy;
+    out[oi + 4] = aqw * bqy - aqx * bqz + aqy * bqw + aqz * bqx;
+    out[oi + 5] = aqw * bqz + aqx * bqy - aqy * bqx + aqz * bqw;
+    out[oi + 6] = aqw * bqw - aqx * bqx - aqy * bqy - aqz * bqz;
+  }
+
+  /** Zero-allocation flat rotation: `out[oi..oi+2] = R(a[ai..]) · (vx, vy, vz)`. */
+  public static function rotateFlat(a:Array<Float>, ai:Int, vx:Float, vy:Float, vz:Float, out:Array<Float>,
+      oi:Int):Void {
+    final aqx = a[ai + 3];
+    final aqy = a[ai + 4];
+    final aqz = a[ai + 5];
+    final aqw = a[ai + 6];
+    final tx = 2.0 * (aqy * vz - aqz * vy);
+    final ty = 2.0 * (aqz * vx - aqx * vz);
+    final tz = 2.0 * (aqx * vy - aqy * vx);
+    out[oi] = vx + aqw * tx + aqy * tz - aqz * ty;
+    out[oi + 1] = vy + aqw * ty + aqz * tx - aqx * tz;
+    out[oi + 2] = vz + aqw * tz + aqx * ty - aqy * tx;
+  }
+
+  /** Zero-allocation flat inverse rotation: `out[oi..oi+2] = R(a[ai..])ᵀ · (vx, vy, vz)`. */
+  public static function rotateInverseFlat(a:Array<Float>, ai:Int, vx:Float, vy:Float, vz:Float, out:Array<Float>,
+      oi:Int):Void {
+    final aqx = -a[ai + 3];
+    final aqy = -a[ai + 4];
+    final aqz = -a[ai + 5];
+    final aqw = a[ai + 6];
+    final tx = 2.0 * (aqy * vz - aqz * vy);
+    final ty = 2.0 * (aqz * vx - aqx * vz);
+    final tz = 2.0 * (aqx * vy - aqy * vx);
+    out[oi] = vx + aqw * tx + aqy * tz - aqz * ty;
+    out[oi + 1] = vy + aqw * ty + aqz * tx - aqx * tz;
+    out[oi + 2] = vz + aqw * tz + aqx * ty - aqy * tx;
+  }
 
   /** Appends the seven numbers `(x, y, z, qx, qy, qz, qw)` to `out`. */
   public function writeTo(out:Array<Float>):Void {

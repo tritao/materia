@@ -79,8 +79,7 @@ class FrameTask implements KinematicTask {
     if (model == null || body < 0 || body >= model.bodyCount()) throw "Frame task requires a body of the model";
     if (positionAxes < 0 || positionAxes > ALL_AXES) throw "Frame task position axes must be a mask of AXIS_X/Y/Z";
     if (!(positionTolerance > 0.0) || !(orientationTolerance > 0.0)) throw "Frame task tolerances must be positive";
-    FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset, "Frame task offset"),
-      offsetFlat,
+    (offset == null ? Transform3.identity() : Transform3.checked(offset, "Frame task offset")).writeFlat(offsetFlat,
       0);
     this.orientation = orientation == null ? FrameOrientation.Full : normalizedAxis(orientation);
     this.name = name ?? model.bodyIds[body];
@@ -158,10 +157,8 @@ class FrameTask implements KinematicTask {
   public function relativeTo(model:KinematicModel, reference:Int, ?referenceOffset:Transform3):FrameTask {
     if (reference < 0 || reference >= model.bodyCount()) throw "Frame task reference must be a body of the model";
     referenceBody = reference;
-    FlatTransform.write(referenceOffset == null ? Transform3.identity() : Transform3.checked(referenceOffset,
-      "Frame task reference offset"),
-      referenceFlat,
-      0);
+    (referenceOffset == null ? Transform3.identity() : Transform3.checked(referenceOffset,
+      "Frame task reference offset")).writeFlat(referenceFlat, 0);
     return this;
   }
 
@@ -170,15 +167,14 @@ class FrameTask implements KinematicTask {
     final pose = currentPose(snapshot);
     if (referenceBody < 0) return pose;
     snapshot.attachedPoseInto(referenceBody, referenceFlat, 0, goal, 7);
-    return FlatTransform.read(goal, 7).inverse().compose(pose);
+    return Transform3.readFlat(goal, 7).inverse().compose(pose);
   }
 
   /** Moves the target, e.g. while an editor gizmo is dragged; takes effect at the next `evaluate`. */
-  public function setTarget(target:Transform3):Void FlatTransform.write(Transform3.checked(target, "Frame task target"),
-    targetFlat,
-    0);
+  public function setTarget(target:Transform3):Void Transform3.checked(target, "Frame task target")
+    .writeFlat(targetFlat, 0);
 
-  public function target():Transform3 return FlatTransform.read(targetFlat, 0);
+  public function target():Transform3 return Transform3.readFlat(targetFlat, 0);
 
   public function label():String return name;
   public function rowCount():Int return rows;
@@ -200,7 +196,7 @@ class FrameTask implements KinematicTask {
   /** The frame's current world pose in an evaluated snapshot. */
   public function currentPose(snapshot:KinematicSnapshot):Transform3 {
     snapshot.attachedPoseInto(body, offsetFlat, 0, scratch, 0);
-    return FlatTransform.read(scratch, 0);
+    return Transform3.readFlat(scratch, 0);
   }
 
   public function evaluate(state:KinematicState,
@@ -217,7 +213,7 @@ class FrameTask implements KinematicTask {
     var targetFlat = this.targetFlat;
     if (referenceBody >= 0) {
       snapshot.attachedPoseInto(referenceBody, referenceFlat, 0, goal, 7);
-      FlatTransform.compose(goal, 7, this.targetFlat, 0, goal, 0);
+      Transform3.composeFlat(goal, 7, this.targetFlat, 0, goal, 0);
       targetFlat = goal;
       if (referenceJacobian.length < 6 * w) referenceJacobian.resize(6 * w);
       // The residual is target − frame, so the reference moves the target point itself.
@@ -241,7 +237,7 @@ class FrameTask implements KinematicTask {
       var squared = 0.0;
       for (bit in 0...3) {
         if (positionAxes & (1 << bit) != 0) {
-          FlatTransform.rotate(targetFlat,
+          Transform3.rotateFlat(targetFlat,
             0,
             bit == 0 ? 1.0 : 0.0,
             bit == 1 ? 1.0 : 0.0,
@@ -281,8 +277,8 @@ class FrameTask implements KinematicTask {
           }
         }
       case Axis(ux, uy, uz):
-        FlatTransform.rotate(scratch, 0, ux, uy, uz, scratch, 7);
-        FlatTransform.rotate(targetFlat, 0, ux, uy, uz, scratch, 19);
+        Transform3.rotateFlat(scratch, 0, ux, uy, uz, scratch, 7);
+        Transform3.rotateFlat(targetFlat, 0, ux, uy, uz, scratch, 19);
         final ax = scratch[7];
         final ay = scratch[8];
         final az = scratch[9];

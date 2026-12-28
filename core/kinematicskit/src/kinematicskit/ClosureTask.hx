@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /**
  * Holds one of the model's loop closures. Rows (each divided by its
  * tolerance, so a residual of 1 is "exactly at tolerance"):
@@ -94,8 +96,8 @@ class ClosureTask implements KinematicTask {
     snapshot.pointJacobianColumns(bodyA, s[0], s[1], s[2], layout, jacobianA);
     snapshot.pointJacobianColumns(bodyB, s[7], s[8], s[9], layout, jacobianB);
     final c3 = closure * 3;
-    FlatTransform.rotate(s, 0, model.closureAxis[c3], model.closureAxis[c3 + 1], model.closureAxis[c3 + 2], s, 14);
-    FlatTransform.rotate(s, 7, model.closureAxis[c3], model.closureAxis[c3 + 1], model.closureAxis[c3 + 2], s, 17);
+    Transform3.rotateFlat(s, 0, model.closureAxis[c3], model.closureAxis[c3 + 1], model.closureAxis[c3 + 2], s, 14);
+    Transform3.rotateFlat(s, 7, model.closureAxis[c3], model.closureAxis[c3 + 1], model.closureAxis[c3 + 2], s, 17);
     final dx = s[7] - s[0];
     final dy = s[8] - s[1];
     final dz = s[9] - s[2];
@@ -113,7 +115,7 @@ class ClosureTask implements KinematicTask {
         lastOrientationError = Math.sqrt(phx * phx + phy * phy + phz * phz);
         // dφ = J_l⁻¹(φ) · R_Aᵀ (ω_B − ω_A), one column at a time.
         for (c in 0...w) {
-          FlatTransform.rotateInverse(s,
+          Transform3.rotateInverseFlat(s,
             0,
             jacobianB[3 * w + c] - jacobianA[3 * w + c],
             jacobianB[4 * w + c] - jacobianA[4 * w + c],

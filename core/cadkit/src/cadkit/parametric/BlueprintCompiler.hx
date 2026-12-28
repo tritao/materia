@@ -20,6 +20,7 @@ import componentkit.Blueprint.PortAnchor;
 import componentkit.Blueprint.TopologyKind;
 import componentkit.Blueprint.TopologySelector;
 import componentkit.ComponentRegistry;
+import materia.assembly.AssemblyCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -995,14 +996,15 @@ class BlueprintCompiler {
   /** Convert a kernel-free `BlueprintPose` into a CadKit/ProjectKit `AssemblyFrame`. */
   public static function poseToFrame(pose:BlueprintPose):AssemblyFrame {
     if (!pose.isValid()) throw ParametricError("Invalid BlueprintPose");
-    return AssemblyFrames.fromRotationMatrix(pose.ox, pose.oy, pose.oz,
-      [pose.xx, pose.yx, pose.zx, pose.xy, pose.yy, pose.zy, pose.xz, pose.yz, pose.zz]);
+    final frame = AssemblyFrames.fromTransform(pose.toTransform3());
+    AssemblyCodec.validateFrame(frame);
+    return frame;
   }
 
   /** Convert an `AssemblyFrame` into a `BlueprintPose`. */
   public static function frameToPose(frame:AssemblyFrame):BlueprintPose {
-    final m = AssemblyFrames.toRotationMatrix(frame);
-    return BlueprintPose(frame.x, frame.y, frame.z, m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
+    AssemblyCodec.validateFrame(frame);
+    return BlueprintPose.fromTransform3(AssemblyFrames.toTransform(frame));
   }
 
   static function marshalFeatureGraphOps(program:FeatureGraphProgramData, useImportedShapes:Bool = false):{

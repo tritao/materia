@@ -1,5 +1,8 @@
 package componentkit;
 
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 
@@ -23,77 +26,37 @@ struct BlueprintPose {
   public static function translate(x:Float, y:Float, z:Float):BlueprintPose
     return BlueprintPose(x, y, z);
 
+  /** Convert this 12-float basis frame into a canonical `spatialkit.Transform3` (optionally scaling translation). */
+  public function toTransform3(scale:Float = 1.0):Transform3 {
+    final t = Transform3.fromBasis(Vec3(ox * scale, oy * scale, oz * scale), Vec3(xx, xy, xz), Vec3(yx, yy, yz),
+      Vec3(zx, zy, zz));
+    final q = t.rotation().canonical();
+    return Transform3(t.x, t.y, t.z, q.x, q.y, q.z, q.w);
+  }
+
+  /** Build a `BlueprintPose` from a canonical `spatialkit.Transform3` (optionally scaling translation). */
+  public static function fromTransform3(t:Transform3, scale:Float = 1.0):BlueprintPose {
+    final q = t.rotation().norm() > 1e-12 ? t.rotation().normalized() : Quat.identity();
+    final m = q.toColumnMajorMatrix();
+    return BlueprintPose(t.x * scale, t.y * scale, t.z * scale, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]);
+  }
+
   /** Construct a pose from translation (mm) and intrinsic Z-Y-X Euler angles in degrees (yaw, pitch, roll). */
   public static function fromEulerDeg(x:Float, y:Float, z:Float, yawDeg:Float, pitchDeg:Float,
       rollDeg:Float):BlueprintPose {
     if (yawDeg == 0.0 && pitchDeg == 0.0 && rollDeg == 0.0) return translate(x, y, z);
-    final degToRad = Math.PI / 180.0;
-    final cy = Math.cos(yawDeg * degToRad);
-    final sy = Math.sin(yawDeg * degToRad);
-    final cp = Math.cos(pitchDeg * degToRad);
-    final sp = Math.sin(pitchDeg * degToRad);
-    final cr = Math.cos(rollDeg * degToRad);
-    final sr = Math.sin(rollDeg * degToRad);
-    return BlueprintPose(x, y, z, cy * cp, sy * cp, -sp, cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr,
-      cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr);
+    return fromTransform3(Transform3.fromEulerDeg(x, y, z, yawDeg, pitchDeg, rollDeg));
   }
 
   /** Extract intrinsic Z-Y-X Euler angles in degrees (`yaw`, `pitch`, `roll`) matching `fromEulerDeg`. */
-  public function toEulerDeg():{yaw:Float, pitch:Float, roll:Float} {
-    final radToDeg = 180.0 / Math.PI;
-    final rawSp = -xz;
-    final sp = if (rawSp < -1.0) -1.0 else if (rawSp > 1.0) 1.0 else rawSp;
-    final pitchRad = Math.asin(sp);
-    final cp = Math.cos(pitchRad);
-    var yawDeg = 0.0;
-    var rollDeg = 0.0;
-    if (Math.abs(cp) > 1e-6) {
-      yawDeg = Math.atan2(xy, xx) * radToDeg;
-      rollDeg = Math.atan2(yz, zz) * radToDeg;
-    } else {
-      yawDeg = Math.atan2(-yx, yy) * radToDeg;
-    }
-    final pitchDeg = pitchRad * radToDeg;
-    return {
-      yaw: Math.abs(yawDeg) < 1e-9 ? 0.0 : yawDeg,
-      pitch: Math.abs(pitchDeg) < 1e-9 ? 0.0 : pitchDeg,
-      roll: Math.abs(rollDeg) < 1e-9 ? 0.0 : rollDeg
-    };
-  }
+  public function toEulerDeg():{yaw:Float, pitch:Float, roll:Float} return toTransform3().toEulerDeg();
 
   /** Construct a rigid rotation around axis `(ux, uy, uz)` passing through pivot `(px, py, pz)` by `angleDeg`. */
   public static function rotationAroundAxisDeg(px:Float, py:Float, pz:Float, ux:Float, uy:Float, uz:Float,
-      angleDeg:Float):BlueprintPose {
-    final lenSq = ux * ux + uy * uy + uz * uz;
-    if (lenSq <= 1e-18 || angleDeg == 0.0) return identity();
-    final invLen = 1.0 / Math.sqrt(lenSq);
-    final nx = ux * invLen;
-    final ny = uy * invLen;
-    final nz = uz * invLen;
-    final rad = angleDeg * Math.PI / 180.0;
-    final c = Math.cos(rad);
-    final s = Math.sin(rad);
-    final t = 1.0 - c;
+      angleDeg:Float):BlueprintPose
+    return fromTransform3(Transform3.rotationAroundAxisDeg(Vec3(px, py, pz), Vec3(ux, uy, uz), angleDeg));
 
-    final rxx = t * nx * nx + c;
-    final rxy = t * nx * ny + s * nz;
-    final rxz = t * nx * nz - s * ny;
-
-    final ryx = t * nx * ny - s * nz;
-    final ryy = t * ny * ny + c;
-    final ryz = t * ny * nz + s * nx;
-
-    final rzx = t * nx * nz + s * ny;
-    final rzy = t * ny * nz - s * nx;
-    final rzz = t * nz * nz + c;
-
-    final rpx = rxx * px + ryx * py + rzx * pz;
-    final rpy = rxy * px + ryy * py + rzy * pz;
-    final rpz = rxz * px + ryz * py + rzz * pz;
-    return BlueprintPose(px - rpx, py - rpy, pz - rpz, rxx, rxy, rxz, ryx, ryy, ryz, rzx, rzy, rzz);
-  }
-
-  /** Compose this SE(3) frame with `child` (`this * child`). */
+  /** Compose this frame with `child` (`this * child`). Preserves reflections (`det = -1`) for preview mirror ops. */
   public function compose(child:BlueprintPose):BlueprintPose {
     final nox = ox + xx * child.ox + yx * child.oy + zx * child.oz;
     final noy = oy + xy * child.ox + yy * child.oy + zy * child.oz;
@@ -111,12 +74,7 @@ struct BlueprintPose {
   }
 
   /** Rigid SE(3) inverse (`R^T`, `-R^T * o`). */
-  public function invert():BlueprintPose {
-    final iox = -(xx * ox + xy * oy + xz * oz);
-    final ioy = -(yx * ox + yy * oy + yz * oz);
-    final ioz = -(zx * ox + zy * oy + zz * oz);
-    return BlueprintPose(iox, ioy, ioz, xx, yx, zx, xy, yy, zy, xz, yz, zz);
-  }
+  public function invert():BlueprintPose return fromTransform3(toTransform3().inverse());
 
   /** Transform a 3D point `(x, y, z)` from this frame into world coordinates (`o + R * p`). */
   public function transformPoint(x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
@@ -145,22 +103,12 @@ struct BlueprintPose {
   }
 
   /** Euclidean distance in millimetres between this pose's origin and `other`'s origin. */
-  public function positionError(other:BlueprintPose):Float {
-    final dx = ox - other.ox;
-    final dy = oy - other.oy;
-    final dz = oz - other.oz;
-    return Math.sqrt(dx * dx + dy * dy + dz * dz);
-  }
+  public function positionError(other:BlueprintPose):Float
+    return Vec3(ox, oy, oz).distanceTo(Vec3(other.ox, other.oy, other.oz));
 
   /** Geodesic SO(3) rotation angle error in radians between this pose and `other`. */
-  public function rotationErrorRad(other:BlueprintPose):Float {
-    final traceVal = (xx * other.xx + xy * other.xy + xz * other.xz)
-      + (yx * other.yx + yy * other.yy + yz * other.yz)
-      + (zx * other.zx + zy * other.zy + zz * other.zz);
-    final raw = (traceVal - 1.0) * 0.5;
-    final clamped = if (raw < -1.0) -1.0 else if (raw > 1.0) 1.0 else raw;
-    return Math.acos(clamped);
-  }
+  public function rotationErrorRad(other:BlueprintPose):Float return toTransform3()
+    .rotationErrorRad(other.toTransform3());
 
   public function isValid():Bool {
     final values = [ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz];

@@ -1153,6 +1153,7 @@ class KinematicsKitTests {
   }
 
   static function testNoAllocationPerIteration():Void {
+    #if !wasm
     // DLS towards an unreachable point runs its whole budget.
     final arm = planarArm([1.0, 0.8, 0.5]);
     final dlsProblem = KinematicProblem(arm).add(FrameTask.atFrame(arm,
@@ -1184,8 +1185,10 @@ class KinematicsKitTests {
         workspace: workspace
       }).iterations);
     check(perIteration == 0.0, 'LM allocates nothing per iteration ($perIteration bytes)');
+    #end
   }
 
+  #if !wasm
   /**
    * Bytes allocated by a 60-iteration run beyond a 10-iteration run, per extra iteration. HashLink
    * accounts allocation in blocks, so now and then a run is charged a refill (about 2 KB) that has
@@ -1210,6 +1213,7 @@ class KinematicsKitTests {
     if (longIterations <= shortIterations) throw 'fixture did not run longer ($shortIterations vs $longIterations)';
     return (longest - shortest) / (longIterations - shortIterations);
   }
+  #end
 
   /** A 7-axis arm with alternating Z/Y axes: spherical shoulder at 0.34, elbow 0.4 above, spherical wrist 0.4 above. */
   public static function sevenAxisArm():KinematicModel {

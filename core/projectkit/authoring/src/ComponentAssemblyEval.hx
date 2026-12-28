@@ -2031,21 +2031,21 @@ internal class ComponentAssemblyEval {
       final extraOccPorts = extraPortFrames?.get(occ.id);
       if (extraOccPorts != null) {
         for (portName => localPose in extraOccPorts) {
-          ports.set(portName, blueprintPoseToTransform3(localPose));
+          ports.set(portName, localPose.toTransform3());
         }
       }
       final bp = occ.blueprint;
       if (bp != null) {
         for (port in bp.ports) {
           if (port.anchor is DatumFrame(localPose)) {
-            ports.set(port.name, blueprintPoseToTransform3(localPose));
+            ports.set(port.name, localPose.toTransform3());
           }
         }
       }
       final seedPose = seedPoses?.get(occ.id) ?? occ.pose;
       bodies.push({
         id: occ.id,
-        initialPose: blueprintPoseToTransform3(seedPose),
+        initialPose: seedPose.toTransform3(),
         grounded: isGrounded.get(occ.id) == true,
         ports: ports
       });
@@ -2073,7 +2073,7 @@ internal class ComponentAssemblyEval {
     final solvedPoses = Map<String, BlueprintPose>();
     for (occ in resolved) {
       final t = solveResult.poses.get(occ.id);
-      solvedPoses.set(occ.id, t != null ? transform3ToBlueprintPose(t) : occ.pose);
+      solvedPoses.set(occ.id, t != null ? BlueprintPose.fromTransform3(t) : occ.pose);
     }
 
     for (solverId in solveResult.impliedMates) {
@@ -2108,16 +2108,6 @@ internal class ComponentAssemblyEval {
       movableOccurrences: solveResult.movableBodies,
       inferredJoints: [for (j in solveResult.inferredJoints) j]
     };
-  }
-
-  internal static function blueprintPoseToTransform3(pose:BlueprintPose):Transform3 {
-    return AssemblyConstraintSolver.transformFromFrame12(pose.ox, pose.oy, pose.oz,
-      [pose.xx, pose.xy, pose.xz, pose.yx, pose.yy, pose.yz, pose.zx, pose.zy, pose.zz]);
-  }
-
-  internal static function transform3ToBlueprintPose(t:Transform3):BlueprintPose {
-    final f = AssemblyConstraintSolver.transformToFrame12(t);
-    return BlueprintPose(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11]);
   }
 
   static function normalizeJointRef(raw:String):String {

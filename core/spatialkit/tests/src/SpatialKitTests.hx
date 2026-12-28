@@ -329,6 +329,147 @@ class SpatialKitTests {
     near(checked.qw, 1.0, "Transform3.checked normalizes");
     rejects(() -> Transform3.checked(Transform3(Math.NaN, 0, 0, 0, 0, 0, 1)), "checked rejects NaN");
     rejects(() -> Transform3.checked(Transform3(0, 0, 0, 0, 0, 0, 2)), "checked rejects non-unit");
+
+    testTransform3Extended();
+  }
+
+  static function testTransform3Extended():Void {
+    // Quat.canonical and Quat.fromCheckedRowMajorMatrix
+    final negQ = Quat(-0.0, -0.0, -Math.sin(0.3), -Math.cos(0.3));
+    final canon = negQ.canonical();
+    check(canon.w >= 0.0, "canonical w >= 0");
+    near(canon.angularDistance(negQ), 0.0, "canonical preserves rotation");
+    rejects(() -> Quat.fromCheckedRowMajorMatrix([1, 0, 0, 0, -1, 0, 0, 0, 1]), "rejects reflection det=-1");
+    rejects(() -> Quat.fromCheckedRowMajorMatrix([2, 0, 0, 0, 1, 0, 0, 0, 1]), "rejects scaled matrix");
+    rejects(() -> Quat.fromCheckedRowMajorMatrix([Math.NaN, 0, 0, 0, 1, 0, 0, 0, 1]), "rejects NaN matrix");
+
+    // Euler Z-Y-X degree conversions & gimbal lock
+    final idEuler = Transform3.identity().toEulerDeg();
+    check(idEuler.yaw == 0.0 && idEuler.pitch == 0.0 && idEuler.roll == 0.0, "identity toEulerDeg");
+    final eulerCases:Array<{yaw:Float, pitch:Float, roll:Float}> = [
+      {yaw: 0.0, pitch: 0.0, roll: 0.0},
+      {yaw: 90.0, pitch: 0.0, roll: 0.0},
+      {yaw: -90.0, pitch: 0.0, roll: 0.0},
+      {yaw: 180.0, pitch: 0.0, roll: 0.0},
+      {yaw: 0.0, pitch: 45.0, roll: 0.0},
+      {yaw: 0.0, pitch: -45.0, roll: 0.0},
+      {yaw: 0.0, pitch: 0.0, roll: 90.0},
+      {yaw: 35.0, pitch: -20.0, roll: 50.0},
+      {yaw: -120.0, pitch: 65.0, roll: -15.0},
+      {yaw: -175.0, pitch: 89.0, roll: -179.0}
+    ];
+    for (c in eulerCases) {
+      final t = Transform3.fromEulerDeg(12.5, -34.0, 56.75, c.yaw, c.pitch, c.roll);
+      final e = t.toEulerDeg();
+      near(e.yaw, c.yaw, "euler yaw", 1e-6);
+      near(e.pitch, c.pitch, "euler pitch", 1e-6);
+      near(e.roll, c.roll, "euler roll", 1e-6);
+      final rt = Transform3.fromEulerDeg(t.x, t.y, t.z, e.yaw, e.pitch, e.roll);
+      check(t.closeTo(rt, 1e-9, 1e-9), "euler round-trip");
+    }
+    for (c in [
+      {yaw: 35.0, pitch: 90.0, roll: -25.0},
+      {yaw: -130.0, pitch: 90.0, roll: 80.0},
+      {yaw: 35.0, pitch: -90.0, roll: 25.0},
+      {yaw: 130.0, pitch: -90.0, roll: -80.0}
+    ]) {
+      final t = Transform3.fromEulerDeg(-10.0, 20.0, 30.0, c.yaw, c.pitch, c.roll);
+      final e = t.toEulerDeg();
+      near(e.pitch, c.pitch, "gimbal pitch", 1e-6);
+      near(e.roll, 0.0, "gimbal roll zero");
+      final rt = Transform3.fromEulerDeg(t.x, t.y, t.z, e.yaw, e.pitch, e.roll);
+      check(t.closeTo(rt, 1e-9, 1e-9), "gimbal round-trip");
+    }
+
+    // fromAxisAngleDeg & rotationAroundAxisDeg
+    final pivot = Vec3(25.0, -40.0, 15.0);
+    final rot73 = Transform3.rotationAroundAxisDeg(pivot, Vec3(2.0, -4.0, 4.0), 73.0);
+    check(rot73.isValid(), "rot73 valid");
+    final fixedPivot = rot73.transformPointVec(pivot);
+    near(fixedPivot.x, pivot.x, "pivot.x");
+    near(fixedPivot.y, pivot.y, "pivot.y");
+    near(fixedPivot.z, pivot.z, "pivot.z");
+    final rot90 = Transform3.rotationAroundAxisDeg(Vec3(10.0, 0.0, 0.0), Vec3.unitZ(), 90.0);
+    final pt90 = rot90.transformPoint(20.0, 0.0, 5.0);
+    near(pt90.x, 10.0, "rot90 pt.x");
+    near(pt90.y, 10.0, "rot90 pt.y");
+    near(pt90.z, 5.0, "rot90 pt.z");
+    check(Transform3.rotationAroundAxisDeg(pivot, Vec3.zero(), 45.0).closeTo(Transform3.identity()),
+      "zero axis -> identity");
+    check(Transform3.fromAxisAngleDeg(Vec3.unitZ(), 0.0).closeTo(Transform3.identity()), "zero angle -> identity");
+    final aaDeg = Transform3.fromAxisAngleDeg(Vec3.unitZ(), 90.0);
+    near(aaDeg.basisX().y, 1.0, "fromAxisAngleDeg 90 basisX.y");
+
+    // fromBasis, basisX/Y/Z, fromRowMajorMatrix/toRowMajorMatrix, fromFlat12/toFlat12
+    final sample = Transform3.fromEulerDeg(10.0, -20.0, 30.0, 40.0, -15.0, 70.0);
+    final rebuiltBasis = Transform3.fromBasis(sample.translation(), sample.basisX(), sample.basisY(), sample.basisZ());
+    check(sample.closeTo(rebuiltBasis, 1e-9, 1e-9), "fromBasis round-trip");
+    final rm = sample.toRowMajorMatrix();
+    final rebuiltRm = Transform3.fromRowMajorMatrix(sample.x, sample.y, sample.z, rm);
+    check(sample.closeTo(rebuiltRm, 1e-9, 1e-9), "fromRowMajorMatrix round-trip");
+    final flat12 = sample.toFlat12();
+    check(flat12.length == 12, "toFlat12 length");
+    check(sample.closeTo(Transform3.fromFlat12(flat12), 1e-9, 1e-9), "fromFlat12 round-trip");
+    final padded12 = [0.0, 0.0].concat(flat12);
+    check(sample.closeTo(Transform3.fromFlat12(padded12, 2), 1e-9, 1e-9), "fromFlat12 with offset");
+    rejects(() -> Transform3.fromFlat12([1.0, 2.0]), "fromFlat12 rejects short array");
+
+    // fromAxisY and fromAxisZ
+    final alongZ = Transform3.fromAxisY(Vec3(1.0, 2.0, 3.0), Vec3(0.0, 0.0, 2.0));
+    near(alongZ.basisY().x, 0.0, "fromAxisY +Z.x");
+    near(alongZ.basisY().y, 0.0, "fromAxisY +Z.y");
+    near(alongZ.basisY().z, 1.0, "fromAxisY +Z.z");
+    final alongNegY = Transform3.fromAxisY(Vec3.zero(), Vec3(0.0, -1.0, 0.0));
+    near(alongNegY.basisY().y, -1.0, "fromAxisY -Y");
+    rejects(() -> Transform3.fromAxisY(Vec3.zero(), Vec3.zero()), "fromAxisY rejects zero dir");
+    for (dir in [Vec3(0.0, 0.0, 1.0), Vec3(0.0, 0.0, -1.0), Vec3(1.0, 2.0, 3.0)]) {
+      final fz = Transform3.fromAxisZ(Vec3(4.0, 5.0, 6.0), dir);
+      final n = dir.normalized();
+      near(fz.basisZ().x, n.x, "fromAxisZ.x");
+      near(fz.basisZ().y, n.y, "fromAxisZ.y");
+      near(fz.basisZ().z, n.z, "fromAxisZ.z");
+      near(fz.basisX().cross(fz.basisY()).dot(fz.basisZ()), 1.0, "fromAxisZ right-handed");
+    }
+
+    // translated, withTranslation, positionError, rotationErrorRad, closeTo, isValid
+    final shifted = sample.translated(3.0, 4.0, 0.0);
+    near(sample.positionError(shifted), 5.0, "positionError 3-4-5");
+    near(sample.rotationErrorRad(shifted), 0.0, "rotationErrorRad shifted", 1e-9);
+    final moved = sample.withTranslation(0.0, 0.0, 0.0);
+    near(moved.x, 0.0, "withTranslation.x");
+    near(sample.rotationErrorRad(moved), 0.0, "withTranslation preserves rotation", 1e-9);
+    final turned60 = sample.compose(Transform3.fromAxisAngleDeg(Vec3(1.0, 2.0, -2.0), 60.0));
+    near(sample.rotationErrorRad(turned60), Math.PI / 3.0, "rotationErrorRad 60 deg", 1e-9);
+    check(sample.closeTo(shifted, 5.0, 1e-6), "closeTo within tol");
+    check(!sample.closeTo(shifted, 4.0, 1e-6), "closeTo outside posTol");
+    check(!sample.closeTo(turned60, 1e-6, 0.5), "closeTo outside rotTol");
+    check(sample.isValid(), "isValid true");
+    check(!Transform3(Math.NaN, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0).isValid(), "isValid NaN false");
+    check(!Transform3(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0).isValid(), "isValid non-unit false");
+
+    // composeFlat, rotateFlat, rotateInverseFlat (including aliasing)
+    final b = Transform3.fromEulerDeg(-5.0, 7.0, 2.0, -60.0, 25.0, -35.0);
+    final flatBuf = [for (_ in 0...21) 0.0];
+    sample.writeFlat(flatBuf, 0);
+    b.writeFlat(flatBuf, 7);
+    Transform3.composeFlat(flatBuf, 0, flatBuf, 7, flatBuf, 14);
+    final expectedComp = sample.compose(b);
+    check(Transform3.readFlat(flatBuf, 14).closeTo(expectedComp, 1e-12, 1e-12), "composeFlat matches compose");
+    // Aliasing out == a
+    Transform3.composeFlat(flatBuf, 0, flatBuf, 7, flatBuf, 0);
+    check(Transform3.readFlat(flatBuf, 0).closeTo(expectedComp, 1e-12, 1e-12), "composeFlat aliasing out==a");
+
+    sample.writeFlat(flatBuf, 0);
+    final vOut = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    Transform3.rotateFlat(flatBuf, 0, 1.5, -2.0, 3.5, vOut, 0);
+    final expectedV = sample.transformVector(1.5, -2.0, 3.5);
+    near(vOut[0], expectedV.x, "rotateFlat.x");
+    near(vOut[1], expectedV.y, "rotateFlat.y");
+    near(vOut[2], expectedV.z, "rotateFlat.z");
+    Transform3.rotateInverseFlat(flatBuf, 0, vOut[0], vOut[1], vOut[2], vOut, 3);
+    near(vOut[3], 1.5, "rotateInverseFlat round-trip.x");
+    near(vOut[4], -2.0, "rotateInverseFlat round-trip.y");
+    near(vOut[5], 3.5, "rotateInverseFlat round-trip.z");
   }
 
   static function testLengthUnit():Void {
