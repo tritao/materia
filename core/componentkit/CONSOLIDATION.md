@@ -62,7 +62,7 @@ interface InspectorDraft {
 
 Audited Materia e0140e291 with SDK 01d8e1717, upstream Haxeon cc060ce63 and Beartooth bab305fe. No dependency pins changed.
 
-1. Run [the compatibility probe](compatibility/check.sh) from Materia with prepared sibling checkouts. It generates disposable TOML manifests and copies fixtures. Pass Haxeon and Beartooth paths as the first and second arguments to override the defaults.
+1. Historical probe (`compatibility/check.sh`, now removed): verified disposable TOML manifests against sibling Haxeon and Beartooth checkouts during the initial SDK migration.
 2. On a migration branch, update the compiler and package manifests together. Map the std.document, std.expression and std.schema imports to the haxeon-document, haxeon-expression and haxeon-schema packages. ComponentKit still imports haxe.ds.ReadOnlyArray and needs Haxe compatibility enabled in its own manifest. Convert that dependency before dropping compatibility.
 3. Switch both ArchKit and ComponentKit to one SDK package graph. Compare the local LegacyJson adapter with upstream typed decoding using saved files. Preserve custom block paths, units, contextual defaults and incremental projections. Keep the snapshot available for rollback until host and wasm32 ArchKit tests, ComponentKit, BIM adapters, mechanical authoring, reopen and editor history tests pass on the new pin.
 4. Remove the snapshot and JSON shim only after those checks pass. Measure the same fixtures again. Restore the previous pin and manifests together if a gate fails.
@@ -70,5 +70,5 @@ Audited Materia e0140e291 with SDK 01d8e1717, upstream Haxeon cc060ce63 and Bear
 ### Checks run
 
 - Pinned ComponentKit passed 4 tests. Upstream document, expression and schema passed 14, 10 and 27 tests respectively.
-- The [cross-check](tests/compatibility/Fixtures.hx) passed 8 tests including the four ComponentKit tests. It parses the real building schema, edits both Materia fixtures, preserves comments and quoted formulas in Beartooth's boxes.bt, and exercises an equal-value pin through HxonSession undo and redo with ComponentContract. This checks syntax and a small typed binding. It does not certify the full app on a new SDK.
+- The historical cross-check (`tests/compatibility/Fixtures.hx`, now removed) passed 8 tests including the four ComponentKit tests. It parsed the real building schema, edited both Materia fixtures, preserved comments and quoted formulas in Beartooth's boxes.bt, and exercised an equal-value pin through HxonSession undo and redo with ComponentContract.
 - Beartooth's procedural runtime suite remains blocked. Its checkout had SDK 2cbaf6ec9, lacked packages/document, and the SDK remote rejected the recorded pin bc164acff3e82b3a27eb232916e7d77f6c5d588c. Its manifests also require the older haxeon-document-schema API. Restore a compatible SDK and run `haxeon/scripts/haxeon run --project libs/document-procedural/tests/haxeon.json` in Beartooth before treating its adapter as verified. Parsing one .bt fixture does not establish schema or evaluator compatibility.

@@ -195,24 +195,15 @@ proposal, use the last admitted displacement for the displayed overlay, rather
 than the solver's latest unadmitted proposal. Resize, focus loss, camera movement
 or canonical-state changes cancel the consumer gesture.
 
-Tests (use an available Haxeon executable, tested with Beartooth's pinned 73e448aa):
+Tests:
 
 ```sh
-haxeon run --project scenekit/scene_interaction/tests/gizmo/haxeon.toml
-python3 scenekit/scene_interaction/tests/camera-gizmo/check-beartooth.py \
-  --haxeon /path/to/beartooth/haxeon/scripts/haxeon \
-  --preview-project /path/to/beartooth/libs/document-world/preview/haxeon.json
+haxeon run --project core/scenekit/scene_interaction/tests/gizmo/haxeon.toml
 ```
 
-The second check creates a temporary project around Beartooth's accepted render
-boundary and compares frozen rays/projections with its actual PerspectiveCamera.
-It also feeds solver displacement into the Documents transient preview under a
-rotated/nonuniformly scaled parent and verifies single commit/exact-source undo.
-It does not edit dependency pins. Pure tests cover six constraints, geometry/pick
-agreement, immutable data, zoom/viewport sizing, snapping and off-grid grab,
-parallel/behind-eye recovery, clip rejection and lifecycle. Desktop integration,
-local-orientation handles, rotation/scale and final usability tuning remain later
-gates. C++/C ABI contracts are unchanged.
+Pure tests cover six constraints, geometry/pick agreement, immutable data,
+zoom/viewport sizing, snapping and off-grid grab, parallel/behind-eye recovery,
+clip rejection and lifecycle. C++/C ABI contracts are unchanged.
 
 Reference techniques were reviewed at these revisions; no third-party runtime
 or implementation code was imported:
