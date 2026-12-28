@@ -12,6 +12,7 @@ import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.FaceTopologyQuery.FaceLoop;
 import cadkit.parametric.FaceTopologyQuery.FaceProfileInfo;
+import cadkit.parametric.FeatureGraph.ManifoldPreviewSession;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.FeatureGraphLowerer.SolvedSketchProfile;
 import cadkit.parametric.ParameterKind;
@@ -115,7 +116,8 @@ private class CachedHolePrefix {
  *     split offset/flip, mirror offset/merge, rib thickness/height/side, sheetJog offset/height, sheetHem length,
  *     sheetCorner relief, face push/pull distance and offset outline, hole plain/CBore/CSink/bolt-circle/through_all, sheetFlange length/angle, thread).
  *  2. `OP_MESH_INPUT` frozen-parent prefix caching downstream of B-Rep ops (`fillet`, `chamfer`, `face_name`).
- *  3. Serialized off-thread execution with latest-wins coalescing when `previewScheduler != null`.
+ *  3. A `ManifoldPreviewSession`, so that a tick runs only the ops from the first changed one on.
+ *  4. Serialized off-thread execution with latest-wins coalescing when `previewScheduler != null`.
  */
 internal class HxonPartFastPreview {
   static inline final HOLE_FLAG_NONE:Int = 0;
@@ -134,6 +136,8 @@ internal class HxonPartFastPreview {
   var cachedHolePrefix:Null<CachedHolePrefix> = null;
   var cachedSolvedProfiles:Null<Map<String, SolvedSketchProfile>> = null;
   var cachedSolvedProfilesRevision:Int = -1;
+  /** Keeps the results of the ops that a drag leaves alone from one tick to the next. */
+  var previewSession:Null<ManifoldPreviewSession> = null;
 
   public function new() {}
 
@@ -147,7 +151,15 @@ internal class HxonPartFastPreview {
     occtWorker.cancel();
     cachedTemplate = null;
     cachedHolePrefix = null;
+    previewSession?.clear();
     part.setExactReconciling(false);
+  }
+
+  /** Stop the workers and free the native cache. A run still in flight finishes on its own. */
+  internal function close():Void {
+    cancelWorkers();
+    previewSession?.close();
+    previewSession = null;
   }
 
   function solvedProfiles(part:HxonPartProject):Map<String, SolvedSketchProfile> {
@@ -597,9 +609,11 @@ internal class HxonPartFastPreview {
 
   function submitSnapshot(part:HxonPartProject, draft:PartFeatureDraft, snapshot:PreparedManifoldGraph,
       source:Null<String>):Bool {
+    final session = previewSession ?? ManifoldPreviewSession();
+    previewSession = session;
     var syncOk = true;
     fastWorker.submit(part.previewScheduler,
-      () -> snapshot.executePreview(),
+      () -> snapshot.executePreview(session),
       res -> syncOk = applyResult(part, res, draft, source),
       null, "manifold-preview");
     return syncOk;
@@ -805,12 +819,7 @@ internal class HxonPartFastPreview {
     final activePrepared = prefix.prepared;
     if (activePrepared == null) return null;
     final snapshot = activePrepared.clone();
-    var syncOk = true;
-    fastWorker.submit(part.previewScheduler,
-      () -> snapshot.executePreview(),
-      res -> syncOk = applyResult(part, res, draft, null),
-      null, "manifold-preview");
-    return syncOk;
+    return submitSnapshot(part, draft, snapshot, null);
   }
 
   static function parseHoleFastParams(hole:PartHoleDraft, unit:String, spanMm:Float):Null<{
@@ -1136,12 +1145,7 @@ internal class HxonPartFastPreview {
         if (tmpl.prepared.setExtrudeDepth(tmpl.toolOpIndex, height, origin)) {
           part.recordFastTemplateHit();
           final snapshot = tmpl.prepared.clone();
-          var syncOk = true;
-          fastWorker.submit(part.previewScheduler,
-            () -> snapshot.executePreview(),
-            res -> syncOk = applyResult(part, res, draft, null),
-            null, "manifold-preview");
-          return syncOk;
+          return submitSnapshot(part, draft, snapshot, null);
         }
       }
     }
@@ -1156,12 +1160,7 @@ internal class HxonPartFastPreview {
         op.set_flags(split.keep == "negative" ? SPLIT_FLAG_KEEP_NEGATIVE : SPLIT_FLAG_KEEP_POSITIVE);
         part.recordFastTemplateHit();
         final snapshot = tmpl.prepared.clone();
-        var syncOk = true;
-        fastWorker.submit(part.previewScheduler,
-          () -> snapshot.executePreview(),
-          res -> syncOk = applyResult(part, res, draft, null),
-          null, "manifold-preview");
-        return syncOk;
+        return submitSnapshot(part, draft, snapshot, null);
       }
     }
 
@@ -1192,12 +1191,7 @@ internal class HxonPartFastPreview {
             flags: cloned.flags
           });
           part.recordFastTemplateHit();
-          var syncOk = true;
-          fastWorker.submit(part.previewScheduler,
-            () -> snapshot.executePreview(),
-            res -> syncOk = applyResult(part, res, draft, null),
-            null, "manifold-preview");
-          return syncOk;
+          return submitSnapshot(part, draft, snapshot, null);
         }
       }
     }
@@ -1257,12 +1251,7 @@ internal class HxonPartFastPreview {
       return part.previewFeature();
     }
     final snapshot = prepared.clone();
-    var syncOk = true;
-    fastWorker.submit(part.previewScheduler,
-      () -> snapshot.executePreview(),
-      res -> syncOk = applyResult(part, res, draft, source),
-      null, "manifold-preview");
-    return syncOk;
+    return submitSnapshot(part, draft, snapshot, source);
   }
 
   internal function previewAsync(part:HxonPartProject, ?onDone:(Bool) -> Void):Void {

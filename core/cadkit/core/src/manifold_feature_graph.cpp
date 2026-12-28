@@ -7,8 +7,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <exception>
 #include <limits>
+#include <memory>
 #include <new>
 #include <string>
 #include <vector>
@@ -459,14 +461,187 @@ void add_faces_and_edges(
     }
 }
 
+// What one op made. Every solid here follows from this op and the ops before it alone, never from later
+// ops or from which output was asked for, and is evaluated by the same booleans in the same order each
+// time. That is what lets a cached run reuse it and still give the mesh of an uncached one bit for bit.
+struct OpResult {
+    manifold::Manifold solid;
+    bool evaluated = false; // whether `solid` is set; only cuts put it off
+    int cut_target = cadkit::manifold_brep::kNone; // Hole and Cut: the op they cut
+    manifold::Manifold cut_tool;
+    manifold::Manifold merged_cut; // see OpResults::merged_cut
+    bool has_merged_cut = false;
+    bool skipped = false; // a B-Rep op that could not be done in full
+};
+
+// Manifold defers booleans and transforms, and how it groups deferred ones depends on who else holds the
+// operands. Evaluating each result on the spot keeps that from leaking into the mesh.
+manifold::Manifold evaluate(manifold::Manifold solid) {
+    static_cast<void>(solid.Status());
+    return solid;
+}
+
+class OpResults {
+public:
+    std::vector<OpResult> ops;
+
+    // The solid as op `i` left it. The last cut of a run of cuts is a boolean of its own, so that changing
+    // only that cut leaves the rest of the run as it was.
+    const manifold::Manifold& solid(std::size_t i) {
+        OpResult& op = ops[i];
+        if (!op.evaluated) {
+            op.solid = evaluate(merged_cut(static_cast<std::size_t>(op.cut_target)) - op.cut_tool);
+            op.evaluated = true;
+        }
+        return op.solid;
+    }
+
+private:
+    // The same solid with its whole run of cuts made in one boolean, which is much faster than one each.
+    const manifold::Manifold& merged_cut(std::size_t i) {
+        OpResult& op = ops[i];
+        if (!is_cut(i) || !is_cut(static_cast<std::size_t>(op.cut_target))) return solid(i);
+        if (!op.has_merged_cut) {
+            std::vector<manifold::Manifold> tools;
+            std::size_t base = i;
+            for (; is_cut(base); base = static_cast<std::size_t>(ops[base].cut_target)) {
+                tools.push_back(ops[base].cut_tool);
+            }
+            std::reverse(tools.begin(), tools.end());
+            const auto tool = evaluate(manifold::Manifold::BatchBoolean(tools, manifold::OpType::Add));
+            op.merged_cut = evaluate(solid(base) - tool);
+            op.has_merged_cut = true;
+        }
+        return op.merged_cut;
+    }
+
+    bool is_cut(std::size_t i) const { return ops[i].cut_target != cadkit::manifold_brep::kNone; }
+};
+
+// Call `visit(data, byte_count)` for each piece of the side tables that `op` reads. The request must be valid.
+template <typename Visit>
+void visit_op_inputs(
+    const cadkit::FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets,
+    Visit&& visit) {
+    const auto visit_range = [&](const auto* table, std::size_t first, std::size_t count) {
+        if (count > 0u) visit(static_cast<const void*>(table + first), count * sizeof(*table));
+    };
+    switch (op.opcode) {
+    case CAD_FEATURE_OP_EXTRUDE:
+    case CAD_FEATURE_OP_REVOLVE:
+    case CAD_FEATURE_OP_LOFT:
+    case CAD_FEATURE_OP_SWEEP:
+    case CAD_FEATURE_OP_RIB: {
+        const std::size_t first = op.profile_loop_offset;
+        const std::size_t count = op.profile_loop_count;
+        if (count > 0u) {
+            std::size_t vertices = 0u;
+            for (std::size_t k = 0; k < count; ++k) vertices += request.profile_loop_counts[first + k];
+            visit_range(request.profile_loop_counts, first, count);
+            visit_range(request.profile_xy, static_cast<std::size_t>(loop_offsets[first]) * 2u, vertices * 2u);
+            if (op.opcode == CAD_FEATURE_OP_LOFT) visit_range(request.profile_loop_z, first, count);
+        }
+        if (op.opcode == CAD_FEATURE_OP_SWEEP) {
+            visit_range(
+                request.path_xyz, static_cast<std::size_t>(op.p0) * 3u, static_cast<std::size_t>(op.p1) * 3u);
+        }
+        break;
+    }
+    case CAD_FEATURE_OP_MESH_INPUT:
+        visit_range(request.input_mesh_xyz, 0u, request.input_mesh_xyz_count);
+        visit_range(request.input_mesh_indices, 0u, request.input_mesh_index_count);
+        break;
+    case CAD_FEATURE_OP_IMPORT_MESH:
+        visit_range(
+            request.input_mesh_xyz, static_cast<std::size_t>(op.p0),
+            static_cast<std::size_t>(op.profile_loop_offset) * 3u);
+        visit_range(request.input_mesh_indices, static_cast<std::size_t>(op.p2), op.profile_loop_count);
+        break;
+    default:
+        break;
+    }
+}
+
+// An op and the bytes of everything it reads besides other ops.
+struct OpInputs {
+    cad_feature_op op = {};
+    std::shared_ptr<const std::vector<unsigned char>> data; // null when it reads nothing else
+
+    static OpInputs of(
+        const cadkit::FeatureGraphRequest& request,
+        const cad_feature_op& op,
+        const std::vector<std::uint64_t>& loop_offsets) {
+        std::vector<unsigned char> data;
+        visit_op_inputs(request, op, loop_offsets, [&](const void* bytes, std::size_t size) {
+            const auto* first = static_cast<const unsigned char*>(bytes);
+            data.insert(data.end(), first, first + size);
+        });
+        OpInputs inputs;
+        inputs.op = op;
+        if (!data.empty()) inputs.data = std::make_shared<const std::vector<unsigned char>>(std::move(data));
+        return inputs;
+    }
+
+    bool matches(
+        const cadkit::FeatureGraphRequest& request,
+        const cad_feature_op& other,
+        const std::vector<std::uint64_t>& loop_offsets) const {
+        static_assert(sizeof(cad_feature_op) == 128, "an op without padding can be compared as bytes");
+        if (std::memcmp(&op, &other, sizeof(op)) != 0) return false;
+        const std::size_t total = data ? data->size() : 0u;
+        std::size_t seen = 0u;
+        bool same = true;
+        visit_op_inputs(request, other, loop_offsets, [&](const void* bytes, std::size_t size) {
+            same = same && size <= total - seen && std::memcmp(data->data() + seen, bytes, size) == 0;
+            if (same) seen += size;
+        });
+        return same && seen == total;
+    }
+};
+
 } // namespace
 
 namespace cadkit {
+
+struct ManifoldFeatureGraphCache::Run {
+    std::uint32_t circular_segments = 0u;
+    std::uint32_t flags = 0u;
+    std::vector<OpInputs> inputs;
+    OpResults results;
+    manifold_brep::SourceOps sources;
+};
+
+ManifoldFeatureGraphCache::ManifoldFeatureGraphCache() = default;
+ManifoldFeatureGraphCache::~ManifoldFeatureGraphCache() = default;
+
+void ManifoldFeatureGraphCache::clear() { last_run_.reset(); }
 
 FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
     const FeatureGraphRequest& request,
     std::uint32_t circular_segments,
     FeatureGraphMeshOutput& out) const {
+    cad_manifold_cache_stats stats = {};
+    return run(request, circular_segments, nullptr, out, stats);
+}
+
+FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh_cached(
+    const FeatureGraphRequest& request,
+    std::uint32_t circular_segments,
+    ManifoldFeatureGraphCache& cache,
+    FeatureGraphMeshOutput& out,
+    cad_manifold_cache_stats& out_stats) const {
+    return run(request, circular_segments, &cache, out, out_stats);
+}
+
+FeatureGraphStatus ManifoldFeatureGraphExecutor::run(
+    const FeatureGraphRequest& request,
+    std::uint32_t circular_segments,
+    ManifoldFeatureGraphCache* cache,
+    FeatureGraphMeshOutput& out,
+    cad_manifold_cache_stats& out_stats) {
+    out_stats = {};
     const auto validation = validate_feature_graph_request(request);
     if (!validation.ok()) {
         return validation;
@@ -483,60 +658,35 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 #if defined(__cpp_exceptions)
     try {
 #endif
-        // Count references so linear chains of Cut/Hole ops can coalesce into a
-        // single balanced `base - BatchBoolean(tools, Add)` operation while
-        // preserving exact semantics for shared intermediates and output_op_index.
-        std::vector<std::uint32_t> ref_count(request.op_count, 0u);
-        for (std::uint32_t i = 0; i < request.op_count; ++i) {
-            const auto& op = request.ops[i];
-            if (op_uses_target(op.opcode) && op.target >= 0) {
-                ++ref_count[static_cast<std::size_t>(op.target)];
-            }
-            if (op_uses_tool(op.opcode) && op.tool >= 0) {
-                ++ref_count[static_cast<std::size_t>(op.tool)];
-            }
-        }
-        if (request.output_op_index >= 0) {
-            ++ref_count[static_cast<std::size_t>(request.output_op_index)];
-        }
-
-        struct SlotState {
-            manifold::Manifold solid;
-            std::vector<manifold::Manifold> pending_cuts;
-        };
-        std::vector<SlotState> results(request.op_count);
         std::vector<bool> consumed(request.op_count, false);
-        const std::vector<std::uint64_t> loop_offsets = compute_profile_loop_offsets(request);
-        std::uint32_t skipped_brep_ops = 0u;
-        manifold_brep::SourceOps sources;
-
-        auto materialize = [&](std::size_t idx) -> const manifold::Manifold& {
-            auto& slot = results[idx];
-            if (!slot.pending_cuts.empty()) {
-                manifold::Manifold combined = (slot.pending_cuts.size() == 1)
-                    ? std::move(slot.pending_cuts[0])
-                    : manifold::Manifold::BatchBoolean(slot.pending_cuts, manifold::OpType::Add);
-                slot.pending_cuts.clear();
-                slot.solid = slot.solid - combined;
-            }
-            return slot.solid;
-        };
-
-        auto append_cut = [&](std::size_t target_idx, manifold::Manifold tool_solid, SlotState& dst) {
-            auto& src = results[target_idx];
-            if (ref_count[target_idx] == 1u) {
-                dst.solid = std::move(src.solid);
-                dst.pending_cuts = std::move(src.pending_cuts);
-                dst.pending_cuts.push_back(std::move(tool_solid));
-            } else {
-                dst.solid = materialize(target_idx);
-                dst.pending_cuts.push_back(std::move(tool_solid));
-            }
-        };
-
         for (std::uint32_t i = 0; i < request.op_count; ++i) {
             const auto& op = request.ops[i];
-            SlotState produced;
+            if (op_uses_target(op.opcode) && op.target >= 0) consumed[static_cast<std::size_t>(op.target)] = true;
+            if (op_uses_tool(op.opcode) && op.tool >= 0) consumed[static_cast<std::size_t>(op.tool)] = true;
+        }
+        const std::vector<std::uint64_t> loop_offsets = compute_profile_loop_offsets(request);
+
+        // Start from the results of the leading ops that are the same as in the cached run. The copies share
+        // their meshes with the cache, which keeps its own until this run has succeeded.
+        std::uint32_t reused = 0u;
+        OpResults results;
+        manifold_brep::SourceOps sources;
+        const ManifoldFeatureGraphCache::Run* last = cache != nullptr ? cache->last_run_.get() : nullptr;
+        if (last != nullptr && last->circular_segments == resolved_segments && last->flags == request.flags) {
+            while (reused < request.op_count && reused < last->inputs.size() &&
+                   last->inputs[reused].matches(request, request.ops[reused], loop_offsets)) {
+                ++reused;
+            }
+            results.ops.assign(last->results.ops.begin(), last->results.ops.begin() + reused);
+            for (const auto& source : last->sources.by_original) {
+                if (source.second.op < static_cast<int>(reused)) sources.by_original.insert(source);
+            }
+        }
+        results.ops.resize(request.op_count);
+
+        for (std::uint32_t i = reused; i < request.op_count; ++i) {
+            const auto& op = request.ops[i];
+            OpResult produced;
 
             switch (op.opcode) {
             case CAD_FEATURE_OP_BOX: {
@@ -562,7 +712,6 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
             }
 
             case CAD_FEATURE_OP_HOLE: {
-                const auto target_idx = static_cast<std::size_t>(op.target);
                 manifold::Manifold tool;
                 if ((op.flags & (CAD_FEATURE_HOLE_FLAG_COUNTERBORE | CAD_FEATURE_HOLE_FLAG_COUNTERSINK)) != 0u) {
                     const auto meridian = build_hole_meridian_profile(op);
@@ -578,43 +727,34 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                     tool = build_manifold_cylinder(op.a, op.b, op.p0, op.p1, op.p2, segs);
                 }
                 tool = sources.tag(tool, static_cast<int>(i), op_facet_deg(op, segs));
-                append_cut(target_idx, std::move(tool), produced);
-                consumed[target_idx] = true;
+                produced.cut_target = op.target;
+                produced.cut_tool = std::move(tool);
                 break;
             }
 
             case CAD_FEATURE_OP_FUSE: {
                 const auto first_idx = static_cast<std::size_t>(op.target);
                 const auto second_idx = static_cast<std::size_t>(op.tool);
-                produced.solid = materialize(first_idx) + materialize(second_idx);
-                consumed[first_idx] = true;
-                consumed[second_idx] = true;
+                produced.solid = results.solid(first_idx) + results.solid(second_idx);
                 break;
             }
 
             case CAD_FEATURE_OP_CUT: {
-                const auto first_idx = static_cast<std::size_t>(op.target);
-                const auto second_idx = static_cast<std::size_t>(op.tool);
-                manifold::Manifold tool = materialize(second_idx);
-                append_cut(first_idx, std::move(tool), produced);
-                consumed[first_idx] = true;
-                consumed[second_idx] = true;
+                produced.cut_target = op.target;
+                produced.cut_tool = results.solid(static_cast<std::size_t>(op.tool));
                 break;
             }
 
             case CAD_FEATURE_OP_COMMON: {
                 const auto first_idx = static_cast<std::size_t>(op.target);
                 const auto second_idx = static_cast<std::size_t>(op.tool);
-                produced.solid = materialize(first_idx) ^ materialize(second_idx);
-                consumed[first_idx] = true;
-                consumed[second_idx] = true;
+                produced.solid = results.solid(first_idx) ^ results.solid(second_idx);
                 break;
             }
 
             case CAD_FEATURE_OP_TRANSLATE: {
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                produced.solid = materialize(target_idx).Translate(manifold::vec3(op.a.x, op.a.y, op.a.z));
-                consumed[target_idx] = true;
+                produced.solid = results.solid(target_idx).Translate(manifold::vec3(op.a.x, op.a.y, op.a.z));
                 break;
             }
 
@@ -628,8 +768,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 const manifold::vec3 dx = manifold::la::normalize(manifold::la::cross(dy, dz));
                 const manifold::vec3 origin(op.a.x, op.a.y, op.a.z);
                 const manifold::mat3x4 transform(dx, dy, dz, origin);
-                produced.solid = materialize(target_idx).Transform(transform);
-                consumed[target_idx] = true;
+                produced.solid = results.solid(target_idx).Transform(transform);
                 break;
             }
 
@@ -638,7 +777,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
             case CAD_FEATURE_OP_SHELL:
             case CAD_FEATURE_OP_DRAFT: {
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                produced.solid = materialize(target_idx);
+                produced.solid = results.solid(target_idx);
                 const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
                 if (!st.ok()) return st;
                 manifold_brep::OpContext context{sources, static_cast<int>(i), segs};
@@ -649,15 +788,14 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                             op_prefix(i, op.opcode) +
                                 "B-Rep finish/shell/draft op is not supported on this geometry in strict Manifold mode");
                     }
-                    ++skipped_brep_ops;
+                    produced.skipped = true;
                 }
-                consumed[target_idx] = true;
                 break;
             }
 
             case CAD_FEATURE_OP_MIRROR: {
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                const manifold::Manifold& orig = materialize(target_idx);
+                const manifold::Manifold& orig = results.solid(target_idx);
                 const double n_len = std::sqrt(op.b.x * op.b.x + op.b.y * op.b.y + op.b.z * op.b.z);
                 const manifold::vec3 unit_n(op.b.x / n_len, op.b.y / n_len, op.b.z / n_len);
                 const manifold::vec3 origin(op.a.x, op.a.y, op.a.z);
@@ -669,7 +807,6 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 }
                 const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
                 if (!st.ok()) return st;
-                consumed[target_idx] = true;
                 break;
             }
 
@@ -702,7 +839,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 
             case CAD_FEATURE_OP_LINEAR_PATTERN: {
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                const manifold::Manifold& src = materialize(target_idx);
+                const manifold::Manifold& src = results.solid(target_idx);
                 const auto count1 = static_cast<std::uint32_t>(op.p0);
                 const auto count2 = (op.p1 == 0.0) ? 1u : static_cast<std::uint32_t>(op.p1);
                 const std::uint32_t total = count1 * count2;
@@ -725,14 +862,13 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                     : manifold::Manifold::BatchBoolean(copies, manifold::OpType::Add);
                 const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
                 if (!st.ok()) return st;
-                consumed[target_idx] = true;
                 break;
             }
 
             case CAD_FEATURE_OP_CIRCULAR_PATTERN: {
                 constexpr double kPi = 3.14159265358979323846;
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                const manifold::Manifold& src = materialize(target_idx);
+                const manifold::Manifold& src = results.solid(target_idx);
                 const auto count = static_cast<std::uint32_t>(op.p0);
                 const double axis_len = std::sqrt(op.b.x * op.b.x + op.b.y * op.b.y + op.b.z * op.b.z);
                 const cad_vec3 unit_axis{op.b.x / axis_len, op.b.y / axis_len, op.b.z / axis_len};
@@ -764,7 +900,6 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                     : manifold::Manifold::BatchBoolean(copies, manifold::OpType::Add);
                 const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
                 if (!st.ok()) return st;
-                consumed[target_idx] = true;
                 break;
             }
 
@@ -1040,10 +1175,9 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 
                 if (op.target >= 0) {
                     const auto target_idx = static_cast<std::size_t>(op.target);
-                    produced.solid = materialize(target_idx) + rib_solid;
+                    produced.solid = results.solid(target_idx) + rib_solid;
                     const auto fuse_st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
                     if (!fuse_st.ok()) return fuse_st;
-                    consumed[target_idx] = true;
                 } else {
                     produced.solid = std::move(rib_solid);
                 }
@@ -1052,7 +1186,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 
             case CAD_FEATURE_OP_SPLIT: {
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                const manifold::Manifold& orig = materialize(target_idx);
+                const manifold::Manifold& orig = results.solid(target_idx);
                 const double n_len = std::sqrt(op.b.x * op.b.x + op.b.y * op.b.y + op.b.z * op.b.z);
                 const bool keep_neg = (op.flags & CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE) != 0u;
                 const double sign = keep_neg ? -1.0 : 1.0;
@@ -1070,7 +1204,6 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                         CAD_ERROR_OPERATION_FAILED,
                         op_prefix(i, op.opcode) + "split plane removes the entire solid");
                 }
-                consumed[target_idx] = true;
                 break;
             }
 
@@ -1131,19 +1264,23 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
             if (op_makes_solid(op.opcode)) {
                 produced.solid = sources.tag(produced.solid, static_cast<int>(i), op_facet_deg(op, segs));
             }
-            results[i] = std::move(produced);
+            if (produced.cut_target == manifold_brep::kNone) {
+                produced.solid = evaluate(std::move(produced.solid));
+                produced.evaluated = true;
+            }
+            results.ops[i] = std::move(produced);
         }
 
         // Select final output solid identically to OcctFeatureGraphExecutor.
         manifold::Manifold final_solid;
         if (request.output_op_index >= 0) {
-            final_solid = materialize(static_cast<std::size_t>(request.output_op_index));
+            final_solid = results.solid(static_cast<std::size_t>(request.output_op_index));
         } else {
             std::vector<manifold::Manifold> unconsumed;
             unconsumed.reserve(request.op_count);
             for (std::size_t i = 0; i < request.op_count; ++i) {
                 if (!consumed[i]) {
-                    unconsumed.push_back(materialize(i));
+                    unconsumed.push_back(results.solid(i));
                 }
             }
             if (unconsumed.size() == 1) {
@@ -1151,7 +1288,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
             } else if (unconsumed.size() > 1) {
                 final_solid = manifold::Manifold::BatchBoolean(unconsumed, manifold::OpType::Add);
             } else {
-                final_solid = materialize(request.op_count - 1u);
+                final_solid = results.solid(request.op_count - 1u);
             }
         }
 
@@ -1244,10 +1381,27 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         out.summary.bounds.max = {bbox.max.x, bbox.max.y, bbox.max.z};
         out.summary.volume = volume;
         out.summary.triangle_count = static_cast<std::uint32_t>(num_tri);
-        out.summary.skipped_brep_ops = skipped_brep_ops;
+        out.summary.skipped_brep_ops = static_cast<std::uint32_t>(std::count_if(
+            results.ops.begin(), results.ops.end(), [](const OpResult& op) { return op.skipped; }));
         out.summary.watertight = (final_solid.Status() == manifold::Manifold::Error::NoError) ? 1u : 0u;
         out.summary.reserved = 0u;
 
+        if (cache != nullptr) {
+            auto next = std::make_unique<ManifoldFeatureGraphCache::Run>();
+            next->circular_segments = resolved_segments;
+            next->flags = request.flags;
+            next->inputs.reserve(request.op_count);
+            for (std::uint32_t i = 0; i < request.op_count; ++i) {
+                next->inputs.push_back(
+                    i < reused ? last->inputs[i] : OpInputs::of(request, request.ops[i], loop_offsets));
+            }
+            next->results = std::move(results);
+            next->sources = std::move(sources);
+            cache->last_run_ = std::move(next);
+        }
+        out_stats.reused_ops = reused;
+        out_stats.executed_ops = request.op_count - reused;
+        out_stats.cache_hit = reused > 0u ? 1u : 0u;
         return FeatureGraphStatus::success();
 #if defined(__cpp_exceptions)
     } catch (const std::bad_alloc& error) {
@@ -1265,7 +1419,45 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 #if !defined(CADKIT_MANIFOLD_NO_C_API)
 #include "cadkit_internal.hpp"
 
-extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_inputs(
+#include <mutex>
+
+namespace {
+
+struct SharedManifoldCache {
+    std::mutex mutex; // held for a whole run
+    cadkit::ManifoldFeatureGraphCache cache;
+};
+
+// `cache` is null in a free slot. Runs hold on to the cache they started with, so clearing or destroying
+// a handle never waits for one.
+struct ManifoldCacheEntry {
+    std::uint16_t generation = 1;
+    std::shared_ptr<SharedManifoldCache> cache;
+};
+
+struct ManifoldCacheTable {
+    std::mutex mutex;
+    std::vector<ManifoldCacheEntry> entries;
+    std::vector<std::uint16_t> free_slots;
+};
+
+ManifoldCacheTable& manifold_cache_table() {
+    static auto* const instance = new ManifoldCacheTable();
+    return *instance;
+}
+
+ManifoldCacheEntry* lookup_manifold_cache_locked(ManifoldCacheTable& table, cad_manifold_cache handle) {
+    using namespace cadkit_internal;
+    std::uint16_t slot = 0;
+    std::uint16_t generation = 0;
+    if (!decode_handle(handle, HandleKind::ManifoldCache, slot, generation)) return nullptr;
+    const auto index = static_cast<std::size_t>(slot - 1);
+    if (index >= table.entries.size()) return nullptr;
+    auto& entry = table.entries[index];
+    return entry.generation == generation && entry.cache != nullptr ? &entry : nullptr;
+}
+
+cad_result execute_manifold(
     const cad_feature_op* ops,
     uint32_t op_count,
     const double* profile_xy,
@@ -1280,9 +1472,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
     uint32_t input_mesh_index_count,
     const cad_feature_mesh_options* options,
     cad_mesh* out_mesh,
-    cad_feature_mesh_summary* out_summary) {
+    cad_feature_mesh_summary* out_summary,
+    SharedManifoldCache* cache,
+    cad_manifold_cache_stats* out_stats) {
     using namespace cadkit_internal;
-    clear_error();
     if (out_mesh == nullptr) {
         return fail(CAD_ERROR_INVALID_ARGUMENT, "out_mesh must not be null");
     }
@@ -1333,7 +1526,14 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
         request.flags = flags;
 
         const cadkit::ManifoldFeatureGraphExecutor executor;
-        const auto status = executor.execute_mesh(request, circular_segments, output);
+        cad_manifold_cache_stats stats = {};
+        cadkit::FeatureGraphStatus status;
+        if (cache != nullptr) {
+            std::lock_guard lock(cache->mutex);
+            status = executor.execute_mesh_cached(request, circular_segments, cache->cache, output, stats);
+        } else {
+            status = executor.execute_mesh(request, circular_segments, output);
+        }
         if (!status.ok()) {
             return fail(status.code, status.message.c_str());
         }
@@ -1352,6 +1552,9 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
         if (out_summary != nullptr) {
             *out_summary = output.summary;
         }
+        if (out_stats != nullptr) {
+            *out_stats = stats;
+        }
         return CAD_OK;
     } catch (const std::bad_alloc& error) {
         return fail(CAD_ERROR_OUT_OF_MEMORY, error);
@@ -1360,6 +1563,148 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
     } catch (...) {
         return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
+}
+
+} // namespace
+
+namespace cadkit_internal {
+
+std::uint32_t live_manifold_cache_count() {
+    auto& table = manifold_cache_table();
+    std::lock_guard lock(table.mutex);
+    return static_cast<std::uint32_t>(std::count_if(
+        table.entries.begin(), table.entries.end(), [](const auto& entry) { return entry.cache != nullptr; }));
+}
+
+} // namespace cadkit_internal
+
+extern "C" CADKIT_API cad_result cad_manifold_cache_create(cad_manifold_cache* out_cache) {
+    using namespace cadkit_internal;
+    clear_error();
+    if (out_cache == nullptr) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "out_cache must not be null");
+    }
+    *out_cache = 0;
+    try {
+        auto cache = std::make_shared<SharedManifoldCache>();
+        auto& table = manifold_cache_table();
+        std::lock_guard lock(table.mutex);
+        if (table.free_slots.empty()) {
+            if (table.entries.size() >= kSlotMask) {
+                return fail(CAD_ERROR_OUT_OF_MEMORY, "manifold cache handle table is full");
+            }
+            table.free_slots.reserve(table.entries.size() + 1u); // so that destroying never allocates
+            table.entries.emplace_back();
+            table.free_slots.push_back(static_cast<std::uint16_t>(table.entries.size()));
+        }
+        const std::uint16_t slot = table.free_slots.back();
+        table.free_slots.pop_back();
+        auto& entry = table.entries[slot - 1u];
+        entry.cache = std::move(cache);
+        *out_cache = encode_handle(HandleKind::ManifoldCache, slot, entry.generation);
+        return CAD_OK;
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    }
+}
+
+extern "C" CADKIT_API cad_result cad_manifold_cache_clear(cad_manifold_cache cache) {
+    using namespace cadkit_internal;
+    clear_error();
+    try {
+        auto dropped = std::make_shared<SharedManifoldCache>(); // freed after the table is unlocked
+        auto& table = manifold_cache_table();
+        std::lock_guard lock(table.mutex);
+        auto* entry = lookup_manifold_cache_locked(table, cache);
+        if (entry == nullptr) {
+            return fail(CAD_ERROR_INVALID_HANDLE, "invalid manifold cache handle");
+        }
+        entry->cache.swap(dropped);
+        return CAD_OK;
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    }
+}
+
+extern "C" CADKIT_API void cad_manifold_cache_destroy(cad_manifold_cache cache) {
+    using namespace cadkit_internal;
+    clear_error();
+    std::shared_ptr<SharedManifoldCache> dropped; // freed after the table is unlocked
+    auto& table = manifold_cache_table();
+    std::lock_guard lock(table.mutex);
+    auto* entry = lookup_manifold_cache_locked(table, cache);
+    if (entry == nullptr) return;
+    entry->cache.swap(dropped);
+    if (advance_generation(entry->generation)) {
+        table.free_slots.push_back(static_cast<std::uint16_t>(cache & kSlotMask));
+    }
+}
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_inputs(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops,
+    uint32_t profile_loop_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
+    const double* input_mesh_xyz,
+    uint32_t input_mesh_xyz_count,
+    const uint32_t* input_mesh_indices,
+    uint32_t input_mesh_index_count,
+    const cad_feature_mesh_options* options,
+    cad_mesh* out_mesh,
+    cad_feature_mesh_summary* out_summary) {
+    cadkit_internal::clear_error();
+    return execute_manifold(
+        ops, op_count, profile_xy, profile_xy_count, profile_loops, profile_loop_count, path_xyz, path_xyz_count,
+        input_mesh_xyz, input_mesh_xyz_count, input_mesh_indices, input_mesh_index_count, options, out_mesh, out_summary,
+        nullptr, nullptr);
+}
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_cached(
+    cad_manifold_cache cache,
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops,
+    uint32_t profile_loop_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
+    const double* input_mesh_xyz,
+    uint32_t input_mesh_xyz_count,
+    const uint32_t* input_mesh_indices,
+    uint32_t input_mesh_index_count,
+    const cad_feature_mesh_options* options,
+    cad_mesh* out_mesh,
+    cad_manifold_cached_result* out_result) {
+    using namespace cadkit_internal;
+    clear_error();
+    if (out_mesh != nullptr) {
+        *out_mesh = 0;
+    }
+    if (out_result != nullptr) {
+        *out_result = {};
+    }
+    std::shared_ptr<SharedManifoldCache> shared;
+    {
+        auto& table = manifold_cache_table();
+        std::lock_guard lock(table.mutex);
+        const auto* entry = lookup_manifold_cache_locked(table, cache);
+        if (entry == nullptr) {
+            return fail(CAD_ERROR_INVALID_HANDLE, "invalid manifold cache handle");
+        }
+        shared = entry->cache;
+    }
+    return execute_manifold(
+        ops, op_count, profile_xy, profile_xy_count, profile_loops, profile_loop_count, path_xyz, path_xyz_count,
+        input_mesh_xyz, input_mesh_xyz_count, input_mesh_indices, input_mesh_index_count, options, out_mesh,
+        out_result != nullptr ? &out_result->summary : nullptr, shared.get(),
+        out_result != nullptr ? &out_result->stats : nullptr);
 }
 
 extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(

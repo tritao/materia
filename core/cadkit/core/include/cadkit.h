@@ -117,6 +117,7 @@ typedef uint32_t cad_mesh CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_mesh_d
 typedef uint32_t cad_operation CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_operation_destroy);
 typedef uint32_t cad_sketch CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_sketch_destroy);
 typedef uint32_t cad_feature_batch CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_feature_batch_destroy);
+typedef uint32_t cad_manifold_cache CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_manifold_cache_destroy);
 
 /* Haxeon projects counted input arrays of fixed-layout structures. Keeping
  * the handle in a one-field record preserves a bulk edge-list ABI while
@@ -185,6 +186,7 @@ typedef struct cad_resource_counts {
     uint32_t shape_count;
     uint32_t mesh_count;
     uint32_t operation_count;
+    uint32_t manifold_cache_count;
 } cad_resource_counts;
 
 /* Modeling constructors. Points are world coordinates; angles use radians.
@@ -1554,6 +1556,54 @@ CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_inputs(
     const cad_feature_mesh_options* options,
     cad_mesh* out_mesh CADKIT_HXI_OUT CADKIT_HXI_OWNED,
     cad_feature_mesh_summary* out_summary CADKIT_HXI_OUT);
+
+/* How much of a cached run came from the cache (fixed 16-byte zero-padding POD). */
+typedef struct cad_manifold_cache_stats {
+    uint32_t reused_ops;
+    uint32_t executed_ops;
+    uint32_t cache_hit; /* 1 when reused_ops > 0 */
+    uint32_t reserved;
+} cad_manifold_cache_stats;
+
+/* What a cached run gives besides its mesh. One struct, as Haxeon calls take at most 16 arguments. */
+typedef struct cad_manifold_cached_result {
+    cad_feature_mesh_summary summary;
+    cad_manifold_cache_stats stats;
+} cad_manifold_cached_result;
+
+/* A cache of the op results of one FeatureGraph run on the Manifold backend, for running the same
+ * graph again and again while one of its later ops changes. It holds memory, not results that can go
+ * stale: ops are compared byte for byte, with the profile, path and mesh data they read. */
+CADKIT_API cad_result cad_manifold_cache_create(
+    cad_manifold_cache* out_cache CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+/* Drops everything the cache holds. The handle stays valid. */
+CADKIT_API cad_result cad_manifold_cache_clear(cad_manifold_cache cache);
+
+/* Same as cad_feature_graph_execute_manifold_mesh_with_inputs, and gives bit for bit the same mesh and
+ * summary, but takes from `cache` the results of the longest run of leading ops that are unchanged since
+ * the last successful call, and executes only the ops after them. Other flags or circular_segments
+ * reuse nothing; another output_op_index reuses every op. A failed call leaves the cache as it was.
+ * Calls on the same cache from several threads run one after another. */
+CADKIT_API cad_result cad_feature_graph_execute_manifold_cached(
+    cad_manifold_cache cache,
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const double* profile_xy CADKIT_HXI_IN_ARRAY(profile_xy_count),
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops CADKIT_HXI_IN_ARRAY(profile_loop_count),
+    uint32_t profile_loop_count,
+    const double* path_xyz CADKIT_HXI_IN_ARRAY(path_xyz_count),
+    uint32_t path_xyz_count,
+    const double* input_mesh_xyz CADKIT_HXI_IN_ARRAY(input_mesh_xyz_count),
+    uint32_t input_mesh_xyz_count,
+    const uint32_t* input_mesh_indices CADKIT_HXI_IN_ARRAY(input_mesh_index_count),
+    uint32_t input_mesh_index_count,
+    const cad_feature_mesh_options* options,
+    cad_mesh* out_mesh CADKIT_HXI_OUT CADKIT_HXI_OWNED,
+    cad_manifold_cached_result* out_result CADKIT_HXI_OUT);
+
+CADKIT_API void cad_manifold_cache_destroy(cad_manifold_cache cache);
 
 CADKIT_API void cad_shape_destroy(cad_shape shape);
 

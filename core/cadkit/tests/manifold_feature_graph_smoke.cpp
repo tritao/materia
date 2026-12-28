@@ -1,5 +1,6 @@
 #include "cadkit.h"
 
+#include <algorithm>
 #include <cassert>
 #include <chrono>
 #include <cmath>
@@ -10,6 +11,7 @@
 #include <limits>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -50,6 +52,7 @@ void assert_zero_handles() {
     assert(counts.shape_count == 0);
     assert(counts.mesh_count == 0);
     assert(counts.operation_count == 0);
+    assert(counts.manifold_cache_count == 0);
 }
 
 void validate_mesh_buffers(cad_mesh mesh, const cad_feature_mesh_summary& summary) {
@@ -2139,6 +2142,407 @@ void test_import_mesh_post_machining() {
     assert_zero_handles();
 }
 
+// A graph with its side tables, and what running it gives.
+struct Graph {
+    std::vector<cad_feature_op> ops;
+    std::vector<double> profile_xy;
+    std::vector<cad_feature_profile_loop> loops;
+    std::vector<double> path_xyz;
+    std::vector<double> mesh_xyz;
+    std::vector<std::uint32_t> mesh_indices;
+
+    std::int32_t add(cad_feature_op op) {
+        ops.push_back(op);
+        return static_cast<std::int32_t>(ops.size()) - 1;
+    }
+};
+
+struct RunOutput {
+    std::vector<unsigned char> streams[5]; // vertices, normals, indices, edge segments, edge ids
+    std::vector<cad_mesh_face_range> ranges;
+    cad_feature_mesh_summary summary = {};
+    cad_manifold_cache_stats stats = {};
+    double ms = 0.0;
+};
+
+cad_result run_graph(
+    const Graph& graph, const cad_feature_mesh_options& options, const cad_manifold_cache* cache, RunOutput& out) {
+    out = {};
+    const auto size = [](const auto& table) { return static_cast<std::uint32_t>(table.size()); };
+    cad_mesh mesh = 0;
+    cad_manifold_cached_result cached = {};
+    const auto start = std::chrono::steady_clock::now();
+    const cad_result result = cache != nullptr
+        ? cad_feature_graph_execute_manifold_cached(
+            *cache, graph.ops.data(), size(graph.ops), graph.profile_xy.data(), size(graph.profile_xy),
+            graph.loops.data(), size(graph.loops), graph.path_xyz.data(), size(graph.path_xyz),
+            graph.mesh_xyz.data(), size(graph.mesh_xyz), graph.mesh_indices.data(), size(graph.mesh_indices),
+            &options, &mesh, &cached)
+        : cad_feature_graph_execute_manifold_mesh_with_inputs(
+            graph.ops.data(), size(graph.ops), graph.profile_xy.data(), size(graph.profile_xy),
+            graph.loops.data(), size(graph.loops), graph.path_xyz.data(), size(graph.path_xyz),
+            graph.mesh_xyz.data(), size(graph.mesh_xyz), graph.mesh_indices.data(), size(graph.mesh_indices),
+            &options, &mesh, &out.summary);
+    out.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    if (cache != nullptr) {
+        out.summary = cached.summary;
+        out.stats = cached.stats;
+    }
+    if (result != CAD_OK) {
+        assert(mesh == 0);
+        assert(out.stats.reused_ops == 0u && out.stats.executed_ops == 0u && out.stats.cache_hit == 0u);
+        return result;
+    }
+    using Copy = cad_result (*)(cad_mesh, uint8_t*, uint32_t*);
+    const Copy copies[5] = {
+        cad_mesh_copy_vertices_bytes, cad_mesh_copy_normals_bytes, cad_mesh_copy_indices_bytes,
+        cad_mesh_copy_edge_segments_bytes, cad_mesh_copy_edge_ids_bytes};
+    for (int k = 0; k < 5; ++k) {
+        std::uint32_t bytes = 0;
+        static_cast<void>(copies[k](mesh, nullptr, &bytes));
+        out.streams[k].resize(bytes);
+        if (bytes > 0u) assert(copies[k](mesh, out.streams[k].data(), &bytes) == CAD_OK);
+    }
+    std::uint32_t ranges = 0;
+    assert(cad_mesh_face_range_count(mesh, &ranges) == CAD_OK);
+    out.ranges.resize(ranges);
+    for (std::uint32_t k = 0; k < ranges; ++k) {
+        assert(cad_mesh_face_range_at(mesh, k, &out.ranges[k]) == CAD_OK);
+    }
+    validate_mesh_buffers(mesh, out.summary);
+    cad_mesh_destroy(mesh);
+    return CAD_OK;
+}
+
+void assert_same_bits(const RunOutput& a, const RunOutput& b) {
+    for (int k = 0; k < 5; ++k) assert(!a.streams[k].empty() && a.streams[k] == b.streams[k]);
+    assert(a.ranges.size() == b.ranges.size());
+    assert(std::memcmp(a.ranges.data(), b.ranges.data(), a.ranges.size() * sizeof(cad_mesh_face_range)) == 0);
+    assert(std::memcmp(&a.summary, &b.summary, sizeof(a.summary)) == 0);
+}
+
+// Run `graph` through `cache` and check it against a run without one.
+RunOutput run_cached(const Graph& graph, const cad_feature_mesh_options& options, cad_manifold_cache cache) {
+    RunOutput plain;
+    RunOutput cached;
+    assert(run_graph(graph, options, nullptr, plain) == CAD_OK);
+    assert(run_graph(graph, options, &cache, cached) == CAD_OK);
+    assert_same_bits(plain, cached);
+    assert(cached.stats.reused_ops + cached.stats.executed_ops == graph.ops.size());
+    assert(cached.stats.cache_hit == (cached.stats.reused_ops > 0u ? 1u : 0u));
+    return cached;
+}
+
+bool has_face_of(const RunOutput& run, std::int32_t op) {
+    return std::any_of(run.ranges.begin(), run.ranges.end(), [op](const cad_mesh_face_range& range) {
+        return range.face_index == static_cast<std::uint32_t>(op);
+    });
+}
+
+cad_feature_op make_box(cad_vec3 corner, cad_vec3 size) {
+    auto op = make_op(CAD_FEATURE_OP_BOX);
+    op.a = corner;
+    op.b = size;
+    return op;
+}
+
+cad_feature_op make_hole(std::int32_t target, double x, double y, double depth, double radius) {
+    auto op = make_op(CAD_FEATURE_OP_HOLE);
+    op.target = target;
+    op.a = {x, y, 11.0};
+    op.b = {0.0, 0.0, -1.0};
+    op.p1 = depth;
+    op.p2 = radius;
+    return op;
+}
+
+// A 160 x 120 x 10 plate with `holes` (at most 12) through holes: ops 0..holes.
+Graph drilled_plate(int holes) {
+    Graph graph;
+    graph.add(make_box({-80.0, -60.0, 0.0}, {160.0, 120.0, 10.0}));
+    for (int k = 0; k < holes; ++k) {
+        graph.add(make_hole(k, -60.0 + 40.0 * (k % 4), -40.0 + 40.0 * (k / 4), 12.0, 4.0));
+    }
+    return graph;
+}
+
+// A square boss of half width `half`, drawn in the profile tables, extruded `height` from the top of `target`.
+std::int32_t add_boss(Graph& graph, std::int32_t target, double half, double height) {
+    auto boss = make_op(CAD_FEATURE_OP_EXTRUDE);
+    boss.a = {20.0, 20.0, 9.0};
+    boss.b = {1.0, 0.0, 0.0};
+    boss.c = {0.0, 0.0, 1.0};
+    boss.p0 = height + 1.0;
+    boss.profile_loop_offset = static_cast<std::uint32_t>(graph.loops.size());
+    boss.profile_loop_count = 1u;
+    graph.loops.push_back({4u, 0u, 0.0});
+    for (const double v : {-half, -half, half, -half, half, half, -half, half}) graph.profile_xy.push_back(v);
+    auto fuse = make_op(CAD_FEATURE_OP_FUSE);
+    fuse.tool = graph.add(boss);
+    fuse.target = target;
+    return graph.add(fuse);
+}
+
+constexpr cad_feature_mesh_options kDragOptions = {
+    -1, CAD_FEATURE_GRAPH_FLAG_LOD_PREVIEW | CAD_FEATURE_GRAPH_FLAG_FACE_OP_IDS, 0u, 0u};
+
+// Drag one tail feature at a time: only its own ops may run, and the mesh must not show it.
+void test_prefix_cache_drag_parity() {
+    enum class Tail { Boss, Hole, Chamfer, Fillet, Shell, Draft };
+    for (const Tail tail : {Tail::Boss, Tail::Hole, Tail::Chamfer, Tail::Fillet, Tail::Shell, Tail::Draft}) {
+        cad_manifold_cache cache = 0;
+        assert(cad_manifold_cache_create(&cache) == CAD_OK);
+        const int holes = tail == Tail::Shell || tail == Tail::Draft ? 1 : 4;
+        double last_volume = 0.0;
+        for (int step = 0; step < 4; ++step) {
+            const double size = 1.0 + 0.5 * step;
+            Graph graph = drilled_plate(holes);
+            auto op = make_op(CAD_FEATURE_OP_CHAMFER);
+            op.target = holes;
+            op.p0 = size;
+            std::int32_t marked = holes + 1; // the op whose faces the drag changes
+            switch (tail) {
+            case Tail::Boss: add_boss(graph, holes, 8.0, 10.0 * size); break;
+            case Tail::Hole: graph.add(make_hole(holes, 0.0, 20.0, 3.0 * size, 5.0)); break;
+            case Tail::Chamfer: op.flags = CAD_FEATURE_EDGE_SELECT_VERTICAL; graph.add(op); break;
+            case Tail::Fillet:
+                op.opcode = CAD_FEATURE_OP_FILLET;
+                op.flags = CAD_FEATURE_EDGE_SELECT_VERTICAL;
+                graph.add(op);
+                break;
+            case Tail::Shell:
+                op.opcode = CAD_FEATURE_OP_SHELL;
+                op.flags = CAD_FEATURE_FACE_SELECT_TOP;
+                graph.add(op);
+                break;
+            case Tail::Draft:
+                op.opcode = CAD_FEATURE_OP_DRAFT;
+                op.b = {0.0, 0.0, 1.0};
+                graph.add(op);
+                marked = 0;
+                break;
+            }
+            const RunOutput run = run_cached(graph, kDragOptions, cache);
+            assert(run.summary.skipped_brep_ops == 0u);
+            assert(run.stats.reused_ops == (step == 0 ? 0u : static_cast<std::uint32_t>(holes) + 1u));
+            assert(run.summary.volume != last_volume);
+            last_volume = run.summary.volume;
+            assert(has_face_of(run, 0) && has_face_of(run, 1) && has_face_of(run, marked));
+            for (const auto& range : run.ranges) assert(range.face_index < graph.ops.size());
+        }
+        cad_manifold_cache_destroy(cache);
+    }
+    assert_zero_handles();
+}
+
+void test_prefix_cache_invalidation() {
+    cad_manifold_cache cache = 0;
+    assert(cad_manifold_cache_create(&cache) == CAD_OK);
+    Graph graph = drilled_plate(4);
+    const std::int32_t boss = add_boss(graph, 4, 8.0, 10.0);
+    graph.add(make_hole(boss, 60.0, 40.0, 5.0, 3.0));
+    const auto reused = [&](const cad_feature_mesh_options& options) {
+        return run_cached(graph, options, cache).stats.reused_ops;
+    };
+    const auto all = static_cast<std::uint32_t>(graph.ops.size());
+    assert(reused(kDragOptions) == 0u);
+    assert(reused(kDragOptions) == all);
+
+    // An earlier op, down to the sign of a zero.
+    graph.ops[2].p2 = 5.0;
+    assert(reused(kDragOptions) == 2u);
+    graph.ops[1].p0 = -0.0;
+    assert(reused(kDragOptions) == 1u);
+    graph.ops[0].b.z = 10.5;
+    assert(reused(kDragOptions) == 0u);
+
+    // Level of detail, segments and flags.
+    cad_feature_mesh_options options = kDragOptions;
+    options.flags = CAD_FEATURE_GRAPH_FLAG_LOD_QUALITY | CAD_FEATURE_GRAPH_FLAG_FACE_OP_IDS;
+    assert(reused(options) == 0u);
+    options.circular_segments = 24u;
+    assert(reused(options) == 0u);
+    options.circular_segments = 25u;
+    assert(reused(options) == 0u);
+    options.flags = CAD_FEATURE_GRAPH_FLAG_LOD_QUALITY;
+    assert(reused(options) == 0u);
+    assert(reused(options) == all);
+
+    // Side tables: the profile the boss reads, and one no op reads.
+    graph.profile_xy[0] -= 1.0;
+    assert(reused(options) == 5u);
+    graph.path_xyz = {1.0, 2.0, 3.0};
+    assert(reused(options) == all);
+
+    // Dropping and adding ops at the end.
+    const cad_feature_op last = graph.ops.back();
+    graph.ops.pop_back();
+    assert(reused(options) == all - 1u);
+    graph.ops.push_back(last);
+    assert(reused(options) == all - 1u);
+
+    // A failed run, whether the graph is invalid or an op fails, leaves the cache alone.
+    RunOutput failed;
+    Graph broken = graph;
+    broken.ops.back().p2 = -1.0;
+    assert(run_graph(broken, options, &cache, failed) == CAD_ERROR_INVALID_ARGUMENT);
+    broken = graph;
+    auto split = make_op(CAD_FEATURE_OP_SPLIT);
+    split.target = static_cast<std::int32_t>(all) - 1;
+    split.a = {0.0, 0.0, 500.0};
+    split.b = {0.0, 0.0, 1.0};
+    broken.ops[1].p2 = 2.0;
+    broken.add(split);
+    assert(run_graph(broken, options, &cache, failed) == CAD_ERROR_OPERATION_FAILED);
+    assert(reused(options) == all);
+
+    // Lofts read their stations, sweeps their path, and mesh ops their triangles.
+    Graph loft;
+    auto op = make_op(CAD_FEATURE_OP_LOFT);
+    op.b = {1.0, 0.0, 0.0};
+    op.c = {0.0, 0.0, 1.0};
+    op.profile_loop_count = 2u;
+    loft.add(op);
+    loft.loops = {{4u, 0u, 0.0}, {4u, 0u, 10.0}};
+    loft.profile_xy = {-5, -5, 5, -5, 5, 5, -5, 5, -3, -3, 3, -3, 3, 3, -3, 3};
+    Graph sweep;
+    op = make_op(CAD_FEATURE_OP_SWEEP);
+    op.p1 = 3.0;
+    op.profile_loop_count = 1u;
+    sweep.add(op);
+    sweep.loops = {{4u, 0u, 0.0}};
+    sweep.profile_xy = {-1, -1, 1, -1, 1, 1, -1, 1};
+    sweep.path_xyz = {0, 0, 0, 0, 0, 20, 15, 0, 30};
+    Graph input;
+    input.add(make_op(CAD_FEATURE_OP_MESH_INPUT));
+    input.mesh_xyz = {0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0, 10};
+    input.mesh_indices = {0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2};
+    for (Graph* table : {&loft, &sweep, &input}) {
+        assert(run_cached(*table, options, cache).stats.reused_ops == 0u);
+        assert(run_cached(*table, options, cache).stats.reused_ops == 1u);
+        if (table == &loft) table->loops[1].station_z = 12.0;
+        if (table == &sweep) table->path_xyz[8] = 32.0;
+        if (table == &input) table->mesh_xyz[11] = 12.0;
+        assert(run_cached(*table, options, cache).stats.reused_ops == 0u);
+    }
+
+    // Clearing keeps the handle; destroying retires it.
+    assert(cad_manifold_cache_clear(cache) == CAD_OK);
+    assert(run_cached(input, options, cache).stats.reused_ops == 0u);
+    cad_resource_counts counts = {};
+    assert(cad_resource_counts_get(&counts) == CAD_OK && counts.manifold_cache_count == 1u);
+    cad_manifold_cache_destroy(cache);
+    cad_manifold_cache_destroy(cache);
+    assert(cad_manifold_cache_clear(cache) == CAD_ERROR_INVALID_HANDLE);
+    assert(run_graph(input, options, &cache, failed) == CAD_ERROR_INVALID_HANDLE);
+    cad_manifold_cache reborn = 0;
+    assert(cad_manifold_cache_create(&reborn) == CAD_OK && reborn != cache);
+    cad_manifold_cache_destroy(reborn);
+    assert(cad_manifold_cache_create(nullptr) == CAD_ERROR_INVALID_ARGUMENT);
+    assert_zero_handles();
+}
+
+// A base and a lid cut from the same master: asking for the other one runs nothing.
+void test_prefix_cache_multi_body() {
+    cad_manifold_cache cache = 0;
+    assert(cad_manifold_cache_create(&cache) == CAD_OK);
+    Graph graph = drilled_plate(4);
+    auto split = make_op(CAD_FEATURE_OP_SPLIT);
+    split.target = 4;
+    split.a = {0.0, 0.0, 6.0};
+    split.b = {0.0, 0.0, 1.0};
+    split.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE;
+    const std::int32_t base = graph.add(split);
+    split.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE;
+    const std::int32_t lid = graph.add(split);
+    cad_feature_mesh_options options = kDragOptions;
+    options.output_op_index = base;
+    const RunOutput first = run_cached(graph, options, cache);
+    assert(first.stats.executed_ops == graph.ops.size());
+    // Op 2 is inside the run of holes, so its solid is first asked for here.
+    for (const std::int32_t output : {lid, base, 2, lid, -1}) {
+        options.output_op_index = output;
+        const RunOutput run = run_cached(graph, options, cache);
+        assert(run.stats.executed_ops == 0u && run.stats.reused_ops == graph.ops.size());
+        if (output == lid) assert(near(run.summary.bounds.min.z, 6.0, 1e-9));
+        if (output == base) assert_same_bits(run, first);
+    }
+    cad_manifold_cache_destroy(cache);
+    assert_zero_handles();
+}
+
+// Runs, clears and a destroy from several threads at once.
+void test_prefix_cache_threads() {
+    cad_manifold_cache cache = 0;
+    assert(cad_manifold_cache_create(&cache) == CAD_OK);
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 4; ++t) {
+        threads.emplace_back([t, cache]() {
+            for (int step = 0; step < 6; ++step) {
+                Graph graph = drilled_plate(3);
+                graph.add(make_hole(3, 0.0, 20.0, 2.0 + t + step, 5.0));
+                static_cast<void>(run_cached(graph, kDragOptions, cache));
+                if (t == 0 && step % 2 == 1) assert(cad_manifold_cache_clear(cache) == CAD_OK);
+            }
+        });
+    }
+    for (auto& thread : threads) thread.join();
+    std::thread run([cache]() {
+        RunOutput out;
+        const cad_result result = run_graph(drilled_plate(12), kDragOptions, &cache, out);
+        assert(result == CAD_OK || result == CAD_ERROR_INVALID_HANDLE);
+    });
+    cad_manifold_cache_destroy(cache);
+    run.join();
+    assert_zero_handles();
+}
+
+void benchmark_prefix_cached_drag() {
+    enum class Tail { Hole, Boss, Fillet, Chamfer };
+    for (const auto& [tail, name] : {
+             std::pair{Tail::Hole, "13th hole"}, std::pair{Tail::Boss, "boss"},
+             std::pair{Tail::Fillet, "fillet"}, std::pair{Tail::Chamfer, "chamfer"}}) {
+        cad_manifold_cache cache = 0;
+        assert(cad_manifold_cache_create(&cache) == CAD_OK);
+        std::vector<double> plain_ms;
+        std::vector<double> cached_ms;
+        for (int frame = 0; frame <= 10; ++frame) {
+            Graph graph = drilled_plate(12);
+            if (tail == Tail::Boss) {
+                add_boss(graph, 12, 8.0, 5.0 + frame);
+            } else if (tail == Tail::Hole) {
+                graph.add(make_hole(12, 40.0, 20.0, 2.0 + 0.5 * frame, 5.0));
+            } else {
+                auto op = make_op(tail == Tail::Fillet ? CAD_FEATURE_OP_FILLET : CAD_FEATURE_OP_CHAMFER);
+                op.target = 12;
+                op.flags = CAD_FEATURE_EDGE_SELECT_VERTICAL;
+                op.p0 = 1.0 + 0.25 * frame;
+                graph.add(op);
+            }
+            RunOutput plain;
+            RunOutput cached;
+            assert(run_graph(graph, kDragOptions, nullptr, plain) == CAD_OK);
+            assert(run_graph(graph, kDragOptions, &cache, cached) == CAD_OK);
+            assert_same_bits(plain, cached);
+            if (frame == 0) continue; // fills the cache
+            assert(cached.stats.reused_ops >= 12u && cached.stats.executed_ops <= 2u);
+            plain_ms.push_back(plain.ms);
+            cached_ms.push_back(cached.ms);
+        }
+        cad_manifold_cache_destroy(cache);
+        const auto median = [](std::vector<double>& values) {
+            std::nth_element(values.begin(), values.begin() + values.size() / 2, values.end());
+            return values[values.size() / 2];
+        };
+        const double plain = median(plain_ms);
+        const double cached = median(cached_ms);
+        std::cout << std::fixed << std::setprecision(2) << "12-hole plate, dragging a " << name << ": uncached "
+                  << plain << " ms, cached " << cached << " ms per frame, " << plain / cached << "x\n";
+        assert(cached < plain);
+    }
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -2156,7 +2560,12 @@ int main() {
     test_import_mesh_post_machining();
     test_brep_ops_skipped_and_strict_mode();
     test_error_paths_and_concurrency();
+    test_prefix_cache_drag_parity();
+    test_prefix_cache_invalidation();
+    test_prefix_cache_multi_body();
+    test_prefix_cache_threads();
     benchmark_occt_vs_manifold();
+    benchmark_prefix_cached_drag();
     std::cout << "cadkit-manifold-feature-graph-smoke passed\n";
     return 0;
 }

@@ -182,6 +182,9 @@ extern std::vector<OperationEntry>& g_operations;
 extern std::vector<std::uint16_t>& g_free_operation_slots;
 extern thread_local std::string g_last_error;
 
+// Live `cad_manifold_cache` handles (defined in manifold_feature_graph.cpp).
+std::uint32_t live_manifold_cache_count();
+
 // Error & handle helpers (defined in cadkit_core.cpp)
 void clear_error();
 cad_result fail(cad_result result, const char* message);

@@ -19,6 +19,13 @@ std::string g_last_error;
 std::vector<float> g_positions;
 std::vector<float> g_normals;
 std::vector<std::uint32_t> g_indices;
+std::vector<cad_mesh_face_range> g_face_ranges;
+
+// The one prefix cache of this module, for the program being edited.
+cadkit::ManifoldFeatureGraphCache& prefix_cache() {
+    static cadkit::ManifoldFeatureGraphCache cache;
+    return cache;
+}
 
 } // namespace
 
@@ -38,9 +45,14 @@ struct mw_mesh_meta {
     double max_x;
     double max_y;
     double max_z;
+    std::uint32_t reused_ops; // 0 without the prefix cache
+    std::uint32_t executed_ops;
+    std::uint32_t face_range_count;
+    std::uint32_t face_ranges_ptr; // cad_mesh_face_range[face_range_count]
 };
 
-static_assert(sizeof(mw_mesh_meta) == 88, "mw_mesh_meta must remain 88 bytes");
+static_assert(sizeof(mw_mesh_meta) == 104, "mw_mesh_meta must remain 104 bytes");
+static_assert(sizeof(cad_mesh_face_range) == 12, "cad_mesh_face_range must remain 12 bytes");
 
 #define MW_EXPORT(name) __attribute__((export_name(name)))
 
@@ -66,6 +78,12 @@ void mw_release_mesh() {
     std::vector<float>().swap(g_positions);
     std::vector<float>().swap(g_normals);
     std::vector<std::uint32_t>().swap(g_indices);
+    std::vector<cad_mesh_face_range>().swap(g_face_ranges);
+}
+
+MW_EXPORT("mw_clear_prefix_cache")
+void mw_clear_prefix_cache() {
+    prefix_cache().clear();
 }
 
 MW_EXPORT("mw_last_error")
@@ -73,8 +91,8 @@ const char* mw_last_error() {
     return g_last_error.c_str();
 }
 
-MW_EXPORT("mw_execute_feature_graph_with_meshes")
-std::int32_t mw_execute_feature_graph_with_meshes(
+MW_EXPORT("mw_execute_feature_graph")
+std::int32_t mw_execute_feature_graph(
     const cad_feature_op* ops_ptr,
     std::uint32_t op_count,
     const double* profile_xy_ptr,
@@ -92,6 +110,7 @@ std::int32_t mw_execute_feature_graph_with_meshes(
     std::int32_t output_op_index,
     std::uint32_t flags,
     std::uint32_t circular_segments,
+    std::uint32_t use_prefix_cache,
     mw_mesh_meta* out_meta_ptr) {
     g_last_error.clear();
     if (out_meta_ptr == nullptr) {
@@ -120,7 +139,10 @@ std::int32_t mw_execute_feature_graph_with_meshes(
 
     cadkit::FeatureGraphMeshOutput output;
     const cadkit::ManifoldFeatureGraphExecutor executor;
-    const auto status = executor.execute_mesh(request, circular_segments, output);
+    cad_manifold_cache_stats stats = {0u, op_count, 0u, 0u};
+    const auto status = use_prefix_cache != 0u
+        ? executor.execute_mesh_cached(request, circular_segments, prefix_cache(), output, stats)
+        : executor.execute_mesh(request, circular_segments, output);
     if (!status.ok()) {
         g_last_error = status.message;
         return static_cast<std::int32_t>(status.code);
@@ -139,6 +161,7 @@ std::int32_t mw_execute_feature_graph_with_meshes(
         g_normals[i * 3u + 2u] = static_cast<float>(output.normals[i].z);
     }
     g_indices = std::move(output.indices);
+    g_face_ranges = std::move(output.face_ranges);
 
     out_meta_ptr->vertex_count = static_cast<std::uint32_t>(vcount);
     out_meta_ptr->triangle_count = output.summary.triangle_count;
@@ -155,44 +178,12 @@ std::int32_t mw_execute_feature_graph_with_meshes(
     out_meta_ptr->max_x = output.summary.bounds.max.x;
     out_meta_ptr->max_y = output.summary.bounds.max.y;
     out_meta_ptr->max_z = output.summary.bounds.max.z;
+    out_meta_ptr->reused_ops = stats.reused_ops;
+    out_meta_ptr->executed_ops = stats.executed_ops;
+    out_meta_ptr->face_range_count = static_cast<std::uint32_t>(g_face_ranges.size());
+    out_meta_ptr->face_ranges_ptr =
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_face_ranges.data()));
     return static_cast<std::int32_t>(CAD_OK);
-}
-
-MW_EXPORT("mw_execute_feature_graph")
-std::int32_t mw_execute_feature_graph(
-    const cad_feature_op* ops_ptr,
-    std::uint32_t op_count,
-    const double* profile_xy_ptr,
-    std::uint32_t profile_xy_count,
-    const std::uint32_t* profile_loop_counts_ptr,
-    std::uint32_t profile_loop_count,
-    const double* profile_loop_z_ptr,
-    std::uint32_t profile_loop_z_count,
-    const double* path_xyz_ptr,
-    std::uint32_t path_xyz_count,
-    std::int32_t output_op_index,
-    std::uint32_t flags,
-    std::uint32_t circular_segments,
-    mw_mesh_meta* out_meta_ptr) {
-    return mw_execute_feature_graph_with_meshes(
-        ops_ptr,
-        op_count,
-        profile_xy_ptr,
-        profile_xy_count,
-        profile_loop_counts_ptr,
-        profile_loop_count,
-        profile_loop_z_ptr,
-        profile_loop_z_count,
-        path_xyz_ptr,
-        path_xyz_count,
-        nullptr,
-        0u,
-        nullptr,
-        0u,
-        output_op_index,
-        flags,
-        circular_segments,
-        out_meta_ptr);
 }
 
 } // extern "C"

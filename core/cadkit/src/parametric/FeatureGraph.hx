@@ -21,6 +21,16 @@ typedef MarshaledFeatureGraph = {
   outputOpIndex:Int
 }
 
+/** The part of a `MarshaledFeatureGraph` that a Manifold run reads. */
+typedef ManifoldGraphBuffers = {
+  ops:Array<CadKit.FeatureOp>,
+  profileXy:Array<Float>,
+  profileLoops:Array<CadKit.FeatureProfileLoop>,
+  pathXyz:Array<Float>,
+  inputMeshXyz:Array<Float>,
+  inputMeshIndices:Array<Int>
+}
+
 /** The solids of a multi-body program and of the features a caller asked for, which this owns. */
 class MultiBodyShapes implements std.Disposable {
   internal function new(final program:FeatureGraphProgramData, final shapesByOp:Map<Int, Shape>) {}
@@ -50,9 +60,131 @@ struct ManifoldSolid {
   public final watertight:Bool;
 }
 
+/** How a `ManifoldPreviewSession` runs a program. */
+typedef ManifoldPreviewOptions = {
+  /** The op whose solid to mesh; by default the program's own output. */
+  ?outputOpIndex:Int,
+  /** Segments per circle; by default what `flags` asks for, or 64. */
+  ?circularSegments:Int,
+  /** `FeatureGraph.LOD_PREVIEW`, `LOD_QUALITY` and `STRICT_BREP_OPS`, combined. */
+  ?flags:Int
+}
+
+/** A Manifold mesh that knows which op made each of its faces, and how much of its run was reused. */
+struct ManifoldPreview {
+  public final mesh:Mesh;
+  public final bounds:CadKit.Bounds;
+  public final volume:Float;
+  public final triangleCount:Int;
+  public final skippedBrepOps:Int;
+  public final watertight:Bool;
+  public final reusedOps:Int;
+  public final executedOps:Int;
+  /** The op that made each face, by the position of the face in `mesh.faceRanges`. */
+  public final faceOpMap:Array<Int>;
+
+  /** The op that made face `faceIndex`, or -1 when there is no such face. */
+  public function faceOpIndexForFace(faceIndex:Int):Int
+    return faceIndex >= 0 && faceIndex < faceOpMap.length ? faceOpMap[faceIndex] : -1;
+
+  /** The id of the feature of `program` that made face `faceIndex`. */
+  public function featureIdForFace(program:FeatureGraphProgramData, faceIndex:Int):Null<String>
+    return FeatureGraph.featureIdForOp(program.idToOpIndex, faceOpIndexForFace(faceIndex));
+
+  /** The face that triangle `triangle` of the mesh belongs to, or -1. */
+  public function faceForTriangle(triangle:Int):Int {
+    // The ranges follow each other through the index stream.
+    var low = 0;
+    var high = mesh.faceRanges.length - 1;
+    while (low <= high) {
+      final middle = (low + high) >> 1;
+      final range = mesh.faceRanges[middle];
+      if (triangle * 3 < range.firstIndex) {
+        high = middle - 1;
+      } else if (triangle * 3 >= range.firstIndex + range.indexCount) {
+        low = middle + 1;
+      } else {
+        return middle;
+      }
+    }
+    return -1;
+  }
+}
+
+/**
+ * Meshes a program on Manifold over and over while it is edited. Each run executes only the ops from the first
+ * changed one on, and gives exactly the mesh a run from scratch would. Runs may come from any thread.
+ */
+class ManifoldPreviewSession implements std.Disposable {
+  final cache:CadKit.OwnedManifoldCacheHandle;
+
+  public function new() {
+    cache = CadKit.manifoldCacheCreateChecked();
+  }
+
+  /** Mesh `program`, reusing what the last run that succeeded has in common with it. */
+  public function execute(program:FeatureGraphProgramData,
+      ?options:ManifoldPreviewOptions):Result<ManifoldPreview, String> {
+    try {
+      return Ok(run(FeatureGraph.marshal(program), options?.outputOpIndex ?? program.outputOpIndex,
+        options?.circularSegments ?? 0, options?.flags ?? 0));
+    } catch (error:Exception) {
+      return Err('FeatureGraph preview failed: ${error.message}');
+    }
+  }
+
+  /** `execute` for a program in native form. Throws on a native error. */
+  internal function run(graph:ManifoldGraphBuffers, outputOpIndex:Int, circularSegments:Int,
+      flags:Int):ManifoldPreview {
+    final options = CadKit.FeatureMeshOptions();
+    options.set_outputOpIndex(outputOpIndex);
+    options.set_flags(flags | FeatureGraph.FACE_OP_IDS);
+    options.set_circularSegments(circularSegments);
+    options.set_reserved(0);
+    final out = CadKit.featureGraphExecuteManifoldCachedChecked(cache.borrow(), graph.ops, graph.profileXy,
+      graph.profileLoops, graph.pathXyz, graph.inputMeshXyz, graph.inputMeshIndices, options);
+    defer out.out_mesh.close();
+    final byOp = Mesh.fromNativeHandle(out.out_mesh.borrow());
+    final summary = out.out_result.get_summary();
+    final stats = out.out_result.get_stats();
+    return ManifoldPreview(byOp.withNumberedFaces(), summary.get_bounds(), summary.get_volume(),
+      summary.get_triangleCount(), summary.get_skippedBrepOps(), summary.get_watertight() != 0,
+      stats.get_reusedOps(), stats.get_executedOps(), [for (range in byOp.faceRanges) range.faceIndex]);
+  }
+
+  /** Free what is held for the next run. The session can still be used. */
+  public function clear():Void CadKit.manifoldCacheClearChecked(cache.borrow());
+
+  public function close():Void cache.close();
+
+  public function dispose():Void close();
+}
+
 /** Runs `FeatureGraph` programs on the native OCCT and Manifold backends. */
 class FeatureGraph {
-  internal static inline final FLAG_STRICT_BREP_OPS = 2;
+  /** Fail on a fillet, chamfer, shell or draft the mesh backend cannot do, instead of leaving it out. */
+  public static inline final STRICT_BREP_OPS = 2;
+  /** 20 segments per circle, for a mesh that is replaced while dragging. */
+  public static inline final LOD_PREVIEW = 4;
+  /** 48 segments per circle. */
+  public static inline final LOD_QUALITY = 8;
+  internal static inline final FACE_OP_IDS = 16;
+
+  /**
+   * The id of the feature that op `opIndex` belongs to, given the last op of each feature. A feature's ops are
+   * in a row, so it is the first one to end at the op or after it.
+   */
+  public static function featureIdForOp(idToOpIndex:Map<String, Int>, opIndex:Int):Null<String> {
+    if (opIndex < 0) return null;
+    var found:Null<String> = null;
+    var foundEnd = -1;
+    for (id => end in idToOpIndex) {
+      if (end < opIndex || (found != null && end >= foundEnd)) continue;
+      found = id;
+      foundEnd = end;
+    }
+    return found;
+  }
 
   /**
    * Run `program` once on OCCT and return the solid of each of its bodies, and of the features `featureIds`, with
@@ -105,14 +237,19 @@ class FeatureGraph {
     return Ok(result);
   }
 
-  /** Mesh each body of `program` on Manifold. `circularSegments` of 0 uses the default 64. */
+  /** Mesh each body of `program` on Manifold, running the ops they share once. `circularSegments` of 0 uses 64. */
   public static function executeMultiBodyMesh(program:FeatureGraphProgramData, circularSegments:Int = 0,
       strictBrepOps:Bool = false):Result<Map<String, ManifoldSolid>, String> {
     final built = marshal(program);
+    final flags = strictBrepOps ? STRICT_BREP_OPS : 0;
+    final session = ManifoldPreviewSession();
+    defer session.close();
     final solids = Map<String, ManifoldSolid>();
     for (name => index in program.bodyOutputs) {
       try {
-        solids.set(name, executeManifold(built, index, circularSegments, strictBrepOps));
+        final out = session.run(built, index, circularSegments, flags);
+        solids.set(name, ManifoldSolid(out.mesh, out.bounds, out.volume, out.triangleCount, out.skippedBrepOps,
+          out.watertight));
       } catch (error:Exception) {
         return Err('FeatureGraph body "$name" mesh failed: ${error.message}');
       }
@@ -123,7 +260,7 @@ class FeatureGraph {
   /** Mesh the solid of op `outputOpIndex`, or every unused solid together for -1. Throws on a native error. */
   internal static function executeManifold(built:MarshaledFeatureGraph, outputOpIndex:Int, circularSegments:Int,
       strictBrepOps:Bool):ManifoldSolid {
-    final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
+    final flags = strictBrepOps ? STRICT_BREP_OPS : 0;
     if (built.inputMeshXyz.length > 0 && built.inputMeshIndices.length > 0) {
       final opts = CadKit.FeatureMeshOptions();
       opts.set_outputOpIndex(outputOpIndex);

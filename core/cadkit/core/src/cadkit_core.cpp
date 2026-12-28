@@ -704,6 +704,7 @@ extern "C" CADKIT_API cad_result cad_resource_counts_get(cad_resource_counts* ou
                 return entry.operation.has_value();
             }));
     }
+    out_counts->manifold_cache_count = live_manifold_cache_count();
     return CAD_OK;
 }
 

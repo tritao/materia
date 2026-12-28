@@ -164,6 +164,8 @@ struct FastPreviewMesh {
   public final triangleCount:Int;
   public final skippedBrepOps:Int;
   public final watertight:Bool;
+  /** The op that made each face of `mesh`, when a `ManifoldPreviewSession` made it. */
+  public final faceOpMap:Array<Int> = [];
 }
 
 private typedef FastPreviewRequest = {
@@ -609,7 +611,7 @@ class BlueprintCompiler {
       circularSegments:Int = 0, strictBrepOps:Bool = false):Result<PreparedManifoldGraph, String> {
     final built = try buildFeatureGraphOps(componentId, lowered.features, lowered.tagPrefix, lowered.outputFeatureId,
       circularSegments, lowered.importedMeshes);
-    final flags = strictBrepOps ? FeatureGraph.FLAG_STRICT_BREP_OPS : 0;
+    final flags = strictBrepOps ? FeatureGraph.STRICT_BREP_OPS : 0;
     return Ok(PreparedManifoldGraph({
       componentId: componentId,
       version: "preview",

@@ -41,7 +41,10 @@
     "cad_feature_op": "FeatureOp",
     "cad_feature_exec_options": "FeatureExecOptions",
     "cad_feature_mesh_options": "FeatureMeshOptions",
-    "cad_feature_mesh_summary": "FeatureMeshSummary"
+    "cad_feature_mesh_summary": "FeatureMeshSummary",
+    "cad_manifold_cache": "ManifoldCacheHandle",
+    "cad_manifold_cache_stats": "ManifoldCacheStats",
+    "cad_manifold_cached_result": "ManifoldCachedResult"
   },
   "enumValueNames": {
     "cad_shape_kind": {

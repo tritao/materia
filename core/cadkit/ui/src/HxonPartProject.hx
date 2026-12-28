@@ -954,7 +954,7 @@ class HxonPartProject implements std.Observable {
   }
 
   public function close():Void {
-    fastPreview.cancelWorkers();
+    fastPreview.close();
     historyStep = null;
     releaseDraft();
     cancelSketch();

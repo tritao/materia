@@ -1,9 +1,15 @@
 import CadKit;
 import cadkit.Geometry;
 import cadkit.Shape;
+import cadkit.ir.FeatureGraphLowerer.LoweredFeatureGraph;
+import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.FeatureGraph;
+import cadkit.parametric.FeatureGraph.ManifoldPreview;
+import cadkit.parametric.FeatureGraph.ManifoldPreviewSession;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartComponent;
 import cadkit.parametric.PreparedManifoldGraph;
@@ -83,6 +89,8 @@ class FeatureGraphBatchTests {
       '$label mesh handle leak: before=${before.get_meshCount()}, after=${after.get_meshCount()}');
     check(after.get_operationCount() == before.get_operationCount(),
       '$label operation handle leak: before=${before.get_operationCount()}, after=${after.get_operationCount()}');
+    check(after.get_manifoldCacheCount() == before.get_manifoldCacheCount(),
+      '$label manifold cache leak: before=${before.get_manifoldCacheCount()}, after=${after.get_manifoldCacheCount()}');
   }
 
   /** Direct native batch execution of Box, Cylinder, Hole, Fuse, Cut, Common, Translate, Transform, Sphere, Finish. */
@@ -1598,6 +1606,19 @@ part "Filleted Base" #fb1 {
       check(fp2.watertight, "Mutated prefix-cached pocket stays watertight");
       near(fp2.volume, baseVol - 800.0, "In-place 8mm pocket volume matches filleted base - 800mm^3", 15.0);
 
+      // 3b. Drag ticks in a session keep the parent mesh and still give the mesh of a tick without one.
+      final session = ManifoldPreviewSession();
+      defer session.close();
+      for (depth in [6.0, 7.0, 8.0]) {
+        check(snapshot.setExtrudeDepth(toolIdx, -(depth + 0.02)), "Dragged pocket depth");
+        final tick = snapshot.clone().executePreview(session).unwrap();
+        check(tick.mesh.toBytes().compare(snapshot.executePreview().unwrap().mesh.toBytes()) == 0,
+          "A drag tick in a session is the mesh of a tick without one");
+        check(tick.faceOpMap.length == tick.mesh.faceRanges.length
+          && [for (op in tick.faceOpMap) FeatureGraph.featureIdForOp(snapshot.idToOpIndex, op)].contains("tool"),
+          "A drag tick knows the faces of the pocket");
+      }
+
       // 4. Verify PreparedManifoldGraph from a lowered .part.hxon graph (revolve angle in-place mutation).
       final padSource =
         '
@@ -1614,6 +1635,132 @@ part "Live Pad" #lp1 {
       near(r1.volume, 2000.0, "Prepared lowered pad volume = 2000mm^3", 1.0);
     }
     checkNoHandleLeaks(before, "testPrefixMeshInputAndPreparedGraph");
+  }
+
+  static function lowerForSession(source:String):LoweredFeatureGraph
+    return FeatureGraphLowerer.tryLowerSource(source, null, null, null, true).unwrap()
+      ?? throw Exception("FeatureGraphBatchTests failed: the part did not lower");
+
+  static function sessionProgram(lowered:LoweredFeatureGraph):FeatureGraphProgramData
+    return FeatureGraphProgram.fromFeatures(lowered.features, 64, lowered.tagPrefix, lowered.outputFeatureId,
+      "session", lowered.importedMeshes, lowered.bodies).unwrap();
+
+  /** The feature under a pick on the flat face at height `z`. */
+  static function featureAtHeight(preview:ManifoldPreview, program:FeatureGraphProgramData, z:Float):Null<String> {
+    final mesh = preview.mesh;
+    for (triangle in 0...preview.triangleCount) {
+      var flat = true;
+      for (corner in 0...3) {
+        final vertex = mesh.indices.getInt32((triangle * 3 + corner) * 4);
+        if (Math.abs(mesh.vertices.getDouble(vertex * 24 + 16) - z) > 1e-9) flat = false;
+      }
+      if (flat) return preview.featureIdForFace(program, preview.faceForTriangle(triangle));
+    }
+    return null;
+  }
+
+  /** Drag the last feature of a part: only it runs again, the mesh is that of a full run, and faces know their feature. */
+  static function testManifoldPreviewSessionDrag():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      final filleted =
+        (radius:Float) -> '
+part "Filleted Pad" #fp1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 60mm y = 40mm z = 12mm }
+  sketch "Outline" #s1 { profile = "rectangle" width = 20mm height = 16mm plane = "XY" z = 11mm }
+  extrude "Pad" #pad1 { source = #s1 amount = 9mm }
+  boolean "Joined" #u1 { operation = "fuse" first = #b1 second = #pad1 }
+  fillet "Corners" #fillet1 { source = #u1 radius = ${radius}mm edge_parallel = [0, 0, 1] expected_count = 8 }
+}
+';
+      final shelled =
+        (thickness:Float) -> '
+part "Tray" #tr1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 60mm y = 40mm z = 20mm }
+  hole "Drain" #hole1 { target = #b1 style = "plain" mode = "through-all" x = 10mm y = 0mm diameter = 8mm }
+  shell "Hollow" #shell1 { source = #hole1 face_axis = [0, 0, 1] thickness = -${thickness}mm }
+}
+';
+      for (part in [
+        {name: "fillet", source: filleted, reused: 3, ids: ["b1", "pad1", "fillet1"], top: 20.0, topId: "pad1"},
+        {name: "shell", source: shelled, reused: 2, ids: ["b1", "hole1", "shell1"], top: 20.0, topId: "b1"}
+      ]) {
+        final session = ManifoldPreviewSession();
+        defer session.close();
+        var lastVolume = 0.0;
+        for (step in 0...5) {
+          final label = '${part.name} drag step $step';
+          final lowered = lowerForSession(part.source(1.0 + 0.5 * step));
+          final program = sessionProgram(lowered);
+          final preview = expectOk(session.execute(program, {circularSegments: 64}), label);
+          check(preview.watertight && preview.skippedBrepOps == 0, '$label is complete and watertight');
+          check(preview.reusedOps == (step == 0 ? 0 : part.reused), '$label reused ${preview.reusedOps} ops');
+          check(preview.reusedOps + preview.executedOps == program.ops.length, '$label accounts for every op');
+          check(preview.volume != lastVolume, '$label changes the solid');
+          lastVolume = preview.volume;
+
+          final plain = BlueprintCompiler.compileLoweredFastPreviewMesh("session", lowered, 64).unwrap();
+          check(preview.volume == plain.volume && preview.triangleCount == plain.triangleCount,
+            '$label is the mesh of a full run');
+          check(preview.mesh.toBytes().compare(plain.mesh.toBytes()) == 0, '$label streams are those of a full run');
+          final shapes = FeatureGraph.executeMultiBody(program).unwrap();
+          defer shapes.close();
+          final exact = (shapes.body("main") ?? throw Exception("no main body")).volume();
+          near(preview.volume / exact, 1.0, '$label volume against OCCT', 0.002);
+
+          final ids:Array<String> = [];
+          for (face in 0...preview.mesh.faceRanges.length) {
+            final id = preview.featureIdForFace(program, face)
+              ?? throw Exception('FeatureGraphBatchTests failed: $label face $face has no feature');
+            if (!ids.contains(id)) ids.push(id);
+          }
+          check(ids.length == part.ids.length, '$label faces come from $ids');
+          for (id in part.ids) check(ids.contains(id), '$label has a face of #$id');
+          check(featureAtHeight(preview, program, 0.0) == "b1", '$label bottom belongs to #b1');
+          check(featureAtHeight(preview, program, part.top) == part.topId, '$label top belongs to #${part.topId}');
+          check(preview.faceOpIndexForFace(-1) == -1
+            && preview.featureIdForFace(program, preview.mesh.faceRanges.length) == null
+            && preview.faceForTriangle(preview.triangleCount) == -1, '$label misses resolve to nothing');
+        }
+        session.clear();
+        final again = expectOk(session.execute(sessionProgram(lowerForSession(part.source(1.0)))), "after clear");
+        check(again.reusedOps == 0, "a cleared session starts over");
+      }
+      // A feature of several ops owns all of them.
+      final owners = ["b1" => 0, "pocket1" => 2, "hole1" => 3];
+      check([for (op in -1...5) FeatureGraph.featureIdForOp(owners, op) ?? "-"].join(" ")
+        == "- b1 pocket1 pocket1 hole1 -", "every op resolves to the feature it is a step of");
+    }
+    checkNoHandleLeaks(before, "testManifoldPreviewSessionDrag");
+  }
+
+  /** Meshing the other body of a master part runs no op. */
+  static function testManifoldPreviewSessionBodies():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      final program =
+        sessionProgram(lowerForSession('
+part "Master" #m1 {
+  length_unit = "mm"
+  block "Blank" #blank { x = 60mm y = 40mm z = 30mm }
+  hole "Bore" #bore { target = #blank style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 10mm }
+  split "Parting" #cut { origin = [0, 0, 20] keep = "both" body = "lid" secondary_body = "base" }
+}
+'));
+      final session = ManifoldPreviewSession();
+      defer session.close();
+      final flags = FeatureGraph.LOD_PREVIEW;
+      final base = expectOk(session.execute(program, {outputOpIndex: program.bodyOutputs.get("base"), flags: flags}),
+        "base");
+      final lid = expectOk(session.execute(program, {outputOpIndex: program.bodyOutputs.get("lid"), flags: flags}),
+        "lid");
+      check(base.executedOps == program.ops.length && lid.executedOps == 0 && lid.reusedOps == program.ops.length,
+        'the second body runs no op (ran ${lid.executedOps})');
+      near(base.volume / lid.volume, 2.0, "the bodies are parted at two thirds", 1e-9);
+    }
+    checkNoHandleLeaks(before, "testManifoldPreviewSessionBodies");
   }
 
   /** Verify multi-section Loft OCCT vs Manifold parity, selective top/bottom/vertical/feature_tag
@@ -2105,6 +2252,8 @@ part "Drafted Housing" #dh01 {
     testProfileShapesAndPatternsParity();
     testDatumPlaneAndAxisLoweringParity();
     testPrefixMeshInputAndPreparedGraph();
+    testManifoldPreviewSessionDrag();
+    testManifoldPreviewSessionBodies();
     testLoftAndSelectiveFinishesParity();
     testSweepAndShellParity();
     testMirrorAndDraftParity();

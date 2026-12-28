@@ -5,6 +5,7 @@ import cadkit.Mesh;
 import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
+import cadkit.parametric.FeatureGraph.ManifoldPreviewSession;
 
 /** Buffers and metadata used to construct a `PreparedManifoldGraph`. */
 typedef PreparedManifoldGraphData = {
@@ -50,9 +51,7 @@ class PreparedManifoldGraph {
   public static inline final OP_SPLIT = 23;
   public static inline final OP_IMPORT_MESH = 24;
   public static inline final NO_INPUT = -1;
-  /** `CAD_FEATURE_GRAPH_FLAG_LOD_PREVIEW`: 20 segments per circle, for a mesh that is replaced while dragging. */
-  public static inline final LOD_PREVIEW = 4;
-  /** The segments `LOD_PREVIEW` stands for, for profiles that are sampled before the graph runs. */
+  /** The segments `FeatureGraph.LOD_PREVIEW` stands for, for profiles that are sampled before the graph runs. */
   public static inline final LOD_PREVIEW_SEGMENTS = 20;
 
   public final componentId:String;
@@ -128,8 +127,25 @@ class PreparedManifoldGraph {
     });
   }
 
-  /** Execute at the coarse level of detail used while a handle moves. */
-  public function executePreview():Result<FastPreviewMesh, String> return run(0, flags | LOD_PREVIEW);
+  /** Execute at the coarse level of detail used while a handle moves, only the ops that changed since `session` last ran. */
+  public function executePreview(?session:ManifoldPreviewSession):Result<FastPreviewMesh, String> {
+    final previewFlags = flags | FeatureGraph.LOD_PREVIEW;
+    if (session == null) return run(0, previewFlags);
+    try {
+      final out = session.run({
+        ops: ops,
+        profileXy: profileXy,
+        profileLoops: profileLoops,
+        pathXyz: pathXyz,
+        inputMeshXyz: inputMeshXyz,
+        inputMeshIndices: inputMeshIndices
+      }, outputOpIndex, 0, previewFlags);
+      return Ok(FastPreviewMesh(componentId, version, hash, out.mesh, out.bounds, out.volume, out.triangleCount,
+        out.skippedBrepOps, out.watertight, out.faceOpMap));
+    } catch (error:Exception) {
+      return Err('PreparedManifoldGraph "$componentId" execution failed: ${error.message}');
+    }
+  }
 
   /** Execute the prepared graph directly in one native Manifold call (zero HXON parsing/lowering). */
   public function execute(circularSegments:Int = 0):Result<FastPreviewMesh, String> return run(circularSegments, flags);

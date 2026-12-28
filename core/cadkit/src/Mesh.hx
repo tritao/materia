@@ -147,6 +147,22 @@ class Mesh {
     });
   }
 
+  /** This mesh with its face ranges numbered in order, for one whose ranges name something else, such as an op. */
+  internal function withNumberedFaces():Mesh {
+    return Mesh({
+      vertices: vertices,
+      normals: normals,
+      indices: indices,
+      edgeSegments: edgeSegments,
+      edgeIds: edgeIds,
+      vertexCount: vertexCount,
+      indexCount: indexCount,
+      faceRanges: [for (i in 0...faceRanges.length)
+        cadkit.MeshFaceRange(i, faceRanges[i].firstIndex, faceRanges[i].indexCount)],
+      linearDeflection: linearDeflection
+    });
+  }
+
   /** Return the index range for a face from the tessellated shape snapshot. */
   public function rangeFor(face:Face):Null<cadkit.MeshFaceRange> {
     if (face.index < 0 || face.index >= faceRanges.length) return null;

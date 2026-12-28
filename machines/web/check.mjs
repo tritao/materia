@@ -31,6 +31,7 @@ import {
   CAD_FEATURE_OP_FLAG_SWEEP_CLOSED,
   CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS,
   CAD_FEATURE_RIB_FLAG_OPEN_WEB,
+  FEATURE_GRAPH_FLAGS,
   loadConfigurator,
   loadManifoldEngine,
 } from "./site/runtime.js";
@@ -92,6 +93,7 @@ if (!wasmGcOnly) {
 
 const cfg = await loadConfigurator(readFileSync(cfgPath));
 const manifold = wasmGcOnly ? null : await loadManifoldEngine(readFileSync(manifoldPath));
+const plainManifold = wasmGcOnly ? null : await loadManifoldEngine(readFileSync(manifoldPath));
 
 // 1. Verify all 20 machines load cleanly, pinned, with BOM, previewScene, AND real watertight Manifold meshes
 const catalog = cfg.listMachines();
@@ -1635,6 +1637,40 @@ if (manifold) {
       Math.abs(importMachinedRes.geometry.bounds.max[2] - 14) < 1e-3,
     `unexpected Manifold-WASM IMPORT_MESH+HOLE+SPLIT result: vol=${importMachinedRes.geometry.volume} (expected ${expectedImportMachinedVol}, relErr=${importRelErr})`
   );
+
+  // 5l. Prefix-cached drags: only the dragged op runs, and the mesh and its face ops are those of a full run.
+  {
+    const flags = FEATURE_GRAPH_FLAGS.LOD_PREVIEW | FEATURE_GRAPH_FLAGS.FACE_OP_IDS;
+    const drilled = (depth) => ({
+      outputOpIndex: -1,
+      ops: [
+        { opcode: CAD_FEATURE_OP_BOX, b: [60, 40, 10] },
+        ...[10, 30, 50].map((x, k) => ({
+          opcode: CAD_FEATURE_OP_HOLE, target: k, a: [x, 20, 11], b: [0, 0, -1], p0: 0, p1: k === 2 ? depth : 12, p2: 3,
+        })),
+      ],
+    });
+    manifold.clearPrefixCache();
+    for (const [step, depth] of [4, 5, 6].entries()) {
+      const cached = manifold.executeFeatureGraph(drilled(depth), 0, { flags, useCache: true });
+      // The mesh cache would answer a second identical call, so the full run comes from another engine.
+      const full = plainManifold.executeFeatureGraph(drilled(depth), 0, { flags });
+      assert(cached.reusedOps === (step === 0 ? 0 : 3), `drag step ${step} reused ${cached.reusedOps} ops`);
+      assert(cached.executedOps === (step === 0 ? 4 : 1), `drag step ${step} executed ${cached.executedOps} ops`);
+      assert(full.reusedOps === 0 && full.executedOps === 4, "a run without the cache executes every op");
+      for (const stream of ["positions", "normals", "indices", "faceOpIds"]) {
+        assert(
+          cached.geometry[stream].length > 0 &&
+            cached.geometry[stream].every((value, i) => value === full.geometry[stream][i]) &&
+            cached.geometry[stream].length === full.geometry[stream].length,
+          `drag step ${step}: cached ${stream} differ from a full run`
+        );
+      }
+      assert(cached.geometry.volume === full.geometry.volume, `drag step ${step}: cached volume differs`);
+      assert(cached.geometry.faceOpIds.length === cached.geometry.faceRanges.length, "one op per face");
+      assert([0, 1, 2, 3].every((op) => cached.geometry.faceOpIds.includes(op)), "every op has faces");
+    }
+  }
 
   // 6n. Wave 7: Sketch primitives (`polygon` across_flats + rotated `slot` + `ellipse` cutouts) in Manifold-WASM
   {

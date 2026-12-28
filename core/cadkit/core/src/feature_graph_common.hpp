@@ -7,6 +7,7 @@
 #include "cadkit.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -240,6 +241,22 @@ public:
         FeatureGraphMeshOutput& out) const = 0;
 };
 
+// The op results of the last successful Manifold run, for `execute_mesh_cached`. Not thread safe.
+class ManifoldFeatureGraphCache {
+public:
+    ManifoldFeatureGraphCache();
+    ~ManifoldFeatureGraphCache();
+    ManifoldFeatureGraphCache(const ManifoldFeatureGraphCache&) = delete;
+    ManifoldFeatureGraphCache& operator=(const ManifoldFeatureGraphCache&) = delete;
+
+    void clear();
+
+private:
+    friend class ManifoldFeatureGraphExecutor;
+    struct Run;
+    std::unique_ptr<Run> last_run_;
+};
+
 // Fast-preview Manifold CSG mesh FeatureGraph executor.
 // Consumes the exact same flat `cad_feature_op` buffer and validator as
 // `OcctFeatureGraphExecutor`, producing a watertight indexed triangle mesh
@@ -257,6 +274,22 @@ public:
         const FeatureGraphRequest& request,
         std::uint32_t circular_segments,
         FeatureGraphMeshOutput& out) const override;
+    // The same mesh, bit for bit, executing only the ops after the leading ones `cache` already has.
+    // The cache takes over this run's results if it succeeds and stays as it was if it fails.
+    FeatureGraphStatus execute_mesh_cached(
+        const FeatureGraphRequest& request,
+        std::uint32_t circular_segments,
+        ManifoldFeatureGraphCache& cache,
+        FeatureGraphMeshOutput& out,
+        cad_manifold_cache_stats& out_stats) const;
+
+private:
+    static FeatureGraphStatus run(
+        const FeatureGraphRequest& request,
+        std::uint32_t circular_segments,
+        ManifoldFeatureGraphCache* cache,
+        FeatureGraphMeshOutput& out,
+        cad_manifold_cache_stats& out_stats);
 };
 
 } // namespace cadkit

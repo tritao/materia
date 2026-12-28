@@ -13,7 +13,7 @@ import {
 } from "../../../tools/web/shared/wasm-bridge.js";
 
 const FEATURE_OP_STRIDE = 128;
-const MESH_META_BYTES = 88;
+const MESH_META_BYTES = 104;
 const MAX_MESH_CACHE_ENTRIES = 512;
 
 export const CAD_FEATURE_OP_BOX = 1;
@@ -68,6 +68,14 @@ export const CAD_FEATURE_FACE_SELECT_LEFT = 16;
 export const CAD_FEATURE_FACE_SELECT_RIGHT = 32;
 export const CAD_FEATURE_FACE_SELECT_FEATURE_TAG = 64;
 export const CAD_FEATURE_OP_FLAG_SHELL_OUTWARD = 128;
+
+/** Flags of `executeFeatureGraph`; combine with `|`. */
+export const FEATURE_GRAPH_FLAGS = Object.freeze({
+  STRICT_BREP_OPS: 2,
+  LOD_PREVIEW: 4,
+  LOD_QUALITY: 8,
+  FACE_OP_IDS: 16,
+});
 
 export async function loadConfigurator(source) {
   const { send } = await loadWasmJsonEngine(source, {
@@ -227,19 +235,26 @@ export async function loadManifoldEngine(source) {
     return decoder.decode(readNullTerminated(exports.memory, ptr));
   }
 
-  function executeFeatureGraph(program, circularSegments = 32) {
+  /**
+   * Mesh a FeatureGraph program.
+   *
+   * `flags` combines `FEATURE_GRAPH_FLAGS`; pass 0 for `circularSegments` to let an LOD flag choose it. With
+   * `FACE_OP_IDS`, `geometry.faceOpIds[i]` is the op that made face `geometry.faceRanges[i]`. With `useCache`, only the
+   * ops from the first one that differs from the last cached run are executed; use it for the program being edited.
+   */
+  function executeFeatureGraph(program, circularSegments = 32, { flags = 0, useCache = false } = {}) {
     if (!program || !Array.isArray(program.ops) || program.ops.length === 0) {
       throw new Error("FeatureGraph program must contain at least one op");
     }
 
-    const key = programCacheKey(program, circularSegments);
+    const key = `${flags}:${programCacheKey(program, circularSegments)}`;
     const cached = cache.get(key);
     if (cached) {
       totalCacheHits++;
       // Refresh LRU order
       cache.delete(key);
       cache.set(key, cached);
-      return { geometry: cached, cacheHit: true, compileMs: 0 };
+      return { geometry: cached, cacheHit: true, compileMs: 0, reusedOps: program.ops.length, executedOps: 0 };
     }
 
     const t0 = nowMs();
@@ -344,44 +359,27 @@ export async function loadManifoldEngine(source) {
         new Uint32Array(exports.memory.buffer, miPtr, flatMeshIndices.length).set(flatMeshIndices);
       }
 
-      const rc =
-        importedMeshes.length > 0 && typeof exports.mw_execute_feature_graph_with_meshes === "function"
-          ? exports.mw_execute_feature_graph_with_meshes(
-              opsPtr,
-              opCount,
-              xyPtr,
-              profileXy.length,
-              lcPtr,
-              profileLoopCounts.length,
-              lzPtr,
-              profileLoopZ.length,
-              pxPtr,
-              pathXyz.length,
-              mxPtr,
-              flatMeshXyz.length,
-              miPtr,
-              flatMeshIndices.length,
-              outputOpIndex,
-              0,
-              circularSegments,
-              metaPtr
-            )
-          : exports.mw_execute_feature_graph(
-              opsPtr,
-              opCount,
-              xyPtr,
-              profileXy.length,
-              lcPtr,
-              profileLoopCounts.length,
-              lzPtr,
-              profileLoopZ.length,
-              pxPtr,
-              pathXyz.length,
-              outputOpIndex,
-              0,
-              circularSegments,
-              metaPtr
-            );
+      const rc = exports.mw_execute_feature_graph(
+        opsPtr,
+        opCount,
+        xyPtr,
+        profileXy.length,
+        lcPtr,
+        profileLoopCounts.length,
+        lzPtr,
+        profileLoopZ.length,
+        pxPtr,
+        pathXyz.length,
+        mxPtr,
+        flatMeshXyz.length,
+        miPtr,
+        flatMeshIndices.length,
+        outputOpIndex,
+        flags,
+        circularSegments,
+        useCache ? 1 : 0,
+        metaPtr
+      );
 
       if (rc !== 0) {
         throw new Error(`Manifold execution failed (code ${rc}): ${readLastError()}`);
@@ -407,6 +405,15 @@ export async function loadManifoldEngine(source) {
       const positions = new Float32Array(new Float32Array(memBuf, positionsPtr, vertexCount * 3));
       const normals = new Float32Array(new Float32Array(memBuf, normalsPtr, vertexCount * 3));
       const indices = new Uint32Array(new Uint32Array(memBuf, indicesPtr, indexCount));
+      const reusedOps = meta.getUint32(88, true);
+      const executedOps = meta.getUint32(92, true);
+      const ranges = new Uint32Array(memBuf, meta.getUint32(100, true), meta.getUint32(96, true) * 3);
+      const faceRanges = [];
+      const faceOpIds = (flags & FEATURE_GRAPH_FLAGS.FACE_OP_IDS) !== 0 ? [] : null;
+      for (let i = 0; i < ranges.length; i += 3) {
+        faceRanges.push({ firstIndex: ranges[i + 1], indexCount: ranges[i + 2] });
+        if (faceOpIds) faceOpIds.push(ranges[i]);
+      }
 
       exports.mw_release_mesh();
 
@@ -423,6 +430,8 @@ export async function loadManifoldEngine(source) {
         skippedBrepOps,
         volume,
         bounds,
+        faceRanges,
+        faceOpIds,
       };
 
       if (cache.size >= MAX_MESH_CACHE_ENTRIES) {
@@ -432,7 +441,7 @@ export async function loadManifoldEngine(source) {
       cache.set(key, geometry);
       totalCompiles++;
 
-      return { geometry, cacheHit: false, compileMs: nowMs() - t0 };
+      return { geometry, cacheHit: false, compileMs: nowMs() - t0, reusedOps, executedOps };
     } finally {
       exports.mw_free(metaPtr);
       if (miPtr) exports.mw_free(miPtr);
@@ -507,6 +516,7 @@ export async function loadManifoldEngine(source) {
 
   return {
     executeFeatureGraph,
+    clearPrefixCache: () => exports.mw_clear_prefix_cache(),
     buildSceneMeshes,
     getStats: () => ({
       cacheSize: cache.size,
