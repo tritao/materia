@@ -5,6 +5,7 @@ import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SolveDiagnostic;
 import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.edit.SketchSpace;
@@ -17,7 +18,7 @@ import haxeon.ui.host.UiHostContext;
 
 /** Summary of a sketch's current constraint degrees-of-freedom state for HUD display and tests. */
 typedef SketchDofSummary = {
-  /** `"constrained"`, `"under"`, or `"conflict"`. */
+  /** `"constrained"`, `"under"`, `"redundant"`, or `"conflict"`. */
   final status:String;
   final freeCount:Int;
   final label:String;
@@ -39,6 +40,9 @@ class ViewportSketchOverlay implements std.Disposable {
   /** Sketch geometry whose constraints contradict each other. */
   static final CONFLICT_COLOR = Color.rgba(0.92, 0.14, 0.18, 1.0);
 
+  /** Sketch geometry involved in redundant constraints. */
+  static final REDUNDANT_COLOR = Color.rgba(0.96, 0.68, 0.14, 1.0);
+
   /** Sketch geometry that is fully constrained by its solver constraints. */
   static final CONSTRAINED_COLOR = Color.rgba(0.16, 0.78, 0.42, 0.98);
 
@@ -57,13 +61,29 @@ class ViewportSketchOverlay implements std.Disposable {
     annotations = null;
   }
 
-  /** Compute the live DOF summary (`constrained` / `under` / `conflict`) for a sketch and its latest solution. */
+  /** Color corresponding to a curve's live DOF state (`"conflicting"`, `"redundant"`, `"construction"`, `"under"`, `"constrained"`). */
+  public static function colorForDof(dofState:String):Color {
+    return switch dofState {
+      case "conflicting": CONFLICT_COLOR;
+      case "redundant": REDUNDANT_COLOR;
+      case "construction": CONSTRUCTION_COLOR;
+      case "under": FREE_COLOR;
+      default: CONSTRAINED_COLOR;
+    };
+  }
+
+  /** Compute the live DOF summary (`constrained` / `under` / `redundant` / `conflict`) for a sketch and its latest solution. */
   public static function computeDofSummary(sketch:ConstrainedSketch, solution:Null<SolvedSketch>,
       hasConflicts:Bool = false):SketchDofSummary {
     final diag = solution?.diagnostic;
     if (hasConflicts || (diag != null && (diag.status == "conflicting" || diag.status == "nonconvergent"))
       || (solution != null && (solution.failedPoints.length > 0 || solution.failedEntities.length > 0))) {
       return {status: "conflict", freeCount: 0, label: "Over-constrained / Conflict"};
+    }
+    if (diag != null && diag.status == "redundant") {
+      final count = diag.constraintIds.length;
+      return {status: "redundant", freeCount: diag.degreesOfFreedom,
+        label: 'Redundant constraints · $count'};
     }
     if (solution == null) {
       final pts = sketch.viewPoints().length;
@@ -81,6 +101,13 @@ class ViewportSketchOverlay implements std.Disposable {
   /** The constraint whose glyph or label was last drawn at a viewport point, or null. */
   public function constraintAt(x:Float, y:Float):Null<String>
     return annotations?.constraintAt(x, y);
+
+  /** Updates the hovered constraint badge for the viewport point and returns its id (or null). */
+  public function hoverConstraintAt(x:Float, y:Float):Null<String> {
+    final id = constraintAt(x, y);
+    scene.sketchControllerRef().setHoverConstraint(id);
+    return id;
+  }
 
   /** Whether a dimension's label was last drawn at a viewport point. */
   public function isDimensionAt(x:Float, y:Float):Bool
@@ -149,9 +176,13 @@ class ViewportSketchOverlay implements std.Disposable {
     var hasConstruction = false;
     var hasSelected = false;
     var hasHovered = false;
-    final conflicts = conflictingGeometry(controller, sketch);
+    final diagnostic = controller.editor()?.diagnostic();
+    final conflicts = diagnosticGeometry(diagnostic, sketch, false);
+    final redundants = diagnosticGeometry(diagnostic, sketch, true);
     final conflicting = PathBuilder();
+    final redundant = PathBuilder();
     var hasConflicting = false;
+    var hasRedundant = false;
     // The grid of the sketch plane under the geometry.
     if (gridVisible) paintGrid(canvas, space, project, width, height, pixel);
     final picker = controller.projectionTool();
@@ -197,23 +228,30 @@ class ViewportSketchOverlay implements std.Disposable {
         if (strokePolyline(deletion, curve.points, project)) marked = true;
         continue;
       }
-      final conflict = conflicts.exists(curve.entityId);
-      final path = if (curve.selected) selected else if (curve.hovered) hovered else if (conflict) conflicting
-        else if (curve.construction) construction else if (curve.free) free else constrained;
+      final state = curve.dofState;
+      final path = if (curve.selected) selected
+        else if (curve.hovered) hovered
+        else if (state == "conflicting") conflicting
+        else if (state == "redundant") redundant
+        else if (state == "construction") construction
+        else if (state == "under") free
+        else constrained;
       final drawn = curve.construction && !curve.selected && !curve.hovered
         ? dashPolyline(path, curve.points, project) : strokePolyline(path, curve.points, project);
       if (drawn) {
         if (curve.selected) hasSelected = true;
         else if (curve.hovered) hasHovered = true;
-        else if (conflict) hasConflicting = true;
-        else if (curve.construction) hasConstruction = true;
-        else if (curve.free) hasFree = true;
+        else if (state == "conflicting") hasConflicting = true;
+        else if (state == "redundant") hasRedundant = true;
+        else if (state == "construction") hasConstruction = true;
+        else if (state == "under") hasFree = true;
         else hasConstrained = true;
       }
     }
     if (hasConstruction) canvas.strokeTransient(construction.build(), CONSTRUCTION_COLOR, 1.0);
     if (hasConstrained) canvas.strokeTransient(constrained.build(), CONSTRAINED_COLOR, 2.2);
     if (hasFree) canvas.strokeTransient(free.build(), FREE_COLOR, 2.0);
+    if (hasRedundant) canvas.strokeTransient(redundant.build(), REDUNDANT_COLOR, 2.8);
     if (hasConflicting) canvas.strokeTransient(conflicting.build(), CONFLICT_COLOR, 3.0);
     if (hasHovered) canvas.strokeTransient(hovered.build(), HOVER_COLOR, 3.0);
     if (hasSelected) canvas.strokeTransient(selected.build(), SELECTED_COLOR, 3.0);
@@ -238,13 +276,25 @@ class ViewportSketchOverlay implements std.Disposable {
       }
       final isSelected = editor != null && editor.selection.hasPoint(point.id);
       final size = isSelected ? 8.0 : 6.0;
-      canvas.fillRect(Rect(projected.x - size / 2, projected.y - size / 2, size, size),
-        if (isSelected) SELECTED_COLOR else if (conflicts.exists(point.id)) CONFLICT_COLOR else if (isFree) FREE_COLOR
-        else CONSTRAINED_COLOR);
+      final pointColor = if (isSelected) SELECTED_COLOR
+        else if (conflicts.exists(point.id)) CONFLICT_COLOR
+        else if (redundants.exists(point.id)) REDUNDANT_COLOR
+        else if (isFree) FREE_COLOR
+        else CONSTRAINED_COLOR;
+      canvas.fillRect(Rect(projected.x - size / 2, projected.y - size / 2, size, size), pointColor);
     }
     final painter = annotationPainter();
+    final isConflict = diagnostic != null
+      && (diagnostic.status == "conflicting" || diagnostic.status == "nonconvergent");
+    final isRedundant = diagnostic != null && diagnostic.status == "redundant";
+    final diagIds:Array<String> = diagnostic == null ? [] : diagnostic.constraintIds;
     painter.paint(canvas, controller.annotations(pixel), project, controller.editingDimension(),
-      controller.dimensionText(), controller.dimensionError(), controller.selectedConstraints());
+      controller.dimensionText(), controller.dimensionError(), {
+        selected: controller.selectedConstraints(),
+        hovered: controller.hoverConstraintId ?? "",
+        conflicting: isConflict ? diagIds : [],
+        redundant: isRedundant ? diagIds : []
+      });
     final hudFields = controller.hudFields();
     if (hudFields.length > 0)
       painter.paintHud(canvas, hudFields, controller.hudFocus(), pointerX, pointerY);
@@ -257,11 +307,13 @@ class ViewportSketchOverlay implements std.Disposable {
     final summary = computeDofSummary(sketch, solution, hasConflicts);
     final bg = switch summary.status {
       case "conflict": Color.rgba(0.45, 0.08, 0.10, 0.92);
+      case "redundant": Color.rgba(0.42, 0.28, 0.04, 0.92);
       case "constrained": Color.rgba(0.08, 0.30, 0.18, 0.92);
       default: Color.rgba(0.10, 0.20, 0.36, 0.92);
     };
     final border = switch summary.status {
       case "conflict": CONFLICT_COLOR;
+      case "redundant": REDUNDANT_COLOR;
       case "constrained": CONSTRAINED_COLOR;
       default: FREE_COLOR;
     };
@@ -279,14 +331,17 @@ class ViewportSketchOverlay implements std.Disposable {
   }
 
   /**
-   * The points and curves the constraints in conflict are about, by id: what they name, and a curve when one of them names two of its
-   * points (a line's length is a distance between its ends). Empty while the sketch solves.
+   * The points and curves named by conflicting (or redundant) constraints in `diagnostic`.
+   * Empty while the sketch solves cleanly.
    */
-  static function conflictingGeometry(controller:SketchEditController, sketch:ConstrainedSketch):Map<String, Bool> {
+  public static function diagnosticGeometry(diagnostic:Null<SolveDiagnostic>, sketch:ConstrainedSketch,
+      wantRedundant:Bool):Map<String, Bool> {
     final result = Map<String, Bool>();
-    final diagnostic = controller.editor()?.diagnostic();
-    if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "nonconvergent"))
-      return result;
+    if (diagnostic == null) return result;
+    final match = wantRedundant
+      ? diagnostic.status == "redundant"
+      : (diagnostic.status == "conflicting" || diagnostic.status == "nonconvergent");
+    if (!match) return result;
     for (constraint in sketch.viewConstraints()) {
       if (!diagnostic.constraintIds.contains(constraint.id)) continue;
       final named = [constraint.first, constraint.second, constraint.third];

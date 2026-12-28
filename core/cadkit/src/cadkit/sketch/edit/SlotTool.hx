@@ -9,20 +9,28 @@ import cadkit.sketch.ConstrainedSketch;
   is dimensioned. A centre that snaps to a point uses it.
  */
 class SlotTool implements SketchHudTool {
+  public var mode:String = "center";
   private var clicks:Array<SketchSnap> = [];
   private var current:Null<SketchSnap> = null;
-  /** Numbers the user typed and locked, in the sketch's unit: the distance between the centres, and the overall width. */
+  /** Numbers the user typed and locked, in the sketch's unit: centre-to-centre (or overall) length, and overall width. */
   private var lockedLength:Null<Float> = null;
   private var lockedWidth:Null<Float> = null;
 
-  public function new() {}
+  public function new(mode:String = "center") {
+    this.mode = mode == "overall" ? "overall" : "center";
+  }
 
   public function name():String return "slot";
+
+  /** Switches between center-to-center length and overall end-to-end length. */
+  public function toggleMode():Void {
+    mode = mode == "overall" ? "center" : "overall";
+  }
 
   /** The snap with the locked length (second centre) or width (the edge point) applied. */
   private function locked(snap:SketchSnap):SketchSnap {
     final along = lockedLength;
-    if (clicks.length == 1 && along != null) {
+    if (clicks.length == 1 && along != null && mode == "center") {
       final dx = snap.x - clicks[0].x;
       final dy = snap.y - clicks[0].y;
       final length = Math.sqrt(dx * dx + dy * dy);
@@ -48,8 +56,10 @@ class SlotTool implements SketchHudTool {
     if (currentSnap == null)
       return [];
     final now = locked(currentSnap);
-    if (clicks.length == 1)
-      return [HudField("length", "Length", ParameterKind.Length, distance(clicks[0], now), lockedLength != null)];
+    if (clicks.length == 1) {
+      final lengthLabel = mode == "overall" ? "Overall" : "Length";
+      return [HudField("length", lengthLabel, ParameterKind.Length, distance(clicks[0], now), lockedLength != null)];
+    }
     if (clicks.length == 2)
       return [HudField("width", "Width", ParameterKind.Length, 2 * halfWidth(now), lockedWidth != null)];
     return [];
@@ -104,7 +114,14 @@ class SlotTool implements SketchHudTool {
     current = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
 
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}
-  public function key(editor:SketchEditor, key:String):Bool return false;
+
+  public function key(editor:SketchEditor, key:String):Bool {
+    if (key == "m" || key == "M") {
+      toggleMode();
+      return true;
+    }
+    return false;
+  }
 
   public function cancel(editor:SketchEditor):Bool {
     if (clicks.length == 0)
@@ -132,7 +149,13 @@ class SlotTool implements SketchHudTool {
     final now = current;
     if (now == null)
       return result;
-    result.hint = now.hint();
+    if (clicks.length == 1) {
+      result.hint = mode == "overall"
+        ? "Overall length (M for center-to-center)"
+        : "Center distance (M for overall length)";
+    } else {
+      result.hint = now.hint();
+    }
     for (guide in now.guides)
       result.guides.push(guide);
     if (clicks.length == 1)
@@ -165,16 +188,27 @@ class SlotTool implements SketchHudTool {
 
   private function create(editor:SketchEditor):Void {
     final half = halfWidth(clicks[2]);
-    final dx = clicks[1].x - clicks[0].x;
-    final dy = clicks[1].y - clicks[0].y;
-    final length = Math.sqrt(dx * dx + dy * dy);
-    if (half < 1e-9 || length < 1e-9)
+    final width = lockedWidth ?? (2 * half);
+    final rawDx = clicks[1].x - clicks[0].x;
+    final rawDy = clicks[1].y - clicks[0].y;
+    final rawLength = Math.sqrt(rawDx * rawDx + rawDy * rawDy);
+    if (half < 1e-9 || rawLength < 1e-9)
       return;
-    final nx = -dy / length * half;
-    final ny = dx / length * half;
-    final c1 = clicks[0];
-    final c2 = clicks[1];
+    final overall = mode == "overall";
     final lengthLock = lockedLength;
+    final targetCenterDist:Null<Float> = if (lengthLock != null && overall) lengthLock - width
+      else lengthLock;
+    if (targetCenterDist != null && targetCenterDist <= 1e-9)
+      return;
+    final ux = rawDx / rawLength;
+    final uy = rawDy / rawLength;
+    final actualHalf = width / 2;
+    final nx = -uy * actualHalf;
+    final ny = ux * actualHalf;
+    final c1 = clicks[0];
+    final c2Raw = clicks[1];
+    final c2 = if (overall && targetCenterDist != null && c2Raw.pointId == null && c2Raw.entityId == null)
+      SketchSnap("free", c1.x + ux * targetCenterDist, c1.y + uy * targetCenterDist) else c2Raw;
     final widthLock = lockedWidth;
     lockedLength = null;
     lockedWidth = null;
@@ -193,7 +227,7 @@ class SlotTool implements SketchHudTool {
       w.tangent(top, nearArc);
       w.tangent(bottom, nearArc);
       w.equal(farArc, nearArc);
-      final lockedLen = lengthLock;
+      final lockedLen = targetCenterDist;
       if (lockedLen != null)
         w.distance(centerA, centerB, lockedLen);
       final lockedW = widthLock;

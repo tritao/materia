@@ -11,6 +11,10 @@ class FilletTool implements SketchOperationTool {
 
   public function name():String return "fillet";
 
+  public function setRadius(value:Float):Void {
+    size = value > 0 ? value : 0;
+  }
+
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void
     lastResult = SketchOperations.fillet(editor, event.x, event.y, event.pixel, size, keepCorner);
 

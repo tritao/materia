@@ -8,12 +8,24 @@ class SketchOverlayCurve {
   public final free:Bool;
   /** The pointer is over it. */
   public final hovered:Bool;
+  /** Live DOF classification: `"construction"`, `"conflicting"`, `"redundant"`, `"under"`, or `"constrained"`. */
+  public final dofState:String;
 
   public function new(public final entityId:String, points:Array<Float>, public final construction:Bool, free:Bool,
       public final selected:Bool,
-      hovered:Bool = false) {
+      hovered:Bool = false,
+      ?dofState:String) {
     this.points = points;
     this.free = free;
     this.hovered = hovered;
+    this.dofState = dofState ?? classify(construction, free, false, false);
+  }
+
+  /** Classify a sketch curve's live DOF state for color-coding. */
+  public static function classify(construction:Bool, free:Bool, conflicting:Bool, redundant:Bool):String {
+    if (conflicting) return "conflicting";
+    if (redundant) return "redundant";
+    if (construction) return "construction";
+    return free ? "under" : "constrained";
   }
 }

@@ -12,6 +12,14 @@ import haxeon.ui.TextLayout;
 import haxeon.ui.TextStyle;
 import std.collections.ReadonlyArray;
 
+/** Optional hover and solver-diagnostic styling for `SketchAnnotationPainter.paint`. */
+typedef SketchAnnotationStyle = {
+  ?selected:ReadonlyArray<String>,
+  ?hovered:String,
+  ?conflicting:ReadonlyArray<String>,
+  ?redundant:ReadonlyArray<String>
+}
+
 /** Draws a sketch's constraint glyphs and dimensions (see `SketchAnnotations`) over the canvas. */
 class SketchAnnotationPainter implements std.Disposable {
   static inline final MAX_LAYOUTS = 256;
@@ -19,8 +27,11 @@ class SketchAnnotationPainter implements std.Disposable {
   static final REFERENCE_COLOR = Color.rgba(0.42, 0.45, 0.5, 1.0);
   static final GLYPH_COLOR = Color.rgba(0.2, 0.2, 0.24, 1.0);
   static final INACTIVE_COLOR = Color.rgba(0.55, 0.55, 0.58, 0.8);
-  static final ERROR_COLOR = Color.rgba(0.8, 0.12, 0.12, 1.0);
+  static final ERROR_COLOR = Color.rgba(0.84, 0.14, 0.16, 1.0);
+  static final REDUNDANT_COLOR = Color.rgba(0.88, 0.56, 0.06, 1.0);
+  static final HOVER_COLOR = Color.rgba(1.0, 0.82, 0.18, 0.96);
   static final PILL = Color.rgba(1.0, 1.0, 1.0, 0.88);
+  static final HOVER_PILL = Color.rgba(1.0, 0.97, 0.86, 0.96);
 
   final layouts:Map<String, TextLayout> = Map();
   var count:Int = 0;
@@ -94,10 +105,14 @@ class SketchAnnotationPainter implements std.Disposable {
    */
   public function paint(canvas:Canvas, annotations:Array<SketchAnnotation>,
       project:(Float, Float) -> Null<PerspectiveScreenPoint>, ?editing:String, editText:String = "",
-      editError:String = "", ?selected:ReadonlyArray<String>):Void {
+      editError:String = "", ?style:SketchAnnotationStyle):Void {
     hitIds.truncate(0);
     hitRects.truncate(0);
     hitDimensions.truncate(0);
+    final selectedIds = style?.selected;
+    final hoveredId = style?.hovered;
+    final conflictingIds = style?.conflicting;
+    final redundantIds = style?.redundant;
     final measure = PathBuilder();
     final reference = PathBuilder();
     var hasMeasure = false;
@@ -134,6 +149,10 @@ class SketchAnnotationPainter implements std.Disposable {
     for (item in annotations) {
       final at = project(item.x, item.y);
       if (at == null) continue;
+      final isSelected = selectedIds != null && selectedIds.contains(item.constraintId);
+      final isHovered = hoveredId != null && hoveredId == item.constraintId;
+      final isConflicting = conflictingIds != null && conflictingIds.contains(item.constraintId);
+      final isRedundant = redundantIds != null && redundantIds.contains(item.constraintId);
       if (item.dimension) {
         if (editing != null && item.constraintId == editing) {
           final rect = pill(canvas, editText + "|", at.x, at.y, DIMENSION_COLOR, "dim",
@@ -141,27 +160,54 @@ class SketchAnnotationPainter implements std.Disposable {
           if (editError != "") pill(canvas, editError, at.x, rect.y + 1.5 * rect.height + 4.0, ERROR_COLOR, "err");
           addHit(item.constraintId, rect, true);
         } else {
-          final rect = pill(canvas, item.label, at.x, at.y,
-            if (item.inactive) INACTIVE_COLOR else if (item.reference) REFERENCE_COLOR else DIMENSION_COLOR,
-            if (item.inactive) "off" else if (item.reference) "ref" else "dim",
-            {outlined: selected != null && selected.contains(item.constraintId), dimension: true});
+          final color = badgeColor(item.inactive, item.reference, isConflicting, isRedundant, true);
+          final key = badgeKey(item.inactive, item.reference, isConflicting, isRedundant, true);
+          final rect = pill(canvas, item.label, at.x, at.y, color, key,
+            {outlined: isSelected || isHovered, hovered: isHovered, dimension: true});
           addHit(item.constraintId, rect, true);
         }
       } else if (item.glyph == "o") {
-        dot(canvas, at.x + item.slot * 10.0, at.y, item.inactive);
+        final dx = at.x + item.slot * 10.0;
+        final dy = at.y;
+        dot(canvas, dx, dy, item.inactive, {
+          selected: isSelected,
+          hovered: isHovered,
+          conflicting: isConflicting,
+          redundant: isRedundant
+        });
+        addHit(item.constraintId, Rect(dx - 5.0, dy - 5.0, 10.0, 10.0), false);
       } else {
+        final color = badgeColor(item.inactive, false, isConflicting, isRedundant, false);
+        final key = badgeKey(item.inactive, false, isConflicting, isRedundant, false);
         final rect = pill(canvas, displayGlyph(item.glyph), at.x + 12.0 + item.slot * 20.0, at.y - 12.0,
-          item.inactive ? INACTIVE_COLOR : GLYPH_COLOR, item.inactive ? "off" : "glyph",
-          {outlined: selected != null && selected.contains(item.constraintId)});
+          color, key,
+          {outlined: isSelected || isHovered, hovered: isHovered});
         addHit(item.constraintId, rect, false);
       }
     }
   }
 
+  static function badgeColor(inactive:Bool, reference:Bool, conflicting:Bool, redundant:Bool, dimension:Bool):Color {
+    if (inactive) return INACTIVE_COLOR;
+    if (conflicting) return ERROR_COLOR;
+    if (redundant) return REDUNDANT_COLOR;
+    if (reference) return REFERENCE_COLOR;
+    return dimension ? DIMENSION_COLOR : GLYPH_COLOR;
+  }
+
+  static function badgeKey(inactive:Bool, reference:Bool, conflicting:Bool, redundant:Bool, dimension:Bool):String {
+    if (inactive) return "off";
+    if (conflicting) return "err";
+    if (redundant) return "warn";
+    if (reference) return "ref";
+    return dimension ? "dim" : "glyph";
+  }
+
   /** `text` centred on (x, y) on a light rounded backing. */
   function pill(canvas:Canvas, text:String, x:Float, y:Float, color:Color, kind:String,
-      ?options:{?outlined:Bool, ?dimension:Bool}):Rect {
+      ?options:{?outlined:Bool, ?hovered:Bool, ?dimension:Bool}):Rect {
     final outlined = options?.outlined ?? false;
+    final hovered = options?.hovered ?? false;
     final dimension = options?.dimension ?? false;
     final shaped = layout(text, color, kind + ":");
     final size = shaped.measure();
@@ -195,9 +241,9 @@ class SketchAnnotationPainter implements std.Disposable {
     final rect = Rect(x - width / 2, y - height / 2, width, height);
     if (outlined) {
       canvas.fillRoundedRect(Rect(rect.x - 1.5, rect.y - 1.5, rect.width + 3.0, rect.height + 3.0), 5.0,
-        DIMENSION_COLOR);
+        hovered ? HOVER_COLOR : DIMENSION_COLOR);
     }
-    canvas.fillRoundedRect(rect, 4.0, PILL);
+    canvas.fillRoundedRect(rect, 4.0, hovered ? HOVER_PILL : PILL);
     canvas.drawText(shaped, x - ink / 2, y - size.height / 2);
     return rect;
   }
@@ -206,8 +252,8 @@ class SketchAnnotationPainter implements std.Disposable {
   public function paintHud(canvas:Canvas, fields:Array<HudField>, focus:Int, x:Float, y:Float):Void {
     for (index in 0...fields.length) {
       final field = fields[index];
-      var text = field.label + "  "
-        + (field.typed != "" ? field.typed + "|" : formatNumber(field.value, field.kind == "angle"));
+      final valueText = field.typed != "" ? field.typed + "|" : formatNumber(field.value, field.kind == "angle");
+      var text = field.label + "  " + valueText;
       if (field.locked) text += " *";
       final rect = pill(canvas, text, x + 70.0, y + 18.0 + index * 24.0,
         field.error != "" ? ERROR_COLOR : DIMENSION_COLOR, field.error != "" ? "err" : "dim",
@@ -220,8 +266,17 @@ class SketchAnnotationPainter implements std.Disposable {
   static function formatNumber(value:Float, angle:Bool):String
     return '${value.roundTo(2)}' + (angle ? "°" : "");
 
-  /** A coincident constraint: a small marker on the point it joins. */
-  function dot(canvas:Canvas, x:Float, y:Float, inactive:Bool):Void {
-    canvas.fillRect(Rect(x - 2.5, y - 2.5, 5.0, 5.0), inactive ? INACTIVE_COLOR : DIMENSION_COLOR);
+  /** A coincident constraint: a clickable marker on the point it joins. */
+  function dot(canvas:Canvas, x:Float, y:Float, inactive:Bool, options:{
+    selected:Bool,
+    hovered:Bool,
+    conflicting:Bool,
+    redundant:Bool
+  }):Void {
+    if (options.selected || options.hovered) {
+      canvas.fillRect(Rect(x - 4.5, y - 4.5, 9.0, 9.0), options.hovered ? HOVER_COLOR : DIMENSION_COLOR);
+    }
+    final fill = badgeColor(inactive, false, options.conflicting, options.redundant, true);
+    canvas.fillRect(Rect(x - 2.5, y - 2.5, 5.0, 5.0), fill);
   }
 }

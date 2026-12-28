@@ -34,8 +34,9 @@ import haxeon.ui.widgets.text.TextField;
 class SketchPanel {
   /** The tools the strip over the viewport offers; the Sketch panel has them all. */
   static final STRIP_TOOLS:Array<String> = [
-    "select", "line", "rectangle", "circle", "arc", "slot", "polygon",
-    "fillet", "trim", "offset", "project-edge", "dimension"
+    "select", "line", "rectangle", "circle", "arc", "ellipse", "slot", "polygon",
+    "fillet", "trim", "offset", "mirror", "linear-pattern", "circular-pattern",
+    "project-edge", "dimension"
   ];
 
   /** The corner of the viewport while sketching: where the sketch stands, and how to finish it (apply) or leave it (cancel). */
@@ -63,11 +64,15 @@ class SketchPanel {
     style.background = tokens.surfaceRaised;
     style.radius = haxeon.ui.CornerRadii.all(8.0);
     final conflict = inConflict(editor);
+    final redundant = isRedundant(editor);
+    final statusColor = if (conflict) tokens.danger
+      else if (redundant) haxeon.ui.Color.rgba(0.96, 0.68, 0.14, 1.0)
+      else tokens.textSecondary;
     final items = [
       Keyed("label", Text(label, null, tokens.textPrimary)),
       Keyed("divider",
         SizedBox(Divider(true, 1.0, tokens.borderStrong), LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0))),
-      Keyed("status", Text(statusText(editor), null, conflict ? tokens.danger : tokens.textSecondary)),
+      Keyed("status", Text(statusText(editor), null, statusColor)),
       Keyed("apply", apply),
       Keyed("cancel", cancel)
     ];
@@ -91,6 +96,10 @@ class SketchPanel {
   static function inConflict(editor:SketchEditor):Bool {
     final status = editor.diagnostic()?.status;
     return status == "conflicting" || status == "nonconvergent";
+  }
+
+  static function isRedundant(editor:SketchEditor):Bool {
+    return editor.diagnostic()?.status == "redundant";
   }
 
   /** Where the solver stands, in words. */
@@ -227,8 +236,10 @@ class SketchPanel {
     result.push(sectionHeader(host, folded, onToggleFold, "solver", "SOLVER"));
     final diagnostic = editor.diagnostic();
     final tokens = host.themeTokens();
-    result.push(Keyed("sketch-status", Text(statusText(editor), null,
-      inConflict(editor) ? tokens.danger : null)));
+    final solverStatusColor = if (inConflict(editor)) tokens.danger
+      else if (isRedundant(editor)) haxeon.ui.Color.rgba(0.96, 0.68, 0.14, 1.0)
+      else null;
+    result.push(Keyed("sketch-status", Text(statusText(editor), null, solverStatusColor)));
     final part = scene.activePart();
     var message = controller.message;
     if (message == "") message = part?.sketchMessage ?? "";

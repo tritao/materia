@@ -10,20 +10,44 @@ import cadkit.sketch.SketchConstraint;
   dimensioned. `sides` is 6 until set.
  */
 class PolygonTool implements SketchHudTool {
+  public static inline final MIN_SIDES:Int = 3;
+  public static inline final MAX_SIDES:Int = 24;
+
   public var sides:Int;
   public var mode:String = "inscribed";
   private var center:Null<SketchSnap> = null;
   private var current:Null<SketchSnap> = null;
-  /** Numbers the user typed and locked: the circumradius (or, circumscribed, the distance to a side) in the sketch's unit; and the side count. */
+  /** Numbers the user typed and locked: the circumradius (or apothem), across-flats flag, and side count. */
   private var lockedRadius:Null<Float> = null;
+  private var lockedAcrossFlats:Bool = false;
   private var lockedSides:Null<Int> = null;
 
   public function new(sides:Int = 6, mode:String = "inscribed") {
-    this.sides = sides < 3 ? 3 : sides;
-    this.mode = mode;
+    this.sides = clampSides(sides);
+    this.mode = mode == "circumscribed" ? "circumscribed" : "inscribed";
+  }
+
+  public static function clampSides(value:Int):Int {
+    if (value < MIN_SIDES) return MIN_SIDES;
+    if (value > MAX_SIDES) return MAX_SIDES;
+    return value;
   }
 
   public function name():String return "polygon";
+
+  /** Switches between inscribed (corner radius) and circumscribed (apothem / across flats) sizing. */
+  public function toggleMode():Void {
+    mode = mode == "inscribed" ? "circumscribed" : "inscribed";
+    lockedAcrossFlats = false;
+  }
+
+  /** Lock polygon size directly by across-flats distance (switches to circumscribed mode). */
+  public function setAcrossFlats(value:Float):Void {
+    if (!(value > 0)) return;
+    mode = "circumscribed";
+    lockedRadius = value / 2;
+    lockedAcrossFlats = true;
+  }
 
   /** The snap with the locked radius applied along the cursor's direction. */
   private function locked(snap:SketchSnap):SketchSnap {
@@ -45,27 +69,41 @@ class PolygonTool implements SketchHudTool {
       return [];
     final now = locked(currentSnap);
     final distance = Math.sqrt((now.x - first.x) * (now.x - first.x) + (now.y - first.y) * (now.y - first.y));
-    return [
+    final fields = [
       HudField("radius", mode == "inscribed" ? "Radius" : "Apothem", ParameterKind.Length, distance,
-        lockedRadius != null),
+        lockedRadius != null && !lockedAcrossFlats),
       HudField("sides", "Sides", ParameterKind.Count, sides, lockedSides != null),
     ];
+    if (mode == "circumscribed") {
+      fields.push(HudField("acrossFlats", "Across flats", ParameterKind.Length, distance * 2, lockedAcrossFlats));
+    }
+    return fields;
   }
 
   public function lockField(editor:SketchEditor, index:Int, input:DimensionInput):Void {
-    if (index == 0 && input.shown > 0)
+    if (index == 0 && input.shown > 0) {
       lockedRadius = input.shown;
-    else if (index == 1 && input.canonical >= 3) {
-      lockedSides = input.canonical.toInt();
-      sides = input.canonical.toInt();
+      lockedAcrossFlats = false;
+    } else if (index == 1 && input.canonical >= MIN_SIDES) {
+      final clamped = clampSides(input.canonical.toInt());
+      lockedSides = clamped;
+      sides = clamped;
+    } else if (index == 2 && input.shown > 0) {
+      lockedRadius = input.shown / 2;
+      lockedAcrossFlats = true;
     }
   }
 
   public function unlockField(editor:SketchEditor, index:Int):Void {
-    if (index == 0)
+    if (index == 0) {
       lockedRadius = null;
-    else
+      lockedAcrossFlats = false;
+    } else if (index == 2) {
+      lockedRadius = null;
+      lockedAcrossFlats = false;
+    } else {
       lockedSides = null;
+    }
   }
 
   public function commitFromHud(editor:SketchEditor):Bool {
@@ -100,7 +138,7 @@ class PolygonTool implements SketchHudTool {
 
   public function key(editor:SketchEditor, key:String):Bool {
     if (key == "m" || key == "M") {
-      mode = mode == "inscribed" ? "circumscribed" : "inscribed";
+      toggleMode();
       return true;
     }
     return false;
@@ -110,6 +148,7 @@ class PolygonTool implements SketchHudTool {
     if (center == null)
       return false;
     lockedRadius = null;
+    lockedAcrossFlats = false;
     lockedSides = null;
     center = null;
     return true;
@@ -168,6 +207,7 @@ class PolygonTool implements SketchHudTool {
     final radiusLock = lockedRadius;
     final apothem = mode == "circumscribed";
     lockedRadius = null;
+    lockedAcrossFlats = false;
     lockedSides = null;
     editor.hud.reset();
     editor.edit("Polygon", function(draft:ConstrainedSketch):Void {

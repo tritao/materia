@@ -180,7 +180,8 @@ class AppTests {
       },
       {name: "AsyncExportTests", run: () -> checkExit("AsyncExportTests", AsyncExportTests.main)},
       {name: "PartCadParityTests", run: PartCadParityTests.run},
-      {name: "PartDirectModelingWave2Tests", run: PartDirectModelingWave2Tests.run}
+      {name: "PartDirectModelingWave2Tests", run: PartDirectModelingWave2Tests.run},
+      {name: "SketcherWave2Tests", run: SketcherWave2Tests.run}
     ]);
     if (everything) println("App tests passed");
     return 0;

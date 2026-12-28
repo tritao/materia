@@ -54,6 +54,8 @@ class SketchEditController implements Observable {
 
   /** What the pointer is over (a point or an entity id), for the highlight; null when nothing. */
   public var hoverId:Null<String> = null;
+  /** The constraint badge currently under the pointer, for hover highlighting; null when nothing. */
+  public var hoverConstraintId:Null<String> = null;
   @:unobservable var overlayRevision:Int = -1;
   @:unobservable var overlayDeflection:Float = -1;
   @:unobservable var overlayCurves:Array<SketchOverlayCurve> = [];
@@ -78,6 +80,7 @@ class SketchEditController implements Observable {
     draft = null;
     locate = null;
     hoverId = null;
+    hoverConstraintId = null;
     message = "";
     fieldPreview = null;
     fieldOwner = "";
@@ -563,6 +566,9 @@ class SketchEditController implements Observable {
     for (p in SketchPatternActions.related(current)) {
       for (id in p.members) related.set(id, true);
     }
+    final diagnostic = current.diagnostic();
+    final conflicting = ViewportSketchOverlay.diagnosticGeometry(diagnostic, sketch, false);
+    final redundant = ViewportSketchOverlay.diagnosticGeometry(diagnostic, sketch, true);
     final curves:Array<SketchOverlayCurve> = [];
     final native = SketchGeometry.build(sketch, solved);
     {
@@ -570,9 +576,12 @@ class SketchEditController implements Observable {
       final lines = native.polylines(deflection);
       var index = 0;
       for (entity in sketch.entities()) {
+        final isFree = solved.freeEntities.contains(entity.id);
+        final dofState = SketchOverlayCurve.classify(entity.construction, isFree,
+          conflicting.exists(entity.id), redundant.exists(entity.id));
         curves.push(SketchOverlayCurve(entity.id, lines[index], entity.construction,
-          solved.freeEntities.contains(entity.id), current.selection.hasEntity(entity.id),
-          hoverId == entity.id || related.exists(entity.id)));
+          isFree, current.selection.hasEntity(entity.id),
+          hoverId == entity.id || related.exists(entity.id), dofState));
         index++;
       }
     }
@@ -580,6 +589,33 @@ class SketchEditController implements Observable {
     overlayDeflection = deflection;
     overlayCurves = curves;
     return curves;
+  }
+
+  /** Tracks which constraint badge is under the pointer for hover highlighting. */
+  public function setHoverConstraint(id:Null<String>):Void {
+    if (hoverConstraintId == id) return;
+    hoverConstraintId = id;
+    previewRevision++;
+  }
+
+  /** Selects and deletes a single constraint badge as one undoable edit. */
+  public function deleteConstraint(id:String):Bool {
+    final current = editor();
+    if (current == null) return false;
+    final found = current.peek().viewConstraints().find(c -> c.id == id);
+    if (found == null) return false;
+    current.selection.clear();
+    current.selection.selectConstraint(id);
+    if (hoverConstraintId == id) hoverConstraintId = null;
+    return command("delete");
+  }
+
+  /** Commits an edited numeric dimension value as one undoable edit. */
+  public function commitDimensionValue(id:String, text:String):Bool {
+    final current = editor();
+    if (current == null) return false;
+    current.endDimensionEdit();
+    return command("dimension", id + "=" + text);
   }
 
   /** The constraints of the draft laid out for display (glyphs and dimensions); `pixel` is sketch units per screen pixel. */
