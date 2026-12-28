@@ -5,6 +5,13 @@ import bimkit.ui.RoomPresets.RoomPreset;
 import std.document.Block;
 import std.document.ImportResolver;
 
+/** A service run, service point or cabinet run that goes by itself, and the scene key to select once it is gone. */
+typedef RemovablePart = {
+  final id:String;
+  final kind:String;
+  final next:String;
+}
+
 /** Internal document-loading, import-checking, edit-labeling, deletion, and selection helpers for `ArchitectureSession`. */
 class ArchitectureDocumentOps {
   public static function fileImportResolver(path:Null<String>):Null<ImportResolver> {
@@ -67,8 +74,43 @@ class ArchitectureDocumentOps {
     case "space", "polygonRoom": "room";
     case "doorType": "door type";
     case "windowType": "window type";
+    case "serviceRun": "service run";
+    case "servicePoint": "service point";
+    case "baseRun": "cabinets";
     default: block.kind;
   };
+
+  /**
+   * The service run, service point or cabinet run behind a scene key, or null for any other element. A wall stands for
+   * the cabinets that it carries, and is then the `next` selection itself.
+   */
+  public static function removablePart(plan:Plan, key:String):Null<RemovablePart> {
+    if (!key.startsWith("hxon:")) return null;
+    final id = ArchitectureGeometry.sourceId(key);
+    // Circuits and pipes derive routes of their own, which have no block to remove.
+    final kind = plan.binding.document.byId(id)?.kind ?? "";
+    if (kind == "serviceRun" || kind == "servicePoint") return {id: id, kind: kind, next: "scene"};
+    for (level in plan.levels) {
+      final wall = PlanHandles.cabinetHost(level, key);
+      final run = wall?.cabinetRun;
+      if (wall != null && run != null) return {id: run.id, kind: "baseRun", next: "hxon:" + wall.id};
+    }
+    return null;
+  }
+
+  /** Removes the part as one undoable edit and selects what is left of it. A refusal is reported in the plan. */
+  public static function removePart(session:ArchitectureSession, part:RemovablePart):Void {
+    final plan = session.plan;
+    if (!session.create(switch part.kind {
+      case "serviceRun": archkit.ServiceEdit.removeRun(plan, part.id);
+      case "servicePoint": archkit.ServiceEdit.removePoint(plan, part.id);
+      default: archkit.CabinetEdit.remove(plan, part.id);
+    })) {
+      return;
+    }
+    session.code.localRoom = "";
+    _ = session.currentScene().select(part.next);
+  }
 
   /** The authored element behind the selection, or why that selection cannot be deleted by itself. */
   public static function deletable(plan:Plan, key:String, localRoom:String, simpleMode:Bool):Result<String, String> {
@@ -77,6 +119,9 @@ class ArchitectureDocumentOps {
       return Err("Use " + (simpleMode ? "Structure" : "Modify") + ", Remove, Remove level to delete a level");
     if (key == "scene" && localRoom != "") return Ok(localRoom);
     if (!key.startsWith("hxon:")) return Err("Select an element to delete");
+    final owned = removablePart(plan, key);
+    if (owned != null && owned.kind != "servicePoint" && owned.next != key)
+      return Err("Press Delete on the floor plan, or use Remove above it, to delete this run");
     final id = ArchitectureGeometry.sourceId(key);
     final part = key.removePrefix("hxon:").removePrefix(id);
     if (part != "" && (switch part {

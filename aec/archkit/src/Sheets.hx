@@ -300,9 +300,13 @@ class Sheets {
     }
     for (ad in def.assocDim) {
       final viewId = ad.header.labels[0].trim();
+      final vp = page.viewportById(viewId);
+      if (vp == null) continue;
+      final first = page.marks.length;
       _ = SheetAnnotations.appendAssocDim(page,
         AssocDimSpec(ad.header.id ?? "", viewId, ad.x1.amount, ad.y1.amount, ad.x2.amount, ad.y2.amount,
         ad.offset.amount));
+      raise(page, vp, first);
     }
     for (b in def.sheetBalloon) {
       final vp = page.viewportById(b.view);

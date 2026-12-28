@@ -98,6 +98,8 @@ class FloorPlanState implements Observable implements Disposable {
 
 struct FloorPlanView implements Stateful<FloorPlanState> {
   public static final Kind = StyleType("architecture-floor-plan");
+  /** Pixels across a wall that leave room to click it on both sides of a pipe, which takes 4 on each side. */
+  static inline final WALL_BESIDE_PIPE = 16.0;
 
   public function new(final editor:ArchitectureSession, final scene:SceneSurface) {}
 
@@ -141,6 +143,31 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     if (routes == null) return null;
     return PlanHandles.midpoints(editor.plan, routes, frame,
       scene.selectedId).find(grip -> Math.abs(grip.rect.x + 7 - x) <= 8 && Math.abs(grip.rect.y + 7 - y) <= 8);
+  }
+
+  /** The wall whose cabinets are under the pointer. `target` is the element that the plan has there. */
+  static function cabinetsAt(level:Storey, target:Null<String>, wx:Float, wy:Float):Null<bimkit.core.Wall>
+    return target == null ? null
+      : level.walls.find(w -> w.id == target && (PlanDrawing.cabinets(w)?.contains(wx, wy) ?? false));
+
+  /**
+   * The route segment under the pointer. Floors, decks and cabinets give way to it, openings do not. Pipes often run
+   * along the middle of a wall, so a wall gives way only where it is drawn wide enough to be clicked beside the pipe.
+   */
+  function pickPipe(frame:PlanFrame, target:Null<String>, x:Float,
+      y:Float):Null<archkit.ServiceLayout.ServiceSegment> {
+    final routes = shownRoutes(editor.plan);
+    if (routes == null) return null;
+    final level = frame.level;
+    if (target != null) {
+      final wall = level.walls.find(w -> w.id == target);
+      final gives = if (wall != null) wall.assembly.thickness * frame.view.scale >= WALL_BESIDE_PIPE
+        || cabinetsAt(level, target, frame.view.worldX(x), frame.view.worldY(y)) != null
+        else level.slabs.exists(panel -> panel.id == target) || level.polygons.exists(polygon -> polygon.id == target)
+        || level.decks.exists(deck -> deck.id == target);
+      if (!gives) return null;
+    }
+    return PlanHandles.pickSegment(routes, frame, x, y);
   }
 
   /** Handles of the selection come before the service points, which can be anywhere on the storey. */
@@ -311,8 +338,13 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       };
       return;
     }
+    if (pickPipe(frame, target, x, y) != null) {
+      state.hotId = null;
+      state.cursor = CursorShape.Hand;
+      return;
+    }
     state.hotId = hot;
-    if (target != null && editable) {
+    if (target != null && editable && cabinetsAt(level, target, wx, wy) == null) {
       for (wall in level.walls) {
         if (wall.id == target && (wall.independent() || wall.neighbor != "")) {
           state.cursor = resizeCursor(wall.vertical);
@@ -748,14 +780,15 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       } else {
         final hit = frame.hit(level, x, y);
         final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
-        // Walls keep their own clicks where a pipe runs inside them. Its points still pick the pipe there.
-        final onFloor = target == null || level.slabs.exists(panel -> panel.id == target)
-          || level.polygons.exists(polygon -> polygon.id == target);
-        final routes = onFloor ? shownRoutes(editor.plan) : null;
-        final pipe = routes == null ? null : PlanHandles.pickSegment(routes, frame, x, y);
+        final pipe = pickPipe(frame, target, x, y);
         if (pipe != null) {
           editor.code.localRoom = "";
           _ = scene.select(ServiceRouteGeometry.segmentId(pipe));
+          return;
+        }
+        final cabinets = cabinetsAt(level, target, wx, wy)?.cabinetRun;
+        if (cabinets != null) {
+          _ = ArchitectureSourceLinks.selectElementForBlock(editor, editor.session, cabinets.id);
           return;
         }
         if (target != null && editable) {
@@ -1189,7 +1222,22 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         event.markHandled();
         return;
       }
-      if (edit == null) return;
+      if (edit == null) {
+        // Num Lock and Caps Lock are modifiers too, and do not matter here.
+        final held = event.modifiers.remove(UiModifier.NumLock | UiModifier.CapsLock);
+        if (editor.tool != "Select" || (event.key != UiKey.Delete && event.key != UiKey.Backspace) || !held.isEmpty()
+          || state.tagDrag != null || state.groupBox != null || state.panButton >= 0) {
+          return;
+        }
+        final part = ArchitectureDocumentOps.removablePart(editor.plan, scene.selectedId);
+        // A selected wall is deleted itself, with its cabinets.
+        if (part == null || part.next == scene.selectedId) return;
+        ArchitectureDocumentOps.removePart(editor, part);
+        event.preventDefault();
+        event.stopPropagation();
+        event.markHandled();
+        return;
+      }
       if (event.key == UiKey.Escape) {
         state.pending.cancel();
         state.drag = null;

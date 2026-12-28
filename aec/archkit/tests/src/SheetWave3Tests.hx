@@ -151,6 +151,46 @@ function annotated():Plan {
   return balloon(plan, "D1");
 }
 
+@:test function sheetWave3AnnotationsLieOverRoomFills():Void {
+  final base = Sheets.move(house(), "f11", 26, 12).unwrap();
+  final composed = page(annotated());
+  final floor = view(composed);
+  // The view draws its own marks first, with a line for each section of the building among them.
+  final own = view(page(base)).marks.length;
+  Expect.that([for (i in 0...own) floor.marks[i]].exists(m -> m.match(Polygon(_, _, _) | Box(_, _, _, _, _, _))));
+  final added = [for (i in own...floor.marks.length) floor.markStyles.get(i)?.styleName ?? ""];
+  for (style in [
+    "dimension",
+    "dimension-arrow",
+    "dimension-text",
+    "section-cut",
+    "detail-ring",
+    "detail-leader",
+    "balloon"
+  ]) {
+    Expect.that(added.contains(style), '$style is not over the rooms');
+  }
+  for (i in own...floor.marks.length)
+    Expect.that(!floor.marks[i].match(Polygon(_, _, _) | Box(_, _, _, _, _, _)), "A filled shape covers annotations");
+  // Nothing stays on the page, which is painted before every view.
+  Expect.equal(composed.marks.length, page(base).marks.length);
+
+  // The dimension keeps its place on paper: 8 mm off the points that it measures.
+  final a = floor.modelToPaper(0.0, 0.0) ?? throw "No scale";
+  final b = floor.modelToPaper(5000.0, 0.0) ?? throw "No scale";
+  var found = false;
+  for (i in 0...floor.marks.length) {
+    if (floor.markStyles.get(i)?.styleName != "dimension") continue;
+    if (floor.marks[i] is Line(x, y, endX, endY, _, _)) {
+      found = found || (near(floor.x + x, a.x) && near(floor.x + endX, b.x) && near(floor.y + y, a.y + 8.0)
+        && near(floor.y + endY, b.y + 8.0));
+    }
+  }
+  Expect.that(found, "The dimension line moved");
+  final svg = SheetSvg.render(composed).unwrap();
+  Expect.that(svg.contains(">5000 mm<"));
+}
+
 /** Whether two sources differ only on lines that hold the block `id`. */
 function onlyChanges(before:Plan, after:Plan, id:String):Bool {
   final a = before.binding.document.source.lines();

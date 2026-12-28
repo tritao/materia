@@ -125,7 +125,6 @@ class CabinetEdit {
     for (level in plan.levels) {
       for (wall in level.walls) {
         if (wall.id == wallId) {
-          if (!wall.independent()) return Err("Cabinets need a standalone wall. This one belongs to a room.");
           return Ok({level: level, wall: wall});
         }
       }
@@ -139,8 +138,12 @@ class CabinetEdit {
   static function noClearStretch(count:Int):String
     return 'No clear stretch of this wall fits $count ${count == 1 ? "cabinet" : "cabinets"}';
 
-  /** Whether the wall is high and long enough, leaving its openings aside. */
+  /**
+   * Whether the wall can carry a run and is high and long enough, leaving its openings aside. Only a `partition` block
+   * holds a `baseRun`. The walls of a `space` come from its outline, also where two rooms share one.
+   */
   static function checkRoom(level:Storey, wall:Wall, count:Int):Result<Void, String> {
+    if (!wall.independent()) return Err("Cabinets need a standalone wall. This one belongs to a room.");
     if (level.clearHeight < CABINET_HEIGHT) return Err("This level is too low for base cabinets");
     final span = count * 1.0 * PlanDrawing.CABINET_WIDTH;
     final first = Math.ceil(wall.startTrim);

@@ -25,9 +25,7 @@ class CabinetGhost {
     final tool = CabinetToolState.shared;
     count = tool.count();
     side = tool.side;
-    final spot:Result<Int, String> = if (!wall.independent())
-      Err("Cabinets need a standalone wall. This one belongs to a room.")
-      else if (count < 1) Err("Enter one cabinet or more")
+    final spot:Result<Int, String> = if (count < 1) Err("Enter one cabinet or more")
       else archkit.CabinetEdit.nearest(level, wall, count, asked);
     final along = switch spot {
       case Ok(at): at;

@@ -111,6 +111,50 @@ function pathOf(plan:Plan, run:String):Array<String>
   Expect.equal(refusal(CabinetEdit.remove(placed, wallId(base))), "Select a cabinet run");
 }
 
+@:test function onlyStandaloneWallsTakeCabinets():Void {
+  final standalone = "Cabinets need a standalone wall. This one belongs to a room.";
+  final house = Authoring.template("House").unwrap();
+  final level = house.levels[0];
+  final outer = level.walls.find(w -> w.owner != "" && w.neighbor == "") ?? throw Exception("Missing outer wall");
+  final shared = level.walls.find(w -> w.neighbor != "") ?? throw Exception("Missing shared wall");
+  for (wall in [outer, shared]) {
+    Expect.equal(refusal(CabinetEdit.place(house, wall.id, 1, "positive")), standalone);
+    Expect.equal(refusal(CabinetEdit.placeAt(house, wall.id, 0, 1, "positive")), standalone);
+    // The preview under the pointer asks `nearest`, and must refuse what the click refuses.
+    Expect.equal(refusal(CabinetEdit.nearest(level, wall, 1, 0)), standalone);
+  }
+}
+
+@:test function wallsThatEncloseANamedRoomTakeCabinets():Void {
+  var plan = emptyPlan();
+  for (side in [
+    {x: 0, y: 0, ex: 4000, ey: 0},
+    {x: 4000, y: 0, ex: 4000, ey: 3000},
+    {x: 0, y: 3000, ex: 4000, ey: 3000},
+    {x: 0, y: 0, ex: 0, ey: 3000}
+  ]) {
+    plan = Authoring.wall(plan, "10", side, "e1").unwrap();
+  }
+  final named = Authoring.promote(plan, "10", 2000, 1500, "Kitchen").unwrap();
+  Expect.equal(named.levels[0].spaces.length, 1);
+  final placed = CabinetEdit.placeAt(named, wallId(named), 800, 3, "positive").unwrap();
+  Expect.equal(runOf(reloaded(placed)).count, 3);
+  final bare = CabinetEdit.remove(placed, runOf(placed).id).unwrap();
+  Expect.equal(bare.levels[0].spaces.length, 1);
+  Expect.that(bare.levels[0].walls.all(w -> w.cabinetRun == null));
+}
+
+@:test function removedCabinetsLeaveTheWallAsItWas():Void {
+  final base = besideDoor(0, 2);
+  final id = runOf(base).id;
+  final bare = CabinetEdit.remove(base, id).unwrap();
+  Expect.equal(bare.levels[0].walls[0].openings.length, 1);
+  Expect.equal(refusal(CabinetEdit.remove(bare, id)), "Select a cabinet run");
+  // The wall is free for a new run, which does not take the old ID.
+  final again = CabinetEdit.placeAt(bare, wallId(bare), 0, 2, "negative").unwrap();
+  Expect.that(runOf(again).id != id && !runOf(again).positiveSide);
+}
+
 @:test function serviceSizesFollowTheSystem():Void {
   final sizes = [
     "cold" => 20,
@@ -251,6 +295,21 @@ function pathOf(plan:Plan, run:String):Array<String>
   Expect.equal(ServiceLayout.routes(reloaded(less)).unwrap().points.length, 1);
   Expect.equal(refusal(ServiceEdit.removeRun(loose, drawn.runId)), "Select a service run");
   Expect.equal(refusal(ServiceEdit.removePoint(less, first)), "Select a service point");
+}
+
+@:test function sharedPointsOutliveARun():Void {
+  final trunk = ServiceEdit.addPolylineRun(emptyPlan(), "10", "cold", 20, 550,
+    [{x: 0, y: 0}, {x: 3000, y: 0}], "Trunk").unwrap();
+  final branch = ServiceEdit.addPolylineRun(trunk.plan, "10", "cold", 20, 550,
+    [{x: 3000, y: 0}, {x: 3000, y: 2000}], "Branch").unwrap();
+  final joint = trunk.pointIds[1];
+  final bent = ServiceEdit.insertWaypoint(branch.plan, branch.runId, 0, 3000, 1000).unwrap();
+  final less = ServiceEdit.removeRun(bent.plan, trunk.runId).unwrap();
+  Expect.equal(pathOf(reloaded(less), branch.runId).length, 3);
+  Expect.equal(refusal(ServiceEdit.removePoint(less, joint)),
+    "The run Branch passes through this point. Remove the run first");
+  Expect.equal(ServiceLayout.routes(ServiceEdit.removePoint(less, trunk.pointIds[0]).unwrap()).unwrap().points.length,
+    3);
 }
 
 @:test function refusedRoutesSayWhy():Void {

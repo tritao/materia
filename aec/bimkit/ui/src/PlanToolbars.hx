@@ -128,8 +128,9 @@ class PlanToolbars {
         else "Draw a room first. Extend adds to its edge.";
       case "Door", "Window": walls || level.polygons.length > 0 ? null : "Draw a room or wall to place this in.";
       case "Balcony", "Terrace": walls ? null : "Draw a room first. This attaches to its exterior wall.";
-      case "Cabinets": level.walls.exists(w -> w.independent()) ? null
-        : "Draw a wall with the Wall tool first. Cabinets need a standalone wall.";
+      case "Cabinets": if (level.walls.exists(w -> w.independent())) null
+        else if (walls) "Cabinets need a standalone wall. These belong to rooms, so draw one with the Wall tool."
+        else "Draw a wall with the Wall tool first. Cabinets need a standalone wall.";
       case "Split", "Join": walls ? null : "Draw a wall first.";
       case "Promote": walls ? null : "Draw walls that enclose an area first.";
       case "Beam": state.plan.building.columns.count(c -> c.crosses(level)) > 1 ? null
@@ -477,7 +478,20 @@ class PlanToolbars {
         state.create(archkit.Authoring.flipDoor(state.plan, id, false));
       })));
     }
+    pushRemove(controls, state);
     return controls;
+  }
+
+  /** Adds the button that removes the selected service run, service point or cabinets, when there is one. */
+  static function pushRemove(controls:Array<Keyed>, state:ArchitectureSession):Void {
+    final part = ArchitectureDocumentOps.removablePart(state.plan, state.currentScene().selectedId);
+    if (part == null) return;
+    final label = switch part.kind {
+      case "serviceRun": "Remove run";
+      case "servicePoint": "Remove point";
+      default: "Remove cabinets";
+    };
+    controls.push(Keyed("removePart", Button(label, null, () -> ArchitectureDocumentOps.removePart(state, part))));
   }
 
   static function bearingControls(state:ArchitectureSession):Array<Keyed> {
@@ -983,6 +997,7 @@ class PlanToolbars {
     ], cabinets.side, value -> cabinets.side = value, selectStyle(130.0),
       accessibilityLabel: "Side of the wall for cabinets")));
     controls.push(Keyed("cabinetFlip", Button("Flip side", null, () -> flipCabinets(state))));
+    pushRemove(controls, state);
     controls.push(finish(state));
     return controls;
   }
@@ -1018,6 +1033,7 @@ class PlanToolbars {
       service.clear();
       state.reportPreviewError("");
     }, points > 0)));
+    if (points == 0) pushRemove(controls, state);
     controls.push(finish(state));
     return controls;
   }
