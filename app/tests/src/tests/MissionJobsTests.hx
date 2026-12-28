@@ -4,7 +4,7 @@ import app.EditorApp;
 import app.Present;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectSourceLoader;
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;

@@ -2,8 +2,8 @@ package app.project;
 
 import app.EditorApp;
 import app.chrome.ExampleCatalog;
-import app.headless.ExampleCatalogData.ExampleEntry;
-import app.headless.ProjectManifestSnapshot;
+import app.persistence.ExampleCatalogData.ExampleEntry;
+import app.persistence.ProjectManifestSnapshot;
 import app.project.ProjectLoadJob.ExampleLoadJob;
 import materia.project.CanonicalJson;
 import projectkit.scene.ProjectLoadingStatus;

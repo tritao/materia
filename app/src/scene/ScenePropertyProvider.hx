@@ -1,6 +1,6 @@
 package app.scene;
 
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import app.viewport.ViewportPresentation;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;

@@ -1,6 +1,6 @@
 package app.project;
 
-import app.headless.AssemblyDependencies;
+import app.persistence.AssemblyDependencies;
 import app.scene.EditorScene;
 import bimkit.ui.BimInspectorDescriptors;
 import cadkit.modeling.AssemblyDrag;

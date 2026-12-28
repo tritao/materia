@@ -1,4 +1,4 @@
-package app.headless;
+package app.persistence;
 
 import materia.project.AtomicWrite;
 import std.document.DocumentVariant;

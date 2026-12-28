@@ -1,6 +1,6 @@
 package app.project;
 
-import app.headless.ExampleCatalogData.ExampleEntry;
+import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectLoadJob.WakingLoadControl;
 import projectkit.scene.ProjectLoadControl;

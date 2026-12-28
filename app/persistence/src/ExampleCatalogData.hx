@@ -1,4 +1,4 @@
-package app.headless;
+package app.persistence;
 
 import projectkit.authoring.ProjectReader;
 
@@ -350,7 +350,7 @@ class ExampleCatalogData {
 
   /** The manifest's own name, or its folder name when the manifest cannot be read yet. */
   static function projectTitle(projectPath:String):String {
-    if (ProjectSourceLoader.isPrebuilt(projectPath)) return std.fs.Path.of(projectPath).name();
+    if (ScenePaths.isPrebuilt(projectPath)) return std.fs.Path.of(projectPath).name();
     if (std.fs.Files.readText(projectPath) is Ok(text)) {
       switch ProjectReader.parse(projectPath, text) {
         case Ok(root) if (root.name.trim() != ""): return root.name;

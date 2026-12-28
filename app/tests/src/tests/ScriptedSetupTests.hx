@@ -4,8 +4,8 @@ import app.Present;
 import haxeon.ui.ResolvedLayoutItem;
 
 import app.EditorApp;
-import app.headless.SceneCodec;
-import app.headless.ScriptOverrides;
+import app.persistence.SceneCodec;
+import simkit.ui.ScriptOverrides;
 import app.project.ProjectDocumentSession;
 import app.project.ScriptOwnership;
 import app.project.SetupScriptRegistry;

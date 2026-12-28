@@ -2,7 +2,7 @@ package app;
 
 import app.core.ui.EditorMode;
 import app.core.workbench.EditorPluginBundle;
-import app.headless.ExampleCatalogData;
+import app.persistence.ExampleCatalogData;
 import app.simulation.ApplicationPresentationSnapshot;
 import app.simulation.ApplicationSimulation;
 import app.viewport.InspectionCameraPanel;

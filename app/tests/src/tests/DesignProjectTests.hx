@@ -1373,7 +1373,7 @@ class DesignProjectTests {
     final tabCount = editor.openTabs.length;
     for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final label = "Linked " + kind;
-      final command = app.headless.DesignProject.newDocument(kind, label);
+      final command = app.persistence.DesignProject.newDocument(kind, label);
       editor.editProject(reloaded, reloaded.links[0], command);
       editor.submit(frame);
       final active = editor.session;
@@ -1385,7 +1385,7 @@ class DesignProjectTests {
       editor.documents.dismissError();
       editor.switchTab(0);
     }
-    final saved = app.headless.DesignProject.inspect(manifest) ?? throw Exception("Missing expanded project");
+    final saved = app.persistence.DesignProject.inspect(manifest) ?? throw Exception("Missing expanded project");
     check(saved.item.link.id == startup && saved.project.links.length == originalCount + 3
       && editor.openTabs.length == tabCount + 3 && editing.draft == "Building {", "Linked document persistence");
     final destination = directory + "/Workshop";
@@ -1411,7 +1411,7 @@ class DesignProjectTests {
         case Assembly: editor.session.mechanical != null;
         case Part: editor.session.scene.part != null;
       }, "Wrong editor for " + title);
-      final reopened = app.headless.DesignProject.inspect(target) ?? throw Exception("Missing startup design");
+      final reopened = app.persistence.DesignProject.inspect(target) ?? throw Exception("Missing startup design");
       check(reopened.item.link.id == starter.rootId
         && reopened.project.location(reopened.item.link) == editor.session.path,
         "Template did not reopen");
@@ -1420,7 +1420,7 @@ class DesignProjectTests {
   }
 
   /** The browser's rows with the unsaved building and the assembly open behind the current part. */
-  static function browserRows(project:app.headless.DesignProject, editor:EditorApp):Void {
+  static function browserRows(project:app.persistence.DesignProject, editor:EditorApp):Void {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());

@@ -8,6 +8,7 @@ name = "machinekit-ui"
 [dependencies]
 app-core = { workspace = true }
 app-headless = { workspace = true }
+app-persistence = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }

@@ -1,7 +1,7 @@
 package tests;
 
 import app.Present;
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import app.scene.EditorSceneTree;

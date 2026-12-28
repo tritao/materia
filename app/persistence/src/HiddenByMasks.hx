@@ -1,4 +1,4 @@
-package app.headless;
+package app.persistence;
 
 /** The inherited visibility masks of a scene object: the tree groups that hide it, in no particular order. */
 class HiddenByMasks {

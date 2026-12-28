@@ -16,6 +16,7 @@ platforms = ["linux"]
 [dependencies]
 app-core = { workspace = true }
 app-headless = { workspace = true }
+app-persistence = { workspace = true }
 "bimkit.ui" = { workspace = true }
 "framingkit.ui" = { workspace = true }
 "projectkit.presentation" = { workspace = true }

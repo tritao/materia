@@ -73,6 +73,7 @@ animkit = { path = "sim/animkit" }
 app = { path = "app" }
 app-core = { path = "app/core" }
 app-headless = { path = "app/headless" }
+app-persistence = { path = "app/persistence" }
 archkit = { path = "aec/archkit" }
 "archkit.commands" = { path = "aec/archkit/commands" }
 codes-pt = { path = "aec/codes-pt" }
@@ -270,8 +271,8 @@ layers = [
   ["aec/*", "app-core", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
   ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "cadkit.scene", "cadkit.sheetmetal", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
-  # L5: Domain delivery, autonomy, sourcing & MachineKit component/drive/subsystem base
-  ["bimkit.geometry", "cadkit.sheetmetal.commands", "componentkit.commands", "buildingkit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
+  # L5: Domain delivery, autonomy, sourcing, pure app persistence & MachineKit component/drive/subsystem base
+  ["app-persistence", "bimkit.geometry", "cadkit.sheetmetal.commands", "componentkit.commands", "buildingkit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
   ["bimkit.ifc", "cadkit.ui", "buildingkit.commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
@@ -335,6 +336,21 @@ app = [
 "projectkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "scenekit.gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-headless = [
+  "aec/**",
+  "cadbridge*",
+  "camkit",
+  "haxeon-animation",
+  "haxeon-mcp",
+  "machines/**",
+  "manufacturing/machinekit/**",
+  "sim/animkit",
+  "sim/humankit/**",
+  "simkit-assembly",
+  "simkit-blueprint",
+  "simkit-runtime",
+]
 # RobotKit package boundaries (replaces tools/check-robotkit-packages.py):
 # core stays free of simulation, vision, kinematics, ONNX and sibling robotkit packages;
 # SimKit enters only through robotkit-sim; VisionKit enters only through robotkit-autonomy
@@ -350,7 +366,7 @@ robotkit-inference = ["simkit*"]
 robotkit-policy = ["simkit*", "visionkit*"]
 
 [layering.forbid-transitive]
-# Core & app-core must never transitively pull upper-layer domains.
+# Core, app-core & app-persistence must never transitively pull upper-layer domains.
 "core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "cadkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "collisionkit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
@@ -359,6 +375,21 @@ robotkit-policy = ["simkit*", "visionkit*"]
 "projectkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "scenekit.gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-headless = [
+  "aec/**",
+  "cadbridge*",
+  "camkit",
+  "haxeon-animation",
+  "haxeon-mcp",
+  "machines/**",
+  "manufacturing/machinekit/**",
+  "sim/animkit",
+  "sim/humankit/**",
+  "simkit-assembly",
+  "simkit-blueprint",
+  "simkit-runtime",
+]
 # RobotKit core stays transitively free of sim, vision, and ONNX stacks.
 robotkit-core = ["simkit*", "visionkit*", "robotkit-inference", "robotkit-policy"]
 

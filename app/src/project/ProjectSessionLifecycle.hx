@@ -2,14 +2,15 @@ package app.project;
 
 import app.core.project.SceneFileDialogs;
 import app.core.workbench.Workbench.WorkbenchContext;
-import app.headless.DesignProject;
-import app.headless.ProjectFamilies;
+import app.persistence.DesignProject;
+import app.persistence.ProjectFamilies;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import bimkit.ui.BimDocumentOpeners;
 import cadkit.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeProjectFamilies;
 import machinekit.recipe.ui.RecipeProject;
 import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
 import machinekit.ui.ExtrusionFrameEditing;
@@ -284,7 +285,7 @@ private class ProjectFamilyPublishHost implements FamilyPublishHost {
       case Err(reason): return Err(reason);
     };
     _ = info;
-    return ProjectFamilies.bind(project, linkId, nextSource, resolved).map(type -> type.id);
+    return RecipeProjectFamilies.bind(project.path, linkId, nextSource, resolved).map(type -> type.id);
   }
 
   public function applyAndSave(nextSource:String):Void {

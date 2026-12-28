@@ -1,10 +1,13 @@
-package app.headless;
+package app.persistence;
 
 import std.fs.Files;
 import std.fs.Path;
 
 /** Resolves the file names in and of scene documents. */
 class ScenePaths {
+  /** Whether `path` points to a prebuilt `.mtrg` binary artifact rather than a source project. */
+  public static function isPrebuilt(path:String):Bool return path.toLowerCase().endsWith(".mtrg");
+
   /** The file that a scene document at `absolute` calls `reference`. */
   public static function referenced(absolute:String, reference:String):String {
     if (Path.of(reference).isAbsolute()) return reference;

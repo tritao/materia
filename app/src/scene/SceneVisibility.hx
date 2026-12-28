@@ -1,6 +1,6 @@
 package app.scene;
 
-import app.headless.HiddenByMasks;
+import app.persistence.HiddenByMasks;
 import haxeon.ui.editing.EditHistory.EditOperation;
 
 typedef VisibilityState = {

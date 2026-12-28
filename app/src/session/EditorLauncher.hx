@@ -8,7 +8,7 @@ import app.core.ui.LaunchContributor.LaunchEnvironmentPose;
 import app.core.ui.LaunchContributor.LaunchHost;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.headless.DesignProject;
+import app.persistence.DesignProject;
 import app.headless.ProjectSourceLoader;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectPersistence;

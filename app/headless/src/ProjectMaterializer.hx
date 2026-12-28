@@ -1,9 +1,14 @@
 package app.headless;
 
-import app.headless.ProjectDeltas.ProjectSaveData;
-import app.headless.ProjectSceneRecord.ProjectFieldOverride;
-import machinekit.document.MachineKitRecipes;
-import machinekit.extrusion.ExtrusionFrameSettings;
+import app.persistence.AssemblyDependencies;
+import app.persistence.HiddenByMasks;
+import app.persistence.ProjectDeltas;
+import app.persistence.ProjectDeltas.ProjectSaveData;
+import app.persistence.ProjectManifestSnapshot;
+import app.persistence.ProjectSceneRecord;
+import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
+import app.persistence.SceneCodec;
+import app.persistence.ScenePaths;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.presentation.AssemblyPresentation;
@@ -11,7 +16,6 @@ import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
-import materia.project.SceneArtifact;
 import materialkit.MaterialDef;
 import materialkit.MaterialLibrary;
 import projectkit.presentation.PresentationEdits;
@@ -21,6 +25,23 @@ import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonObject;
 import std.wire.JsonWire;
+
+/** Domain recipe hook passed to `ProjectMaterializer.open` to reconcile saved recipe documents. */
+typedef SavedRecipeReconciler = {
+  /** Regenerates `generated` from `savedRecipe` when a domain recipe overrides it, or returns `generated`. */
+  function applyFrameOverride(generated:GeneratedAssemblyScene, savedRecipe:String):GeneratedAssemblyScene;
+  /** Reconciles `savedRecipe` onto `freshRecipe`, appending stale-edit diagnostics. */
+  function reconcile(freshRecipe:String, savedRecipe:String, diagnostics:Array<String>):{
+    text:String,
+    changed:Bool
+  };
+}
+
+/** Optional manifest snapshot and recipe reconciler for `ProjectMaterializer.open`. */
+typedef ProjectOpenOptions = {
+  ?snapshot:ProjectManifestSnapshot,
+  ?recipes:SavedRecipeReconciler
+}
 
 /** A saved project with its source generated and its edits applied, ready to show, export or inspect. */
 typedef MaterializedProject = {
@@ -57,7 +78,9 @@ class ProjectMaterializer {
 
   /** Generates and materializes the `project` that the scene document `root`, saved at `absolute`, refers to. */
   public static function open(absolute:String, root:JsonObject, project:ProjectSceneRecord,
-      materials:Array<MaterialDef>, ?snapshot:ProjectManifestSnapshot):OpenedProject {
+      materials:Array<MaterialDef>, ?options:ProjectOpenOptions):OpenedProject {
+    final snapshot = options?.snapshot;
+    final recipes = options?.recipes;
     final reference = FileAccess.canonical(ScenePaths.referenced(absolute, project.reference)).toString();
     if (ProjectSourceLoader.isPrebuilt(project.reference) != ProjectSourceLoader.isPrebuilt(reference))
       throw Exception("Resolved project type differs from the scene reference");
@@ -69,30 +92,17 @@ class ProjectMaterializer {
       projectRequirement.reconcilesSavedRecipe ? savedRecipe : null,
       null,
       project.variantId, snapshot);
-    if (savedRecipe != null && generated.assemblyDefinition != null
-      && generated.assemblyDefinition.id == "rectangular-extrusion-frame") {
-      final frameRecipe = RecipeDocuments.decode(savedRecipe);
-      if (frameRecipe != null) {
-        try {
-          final settings = ExtrusionFrameSettings.read(frameRecipe);
-          if (settings != null)
-            generated = ProjectArtifactLoader().load(SceneArtifact.encode(settings.artifact()));
-          MachineKitRecipes.forget(frameRecipe);
-          frameRecipe.close();
-        } catch (failure:Exception) {
-          MachineKitRecipes.forget(frameRecipe);
-          frameRecipe.close();
-          throw failure;
-        }
-      }
+    if (recipes != null && savedRecipe != null) {
+      generated = recipes.applyFrameOverride(generated, savedRecipe);
     }
     if (projectRequirement.reconcilesSavedRecipe) {
       if (generated.recipeDiagnostics
         != null) {
         for (diagnostic in generated.recipeDiagnostics) diagnostics.push(diagnostic);
       }
-    } else if (!ProjectSourceLoader.isPrebuilt(reference) && savedRecipe != null && generated.recipeDocument != null) {
-      final reconciled = RecipeDocuments.reconcile(generated.recipeDocument, savedRecipe, diagnostics);
+    } else if (recipes != null && !ProjectSourceLoader.isPrebuilt(reference) && savedRecipe != null
+      && generated.recipeDocument != null) {
+      final reconciled = recipes.reconcile(generated.recipeDocument, savedRecipe, diagnostics);
       if (reconciled.changed) {
         generated = ProjectSourceLoader.load(reference,
           reconciled.text,

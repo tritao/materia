@@ -1,4 +1,4 @@
-package app.headless;
+package simkit.ui;
 
 import materia.project.CanonicalJson;
 import projectkit.scene.SceneObjectData;
@@ -6,7 +6,6 @@ import projectkit.scene.ScriptOverrideRecord;
 import robotkit.model.Frame;
 import robotkit.model.RobotModel;
 import robotkit.model.Sensor;
-import simkit.runtime.SimulationRuntime;
 import std.json.Json;
 
 /** The simulation settings a setup script chose, with its document's overrides applied. */
@@ -29,7 +28,7 @@ class ScriptOverrides {
   public static inline final SIMULATION_TARGET:String = "simulation";
 
   public static function supportedBackend(backend:Int):Bool
-    return backend == SimulationRuntime.DETERMINISTIC || backend == SimulationRuntime.MUJOCO;
+    return backend == SensorPanel.BACKEND_DETERMINISTIC || backend == SensorPanel.BACKEND_MUJOCO;
 
   /** An override record holding `value` as canonical JSON. */
   public static function record(targetId:String,

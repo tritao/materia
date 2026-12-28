@@ -1,4 +1,4 @@
-package app.headless;
+package app.persistence;
 
 import materia.project.FileAccess;
 import projectkit.authoring.ProjectModel.ProjectGenerator;
@@ -22,7 +22,7 @@ class ProjectManifestSnapshot {
   }
 
   public function describe(?variant:String):String {
-    final plan = MateriaProjectRunner.executionRequirement(path, variant, this);
-    return path + " · " + plan.entrypoint + " (" + plan.module + ")";
+    final entry = ProjectVariants.resolve(generator, variant);
+    return path + " · " + entry.id + " (" + entry.module + ")";
   }
 }

@@ -349,7 +349,7 @@ import std.wire.JsonWire;
     check(rejected(() -> session.savePresentationProcedure(bad)), "Authored procedures cannot claim checked evidence");
     final saved = dir + "/saved.materia";
     session.save(saved);
-    final savedProject = app.headless.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
+    final savedProject = app.persistence.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     if (savedProject == null || savedProject.presentation == null) throw "Missing saved authored entries";
     final edits = PresentationEdits.decode(savedProject.presentation);
     check(edits.views.length == 1 && (switch (edits.views[0].source) {
@@ -375,7 +375,7 @@ import std.wire.JsonWire;
     check(reopenedController.cursor.view == "assembled" && reopenedController.cursor.procedure == null,
       "Reopen resets the session cursor");
     session.save(saved);
-    final second = app.headless.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
+    final second = app.persistence.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     if (second == null || second.presentation == null) throw "Missing resaved entries";
     check(second.presentation == first, "Authored entries re-encode byte-identically");
     check(std.fs.Files.readText(saved).unwrap() == firstDocument,

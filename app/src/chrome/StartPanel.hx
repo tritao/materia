@@ -6,7 +6,7 @@ import haxeon.ui.widgets.controls.SearchField;
 
 import app.EditorApp;
 import app.core.ui.EditorStyles;
-import app.headless.ExampleCatalogData.ExampleEntry;
+import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ExampleLoadController;
 import app.project.TabSessionController;
 import haxeon.ui.Insets;

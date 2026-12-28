@@ -1,10 +1,10 @@
 package app.project;
 
-import app.headless.DesignProject;
+import app.persistence.DesignProject;
 import app.headless.MateriaProjectRunner;
-import app.headless.ProjectManifestSnapshot;
+import app.persistence.ProjectManifestSnapshot;
 import app.headless.ProjectSourceLoader;
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import materia.project.FileAccess;
 import std.Observable;
 

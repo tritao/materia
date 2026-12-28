@@ -1,5 +1,6 @@
 package app.headless;
 
+import app.persistence.ProjectManifestSnapshot;
 import cadkit.cache.DiskStore;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;

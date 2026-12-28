@@ -2,17 +2,17 @@ package app.project;
 
 import app.core.ui.SceneSurface;
 import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectDeltas.ProjectSaveData;
-import app.headless.ProjectManifestSnapshot;
 import app.headless.ProjectMaterializer;
-import app.headless.ProjectSceneRecord;
-import app.headless.RecipeDocuments;
-import app.headless.SceneCodec;
+import app.persistence.ProjectDeltas.ProjectSaveData;
+import app.persistence.ProjectManifestSnapshot;
+import app.persistence.ProjectSceneRecord;
+import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import cadkit.modeling.AssemblyState;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
 import machinekit.ui.ExtrusionFrameEditing.ResizedFramePayload;
 import machinekit.ui.ProcessJobCapabilities;
+import machinekit.ui.RecipeDocuments;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.project.FileAccess;
@@ -164,7 +164,10 @@ class ProjectSceneInstaller {
       absolute:String,
       root:JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
       ?snapshot:ProjectManifestSnapshot):Void {
-    final opened = ProjectMaterializer.open(absolute, root, project, materials, snapshot);
+    final opened = ProjectMaterializer.open(absolute, root, project, materials, {
+      snapshot: snapshot,
+      recipes: RecipeDocuments.materializerReconciler()
+    });
     final generated = opened.content.generated;
     final stateRecord = opened.content.assemblyState;
     final diagnostics = opened.content.diagnostics;

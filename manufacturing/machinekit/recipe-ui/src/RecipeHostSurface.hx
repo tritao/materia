@@ -288,13 +288,18 @@ class RecipeSessionState {
 
 /** Binds `ProjectFamily` metadata from a `RecipeDesignSurface` into `ComponentType` / `ComponentRegistry`. */
 class RecipeProjectFamilies {
+  public static function bind(projectPath:String, id:String, source:String,
+      family:ProjectFamily):Result<ComponentType, String> {
+    final frames:Array<Connector> = family.base
+      ? [{name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}] : [];
+    return ProjectPartFamily.bind(id, source, family.inputs, frames, projectPath);
+  }
+
   public static function type(design:RecipeDesignSurface, link:ProjectLink,
       source:String):Result<Null<ComponentType>, String> {
     final family = try design.resolveFamily(link.id, source);
     if (family == null) return Ok(null);
-    final frames:Array<Connector> = family.base
-      ? [{name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}] : [];
-    return ProjectPartFamily.bind(link.id, source, family.inputs, frames, design.path).map<Null<ComponentType>>(t -> t);
+    return bind(design.path, link.id, source, family).map<Null<ComponentType>>(t -> t);
   }
 
   public static function registry(design:RecipeDesignSurface, document:Document,

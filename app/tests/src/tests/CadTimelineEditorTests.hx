@@ -1,6 +1,6 @@
 package tests;
 
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import cadkit.parametric.DocumentCodec;
 

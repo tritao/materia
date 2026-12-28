@@ -1,11 +1,8 @@
-package app.headless;
+package app.persistence;
 
-import app.headless.ProjectSceneRecord.ProjectFieldOverride;
-import app.headless.ProjectSceneRecord.ProjectSceneInstance;
+import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
+import app.persistence.ProjectSceneRecord.ProjectSceneInstance;
 import cadkit.scene.SketchDraftCodec;
-import humankit.job.HumanJobSpec;
-import machinekit.extrusion.ExtrusionComponents;
-import machinekit.process.cnc.StockSimulationSession;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
@@ -48,6 +45,8 @@ typedef SceneEncodeOptions = {
 class SceneCodec {
   public static inline final FORMAT:String = "materia.scene";
   public static inline final VERSION:Int = 2;
+  static inline final STOCK_SIMULATION_KIND:String = "stock-simulation";
+  static inline final EXTRUSION_LIBRARY_KIND:String = "cad-extrusion-library";
 
   public static function encode(scene:SceneRecordSource,
       ?sensors:SensorRecordSource,
@@ -330,7 +329,7 @@ class SceneCodec {
     if (items == null) throw "Invalid script overrides";
     final overrideVersion = value.has("overrideVersion") ? numberField(value, "overrideVersion").toInt() : 1;
     if (overrideVersion < 1
-      || overrideVersion > ScriptOverrides.VERSION) {
+      || overrideVersion > ScriptOverrideRecords.VERSION) {
       throw "Unsupported script override version";
     }
     final overrides:Array<ScriptOverrideRecord> = [];
@@ -347,7 +346,7 @@ class SceneCodec {
           throw "Invalid encoded script override";
       }
       validateOverrideValue(kind, overrideValue);
-      overrides.push(ScriptOverrides.record(stringField(item, "targetId"),
+      overrides.push(ScriptOverrideRecords.record(stringField(item, "targetId"),
         stringField(item, "property"),
         kind,
         overrideValue));
@@ -383,7 +382,7 @@ class SceneCodec {
       packageVersion: packageVersion,
       sourceSha256: sourceSha256,
       configurationSha256: configurationSha256,
-      overrideVersion: ScriptOverrides.VERSION,
+      overrideVersion: ScriptOverrideRecords.VERSION,
       overridesEnabled: overridesEnabled,
       overrides: overrides
     };
@@ -457,8 +456,8 @@ class SceneCodec {
       ids.set(id, true);
       final kind = stringField(value, "type");
       if (kind != "rectangle" && kind != "cad-plate" && kind != "cad-bracket"
-        && kind != "cad-step" && kind != "cad-part" && kind != "cad-preview" && kind != StockSimulationSession.KIND
-        && kind != "human-worker" && kind != ExtrusionComponents.SCENE_KIND) {
+        && kind != "cad-step" && kind != "cad-part" && kind != "cad-preview" && kind != STOCK_SIMULATION_KIND
+        && kind != "human-worker" && kind != EXTRUSION_LIBRARY_KIND) {
         throw "Unsupported scene object type: " + kind;
       }
       final materialId = stringField(value, "materialId");
@@ -511,22 +510,17 @@ class SceneCodec {
           zones.push(zone);
         }
         worker = {asset: stringField(source, "asset"), job: stringField(source, "job"), zones: zones};
-        // A malformed job remains editable and is reported by the worker inspector.
-        try HumanJobSpec.parse(worker.job) catch (error:Exception) {
-          _ = std.io.Stdio.stderr()
-            .writeText('SceneCodec: deferred malformed worker job "${worker.job}": ${error.message}\n');
-        }
       } else {
         final workerField = value.field("worker");
         if (workerField != null && !workerField.match(JsonValue.Null))
           throw "Worker data belongs only to human-worker objects";
       }
       if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part"
-        || kind == ExtrusionComponents.SCENE_KIND)
+        || kind == EXTRUSION_LIBRARY_KIND)
         && cadGraph != null && cadGraph.byteLength() > 10000000) {
         throw "CAD feature graph is too large";
       }
-      if (kind == ExtrusionComponents.SCENE_KIND && cadGraph == null)
+      if (kind == EXTRUSION_LIBRARY_KIND && cadGraph == null)
         throw "Library part requires a recipe graph";
       if (kind == "cad-preview" && (meshSnapshot == null
         || meshSnapshot.byteLength() > 50000000)) {

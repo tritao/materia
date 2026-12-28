@@ -6,15 +6,9 @@ rootPackage = "app.headless"
 name = "app-headless"
 
 [dependencies]
+app-persistence = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }
-haxeon-document = { workspace = true }
-humankit = { workspace = true }
-"machinekit.authoring" = { workspace = true }
-machinekit-component = { workspace = true }
-machinekit-document = { workspace = true }
-machinekit-extrusion = { workspace = true }
-machinekit-process = { workspace = true }
 materialkit = { workspace = true }
 "processkit.foam" = { workspace = true }
 processkit-session = { workspace = true }
@@ -22,9 +16,7 @@ projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 "projectkit.scene" = { workspace = true }
-robotkit-core = { workspace = true }
 scenekit = { workspace = true }
-simkit-runtime = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
 

@@ -9,7 +9,7 @@ import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
 
 /**
  * Narrow session hook allowing `RecipeDocumentOpeners` to adapt an opaque `HxonProjectOwner`
- * without coupling `machinekit.recipe.ui` to `app.headless.DesignProject`.
+ * without coupling `machinekit.recipe.ui` to `app.persistence.DesignProject`.
  */
 interface RecipeOpenHost extends DocumentSessionSurface {
   public function recipeDesignFor(owner:Null<HxonProjectOwner>):Null<RecipeDesignSurface>;

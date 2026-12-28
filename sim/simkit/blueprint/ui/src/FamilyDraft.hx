@@ -14,7 +14,7 @@ typedef PublishedFamilyInfo = {
   final inputs:Map<String, String>;
 }
 
-/** Narrow host contract isolating `FamilyDraft` from `app.headless.DesignProject` and `ProjectDocumentSession`. */
+/** Narrow host contract isolating `FamilyDraft` from `app.persistence.DesignProject` and `ProjectDocumentSession`. */
 interface FamilyPublishHost {
   public function matches(projectKey:String, linkId:String, source:String):Bool;
   public function isCurrent(draft:FamilyDraft):Bool;

@@ -1,7 +1,7 @@
 package app.project;
 
 import app.core.project.SceneFileDialogs;
-import app.headless.DesignProject;
+import app.persistence.DesignProject;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;

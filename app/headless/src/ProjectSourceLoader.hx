@@ -1,6 +1,8 @@
 package app.headless;
 
 import app.headless.MateriaProjectRunner.ProjectExecutionRequirement;
+import app.persistence.ProjectManifestSnapshot;
+import app.persistence.ScenePaths;
 import materia.project.FileAccess;
 import projectkit.scene.PreparedSceneCaches;
 import projectkit.scene.ProjectLoadControl;
@@ -8,7 +10,7 @@ import std.bytes.Bytes;
 
 /** Selects the artifact producer. Shared materialization never interprets source paths. */
 class ProjectSourceLoader {
-  public static function isPrebuilt(path:String):Bool return path.toLowerCase().endsWith(".mtrg");
+  public static function isPrebuilt(path:String):Bool return ScenePaths.isPrebuilt(path);
 
   public static function executionRequirement(path:String, ?variantId:String,
       ?snapshot:ProjectManifestSnapshot):ProjectExecutionRequirement {

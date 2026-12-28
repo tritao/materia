@@ -1,6 +1,6 @@
 package app;
 
-import app.headless.DesignProject;
+import app.persistence.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import cadkit.ui.HxonDocumentSession;

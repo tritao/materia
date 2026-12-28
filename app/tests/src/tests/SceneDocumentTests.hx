@@ -3,7 +3,7 @@ package tests;
 import app.Present;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.PerspectiveCamera;
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.scene.EditorScene;

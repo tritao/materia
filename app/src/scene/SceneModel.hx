@@ -1,6 +1,6 @@
 package app.scene;
 
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import app.scene.EditorScene.EditorSceneObject;
 import cadkit.ui.CadRenderContributor;
 import haxeon.ui.editing.EditHistory.EditOperation;

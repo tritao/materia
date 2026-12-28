@@ -2,7 +2,7 @@ package tests;
 
 import app.EditorApp;
 import app.Present;
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

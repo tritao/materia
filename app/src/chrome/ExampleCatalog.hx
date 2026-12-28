@@ -1,8 +1,8 @@
 package app.chrome;
 
-import app.headless.ExampleCatalogData;
-import app.headless.ExampleCatalogData.ExampleCategory;
-import app.headless.ExampleCatalogData.ExampleEntry;
+import app.persistence.ExampleCatalogData;
+import app.persistence.ExampleCatalogData.ExampleCategory;
+import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ExampleLoadJob;
 import projectkit.scene.RepositoryFiles;
@@ -93,7 +93,7 @@ class ExampleCatalog {
         return;
       case DocumentProject(path):
         final resolved = RepositoryFiles.resolve(path);
-        final selection = app.headless.DesignProject.inspect(resolved);
+        final selection = app.persistence.DesignProject.inspect(resolved);
         if (selection == null) throw 'Not a design project: $resolved';
         app.session.openLinked(selection);
         app.documentChanged();

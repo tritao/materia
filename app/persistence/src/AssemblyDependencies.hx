@@ -1,4 +1,4 @@
-package app.headless;
+package app.persistence;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;

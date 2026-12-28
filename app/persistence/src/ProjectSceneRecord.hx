@@ -1,4 +1,4 @@
-package app.headless;
+package app.persistence;
 
 /** Authored state layered over a generated Materia project artifact. */
 typedef ProjectSceneRecord = {

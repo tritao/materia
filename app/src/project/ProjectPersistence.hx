@@ -1,17 +1,17 @@
 package app.project;
 
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
-import app.headless.DesignFiles;
-import app.headless.DesignFiles.DesignFileState;
-import app.headless.DesignProject;
 import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectDeltas;
-import app.headless.ProjectDeltas.ProjectSaveData;
-import app.headless.ProjectManifestSnapshot;
-import app.headless.ProjectSceneRecord;
-import app.headless.RecipeDocuments;
-import app.headless.SceneCodec;
-import app.headless.ScenePaths;
+import app.persistence.DesignFiles;
+import app.persistence.DesignFiles.DesignFileState;
+import app.persistence.DesignProject;
+import app.persistence.ProjectDeltas;
+import app.persistence.ProjectDeltas.ProjectSaveData;
+import app.persistence.ProjectManifestSnapshot;
+import app.persistence.ProjectSceneRecord;
+import app.persistence.SceneCodec;
+import app.persistence.ScenePaths;
+import machinekit.ui.RecipeDocuments;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;

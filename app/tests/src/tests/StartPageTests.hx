@@ -274,7 +274,7 @@ private class PendingExampleLoadJob extends app.project.ExampleLoadJob {
       description: [],
       tag: "",
       category: null,
-      kind: app.headless.ExampleCatalogData.ExampleKind.WorkerRackToTable
+      kind: app.persistence.ExampleCatalogData.ExampleKind.WorkerRackToTable
     });
   }
   override public function isFinished():Bool return finished;

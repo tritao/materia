@@ -3,7 +3,7 @@ package tests;
 import CadKit;
 import app.Present;
 import app.core.ui.PerspectiveCamera;
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import cadkit.Shape;

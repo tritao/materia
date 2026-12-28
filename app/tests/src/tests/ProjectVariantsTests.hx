@@ -6,7 +6,7 @@ import app.EditorApp;
 import projectkit.scene.ProjectVariants;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.chrome.DocumentTabBar;
-import app.headless.SceneCodec;
+import app.persistence.SceneCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
@@ -224,7 +224,7 @@ import std.json.JsonValue;
     check(editor.scene.records()[0].width != smallGeometry, "switch changes actual geometry");
     final saved = dir + "/selected.materia";
     editor.session.save(saved);
-    final record:Null<app.headless.ProjectSceneRecord> =
+    final record:Null<app.persistence.ProjectSceneRecord> =
       SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     check(record != null && record.version == 2 && record.variantId == "large",
       "configuration saves its variantId");

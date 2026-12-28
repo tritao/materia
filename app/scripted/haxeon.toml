@@ -8,5 +8,4 @@ name = "materia-scripted-setup"
 
 [dependencies]
 app = { workspace = true }
-app-headless = { workspace = true }
 simkit-ui = { workspace = true }

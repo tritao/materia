@@ -1,9 +1,9 @@
 package app.scripted;
 
-import app.headless.ScriptOverrides;
 import app.project.ScriptOwnership;
 import app.simulation.ApplicationSimulation;
 import robotkit.world.RobotWorld;
+import simkit.ui.ScriptOverrides;
 import simkit.ui.TwoRobotSetupScript;
 import std.Int64;
 import std.json.Json;

@@ -19,7 +19,7 @@ import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.core.workbench.EditorPluginBundle;
-import app.headless.DesignProject;
+import app.persistence.DesignProject;
 import app.headless.ProjectSourceLoader;
 import app.project.ExampleLoadController;
 import app.project.TabSessionController;

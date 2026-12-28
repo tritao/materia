@@ -36,6 +36,7 @@ spatialkit = { workspace = true }
 app = { workspace = true }
 app-core = { workspace = true }
 app-headless = { workspace = true }
+app-persistence = { workspace = true }
 "bimkit.ui" = { workspace = true }
 "framingkit.ui" = { workspace = true }
 machinekit-tooling = { workspace = true }
