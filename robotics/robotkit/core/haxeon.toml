@@ -25,5 +25,5 @@ includes = ["../runtime/include"]
 sourceLabel = "runtime/bindings/robotkit_runtime_import.h"
 
 [lint]
-# haxeon-platform: provides nativekit.ffi via haxeon-nativekit; asserted by tools/check-robotkit-packages.py
+# haxeon-platform: provides nativekit.ffi via haxeon-nativekit; boundary enforced via [layering.forbid] in materia.workspace.toml
 allowUnusedDependencies = ["haxeon-platform"]

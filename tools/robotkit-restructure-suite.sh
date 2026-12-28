@@ -22,7 +22,7 @@ cmake --build "$build_root/cad"
 export LD_LIBRARY_PATH="$build_root/cad/core:$CADKIT_OCCT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 if [[ "$stage" == all || "$stage" == workspace ]]; then
-python3 tools/check-robotkit-packages.py
+haxeon/scripts/haxeon lint --only layering --workspace materia.workspace.toml
 haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
 
 # This is the maintained successor to the untracked x7-suite.sh.

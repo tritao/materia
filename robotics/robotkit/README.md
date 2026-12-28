@@ -30,7 +30,7 @@ into `robotkit-inference`. Deployment records validate model digests without
 loading ONNX. `SerialDeployment.openRobot(id)` owns deployment interpretation;
 the serial adapter itself accepts a model/profile pair and no vision dependency.
 
-Run `python3 tools/check-robotkit-packages.py` to audit the declarations.
+Run `haxeon/scripts/haxeon lint --only layering --workspace materia.workspace.toml` to audit the `[layering.forbid]` package boundaries.
 `robotkit/core/tests` builds and runs a standalone model/runtime consumer with
 simulation, vision and ONNX explicitly disabled.
 

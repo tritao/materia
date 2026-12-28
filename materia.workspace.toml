@@ -332,6 +332,19 @@ app = [
 "projectkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "scenekit.gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+# RobotKit package boundaries (replaces tools/check-robotkit-packages.py):
+# core stays free of simulation, vision, kinematics, ONNX and sibling robotkit packages;
+# SimKit enters only through robotkit-sim; VisionKit enters only through robotkit-autonomy
+# or robotkit-inference; ONNX packages remain explicit opt-ins outside the robotkit umbrella.
+robotkit-core = ["kinematicskit*", "robotkit*", "simkit*", "visionkit*"]
+robotkit = ["robotkit-inference", "robotkit-policy", "simkit*", "visionkit*"]
+robotkit-sim = ["visionkit*"]
+robotkit-remote = ["simkit*", "visionkit*"]
+robotkit-serial = ["simkit*", "visionkit*"]
+robotkit-recording = ["simkit*", "visionkit*"]
+robotkit-autonomy = ["simkit*"]
+robotkit-inference = ["simkit*"]
+robotkit-policy = ["simkit*", "visionkit*"]
 
 [lint]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.

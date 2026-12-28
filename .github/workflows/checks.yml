@@ -61,21 +61,15 @@ jobs:
         run: python3 -B tools/check-made-parts.py
       - name: Check immediate geometry calls against the baseline
         run: python3 -B tools/check-immediate-geometry.py
-      # .unwrap(), cast(...), @:privateAccess, @:access(...), @:allow(...), and core/app forbidden deps are enforced natively by `haxeon lint` in format.yml.
+      # .unwrap(), cast(...), @:privateAccess, @:access(...), @:allow(...), and core/app/robotkit forbidden deps are enforced natively by `haxeon lint` in format.yml.
       - name: Check that every Haxeon manifest is covered by CI
         run: python3 -B tools/check-manifest-coverage.py
-      # Follows RobotKit's dependencies into haxeon/packages.
-      - name: Check out haxeon
-        run: git submodule update --init --depth 1 haxeon
-      - name: Check RobotKit package boundaries
-        run: python3 -B tools/check-robotkit-packages.py
       - name: Run repository guardrail unit tests
         run: |
           set -euo pipefail
           python3 -B -m unittest tools/test_check_immediate_geometry.py
           python3 -B -m unittest tools/test_check_made_parts.py
           python3 -B -m unittest tools/test_check_manifest_coverage.py
-          python3 -B -m unittest tools/test_check_robotkit_packages.py
           python3 -B -m unittest tools/test_check_compile_all.py
           python3 -B -m unittest tools/test_check_determinism.py
       - name: Check project-source dependencies
