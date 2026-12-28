@@ -148,6 +148,20 @@ class SketchProfile {
 
   /** Traverse one open chain from an endpoint. The first authored segment sets travel direction. */
   public static function openPath(authored:ConstrainedSketch, solved:SolvedSketch):Curve {
+    final path = openBoundary(authored, solved);
+    return makeCurve(path.boundary, authored.plane, path.solved);
+  }
+
+  /** The curves of `openPath` in travel order, in the sketch's own plane. */
+  public static function openPathCurves(authored:ConstrainedSketch, solved:SolvedSketch):Array<ProfileCurve> {
+    final path = openBoundary(authored, solved);
+    return curveData(path.boundary, path.solved);
+  }
+
+  private static function openBoundary(authored:ConstrainedSketch, solved:SolvedSketch):{
+    boundary:ProfileBoundary,
+    solved:SolvedSketch
+  } {
     final data = collect(authored, solved);
     final segments = data.segments;
     final tolerance = data.tolerance;
@@ -184,8 +198,7 @@ class SketchProfile {
       chain.reverse();
       for (i => segment in chain) chain[i] = segment.flip();
     }
-    final boundary = chainBoundary(chain, data.canonical, tolerance, false);
-    return makeCurve(boundary, authored.plane, data.canonical);
+    return {boundary: chainBoundary(chain, data.canonical, tolerance, false), solved: data.canonical};
   }
 
   private static function curveData(boundary:ProfileBoundary, solved:SolvedSketch):Array<ProfileCurve> {

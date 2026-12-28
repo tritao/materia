@@ -52,6 +52,13 @@ class SheetFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
+    final graph = stageSheet(context);
+    return EvaluationResult.fromShape(SheetSolid.build(graph, graph.folded()));
+  }
+
+  override public function stageCheckpoint(context:EvaluationContext):Void _ = stageSheet(context);
+
+  function stageSheet(context:EvaluationContext):Sheet {
     final ev = evaluator;
     if (ev == null) {
       throw SheetDiagnosis("sheet.missing-evaluator",
@@ -59,10 +66,9 @@ class SheetFeature extends Feature {
         ["feature:" + id.toInt()]);
     }
     final graph = ev.buildSheet(context);
-    final shape = SheetSolid.build(graph, graph.folded());
     stagedSheet = graph;
     stagedContext = context;
-    return EvaluationResult.fromShape(shape);
+    return graph;
   }
 
   override public function commitEvaluation():Void {

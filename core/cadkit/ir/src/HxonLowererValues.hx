@@ -23,6 +23,10 @@ typedef HxonLoweredPath3D = {
   final points2d:Array<LoweredPoint2D>;
   final points:Array<Vec3>;
   final closed:Bool;
+  /** The tag of the path's sketch, then the curve each segment lies on. Set by the exact geometry only. */
+  final ?curves:Array<String>;
+  /** The path as the document's ribs follow it, which may be the other way round. */
+  final ?web:Array<LoweredPoint2D>;
 }
 
 /** Tracked circular hole projected onto a tracked box face for subsequent hole centroid updates. */
@@ -138,7 +142,8 @@ class HxonLowererValues {
   }
 
   public static function resolveDatumPlaneBlock(eval:Evaluator, node:Block, prefix:String,
-      datumPlaneByRef:(String) -> Null<LoweredPlane3D>):Null<LoweredPlane3D> {
+      datumPlaneByRef:(String) -> Null<LoweredPlane3D>,
+      supportPlane:(Block) -> Null<LoweredPlane3D>):Null<LoweredPlane3D> {
     final mode = resolveText(eval, '$prefix.mode', "offset");
     final flipped = resolveBool(eval, '$prefix.flipped', false);
     var result:LoweredPlane3D;
@@ -156,8 +161,9 @@ class HxonLowererValues {
       }
       result = LoweredPlane3D.fromOriginXNormal(p0, vx, normal);
     } else {
-      if (node.field("support") != null) return null;
-      final base:Null<LoweredPlane3D> = if (node.field("from") != null) {
+      final base:Null<LoweredPlane3D> = if (node.field("support") != null) {
+        supportPlane(node);
+      } else if (node.field("from") != null) {
         final fromRef = fieldRefId(node, "from");
         fromRef == null ? null : datumPlaneByRef(fromRef);
       } else {
@@ -205,6 +211,15 @@ class HxonLowererValues {
     final oz = resolveNum(eval, '$prefix.origin_z', 0.0);
     if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) return null;
     return {origin: {x: ox, y: oy, z: oz}, direction: dir};
+  }
+
+  /** The world position of a point of `plane`. */
+  public static function onPlane(plane:LoweredPlane3D, point:LoweredPoint2D):Vec3 {
+    return {
+      x: plane.ox + plane.xx * point.x + plane.yx * point.y,
+      y: plane.oy + plane.xy * point.x + plane.yy * point.y,
+      z: plane.oz + plane.xz * point.x + plane.yz * point.y
+    };
   }
 
   public static function encodePoint2DList(pts:Array<LoweredPoint2D>):Value {

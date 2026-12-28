@@ -780,7 +780,8 @@ class FeatureGraphOpBuilders {
       b: pull,
       p0: angleDeg,
       flags: opFlags,
-      tag: tag
+      tag: tag,
+      tagFields: readPicks(fields)
     })));
   }
 

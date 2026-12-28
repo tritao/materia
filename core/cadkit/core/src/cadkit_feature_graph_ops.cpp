@@ -23,6 +23,7 @@
 #include <BRepLib.hxx>
 #include <BRepOffsetAPI_DraftAngle.hxx>
 #include <BRepOffsetAPI_MakeOffsetShape.hxx>
+#include <BRepOffsetAPI_MakePipe.hxx>
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepOffsetAPI_MakeThickSolid.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
@@ -1192,15 +1193,26 @@ cadkit::FeatureGraphStatus run_draft_op(
     const gp_Pln neutral_plane(gp_Pnt(op.a.x, op.a.y, op.a.z), pull_dir);
     const double angle_rad = op.p0 * (kPi / 180.0);
 
+    std::vector<TopoDS_Shape> picks;
+    auto picked = read_picks(
+        op_index, op, tag_fields_of(request, op_index), source.shape, TopAbs_FACE, picks);
+    if (!picked.ok()) return picked;
+    // A picked wall must lie along the pull; the selector takes the walls near enough to it.
+    const double max_dot_pull = picks.empty() ? 0.05 : 1e-8;
+
     BRepOffsetAPI_DraftAngle draft(solid_shape);
     std::size_t matched_faces = 0u;
 
     for (int f = 1; f <= face_map.Extent(); ++f) {
         const TopoDS_Face face = TopoDS::Face(face_map(f));
+        if (!picks.empty() &&
+            std::none_of(picks.begin(), picks.end(), [&](const TopoDS_Shape& pick) { return pick.IsSame(face); })) {
+            continue;
+        }
         cad_vec3 n{0.0, 0.0, 0.0};
         if (!compute_face_outward_normal(face, n)) continue;
         const double dot_pull = n.x * unit_pull.x + n.y * unit_pull.y + n.z * unit_pull.z;
-        if (!std::isfinite(dot_pull) || std::abs(dot_pull) > 0.05) continue;
+        if (!std::isfinite(dot_pull) || std::abs(dot_pull) > max_dot_pull) continue;
 
         if (has_tag_filter) {
             bool tag_ok = false;
@@ -1276,16 +1288,18 @@ void stamp_op(
     }
 }
 
-// The wire of `loop` as exact curves: a run of edges on one curve is the arc through its points, and a loop on one
-// curve is a circle. `out_edges` gets each edge of the wire with the curve it is.
+// The wire of `points` as exact curves: a run of edges on one curve is the arc through its points, and a loop on one
+// curve is a circle. A path that is not `closed` has no edge back to its first point. `out_edges` gets each edge of the wire with the curve it is.
 bool build_curve_wire(
     const std::vector<gp_Pnt>& points,
     const std::string* curves,
     TopoDS_Wire& out_wire,
-    std::vector<std::pair<TopoDS_Edge, std::string>>& out_edges) {
+    std::vector<std::pair<TopoDS_Edge, std::string>>& out_edges,
+    bool closed = true) {
     const std::size_t n = points.size();
+    const std::size_t edge_count = closed ? n : n - 1;
     std::size_t first = 0;
-    while (first < n && curves[first] == curves[(first + n - 1) % n]) ++first;
+    while (closed && first < n && curves[first] == curves[(first + n - 1) % n]) ++first;
     if (first == n) {
         GC_MakeCircle circle(points[0], points[n / 3], points[(2 * n) / 3]);
         if (!circle.IsDone()) return false;
@@ -1295,10 +1309,10 @@ bool build_curve_wire(
         return true;
     }
     BRepBuilderAPI_MakeWire wire;
-    for (std::size_t done = 0; done < n;) {
+    for (std::size_t done = 0; done < edge_count;) {
         const std::size_t from = (first + done) % n;
         std::size_t count = 1;
-        while (done + count < n && curves[(from + count) % n] == curves[from]) ++count;
+        while (done + count < edge_count && curves[(from + count) % n] == curves[from]) ++count;
         const gp_Pnt& start = points[from];
         const gp_Pnt& end = points[(from + count) % n];
         TopoDS_Edge edge;
@@ -1317,7 +1331,7 @@ bool build_curve_wire(
         done += count;
     }
     out_wire = wire.Wire();
-    return out_wire.Closed();
+    return !closed || out_wire.Closed();
 }
 
 cadkit::FeatureGraphStatus build_planar_profile_face(
@@ -1503,6 +1517,138 @@ cadkit::FeatureGraphStatus build_planar_profile_face(
         out_face.names = map;
     }
     return cadkit::FeatureGraphStatus::success();
+}
+
+// The document's loft and sweep: exact curves in place of facets, on the kernel operations the part document uses.
+cadkit::FeatureGraphStatus finish_exact_solid(
+    std::uint32_t op_index,
+    const cad_feature_op& op,
+    bool unnamed,
+    naming::NamedShape& out_result) {
+    GProp_GProps props;
+    if (!out_result.shape.IsNull()) BRepGProp::VolumeProperties(out_result.shape, props);
+    if (out_result.shape.IsNull() || !BRepCheck_Analyzer(out_result.shape).IsValid() || !(props.Mass() > 0.0)) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, op.opcode) + "exact profiles do not make a solid");
+    }
+    out_result.unnamed = unnamed;
+    if (unnamed) out_result.names = naming::unnamed_marker();
+    return cadkit::FeatureGraphStatus::success();
+}
+
+cadkit::FeatureGraphStatus run_exact_loft_op(
+    std::uint32_t op_index,
+    const cad_feature_op& op,
+    const std::vector<double>& stations,
+    const std::vector<std::vector<cad_vec2>>& sections,
+    const std::vector<std::string>& section_names,
+    bool unnamed,
+    naming::NamedShape& out_result) {
+    const auto frame = cadkit::build_feature_graph_frame(op.c, &op.b);
+    BRepOffsetAPI_ThruSections loft(true, (op.flags & CAD_FEATURE_OP_FLAG_LOFT_RULED) != 0u);
+    std::vector<naming::NamedShape> wires;
+    std::size_t offset = 0;
+    for (std::size_t k = 0; k < sections.size(); ++k) {
+        const std::size_t end = offset + sections[k].size() + 2;
+        if (end > section_names.size()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "loft names must give a tag, a face and one curve per edge of each section");
+        }
+        const std::vector<std::string> names(section_names.begin() + offset, section_names.begin() + end);
+        offset = end;
+        const cad_vec3 origin{
+            op.a.x + stations[k] * frame.dz.x,
+            op.a.y + stations[k] * frame.dz.y,
+            op.a.z + stations[k] * frame.dz.z
+        };
+        naming::NamedShape face;
+        auto st = build_planar_profile_face(
+            op_index, op.opcode, origin, frame.dx, frame.dy, frame.dz, {sections[k]}, names, unnamed, face);
+        if (!st.ok()) return st;
+        naming::NamedShape wire;
+        wire.shape = TopExp_Explorer(face.shape, TopAbs_WIRE).Current();
+        wire.unnamed = unnamed;
+        wire.names = unnamed ? naming::unnamed_marker() : naming::restrict_to(face.shape, *face.names, wire.shape);
+        loft.AddWire(TopoDS::Wire(wire.shape));
+        wires.push_back(std::move(wire));
+    }
+    loft.Build();
+    if (!loft.IsDone()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED, op_prefix(op_index, op.opcode) + "OCCT loft failed");
+    }
+    out_result.shape = loft.Shape();
+    if (!unnamed) out_result.names = naming::loft_names(wires, loft);
+    return finish_exact_solid(op_index, op, unnamed, out_result);
+}
+
+// Here `a`, `b` and `c` are the x axis, normal and origin of the profile's own plane. `names` are those of the
+// profile, then the tag of the path's sketch and the curve each segment of the path lies on.
+cadkit::FeatureGraphStatus run_exact_sweep_op(
+    std::uint32_t op_index,
+    const cad_feature_op& op,
+    const std::vector<std::vector<cad_vec2>>& loops,
+    const std::vector<cad_vec3>& path,
+    const std::vector<std::string>& names,
+    bool unnamed,
+    naming::NamedShape& out_result) {
+    const bool closed = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_CLOSED) != 0u;
+    std::size_t profile_count = 2;
+    for (const auto& loop : loops) profile_count += loop.size();
+    if (names.size() != profile_count + 1 + path.size() - (closed ? 0 : 1)) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(op_index, op.opcode) + "sweep names must give the profile's, then a tag and one curve per path segment");
+    }
+    const auto frame = cadkit::build_feature_graph_frame(op.b, &op.a);
+    naming::NamedShape profile;
+    auto st = build_planar_profile_face(
+        op_index, op.opcode, op.c, frame.dx, frame.dy, frame.dz, loops,
+        {names.begin(), names.begin() + profile_count}, unnamed, profile);
+    if (!st.ok()) return st;
+
+    std::vector<gp_Pnt> points;
+    points.reserve(path.size());
+    for (const auto& point : path) points.emplace_back(point.x, point.y, point.z);
+    TopoDS_Wire wire;
+    std::vector<std::pair<TopoDS_Edge, std::string>> edges;
+    if (!build_curve_wire(points, &names[profile_count + 1], wire, edges, closed)) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED, op_prefix(op_index, op.opcode) + "failed to build the curves of the sweep path");
+    }
+    // MakePipe needs continuous tangents along an open path.
+    for (std::size_t e = 1; !closed && e < edges.size(); ++e) {
+        const BRepAdaptor_Curve before(edges[e - 1].first);
+        const BRepAdaptor_Curve after(edges[e].first);
+        gp_Pnt at;
+        gp_Vec incoming;
+        gp_Vec outgoing;
+        before.D1(before.LastParameter(), at, incoming);
+        after.D1(after.FirstParameter(), at, outgoing);
+        if (incoming.Normalized().Dot(outgoing.Normalized()) < 1.0 - 1e-8) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT, op_prefix(op_index, op.opcode) + "sweep path has a sharp corner");
+        }
+    }
+    naming::NamedShape spine;
+    spine.shape = wire;
+    spine.unnamed = unnamed;
+    if (!unnamed) {
+        auto map = naming::editable_copy(*naming::index_names(wire));
+        naming::ShapeIndex edge_index;
+        TopExp::MapShapes(wire, TopAbs_EDGE, edge_index);
+        for (const auto& [edge, curve] : edges) {
+            const int found = edge_index.FindIndex(edge);
+            if (found > 0) map->edges[static_cast<std::size_t>(found - 1)] = naming::atom(curve);
+        }
+        spine.names = naming::stamp(wire, *map, names[profile_count], {});
+    }
+    BRepOffsetAPI_MakePipe pipe(wire, profile.shape);
+    out_result.shape = pipe.Shape();
+    if (!unnamed) out_result.names = naming::pipe_names(profile, spine, pipe);
+    return finish_exact_solid(op_index, op, unnamed, out_result);
 }
 
 cadkit::FeatureGraphStatus build_occt_extrude_solid(
@@ -1921,6 +2067,14 @@ cadkit::FeatureGraphStatus execute_occt_op(
         std::vector<double> stations = cadkit::resolve_loft_stations(request, op);
         std::vector<std::vector<cad_vec2>> raw_sections =
             cadkit::extract_loft_section_loops(request, op, loop_offsets);
+        const auto& section_names = tag_fields_of(request, op_index);
+        if (!section_names.empty()) {
+            auto exact = run_exact_loft_op(
+                op_index, op, stations, raw_sections, section_names, unnamed, out_produced);
+            if (!exact.ok()) return exact;
+            stamp_op(out_produced, tag, {}, unnamed);
+            return cadkit::FeatureGraphStatus::success();
+        }
         if (stations.size() >= 2u && stations.back() < stations.front()) {
             std::reverse(stations.begin(), stations.end());
             std::reverse(raw_sections.begin(), raw_sections.end());
@@ -1947,6 +2101,13 @@ cadkit::FeatureGraphStatus execute_occt_op(
         const bool lock_axis = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS) != 0u;
         const auto loops = cadkit::extract_oriented_profile_loops(request, op, loop_offsets);
         const auto pts = cadkit::extract_sweep_path_points(request, op);
+        const auto& curve_names = tag_fields_of(request, op_index);
+        if (!curve_names.empty()) {
+            auto exact = run_exact_sweep_op(op_index, op, loops, pts, curve_names, unnamed, out_produced);
+            if (!exact.ok()) return exact;
+            stamp_op(out_produced, tag, {}, unnamed);
+            return cadkit::FeatureGraphStatus::success();
+        }
         const auto frames = cadkit::compute_sweep_frames_for_op(pts, op);
         if (frames.size() != pts.size()) {
             return cadkit::FeatureGraphStatus::error(

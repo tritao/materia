@@ -4,6 +4,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxonSchema.HxonPartShell;
 import cadkit.parametric.DocumentHxonSchema.HxonPartChamfer;
+import cadkit.parametric.DocumentHxonSchema.HxonPartDraft;
 import cadkit.parametric.DocumentHxonSchema.HxonPartFillet;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.DocumentHxonSchema.HxonPartBody;
@@ -35,6 +36,8 @@ import cadkit.parametric.features.ThreadFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
 import cadkit.ir.HxonLowererValues;
+import cadkit.ir.HxonSketchLowerer;
+import cadkit.parametric.PartHxonExtension.PartHxonBuildResult;
 import cadkit.ir.PartBodyTable;
 import cadkit.ir.PartBodyTable.PartBodyMetadata;
 import cadkit.ir.PartBodyTable.PartBodyScope;
@@ -126,6 +129,9 @@ class DocumentHxonCompiler {
       return Err('part "${labelOf(part.header)}" invalid length_unit "${part.length_unit}": ${error.message}');
     };
     final mmPerUnit = metresPerUnit * 1000.0;
+    function mm(length:Millimetres):Float return length.value / mmPerUnit;
+    function mmOpt(length:Null<Millimetres>):Null<Float> return length == null ? null : mm(length);
+    function point(x:Millimetres, y:Millimetres, z:Millimetres):Vector return Vector(mm(x), mm(y), mm(z));
 
     // Resolve typed bindings independently of the source order used for history.
     final imports = featureIndex(part.imports, part.body, body -> body.imports, item -> item.header);
@@ -167,12 +173,15 @@ class DocumentHxonCompiler {
       }
     }
     final bodies = Map<String, HxonPartBody>();
-    for (body in part.body) bodies.set(headerPath(body.header), body);
+    for (body in part.body) bodies.set(HxonPartGraph.headerPath(body.header), body);
 
     final cadDoc = Document(null, true, part.length_unit);
     cadDoc.assetStore = assetStore;
     // The solids come from one checkpointed run; features it cannot do are evaluated here on top of them.
-    final checkpoints = producer == null ? FeatureGraphCheckpoints.lower(binding, {documentNames: true}) : null;
+    final checkpoints = producer == null ? FeatureGraphCheckpoints.lower(binding, {
+      documentNames: true,
+      document: {extensions: extensions, assetStore: assetStore}
+    }) : null;
     defer checkpoints?.close();
     if (checkpoints != null) cadDoc.checkpoints = checkpoints.documentShapes();
     defer cadDoc.checkpoints = Map();
@@ -303,29 +312,34 @@ class DocumentHxonCompiler {
           ?? throw ParametricError('$owner: no body is named "$name" (bodies: ${bodyTable.names().join(", ")})');
       }
 
-      function datumPlaneByRef(key:String, owner:String):Plane {
-        final existing = datumPlanes.get(key);
-        if (existing != null) return existing;
+      function compileDatum(key:String, kind:String, noun:String, owner:String):Void {
         final targetRec = nodeLookup.get(key);
-        if (targetRec == null || targetRec.node.kind != "datumPlane")
-          throw ParametricError('Unknown datum plane "$key" in $owner');
+        if (targetRec == null || targetRec.node.kind != kind) throw ParametricError('Unknown $noun "$key" in $owner');
         compileRecord(targetRec);
-        final resolved = datumPlanes.get(key);
-        if (resolved == null) throw ParametricError('Datum plane "$key" is inactive or unresolved in $owner');
-        return resolved;
       }
 
-      function datumAxisByRef(key:String, owner:String):DatumAxisData {
-        final existing = datumAxes.get(key);
-        if (existing != null) return existing;
-        final targetRec = nodeLookup.get(key);
-        if (targetRec == null || targetRec.node.kind != "datumAxis")
-          throw ParametricError('Unknown datum axis "$key" in $owner');
-        compileRecord(targetRec);
-        final resolved = datumAxes.get(key);
-        if (resolved == null) throw ParametricError('Datum axis "$key" is inactive or unresolved in $owner');
-        return resolved;
+      function datumPlaneByRef(key:String, owner:String):Plane {
+        if (!datumPlanes.exists(key)) compileDatum(key, "datumPlane", "datum plane", owner);
+        return datumPlanes.get(key)
+          ?? throw ParametricError('Datum plane "$key" is inactive or unresolved in $owner');
       }
+
+      function workplane(datum:Null<String>, plane:String, origin:Vector, owner:String):Plane {
+        return datum == null ? resolvePlane(plane, origin)
+          : HxonPartGraph.offsetPlane(datumPlaneByRef(datum, '$owner datum_plane'), origin.x, origin.y, origin.z);
+      }
+
+      /** The axis `datum` names, or else the one `axis` and `origin` give. */
+      function axisFrame(datum:Null<String>, axis:Array<Float>, origin:Vector, owner:String):DatumAxisData {
+        if (datum == null) return {origin: origin, direction: resolveVector(axis, '$owner axis')};
+        if (!datumAxes.exists(datum)) compileDatum(datum, "datumAxis", "datum axis", '$owner datum_axis');
+        return datumAxes.get(datum)
+          ?? throw ParametricError('Datum axis "$datum" is inactive or unresolved in $owner datum_axis');
+      }
+
+      function sketchPrimitive(node:Block, owner:String, atXY:Bool):PartFeatureSemantics.ResolvedSketchPrimitive2D
+        return valid(HxonSketchLowerer.resolveSketchNodePrimitive(binding.model, node, keyOf(node), atXY, mmPerUnit),
+          '$owner: ');
 
       compileRecord = function(rec:{node:Block, path:String, bodyName:Null<String>}):Void {
         if (entriesByPath.exists(rec.path) || datumPathsDone.exists(rec.path)) return;
@@ -337,31 +351,29 @@ class DocumentHxonCompiler {
         final path = rec.path;
         final bodyName = rec.bodyName;
         final nodeKey = keyOf(node);
-        if (node.kind == "datumPlane") {
-          final data = datumPlaneDefs.get(path);
-          if (data == null) throw ParametricError('Missing bound datumPlane at $path');
-          if (data.active) {
-            final resolved = compileDatumPlane(data, node, path, mmPerUnit, cadDoc,
-              (key, owner) -> compileByRef(key, owner).id, datumPlaneByRef);
-            final id = data.header.id;
-            if (id != null) datumPlanes.set(id, resolved);
-            datumPlanes.set(path, resolved);
-            _ = cadDoc.createReferencePlane(labelOf(data.header), resolved);
-          }
-          datumPathsDone.set(path, true);
-          building = previous;
-          visiting.remove(rec.path);
-          return;
+        function asTool(tool:Feature, toolLabel:String):Void {
+          tool.label = toolLabel;
+          if (bodyName != null) tool.group = bodyName;
         }
-        if (node.kind == "datumAxis") {
-          final data = datumAxisDefs.get(path);
-          if (data == null) throw ParametricError('Missing bound datumAxis at $path');
-          if (data.active) {
-            final axisData = HxonPartGraph.resolveDatumAxis(data, mmPerUnit)
-              ?? throw ParametricError('datumAxis "${labelOf(data.header)}" direction requires 3 finite non-zero vector components');
-            final id = data.header.id;
-            if (id != null) datumAxes.set(id, axisData);
-            datumAxes.set(path, axisData);
+        if (node.kind == "datumPlane" || node.kind == "datumAxis") {
+          if (node.kind == "datumPlane") {
+            final data = bound(datumPlaneDefs, node.kind, path);
+            if (data.active) {
+              final resolved = compileDatumPlane(data, node, mmPerUnit, cadDoc, compileByRef, datumPlaneByRef);
+              final id = data.header.id;
+              if (id != null) datumPlanes.set(id, resolved);
+              datumPlanes.set(path, resolved);
+              _ = cadDoc.createReferencePlane(labelOf(data.header), resolved);
+            }
+          } else {
+            final data = bound(datumAxisDefs, node.kind, path);
+            if (data.active) {
+              final axisData = HxonPartGraph.resolveDatumAxis(data, mmPerUnit)
+                ?? throw ParametricError('datumAxis "${labelOf(data.header)}" direction requires 3 finite non-zero vector components');
+              final id = data.header.id;
+              if (id != null) datumAxes.set(id, axisData);
+              datumAxes.set(path, axisData);
+            }
           }
           datumPathsDone.set(path, true);
           building = previous;
@@ -370,80 +382,20 @@ class DocumentHxonCompiler {
         }
         final outer = {scope: scope, takenKey: takenKey, spentKeys: spentKeys, splitHalf: splitHalf};
         final namedBody = node.field("body") == null ? null
-          : switch PartBodyTable.parseName(HxonLowererValues.resolveText(binding.model, nodeKey + ".body", "")) {
-            case Ok(name): name;
-            case Err(reason): throw ParametricError('$path: $reason');
-          };
+          : valid(PartBodyTable.parseName(HxonLowererValues.resolveText(binding.model, nodeKey + ".body", "")),
+          '$path: ');
         scope = PartBodyScope(namedBody, bodyName);
         takenKey = null;
         spentKeys = [];
         splitHalf = null;
-        final built:Null<{
-          final header:BlockHeader;
-          final outputFeature:Feature;
-          final editableFeature:Feature;
-          final isActive:Bool;
-          final isSolid:Bool;
-        }> = switch node.kind {
+        final built:Null<PartHxonBuildResult> = switch node.kind {
           case "sketch":
-            final data = sketches.get(path);
-            if (data == null) throw ParametricError('Missing bound sketch at $path');
-            final plane = data.datum_plane != null
-              ? offsetPlane(datumPlaneByRef(data.datum_plane, 'sketch "$path" datum_plane'),
-              data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
-              : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
-            final outerPrim = resolveSketchPrim({
-              profile: data.profile,
-              cx: 0.0,
-              cy: 0.0,
-              width: toMmOpt(data.width, mmPerUnit),
-              height: toMmOpt(data.height, mmPerUnit),
-              length: toMmOpt(data.length, mmPerUnit),
-              radius: toMmOpt(data.radius, mmPerUnit),
-              diameter: toMmOpt(data.diameter, mmPerUnit),
-              x1: toMmOpt(data.x1, mmPerUnit),
-              y1: toMmOpt(data.y1, mmPerUnit),
-              x2: toMmOpt(data.x2, mmPerUnit),
-              y2: toMmOpt(data.y2, mmPerUnit),
-              centerToCenter: data.center_to_center,
-              sides: data.sides == null ? null : data.sides * 1.0,
-              acrossFlats: toMmOpt(data.across_flats, mmPerUnit),
-              inscribed: data.inscribed,
-              circumscribed: data.circumscribed,
-              rx: toMmOpt(data.rx, mmPerUnit),
-              ry: toMmOpt(data.ry, mmPerUnit),
-              majorRadius: toMmOpt(data.major_radius, mmPerUnit),
-              minorRadius: toMmOpt(data.minor_radius, mmPerUnit),
-              angleDeg: data.angle.value * (180.0 / Math.PI)
-            }, 'sketch "${labelOf(data.header)}"');
-            final cutouts:Array<PartFeatureSemantics.ResolvedSketchPrimitive2D> = [];
-            for (cut in data.cutout) {
-              if (!cut.active) continue;
-              cutouts.push(resolveSketchPrim({
-                profile: cut.profile,
-                cx: cut.x.value / mmPerUnit,
-                cy: cut.y.value / mmPerUnit,
-                width: toMmOpt(cut.width, mmPerUnit),
-                height: toMmOpt(cut.height, mmPerUnit),
-                length: toMmOpt(cut.length, mmPerUnit),
-                radius: toMmOpt(cut.radius, mmPerUnit),
-                diameter: toMmOpt(cut.diameter, mmPerUnit),
-                x1: toMmOpt(cut.x1, mmPerUnit),
-                y1: toMmOpt(cut.y1, mmPerUnit),
-                x2: toMmOpt(cut.x2, mmPerUnit),
-                y2: toMmOpt(cut.y2, mmPerUnit),
-                centerToCenter: cut.center_to_center,
-                sides: cut.sides == null ? null : cut.sides * 1.0,
-                acrossFlats: toMmOpt(cut.across_flats, mmPerUnit),
-                inscribed: cut.inscribed,
-                circumscribed: cut.circumscribed,
-                rx: toMmOpt(cut.rx, mmPerUnit),
-                ry: toMmOpt(cut.ry, mmPerUnit),
-                majorRadius: toMmOpt(cut.major_radius, mmPerUnit),
-                minorRadius: toMmOpt(cut.minor_radius, mmPerUnit),
-                angleDeg: cut.angle.value * (180.0 / Math.PI)
-              }, 'cutout "${labelOf(cut.header)}"'));
-            }
+            final data = bound(sketches, node.kind, path);
+            final plane = workplane(data.datum_plane, data.plane, point(data.x, data.y, data.z), 'sketch "$path"');
+            final outerPrim = sketchPrimitive(node, 'sketch "${labelOf(data.header)}"', false);
+            final cutoutNodes = node.children.filter(child -> child.kind == "cutout");
+            final cutouts = [for (i in 0...data.cutout.length) if (data.cutout[i].active)
+              sketchPrimitive(cutoutNodes[i], 'cutout "${labelOf(data.cutout[i].header)}"', true)];
             final hasSimpleLegacyParams = cutouts.length == 0
               && Math.abs(data.angle.value) <= 1e-12
               && data.length == null && data.diameter == null
@@ -452,34 +404,18 @@ class DocumentHxonCompiler {
               && (data.profile == "rectangle" || data.profile == "rounded-rectangle"
               || data.profile == "circle" || data.profile == "slot")
               && data.width != null;
-            final wVal = switch outerPrim {
-              case PrimRect(_, _, w, _, _): w;
-              case PrimRoundedRect(_, _, w, _, _, _): w;
-              case PrimCircle(_, _, r): r;
-              case PrimSlot(s): s.overallLength;
-              case PrimPolygon(p): p.circumradius * 2.0;
-              case PrimEllipse(e): e.rx * 2.0;
+            final size = switch outerPrim {
+              case PrimRect(_, _, w, h, _): {w: w, h: h, r: 0.0};
+              case PrimRoundedRect(_, _, w, h, r, _): {w: w, h: h, r: r};
+              case PrimCircle(_, _, r): {w: r, h: 1.0, r: 0.0};
+              case PrimSlot(s): {w: s.overallLength, h: s.width, r: 0.0};
+              case PrimPolygon(p): {w: p.circumradius * 2.0, h: p.circumradius * 2.0, r: 0.0};
+              case PrimEllipse(e): {w: e.rx * 2.0, h: e.ry * 2.0, r: 0.0};
             };
-            final hVal = switch outerPrim {
-              case PrimRect(_, _, _, h, _): h;
-              case PrimRoundedRect(_, _, _, h, _, _): h;
-              case PrimCircle(_, _, _): 1.0;
-              case PrimSlot(s): s.width;
-              case PrimPolygon(p): p.circumradius * 2.0;
-              case PrimEllipse(e): e.ry * 2.0;
-            };
-            final rVal = switch outerPrim {
-              case PrimRoundedRect(_, _, _, _, r, _): r;
-              default: 0.0;
-            };
-            final feat = cadDoc.add(SketchFeature(data.profile, wVal, hVal, plane, rVal,
-              hasSimpleLegacyParams ? null : outerPrim, cutouts));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: false
-            };
+            step(data.header, data.active, cadDoc.add(SketchFeature(data.profile, size.w, size.h, plane, size.r,
+              hasSimpleLegacyParams ? null : outerPrim, cutouts)), null, false);
           case "constrained":
-            final data = constrained.get(path);
-            if (data == null) throw ParametricError('Missing bound constrained sketch at $path');
+            final data = bound(constrained, node.kind, path);
             final support = data.support;
             final axis = data.face_axis;
             if (support == null && (axis != null || data.face_name != null || node.field("face_position") != null))
@@ -509,75 +445,47 @@ class DocumentHxonCompiler {
             if (attachment != null || projections.length > 0) cadDoc.recompute();
             final plane = if (attachment != null) cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
               ?? throw ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false,
-              EvaluationContext(cadDoc)) else if (data.datum_plane != null)
-              offsetPlane(datumPlaneByRef(data.datum_plane, 'constrained "$path" datum_plane'),
-              data.x.value / mmPerUnit, data.y.value / mmPerUnit,
-              data.z.value / mmPerUnit) else resolvePlane(data.plane, data.x.value / mmPerUnit,
-              data.y.value / mmPerUnit, data.z.value / mmPerUnit);
+              EvaluationContext(cadDoc)) else workplane(data.datum_plane, data.plane, point(data.x, data.y, data.z),
+              'constrained "$path"');
             final feat = cadDoc.add(HxonSketch.build(data, plane, part.length_unit, projections, attachment, node));
             if (projections.length > 0) projectedSketches.push(feat);
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: false
-            };
+            step(data.header, data.active, feat, null, false);
           case "profile":
-            final data = profiles.get(path);
-            if (data == null) throw ParametricError('Missing bound profile at $path');
+            final data = bound(profiles, node.kind, path);
             if (data.vertex.length < 3)
               throw ParametricError('profile "${labelOf(data.header)}" requires at least 3 vertex blocks');
-            final plane = data.datum_plane != null
-              ? offsetPlane(datumPlaneByRef(data.datum_plane, 'profile "$path" datum_plane'),
-              data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
-              : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
+            final plane = workplane(data.datum_plane, data.plane, point(data.x, data.y, data.z), 'profile "$path"');
             final edges:Array<ProfileEdge> = [];
             for (i in 0...data.vertex.length) {
               final cur = data.vertex[i];
               final nxt = data.vertex[(i + 1) % data.vertex.length];
-              final from = Vector(cur.u.value / mmPerUnit, cur.v.value / mmPerUnit, 0);
-              final to = Vector(nxt.u.value / mmPerUnit, nxt.v.value / mmPerUnit, 0);
+              final from = Vector(mm(cur.u), mm(cur.v), 0);
+              final to = Vector(mm(nxt.u), mm(nxt.v), 0);
               edges.push(ProfileEdge.Named(HxonPath.slug(labelOf(cur.header)),
                 ProfileEdge.Straight(from, to)));
             }
-            final feat = cadDoc.add(ProfileFeature(edges, plane));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: false
-            };
+            step(data.header, data.active, cadDoc.add(ProfileFeature(edges, plane)), null, false);
           case "block":
-            final data = blocks.get(path);
-            if (data == null) throw ParametricError('Missing bound block at $path');
-            final normalizedAlign = [for (a in data.align) switch PartFeatureSemantics.parseAxisAlign(a) {
-              case Ok(parsed): PartFeatureSemantics.axisAlignToken(parsed);
-              case Err(reason): throw ParametricError(reason);
-            }];
-            final feat = cadDoc.add(BlockFeature(data.x.value / mmPerUnit,
-              data.y.value / mmPerUnit,
-              data.z.value / mmPerUnit,
-              normalizedAlign));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            final data = bound(blocks, node.kind, path);
+            final normalizedAlign = [for (a in data.align)
+              PartFeatureSemantics.axisAlignToken(valid(PartFeatureSemantics.parseAxisAlign(a)))];
+            step(data.header, data.active, cadDoc.add(BlockFeature(mm(data.x),
+              mm(data.y),
+              mm(data.z),
+              normalizedAlign)));
           case "cylinder":
-            final data = cylinders.get(path);
-            if (data == null) throw ParametricError('Missing bound cylinder at $path');
-            final datum = data.datum_axis == null ? null
-              : datumAxisByRef(data.datum_axis, 'cylinder "${labelOf(data.header)}" datum_axis');
-            final axis = datum != null ? datum.direction
-              : resolveVector(data.axis, 'cylinder "${labelOf(data.header)}" axis');
-            final origin = datum != null ? datum.origin : Vector(data.origin_x.value / mmPerUnit,
-              data.origin_y.value / mmPerUnit,
-              data.origin_z.value / mmPerUnit);
-            final feat = cadDoc.add(CylinderAlongFeature(origin,
-              axis,
-              data.radius.value / mmPerUnit,
-              data.from.value / mmPerUnit,
-              data.to.value / mmPerUnit));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            final data = bound(cylinders, node.kind, path);
+            final frame = axisFrame(data.datum_axis, data.axis, point(data.origin_x, data.origin_y, data.origin_z),
+              'cylinder "${labelOf(data.header)}"');
+            step(data.header, data.active, cadDoc.add(CylinderAlongFeature(frame.origin,
+              frame.direction,
+              mm(data.radius),
+              mm(data.from),
+              mm(data.to))));
           case "import":
-            final data = imports.get(path);
-            if (data == null) throw ParametricError('Missing bound import at $path');
+            final data = bound(imports, node.kind, path);
             final impLabel = labelOf(data.header);
-            final spec = switch PartFeatureSemantics.resolveImportSpec({
+            final spec = valid(PartFeatureSemantics.resolveImportSpec({
               asset: data.asset,
               sha256: data.sha256,
               format: data.format,
@@ -587,41 +495,25 @@ class DocumentHxonCompiler {
               scale: data.scale,
               solid: data.solid,
               requireFullSha256: true
-            }) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError('import "$impLabel": $reason');
-            };
-            final feat = cadDoc.add(ImportFeature(spec.asset, spec.sha256, spec.format, {
+            }), 'import "$impLabel": ');
+            step(data.header, data.active, cadDoc.add(ImportFeature(spec.asset, spec.sha256, spec.format, {
               origin: Vector(spec.ox / mmPerUnit, spec.oy / mmPerUnit, spec.oz / mmPerUnit),
               xAxis: Vector(spec.xx, spec.xy, spec.xz),
               zAxis: Vector(spec.zx, spec.zy, spec.zz),
               scale: spec.scale,
               solid: spec.solid,
               assetStore: assetStore
-            }));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            })));
           case "extrude":
-            final data = extrudes.get(path);
-            if (data == null) throw ParametricError('Missing bound extrude at $path');
+            final data = bound(extrudes, node.kind, path);
             final extLabel = labelOf(data.header);
             final src = profileInput(data.source, 'extrude "$extLabel" source');
-            final opMode = switch PartFeatureSemantics.resolveExtrudeOperation(data.operation,
-              node.field("operation") != null, data.mode) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('extrude "$extLabel": $reason');
-              };
-            final amountOpt:Null<Float> = data.amount == null ? null : data.amount.value / mmPerUnit;
-            final distOpt:Null<Float> = data.distance == null ? null : data.distance.value / mmPerUnit;
-            final extent = switch PartFeatureSemantics.resolveExtrudeExtent(amountOpt, distOpt, data.through_all) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError('extrude "$extLabel": $reason');
-            };
-            final draftRad = switch PartFeatureSemantics.validateDraftAngleRad(data.draft.value, false) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError('extrude "$extLabel" $reason');
-            };
+            final opMode = valid(PartFeatureSemantics.resolveExtrudeOperation(data.operation,
+              node.field("operation") != null, data.mode), 'extrude "$extLabel": ');
+            final extent = valid(PartFeatureSemantics.resolveExtrudeExtent(mmOpt(data.amount), mmOpt(data.distance),
+              data.through_all), 'extrude "$extLabel": ');
+            final draftRad = valid(PartFeatureSemantics.validateDraftAngleRad(data.draft.value, false),
+              'extrude "$extLabel" ');
             final extrusion:{editable:Feature, output:Feature} = switch opMode {
               case ExtrudeNew:
                 final fixedDist = switch extent {
@@ -672,8 +564,7 @@ class DocumentHxonCompiler {
                   case ThroughAllExtent:
                     cadDoc.add(ExtrudeFeature.throughAll(src, target, dir, data.reversed, data.symmetric, draftRad));
                 };
-                tool.label = extLabel + ".tool";
-                if (bodyName != null) tool.group = bodyName;
+                asTool(tool, extLabel + ".tool");
                 final boolOp = switch opMode {
                   case ExtrudeCut: BooleanOperation.Cut;
                   case ExtrudeFuse: BooleanOperation.Fuse;
@@ -684,119 +575,79 @@ class DocumentHxonCompiler {
                   editable: tool, output: combined
                 };
             };
-            {
-              header: data.header, outputFeature: extrusion.output, editableFeature: extrusion.editable,
-              isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, extrusion.output, extrusion.editable);
           case "revolve":
-            final data = revolves.get(path);
-            if (data == null) throw ParametricError('Missing bound revolve at $path');
+            final data = bound(revolves, node.kind, path);
             final src = profileInput(data.source, 'revolve "${labelOf(data.header)}" source');
-            final datum = data.datum_axis == null ? null
-              : datumAxisByRef(data.datum_axis, 'revolve "${labelOf(data.header)}" datum_axis');
-            final axis = datum != null ? datum.direction
-              : resolveVector(data.axis, 'revolve "${labelOf(data.header)}" axis');
-            final ox = datum != null ? datum.origin.x : data.origin_x.value / mmPerUnit;
-            final oy = datum != null ? datum.origin.y : data.origin_y.value / mmPerUnit;
-            final oz = datum != null ? datum.origin.z : data.origin_z.value / mmPerUnit;
-            final feat = cadDoc.add(RevolveFeature(src, Vector(ox, oy, oz), axis, data.angle.value));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            final frame = axisFrame(data.datum_axis, data.axis, point(data.origin_x, data.origin_y, data.origin_z),
+              'revolve "${labelOf(data.header)}"');
+            step(data.header, data.active,
+              cadDoc.add(RevolveFeature(src, frame.origin, frame.direction, data.angle.value)));
           case "hole":
-            final data = holes.get(path);
-            if (data == null) throw ParametricError('Missing bound hole at $path');
+            final data = bound(holes, node.kind, path);
             final label = labelOf(data.header);
             final target = bodySolid(data.target.path, 'hole "$label"');
             final faceAxis = resolveVector(data.face_axis, 'hole "$label" face_axis');
             final xDir = DocumentHxon.holeXDirection(faceAxis);
             final faceSel = HxonFaceSupport.recipe(faceAxis, data.face_name, data.face_position,
               node.field("face_position") != null);
-            final boreDia = data.diameter.value / mmPerUnit;
-            final rawDepth = data.depth.value / mmPerUnit;
-            final resolvedDepth = switch PartFeatureSemantics.resolveHoleThroughAll(data.mode,
+            final boreDia = mm(data.diameter);
+            final rawDepth = mm(data.depth);
+            final resolvedDepth = valid(PartFeatureSemantics.resolveHoleThroughAll(data.mode,
               node.field("mode") != null, data.through_all, node.field("through_all") != null,
-              node.field("depth") != null, rawDepth) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('hole "$label": $reason');
-              };
+              node.field("depth") != null, rawDepth), 'hole "$label": ');
             final effMode = resolvedDepth.throughAll ? "through-all" : "blind";
             final boreDepth = resolvedDepth.depth;
             final availableDepth = resolvedDepth.throughAll ? Math.POSITIVE_INFINITY : boreDepth;
-            final cbRadOpt:Null<Float> = data.counterbore_radius == null
-              ? null
-              : data.counterbore_radius.value / mmPerUnit;
-            final cbDiaOpt:Null<Float> = data.counterbore_diameter == null
-              ? null
-              : data.counterbore_diameter.value / mmPerUnit;
-            final cbDepOpt:Null<Float> = data.counterbore_depth == null
-              ? null
-              : data.counterbore_depth.value / mmPerUnit;
-            final csRadOpt:Null<Float> = data.countersink_radius == null
-              ? null
-              : data.countersink_radius.value / mmPerUnit;
-            final csDiaOpt:Null<Float> = data.countersink_diameter == null
-              ? null
-              : data.countersink_diameter.value / mmPerUnit;
             final csAngOpt:Null<Float> = data.countersink_angle == null
               ? null
               : data.countersink_angle.value * (180.0 / Math.PI);
             final legacyRecessDia:Null<Float> = (data.style == "counterbore" || data.style == "countersink"
               || node.field("recess_diameter") != null)
-              ? data.recess_diameter.value / mmPerUnit
+              ? mm(data.recess_diameter)
               : null;
             final legacyRecessDep:Null<Float> = (data.style == "counterbore"
               || node.field("recess_depth") != null)
-              ? data.recess_depth.value / mmPerUnit
+              ? mm(data.recess_depth)
               : null;
             final legacyIncAngleDeg:Null<Float> = (data.style == "countersink"
               || node.field("included_angle") != null)
               ? data.included_angle.value * (180.0 / Math.PI)
               : null;
-            final resolvedRecess = switch PartFeatureSemantics.resolveHoleRecess(boreDia * 0.5, availableDepth, {
+            final resolvedRecess = valid(PartFeatureSemantics.resolveHoleRecess(boreDia * 0.5, availableDepth, {
               style: data.style,
               recessDiameter: legacyRecessDia,
               recessDepth: legacyRecessDep,
               includedAngleDeg: legacyIncAngleDeg,
-              cboreRadius: cbRadOpt,
-              cboreDiameter: cbDiaOpt,
-              cboreDepth: cbDepOpt,
-              csinkRadius: csRadOpt,
-              csinkDiameter: csDiaOpt,
+              cboreRadius: mmOpt(data.counterbore_radius),
+              cboreDiameter: mmOpt(data.counterbore_diameter),
+              cboreDepth: mmOpt(data.counterbore_depth),
+              csinkRadius: mmOpt(data.countersink_radius),
+              csinkDiameter: mmOpt(data.countersink_diameter),
               csinkAngleDeg: csAngOpt
-            }) {
-              case Ok(r): r;
-              case Err(reason): throw ParametricError('hole "$label": $reason');
-            };
-            final bcdOpt:Null<Float> = data.bolt_circle_diameter == null
-              ? null
-              : data.bolt_circle_diameter.value / mmPerUnit;
-            final bcrOpt:Null<Float> = data.bolt_circle_radius == null
-              ? null
-              : data.bolt_circle_radius.value / mmPerUnit;
+            }), 'hole "$label": ');
             final countOpt:Null<Float> = data.count == null ? null : (data.count:Float);
-            final boltCircle = switch PartFeatureSemantics.resolveBoltCircle(bcdOpt, bcrOpt, countOpt,
-              data.start_angle.value * (180.0 / Math.PI), data.span_angle.value * (180.0 / Math.PI)) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('hole "$label": $reason');
-              };
-            var holeStyle = data.style;
-            var holeRecessDia = data.recess_diameter.value / mmPerUnit;
-            var holeRecessDep = data.recess_depth.value / mmPerUnit;
-            var holeIncAngleRad = data.included_angle.value;
-            switch resolvedRecess {
+            final boltCircle = valid(PartFeatureSemantics.resolveBoltCircle(mmOpt(data.bolt_circle_diameter),
+              mmOpt(data.bolt_circle_radius), countOpt,
+              data.start_angle.value * (180.0 / Math.PI), data.span_angle.value * (180.0 / Math.PI)),
+              'hole "$label": ');
+            final recess = switch resolvedRecess {
               case HolePlain:
+                {
+                  style: data.style, dia: mm(data.recess_diameter), depth: mm(data.recess_depth),
+                  angle: data.included_angle.value
+                };
               case HoleCounterbore(rr, rd):
-                holeStyle = "counterbore";
-                holeRecessDia = rr * 2.0;
-                holeRecessDep = rd;
+                {
+                  style: "counterbore", dia: rr * 2.0, depth: rd, angle: data.included_angle.value
+                };
               case HoleCountersink(sr, angDeg, _):
-                holeStyle = "countersink";
-                holeRecessDia = sr * 2.0;
-                holeIncAngleRad = angDeg * (Math.PI / 180.0);
-            }
-            final centerX = data.x.value / mmPerUnit;
-            final centerY = data.y.value / mmPerUnit;
+                {
+                  style: "countersink", dia: sr * 2.0, depth: mm(data.recess_depth), angle: angDeg * (Math.PI / 180.0)
+                };
+            };
+            final centerX = mm(data.x);
+            final centerY = mm(data.y);
             function addHoleTool(cx:Float, cy:Float, toolLabel:String):HoleFeature {
               final tool = cadDoc.add(HoleFeature(target,
                 {
@@ -807,17 +658,16 @@ class DocumentHxonCompiler {
                   offset: 0.0,
                   flipped: false
                 },
-                holeStyle,
+                recess.style,
                 effMode,
                 boreDia,
                 {
                   depth: boreDepth,
-                  recessDiameter: holeRecessDia,
-                  recessDepth: holeRecessDep,
-                  includedAngle: holeIncAngleRad
+                  recessDiameter: recess.dia,
+                  recessDepth: recess.depth,
+                  includedAngle: recess.angle
                 }));
-              tool.label = toolLabel;
-              if (bodyName != null) tool.group = bodyName;
+              asTool(tool, toolLabel);
               return tool;
             }
             if (boltCircle == null) {
@@ -825,10 +675,7 @@ class DocumentHxonCompiler {
               final outFeat:Feature = data.cut
                 ? cadDoc.add(BooleanFeature(target, holeTool, BooleanOperation.Cut))
                 : holeTool;
-              {
-                header: data.header, outputFeature: outFeat, editableFeature: holeTool, isActive: data.active,
-                isSolid: true
-              };
+              step(data.header, data.active, outFeat, holeTool);
             } else {
               final centers = PartFeatureSemantics.boltCircleHoleCenters(centerX, centerY, boltCircle);
               var combinedTool:Null<Feature> = null;
@@ -846,142 +693,89 @@ class DocumentHxonCompiler {
               final outFeat:Feature = data.cut
                 ? cadDoc.add(BooleanFeature(target, finalTool, BooleanOperation.Cut))
                 : finalTool;
-              {
-                header: data.header, outputFeature: outFeat, editableFeature: outFeat, isActive: data.active,
-                isSolid: true
-              };
+              step(data.header, data.active, outFeat);
             }
           case "fillet":
-            final data = fillets.get(path);
-            if (data == null) throw ParametricError('Missing bound fillet at $path');
+            final data = bound(fillets, node.kind, path);
             final src = bodySolid(data.source, 'fillet "${labelOf(data.header)}"');
-            final radiusVal = switch PartFeatureSemantics.validateFinishAmount("fillet",
-              data.radius.value / mmPerUnit) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('fillet "${labelOf(data.header)}" $reason');
-              };
+            final radiusVal = valid(PartFeatureSemantics.validateFinishAmount("fillet",
+              mm(data.radius)), 'fillet "${labelOf(data.header)}" ');
             final sel = filletSelection(data);
-            final feat = cadDoc.add(FilletFeature(src, radiusVal, null, null, sel));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, cadDoc.add(FilletFeature(src, radiusVal, null, null, sel)));
           case "chamfer":
-            final data = chamfers.get(path);
-            if (data == null) throw ParametricError('Missing bound chamfer at $path');
+            final data = bound(chamfers, node.kind, path);
             final src = bodySolid(data.source, 'chamfer "${labelOf(data.header)}"');
-            final distVal = switch PartFeatureSemantics.validateFinishAmount("chamfer",
-              data.distance.value / mmPerUnit) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('chamfer "${labelOf(data.header)}" $reason');
-              };
+            final distVal = valid(PartFeatureSemantics.validateFinishAmount("chamfer",
+              mm(data.distance)), 'chamfer "${labelOf(data.header)}" ');
             final sel = chamferSelection(data);
-            final feat = cadDoc.add(ChamferFeature(src, distVal, null, null, sel));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, cadDoc.add(ChamferFeature(src, distVal, null, null, sel)));
           case "linearPattern":
-            final data = lines.get(path) ?? throw ParametricError('Missing linear pattern at $path');
+            final data = bound(lines, node.kind, path);
             final source = bodySolid(data.source, path);
-            final countVal = switch PartFeatureSemantics.validatePatternCount(data.count, 2) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError(reason);
-            };
-            final feat = cadDoc.add(LinearPatternFeature(source, countVal, data.spacing.value / mmPerUnit,
-              resolveVector(data.direction, "pattern direction")));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            final countVal = valid(PartFeatureSemantics.validatePatternCount(data.count, 2));
+            step(data.header, data.active, cadDoc.add(LinearPatternFeature(source, countVal, mm(data.spacing),
+              resolveVector(data.direction, "pattern direction"))));
           case "circularPattern":
-            final data = circles.get(path) ?? throw ParametricError('Missing circular pattern at $path');
+            final data = bound(circles, node.kind, path);
             final source = bodySolid(data.source, path);
-            final countVal = switch PartFeatureSemantics.validatePatternCount(data.count, 2) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError(reason);
-            };
-            final spanRad = switch PartFeatureSemantics.validateCircularPatternSpanRad(data.span.value) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError(reason);
-            };
-            final patRadius = switch PartFeatureSemantics.validateCircularPatternRadius(data.radius.value / mmPerUnit) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError(reason);
-            };
-            final datum = data.datum_axis == null ? null : datumAxisByRef(data.datum_axis, "pattern datum_axis");
-            final axis = datum != null ? datum.direction : resolveVector(data.axis, "pattern axis");
-            final origin = datum != null ? datum.origin : Vector();
+            final countVal = valid(PartFeatureSemantics.validatePatternCount(data.count, 2));
+            final spanRad = valid(PartFeatureSemantics.validateCircularPatternSpanRad(data.span.value));
+            final patRadius = valid(PartFeatureSemantics.validateCircularPatternRadius(mm(data.radius)));
+            final frame = axisFrame(data.datum_axis, data.axis, Vector(), "pattern");
+            final axis = frame.direction;
             final radial = if (data.radial != null) {
               resolveVector(data.radial, "pattern radial direction");
             } else {
               final d = PartFeatureSemantics.defaultPatternRadial(axis.x, axis.y, axis.z);
               Vector(d.x, d.y, d.z);
             };
-            final feat = cadDoc.add(PolarPatternFeature(source, countVal, patRadius, spanRad, {
-              origin: origin,
+            step(data.header, data.active, cadDoc.add(PolarPatternFeature(source, countVal, patRadius, spanRad, {
+              origin: frame.origin,
               direction: axis,
               radialDirection: radial,
               orientInstances: data.orient,
               startAngle: data.start.value
-            }));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            })));
           case "sweep":
-            final data = sweeps.get(path) ?? throw ParametricError('Missing sweep at $path');
+            final data = bound(sweeps, node.kind, path);
             final profile = profileInput(data.profile, path);
             final edge = data.edge_name == null ? null : HxonEdgeSelector.recipe(data.edge_name,
               data.edge_geometry ?? "any");
             if (edge == null && data.edge_geometry != null) throw ParametricError("Choose a named path edge");
             final spine = edge == null ? profileInput(data.path, path, true) : solidInput(data.path, path);
             if (profile == spine) throw ParametricError("Choose a different path and profile");
-            final feat = cadDoc.add(SweepFeature(profile, spine, edge));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, cadDoc.add(SweepFeature(profile, spine, edge)));
           case "loft":
-            final data = lofts.get(path) ?? throw ParametricError('Missing loft at $path');
+            final data = bound(lofts, node.kind, path);
             final sections:Array<Feature> = [];
             for (key in data.sections) {
               final section = profileInput(key, path);
               if (sections.contains(section)) throw ParametricError("Each loft section must be distinct");
               sections.push(section);
             }
-            final feat = cadDoc.add(LoftFeature(sections, data.ruled));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, cadDoc.add(LoftFeature(sections, data.ruled)));
           case "helix":
-            final data = helices.get(path) ?? throw ParametricError('Missing helix at $path');
+            final data = bound(helices, node.kind, path);
             final label = labelOf(data.header);
-            final datum = data.datum_axis == null ? null
-              : datumAxisByRef(data.datum_axis, 'helix "$label" datum_axis');
-            final axis = datum != null ? datum.direction : resolveVector(data.axis, 'helix "$label" axis');
-            final origin = datum != null ? datum.origin : Vector(data.origin_x.value / mmPerUnit,
-              data.origin_y.value / mmPerUnit, data.origin_z.value / mmPerUnit);
+            final frame = axisFrame(data.datum_axis, data.axis, point(data.origin_x, data.origin_y, data.origin_z),
+              'helix "$label"');
             final xAxis = data.x_axis == null ? null : resolveVector(data.x_axis, 'helix "$label" x_axis');
-            final endRadiusOpt:Null<Float> = data.end_radius == null ? null : data.end_radius.value / mmPerUnit;
-            final pitchOpt:Null<Float> = data.pitch == null ? null : data.pitch.value / mmPerUnit;
-            final heightOpt:Null<Float> = data.height == null ? null : data.height.value / mmPerUnit;
-            final wireRadOpt:Null<Float> = data.wire_radius == null ? null : data.wire_radius.value / mmPerUnit;
-            final wireDiaOpt:Null<Float> = data.wire_diameter == null ? null : data.wire_diameter.value / mmPerUnit;
-            final spec = switch PartFeatureSemantics.resolveHelixSpec({
-              radius: data.radius.value / mmPerUnit,
-              endRadius: endRadiusOpt,
-              pitch: pitchOpt,
-              height: heightOpt,
+            final spec = valid(PartFeatureSemantics.resolveHelixSpec({
+              radius: mm(data.radius),
+              endRadius: mmOpt(data.end_radius),
+              pitch: mmOpt(data.pitch),
+              height: mmOpt(data.height),
               turns: data.turns,
               hasProfile: data.profile != null,
-              wireRadius: wireRadOpt,
-              wireDiameter: wireDiaOpt,
+              wireRadius: mmOpt(data.wire_radius),
+              wireDiameter: mmOpt(data.wire_diameter),
               startAngleDeg: data.start_angle.value * (180.0 / Math.PI),
               explicitLeftHanded: data.left_handed,
               segmentsPerTurn: data.segments_per_turn,
               operation: data.operation,
               hasTarget: data.target != null,
               allowOpAliases: false
-            }) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError('helix "$label": $reason');
-            };
+            }), 'helix "$label": ');
             final profFeat:Null<Feature> = switch spec.section {
               case ProfileSection:
                 final profKey = data.profile ?? throw ParametricError('helix "$label" missing profile');
@@ -1001,8 +795,8 @@ class DocumentHxonCompiler {
               turns: spec.dims.turns,
               wireRadius: wireRad,
               profile: profFeat,
-              origin: origin,
-              axis: axis,
+              origin: frame.origin,
+              axis: frame.direction,
               xAxis: xAxis,
               startAngleDeg: spec.startAngleDeg,
               leftHanded: spec.leftHanded,
@@ -1015,16 +809,12 @@ class DocumentHxonCompiler {
                 final targetKey = data.target
                   ?? throw ParametricError('helix "$label" operation "${data.operation}" requires target');
                 final targetFeat = bodySolid(targetKey, 'helix "$label"');
-                helixTool.label = label + ".tool";
-                if (bodyName != null) helixTool.group = bodyName;
+                asTool(helixTool, label + ".tool");
                 cadDoc.add(BooleanFeature(targetFeat, helixTool, toBooleanOperation(boolOp)));
             };
-            {
-              header: data.header, outputFeature: outFeat, editableFeature: helixTool, isActive: data.active,
-              isSolid: true
-            };
+            step(data.header, data.active, outFeat, helixTool);
           case "rib":
-            final data = ribs.get(path) ?? throw ParametricError('Missing rib at $path');
+            final data = bound(ribs, node.kind, path);
             final label = labelOf(data.header);
             if (PartFeatureSemantics.validateRibSectionRefs(data.path != null, data.profile != null,
               data.source != null) is Err(reason)) {
@@ -1042,42 +832,25 @@ class DocumentHxonCompiler {
               profileInput(srcKey, 'rib "$label" source', true);
             };
             final isOpenWeb = section is ConstrainedSketchFeature && section.openPath;
-            final depth:Null<Float> = data.depth == null ? null : data.depth.value / mmPerUnit;
-            final ribTool = cadDoc.add(RibFeature(section, isOpenWeb, data.thickness.value / mmPerUnit, depth,
+            final depth:Null<Float> = mmOpt(data.depth);
+            final ribTool = cadDoc.add(RibFeature(section, isOpenWeb, mm(data.thickness), depth,
               data.draft.value * (180.0 / Math.PI), data.side, data.reversed));
             // Without a target or a body of its own to join, a rib is a separate solid.
             final outFeat:Feature = if (data.target != null || namedBody != null) {
               final targetFeat = bodySolid(data.target, 'rib "$label"');
-              ribTool.label = label + ".tool";
-              if (bodyName != null) ribTool.group = bodyName;
+              asTool(ribTool, label + ".tool");
               cadDoc.add(BooleanFeature(targetFeat, ribTool, BooleanOperation.Fuse));
             } else {
               ribTool;
             };
-            {
-              header: data.header, outputFeature: outFeat, editableFeature: ribTool, isActive: data.active,
-              isSolid: true
-            };
+            step(data.header, data.active, outFeat, ribTool);
           case "thread":
-            final data = threads.get(path) ?? throw ParametricError('Missing thread at $path');
+            final data = bound(threads, node.kind, path);
             final label = labelOf(data.header);
             final targetFeat = bodySolid(data.target.path, 'thread "$label"');
-            final datum = data.datum_axis == null ? null
-              : datumAxisByRef(data.datum_axis, 'thread "$label" datum_axis');
-            final axis = datum != null ? datum.direction : resolveVector(data.axis, 'thread "$label" axis');
-            final origin = datum != null ? datum.origin : Vector(data.origin_x.value / mmPerUnit,
-              data.origin_y.value / mmPerUnit, data.origin_z.value / mmPerUnit);
+            final frame = axisFrame(data.datum_axis, data.axis, point(data.origin_x, data.origin_y, data.origin_z),
+              'thread "$label"');
             final xAxis = data.x_axis == null ? null : resolveVector(data.x_axis, 'thread "$label" x_axis');
-            final majorOpt:Null<Float> = data.major_diameter == null
-              ? null
-              : data.major_diameter.value / mmPerUnit;
-            final diaOpt:Null<Float> = data.diameter == null ? null : data.diameter.value / mmPerUnit;
-            final nomOpt:Null<Float> = data.nominal_diameter == null
-              ? null
-              : data.nominal_diameter.value / mmPerUnit;
-            final minorOpt:Null<Float> = data.minor_diameter == null
-              ? null
-              : data.minor_diameter.value / mmPerUnit;
             final sideIsInternal = switch data.side.trim().toLowerCase() {
               case "external": false;
               case "internal": true;
@@ -1087,97 +860,69 @@ class DocumentHxonCompiler {
             if (data.is_internal != null && node.field("side") != null && isInternal != sideIsInternal) {
               throw ParametricError('thread "$label": conflicting side="${data.side}" and is_internal=$isInternal');
             }
-            final spec = switch PartFeatureSemantics.resolveThreadSpec({
-              majorDiameter: majorOpt,
-              diameter: diaOpt,
-              nominalDiameter: nomOpt,
-              minorDiameter: minorOpt,
-              pitch: data.pitch.value / mmPerUnit,
-              length: data.length.value / mmPerUnit,
+            final spec = valid(PartFeatureSemantics.resolveThreadSpec({
+              majorDiameter: mmOpt(data.major_diameter),
+              diameter: mmOpt(data.diameter),
+              nominalDiameter: mmOpt(data.nominal_diameter),
+              minorDiameter: mmOpt(data.minor_diameter),
+              pitch: mm(data.pitch),
+              length: mm(data.length),
               internal: isInternal,
               explicitLeftHanded: data.left_handed,
               cosmetic: data.cosmetic,
               startAngleDeg: data.start_angle.value * (180.0 / Math.PI),
               segmentsPerTurn: data.segments_per_turn,
               starts: data.starts,
-              leadInChamfer: data.lead_in_chamfer.value / mmPerUnit
-            }) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError('thread "$label": $reason');
-            };
+              leadInChamfer: mm(data.lead_in_chamfer)
+            }), 'thread "$label": ');
             if (spec.cosmetic) {
-              final feat = cadDoc.add(ThreadFeature(spec, origin, axis, xAxis, targetFeat));
-              {
-                header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-              };
+              step(data.header, data.active,
+                cadDoc.add(ThreadFeature(spec, frame.origin, frame.direction, xAxis, targetFeat)));
             } else {
-              final threadTool = cadDoc.add(ThreadFeature(spec, origin, axis, xAxis));
-              threadTool.label = label + ".tool";
-              if (bodyName != null) threadTool.group = bodyName;
+              final threadTool = cadDoc.add(ThreadFeature(spec, frame.origin, frame.direction, xAxis));
+              asTool(threadTool, label + ".tool");
               final outFeat = cadDoc.add(BooleanFeature(targetFeat, threadTool, BooleanOperation.Cut));
-              {
-                header: data.header, outputFeature: outFeat, editableFeature: threadTool, isActive: data.active,
-                isSolid: true
-              };
+              step(data.header, data.active, outFeat, threadTool);
             }
           case "shell":
-            final data = shells.get(path) ?? throw ParametricError('Missing shell at $path');
+            final data = bound(shells, node.kind, path);
             final source = bodySolid(data.source, path);
-            final rawThick = data.thickness.value / mmPerUnit;
+            final rawThick = mm(data.thickness);
             final hasOpenFaces = data.open_faces != null && data.open_faces.length > 0;
             final selection = shellSelection(data);
-            final shellThick = switch PartFeatureSemantics.resolveShellThickness(rawThick, data.outward, hasOpenFaces) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError('shell "${labelOf(data.header)}": $reason');
-            };
-            final feat = cadDoc.add(ShellFeature(source, shellThick.signedThickness, selection));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            final shellThick = valid(PartFeatureSemantics.resolveShellThickness(rawThick, data.outward, hasOpenFaces),
+              'shell "${labelOf(data.header)}": ');
+            step(data.header, data.active, cadDoc.add(ShellFeature(source, shellThick.signedThickness, selection)));
           case "draft":
-            final data = drafts.get(path) ?? throw ParametricError('Missing draft at $path');
+            final data = bound(drafts, node.kind, path);
             final source = bodySolid(data.source, path);
-            final angleRad = switch PartFeatureSemantics.validateDraftAngleRad(data.angle.value, true) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError('draft "${labelOf(data.header)}": $reason');
-            };
-            final selection = HxonFaceSupport.recipe(resolveVector(data.face_axis, "wall normal"), data.face_name,
-              "all",
-              false);
-            final feat = cadDoc.add(DraftFeature(source, selection, resolveVector(data.pull, "pull direction"),
-              data.offset.value / mmPerUnit, angleRad));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            final angleRad = valid(PartFeatureSemantics.validateDraftAngleRad(data.angle.value, true),
+              'draft "${labelOf(data.header)}": ');
+            step(data.header, data.active,
+              cadDoc.add(DraftFeature(source, draftSelection(data), resolveVector(data.pull, "pull direction"),
+              mm(data.offset), angleRad)));
           case "mirror":
-            final data = mirrors.get(path) ?? throw ParametricError('Missing mirror at $path');
+            final data = bound(mirrors, node.kind, path);
             final source = bodySolid(data.source, path);
             final datum = data.datum_plane == null ? null : datumPlaneByRef(data.datum_plane, "mirror datum_plane");
             final planeToken = data.plane;
             final normal = if (datum != null) {
               datum.normal;
             } else if (node.field("normal") == null && planeToken != null) {
-              final preset = switch PartFeatureSemantics.parsePlanePreset(planeToken) {
-                case Ok(p): p;
-                case Err(reason): throw ParametricError('mirror "${labelOf(data.header)}": $reason');
-              };
+              final preset = valid(PartFeatureSemantics.parsePlanePreset(planeToken),
+                'mirror "${labelOf(data.header)}": ');
               final basis = PartFeatureSemantics.planePresetBasis(preset);
               preset == PlaneXZ ? Vector(0.0, 1.0, 0.0) : Vector(basis.nx, basis.ny, basis.nz);
             } else {
               resolveVector(data.normal, "mirror normal");
             };
-            final origin = datum != null ? datum.origin : normal.scale(data.offset.value / mmPerUnit);
-            final keepOriginal = switch PartFeatureSemantics.resolveMirrorKeepOriginal(data.mode, data.merge) {
-              case Ok(k): k;
-              case Err(reason): throw ParametricError('mirror "${labelOf(data.header)}": $reason');
-            };
+            final origin = datum != null ? datum.origin : normal.scale(mm(data.offset));
+            final keepOriginal = valid(PartFeatureSemantics.resolveMirrorKeepOriginal(data.mode, data.merge),
+              'mirror "${labelOf(data.header)}": ');
             final modeToken = keepOriginal ? "both" : "copy";
-            final feat = cadDoc.add(MirrorFeature(source, origin, normal, modeToken));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, cadDoc.add(MirrorFeature(source, origin, normal, modeToken)));
           case "split":
-            final data = splits.get(path) ?? throw ParametricError('Missing split at $path');
+            final data = bound(splits, node.kind, path);
             final splitLabel = labelOf(data.header);
             // A suppressed split leaves one body, whatever it would keep.
             final keepsBoth = PartFeatureSemantics.splitKeepsBoth(data.keep);
@@ -1196,7 +941,7 @@ class DocumentHxonCompiler {
             final hasExplicitNormal = node.field("normal") != null;
             final rawNorm = data.normal;
             if (rawNorm.length != 3) throw ParametricError('split "$splitLabel" normal requires 3 components');
-            final resolved = switch PartFeatureSemantics.resolveSplitPlane({
+            final resolved = valid(PartFeatureSemantics.resolveSplitPlane({
               datum: datum != null ? {
                 ox: datum.origin.x,
                 oy: datum.origin.y,
@@ -1213,59 +958,36 @@ class DocumentHxonCompiler {
               rawNx: rawNorm[0],
               rawNy: rawNorm[1],
               rawNz: rawNorm[2],
-              offset: data.offset.value / mmPerUnit,
+              offset: mm(data.offset),
               rawKeep: keepsBoth ? "positive" : data.keep
-            }) {
-              case Ok(v): v;
-              case Err(reason): throw ParametricError('split "$splitLabel": $reason');
-            };
+            }), 'split "$splitLabel": ');
             final feat = cadDoc.add(SplitFeature(target, Vector(resolved.ox, resolved.oy, resolved.oz),
               Vector(resolved.nx, resolved.ny, resolved.nz), resolved.keepNegative));
             final targetKey = takenKey;
             if (keepsBoth && data.active && targetKey != null) {
               final secondary = data.secondary_body == null
-                ? null : switch PartBodyTable.parseName(data.secondary_body) {
-                  case Ok(name): name;
-                  case Err(reason): throw ParametricError('split "$splitLabel": $reason');
-                };
-              final names = switch bodyTable.splitNames(scope, targetKey, secondary) {
-                case Ok(found): found;
-                case Err(reason): throw ParametricError('split "$splitLabel": $reason');
-              };
+                ? null : valid(PartBodyTable.parseName(data.secondary_body), 'split "$splitLabel": ');
+              final names = valid(bodyTable.splitNames(scope, targetKey, secondary), 'split "$splitLabel": ');
               final negative = cadDoc.add(SplitFeature(target, Vector(resolved.ox, resolved.oy, resolved.oz),
                 Vector(resolved.nx, resolved.ny, resolved.nz), true));
               negative.label = '$splitLabel (${names.secondary})';
               splitHalf = {feature: negative, names: names};
             }
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, feat);
           case "boolean":
-            final data = booleans.get(path);
-            if (data == null) throw ParametricError('Missing bound boolean at $path');
+            final data = bound(booleans, node.kind, path);
             final first = compileByRef(data.first, 'boolean "${labelOf(data.header)}" first');
             final second = compileByRef(data.second, 'boolean "${labelOf(data.header)}" second');
-            final op = switch PartFeatureSemantics.parseBooleanOp(data.operation, false) {
-              case Ok(parsed): toBooleanOperation(parsed);
-              case Err(reason): throw ParametricError('boolean "${labelOf(data.header)}": $reason');
-            };
+            final op = toBooleanOperation(valid(PartFeatureSemantics.parseBooleanOp(data.operation, false),
+              'boolean "${labelOf(data.header)}": '));
             _ = spendSolid(first);
             _ = spendSolid(second);
-            final feat = cadDoc.add(BooleanFeature(first, second, op));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, cadDoc.add(BooleanFeature(first, second, op)));
           case "combine":
-            final data = combines.get(path) ?? throw ParametricError('Missing combine at $path');
+            final data = bound(combines, node.kind, path);
             final owner = 'combine "${labelOf(data.header)}"';
-            final op = switch PartFeatureSemantics.parseBooleanOp(data.operation, true) {
-              case Ok(parsed): toBooleanOperation(parsed);
-              case Err(reason): throw ParametricError('$owner: $reason');
-            };
-            final toolNames = switch PartFeatureSemantics.resolveCombineTools(data.target, data.tools) {
-              case Ok(names): names;
-              case Err(reason): throw ParametricError('$owner: $reason');
-            };
+            final op = toBooleanOperation(valid(PartFeatureSemantics.parseBooleanOp(data.operation, true), '$owner: '));
+            final toolNames = valid(PartFeatureSemantics.resolveCombineTools(data.target, data.tools), '$owner: ');
             var result = spendSolid(bodyHead(data.target.trim(), owner));
             for (i in 0...toolNames.length) {
               final tool = bodyHead(toolNames[i], owner);
@@ -1278,9 +1000,7 @@ class DocumentHxonCompiler {
               }
               result = step;
             }
-            {
-              header: data.header, outputFeature: result, editableFeature: result, isActive: data.active, isSolid: true
-            };
+            step(data.header, data.active, result);
           default:
             final ext = extensionByKind.get(node.kind);
             if (ext != null) {
@@ -1288,9 +1008,7 @@ class DocumentHxonCompiler {
               final base = compiled == null ? null : baseSolid(compiled.outputFeature, extensions);
               if (base != null) _ = spendSolid(base);
               compiled;
-            } else if (node.kind == "sheetBase" || node.kind == "sheetFlange" || node.kind == "sheetCut"
-              || node.kind == "sheetHem" || node.kind == "sheetJog" || node.kind == "sheetRip"
-              || node.kind == "sheetCorner") {
+            } else if (node.kind.startsWith("sheet")) {
               throw ParametricError('Extension block "${node.kind}" requires a registered PartHxonExtension (use SheetHxon.parse or pass SheetHxon.extensions())');
             } else {
               null;
@@ -1553,6 +1271,9 @@ class DocumentHxonCompiler {
     return SelectionRecipe("face", "plane", axis, "max", axis, 1);
   }
 
+  internal static function draftSelection(data:HxonPartDraft):SelectionRecipe
+    return HxonFaceSupport.recipe(resolveVector(data.face_axis, "wall normal"), data.face_name, "all", false);
+
   internal static function buildEdgeSelection(input:{
     ?geometry:String,
     ?name:String,
@@ -1600,16 +1321,26 @@ class DocumentHxonCompiler {
       expectedCount ?? 1);
   }
 
-  static function toMmOpt(q:Null<Millimetres>, mmPerUnit:Float):Null<Float>
-    return q == null ? null : q.value / mmPerUnit;
+  static function bound<T>(index:Map<String, T>, kind:String, path:String):T
+    return index.get(path) ?? throw ParametricError('Missing bound $kind at $path');
 
-  static function resolveSketchPrim(input:PartFeatureSemantics.SketchPrimitiveInput,
-      owner:String):PartFeatureSemantics.ResolvedSketchPrimitive2D {
-    return switch PartFeatureSemantics.resolveSketchPrimitive(input) {
-      case Ok(p): p;
-      case Err(reason): throw ParametricError('$owner: $reason');
+  /** What `result` holds; its error, after `prefix`, fails the document. */
+  static function valid<T>(result:Result<T, String>, prefix:String = ""):T {
+    return switch result {
+      case Ok(value): value;
+      case Err(reason): throw ParametricError(prefix + reason);
     };
   }
+
+  /** What a block compiled to: `tool` is the feature to edit when the output is another. */
+  static function step(header:BlockHeader, active:Bool, output:Feature, ?tool:Feature,
+      solid:Bool = true):PartHxonBuildResult return {
+        header: header,
+        outputFeature: output,
+        editableFeature: tool ?? output,
+        isActive: active,
+        isSolid: solid
+      };
 
   static function toBooleanOperation(op:cadkit.ir.PartFeatureSemantics.PartBooleanOp):BooleanOperation return switch op {
     case Fuse: BooleanOperation.Fuse;
@@ -1617,28 +1348,20 @@ class DocumentHxonCompiler {
     case Common: BooleanOperation.Common;
   };
 
-  static function resolvePlane(name:String, x:Float, y:Float, z:Float):Plane {
-    final basis = switch PartFeatureSemantics.resolvePlaneBasis(name) {
-      case Ok(b): b;
-      case Err(reason): throw ParametricError(reason);
-    };
-    return Plane(Vector(x, y, z), Vector(basis.xx, basis.xy, basis.xz),
-      Vector(basis.nx, basis.ny, basis.nz));
+  static function resolvePlane(name:String, origin:Vector):Plane {
+    final basis = valid(PartFeatureSemantics.resolvePlaneBasis(name));
+    return Plane(origin, Vector(basis.xx, basis.xy, basis.xz), Vector(basis.nx, basis.ny, basis.nz));
   }
 
-  static function offsetPlane(base:Plane, x:Float, y:Float, z:Float):Plane
-    return HxonPartGraph.offsetPlane(base, x, y, z);
-
   static function compileDatumPlane(data:cadkit.parametric.DocumentHxonSchema.HxonPartDatumPlane,
-      node:Block, _path:String, mmPerUnit:Float, cadDoc:Document,
-      compileRefId:(String, String) -> FeatureId,
+      node:Block, mmPerUnit:Float, cadDoc:Document,
+      compileByRef:(String, String) -> Feature,
       datumPlaneByRef:(String, String) -> Plane):Plane {
     final owner = 'datumPlane "${labelOf(data.header)}"';
     final resolved = HxonPartGraph.resolveDatumPlane(data, mmPerUnit, datumPlaneByRef, d -> {
       final axis = d.face_axis ?? throw ParametricError('$owner support requires face_axis');
       final normal = resolveVector(axis, '$owner face_axis');
-      final sourceId = compileRefId(d.support ?? "", '$owner support');
-      final source = cadDoc.featureById(sourceId) ?? throw ParametricError('$owner support not found');
+      final source = compileByRef(d.support ?? "", '$owner support');
       final recipe = HxonFaceSupport.recipe(normal, d.face_name, d.face_position,
         node.field("face_position") != null);
       cadDoc.recompute();
@@ -1676,8 +1399,6 @@ class DocumentHxonCompiler {
   static function featureIndex<T>(root:Array<T>, bodies:Array<HxonPartBody>,
       children:(HxonPartBody) -> Array<T>, header:(T) -> BlockHeader):Map<String, T>
     return HxonPartGraph.featureIndex(root, bodies, children, header);
-
-  static function headerPath(header:BlockHeader):String return HxonPartGraph.headerPath(header);
 
   internal static function labelOf(header:BlockHeader):String return HxonPartGraph.labelOf(header);
 }

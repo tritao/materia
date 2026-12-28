@@ -97,6 +97,9 @@ class Feature implements std.Disposable {
     throw ParametricError("feature has no evaluator");
   }
 
+  /** Stage what `evaluate` would besides the solid, when that comes from a finished checkpoint instead. */
+  public function stageCheckpoint(context:EvaluationContext):Void {}
+
   /**
    * Commit feature-owned staged state after preparation succeeds. Overrides must be
    * assignment-only publication hooks; all fallible work belongs in evaluate().

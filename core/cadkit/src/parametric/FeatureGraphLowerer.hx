@@ -6,11 +6,14 @@ import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
 import cadkit.ir.FeatureGraphLowerer.LoweredProfileNames;
 import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
+import cadkit.ir.HxonLowererValues;
+import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import cadkit.modeling.Plane;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.FeatureGraphCheckpoints.CheckpointOptions;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.RibFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.ProfileCurve;
 import cadkit.sketch.SketchProfile;
@@ -23,12 +26,20 @@ import std.schema.HxonDocument;
 /** Pre-solved constrained sketch profile supplied during live drag fast previews. */
 typedef SolvedSketchProfile = cadkit.ir.FeatureGraphLowerer.SolvedSketchProfile;
 
+private typedef SampledCurves = {
+  points:Array<LoweredPoint2D>,
+  curves:Array<String>
+}
+
 /**
  * CadKit bridge over Layer-1 `cadkit.ir.FeatureGraphLowerer`: validates `.part.hxon` sources against
  * `DocumentHxonSchema` and turns solved sketches into profiles, while `cadkit.ir` does the pure-data lowering and
  * `FeatureGraphCheckpoints` the part of it that needs exact solids.
  */
 class FeatureGraphLowerer {
+  /** Facets per circle where the document itself makes facets, as in the web of a rib. */
+  internal static inline final EXACT_SEGMENTS = 64;
+
   /** Parse a `.part.hxon` source string with `DocumentHxonSchema` and attempt to lower it into
       `FeatureGraph` IR. Returns `Ok(null)` when the document requires full `DocumentHxon` B-Rep.
       The result leaves out bodies the part does not export, unless `allBodies`. */
@@ -176,11 +187,38 @@ class FeatureGraphLowerer {
     }
   }
 
+  /** An open path of a solved sketch, with its curves as block `blockId`. */
+  internal static function pathFromSolved(authored:ConstrainedSketch, solved:SolvedSketch, wp:Plane,
+      blockId:String):HxonLoweredPath3D {
+    final curves = SketchProfile.openPathCurves(authored, solved);
+    final sampled = sampleCurves(curves, EXACT_SEGMENTS);
+    final end = curves[curves.length - 1].end;
+    sampled.points.push({x: end.x, y: end.y});
+    final plane = loweredPlane(wp);
+    return {
+      plane: plane,
+      points2d: sampled.points,
+      points: [for (point in sampled.points) HxonLowererValues.onPlane(plane, point)],
+      closed: false,
+      curves: ["hxon-" + blockId].concat([for (curve in sampled.curves) "e." + curve]),
+      web: RibFeature.openPathPoints(authored, solved)
+    };
+  }
+
   /** The corners of a loop and the curve each edge after them lies on, or null when the loop is not simple. */
-  static function sampleProfileLoop(curves:ReadonlyArray<ProfileCurve>, arcSegments:Int, counterclockwise:Bool):Null<{
-    points:Array<LoweredPoint2D>,
-    curves:Array<String>
-  }> {
+  static function sampleProfileLoop(curves:ReadonlyArray<ProfileCurve>, arcSegments:Int,
+      counterclockwise:Bool):Null<SampledCurves> {
+    final sampled = sampleCurves(curves, arcSegments);
+    if (!cadkit.ir.FeatureGraphLowerer.isValidSimpleLoop(sampled.points)) return null;
+    final turned = (FeatureGraphProgram.signedArea2D(sampled.points) > 0.0) != counterclockwise;
+    return {
+      points: FeatureGraphProgram.normalizeLoopWinding(sampled.points, counterclockwise),
+      curves: turned ? LoweredProfileNames.reversed(sampled.curves) : sampled.curves
+    };
+  }
+
+  /** Points along `curves`, without the end of the last, and the curve the edge after each lies on. */
+  internal static function sampleCurves(curves:ReadonlyArray<ProfileCurve>, arcSegments:Int):SampledCurves {
     final points:Array<LoweredPoint2D> = [];
     final names:Array<String> = [];
     function add(curve:ProfileCurve, x:Float, y:Float):Void {
@@ -203,11 +241,6 @@ class FeatureGraphLowerer {
         add(curve, curve.start.x, curve.start.y);
       }
     }
-    if (!cadkit.ir.FeatureGraphLowerer.isValidSimpleLoop(points)) return null;
-    final turned = (FeatureGraphProgram.signedArea2D(points) > 0.0) != counterclockwise;
-    return {
-      points: FeatureGraphProgram.normalizeLoopWinding(points, counterclockwise),
-      curves: turned ? LoweredProfileNames.reversed(names) : names
-    };
+    return {points: points, curves: names};
   }
 }

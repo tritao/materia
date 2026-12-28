@@ -8,9 +8,11 @@ import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraph;
+import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
-import cadkit.sketch.ProfileCurve;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SolvedSketch;
 import componentkit.Blueprint.BlueprintFeature;
 import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
@@ -60,10 +62,10 @@ class RibFeature extends Feature {
     if (openWeb) {
       final sketchFeat = section as? ConstrainedSketchFeature
         ?? throw ParametricError("open-path rib requires an open constrained sketch");
-      final extracted = extractOpenPath2D(sketchFeat, context);
-      plane = extracted.plane;
+      plane = sketchFeat.workplaneForEvaluation(context);
       final signedDepth = depth ?? throw ParametricError("open-path rib requires depth");
-      fields.set("path", encodePoint2DList(extracted.points));
+      fields.set("path",
+        encodePoint2DList(openPathPoints(sketchFeat.sketch(), sketchFeat.solvedForEvaluation(context))));
       fields.set("depth", Number(signedDepth, "length"));
     } else {
       final extracted = extractClosedProfile2D(section, context);
@@ -123,8 +125,8 @@ class RibFeature extends Feature {
       final geom = pf.geometry();
       final regions = geom.regions();
       if (regions.length != 1) throw ParametricError("profile must enclose exactly one region");
-      final outer = sampleProfileLoop(regions[0].outer(), 64);
-      final holes = [for (h in regions[0].holes()) sampleProfileLoop(h, 64)];
+      final outer = FeatureGraphLowerer.sampleCurves(regions[0].outer(), 64).points;
+      final holes = [for (h in regions[0].holes()) FeatureGraphLowerer.sampleCurves(h, 64).points];
       return {plane: pf.plane, outer: outer, holes: holes};
     }
 
@@ -134,8 +136,8 @@ class RibFeature extends Feature {
       final geom = csf.profileForEvaluation(context);
       final regions = geom.regions();
       if (regions.length != 1) throw ParametricError("sketch must enclose exactly one region");
-      final outer = sampleProfileLoop(regions[0].outer(), 64);
-      final holes = [for (h in regions[0].holes()) sampleProfileLoop(h, 64)];
+      final outer = FeatureGraphLowerer.sampleCurves(regions[0].outer(), 64).points;
+      final holes = [for (h in regions[0].holes()) FeatureGraphLowerer.sampleCurves(h, 64).points];
       return {plane: geom.plane, outer: outer, holes: holes};
     }
 
@@ -146,35 +148,8 @@ class RibFeature extends Feature {
     return List([for (pt in pts) List([Number(pt.x, "length"), Number(pt.y, "length")])]);
   }
 
-  static function sampleProfileLoop(curves:ReadonlyArray<ProfileCurve>, arcSegments:Int):Array<LoweredPoint2D> {
-    final pts:Array<LoweredPoint2D> = [];
-    final segs = arcSegments < 8 ? 8 : arcSegments;
-    for (curve in curves) {
-      if (curve.through != null) {
-        final through = curve.through;
-        for (i in 0...(through.length - 1)) pts.push({x: through[i].x, y: through[i].y});
-      } else if (curve.center != null) {
-        final c = curve.center;
-        final steps = Math.max(4, Math.ceil(Math.abs(curve.sweep) / (2.0 * Math.PI) * segs)).toInt();
-        for (i in 0...steps) {
-          final angle = curve.startAngle + curve.sweep * (i / steps);
-          pts.push({x: c.x + curve.radius * Math.cos(angle), y: c.y + curve.radius * Math.sin(angle)});
-        }
-      } else {
-        pts.push({x: curve.start.x, y: curve.start.y});
-      }
-    }
-    return pts;
-  }
-
-  static function extractOpenPath2D(feature:ConstrainedSketchFeature, context:EvaluationContext):{
-    plane:Plane,
-    points:Array<LoweredPoint2D>
-  } {
-    if (!feature.openPath) throw ParametricError("expected an open_path constrained sketch");
-    final solved = feature.solvedForEvaluation(context);
-    final plane = feature.workplaneForEvaluation(context);
-    final authored = feature.sketch();
+  /** The points of an open sketch as a rib follows it: from the free end of the first segment that has one. */
+  internal static function openPathPoints(authored:ConstrainedSketch, solved:SolvedSketch):Array<LoweredPoint2D> {
     final scale = LengthUnit.millimetresPerUnit(authored.units);
 
     final segs:Array<{
@@ -331,6 +306,6 @@ class RibFeature extends Feature {
     if (usedCount != segs.length || outPts.length < 2) {
       throw ParametricError("open-path has disconnected segments");
     }
-    return {plane: plane, points: outPts};
+    return outPts;
   }
 }

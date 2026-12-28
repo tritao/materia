@@ -26,7 +26,7 @@ import std.expression.Value;
 typedef HxonLowererStateInit = {
   eval:Evaluator,
   profileOf:(String) -> Null<LoweredProfile2D>,
-  pathLookup:Map<String, HxonLoweredPath3D>,
+  pathOf:(String) -> Null<HxonLoweredPath3D>,
   profileSupportLookup:Map<String, String>,
   loweredFeatures:Array<BlueprintFeature>,
   idByRef:Map<String, String>,
@@ -66,7 +66,7 @@ class HxonLowererState {
   public final eval:Evaluator;
   /** The profile of a sketch block, solving the sketch if that has not been done. */
   public final profileOf:(String) -> Null<LoweredProfile2D>;
-  public final pathLookup:Map<String, HxonLoweredPath3D>;
+  public final pathOf:(String) -> Null<HxonLoweredPath3D>;
   public final profileSupportLookup:Map<String, String>;
   public final loweredFeatures:Array<BlueprintFeature>;
   public final idByRef:Map<String, String>;
@@ -83,7 +83,7 @@ class HxonLowererState {
   public function new(init:HxonLowererStateInit) {
     this.eval = init.eval;
     this.profileOf = init.profileOf;
-    this.pathLookup = init.pathLookup;
+    this.pathOf = init.pathOf;
     this.profileSupportLookup = init.profileSupportLookup;
     this.loweredFeatures = init.loweredFeatures;
     this.idByRef = init.idByRef;
@@ -132,9 +132,37 @@ class HxonLowererState {
     };
   }
 
+  /** Whether faces must be named exactly as `DocumentHxon` names them. */
+  public function documentNames():Bool return geometry?.requiresDocumentNames() ?? false;
+
+  /**
+   * Add a feature of `kind`, or with `combine` a tool of that kind and the boolean that works it into its target, as
+   * the document has them. `part` is the tag the document's own program gives the faces first.
+   */
+  public function pushTool(featId:String, kind:String, fields:Map<String, Value>, combine:Null<{
+    kind:String,
+    target:String
+  }>, ?part:String):Void {
+    final toolId = combine == null ? featId : featId + "-tool";
+    if (part != null) fields.set("name_tag", Text('$toolId:$part'));
+    loweredFeatures.push(BlueprintFeature(toolId, kind, fields));
+    if (combine == null) return;
+    loweredFeatures.push(BlueprintFeature(featId, combine.kind, [
+      "first" => Text(combine.target),
+      "second" => Text(toolId)
+    ]));
+    consumed.set(combine.target, true);
+    consumed.set(toolId, true);
+  }
+
   /** Estimate tight local-space AABB for an already-lowered solid feature ID via `FeatureGraphBoundsEstimator`. */
   public function estimateTargetBounds(targetId:String):Null<FeatureGraphBounds> {
     if (loweredFeatures.length == 0) return null;
+    // Data alone does not say how far these reach.
+    if (geometry != null
+      && loweredFeatures.any(f -> f.kind == "import_mesh" || (f.kind == "sweep" && f.fields.exists("curves")))) {
+      return geometry.solidBounds(targetId);
+    }
     return switch FeatureGraphProgram.fromFeatures(loweredFeatures, 0, "hxon-", targetId, "HxonBounds",
       importedMeshes) {
         case Ok(prog): FeatureGraphProgram.estimateBounds(prog);
@@ -152,8 +180,10 @@ class HxonFeatureLowerer {
   public static function lowerFeature(state:HxonLowererState, rec:HxonBlockEntry, featId:String):Bool {
     final node = rec.node;
     final prefix = rec.prefix;
-    if ((state.geometry?.requiresDocumentNames() ?? false) && (node.id == null || !hasDocumentNames(node.kind)))
-      return false;
+    if (state.documentNames()) {
+      if (node.id == null) return false;
+      if (node.kind == "import" || node.kind.startsWith("sheet")) return lowerDocumentSolid(state, node, featId);
+    }
     return switch node.kind {
       case "block": lowerBlock(state, prefix, featId);
       case "cylinder": lowerCylinder(state, node, prefix, featId);
@@ -181,16 +211,6 @@ class HxonFeatureLowerer {
       case "sheetHem": HxonSheetLowerer.lowerSheetHem(state, node, prefix, featId);
       case "sheetJog": HxonSheetLowerer.lowerSheetJog(state, node, prefix, featId);
       case "sheetCorner": HxonSheetLowerer.lowerSheetCorner(state, node, prefix, featId);
-      default: false;
-    };
-  }
-
-  /** Whether the faces of a lowered `kind` are named exactly as `DocumentHxon` names them. */
-  static function hasDocumentNames(kind:String):Bool {
-    return switch kind {
-      case "block", "cylinder", "extrude", "revolve", "hole", "linearPattern", "circularPattern", "shell", "mirror",
-        "split",
-        "fillet", "chamfer", "boolean", "combine": true;
       default: false;
     };
   }
@@ -300,6 +320,24 @@ class HxonFeatureLowerer {
       radius: radOpt,
       faceHoles: Map()
     });
+    return true;
+  }
+
+  /** A solid the document makes itself, taken as it is with its names. */
+  static function lowerDocumentSolid(state:HxonLowererState, node:Block, featId:String):Bool {
+    final sourceKey = HxonLowererValues.fieldRefId(node, "source");
+    final sourceId = sourceKey == null ? null : state.resolveRef(sourceKey);
+    final input = state.geometry?.documentSolid(node);
+    if (input == null) return false;
+    if (sourceId != null) {
+      state.inputId = sourceId;
+      state.consumed.set(sourceId, true);
+    }
+    state.loweredFeatures.push(BlueprintFeature(featId, "import_mesh", [
+      "meshIndex" => Number(state.importedMeshes.length, ""),
+      "keep_names" => Boolean(true)
+    ]));
+    state.importedMeshes.push(input);
     return true;
   }
 
@@ -1253,9 +1291,8 @@ class HxonFeatureLowerer {
 
   static function lowerDraft(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    // Preserve clean Ok(null) fallback to DocumentHxon when explicit single-wall face_name
-    // or face_axis selection is specified (e.g. examples/drafted-tray.part.hxon).
-    if (node.field("face_name") != null || node.field("face_axis") != null) return false;
+    // Only exact geometry can find the wall the document picks (e.g. examples/drafted-tray.part.hxon).
+    if (!state.documentNames() && (node.field("face_name") != null || node.field("face_axis") != null)) return false;
     final sourceId = state.solidInput(node, "source");
     final angleDeg = switch PartFeatureSemantics.validateDraftAngleDeg(HxonLowererValues.resolveAngleDeg(eval,
       '$prefix.angle', 0.0), true) {
@@ -1291,6 +1328,11 @@ class HxonFeatureLowerer {
       if (tagTargetId == null) return false;
       draftFields.set("feature", Text(tagTargetId));
     }
+    if (state.documentNames()) {
+      final picks = documentPicks(state, node, sourceId);
+      if (picks == null) return false;
+      draftFields.set("picks", picks);
+    }
     state.loweredFeatures.push(BlueprintFeature(featId, "draft", draftFields));
     state.consumed.set(sourceId, true);
     return true;
@@ -1324,7 +1366,7 @@ class HxonFeatureLowerer {
         case Err(_): false;
       };
     }
-    if (state.geometry?.requiresDocumentNames() ?? false) return false;
+    if (state.documentNames()) return false;
     // Preserve clean Ok(null) fallback to DocumentHxon for explicit edge-ID picks,
     // edge geometry predicates, vertex picks, or variable radius tables.
     if (node.children.length > 0

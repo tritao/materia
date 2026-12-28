@@ -1,6 +1,7 @@
 package cadkit.ir;
 
 import cadkit.ir.FeatureGraphCurveOps.Vec3;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.ir.HxonFeatureLowerer.HxonLowererState;
@@ -12,6 +13,7 @@ import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import cadkit.ir.PartBodyTable.PartBodyHead;
 import cadkit.ir.PartBodyTable.PartBodyMetadata;
 import cadkit.ir.PartBodyTable.PartBodyScope;
+import cadkit.ir.PartFeatureSemantics.ResolvedThreadSpec;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.PartBodySource;
 import std.collections.ReadonlyArray;
@@ -279,10 +281,21 @@ interface PartGeometry {
   /** Solve sketch `node`, which lies on `plane` unless it has a support. `resolve` lowers a feature it refers to. */
   function solveSketch(node:Block, plane:Null<LoweredPlane3D>,
       resolve:(String) -> Null<String>):Null<SolvedSketchProfile>;
+  /** Likewise for an open path, with its curves. */
+  function solvePath(node:Block, plane:Null<LoweredPlane3D>,
+      resolve:(String) -> Null<String>):Null<HxonLoweredPath3D>;
+  /** The face datum plane `node` is attached to, before its offset. */
+  function supportPlane(node:Block, resolve:(String) -> Null<String>):Null<LoweredPlane3D>;
   function holeFace(node:Block, targetId:String):Null<LoweredHoleFace>;
+  function solidBounds(id:String):Null<FeatureGraphBounds>;
+  /** The input standing for the solid of `node`, for a block whose shape no operation makes: a file or a sheet. */
+  function documentSolid(node:Block):Null<FeatureGraphImportedMesh>;
+  /** The input standing for the cutter of thread `id`, which the document names as a solid of its own. */
+  function threadCutter(id:String, spec:ResolvedThreadSpec, origin:Vec3, axis:Vec3,
+      xAxis:Null<Vec3>):Null<FeatureGraphImportedMesh>;
   /**
-   * The indices of the edges a finish `node`, or the faces a shell, picks on `sourceId`: none for all edges. Null when
-   * the document has no such elements.
+   * The indices of the edges a finish `node`, or the faces a shell or draft, picks on `sourceId`: none for all edges.
+   * Null when the document has no such elements.
    */
   function pickedElements(node:Block, sourceId:String):Null<Array<Int>>;
 }
@@ -431,7 +444,8 @@ class FeatureGraphLowerer {
 
     final eval = Evaluator(ctx, bindings, aliases);
     final rootPrefix = prefixOf.get(root) ?? HxonPath.blockPath(root);
-    if (HxonLowererValues.resolveText(eval, '$rootPrefix.length_unit', "mm") != "mm") return null;
+    // Lengths lower to millimetres whatever the unit; only a caller with geometry knows to convert the solids back.
+    if (geometry == null && HxonLowererValues.resolveText(eval, '$rootPrefix.length_unit', "mm") != "mm") return null;
 
     final datumLookup = Map<String, HxonBlockEntry>();
     final datumPlanes = Map<String, LoweredPlane3D>();
@@ -456,6 +470,7 @@ class FeatureGraphLowerer {
       }
     }
 
+    var lowerRef:(String) -> Null<String> = _ -> null;
     var resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D> = _ -> null;
     resolveDatumPlaneRef = function(key:String):Null<LoweredPlane3D> {
       final existing = datumPlanes.get(key);
@@ -464,7 +479,8 @@ class FeatureGraphLowerer {
       if (rec == null || rec.node.kind != "datumPlane" || datumVisiting.exists(rec.prefix)) return null;
       if (!HxonLowererValues.resolveBool(eval, '${rec.prefix}.active', true)) return null;
       datumVisiting.set(rec.prefix, true);
-      final resolved = HxonLowererValues.resolveDatumPlaneBlock(eval, rec.node, rec.prefix, resolveDatumPlaneRef);
+      final resolved = HxonLowererValues.resolveDatumPlaneBlock(eval, rec.node, rec.prefix, resolveDatumPlaneRef,
+        node -> geometry?.supportPlane(node, ref -> lowerRef(ref)));
       datumVisiting.remove(rec.prefix);
       if (resolved == null) return null;
       datumPlanes.set(rec.prefix, resolved);
@@ -492,7 +508,8 @@ class FeatureGraphLowerer {
     final profileLookup = Map<String, LoweredProfile2D>();
     final pathLookup = Map<String, HxonLoweredPath3D>();
     final profileSupportLookup = Map<String, String>();
-    final unsolvedSketches = Map<String, HxonBlockEntry>();
+    // With geometry a sketch is lowered when a feature first needs it, once the faces it refers to exist.
+    final sketchLookup = Map<String, HxonBlockEntry>();
     final sketchesInOrder:Array<HxonBlockEntry> = [];
 
     function registerProfile(prefix:String, blockPath:String, id:Null<String>, profile:LoweredProfile2D,
@@ -527,6 +544,52 @@ class FeatureGraphLowerer {
       return HxonLowererValues.resolveSketchPlane(HxonLowererValues.resolveText(eval, '$prefix.plane', "XY"), x, y, z);
     }
 
+    /** Register the profile or path of a sketch block. */
+    function lowerSketch(rec:HxonBlockEntry):Bool {
+      final node = rec.node;
+      final prefix = rec.prefix;
+      final blockPath = rec.blockPath;
+      if (solvedProfiles != null && node.kind == "constrained") {
+        final cached = (node.id == null ? null : solvedProfiles.get(node.id)) ?? solvedProfiles.get(blockPath)
+          ?? solvedProfiles.get(prefix);
+        if (cached != null) {
+          registerProfile(prefix, blockPath, node.id, cached.profile, cached.supportId);
+          return true;
+        }
+      }
+      final attached = geometry != null && node.kind == "constrained" && node.field("support") != null;
+      final plane = attached ? null : resolveBlockPlane(node, prefix);
+      if (plane == null && !attached) return false;
+      final openPath = node.kind == "constrained" && HxonLowererValues.resolveBool(eval, '$prefix.open_path', false);
+      if (openPath) {
+        final path = if (geometry != null && geometry.requiresDocumentNames()) {
+          geometry.solvePath(node, plane, ref -> lowerRef(ref));
+        } else if (plane != null) {
+          HxonSketchLowerer.lowerUnconstrainedOpenPathSketch(eval, node, prefixOf, plane);
+        } else {
+          null;
+        };
+        if (path == null) return false;
+        registerPath(prefix, blockPath, node.id, path);
+        return true;
+      }
+      if (geometry != null && node.kind == "constrained") {
+        final solved = geometry.solveSketch(node, plane, ref -> lowerRef(ref));
+        if (solved == null) return false;
+        registerProfile(prefix, blockPath, node.id, solved.profile, solved.supportId);
+        return true;
+      }
+      if (plane == null) return false;
+      final lowered = switch node.kind {
+        case "sketch": HxonSketchLowerer.lowerSketchBlock(eval, node, prefix, prefixOf, plane);
+        case "profile": HxonSketchLowerer.lowerProfileBlock(eval, node, prefixOf, plane);
+        default: HxonSketchLowerer.lowerUnconstrainedPolygonSketch(eval, node, prefix, prefixOf, plane);
+      };
+      if (lowered == null) return false;
+      registerProfile(prefix, blockPath, node.id, lowered);
+      return true;
+    }
+
     function registerNode(node:Block, ?enclosingBody:String):Bool {
       if (node.kind == "datumPlane" || node.kind == "datumAxis") return true;
       final prefix = prefixOf.get(node) ?? HxonPath.blockPath(node);
@@ -534,60 +597,19 @@ class FeatureGraphLowerer {
       if (!HxonLowererValues.resolveBool(eval, '$prefix.active', true)) return false;
 
       switch node.kind {
-        case "sketch":
-          final plane = resolveBlockPlane(node, prefix);
-          if (plane == null) return false;
-          final lowered = HxonSketchLowerer.lowerSketchBlock(eval, node, prefix, prefixOf, plane);
-          if (lowered == null) return false;
-          registerProfile(prefix, blockPath, node.id, lowered);
-          return true;
-
-        case "profile":
-          final plane = resolveBlockPlane(node, prefix);
-          if (plane == null) return false;
-          final lowered = HxonSketchLowerer.lowerProfileBlock(eval, node, prefixOf, plane);
-          if (lowered == null) return false;
-          registerProfile(prefix, blockPath, node.id, lowered);
-          return true;
-
-        case "constrained":
-          var cached:Null<SolvedSketchProfile> = null;
-          if (solvedProfiles != null) {
-            if (node.id != null) cached = solvedProfiles.get(node.id);
-            if (cached == null) cached = solvedProfiles.get(blockPath);
-            if (cached == null) cached = solvedProfiles.get(prefix);
-          }
-          if (cached != null) {
-            registerProfile(prefix, blockPath, node.id, cached.profile, cached.supportId);
-            return true;
-          }
-          final openPath = HxonLowererValues.resolveBool(eval, '$prefix.open_path', false);
-          if (geometry != null && !openPath) {
-            // Solved when a feature first needs it, once the faces it refers to exist.
-            final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
-            sketchesInOrder.push(rec);
-            unsolvedSketches.set(prefix, rec);
-            unsolvedSketches.set(blockPath, rec);
-            if (node.id != null) unsolvedSketches.set(node.id, rec);
-            return true;
-          }
-          final plane = resolveBlockPlane(node, prefix);
-          if (plane == null) return false;
-          if (openPath) {
-            final loweredPath = HxonSketchLowerer.lowerUnconstrainedOpenPathSketch(eval, node, prefixOf, plane);
-            if (loweredPath == null) return false;
-            registerPath(prefix, blockPath, node.id, loweredPath);
-            return true;
-          }
-          final lowered = HxonSketchLowerer.lowerUnconstrainedPolygonSketch(eval, node, prefix, prefixOf, plane);
-          if (lowered == null) return false;
-          registerProfile(prefix, blockPath, node.id, lowered);
+        case "sketch", "profile", "constrained":
+          final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
+          if (geometry == null) return lowerSketch(rec);
+          sketchesInOrder.push(rec);
+          sketchLookup.set(prefix, rec);
+          sketchLookup.set(blockPath, rec);
+          if (node.id != null) sketchLookup.set(node.id, rec);
           return true;
 
         case "block", "cylinder", "import", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread",
           "shell", "mirror", "split", "draft", "hole", "boolean", "combine", "linearPattern", "circularPattern",
           "fillet",
-          "chamfer", "sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetJog", "sheetCorner":
+          "chamfer", "sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetJog", "sheetRip", "sheetCorner":
           final rec:HxonBlockEntry = {
             node: node,
             prefix: prefix,
@@ -648,24 +670,23 @@ class FeatureGraphLowerer {
       return lowerRecord(targetRec);
     }
 
+    lowerRef = resolveRef;
+
     function profileOf(key:String):Null<LoweredProfile2D> {
-      final known = profileLookup.get(key);
-      if (known != null || geometry == null) return known;
-      final rec = unsolvedSketches.get(key);
-      if (rec == null) return null;
-      final attached = rec.node.field("support") != null;
-      final plane = attached ? null : resolveBlockPlane(rec.node, rec.prefix);
-      if (!attached && plane == null) return null;
-      final solved = geometry.solveSketch(rec.node, plane, ref -> resolveRef(ref));
-      if (solved == null) return null;
-      registerProfile(rec.prefix, rec.blockPath, rec.node.id, solved.profile, solved.supportId);
-      return solved.profile;
+      final rec = sketchLookup.get(key);
+      if (rec != null && !profileLookup.exists(key) && !pathLookup.exists(key)) _ = lowerSketch(rec);
+      return profileLookup.get(key);
+    }
+
+    function pathOf(key:String):Null<HxonLoweredPath3D> {
+      _ = profileOf(key);
+      return pathLookup.get(key);
     }
 
     final state = HxonLowererState({
       eval: eval,
       profileOf: profileOf,
-      pathLookup: pathLookup,
+      pathOf: pathOf,
       profileSupportLookup: profileSupportLookup,
       loweredFeatures: loweredFeatures,
       idByRef: idByRef,
@@ -744,11 +765,10 @@ class FeatureGraphLowerer {
     for (rec in nodesInOrder) {
       if (lowerRecord(rec) == null || failed) return null;
     }
-    if (geometry != null && geometry.requiresDocumentNames()) {
+    for (rec in sketchesInOrder) {
       // The document also fails on a broken sketch that nothing uses.
-      for (rec in sketchesInOrder) {
-        if (profileOf(rec.prefix) == null || failed) return null;
-      }
+      final needed = rec.node.kind != "constrained" || (geometry?.requiresDocumentNames() ?? false);
+      if (needed && ((profileOf(rec.prefix) == null && pathOf(rec.prefix) == null) || failed)) return null;
     }
 
     final outputRef = HxonLowererValues.fieldRefId(root, "output");

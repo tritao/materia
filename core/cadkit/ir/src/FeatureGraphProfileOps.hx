@@ -111,7 +111,8 @@ class FeatureGraphProfileOps {
       profileLoopOffset: loopOffset,
       profileLoopCount: sectionLoops.length,
       flags: opFlags,
-      tag: tag
+      tag: tag,
+      tagFields: FeatureGraphFieldReader.readStringList(fields, ["curves"]) ?? []
     })));
   }
 
@@ -151,14 +152,22 @@ class FeatureGraphProfileOps {
     }
     final pathOffset = state.appendPath(pathPts);
     final opFlags = closed ? FeatureGraphOpCode.FLAG_SWEEP_CLOSED : 0;
+    // With exact curves the profile stays on its own plane.
+    final curves = FeatureGraphFieldReader.readStringList(fields, ["curves"]) ?? [];
+    final none:Vec3 = {x: 0.0, y: 0.0, z: 0.0};
     return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, {
       a: xHint,
+      b: curves.length == 0 ? none
+        : try FeatureGraphFieldReader.readUnitVec3(fields, ["normal"], none, 'sweep "${f.id}" normal'),
+      c: curves.length == 0 ? none
+        : try FeatureGraphFieldReader.readRawVec3(fields, ["origin"], none, 'sweep "${f.id}" origin'),
       p0: pathOffset,
       p1: pathPts.length,
       profileLoopOffset: loopOffset,
       profileLoopCount: 1 + holeLoops.length,
       flags: opFlags,
-      tag: tag
+      tag: tag,
+      tagFields: curves
     })));
   }
 

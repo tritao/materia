@@ -15,8 +15,10 @@ import std.schema.HxonPath;
 class HxonSketchLowerer {
   public static function lowerSketchBlock(eval:Evaluator, node:Block, prefix:String,
       prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<LoweredProfile2D> {
-    final outerPrim = resolveSketchNodePrimitive(eval, node, prefix, false);
-    if (outerPrim == null) return null;
+    final outerPrim = switch resolveSketchNodePrimitive(eval, node, prefix, false) {
+      case Ok(found): found;
+      case Err(_): return null;
+    };
 
     final holes:Array<Array<LoweredPoint2D>> = [];
     final holeCurves:Array<Array<String>> = [];
@@ -24,8 +26,10 @@ class HxonSketchLowerer {
       if (ch.kind != "cutout") return null;
       final cp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
       if (!HxonLowererValues.resolveBool(eval, '$cp.active', true)) continue;
-      final cutPrim = resolveSketchNodePrimitive(eval, ch, cp, true);
-      if (cutPrim == null) return null;
+      final cutPrim = switch resolveSketchNodePrimitive(eval, ch, cp, true) {
+        case Ok(found): found;
+        case Err(_): return null;
+      };
       final cutPts = [
         for (pt in PartFeatureSemantics.tessellateSketchPrimitive2D(cutPrim,
           FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS))
@@ -47,6 +51,11 @@ class HxonSketchLowerer {
     final curves = primitiveCurves(outerPrim, outline.length, plainRectangle);
     // The document draws an ellipse as one, which a loop of points cannot be.
     final exact = curves.length > 0 && !holeCurves.any(hole -> hole.length == 0);
+    if (exact && curves[curves.length - 1].endsWith(".bottom")) {
+      // The document draws the bottom line first, and a loft may number faces from there.
+      outline.unshift(outline.pop() ?? outline[0]);
+      curves.unshift(curves.pop() ?? curves[0]);
+    }
     final names = exact ? LoweredProfileNames.of(node.id, "face", outline, curves, holeCurves) : null;
     return {
       plane: profile.plane,
@@ -257,87 +266,48 @@ class HxonSketchLowerer {
     };
   }
 
-  static function resolveSketchNodePrimitive(eval:Evaluator, node:Block, prefix:String,
-      useLocalXY:Bool):Null<PartFeatureSemantics.ResolvedSketchPrimitive2D> {
-    final profile = HxonLowererValues.resolveText(eval, '$prefix.profile', "");
-    final cx = useLocalXY ? HxonLowererValues.resolveNum(eval, '$prefix.x', 0.0) : 0.0;
-    final cy = useLocalXY ? HxonLowererValues.resolveNum(eval, '$prefix.y', 0.0) : 0.0;
-    final widthOpt = node.field("width") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.width') : null;
-    final heightOpt = node.field("height") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.height') : null;
-    final lengthOpt = node.field("length") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.length') : null;
-    final radiusOpt = node.field("radius") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.radius') : null;
-    final diaOpt = node.field("diameter") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.diameter') : null;
-    final x1Opt = node.field("x1") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.x1') : null;
-    final y1Opt = node.field("y1") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.y1') : null;
-    final x2Opt = node.field("x2") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.x2') : null;
-    final y2Opt = node.field("y2") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.y2') : null;
-    final c2c = HxonLowererValues.resolveBool(eval, '$prefix.center_to_center', false);
-    final sidesOpt = node.field("sides") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.sides') : null;
-    final afOpt = node.field("across_flats") != null
-      ? HxonLowererValues.resolveOptNum(eval, '$prefix.across_flats')
-      : null;
-    final inscribedOpt:Null<Bool> = node.field("inscribed") != null
-      ? HxonLowererValues.resolveBool(eval, '$prefix.inscribed', false)
-      : null;
-    final circumscribedOpt:Null<Bool> = node.field("circumscribed") != null
-      ? HxonLowererValues.resolveBool(eval, '$prefix.circumscribed', true)
-      : null;
-    final rxOpt = node.field("rx") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.rx') : null;
-    final ryOpt = node.field("ry") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.ry') : null;
-    final majOpt = node.field("major_radius") != null
-      ? HxonLowererValues.resolveOptNum(eval, '$prefix.major_radius')
-      : null;
-    final minOpt = node.field("minor_radius") != null
-      ? HxonLowererValues.resolveOptNum(eval, '$prefix.minor_radius')
-      : null;
-    final angleDeg = HxonLowererValues.resolveAngleDeg(eval, '$prefix.angle', 0.0);
-
-    // Reject fields that were authored but failed expression resolution.
-    if ((node.field("width") != null && widthOpt == null)
-      || (node.field("height") != null && heightOpt == null)
-      || (node.field("length") != null && lengthOpt == null)
-      || (node.field("radius") != null && radiusOpt == null)
-      || (node.field("diameter") != null && diaOpt == null)
-      || (node.field("x1") != null && x1Opt == null)
-      || (node.field("y1") != null && y1Opt == null)
-      || (node.field("x2") != null && x2Opt == null)
-      || (node.field("y2") != null && y2Opt == null)
-      || (node.field("sides") != null && sidesOpt == null)
-      || (node.field("across_flats") != null && afOpt == null)
-      || (node.field("rx") != null && rxOpt == null)
-      || (node.field("ry") != null && ryOpt == null)
-      || (node.field("major_radius") != null && majOpt == null)
-      || (node.field("minor_radius") != null && minOpt == null)) {
-      return null;
+  /** The primitive a `sketch` or `cutout` draws, at its own x and y with `useLocalXY`, in units of `mmPerUnit`. */
+  public static function resolveSketchNodePrimitive(eval:Evaluator, node:Block, prefix:String, useLocalXY:Bool,
+      mmPerUnit:Float = 1.0):Result<PartFeatureSemantics.ResolvedSketchPrimitive2D, String> {
+    var unresolved:Null<String> = null;
+    function number(name:String):Null<Float> {
+      if (node.field(name) == null) return null;
+      final value = HxonLowererValues.resolveOptNum(eval, '$prefix.$name');
+      if (value == null) unresolved = name;
+      return value;
     }
+    function length(name:String):Null<Float> {
+      final value = number(name);
+      return value == null ? null : value / mmPerUnit;
+    }
+    function flag(name:String):Null<Bool>
+      return node.field(name) == null ? null : HxonLowererValues.resolveBool(eval, '$prefix.$name', false);
 
-    return switch PartFeatureSemantics.resolveSketchPrimitive({
-      profile: profile,
-      cx: cx,
-      cy: cy,
-      width: widthOpt,
-      height: heightOpt,
-      length: lengthOpt,
-      radius: radiusOpt,
-      diameter: diaOpt,
-      x1: x1Opt,
-      y1: y1Opt,
-      x2: x2Opt,
-      y2: y2Opt,
-      centerToCenter: c2c,
-      sides: sidesOpt,
-      acrossFlats: afOpt,
-      inscribed: inscribedOpt,
-      circumscribed: circumscribedOpt,
-      rx: rxOpt,
-      ry: ryOpt,
-      majorRadius: majOpt,
-      minorRadius: minOpt,
-      angleDeg: angleDeg
-    }) {
-      case Ok(prim): prim;
-      case Err(_): null;
+    final input:PartFeatureSemantics.SketchPrimitiveInput = {
+      profile: HxonLowererValues.resolveText(eval, '$prefix.profile', ""),
+      cx: useLocalXY ? length("x") ?? 0.0 : 0.0,
+      cy: useLocalXY ? length("y") ?? 0.0 : 0.0,
+      width: length("width"),
+      height: length("height"),
+      length: length("length"),
+      radius: length("radius"),
+      diameter: length("diameter"),
+      x1: length("x1"),
+      y1: length("y1"),
+      x2: length("x2"),
+      y2: length("y2"),
+      centerToCenter: flag("center_to_center") ?? false,
+      sides: number("sides"),
+      acrossFlats: length("across_flats"),
+      inscribed: flag("inscribed"),
+      circumscribed: flag("circumscribed"),
+      rx: length("rx"),
+      ry: length("ry"),
+      majorRadius: length("major_radius"),
+      minorRadius: length("minor_radius"),
+      angleDeg: HxonLowererValues.resolveAngleDeg(eval, '$prefix.angle', 0.0)
     };
+    return unresolved == null ? PartFeatureSemantics.resolveSketchPrimitive(input) : Err('cannot resolve $unresolved');
   }
 
   public static function lowerProfileBlock(eval:Evaluator, node:Block, prefixOf:Map<Block, String>,

@@ -11,7 +11,7 @@ class PinnedAssetSmoke {
     if (!value) throw "pinned asset: " + message;
   }
 
-  static function digest(path:String):String {
+  internal static function digest(path:String):String {
     final bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap());
     final hex = StringBuilder();
     for (i in 0...bytes.length) hex.append(std.text.Format.hex(bytes.get(i), 2));

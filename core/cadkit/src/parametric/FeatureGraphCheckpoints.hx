@@ -1,25 +1,34 @@
 package cadkit.parametric;
 
 import cadkit.Shape;
+import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphLowerer.LoweredFeatureGraph;
 import cadkit.ir.FeatureGraphLowerer.LoweredHoleFace;
 import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
 import cadkit.ir.FeatureGraphLowerer.PartGeometry;
 import cadkit.ir.FeatureGraphLowerer.SolvedSketchProfile;
 import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
+import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
+import cadkit.ir.PartFeatureSemantics.ResolvedThreadSpec;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.DocumentHxonSchema.HxonPartChamfer;
 import cadkit.parametric.DocumentHxonSchema.HxonPartConstrained;
+import cadkit.parametric.DocumentHxonSchema.HxonPartDatumPlane;
+import cadkit.parametric.DocumentHxonSchema.HxonPartDraft;
 import cadkit.parametric.DocumentHxonSchema.HxonPartFillet;
 import cadkit.parametric.DocumentHxonSchema.HxonPartHole;
 import cadkit.parametric.DocumentHxonSchema.HxonPartShell;
 import cadkit.parametric.FeatureGraph.MultiBodyShapes;
+import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.SketchSolver;
+import cadkit.sketch.SolvedSketch;
 import componentkit.Blueprint.BlueprintFeature;
+import spatialkit.LengthUnit;
 import std.document.Block;
 import std.expression.Context;
 import std.schema.Binding;
@@ -33,7 +42,15 @@ typedef CheckpointOptions = {
   ?allBodies:Bool,
   /** Imported solids by key, as bounds and as OCCT shapes. */
   ?importedMeshes:Map<String, FeatureGraphImportedMesh>,
-  ?importedShapes:Map<String, Shape>
+  ?importedShapes:Map<String, Shape>,
+  /**
+   * Make the solids for the part's own document: in its length unit, and with those only the document can make, from
+   * these assets and extensions.
+   */
+  ?document:{
+    ?extensions:Array<PartHxonExtension>,
+    ?assetStore:AssetStore
+  }
 }
 
 /**
@@ -53,6 +70,13 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
   final fillets:Map<String, HxonPartFillet>;
   final chamfers:Map<String, HxonPartChamfer>;
   final shells:Map<String, HxonPartShell>;
+  final drafts:Map<String, HxonPartDraft>;
+  final datumPlanes:Map<String, HxonPartDatumPlane>;
+  final mmPerUnit:Float;
+  /** The solids that enter the graph as inputs, by feature ID, and those converted to its unit. */
+  final documentSolids:Map<String, Shape> = Map();
+  final converted:Array<Shape> = [];
+  var askedDocument:Bool = false;
   final lowered:Array<BlueprintFeature> = [];
   final imports:Array<FeatureGraphImportedMesh> = [];
   final runs:Array<MultiBodyShapes> = [];
@@ -67,11 +91,15 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
     fillets = HxonPartGraph.featureIndex(part.fillet, part.body, body -> body.fillet, item -> item.header);
     chamfers = HxonPartGraph.featureIndex(part.chamfer, part.body, body -> body.chamfer, item -> item.header);
     shells = HxonPartGraph.featureIndex(part.shell, part.body, body -> body.shell, item -> item.header);
+    drafts = HxonPartGraph.featureIndex(part.draft, part.body, body -> body.draft, item -> item.header);
+    datumPlanes = HxonPartGraph.featureIndex(part.datumPlane, part.body, body -> body.datumPlane,
+      item -> item.header);
+    mmPerUnit = LengthUnit.tryMillimetresPerUnit(part.length_unit) ?? 0.0;
   }
 
   public static function lower(binding:Binding<HxonPart>, ?options:CheckpointOptions):FeatureGraphCheckpoints {
     final result = FeatureGraphCheckpoints(binding, options ?? {});
-    if (binding.value.length_unit == "mm") {
+    if (result.mmPerUnit == 1.0 || (options?.document != null && result.mmPerUnit > 0.0)) {
       result.graph = cadkit.ir.FeatureGraphLowerer.tryLowerParsedDocument(binding.document, null, null, null,
         options?.importedMeshes, options?.allBodies ?? false, result);
     }
@@ -137,7 +165,14 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
       if (solid == null || overlaps(feature)) break;
       result.set(TAG_PREFIX + feature.id, solid);
     }
-    return result;
+    if (mmPerUnit == 1.0) return result;
+    return [for (tag => solid in result) tag => convert(solid, 1.0 / mmPerUnit)];
+  }
+
+  @:borrowed function convert(solid:Shape, factor:Float):Shape {
+    final scaled = solid.scale(factor);
+    converted.push(scaled);
+    return scaled;
   }
 
   /** Whether the copies of a pattern run into each other: they are fused here, but stay separate in the document. */
@@ -168,54 +203,171 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
 
   public function solveSketch(node:Block, plane:Null<LoweredPlane3D>,
       resolve:(String) -> Null<String>):Null<SolvedSketchProfile> {
-    final path = HxonPath.blockPath(node);
-    final data = constrained.get(path);
-    if (data == null || !data.active || data.open_path) return null;
     try {
-      final workplane = if (data.support != null) {
-        final axis = data.face_axis;
-        final supportId = resolve(data.support);
-        if (axis == null || supportId == null) return null;
-        final normal = HxonPartGraph.requireVector(axis, "face_axis");
-        faceWorkplane(supportId, HxonFaceSupport.recipe(normal, data.face_name, data.face_position,
-          node.field("face_position") != null),
-          FaceWorkplane.xForNormal(normal));
-      } else if (plane != null) {
-        Plane(Vector(plane.ox, plane.oy, plane.oz), Vector(plane.xx, plane.xy, plane.xz),
-          Vector(plane.nx, plane.ny, plane.nz));
-      } else {
-        return null;
-      };
-      final projections:Array<HxonSketch.SketchProjection> = [];
-      for (edge in data.projectEdge) {
-        final key = edge.header.id;
-        final sourceId = resolve(edge.source);
-        final recipe = HxonSketch.projectionRecipe(edge);
-        final source = sourceId == null ? null : solid(sourceId);
-        if (key == null || source == null) return null;
-        projections.push({
-          key: key,
-          shape: source,
-          recipe: recipe
+      final found = solve(node, plane, resolve);
+      final profile = found == null ? null : FeatureGraphLowerer.profileFromSolved(found.sketch, found.solved,
+        found.workplane, {
+          supportId: found.data.support,
+          blockId: node.id,
+          arcSegments: requiresDocumentNames() ? FeatureGraphLowerer.EXACT_SEGMENTS : null
         });
-      }
-      final sketch = HxonSketch.author(data, workplane, "mm", projections);
-      final solved = switch SketchSolver.trySolve(sketch, null, null, false) {
-        case Ok(found): found;
-        case Err(_): return null;
-      };
-      final profile = FeatureGraphLowerer.profileFromSolved(sketch, solved, workplane, {
-        supportId: data.support,
-        blockId: node.id
-      });
       if (profile == null) return null;
-      solvedSketches.set(path, profile);
+      solvedSketches.set(HxonPath.blockPath(node), profile);
       if (node.id != null) solvedSketches.set(node.id, profile);
       return profile;
     } catch (_:Exception) {
       // The document says what is wrong with the sketch or its support.
       return null;
     }
+  }
+
+  public function solvePath(node:Block, plane:Null<LoweredPlane3D>,
+      resolve:(String) -> Null<String>):Null<HxonLoweredPath3D> {
+    final id = node.id;
+    if (id == null) return null;
+    try {
+      final found = solve(node, plane, resolve);
+      return found == null ? null
+        : FeatureGraphLowerer.pathFromSolved(found.sketch, found.solved, found.workplane, id);
+    } catch (_:Exception) {
+      return null;
+    }
+  }
+
+  function solve(node:Block, plane:Null<LoweredPlane3D>, resolve:(String) -> Null<String>):Null<{
+    data:HxonPartConstrained,
+    sketch:ConstrainedSketch,
+    solved:SolvedSketch,
+    workplane:Plane
+  }> {
+    final data = constrained.get(HxonPath.blockPath(node));
+    if (data == null || !data.active) return null;
+    final workplane = if (data.support != null) {
+      attachedPlane(node, data.support, data.face_axis, data.face_name, data.face_position, resolve);
+    } else if (plane != null) {
+      Plane(Vector(plane.ox, plane.oy, plane.oz), Vector(plane.xx, plane.xy, plane.xz),
+        Vector(plane.nx, plane.ny, plane.nz));
+    } else {
+      null;
+    };
+    if (workplane == null) return null;
+    final projections:Array<HxonSketch.SketchProjection> = [];
+    for (edge in data.projectEdge) {
+      final key = edge.header.id;
+      final sourceId = resolve(edge.source);
+      final recipe = HxonSketch.projectionRecipe(edge);
+      final source = sourceId == null ? null : solid(sourceId);
+      if (key == null || source == null) return null;
+      projections.push({
+        key: key,
+        shape: source,
+        recipe: recipe
+      });
+    }
+    final sketch = HxonSketch.author(data, workplane, "mm", projections, node);
+    return switch SketchSolver.trySolve(sketch, null, null, false) {
+      case Ok(solved): {
+        data: data,
+        sketch: sketch,
+        solved: solved,
+        workplane: workplane
+      };
+      case Err(_): null;
+    };
+  }
+
+  public function supportPlane(node:Block, resolve:(String) -> Null<String>):Null<LoweredPlane3D> {
+    final data = datumPlanes.get(HxonPath.blockPath(node));
+    if (data == null || data.support == null) return null;
+    try {
+      final plane = attachedPlane(node, data.support, data.face_axis, data.face_name, data.face_position, resolve);
+      return plane == null ? null : FeatureGraphLowerer.loweredPlane(plane);
+    } catch (_:Exception) {
+      return null;
+    }
+  }
+
+  /** The plane of the face of `support` that block `node` selects. */
+  function attachedPlane(node:Block, support:String, axis:Null<Array<Float>>, name:Null<String>, position:String,
+      resolve:(String) -> Null<String>):Null<Plane> {
+    final supportId = resolve(support);
+    if (axis == null || supportId == null) return null;
+    final normal = HxonPartGraph.requireVector(axis, "face_axis");
+    return faceWorkplane(supportId, HxonFaceSupport.recipe(normal, name, position,
+      node.field("face_position") != null),
+      FaceWorkplane.xForNormal(normal));
+  }
+
+  public function documentSolid(node:Block):Null<FeatureGraphImportedMesh> {
+    final id = node.id;
+    if (id == null || options.document == null) return null;
+    if (!askedDocument) {
+      askedDocument = true;
+      evaluateDocumentSolids(options.document.extensions ?? [], options.document.assetStore);
+    }
+    return documentSolids.exists(id) ? FeatureGraphImportedMesh(DOCUMENT_KEY + id, [], []) : null;
+  }
+
+  public function threadCutter(id:String, spec:ResolvedThreadSpec, origin:Vec3, axis:Vec3,
+      xAxis:Null<Vec3>):Null<FeatureGraphImportedMesh> {
+    // A cutter's clearances are fixed numbers in the document's unit, so it is made in that.
+    final unit = mmPerUnit;
+    final own = ResolvedThreadSpec(spec.majorDiameter / unit, spec.minorDiameter / unit, spec.pitch / unit,
+      spec.length / unit, spec.turns, spec.internal, spec.leftHanded, spec.cosmetic, spec.startAngleDeg,
+      spec.segmentsPerTurn, spec.starts, spec.leadInChamfer / unit);
+    final ownOrigin = {x: origin.x / unit, y: origin.y / unit, z: origin.z / unit};
+    try {
+      if (FeatureGraphProgram.buildThreadToolProgram(own, ownOrigin, axis, xAxis) is Ok(program)) {
+        final key = id + "-tool";
+        documentSolids.set(key, inMillimetres(FeatureGraph.executeShape(program)));
+        return FeatureGraphImportedMesh(DOCUMENT_KEY + key, [], []);
+      }
+    } catch (_:Exception) {
+      // The document says what is wrong with the thread.
+    }
+    return null;
+  }
+
+  /** `solid`, which is in the document's unit, in mm. Takes it over. */
+  function inMillimetres(solid:Shape):Shape {
+    if (mmPerUnit == 1.0) return solid;
+    defer solid.close();
+    return solid.scale(mmPerUnit);
+  }
+
+  /** Have the document make every solid no operation makes, each chain of them once, from its last block. */
+  function evaluateDocumentSolids(extensions:Array<PartHxonExtension>, assetStore:Null<AssetStore>):Void {
+    final ids:Array<String> = [];
+    function visit(block:Block):Void {
+      final id = block.id;
+      if (id != null && (block.kind == "import" || extensions.any(item -> item.blockKinds().contains(block.kind))))
+        ids.push(id);
+      if (block.kind == "part" || block.kind == "body") {
+        for (child in block.children) visit(child);
+      }
+    }
+    visit(binding.document.roots[0]);
+    ids.reverse();
+    for (id in ids) {
+      if (documentSolids.exists(id)) continue;
+      // The document says what is wrong with a block that fails.
+      if (DocumentHxonCompiler.compile(binding, null, id, extensions, assetStore) is Ok(made)) {
+        defer made.document.close();
+        for (madeId => entry in made.entriesByBlockId) {
+          final solid = entry.solid ? entry.outputFeature.currentShape() : null;
+          if (solid == null || documentSolids.exists(madeId)) continue;
+          documentSolids.set(madeId, inMillimetres(solid.cloneShape()));
+        }
+      }
+    }
+  }
+
+  public function solidBounds(id:String):Null<FeatureGraphBounds> {
+    final bounds = solid(id)?.bounds();
+    if (bounds == null) return null;
+    final low = Vector.fromNative(bounds.get_min());
+    final high = Vector.fromNative(bounds.get_max());
+    return FeatureGraphBounds(low.x, low.y, low.z, high.x, high.y, high.z);
   }
 
   public function holeFace(node:Block, targetId:String):Null<LoweredHoleFace> {
@@ -226,12 +378,11 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
       final plane = faceWorkplane(targetId, HxonFaceSupport.recipe(axis, data.face_name, data.face_position,
         node.field("face_position") != null),
         DocumentHxon.holeXDirection(axis));
-      final bounds = solid(targetId)?.bounds();
-      if (bounds == null) return null;
-      final size = Vector.fromNative(bounds.get_max()).subtract(Vector.fromNative(bounds.get_min()));
+      final size = solidBounds(targetId);
+      if (size == null) return null;
       final n = plane.normal;
-      return LoweredHoleFace(FeatureGraphLowerer.loweredPlane(plane),
-        Math.abs(n.x) * size.x + Math.abs(n.y) * size.y + Math.abs(n.z) * size.z);
+      return LoweredHoleFace(FeatureGraphLowerer.loweredPlane(plane), Math.abs(n.x) * (size.maxX - size.minX)
+        + Math.abs(n.y) * (size.maxY - size.minY) + Math.abs(n.z) * (size.maxZ - size.minZ));
     } catch (_:Exception) {
       return null;
     }
@@ -255,6 +406,8 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
         return shell.feature != null || shell.x_axis != null ? null
           : DocumentHxonCompiler.shellSelection(shell).indices(source);
       }
+      final draft = drafts.get(path);
+      if (draft != null) return DocumentHxonCompiler.draftSelection(draft).indices(source);
       final fillet = fillets.get(path);
       final chamfer = chamfers.get(path);
       if (fillet == null && chamfer == null) return null;
@@ -274,6 +427,7 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
   }
 
   static inline final TAG_PREFIX = "hxon-";
+  static inline final DOCUMENT_KEY = "document:";
   /** The part of a solid's volume an operation has to add or remove; less is rounding of a tool that only touches it. */
   internal static inline final LEAST_CHANGE = 1e-9;
 
@@ -290,6 +444,7 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
     if (given != null) {
       for (key => shape in given) inputs.set(key, shape);
     }
+    for (id => solid in documentSolids) inputs.set(DOCUMENT_KEY + id, solid);
     for (feature in pending) {
       for (id in LoweredFeatureGraph.inputsOf(feature)) {
         final known = shapes.get(id);
@@ -320,6 +475,10 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
     shapes.clear();
     for (result in runs) result.close();
     runs.truncate(0);
+    for (solid in documentSolids) solid.close();
+    documentSolids.clear();
+    for (solid in converted) solid.close();
+    converted.truncate(0);
   }
 
   public function dispose():Void close();

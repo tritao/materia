@@ -1,9 +1,13 @@
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.DocumentHxonSchema;
 import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureGraphCheckpoints;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.ReferenceState;
@@ -25,10 +29,12 @@ import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.WireFeature;
+import cadkit.sheetmetal.SheetHxon;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import std.expression.Units;
 
 class DocumentModelingSmoke {
   static function check(value:Bool, message:String):Void {
@@ -94,8 +100,294 @@ class DocumentModelingSmoke {
     }
   }
 
+  /** Parts whose every solid comes from the FeatureGraph: a name, the source, and the volume of its last solid in mm. */
+  static function checkpointParts():Array<{name:String, source:String, volume:Null<Float>}> {
+    return [
+      {
+        name: "draft",
+        // A wedge comes off one wall: half of 20 mm x 20 mm tan(8 deg) over the 40 mm of the wall.
+        volume: 60.0 * 40.0 * 20.0 - 0.5 * 20.0 * 20.0 * Math.tan(8.0 * Math.PI / 180.0) * 40.0,
+        source: 'part "P" #p {
+  block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }
+  draft "Taper" #d1 {
+    source = "b1" face_axis = [1, 0, 0] face_name = "hxon-b1:box.+x" pull = [0, 0, 1] offset = 0mm angle = 8deg
+  }
+}'
+      },
+      {
+        name: "gusset",
+        volume: 40.0 * 20.0 * 6.0 + 6.0 * 20.0 * 24.0 + 0.5 * 24.0 * 20.0 * 4.0,
+        source: 'part "P" #p {
+  block "Base" #b1 { x = 40mm y = 20mm z = 6mm align = ["min", "centre", "min"] }
+  block "Wall" #b2 { x = 6mm y = 20mm z = 30mm align = ["min", "centre", "min"] }
+  boolean "L" #u1 { operation = "fuse" first = "b1" second = "b2" }
+  profile "Tri" #pr1 {
+    plane = "XZ"
+    vertex "v0" { u = 6mm v = 6mm }
+    vertex "v1" { u = 30mm v = 6mm }
+    vertex "v2" { u = 6mm v = 26mm }
+  }
+  rib "Gusset" #r1 { target = "u1" profile = "pr1" thickness = 4mm side = "both" }
+}'
+      },
+      {
+        name: "web",
+        volume: null,
+        source: 'part "P" #p {
+  block "Plate" #b1 { x = 60mm y = 40mm z = 5mm }
+  constrained "Path" #cp1 {
+    support = "b1" face_axis = [0, 0, 1] open_path = true
+    point #1 { x = -22mm y = -5mm }
+    point #2 { x = 0mm y = -5mm }
+    point #3 { x = 0mm y = 5mm }
+    point #4 { x = 10mm y = 5mm }
+    line #11 { start = "2" end = "1" }
+    arc #12 { center = "3" start = "2" end = "4" }
+  }
+  rib "Web" #r1 { target = "b1" path = "cp1" thickness = 3mm depth = 12mm draft = 2deg }
+  rib "Loose" #r2 { path = "cp1" thickness = 2mm depth = 4mm side = "positive" }
+  boolean "Whole" #u1 { operation = "fuse" first = "r1" second = "r2" }
+}'
+      },
+      {
+        name: "bent tube",
+        volume: Math.PI * (36.0 - 16.0) * (40.0 + 15.0 * Math.PI + 50.0),
+        source: 'part "P" #p {
+  constrained "Section" #a1 {
+    plane = "YZ"
+    point #10 { x = 0mm y = 0mm }
+    circle #12 { center = "10" radius = 6mm }
+    circle #13 { center = "10" radius = 4mm }
+  }
+  constrained "Centreline" #a2 {
+    open_path = true
+    point #20 { x = 0mm y = 0mm }
+    point #21 { x = 40mm y = 0mm }
+    point #22 { x = 40mm y = 30mm }
+    point #23 { x = 70mm y = 30mm }
+    point #24 { x = 70mm y = 80mm }
+    line #30 { start = "20" end = "21" }
+    arc #31 { center = "22" start = "21" end = "23" }
+    line #32 { start = "23" end = "24" }
+  }
+  sweep "Tube" #w1 { profile = "a1" path = "a2" }
+}'
+      },
+      {
+        name: "swept ring",
+        volume: 2.0 * Math.PI * 26.0 * Math.PI * 16.0,
+        source: 'part "P" #p {
+  sketch "Section" #a1 { profile = "circle" width = 4mm plane = "XZ" x = 26mm }
+  sketch "Guide" #a2 { profile = "circle" width = 26mm }
+  sweep "Ring" #w1 { profile = "a1" path = "a2" }
+}'
+      },
+      {
+        name: "loft",
+        volume: 30.0 / 3.0 * (800.0 + 200.0 + Math.sqrt(800.0 * 200.0)),
+        source: 'part "P" #p {
+  sketch "Bottom" #a1 { profile = "rectangle" width = 40mm height = 20mm }
+  sketch "Top" #a2 { profile = "rectangle" width = 20mm height = 10mm z = 30mm }
+  loft "Hopper" #l1 { sections = ["a1", "a2"] ruled = true }
+}'
+      },
+      {
+        name: "reducer",
+        volume: null,
+        source: 'part "P" #p {
+  sketch "Inlet" #a1 { profile = "circle" width = 25mm }
+  sketch "Shoulder" #a2 { profile = "circle" width = 21mm z = 14mm }
+  sketch "Outlet" #a3 { profile = "circle" width = 12mm z = 50mm }
+  loft "Transition" #l1 { sections = ["a1", "a2", "a3"] ruled = false }
+  block "Table" #b1 { x = 80mm y = 80mm z = 10mm align = ["centre", "centre", "max"] }
+  boolean "Whole" #u1 { operation = "fuse" first = "l1" second = "b1" }
+}'
+      },
+      {
+        name: "square to round",
+        volume: null,
+        source: 'part "P" #p {
+  sketch "Square" #a1 { profile = "rounded-rectangle" width = 40mm height = 40mm radius = 4mm z = 30mm }
+  sketch "Round" #a2 { profile = "circle" width = 10mm }
+  loft "Adapter" #l1 { sections = ["a1", "a2"] ruled = false }
+}'
+      },
+      {
+        name: "helix",
+        volume: null,
+        source: 'part "P" #p {
+  cylinder "Core" #c1 { radius = 8mm from = 0mm to = 20mm }
+  sketch "Bead" #s1 { profile = "rectangle" width = 2mm height = 2mm }
+  helix "Rail" #h1 { target = "c1" operation = "fuse" profile = "s1" radius = 8mm pitch = 6mm height = 6mm origin_z = 4mm segments_per_turn = 8 }
+}'
+      },
+      {
+        name: "spring",
+        volume: null,
+        source: 'part "P" #p {
+  helix "Spring" #h1 { wire_radius = 1mm radius = 14mm pitch = 5mm turns = 2 segments_per_turn = 12 }
+}'
+      },
+      {
+        name: "thread",
+        volume: null,
+        source: 'part "P" #p {
+  cylinder "Shank" #c1 { radius = 5mm from = 0mm to = 12mm }
+  thread "Fine" #t1 { target = "c1" major_diameter = 10mm pitch = 1.5mm length = 4mm origin_z = 7mm cosmetic = false segments_per_turn = 12 }
+  thread "Drawn" #t2 { target = "t1" major_diameter = 10mm pitch = 1.5mm length = 4mm cosmetic = true }
+}'
+      },
+      {
+        name: "double thread",
+        volume: null,
+        source: 'part "P" #p {
+  cylinder "Shank" #c1 { radius = 5mm from = 0mm to = 10mm }
+  thread "Double" #t1 {
+    target = "c1" major_diameter = 10mm pitch = 1.5mm length = 3mm origin_z = 1mm
+    starts = 2 lead_in_chamfer = 0.5mm cosmetic = false segments_per_turn = 8
+  }
+}'
+      },
+      {
+        name: "datum plane on a face",
+        volume: 60.0 * 40.0 * 20.0 + 100.0 * 6.0 - Math.PI * 9.0 * 26.0,
+        source: 'part "P" #p {
+  block "Base" #b1 { x = 60mm y = 40mm z = 20mm }
+  datumPlane "Raised" #dp1 { support = "b1" face_axis = [0, 0, 1] offset = 6mm }
+  sketch "Boss" #s1 { profile = "rectangle" width = 10mm height = 10mm datum_plane = "dp1" }
+  extrude "Pad" #e1 { source = "s1" target = "b1" operation = "fuse" distance = 6mm direction = [0, 0, -1] }
+  sketch "Bore" #s2 { profile = "circle" width = 3mm datum_plane = "dp1" }
+  extrude "Through" #e2 { source = "s2" target = "e1" operation = "cut" through_all = true direction = [0, 0, -1] }
+}'
+      },
+      {
+        name: "centimetres",
+        volume: 60.0 * 40.0 * 20.0 - Math.PI * 9.0 * 20.0 - 0.5 * 20.0 * 20.0 * Math.tan(5.0 * Math.PI / 180.0) * 40.0,
+        source: 'part "P" #p {
+  length_unit = "cm"
+  block "Base" #b1 { x = 6cm y = 40mm z = 2cm }
+  hole "Bore" #h1 { target = "b1" face_axis = [0, 0, 1] diameter = 6mm x = 5mm mode = "through-all" }
+  draft "Taper" #d1 { source = "h1" face_axis = [1, 0, 0] face_name = "hxon-b1:box.+x" pull = [0, 0, 1] angle = 5deg }
+}'
+      },
+      {
+        name: "centimetre thread",
+        volume: null,
+        source: 'part "P" #p {
+  length_unit = "cm"
+  cylinder "Shank" #c1 { radius = 1cm from = 0mm to = 2cm }
+  thread "Coarse" #t1 { target = "c1" major_diameter = 2cm pitch = 4mm length = 8mm origin_z = 6mm cosmetic = false segments_per_turn = 12 }
+}'
+      },
+      {
+        name: "sheet metal",
+        // Two walls and a quarter bend from 2 mm to 4 mm, less the bore.
+        volume: (80.0 + 25.0) * 50.0 * 2.0 + Math.PI * 0.25 * (16.0 - 4.0) * 50.0 - Math.PI * 9.0 * 2.0,
+        source: 'part "P" #p {
+  sketch "Base" #sb { profile = "rectangle" width = 80mm height = 50mm }
+  sheetBase "Wall" #sh1 { source = "sb" material = "steel.mild" thickness = 2mm k_factor = 0.4 }
+  sheetFlange "Right" #fl1 { source = "sh1" wall = 1 edge_id = "right" length = 25mm angle = 90deg radius = 2mm }
+  hole "Bore" #h1 { target = "fl1" face_axis = [0, 0, -1] diameter = 6mm mode = "through-all" }
+}'
+      }
+    ];
+  }
+
+  static function names(shape:Shape, kind:CadKit.ShapeKind):Array<String> {
+    final found = shape.elementNames(kind).copy();
+    found.sort((a, b) -> std.Comparison.compare(a, b));
+    return found;
+  }
+
+  /** The first few names of `a` that `b` lacks. */
+  static function missing(a:Array<String>, b:Array<String>):String {
+    return a.filter(name -> !b.contains(name)).slice(0, 6).join(" ");
+  }
+
+  /** The FeatureGraph makes every solid of `source` as the document's own features do, with the same names. */
+  static function checkpointParity(name:String, source:String, volume:Null<Float>, ?store:AssetStore,
+      mmPerUnit:Float = 1.0):Void {
+    final extensions = SheetHxon.extensions();
+    final hxon = DocumentHxonSchema.open(source, Units.metricMm()).unwrap();
+    final checkpoints = FeatureGraphCheckpoints.lower(hxon.binding, {
+      documentNames: true,
+      document: {extensions: extensions, assetStore: store}
+    });
+    defer checkpoints.close();
+    check(checkpoints.graph != null, '$name lowers only ${checkpoints.featureIds().join(", ")}');
+    final solids = checkpoints.documentShapes();
+
+    final parsed = DocumentHxon.parse(source, null, null, null, extensions, store).unwrap();
+    defer parsed.close();
+    final document = parsed.document;
+    final kept = [for (i in 0...document.featureCount()) shapeOf(document.featureAt(i)).volume()];
+    // Without checkpoints every feature evaluates itself.
+    for (i in 0...document.featureCount()) document.featureAt(i).dirty = true;
+    document.recompute();
+    // OCCT integrates a curved solid to about this in a small unit.
+    final tolerance = mmPerUnit == 1.0 ? 1e-9 : 1e-8;
+    for (i in 0...document.featureCount()) {
+      final feature = document.featureAt(i);
+      final own = shapeOf(feature);
+      near(kept[i], own.volume());
+      final tag = Document.tagOf(feature);
+      if (own.subshapeCount(CadKit.ShapeKind.Solid) == 0) continue;
+      final solid = solids.get(tag) ?? throw '$name: no checkpoint for $tag';
+      check(Math.abs(solid.volume() - own.volume()) <= tolerance * own.volume(),
+        '$name $tag volume ${solid.volume()} / ${own.volume()}');
+      for (kind in [CadKit.ShapeKind.Face, CadKit.ShapeKind.Edge]) {
+        final made = names(solid, kind);
+        final expected = names(own, kind);
+        check(made.join("\n") == expected.join("\n"), '$name $tag has ${made.length} of ${expected.length} names,'
+          + ' extra: ${missing(made, expected)}; missing: ${missing(expected, made)}');
+      }
+    }
+    if (volume != null) {
+      final unit = mmPerUnit;
+      final factor = unit * unit * unit;
+      final actual = document.result().volume() * factor;
+      check(Math.abs(actual - volume) <= 1e-7 * volume, '$name volume $actual / $volume');
+    }
+  }
+
+  /** A part with an imported solid takes it from its STEP file, then goes on as any other. */
+  static function importedCheckpoint():Void {
+    final path = std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp")
+      .join('cadkit-checkpoint-${std.random.Random.fromEntropy().int(1000000000)}.step').toString();
+    final blank = Shape.box(30, 20, 10);
+    blank.exportStep(path);
+    blank.close();
+    defer std.fs.Files.delete(path).unwrap();
+    final store = AssetStore.fromResolver((_library, _hash, _format) -> Ok(path), false);
+    defer store.close();
+    checkpointParity("import",
+      'part "P" #p {
+  import "Blank" #i1 { asset = "test" sha256 = "${PinnedAssetSmoke.digest(path)}" origin = [5, 0, 0] }
+  hole "Bore" #h1 { target = "i1" face_axis = [0, 0, 1] diameter = 6mm mode = "through-all" }
+  cylinder "Lug" #b1 { radius = 8mm from = 0mm to = 10mm }
+  boolean "Whole" #u1 { operation = "fuse" first = "h1" second = "b1" }
+}',
+      null, store);
+  }
+
+  static function documentCheckpoints():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    final problems:Array<String> = [];
+    for (part in checkpointParts()) {
+      try checkpointParity(part.name, part.source, part.volume, null,
+        part.name.startsWith("centimetre") ? 10.0 : 1.0) catch (error:Exception) problems.push(error.message);
+    }
+    try importedCheckpoint() catch (error:Exception) problems.push(error.message);
+    check(problems.length == 0, problems.join("\n====\n"));
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(),
+      'checkpoints leak ${after.get_shapeCount() - before.get_shapeCount()} shapes');
+  }
+
   public static function run():Void {
     pocketWinding();
+    documentCheckpoints();
     final document = Document();
     final disc = document.add(SketchFeature("circle", 2));
     final wire = document.add(WireFeature(disc));
