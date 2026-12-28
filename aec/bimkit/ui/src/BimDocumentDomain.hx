@@ -8,17 +8,14 @@ import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneSurface;
 import app.core.ui.ViewportSurface;
 import app.core.workbench.DocumentDomain.DocumentDomainHandler;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 
 /** Architecture (.hxon) document domain contributed by `BimWorkbench`: layout sync, building hierarchy, and roof handles. */
 class BimDocumentDomain implements DocumentDomainHandler {
-  final isViewportDragging:Null<(WorkbenchHost) -> Bool>;
-
-  public function new(?isViewportDragging:(WorkbenchHost) -> Bool) {
-    this.isViewportDragging = isViewportDragging;
-  }
+  public function new() {}
 
   public function isActive(session:DocumentSessionSurface):Bool
     return session.extensions.get(ArchitectureSession.DOC_KEY) != null;
@@ -308,8 +305,8 @@ class BimDocumentDomain implements DocumentDomainHandler {
 
   public function canDeleteSelection(host:WorkbenchHost):Bool {
     final editing = host.documentSession.extensions.get(ArchitectureSession.DOC_KEY);
-    final dragging = isViewportDragging;
-    if (editing == null || host.isDocumentBlocked() || (dragging != null && dragging(host))) return false;
+    final dragging = host.extensions.get(HostServices.VIEWPORT)?.isViewportDragging() == true;
+    if (editing == null || host.isDocumentBlocked() || dragging) return false;
     final key = host.sceneSurface.treeSelectionKey();
     return key.startsWith("hxon:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
   }

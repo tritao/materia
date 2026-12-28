@@ -447,7 +447,7 @@ import simkit.ui.MachineControlPanel;
     fonts.add(TestPaths.font());
     final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     final session = fixture("mm", editor.session);
-    final panel = app.workbench.BuiltinWorkbenches.machineControlPanel(editor);
+    final panel = simkit.ui.SimulationWorkbench.machineControlPanel(editor);
     final frame = haxeon.ui.LayoutFrame(1600, 2400);
     defer {
       editor.dispose();

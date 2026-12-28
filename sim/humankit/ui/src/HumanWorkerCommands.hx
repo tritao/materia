@@ -5,29 +5,15 @@ import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
 
-/** Optional host callbacks decoupling `HumanWorkerCommands` from concrete editor application types. */
-typedef HumanWorkerCommandOptions = {
-  ?canEditObjects:() -> Bool,
-  ?canCreate:() -> Bool,
-  ?createWorker:() -> Bool,
-  ?runSceneEdit:(String, () -> Bool) -> Void
-}
-
 /** Worker authoring commands registered by the simulation workbench. */
 class HumanWorkerCommands {
-  public static function register(commands:CommandRegistry, host:WorkbenchHost,
-      ?options:HumanWorkerCommandOptions):Void {
-    final createWorker = options?.createWorker;
-    if (createWorker == null && !(host.sceneSurface is WorkerSceneSurface)) return;
-    final canEditObjects = options?.canEditObjects ?? host.canEditObjects;
-    final canCreate = options?.canCreate ?? (() -> true);
-    final runSceneEdit = options?.runSceneEdit ?? host.runSceneEdit;
-    final scene = host.sceneSurface;
-    if (createWorker != null) {
-      commands.register(Command("scene.create-worker", "Add worker", () -> {
-        runSceneEdit("Could not add worker", createWorker);
-      }, null, () -> canEditObjects() && canCreate()));
-    }
+  public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    if (!(host.sceneSurface is WorkerSceneSurface)) return;
+    // Asked again each time: a new document replaces the scene and keeps the commands.
+    function workerScene():Null<WorkerSceneSurface> return host.sceneSurface as? WorkerSceneSurface;
+    commands.register(Command("scene.create-worker", "Add worker", () -> {
+      host.runSceneEdit("Could not add worker", () -> workerScene()?.createWorker() == true);
+    }, null, () -> host.canEditObjects() && workerScene()?.canCreate() == true));
     for (command in [
       "scene.worker-add-step",
       "scene.worker-remove-step",
@@ -44,10 +30,11 @@ class HumanWorkerCommands {
           "Move job step up";
         default:
           "Move job step down";
-      }, () -> runSceneEdit("Could not edit worker job",
-        () -> HumanWorkerKind.command(scene, selected)), null, () -> {
+      }, () -> host.runSceneEdit("Could not edit worker job",
+        () -> HumanWorkerKind.command(host.sceneSurface, selected)), null, () -> {
+          final scene = host.sceneSurface;
           final selectedObject = scene.sceneObject(scene.selectedId);
-          return canEditObjects() && selectedObject != null && selectedObject.kind == HumanWorkerKind.KIND;
+          return host.canEditObjects() && selectedObject != null && selectedObject.kind == HumanWorkerKind.KIND;
         }));
     }
   }

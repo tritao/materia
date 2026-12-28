@@ -1,0 +1,63 @@
+package app.core.workbench;
+
+import app.core.ui.CatalogBrowser;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.View;
+import haxeon.ui.properties.PropertyInspector;
+import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
+
+/** Opens the drawing panels (2D plan, sheets, source code) of the active document domain. */
+interface PanelHostService {
+  /** Switches to Design mode when needed and shows the active domain's panel `id`; does nothing without a domain. */
+  public function openDrawingPanel(id:String):Void;
+}
+
+/** Renders the project browser of the active document domain. */
+interface ProjectBrowserService {
+  /** The browser of the open document, or null when its domain contributes no sections. */
+  public function buildProjectBrowser(context:BuildContext):Null<View>;
+}
+
+/** Escape routing for a document domain's popovers and drawing tools. */
+interface PlanToolService {
+  /** Whether Escape may close a popover or leave a tool now, considering overlays, drags, and keyboard focus. */
+  public function canLeavePlanTool():Bool;
+  public function leavePlanTool():Void;
+}
+
+/** Pointer gestures in the host's main 3D viewport. Without a viewport nothing drags and there is nothing to cancel. */
+interface ViewportHostService {
+  public function isViewportDragging():Bool;
+  public function cancelViewportPointPick():Void;
+}
+
+/** Retained state of the property inspectors that workbenches render in the Inspector dock. */
+interface InspectorHostService {
+  /** The drafts, open sections, and scroll position kept under `key`, so a reselected object shows them as they were. */
+  public function inspectorController(key:String):PropertyInspectorController;
+
+  /** Tells the host which inspector is shown now. */
+  public function inspectorBuilt(inspector:PropertyInspector):Void;
+}
+
+/**
+ * Slots of `WorkbenchHost.extensions` for the shell services several workbenches share. A host registers them once,
+ * before any workbench command or panel; a workbench reads them where it needs them and does without an absent one.
+ * Services that name domain types declare their own keys in their domain's UI kit.
+ *
+ * `ExtensionMap` disposes what it holds, so register service objects made for the slot rather than the host itself or
+ * a `Disposable` that something else owns.
+ */
+class HostServices {
+  public static final PANELS = ExtensionKey<PanelHostService>("host.panels", raw -> raw as? PanelHostService);
+  public static final PROJECT_BROWSER = ExtensionKey<ProjectBrowserService>("host.project-browser",
+    raw -> raw as? ProjectBrowserService);
+  public static final PLAN_TOOL = ExtensionKey<PlanToolService>("host.plan-tool", raw -> raw as? PlanToolService);
+  public static final VIEWPORT = ExtensionKey<ViewportHostService>("host.viewport",
+    raw -> raw as? ViewportHostService);
+  public static final INSPECTOR = ExtensionKey<InspectorHostService>("host.inspector",
+    raw -> raw as? InspectorHostService);
+  /** The host's catalog browser itself, to which workbenches add their sources. */
+  public static final CATALOG = ExtensionKey<CatalogBrowser>("host.catalog", raw -> raw as? CatalogBrowser);
+}

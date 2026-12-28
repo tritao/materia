@@ -30,18 +30,21 @@ class BlueprintCatalogState implements Observable {
 class BlueprintCatalogSource implements CatalogSource {
   public final state = BlueprintCatalogState();
 
-  public function new(final host:WorkbenchHost, final blueprintProvider:() -> Null<BlueprintAssemblySession>) {}
+  public function new(final host:WorkbenchHost) {}
+
+  function blueprint():Null<BlueprintAssemblySession>
+    return host.documentSession.extensions.get(BlueprintAssemblySession.DOC_KEY);
 
   public function id():String return "components";
 
   public function title():String return "Blueprint components";
 
-  public function isAvailable():Bool return blueprintProvider() != null;
+  public function isAvailable():Bool return blueprint() != null;
 
   public function build(_context:BuildContext):View {
     final tokens = host.themeTokens();
     final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("BLUEPRINT COMPONENTS", tokens))];
-    final session = blueprintProvider();
+    final session = blueprint();
     if (session == null) {
       rows.push(Keyed("empty",
         CatalogBrowserWidgets.note("Open a blueprint assembly to browse components.", tokens.textSecondary)));

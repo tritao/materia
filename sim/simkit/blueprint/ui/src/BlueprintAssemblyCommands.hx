@@ -4,52 +4,30 @@ import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
-import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
+import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import std.fs.Path;
-
-/** Read-only source hooks supplying the active blueprint session and optional reusable sim model for export. */
-typedef BlueprintExportSource = {
-  final session:() -> Null<BlueprintAssemblySession>;
-  final reusableSimModel:() -> Null<AssemblySimModel>;
-}
-
-/** Host hooks decoupling `BlueprintAssemblyCommands` from concrete editor application types. */
-typedef BlueprintAssemblyCommandOptions = {
-  final session:() -> Null<BlueprintAssemblySession>;
-  final reusableSimModel:() -> Null<AssemblySimModel>;
-  final isBlocked:() -> Bool;
-  final variantModel:() -> ProjectVariantModel;
-  final hasVariants:() -> Bool;
-}
 
 /** Blueprint assembly export and project-variant commands owned by `simkit.blueprint.ui`. */
 class BlueprintAssemblyCommands {
-  public static function register(commands:CommandRegistry, host:WorkbenchHost,
-      options:BlueprintAssemblyCommandOptions):Void {
-    registerExport(commands, host, {id: "assembly.export-step", label: "Export assembly STEP…", kind: Step}, options);
-    registerExport(commands, host, {id: "assembly.export-stl", label: "Export assembly STL…", kind: Stl}, options);
-    registerExport(commands, host, {id: "assembly.export-bom-json", label: "Export assembly BOM JSON…", kind: BomJson},
-      options);
-    registerExport(commands, host, {id: "assembly.export-bom-csv", label: "Export assembly BOM CSV…", kind: BomCsv},
-      options);
-    registerExport(commands, host, {id: "assembly.export-mjcf", label: "Export assembly MuJoCo MJCF…", kind: Mjcf},
-      options);
-    registerExport(commands, host,
-      {id: "assembly.export-drawing-pdf", label: "Export 2D drawing PDF…", kind: DrawingPdf}, options);
-    registerExport(commands, host,
-      {id: "assembly.export-drawing-svg", label: "Export 2D drawing SVG…", kind: DrawingSvg}, options);
-    registerExport(commands, host,
-      {id: "assembly.export-drawing-dxf", label: "Export 2D drawing DXF…", kind: DrawingDxf}, options);
-    registerExport(commands, host, {id: "assembly.export-bundle", label: "Export production bundle…", kind: Bundle},
-      options);
+  public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    registerExport(commands, host, "assembly.export-step", "Export assembly STEP…", Step);
+    registerExport(commands, host, "assembly.export-stl", "Export assembly STL…", Stl);
+    registerExport(commands, host, "assembly.export-bom-json", "Export assembly BOM JSON…", BomJson);
+    registerExport(commands, host, "assembly.export-bom-csv", "Export assembly BOM CSV…", BomCsv);
+    registerExport(commands, host, "assembly.export-mjcf", "Export assembly MuJoCo MJCF…", Mjcf);
+    registerExport(commands, host, "assembly.export-drawing-pdf", "Export 2D drawing PDF…", DrawingPdf);
+    registerExport(commands, host, "assembly.export-drawing-svg", "Export 2D drawing SVG…", DrawingSvg);
+    registerExport(commands, host, "assembly.export-drawing-dxf", "Export 2D drawing DXF…", DrawingDxf);
+    registerExport(commands, host, "assembly.export-bundle", "Export production bundle…", Bundle);
     commands.register(Command("view.toggleProjectVariants", "Toggle Variants & Jobs panel", () -> {
       if (host.workspace.isOpen("project-variants")) host.workspace.close("project-variants");
       else EditorWorkspaceLayout.showPanel(host.workspace, "project-variants");
       host.invalidateView();
     }, null, null, () -> host.workspace.isOpen("project-variants")));
     commands.register(Command("project.switchVariant", "Switch project variant", () -> {
-      final model = options.variantModel();
+      final model = AssemblyWorkbench.designVariantModel(host);
       switch model.cycleNextVariant() {
         case Ok(_):
           EditorWorkspaceLayout.showPanel(host.workspace, "project-variants");
@@ -59,14 +37,13 @@ class BlueprintAssemblyCommands {
           host.reportFailure("Could not switch project variant: " + reason);
       }
       host.invalidateView();
-    }, null, () -> !options.isBlocked() && options.hasVariants()));
+    }, null, () -> !host.isDocumentBlocked() && hasVariants(host)));
   }
 
   /** Export the active ADR-006 blueprint assembly via the desktop file chooser (or sibling `exports/` fallback). */
-  public static function exportBlueprint(host:WorkbenchHost, kind:BlueprintExportKind,
-      source:BlueprintExportSource):Void {
-    final bp = source.session();
-    if (bp == null || bp.closed || bp.assembly == null) return;
+  public static function exportBlueprint(host:WorkbenchHost, kind:BlueprintExportKind):Void {
+    final bp = exportable(host);
+    if (bp == null) return;
 
     final title = switch kind {
       case Step: "Export assembly STEP";
@@ -83,7 +60,7 @@ class BlueprintAssemblyCommands {
 
     function runToPath(chosenPath:String):Void {
       final reusableSimModel = (!bp.fastPreviewActive && !bp.hasDirtyJointPreview())
-        ? source.reusableSimModel() : null;
+        ? host.extensions.get(BlueprintHostServices.HOST)?.reusableSimModel() : null;
       final target = kind == Bundle ? (Path.of(chosenPath).parent()?.toString() ?? chosenPath) : chosenPath;
       switch BlueprintAssemblyExporter.exportSessionKind(bp, kind, target, reusableSimModel) {
         case Ok(message):
@@ -118,17 +95,23 @@ class BlueprintAssemblyCommands {
     });
   }
 
-  static function registerExport(commands:CommandRegistry, host:WorkbenchHost,
-      spec:{id:String, label:String, kind:BlueprintExportKind}, options:BlueprintAssemblyCommandOptions):Void {
-    final source:BlueprintExportSource = {
-      session: options.session,
-      reusableSimModel: options.reusableSimModel
-    };
-    commands.register(Command(spec.id, spec.label, () -> exportBlueprint(host, spec.kind, source), null, () -> {
-      if (options.isBlocked()) return false;
-      final bp = options.session();
-      if (bp == null || bp.closed || bp.assembly == null) return false;
-      return host.files != null || BlueprintAssemblyExporter.defaultExportDir(bp) != null;
+  /** The open blueprint assembly when it can be exported, or null. */
+  public static function exportable(host:WorkbenchHost):Null<BlueprintAssemblySession> {
+    final bp = host.documentSession.extensions.get(BlueprintAssemblySession.DOC_KEY);
+    return bp == null || bp.closed || bp.assembly == null ? null : bp;
+  }
+
+  static function hasVariants(host:WorkbenchHost):Bool {
+    final session = host.documentSession as? ProjectVariantSessionSurface;
+    return session != null && session.availableVariants.length > 0;
+  }
+
+  static function registerExport(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
+      kind:BlueprintExportKind):Void {
+    commands.register(Command(id, label, () -> exportBlueprint(host, kind), null, () -> {
+      if (host.isDocumentBlocked()) return false;
+      final bp = exportable(host);
+      return bp != null && (host.files != null || BlueprintAssemblyExporter.defaultExportDir(bp) != null);
     }));
   }
 }

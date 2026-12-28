@@ -6,34 +6,22 @@ import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
-import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
+import machinekit.ui.CncHostService.CncHostServices;
 import machinekit.ui.CncPanel.PrinterControls;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.PrinterLink;
 import processkit.moonraker.PrinterLink.PrinterConfirmation;
 import processkit.moonraker.PrinterLink.PrinterPhase;
-import simkit.ui.MachineControlPanel.MachineControlHost;
-import simkit.ui.SimulationControlSurface;
 import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
 import simkit.ui.SimulationControlSurface.MachineProcessReport;
+import simkit.ui.SimulationHostService;
+import simkit.ui.SimulationHostService.SimulationHostServices;
 import std.Disposable;
 import std.Observable;
-
-/** Host callbacks decoupling `PrinterHostState` from concrete editor application types. */
-typedef PrinterHostHooks = {
-  final activeDocument:() -> MachineDocumentSurface;
-  final isSimulationActive:() -> Bool;
-  final isKinematicPreview:() -> Bool;
-  final isDocumentOpen:(MachineDocumentSurface) -> Bool;
-  final setMirrorNote:(Null<String>) -> Void;
-  final log:(String) -> Void;
-  final reportFailure:(String) -> Void;
-  final invalidateView:() -> Void;
-}
 
 /** Per-host live Moonraker printer connection and digital-twin mirror state, stored in `WorkbenchHost.extensions`. */
 class PrinterHostState implements Observable implements Disposable {
@@ -46,24 +34,33 @@ class PrinterHostState implements Observable implements Disposable {
   public var mirrorPrinter:Bool {
     get return mirrored != null;
   }
+  /** Whether the model follows the real printer, or why it stopped; null when nothing is to be told. */
+  public var mirrorNote:Null<String> = null;
   public var reportedSummary:String = "";
   public var revision:Int = 0;
   @:unobservable public var reportedConfirmation:Null<PrinterConfirmation> = null;
   @:unobservable public var reportedPhase:PrinterPhase = PrinterPhase.Disconnected;
 
-  public function new(public final link:PrinterLink, final hooks:PrinterHostHooks) {
+  public final link:PrinterLink;
+  /** The document in front, whose print job the commands send. */
+  public var document:MachineDocumentSurface {
+    get return machine.machineDocument;
+  }
+
+  public function new(final host:WorkbenchHost, final machine:SimulationHostService, final service:CncHostService) {
+    link = service.createPrinterLink();
     link.onStatus = status -> follow(status);
     link.onEvent = (text, failed) -> reported(text, failed);
   }
 
   public function mirrorBlocked():Null<String>
-    return PrinterMirror.blocked(hooks.activeDocument(), hooks.isSimulationActive(), hooks.isKinematicPreview());
+    return PrinterMirror.blocked(document, host.isSimulationActive(), machine.isGeometryPreviewOpen());
 
   public function startMirror():Void {
     final why = mirrorBlocked();
     if (why != null) throw 'Cannot mirror the machine: $why';
-    mirrored = PrinterMirror(hooks.activeDocument());
-    hooks.setMirrorNote(PRINTER_MIRRORING);
+    mirrored = PrinterMirror(document);
+    mirrorNote = PRINTER_MIRRORING;
   }
 
   public function stopMirror(?why:String):String {
@@ -71,13 +68,13 @@ class PrinterHostState implements Observable implements Disposable {
     mirrored = null;
     var note = why == null ? "Mirror is off." : 'Mirror stopped: $why.';
     // A closed tab has no model left to put back.
-    if (mirror != null && hooks.isDocumentOpen(mirror.project)) {
+    if (mirror != null && service.isDocumentOpen(mirror.project)) {
       try {
         mirror.restore();
         note += " The model is back in its design pose.";
       } catch (error:Exception) note += ' The design pose could not be restored: ${error.message}';
     }
-    hooks.setMirrorNote(why == null ? null : note);
+    mirrorNote = why == null ? null : note;
     return note;
   }
 
@@ -85,24 +82,24 @@ class PrinterHostState implements Observable implements Disposable {
   public function follow(status:MoonrakerStatus):Void {
     final mirror = mirrored;
     if (mirror == null) return;
-    var why = hooks.activeDocument() != mirror.project ? "another document is in front" : mirrorBlocked();
+    var why = document != mirror.project ? "another document is in front" : mirrorBlocked();
     if (why == null) {
       try {
         final limit = mirror.follow(status);
         if (limit != null) {
-          hooks.setMirrorNote('$PRINTER_MIRRORING $limit');
-          hooks.log(limit);
+          mirrorNote = '$PRINTER_MIRRORING $limit';
+          host.log(limit);
         }
       } catch (error:Exception) why = error.message;
     }
-    if (why != null) hooks.reportFailure(stopMirror(why));
-    hooks.invalidateView();
+    if (why != null) host.reportFailure(stopMirror(why));
+    host.invalidateView();
   }
 
   public function reported(text:String, failed:Bool):Void {
-    if (failed) hooks.reportFailure("Printer: " + text);
-    else hooks.log("Printer: " + text);
-    hooks.invalidateView();
+    if (failed) host.reportFailure("Printer: " + text);
+    else host.log("Printer: " + text);
+    host.invalidateView();
   }
 
   public function poll():Void {
@@ -114,28 +111,23 @@ class PrinterHostState implements Observable implements Disposable {
     if (summary != reportedSummary) reportedSummary = summary;
     if (phase != reportedPhase) {
       reportedPhase = phase;
-      if (link.active() || link.error != null) hooks.log(summary);
+      if (link.active() || link.error != null) host.log(summary);
     }
     if (confirm != reportedConfirmation) reportedConfirmation = confirm;
     if (changed) {
       revision++;
-      hooks.invalidateView();
+      host.invalidateView();
     }
   }
 
   public function dispose():Void link.disconnect();
 }
 
-/** Optional host-side extensions wired into `CncWorkbench` (commands, providers, reports, printer, viewport header). */
+/** Contributions to `CncWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`. */
 typedef CncWorkbenchOptions = {
-  ?registerCommands:(CommandRegistry, WorkbenchHost) -> Void,
   ?capabilities:Array<WorkbenchCapability>,
   ?processReports:Array<() -> MachineProcessReport>,
-  ?printerHost:(WorkbenchHost) -> PrinterHostState,
-  ?simulation:(WorkbenchHost) -> Null<SimulationControlSurface>,
-  ?document:(WorkbenchHost) -> Null<MachineDocumentSurface>,
-  ?viewportHeader:(WorkbenchHost, Float) -> Null<View>,
-  ?panelOpen:(WorkbenchHost, String) -> Bool
+  ?viewportHeader:(WorkbenchHost, Float) -> Null<View>
 }
 
 /** CNC / Machining workbench: stock cutting, printing, wire-cut, press-brake, and pluggable machine reports. */
@@ -146,9 +138,13 @@ class CncWorkbench {
   public static function existingPrinter(host:WorkbenchHost):Null<PrinterHostState>
     return host.extensions.get(PrinterHostState.HOST_KEY);
 
-  /** Returns the per-host `PrinterHostState`, creating it via `create` on first access. */
-  public static function printerOf(host:WorkbenchHost, escaping create:() -> PrinterHostState):PrinterHostState
-    return host.extensions.getOrCreate(PrinterHostState.HOST_KEY, create);
+  /** Returns the per-host `PrinterHostState`, made on first access; null for a host without the printer's services. */
+  public static function printerOf(host:WorkbenchHost):Null<PrinterHostState> {
+    final machine = host.extensions.get(SimulationHostServices.HOST);
+    final service = host.extensions.get(CncHostServices.HOST);
+    if (machine == null || service == null) return null;
+    return host.extensions.getOrCreate(PrinterHostState.HOST_KEY, () -> PrinterHostState(host, machine, service));
+  }
 
   /** Returns the per-host `CncPanel` if it has already been created, without allocating one. */
   public static function existingPanel(host:WorkbenchHost):Null<CncPanel>
@@ -164,31 +160,16 @@ class CncWorkbench {
   }
 
   public static function create(?options:CncWorkbenchOptions):Workbench {
-    final registerCommands = options?.registerCommands;
     final processReports = options?.processReports;
-    final printerHost = options?.printerHost;
-    final simulationFn = options?.simulation;
-    final documentFn = options?.document;
-    final viewportHeaderFn = options?.viewportHeader;
-    final panelOpenFn = options?.panelOpen;
-
-    function resolveSimulation(host:WorkbenchHost):Null<SimulationControlSurface> {
-      if (simulationFn != null) return simulationFn(host);
-      return host is MachineControlHost ? host.machineSimulation : null;
-    }
-
-    function resolveDocument(host:WorkbenchHost):Null<MachineDocumentSurface> {
-      if (documentFn != null) return documentFn(host);
-      return host is MachineControlHost ? host.machineSession : null;
-    }
 
     function resolvePanel(host:WorkbenchHost):CncPanel {
       return panelFor(host, panel -> {
         if (processReports != null) {
           for (factory in processReports) panel.attachReport(factory());
         }
-        if (printerHost != null) {
-          panel.printerControls = PrinterControls(printerHost(host).link, host.commands);
+        final printer = printerOf(host);
+        if (printer != null) {
+          panel.printerControls = PrinterControls(printer.link, host.commands, () -> printer.mirrorNote);
         }
       });
     }
@@ -213,41 +194,35 @@ class CncWorkbench {
       ], [
         Cad,
         Assembly
-      ]), (commands, host) -> {
-        if (registerCommands != null) registerCommands(commands, host);
-      }, {kinds: [stockKind],
-        capabilities: options?.capabilities ?? [],
-        panels: [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)],
-        registerPanels: (_workspace, contents, host) -> {
-          contents.push(DockPanelContent.observing("cnc", _ -> {
-            final simulation = resolveSimulation(host);
-            if (simulation == null) {
-              return haxeon.ui.widgets.text.Text("CNC panel is unavailable for this host.");
-            }
-            if (printerHost == null) {
-              return resolvePanel(host).build(simulation, host.themeTokens());
-            }
-            final printer = printerHost(host);
-            final _ = printer.revision;
-            final link = printer.link;
-            final hasPrinter = link.active() || link.error != null || link.errorMessage() != null;
-            return resolvePanel(host).build(simulation,
-              host.themeTokens(),
-              hasPrinter ? link.summary() : null,
-              hasPrinter ? link : null,
-              () -> {
-                printer.revision++;
-                host.invalidateView();
-              });
-          }));
-        },
-          viewportHeader: (host, availableWidth) -> viewportHeaderFn == null
-          ? null : viewportHeaderFn(host, availableWidth),
-          onFrameUpdate: host -> {
-      final isOpen = panelOpenFn != null ? panelOpenFn(host, "cnc") : host.workspace.isOpen("cnc");
-      if (!isOpen) return;
-      final simulation = resolveSimulation(host);
-      if (simulation != null) resolvePanel(host).update(simulation, resolveDocument(host));
+      ]), MachiningCommands.register, {kinds: [stockKind],
+      capabilities: options?.capabilities ?? [],
+      panels: [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)],
+      registerPanels: (_workspace, contents, host) -> {
+        contents.push(DockPanelContent.observing("cnc", _ -> {
+          final simulation = host.extensions.get(SimulationHostServices.HOST)?.simulation;
+          if (simulation == null) {
+            return haxeon.ui.widgets.text.Text("CNC panel is unavailable for this host.");
+          }
+          final printer = printerOf(host);
+          if (printer == null) return resolvePanel(host).build(simulation, host.themeTokens());
+          final _ = printer.revision;
+          final link = printer.link;
+          final hasPrinter = link.active() || link.error != null || link.errorMessage() != null;
+          return resolvePanel(host).build(simulation,
+            host.themeTokens(),
+            hasPrinter ? link.summary() : null,
+            hasPrinter ? link : null,
+            () -> {
+              printer.revision++;
+              host.invalidateView();
+            });
+        }));
+      },
+        viewportHeader: options?.viewportHeader,
+        onFrameUpdate: host -> {
+      if (!host.workspace.isOpen("cnc")) return;
+      final machine = host.extensions.get(SimulationHostServices.HOST);
+      if (machine != null) resolvePanel(host).update(machine.simulation, machine.machineDocument);
     }
     });
   }

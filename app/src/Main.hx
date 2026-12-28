@@ -51,10 +51,10 @@ import app.ui.EditorSceneTree;
 import app.ui.EditorSessionManager;
 import app.ui.EditorSessionManager.FileDockWorkspacePersistence;
 import app.ui.PresentationViewportController;
-import app.workbench.BuiltinWorkbenches;
 import app.core.workbench.DocumentDomain.DocumentDomainHandler;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
-import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
+import app.workbench.EditorHostServices;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -92,6 +92,7 @@ import materia.project.JsonText;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectLoadControl;
 import robotkit.world.RobotWorld;
+import simkit.blueprint.ui.AssemblyWorkbench;
 import simkit.blueprint.ui.ProjectVariantModel;
 import simkit.ui.FidelityPanel.GeometryPreviewTransport;
 import simkit.ui.MachineControlPanel.MachineControlHost;
@@ -184,7 +185,7 @@ class EditorSession {
 }
 
 /** Shared/app integration object passed to a platform frame loop. */
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements ExtrusionPanelHost implements SimulationWorkbenchHost implements MachineControlHost implements SensorPanelHost implements Observable implements std.Disposable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements ExtrusionPanelHost implements EditorWorkbenchHost implements MachineControlHost implements SensorPanelHost implements Observable implements std.Disposable {
   public static inline final WORKSPACE_KEY:String = "reference-editor";
   /** The scope of the Escape that leaves a plan tool, apart from the global one so that both can have the key. */
   internal static inline final PLAN_SCOPE = "plan";
@@ -402,7 +403,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
   public var designVariantModel:ProjectVariantModel {
-    get return BuiltinWorkbenches.designVariantModel(this);
+    get return AssemblyWorkbench.designVariantModel(this);
   }
   internal final inspectionCamera = app.editor.viewport.InspectionCameraPanel();
   internal final sceneCard = app.editor.viewport.SceneControlsCard();
@@ -607,6 +608,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();
     };
+    EditorHostServices.register(this);
     EditorSessionManager.initializeHost(this, {
       deferredProject: initial.deferredProject,
       projectPath: projectPath,

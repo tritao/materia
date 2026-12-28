@@ -15,13 +15,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
-
-/** Optional host-specific hooks supplied when rendering the blueprint inspector panel. */
-typedef BlueprintInspectorOptions = {
-  ?selectedTarget:(WorkbenchHost) -> Null<String>,
-  ?retryRegistry:(WorkbenchHost) -> Void,
-  ?onExport:(WorkbenchHost, BlueprintExportKind) -> Void
-}
+import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 
 /** Live document domain for ADR-006 fixed-grammar `.assembly.hxon` blueprint assemblies, contributed by `AssemblyWorkbench`. */
 class BlueprintDocumentDomain implements DocumentDomainHandler {
@@ -80,19 +74,15 @@ class BlueprintDocumentDomain implements DocumentDomainHandler {
     return true;
   }
 
-  public static function inspectorView(host:WorkbenchHost, context:BuildContext,
-      ?options:BlueprintInspectorOptions):Null<View> {
+  public static function inspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
     final blueprint = host.documentSession.extensions.get(BlueprintAssemblySession.DOC_KEY);
     if (blueprint == null) return null;
-    final groupKey = host.selectedTreeKey() ?? "";
     final enabled = !host.isDocumentBlocked() && !host.isSimulationActive();
-    final selectedTarget = options?.selectedTarget;
-    final hostTarget = selectedTarget == null ? null : selectedTarget(host);
-    final targetId = hostTarget ?? BlueprintScene.targetId(blueprint, groupKey);
-    final retryRegistry = options?.retryRegistry;
-    final onRetry = retryRegistry == null ? null : () -> retryRegistry(host);
-    final exportHandler = options?.onExport;
-    final onExport = exportHandler == null ? null : (kind:BlueprintExportKind) -> exportHandler(host, kind);
+    final targetId = BlueprintScene.targetId(blueprint, host.sceneSurface.selectedId)
+      ?? BlueprintScene.targetId(blueprint, host.selectedTreeKey());
+    final service = host.extensions.get(BlueprintHostServices.HOST);
+    final onRetry = service == null ? null : () -> service.retryBlueprintRegistry();
+    final onExport = (kind:BlueprintExportKind) -> BlueprintAssemblyCommands.exportBlueprint(host, kind);
     if (targetId != null) {
       return BlueprintInspectorPanel.build(blueprint, targetId, context, enabled, onRetry, onExport);
     }

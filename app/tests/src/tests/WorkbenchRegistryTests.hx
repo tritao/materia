@@ -14,6 +14,7 @@ import app.core.ui.ViewportParameters;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
@@ -30,6 +31,9 @@ import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
 import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
+import bimkit.ui.BimWorkbench;
+import cadkit.ui.CadHostService.CadHostServices;
+import cadkit.ui.CadWorkbench;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.Command;
@@ -42,6 +46,8 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.text.Text;
 import humankit.sim.WorkforceSessionProvider;
+import machinekit.ui.CncHostService.CncHostServices;
+import machinekit.ui.CncWorkbench;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuild;
 import processkit.session.SessionController;
@@ -50,6 +56,10 @@ import processkit.session.SessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
 import projectkit.scene.SceneObjectData;
 import robotkit.world.RobotWorld;
+import simkit.blueprint.ui.AssemblyWorkbench;
+import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+import simkit.ui.SimulationHostService.SimulationHostServices;
+import simkit.ui.SimulationWorkbench;
 import std.collections.ReadonlyArray;
 import std.fs.Files;
 
@@ -77,6 +87,7 @@ class WorkbenchRegistryTests {
     simulation();
     building(editor);
     builtins();
+    hostServices(editor);
     commands(editor);
     extensionHooks();
     extensionSlots();
@@ -396,6 +407,37 @@ class WorkbenchRegistryTests {
       "DockWorkspaceModel registers project-variants panel descriptor cleanly");
     check(editor.commands.execute("scene.create-worker") && editor.scene.records().length == before + 1,
       "A command does not act on the open document");
+  }
+
+  /** The editor offers its services in typed slots, which a workbench made without options reads. */
+  static function hostServices(editor:ReferenceEditorApp):Void {
+    final host:WorkbenchHost = editor;
+    final slots = host.extensions;
+    check(slots.has(HostServices.PANELS) && slots.has(HostServices.PROJECT_BROWSER)
+      && slots.has(HostServices.PLAN_TOOL) && slots.has(HostServices.INSPECTOR)
+      && slots.get(HostServices.CATALOG) == editor.catalogBrowser, "The editor lacks a shell service");
+    check(slots.get(HostServices.VIEWPORT)?.isViewportDragging() == false, "An editor without a window drags");
+    check(slots.has(CadHostServices.HOST) && slots.has(BlueprintHostServices.HOST) && slots.has(CncHostServices.HOST)
+      && slots.has(SimulationHostServices.TRANSPORT), "The editor lacks a domain service");
+    final machine = slots.get(SimulationHostServices.HOST) ?? throw Exception("The editor lacks a simulation service");
+    check(machine.simulation == editor.simulation && machine.machineDocument == editor.session
+      && !machine.isGeometryPreviewOpen(), "The simulation service is not the editor's");
+
+    // Without options a workbench still has all its own commands; those that need other kits are theirs to add.
+    for (bench in [CadWorkbench.create(), CncWorkbench.create(), BimWorkbench.create()]) {
+      final about = bench.descriptor();
+      final own = CommandRegistry();
+      bench.registerCommands(own, host);
+      check(sorted(own.ids()) == sorted(about.commandIds), 'Workbench ${about.id} needs options for its commands');
+    }
+    final transport = CommandRegistry();
+    SimulationWorkbench.create().registerCommands(transport, host);
+    check(transport.get("sim.play") != null && transport.get("scene.create-worker") == null,
+      "The simulation workbench does not register its transport by itself");
+    final exports = CommandRegistry();
+    AssemblyWorkbench.create().registerCommands(exports, host);
+    check(exports.get("assembly.export-step") != null && exports.get("extrusion.browse") == null,
+      "The assembly workbench does not register its exports by itself");
   }
 
   static function extensionHooks():Void {

@@ -39,9 +39,9 @@ class WorkbenchContext {
 }
 
 /**
- * The editor as the commands and hooks of its workbenches see it. Domain-independent workbenches
- * use this `app-core` contract directly; app-internal workbenches narrow to `EditorWorkbenchHost`
- * or domain-specific capability interfaces (`SimulationWorkbenchHost`, etc.).
+ * The editor as the commands and hooks of its workbenches see it. What it does not offer itself is a typed
+ * service in a slot of `extensions`: shell services under the keys of `HostServices`, and domain services
+ * under keys that the domain's UI kit declares.
  */
 interface WorkbenchHost {
   public var documentSession:DocumentSessionSurface {

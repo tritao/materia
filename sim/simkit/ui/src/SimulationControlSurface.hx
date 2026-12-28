@@ -12,6 +12,7 @@ import nativekit.sim.SimSession;
 import nativekit.sim.SimulationFidelity;
 import processkit.session.SessionMembers;
 import robotkit.world.RobotWorld;
+import std.Int64;
 import std.collections.ReadonlyArray;
 
 /** Minimal simulation presentation frame summary read by telemetry panels. */
@@ -29,6 +30,7 @@ interface SimulationControlSurface extends SessionMembers {
   public final world:RobotWorld;
   public private(set) var appliedRevision:Int;
   public private(set) var backend:Int;
+  public private(set) var appliedFidelity:SimulationFidelity;
   public private(set) var error:Null<String>;
   public private(set) var collisionWarnings:Array<String>;
 
@@ -36,11 +38,15 @@ interface SimulationControlSurface extends SessionMembers {
   public function isRunning():Bool;
   public function start():Void;
   public function stop():Void;
+  public function step(?timestampNs:Int64):Void;
   public function reset():Bool;
+  public function emergencyStop():Bool;
+  public function setFidelity(value:SimulationFidelity):Bool;
   public function setBackend(value:Int):Bool;
   public function userBackendName():String;
   @:borrowed public function activeSession():Null<SimSession>;
   public function control(action:() -> Void):Void;
+  public function canRetryFailedStep():Bool;
   public function retryFailedStep():Bool;
   public function restartToolpath(line:Int):Bool;
   public function simulatedRobotIds():ReadonlyArray<String>;

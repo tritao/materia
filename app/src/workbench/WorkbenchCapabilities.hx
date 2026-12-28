@@ -1,33 +1,23 @@
 package app.workbench;
 
-import app.core.ui.CatalogBrowser;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchRegistry;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
-import app.simulation.ApplicationSimulation;
-import simkit.runtime.ProjectKinematicPreview;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
-import nativekit.sim.SimulationFidelity;
 import processkit.session.SessionProvider;
-import simkit.blueprint.ui.ProjectVariantModel;
-import simkit.ui.FidelityPanel.GeometryPreviewTransport;
 import std.collections.ReadonlyArray;
 
-/** App-shell host capability exposing concrete `EditorScene`, `ProjectDocumentSession`, and `EditorPerspectiveViewport`. */
+/** App-shell host capability exposing the concrete document session, scene, file operations, and viewport. */
 interface EditorWorkbenchHost extends WorkbenchHost {
   public private(set) var session:ProjectDocumentSession;
   public var scene:EditorScene {
     get;
   }
   public private(set) var documents:SceneDocumentController;
-  public var designVariantModel:ProjectVariantModel {
-    get;
-  }
-  public final catalogBrowser:CatalogBrowser;
   /** Null without a window. */
   @:borrowed public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
 }
@@ -61,32 +51,4 @@ class WorkbenchSessionProviders {
     }
     return result;
   }
-}
-
-/** Host capability exposing simulation transport and kinematic preview controls to simulation workbenches. */
-interface SimulationWorkbenchHost extends EditorWorkbenchHost {
-  public final simulation:ApplicationSimulation;
-  public var previewFidelity:SimulationFidelity {
-    get;
-  }
-  public var kinematicPreview:Null<ProjectKinematicPreview> {
-    get;
-  }
-  /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */
-  public var previewTransport:Null<GeometryPreviewTransport> {
-    get;
-  }
-
-  /** Builds the simulation without blocking the editor, and runs `after` once it is ready. */
-  public function prepareSimulation(?after:() -> Void):Void;
-
-  public function enterSimulationMode():Void;
-
-  /** Ends the simulation or the preview and returns to where it was started from. */
-  public function stopSimulation():Void;
-
-  public function openGeometryPreview():Void;
-
-  /** Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves. */
-  public function closeGeometryPreview(?reason:String):Void;
 }

@@ -7,51 +7,34 @@ import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import nativekit.sim.SimulationFidelity;
-import simkit.ui.FidelityPanel.GeometryPreviewTransport;
-
-/** Host transport surface decoupling simulation transport commands from concrete editor application types. */
-typedef SimulationTransportHost = {
-  final canSimulate:() -> Bool;
-  final isActive:() -> Bool;
-  final isRunning:() -> Bool;
-  final isPending:() -> Bool;
-  final appliedFidelity:() -> SimulationFidelity;
-  final setFidelity:(SimulationFidelity) -> Bool;
-  final previewFidelity:() -> SimulationFidelity;
-  final previewBlock:(SimulationFidelity) -> Null<String>;
-  final hasKinematicPreview:() -> Bool;
-  final isPreviewPlaying:() -> Bool;
-  final previewTransport:() -> Null<GeometryPreviewTransport>;
-  final prepareSimulation:(Null<() -> Void>) -> Void;
-  final start:() -> Void;
-  final stop:() -> Void;
-  final step:() -> Void;
-  final reset:() -> Bool;
-  final emergencyStop:() -> Bool;
-  final retryFailedStep:() -> Bool;
-  final canRetryFailedStep:() -> Bool;
-  final enterSimulationMode:() -> Void;
-  final stopSimulation:() -> Void;
-  final openGeometryPreview:() -> Void;
-  final closeGeometryPreview:(Null<String>) -> Void;
-}
+import simkit.ui.SimulationHostService.SimulationHostServices;
+import simkit.ui.SimulationHostService.SimulationTransportHost;
 
 /** The simulation workbench's transport commands: play, pause, step, reset, preview, recovery, and stop. */
 class SimulationCommands {
-  public static function register(commands:CommandRegistry, host:WorkbenchHost,
+  /** Registers the transport commands on a host that has the simulation services, and none on another. */
+  public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    final service = host.extensions.get(SimulationHostServices.HOST);
+    final transportHost = host.extensions.get(SimulationHostServices.TRANSPORT);
+    if (service == null || transportHost == null) return;
+    registerTransport(commands, host, service, transportHost);
+  }
+
+  static function registerTransport(commands:CommandRegistry, host:WorkbenchHost, service:SimulationHostService,
       transportHost:SimulationTransportHost):Void {
-    function available():Bool return transportHost.canSimulate();
+    final simulation = service.simulation;
+    function available():Bool return host.canSimulate();
     function previewPlaying():Bool return transportHost.isPreviewPlaying();
     // Applies the pending configuration, or builds the first one, before a transport action.
     function ensureBuilt(after:() -> Void):Void {
-      if (transportHost.isActive() && !transportHost.isPending()) after();
+      if (simulation.isActive() && !transportHost.isSimulationPending()) after();
       else transportHost.prepareSimulation(after);
     }
     function play():Void {
       transportHost.closeGeometryPreview("starting the physical simulation");
-      _ = transportHost.setFidelity(SimulationFidelity.Physical);
+      _ = simulation.setFidelity(SimulationFidelity.Physical);
       ensureBuilt(() -> try {
-        transportHost.start();
+        simulation.start();
         host.clearFailure();
         host.log("Simulation running");
         transportHost.enterSimulationMode();
@@ -60,18 +43,18 @@ class SimulationCommands {
       });
     }
     function pause():Void {
-      final preview = transportHost.previewTransport();
+      final preview = transportHost.previewTransport;
       if (preview != null) {
         preview.pause();
         return;
       }
-      transportHost.stop();
+      simulation.stop();
       host.log("Simulation paused");
     }
     // Continues whatever is open, so pausing a geometry preview and playing again never replaces it with physics.
     function toggle():Void {
-      final preview = transportHost.previewTransport();
-      if (transportHost.isRunning() || previewPlaying()) pause();
+      final preview = transportHost.previewTransport;
+      if (simulation.isRunning() || previewPlaying()) pause();
       else if (preview != null) preview.resume();
       else play();
     }
@@ -83,18 +66,18 @@ class SimulationCommands {
       "Simulation: Preview selected fidelity",
       transport(() -> {
         try {
-          final fidelity = transportHost.previewFidelity();
+          final fidelity = transportHost.previewFidelity;
           if (fidelity == SimulationFidelity.Kinematic) {
-            final preview = transportHost.previewTransport();
+            final preview = transportHost.previewTransport;
             if (preview == null) transportHost.openGeometryPreview();
             else preview.resume();
             host.clearFailure();
             host.log("Kinematic geometry preview; no forces, devices or contact observations");
           } else {
             transportHost.closeGeometryPreview("starting the simulation preview");
-            _ = transportHost.setFidelity(fidelity);
+            _ = simulation.setFidelity(fidelity);
             ensureBuilt(() -> {
-              transportHost.start();
+              simulation.start();
               host.clearFailure();
               transportHost.enterSimulationMode();
             });
@@ -104,67 +87,67 @@ class SimulationCommands {
         }
       }),
         null,
-        () -> available() && !transportHost.isRunning()
-        && transportHost.previewBlock(transportHost.previewFidelity()) == null
-        && (!transportHost.isActive() || (transportHost.previewFidelity() != SimulationFidelity.Kinematic
-        && transportHost.appliedFidelity() == transportHost.previewFidelity()))));
+        () -> available() && !simulation.isRunning()
+        && transportHost.previewBlock(transportHost.previewFidelity) == null
+        && (!simulation.isActive() || (transportHost.previewFidelity != SimulationFidelity.Kinematic
+        && simulation.appliedFidelity == transportHost.previewFidelity))));
     commands.register(Command("sim.play",
       "Simulation: Play",
       transport(play),
       null,
-      () -> available() && !transportHost.isRunning()));
+      () -> available() && !simulation.isRunning()));
     commands.register(Command("sim.pause",
       "Simulation: Pause",
       transport(pause),
       null,
-      () -> available() && (transportHost.isRunning() || previewPlaying())));
+      () -> available() && (simulation.isRunning() || previewPlaying())));
     commands.register(Command("sim.toggle",
       "Simulation: Play / Pause",
       transport(toggle),
       Shortcut(UiKey.F5),
       available,
-      () -> transportHost.isRunning() || previewPlaying()));
+      () -> simulation.isRunning() || previewPlaying()));
     commands.register(Command("sim.step", "Simulation: Step", transport(() -> {
-      final preview = transportHost.previewTransport();
+      final preview = transportHost.previewTransport;
       if (preview != null) {
         preview.step(0.02);
         return;
       }
       ensureBuilt(() -> try {
-        transportHost.step();
+        simulation.step();
         host.clearFailure();
         transportHost.enterSimulationMode();
       } catch (error:Exception) {
         host.reportFailure("Step rejected: " + '$error');
       });
-    }), Shortcut(UiKey.F10), () -> available() && !transportHost.isRunning()));
+    }), Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));
     commands.register(Command("sim.reset", "Simulation: Reset", transport(() -> {
-      final preview = transportHost.previewTransport();
+      final preview = transportHost.previewTransport;
       if (preview != null) {
         preview.reset();
         return;
       }
-      host.log(transportHost.reset() ? "Shared simulation reset" : "No simulation to reset");
+      host.log(simulation.reset() ? "Shared simulation reset" : "No simulation to reset");
     }), Shortcut(UiKey.F5, UiModifier.Shift), () -> available()
-      && (transportHost.isActive() || transportHost.hasKinematicPreview())));
+      && (simulation.isActive() || service.isGeometryPreviewOpen())));
     commands.register(Command("sim.emergency-stop",
       "Simulation: Emergency Stop",
-      transport(() -> host.log(transportHost.emergencyStop()
+      transport(() -> host.log(simulation.emergencyStop()
       ? "Emergency stop requested for every simulated robot" : "No simulated robots to stop")),
       null,
-      () -> available() && transportHost.isActive()));
+      () -> available() && simulation.isActive()));
     commands.register(Command("sim.retry-mission",
-      "Simulation: Reset Fault and Retry Mission", transport(() -> host.log(transportHost.retryFailedStep()
+      "Simulation: Reset Fault and Retry Mission", transport(() -> host.log(simulation.retryFailedStep()
       ? "Mission recovery requested" : "No recoverable mission fault")), null,
-      () -> available() && transportHost.canRetryFailedStep()));
+      () -> available() && simulation.canRetryFailedStep()));
     commands.register(Command("sim.stop",
       "Simulation: Stop and return to Design",
       transport(() -> transportHost.stopSimulation()),
       Shortcut(UiKey.F8),
-      () -> available() && (transportHost.isActive() || transportHost.hasKinematicPreview())));
+      () -> available() && (simulation.isActive() || service.isGeometryPreviewOpen())));
     commands.register(Command("sim.rebuild",
       "Simulation: Apply / Rebuild",
-      transport(() -> transportHost.prepareSimulation(null)),
+      transport(() -> transportHost.prepareSimulation()),
       null,
       available));
   }

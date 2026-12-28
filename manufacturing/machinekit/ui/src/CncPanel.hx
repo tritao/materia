@@ -46,8 +46,15 @@ import toolpathkit.motion.ToolpathPlayer;
 
 /** The link to the real printer and the commands that steer it, which the panel's buttons run. */
 class PrinterControls {
+  final mirrorNoteFn:() -> Null<String>;
 
-  public function new(public final link:processkit.moonraker.PrinterLink, public final commands:CommandRegistry) {}
+  public function new(public final link:processkit.moonraker.PrinterLink, public final commands:CommandRegistry,
+      escaping mirrorNote:() -> Null<String>) {
+    mirrorNoteFn = mirrorNote;
+  }
+
+  /** Whether the model follows the real printer, or why it stopped; null when nothing is to be told. */
+  public function mirrorNote():Null<String> return mirrorNoteFn();
 }
 
 /**
@@ -90,8 +97,6 @@ class CncPanel implements Observable {
 
   /** The simulation was built without the project's print job. */
   var printSkipped = false;
-  /** Whether the model follows the real printer, or why it stopped; null when nothing is to be told. */
-  public var mirrorNote:Null<String> = null;
   /** The real printer's commands, once the editor has registered them. */
   @:unobservable public var printerControls:Null<PrinterControls> = null;
 
@@ -341,7 +346,7 @@ class CncPanel implements Observable {
       rows.push(Keyed("error",
         Text(printerError, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     }
-    final note = mirrorNote;
+    final note = printerControls?.mirrorNote();
     if (note != null) {
       rows.push(Keyed("mirror",
         Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));

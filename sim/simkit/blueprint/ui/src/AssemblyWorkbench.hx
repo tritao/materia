@@ -1,36 +1,36 @@
 package simkit.blueprint.ui;
 
 import app.core.editor.ObjectKindProvider;
+import app.core.ui.CatalogBrowser.CatalogSource;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
-import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
+import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 
-/** Optional host-side extensions wired into `AssemblyWorkbench` (commands, kinds, domains, catalog, variants). */
+/** Contributions to `AssemblyWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`. */
 typedef AssemblyWorkbenchOptions = {
-  ?registerCommands:(CommandRegistry, WorkbenchHost) -> Void,
+  ?registerExtraCommands:(CommandRegistry, WorkbenchHost) -> Void,
   ?extraKinds:Array<ObjectKindProvider>,
   ?capabilities:Array<WorkbenchCapability>,
-  ?registerCatalogSources:(WorkbenchHost) -> Void,
-  ?catalogPanelView:(WorkbenchHost, BuildContext) -> View,
-  ?inspectorView:(WorkbenchHost, BuildContext) -> Null<View>,
-  ?blueprintSession:(WorkbenchHost) -> Null<BlueprintAssemblySession>,
-  ?hasOpenPart:(WorkbenchHost) -> Bool,
-  ?variantHostFactory:(WorkbenchHost) -> ProjectVariantModel,
-  ?onWorkspaceChanged:(DockWorkspaceModel, WorkbenchHost) -> Void,
+  /** Catalog sources offered before the blueprint components. */
+  ?extraCatalogSources:(WorkbenchHost) -> Array<CatalogSource>,
+  /** The inspector of a document that is not a blueprint assembly. */
+  ?fallbackInspectorView:(WorkbenchHost, BuildContext) -> Null<View>,
   ?onDocumentChanged:(WorkbenchHost) -> Void
 }
 
@@ -39,12 +39,12 @@ class AssemblyWorkbench {
   public static final DESIGN_VARIANT_KEY = ExtensionKey<ProjectVariantModel>("assembly.design-variant-model",
     raw -> raw as? ProjectVariantModel);
 
-  /** Returns the per-host declarative `ProjectVariantModel`, creating it via `factory` on first access. */
-  public static function designVariantModel(host:WorkbenchHost,
-      escaping ?factory:(WorkbenchHost) -> ProjectVariantModel):ProjectVariantModel {
+  /** Returns the per-host `ProjectVariantModel`, made by the host's `BlueprintHostService` on first access. */
+  public static function designVariantModel(host:WorkbenchHost):ProjectVariantModel {
     return host.extensions.getOrCreate(DESIGN_VARIANT_KEY, () -> {
-      if (factory == null) throw "ProjectVariantModel requires a variant host factory";
-      return factory(host);
+      final service = host.extensions.get(BlueprintHostServices.HOST);
+      if (service == null) throw "ProjectVariantModel requires a BlueprintHostService";
+      return service.createVariantModel();
     });
   }
 
@@ -53,15 +53,10 @@ class AssemblyWorkbench {
     return host.extensions.get(DESIGN_VARIANT_KEY);
 
   public static function create(?options:AssemblyWorkbenchOptions):Workbench {
-    final registerCommands = options?.registerCommands;
-    final registerCatalogSources = options?.registerCatalogSources;
-    final catalogPanelView = options?.catalogPanelView;
-    final inspectorViewFn = options?.inspectorView;
-    final blueprintSessionFn = options?.blueprintSession;
-    final hasOpenPartFn = options?.hasOpenPart;
-    final variantHostFactory = options?.variantHostFactory;
-    final onWorkspaceChangedFn = options?.onWorkspaceChanged;
-    final onDocumentChangedFn = options?.onDocumentChanged;
+    final registerExtraCommands = options?.registerExtraCommands;
+    final extraCatalogSources = options?.extraCatalogSources;
+    final fallbackInspectorView = options?.fallbackInspectorView;
+    final onDocumentChanged = options?.onDocumentChanged;
     final capabilities:Array<WorkbenchCapability> = [DocumentDomainCapability([BlueprintDocumentDomain()])];
     final extraCapabilities = options?.capabilities;
     if (extraCapabilities != null) {
@@ -93,7 +88,8 @@ class AssemblyWorkbench {
         "project.switchVariant",
         "view.toggleProjectVariants"
       ]), (commands, host) -> {
-        if (registerCommands != null) registerCommands(commands, host);
+        if (registerExtraCommands != null) registerExtraCommands(commands, host);
+        BlueprintAssemblyCommands.register(commands, host);
       }, {kinds: options?.extraKinds ?? [],
         capabilities: capabilities,
         panels: [
@@ -101,39 +97,39 @@ class AssemblyWorkbench {
           DockPanelDescriptor("project-variants", "Variants & Jobs", true, true, IconName.Sliders)
         ],
         registerPanels: (_workspace, contents, host) -> {
-          if (registerCatalogSources != null) registerCatalogSources(host);
-          contents.push(DockPanelContent.observing("extrusions",
-            context -> catalogPanelView != null ? catalogPanelView(host, context)
-            : Text("Catalog browser is unavailable for this host.")));
-          contents.push(DockPanelContent.observing("project-variants", context -> {
-            var model = existingDesignVariantModel(host);
-            if (model == null && variantHostFactory != null) {
-              model = designVariantModel(host, variantHostFactory);
+          final catalog = host.extensions.get(HostServices.CATALOG);
+          if (catalog != null) {
+            if (extraCatalogSources != null) {
+              for (source in extraCatalogSources(host)) catalog.register(source);
             }
-            return model != null ? ProjectVariantPanel.build(model, context.theme.tokens)
-              : Text("Project variants are unavailable for this host.");
+            catalog.register(BlueprintCatalogSource(host));
+          }
+          contents.push(DockPanelContent.observing("extrusions",
+            context -> catalog?.build(context, host.invalidateView)
+            ?? Text("Catalog browser is unavailable for this host.")));
+          contents.push(DockPanelContent.observing("project-variants", context -> {
+            if (!host.extensions.has(BlueprintHostServices.HOST))
+              return Text("Project variants are unavailable for this host.");
+            return ProjectVariantPanel.build(designVariantModel(host), context.theme.tokens);
           }));
         },
-          inspectorView: (host, context) -> inspectorViewFn != null ? inspectorViewFn(host, context)
-          : BlueprintDocumentDomain.inspectorView(host, context),
-          viewportHudLayers: (host, _width) -> {
-      if (blueprintSessionFn != null && (hasOpenPartFn == null || !hasOpenPartFn(host))) {
-        final bpContext = BlueprintContextBar.buildLayer(host, blueprintSessionFn(host));
-        if (bpContext != null) {
-          return [
-            StackChild("blueprint-context-bar", bpContext, 0.0, 0.0, 3,
-              LayoutAxis.grow(), LayoutAxis.grow(), false)
-          ];
-        }
-      }
-      return [];
+          inspectorView: (host, context) -> {
+      final blueprint = BlueprintDocumentDomain.inspectorView(host, context);
+      if (blueprint != null || fallbackInspectorView == null) return blueprint;
+      return fallbackInspectorView(host, context);
+    },
+      viewportHudLayers: (host, _width) -> {
+      final scene = host.sceneSurface;
+      if (scene is CadPartSceneSurface && scene.activePart() != null) return [];
+      final contextBar = BlueprintContextBar.buildLayer(host,
+        host.documentSession.extensions.get(BlueprintAssemblySession.DOC_KEY));
+      return contextBar == null ? [] : [
+        StackChild("blueprint-context-bar", contextBar, 0.0, 0.0, 3, LayoutAxis.grow(), LayoutAxis.grow(), false)
+      ];
     },
       onWorkspaceChanged: (workspace, host) -> {
-      if (onWorkspaceChangedFn != null) onWorkspaceChangedFn(workspace, host);
+      if (!workspace.isOpen("extrusions")) host.extensions.get(HostServices.VIEWPORT)?.cancelViewportPointPick();
     },
-      onDocumentChanged: host -> {
-      if (onDocumentChangedFn != null) onDocumentChangedFn(host);
-    }
-    });
+      onDocumentChanged: onDocumentChanged});
   }
 }

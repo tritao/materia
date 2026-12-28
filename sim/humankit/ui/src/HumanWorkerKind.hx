@@ -31,6 +31,9 @@ import std.json.JsonValue;
  * Minimal worker scene capability implemented directly by `app.ui.EditorScene`.
  */
 interface WorkerSceneSurface extends WorkerTargetBounds {
+  /** Whether the scene takes another object. */
+  public function canCreate():Bool;
+  public function createWorker():Bool;
   public function workerData(id:String):Null<WorkerObjectData>;
   public function workerRotation(id:String):Null<Array<Float>>;
   public function workerVisual(id:String):Null<WorkerVisual>;

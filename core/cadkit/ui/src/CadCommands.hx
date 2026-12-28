@@ -1,23 +1,16 @@
 package cadkit.ui;
 
 import app.core.project.BackgroundExport;
-import app.core.project.SceneFileDialogs;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.ui.CadFeatureEditing.CadFeatureSceneSurface;
+import cadkit.ui.CadHostService.CadHostServices;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
-import materialkit.MaterialDef;
 
-/** Optional host hooks decoupling `CadCommands` from upper-layer workbenches and application state. */
+/** Commands of the CAD workbench that belong to kits above CadKit. */
 typedef CadCommandOptions = {
-  ?canExportExternalStep:() -> Bool,
-  ?exportExternalStep:() -> Void,
-  ?createCuttingPlan:() -> Void,
-  ?customMaterials:() -> Null<Array<MaterialDef>>,
-  ?isBlocked:() -> Bool,
-  ?canEditObjects:() -> Bool,
-  ?runSceneEdit:(String, () -> Bool) -> Void,
-  ?files:() -> Null<SceneFileDialogs>
+  /** Creates the document's cutting plan; without it the command stays disabled. */
+  ?createCuttingPlan:() -> Void
 }
 
 /** The CAD workbench's commands: parts, features on the selected one, sheet metal and STEP files. */
@@ -45,29 +38,22 @@ class CadCommands {
 
   static function registerOnScene(commands:CommandRegistry, host:WorkbenchHost, scene:CadFeatureSceneSurface,
       options:Null<CadCommandOptions>):Void {
-    final isBlocked = options?.isBlocked ?? host.isDocumentBlocked;
-    final canEditObjects = options?.canEditObjects ?? host.canEditObjects;
-    final runSceneEdit = options?.runSceneEdit ?? host.runSceneEdit;
-    final filesFn = options?.files;
-    final customMaterialsFn = options?.customMaterials;
-    final canExportExternalStep = options?.canExportExternalStep;
-    final exportExternalStep = options?.exportExternalStep;
     final createCuttingPlan = options?.createCuttingPlan;
 
-    function resolveFiles():Null<SceneFileDialogs>
-      return filesFn != null ? filesFn() : host.files;
+    function canExportAssembly():Bool
+      return host.extensions.get(CadHostServices.HOST)?.canExportAssemblyStep() == true;
 
     commands.register(Command("scene.create-part", "Add empty CAD part", () -> {
-      runSceneEdit("Could not add CAD part", () -> scene.createCadPart());
-    }, null, () -> canEditObjects() && scene.canCreate()));
+      host.runSceneEdit("Could not add CAD part", () -> scene.createCadPart());
+    }, null, () -> host.canEditObjects() && scene.canCreate()));
     commands.register(Command("scene.create-plate", "Add mounting plate", () -> {
-      runSceneEdit("Could not add mounting plate", () -> scene.createMountingPlate());
-    }, null, () -> canEditObjects() && scene.canCreate()));
+      host.runSceneEdit("Could not add mounting plate", () -> scene.createMountingPlate());
+    }, null, () -> host.canEditObjects() && scene.canCreate()));
     commands.register(Command("scene.create-bracket", "Add L bracket", () -> {
-      runSceneEdit("Could not add L bracket", () -> scene.createBracket());
-    }, null, () -> canEditObjects() && scene.canCreate()));
+      host.runSceneEdit("Could not add L bracket", () -> scene.createBracket());
+    }, null, () -> host.canEditObjects() && scene.canCreate()));
     commands.register(Command("scene.import-step", "Import STEP part", () -> {
-      final chooser = resolveFiles();
+      final chooser = host.files;
       if (chooser == null) return;
       chooser.chooseImport("Import STEP part", (path, error) -> {
         if (error != null) {
@@ -83,13 +69,13 @@ class CadCommands {
           host.reportFailure("STEP import failed: " + '$failure');
         }
       });
-    }, null, () -> canEditObjects() && resolveFiles() != null && scene.canCreate()));
+    }, null, () -> host.canEditObjects() && host.files != null && scene.canCreate()));
     commands.register(Command("scene.export-step", "Export STEP", () -> {
-      if (canExportExternalStep != null && canExportExternalStep()) {
-        if (exportExternalStep != null) exportExternalStep();
+      if (canExportAssembly()) {
+        host.extensions.get(CadHostServices.HOST)?.exportAssemblyStep();
         return;
       }
-      final chooser = resolveFiles();
+      final chooser = host.files;
       if (chooser == null) return;
       chooser.chooseExport("Export selected CAD part", exportName(scene, ".step"), (path, error) -> {
         if (error != null) {
@@ -106,40 +92,40 @@ class CadCommands {
         }
       });
     }, null, () -> {
-      if (isBlocked() || resolveFiles() == null) return false;
-      if (canExportExternalStep != null && canExportExternalStep()) return true;
+      if (host.isDocumentBlocked() || host.files == null) return false;
+      if (canExportAssembly()) return true;
       final selected = scene.sceneObject(scene.selectedId);
       return selected != null && scene.isCadPart(selected.id);
     }));
     commands.register(Command("scene.create-extrusion", "Extrude selected sketch", () -> {
-      runSceneEdit("Could not create extrusion", () -> scene.createExtrusion());
-    }, null, () -> canEditObjects() && scene.canCreateExtrusion()));
+      host.runSceneEdit("Could not create extrusion", () -> scene.createExtrusion());
+    }, null, () -> host.canEditObjects() && scene.canCreateExtrusion()));
     commands.register(Command("scene.add-face-hole", "Add hole on selected face", () -> {
-      runSceneEdit("Could not add hole", () -> scene.addHoleOnSelectedFace());
-    }, null, () -> canEditObjects() && scene.canAddHoleOnSelectedFace()));
+      host.runSceneEdit("Could not add hole", () -> scene.addHoleOnSelectedFace());
+    }, null, () -> host.canEditObjects() && scene.canAddHoleOnSelectedFace()));
     commands.register(Command("scene.create-pocket", "Pocket selected face sketch", () -> {
-      runSceneEdit("Could not create pocket", () -> scene.createPocket());
-    }, null, () -> canEditObjects() && scene.canCreatePocket()));
+      host.runSceneEdit("Could not create pocket", () -> scene.createPocket());
+    }, null, () -> host.canEditObjects() && scene.canCreatePocket()));
     commands.register(Command("scene.create-vertical-fillet", "Fillet vertical edges", () -> {
-      runSceneEdit("Could not fillet vertical edges", () -> scene.createVerticalFillet());
-    }, null, () -> canEditObjects() && scene.canCreateVerticalFillet()));
+      host.runSceneEdit("Could not fillet vertical edges", () -> scene.createVerticalFillet());
+    }, null, () -> host.canEditObjects() && scene.canCreateVerticalFillet()));
     commands.register(Command("scene.create-sheet-base", "Create sheet base", () -> {
-      final materials = customMaterialsFn == null ? null : customMaterialsFn();
-      runSceneEdit("Could not create sheet base",
+      final materials = host.extensions.get(CadHostServices.HOST)?.customMaterials();
+      host.runSceneEdit("Could not create sheet base",
         () -> CadFeatureEditing.createSheetBase(scene, scene.sheetAuthoring.stock(materials)));
-    }, null, () -> canEditObjects() && CadFeatureEditing.canCreateSheetBase(scene)));
+    }, null, () -> host.canEditObjects() && CadFeatureEditing.canCreateSheetBase(scene)));
     commands.register(Command("scene.create-sheet-flange", "Create edge flange", () -> {
       final input = scene.sheetAuthoring;
-      runSceneEdit("Could not create sheet flange",
+      host.runSceneEdit("Could not create sheet flange",
         () -> CadFeatureEditing.createSheetFlange(scene, input.flangeLength(), input.flangeAngle(),
         input.flangeRadius()));
-    }, null, () -> canEditObjects() && CadFeatureEditing.canCreateSheetFlange(scene)));
+    }, null, () -> host.canEditObjects() && CadFeatureEditing.canCreateSheetFlange(scene)));
     final flatExports = BackgroundExport();
     for (format in ["dxf", "svg"]) {
       final extension = format;
       commands.register(Command("scene.export-sheet-" + extension,
         "Export flat " + extension.toUpperCase(), () -> {
-          final chooser = resolveFiles();
+          final chooser = host.files;
           if (chooser == null) return;
           chooser.chooseExport("Export flat pattern", exportName(scene, " flat pattern." + extension),
             (path, error) -> {
@@ -164,15 +150,15 @@ class CadCommands {
               }
             });
         }, null,
-          () -> resolveFiles() != null && !flatExports.running
+          () -> host.files != null && !flatExports.running
           && CadFeatureEditing.selectedSheetFeature(scene) != null));
     }
     commands.register(Command("sheet.create-plan", "Create cutting plan", () -> {
       if (createCuttingPlan != null) createCuttingPlan();
-    }, null, () -> createCuttingPlan != null && !isBlocked()));
+    }, null, () -> createCuttingPlan != null && !host.isDocumentBlocked()));
     commands.register(Command("scene.roll-back-to-feature", "Roll back to selected feature", () -> {
       final step = selectedStep(host);
-      runSceneEdit("Could not roll back", () -> {
+      host.runSceneEdit("Could not roll back", () -> {
         final currentStep = step;
         return (currentStep != null && scene.canRollBackToStep(currentStep)) ? scene.rollBackToStep(currentStep)
           : scene.rollBackToSelectedFeature();
@@ -182,7 +168,7 @@ class CadCommands {
       return (step != null && scene.canRollBackToStep(step)) || scene.canRollBackToSelectedFeature();
     }));
     commands.register(Command("scene.roll-forward", "Roll forward to the end", () -> {
-      runSceneEdit("Could not roll forward", () -> scene.isHistoryRolledBack(scene.selectedId)
+      host.runSceneEdit("Could not roll forward", () -> scene.isHistoryRolledBack(scene.selectedId)
         ? scene.rollHistoryForward(scene.selectedId) : scene.rollForward());
     }, null, () -> scene.isHistoryRolledBack(scene.selectedId) || scene.canRollForward()));
   }

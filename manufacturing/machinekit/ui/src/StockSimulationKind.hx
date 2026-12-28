@@ -15,6 +15,9 @@ import projectkit.scene.SceneObjectData;
  * Minimal scene capability for stock-simulation objects, implemented directly by `app.ui.EditorScene`.
  */
 interface StockSimulationSceneSurface {
+  /** Whether the scene takes another object. */
+  public function canCreate():Bool;
+  public function createStockSimulation():Bool;
   @:borrowed public function stockSimulation(id:String):StockSimulationSession;
   public function setStockSimulationPosition(id:String, position:Int):Void;
   public function setStockSimulationColouring(id:String, mode:String):Void;

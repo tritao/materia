@@ -1,11 +1,15 @@
 package simkit.ui;
 
 import app.core.editor.ObjectKindProvider;
+import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
+import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
@@ -13,17 +17,19 @@ import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
 import simkit.ui.MachineControlPanel.MachineControlExtension;
 import simkit.ui.MachineControlPanel.MachineControlHost;
 import simkit.ui.MachineControlPanel.MachineGuardSection;
 import simkit.ui.SensorPanel.SensorPanelHost;
-import simkit.ui.SimulationControlSurface.SimulationFrameSummary;
+import simkit.ui.SimulationHostService.SimulationHostServices;
 
-/** Optional host-side extensions wired into `SimulationWorkbench` (commands, kinds, providers, inspection camera). */
+/** Contributions to `SimulationWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`. */
 typedef SimulationWorkbenchOptions = {
-  ?registerCommands:(CommandRegistry, WorkbenchHost) -> Void,
+  ?registerExtraCommands:(CommandRegistry, WorkbenchHost) -> Void,
   ?extraKinds:Array<ObjectKindProvider>,
   ?capabilities:Array<WorkbenchCapability>,
   ?machineExtensions:Array<() -> MachineControlExtension>,
@@ -31,13 +37,6 @@ typedef SimulationWorkbenchOptions = {
   ?extraPanels:Array<DockPanelDescriptor>,
   ?registerExtraPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
   ?viewportHudLayers:(WorkbenchHost, Float) -> Array<StackChild>,
-  ?isKinematicPreview:(WorkbenchHost) -> Bool,
-  ?machinePreviewLock:(WorkbenchHost, BuildContext) -> View,
-  ?isScenePart:(WorkbenchHost) -> Bool,
-  ?simulation:(WorkbenchHost) -> Null<SimulationControlSurface>,
-  ?missionController:(WorkbenchHost) -> Null<MissionController>,
-  ?demoContent:(WorkbenchHost) -> Bool,
-  ?framePresentation:(WorkbenchHost) -> Null<SimulationFrameSummary>,
   ?onFrameUpdate:(WorkbenchHost) -> Void,
   ?onPresentationTick:(WorkbenchHost, Float) -> Void,
   ?onDispose:(WorkbenchHost) -> Void
@@ -62,21 +61,11 @@ class SimulationWorkbench {
   public static function create(?options:SimulationWorkbenchOptions):Workbench {
     var telemetry:Null<TelemetryPanel> = null;
     final sensorPanel = SensorPanel();
-    final registerCommands = options?.registerCommands;
+    final registerExtraCommands = options?.registerExtraCommands;
     final machineExtensions = options?.machineExtensions;
     final machineGuard = options?.machineGuard;
     final registerExtraPanels = options?.registerExtraPanels;
-    final viewportHudLayersFn = options?.viewportHudLayers;
-    final isKinematicPreview = options?.isKinematicPreview;
-    final machinePreviewLock = options?.machinePreviewLock;
-    final isScenePart = options?.isScenePart;
-    final simulationFn = options?.simulation;
-    final missionControllerFn = options?.missionController;
-    final demoContentFn = options?.demoContent;
-    final framePresentationFn = options?.framePresentation;
-    final onFrameUpdateFn = options?.onFrameUpdate;
-    final onPresentationTickFn = options?.onPresentationTick;
-    final onDisposeFn = options?.onDispose;
+    final onFrameUpdate = options?.onFrameUpdate;
 
     final panels:Array<DockPanelDescriptor> = [
       DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings)
@@ -88,11 +77,6 @@ class SimulationWorkbench {
     panels.push(DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar));
     panels.push(DockPanelDescriptor("telemetry", "Telemetry", true, true, IconName.Activity));
     panels.push(DockPanelDescriptor("mission", "Mission", true, true, IconName.Activity));
-
-    function resolveSimulation(host:WorkbenchHost):Null<SimulationControlSurface> {
-      if (simulationFn != null) return simulationFn(host);
-      return host is MachineControlHost ? host.machineSimulation : null;
-    }
 
     function resolveMachinePanel(host:WorkbenchHost):MachineControlPanel {
       return machineControlPanel(host, panel -> {
@@ -124,38 +108,36 @@ class SimulationWorkbench {
         Cad,
         Assembly
       ]), (commands, host) -> {
-        if (registerCommands != null) registerCommands(commands, host);
+        if (registerExtraCommands != null) registerExtraCommands(commands, host);
+        SimulationCommands.register(commands, host);
       }, {kinds: options?.extraKinds ?? [],
         capabilities: options?.capabilities ?? [],
         panels: panels,
         registerPanels: (workspace, contents, host) -> {
           contents.push(DockPanelContent.observing("machine-control", context -> {
-            if (isKinematicPreview != null && isKinematicPreview(host)) {
-              return machinePreviewLock != null ? machinePreviewLock(host, context)
-                : Text("Axis controls are locked during a geometry preview.");
-            }
+            if (serviceOf(host)?.isGeometryPreviewOpen() == true) return machinePreviewLock(host, context);
             if (!(host is MachineControlHost)) return Text("Machine controls are unavailable for this host.");
             return resolveMachinePanel(host).build(host, context);
           }));
           if (registerExtraPanels != null) registerExtraPanels(workspace, contents, host);
           contents.push(DockPanelContent.observing("sensors", context -> {
             if (!(host is SensorPanelHost)) return Text("Sensor editing is unavailable for this host.");
-            final hasPart = isScenePart != null && isScenePart(host);
-            return hasPart ? Text("Sensor editing is available in scene documents.")
+            return serviceOf(host)?.isPartDocument() == true ? Text("Sensor editing is available in scene documents.")
               : sensorPanel.build(host, context);
           }));
           contents.push(DockPanelContent.observing("telemetry", _ -> {
+            final service = serviceOf(host);
             var active = telemetry;
             if (active == null) {
-              active = TelemetryPanel(demoContentFn != null && demoContentFn(host));
+              active = TelemetryPanel(service?.isDemoDocument() == true);
               telemetry = active;
             }
             final tokens = host.themeTokens();
-            final frame = () -> framePresentationFn == null ? null : framePresentationFn(host);
-            return active.build(frame, tokens.surface, tokens.textSecondary, resolveSimulation(host));
+            return active.build(() -> service?.framePresentation(), tokens.surface, tokens.textSecondary,
+              service?.simulation);
           }));
           contents.push(DockPanelContent.observing("mission", _ -> {
-            final controller = missionControllerFn == null ? null : missionControllerFn(host);
+            final controller = serviceOf(host)?.missionController;
             if (controller == null) return Text("Mission monitor is unavailable for this host.");
             return MissionPanel.of(host).build(controller, host.themeTokens(), () -> {
               host.workspace.open("cnc", "inspector");
@@ -164,8 +146,7 @@ class SimulationWorkbench {
             });
           }));
         },
-          viewportHudLayers: (host, availableWidth) -> viewportHudLayersFn == null
-          ? [] : viewportHudLayersFn(host, availableWidth),
+          viewportHudLayers: options?.viewportHudLayers,
           onDocumentChanged: host -> {
       existingMachineControlPanel(host)?.cancelGesture();
     },
@@ -177,17 +158,28 @@ class SimulationWorkbench {
         existingMachineControlPanel(host)?.updateLive(host, machineOpen);
       }
       if (host.workspace.isOpen("mission")) {
-        final controller = missionControllerFn == null ? null : missionControllerFn(host);
+        final controller = serviceOf(host)?.missionController;
         if (controller != null) MissionPanel.of(host).update(controller);
       }
-      if (onFrameUpdateFn != null) onFrameUpdateFn(host);
+      if (onFrameUpdate != null) onFrameUpdate(host);
     },
-      onPresentationTick: (host, deltaSeconds) -> {
-      if (onPresentationTickFn != null) onPresentationTickFn(host, deltaSeconds);
-    },
-      onDispose: host -> {
-      if (onDisposeFn != null) onDisposeFn(host);
-    }
-    });
+      onPresentationTick: options?.onPresentationTick,
+      onDispose: options?.onDispose});
+  }
+
+  static function serviceOf(host:WorkbenchHost):Null<SimulationHostService>
+    return host.extensions.get(SimulationHostServices.HOST);
+
+  static function machinePreviewLock(host:WorkbenchHost, context:BuildContext):View {
+    final style = LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 8.0,
+      padding = Insets(12.0, 12.0, 12.0, 12.0)
+    };
+    return Column([
+      Keyed("heading", EditorStyles.sectionHeading("MACHINE CONTROL", host.themeTokens())),
+      Keyed("reason", Text("Axis controls are locked during a geometry preview.")),
+      Keyed("lock", EditorStyles.simulationLockHint(host.commands, host.themeTokens(), context))
+    ], style);
   }
 }

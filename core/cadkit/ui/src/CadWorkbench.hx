@@ -3,43 +3,35 @@ package cadkit.ui;
 import app.core.hxon.HxonSchemaInspector;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
+import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
-import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
-import haxeon.ui.properties.PropertyInspector;
-import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
-import materialkit.MaterialDef;
-import std.collections.ReadonlyArray;
 
-/** Optional host-side extensions wired into `CadWorkbench` (app commands, sheet workflow, family publish, materials). */
+/** Contributions to `CadWorkbench` from kits above CadKit. Host services come from `WorkbenchHost.extensions`. */
 typedef CadWorkbenchOptions = {
-  ?registerCommands:(CommandRegistry, WorkbenchHost) -> Void,
   ?capabilities:Array<WorkbenchCapability>,
+  ?createCuttingPlan:(WorkbenchHost) -> Void,
   ?extraPanels:Array<DockPanelDescriptor>,
   ?registerExtraPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
-  ?drawingAssembly:(WorkbenchHost) -> Null<DrawingAssemblySource>,
   ?inspectorFooterSections:(WorkbenchHost) -> Array<{key:String, view:View}>,
-  ?customMaterials:(WorkbenchHost) -> Null<ReadonlyArray<MaterialDef>>,
-  ?partInspectorController:(WorkbenchHost, String) -> PropertyInspectorController,
-  ?onPartInspectorBuilt:(WorkbenchHost, PropertyInspector) -> Void,
   ?partInspectorExtras:(WorkbenchHost, HxonPartProject, Bool, BuildContext) -> Array<Keyed>
 }
 
@@ -52,11 +44,9 @@ class CadWorkbench {
       for (descriptor in extraPanels) panels.push(descriptor);
     }
     panels.push(DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid));
-    final registerCommands = options?.registerCommands;
+    final createCuttingPlan = options?.createCuttingPlan;
     final registerExtraPanels = options?.registerExtraPanels;
-    final drawingAssembly = options?.drawingAssembly;
     final inspectorFooterSections = options?.inspectorFooterSections;
-    final customMaterials = options?.customMaterials;
 
     return DeclaredWorkbench(WorkbenchDescriptor("cad", "CAD", Cad,
       "Model parts from features, sheet metal and imported STEP files", true, [
@@ -77,7 +67,8 @@ class CadWorkbench {
         "scene.roll-back-to-feature",
         "scene.roll-forward"
       ]), (commands, host) -> {
-        if (registerCommands != null) registerCommands(commands, host);
+        CadCommands.register(commands, host,
+          {createCuttingPlan: createCuttingPlan == null ? null : () -> createCuttingPlan(host)});
       }, {kinds: CadObjectKinds.all(),
         capabilities: options?.capabilities ?? [],
         panels: panels,
@@ -87,7 +78,7 @@ class CadWorkbench {
             final scene = host.sceneSurface;
             if (!(scene is DrawingSceneSource)) return Text("2D Drawing is unavailable for this scene.");
             return MechanicalDrawingPanel.build(host, MechanicalDrawingSession.of(host), scene,
-              drawingAssembly == null ? null : drawingAssembly(host), context);
+              host.extensions.get(CadHostServices.HOST)?.drawingAssembly(), context);
           }));
         },
           viewportOverlays: context -> {
@@ -125,7 +116,7 @@ class CadWorkbench {
     },
       inspectorFooterSections: host -> inspectorFooterSections == null ? [] : inspectorFooterSections(host),
       inspectorSelectedObjectRows: (host, selected) -> CadInspectorSections.selectedObjectRows(host, selected,
-      customMaterials == null ? null : customMaterials(host)),
+      host.extensions.get(CadHostServices.HOST)?.customMaterials()),
       viewportHandles: context -> {
       final scene = context.scene;
       if (!(scene is CadPartSceneSurface)) return null;
@@ -139,7 +130,7 @@ class CadWorkbench {
       final scene = host.sceneSurface;
       if (scene is DrawingSceneSource) {
         MechanicalDrawingPanel.update(host, MechanicalDrawingSession.of(host), scene,
-          drawingAssembly == null ? null : drawingAssembly(host));
+          host.extensions.get(CadHostServices.HOST)?.drawingAssembly());
       }
     }
     });
@@ -177,17 +168,16 @@ class CadWorkbench {
     if (rows.length == 0) {
       content = Text(title + " • No dimensions", extras.length == 0 ? null : style);
     } else {
-      final controllerFn = options?.partInspectorController;
+      final inspectors = host.extensions.get(HostServices.INSPECTOR);
       final stateKey = "part:" + host.documentSession.generation + ":" + (focus?.id ?? "");
       final inspector = HxonSchemaInspector.render(rows, null, {
         label: title,
         style: style,
-        controller: controllerFn == null ? null : controllerFn(host, stateKey),
+        controller: inspectors?.inspectorController(stateKey),
         enabled: enabled,
         labelWidth: 96.0
       });
-      final onBuilt = options?.onPartInspectorBuilt;
-      if (onBuilt != null) onBuilt(host, inspector);
+      inspectors?.inspectorBuilt(inspector);
       content = inspector;
     }
     final hasSheetBends = part.isSheetPart;
