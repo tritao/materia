@@ -8,6 +8,7 @@ import cadkit.parametric.DocumentHxonSchema.HxonPartExtrude;
 import cadkit.parametric.FaceTopologyQuery;
 import cadkit.parametric.HxonBlockWriter;
 import cadkit.parametric.HxonFaceSupport;
+import cadkit.parametric.ShapeSnapIndex;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ProfileFeature;
 import cadkit.parametric.features.SketchFeature;
@@ -43,10 +44,7 @@ class PartFacePick {
       final support = HxonFaceSupport(doc, faceIndex, FaceWorkplane.xForNormal);
       final shape = doc.result();
       final mm = doc.document.metresPerUnit * 1000.0;
-      final profile = try FaceTopologyQuery.extractFaceProfile(shape, ByIndex(faceIndex), {
-        mmPerUnit: mm,
-        frame: support.plane
-      });
+      final profile = try ShapeSnapIndex(shape, mm).faceProfile(faceIndex, support.plane);
       return Ok(PartFacePick(node.id, support, profile, shape.volume() * mm * mm * mm));
     } catch (failure:Exception) {
       return Err(failure.message);

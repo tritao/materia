@@ -136,9 +136,9 @@ class HxonPartProject implements std.Observable {
   public private(set) var exactReconciling:Bool = false;
   /** Number of Manifold fast-preview ticks served for this part session (for telemetry & tests). */
   @:unobservable public private(set) var fastPreviewCount:Int = 0;
-  /** Number of drag ticks served via zero-reparse `PreparedManifoldGraph` mutation (zero HXON parse). */
+  /** Number of fast previews that reused ops of the one before in the `ManifoldPreviewSession`. */
   @:unobservable public private(set) var fastTemplateHits:Int = 0;
-  /** Number of drafts accelerated via `OP_MESH_INPUT` frozen-parent prefix caching downstream of B-Rep ops. */
+  /** Number of drafts previewed as their own ops on a mesh of the solid they work on. */
   @:unobservable public private(set) var prefixCacheHits:Int = 0;
   /** Number of fast-preview drag ticks that fell back to exact OCCT evaluation. */
   @:unobservable public private(set) var exactFallbackCount:Int = 0;

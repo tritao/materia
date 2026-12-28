@@ -1,5 +1,6 @@
 import cadkit.Shape;
 import cadkit.parametric.FaceTopologyQuery;
+import cadkit.parametric.ShapeSnapIndex;
 import cadkit.ui.HxonDocumentSession;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.PartContextPopover;
@@ -8,6 +9,7 @@ import cadkit.ui.PartFeatureDraft.PartFeatureInput;
 import cadkit.ui.PartPushPullDraft;
 import haxeon.ui.editing.EditorDocument;
 import spatialkit.SpatialInference3D.SnapFeature;
+import spatialkit.Transform3;
 import spatialkit.Vec2;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
@@ -393,6 +395,232 @@ class FaceTopologyQuerySmoke {
     check(act("live-cancel") && part.featureDraft == null, "cancel");
   }
 
+  /** Corners, midpoints, planes and the bore of the plate, where it stands and placed elsewhere. */
+  static function snapIndex():Void {
+    final session = open(PLATE);
+    defer session.dispose();
+    final index = ShapeSnapIndex(solid(session));
+    final all = index.allFeatures();
+    function has(from:ReadonlyArray<SnapFeature>, wanted:(SnapFeature) -> Bool, label:String):Void
+      check(from.exists(wanted), 'the index offers $label');
+    function at(p:Vec3, x:Float, y:Float, z:Float):Bool return p.distanceTo(Vec3(x, y, z)) < 1e-6;
+    for (corner in 0...8) {
+      final x = corner & 1 != 0 ? 60.0 : 0.0;
+      final y = corner & 2 != 0 ? 40.0 : 0.0;
+      final z = corner & 4 != 0 ? 10.0 : 0.0;
+      has(all, feature -> switch feature {
+        case Vertex(p): at(p, x, y, z);
+        default: false;
+      }, 'the corner $x, $y, $z');
+    }
+    has(all, feature -> switch feature {
+      case EdgeMidpoint(p, _, _): at(p, 30.0, 0.0, 10.0);
+      default: false;
+    }, "an edge midpoint");
+    check(all.count(feature -> feature.match(FacePlane(_, _, _))) == 6, "six flat faces");
+    has(all, feature -> switch feature {
+      case FacePlane(p, normal, _): Math.abs(p.z - 10.0) < 1e-6 && normal.z > 0.999;
+      default: false;
+    },
+      "the top plane");
+    has(all, feature -> switch feature {
+      case ArcCenter(p, axis, radius): at(p, 40.0, 25.0, 5.0)
+        && Math.abs(Math.abs(axis.z) - 1.0) < 1e-9 && Math.abs(radius - 4.0) < 1e-6;
+      default: false;
+    }, "the middle of the bore");
+    final upper = index.face(faceAt(solid(session), 10.0)) ?? throw Exception("No top face");
+    check(upper.edges.length == 5 && upper.edges.count(edge -> edge.straight) == 4, "four sides and a rim");
+    check(index.featuresNear(upper.index).count(feature -> feature.match(Vertex(_))) == 8, "a rim has no corner");
+    check(index.allFeatures().length == all.length, "features are read once");
+
+    // A quarter turn about Z, then a shift.
+    final placed = index.featuresInFrame(Transform3.axisAngle(0.0, 0.0, 1.0, Math.PI * 0.5)
+      .compose(Transform3.fromTranslation(0.0, 0.0, 100.0)));
+    check(placed.length == all.length, "a placed solid offers as much");
+    has(placed, feature -> switch feature {
+      case Vertex(p): at(p, -40.0, 60.0, 110.0);
+      default: false;
+    }, "a placed corner");
+    has(placed, feature -> switch feature {
+      case FacePlane(p, normal, _): Math.abs(p.y - 60.0) < 1e-6 && normal.y > 0.999;
+      default: false;
+    },
+      "a turned plane");
+    has(placed, feature -> switch feature {
+      case ArcCenter(p, _, radius): at(p, -25.0, 40.0, 105.0)
+        && Math.abs(radius - 4.0) < 1e-6;
+      default: false;
+    }, "a placed bore");
+
+    final down = Vec3(0.0, 0.0, -1.0);
+    function picked(x:Float, y:Float):Null<ShapeSnapIndex.SnapPick>
+      return index.pickReference(Vec3(x, y, 100.0), down, 0.5);
+    check(picked(0.1, 0.1)?.reference?.target == Point && picked(30.1, 0.1)?.cue?.kind == Midpoint,
+      "points come first");
+    check(picked(15.0, 0.1)?.reference?.target == Edge, "then edges");
+    final rim = picked(44.1, 25.0)?.reference;
+    check(rim?.target == Round, "a rim is round");
+    near(rim?.radiusMm, 4.0, "rim radius");
+    final flat = picked(20.0, 12.0)?.reference;
+    check(flat?.target == Face && flat?.faceIndex == faceAt(solid(session), 10.0), "the ray finds the face itself");
+    check(picked(42.0, 25.0) == null && index.pickFace(Vec3(40.0, 25.0, 100.0), down) == -1, "a bore is open");
+    near(value(index.faceProfile(faceAt(solid(session), 10.0)), "profile").areaMm2, 2400.0 - Math.PI * 16.0,
+      "the face outline", 1e-3);
+  }
+
+  /** `ticks` fast previews of one draft, each as big as the exact solid and all but the first reusing the parent. */
+  static function dragged(label:String, source:String, begin:(HxonPartProject, StubPartScene) -> Bool,
+      ticks:Array<(HxonPartProject) -> Void>, tolerance:Float = 0.01):Void {
+    final opened = HxonPartProject.openWith(source, EditorDocument(label), (item, _, _) -> StubPartScene(item.id));
+    final part = opened.part;
+    defer part.close();
+    check(begin(part, opened.scene), '$label opens (${part.sketchMessage})');
+    final shown:Array<{volume:Float, source:String}> = [];
+    for (tick in ticks) {
+      tick(part);
+      check(part.previewFeatureFast() && part.fastPreviewActive, '$label previews on Manifold (${part.sketchMessage})');
+      shown.push({volume: opened.scene.meshVolumeMm3(), source: part.featureDraft?.validSource ?? ""});
+    }
+    check(part.featureDraft?.pending == false, '$label leaves nothing pending that would clear the cache');
+    check(part.exactFallbackCount == 0, '$label never falls back');
+    check(part.fastTemplateHits >= ticks.length - 1, '$label reused ${part.fastTemplateHits} of ${ticks.length} ticks');
+    for (i in 0...shown.length) {
+      final exact = open(shown[i].source);
+      defer exact.dispose();
+      final volume = solid(exact).volume();
+      near(shown[i].volume, volume, '$label tick $i against the exact solid', volume * tolerance);
+    }
+    check(part.applyFeature().isOk(), '$label commits');
+  }
+
+  static function step(part:HxonPartProject, id:String):Bool
+    return part.beginFeature(part.timeline.map(item -> item.id).indexOf(id));
+
+  static function top(part:HxonPartProject):Int return faceAt(solid(part.current), 10.0);
+
+  static function livePreviews():Void {
+    dragged("push/pull", PLATE, (part, scene) -> {
+      scene.pick(top(part));
+      part.beginPushPull();
+    }, [for (distance in [5.0, 8.0, -4.0, -6.0]) part -> part.pushPullDraft?.setDistance(distance)]);
+    dragged("through cut", TWO_STEPS, (part, scene) -> {
+      scene.pick(faceAt(solid(part.current), 25.0));
+      part.beginPushPull();
+    }, [for (distance in [-3.0, -20.0]) part -> part.pushPullDraft?.setDistance(distance)]);
+    final hole = (part:HxonPartProject) -> part.featureDraft?.hole ?? throw Exception("Missing hole draft");
+    dragged("new hole", PLATE, (part, scene) -> {
+      scene.pick(top(part), [-15.0, 0.0, 5.0]);
+      part.beginHole();
+    }, [part -> check(hole(part).setField("diameter", "6 mm"), "diameter"),
+      part -> hole(part).throughAll = false,
+      part -> {
+        hole(part).style = "counterbore";
+        check(hole(part).setField("counterbore_diameter", "10 mm") && hole(part).setField("counterbore_depth", "2 mm"),
+          "counterbore");
+      },
+        part -> hole(part).setBoltCircle(16.0, 3)]);
+    dragged("countersink", PLATE, (part, _) -> step(part, "h1"),
+      [part -> check(hole(part).setField("diameter", "9 mm"), "diameter"),
+      part -> {
+        hole(part).style = "countersink";
+        check(hole(part).setField("countersink_diameter", "14 mm"), "sink");
+      }]);
+    dragged("mirror", PLATE, (part, _) -> part.beginPlaneMirror("YZ", 60.0), [
+      for (offset in ["60 mm", "65 mm"]) part -> part.mirrorDraft?.setInput(offset, true)
+    ]);
+    dragged("split", PLATE, (part, scene) -> {
+      scene.pick(top(part));
+      part.beginFaceSplit();
+    }, [for (offset in ["-3 mm", "-6 mm"]) part -> part.splitDraft?.setInput(offset, "negative")]);
+    dragged("rib", TWO_STEPS.replace("amount = 15mm", "amount = 4mm"), (part, scene) -> {
+      scene.pick(faceAt(solid(part.current), 14.0));
+      part.beginRib();
+    }, [
+      part -> part.ribDraft?.setInput("3 mm", "7 mm"),
+      part -> part.ribDraft?.setInput("4 mm", "9 mm"),
+      part -> part.ribDraft?.setInput("4 mm", "9 mm", "3 deg", "positive")
+    ]);
+    dragged("pocket below a fillet", FILLETED_POCKET, (part, _) -> step(part, "e2"), [
+      for (depth in ["5 mm", "7 mm"]) part -> part.lengthDraft?.setInput(depth, false)
+    ]);
+  }
+
+  static function sheetPreviews():Void {
+    final free = (part:HxonPartProject) -> edgeAt(solid(part.current), 0.0, 25.0);
+    dragged("flange", SHEET, (part, _) -> step(part, "fl1"), [
+      for (length in ["30 mm", "35 mm"]) part -> part.sheetFlangeDraft?.setInput(length, "90 deg")
+    ]);
+    dragged("hem", SHEET, (part, _) -> part.beginSheetHem(free(part)), [
+      for (length in ["10 mm", "12 mm"]) part -> part.sheetHemDraft?.setInput(length, false)
+    ]);
+    dragged("jog", SHEET, (part, _) -> part.beginSheetJog(free(part)), [for (offset in ["12 mm", "14 mm"]) part -> {
+      final jog = part.sheetJogDraft;
+      if (jog != null) jog.offsetText = offset;
+    }]);
+  }
+
+  static function threadPreview():Void {
+    final shaft =
+      'part "Shaft" #shaft {\n  length_unit = "mm"\n  cylinder "Rod" #b1 { radius = 4mm from = 0mm to = 20mm }\n}\n';
+    // Twenty segments take 1.6% off a round shaft.
+    dragged("thread", shaft, (part, scene) -> {
+      final index = ShapeSnapIndex(solid(part.current));
+      for (i in 0...index.faceCount()) {
+        if (index.face(i)?.cylinder != null) scene.pick(i);
+      }
+      part.beginThread();
+      part.threadDraft != null;
+    }, [for (length in ["3 mm", "4 mm"]) part -> part.threadDraft?.setInput(length)], 0.02);
+  }
+
+  static function cornerPreview():Void {
+    final two = SHEET.replace('output = "fl1"', 'output = "fl2"').replace("radius = 2mm }\n}\n", "radius = 2mm }\n"
+      + '  sheetFlange "Top" #fl2 { source = "fl1" wall = 1 edge_id = "sketch:l3" length = 25mm angle = 90deg radius = 2mm }\n}\n');
+    dragged("corner relief", two, (part, _) -> {
+      final edges = solid(part.current).subshapeCount(CadKit.ShapeKind.Edge);
+      final corner = [for (i in 0...edges) if (part.canBeginSheetCorner(i)) i];
+      corner.length > 0 && part.beginSheetCorner(corner[0]);
+    }, [
+      part -> part.sheetCornerDraft?.setInput("2.5 mm"),
+      part -> part.sheetCornerDraft?.setInput("3 mm"),
+      part -> part.sheetCornerDraft?.setInput("4 mm", "rectangular")
+    ]);
+  }
+
+  /** The straight edge whose middle is nearest to `x`, `y` on the bottom of the sheet. */
+  static function edgeAt(shape:Shape, x:Float, y:Float):Int {
+    final edges = ShapeSnapIndex(shape).edges();
+    var best = -1;
+    var nearest = 2.0;
+    for (i in 0...edges.length) {
+      if (!edges[i].straight) continue;
+      final distance = edges[i].start.lerp(edges[i].end, 0.5).distanceTo(Vec3(x, y, 0.0));
+      if (distance >= nearest) continue;
+      nearest = distance;
+      best = i;
+    }
+    return best;
+  }
+
+  static function square(half:Float):String {
+    final corners = [[-half, -half], [half, -half], [half, half], [-half, half]];
+    return [for (i in 0...4) 'point #p${i + 1} { x = ${corners[i][0]}mm y = ${corners[i][1]}mm }'].join("\n") + "\n"
+      + [for (i in 0...4) 'line #l${i + 1} { start = "p${i + 1}" end = "p${(i + 1) % 4 + 1}" }'].join("\n") + "\n";
+  }
+
+  static final FILLETED_POCKET:String = 'part "Filleted" #fp1 {\n  length_unit = "mm"\n'
+    + '  block "Base" #b1 { x = 60mm y = 40mm z = 12mm }\n'
+    + '  fillet "Top" #f1 { source = #b1 radius = 2mm edge_position = "max" edge_axis = [0, 0, 1] expected_count = 4 }\n'
+    + '  constrained "Sketch" #s2 { support = #f1 face_axis = [0, 0, 1] face_position = "max"\n${square(6.0)}}\n'
+    + '  extrude "Pocket" #e2 { source = #s2 operation = "pocket" amount = 4mm }\n}\n';
+
+  static final SHEET:String = 'part "Sheet" #sheet {\n  length_unit = "mm"\n  output = "fl1"\n'
+    + '  constrained "Base" #s1 {\n    plane = "XY"\n    point #p1 { x = 0mm y = 0mm }\n    point #p2 { x = 80mm y = 0mm }\n'
+    + '    point #p3 { x = 80mm y = 50mm }\n    point #p4 { x = 0mm y = 50mm }\n    line #l1 { start = "p1" end = "p2" }\n'
+    + '    line #l2 { start = "p2" end = "p3" }\n    line #l3 { start = "p3" end = "p4" }\n    line #l4 { start = "p4" end = "p1" }\n  }\n'
+    + '  sheetBase "Sheet" #sh1 { source = "s1" material = "steel.mild" thickness = 2mm k_factor = 0.4 }\n'
+    + '  sheetFlange "Right" #fl1 { source = "sh1" wall = 1 edge_id = "sketch:l2" length = 25mm angle = 90deg radius = 2mm }\n}\n';
+
   public static function run():Void {
     group("plate profile", plateProfile);
     group("stepped plate", steppedPlate);
@@ -404,5 +632,10 @@ class FaceTopologyQuerySmoke {
     group("face offset", faceOffset);
     group("rounded faces", roundedFaces);
     group("live gesture", liveGesture);
+    group("snap index", snapIndex);
+    group("live previews", livePreviews);
+    group("sheet previews", sheetPreviews);
+    group("thread preview", threadPreview);
+    group("corner preview", cornerPreview);
   }
 }

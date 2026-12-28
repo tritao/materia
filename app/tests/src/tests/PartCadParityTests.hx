@@ -491,7 +491,7 @@ class PartCadParityTests {
   }
 
   static function asyncAndPrefixPreviewTrack():Void {
-    // 1. Zero-reparse template mutation & material color preservation across repeated fast drag ticks.
+    // 1. Material color preservation across repeated fast drag ticks.
     final padPart = openPart(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
       EditorDocument("test-template"));
     defer padPart.close();
@@ -501,12 +501,12 @@ class PartCadParityTests {
     final origB = initialObj.blue;
 
     final padIdx = padPart.timeline.map(s -> s.id).indexOf("b1");
-    check(padIdx >= 0 && padPart.beginFeature(padIdx), "Opens pad draft for zero-reparse template test");
-    check(padPart.previewLength("12 mm", false, true), "First fast tick prepares template");
-    check(padPart.previewLength("16 mm", false, true), "Second fast tick hits zero-reparse template");
-    check(padPart.previewLength("22 mm", false, true), "Third fast tick hits zero-reparse template");
-    check(padPart.fastTemplateHits >= 2, 'Expected >= 2 zero-reparse template hits, got ${padPart.fastTemplateHits}');
-    check(padPart.exactFallbackCount == 0, "Zero OCCT fallbacks during templated fast drag");
+    check(padIdx >= 0 && padPart.beginFeature(padIdx), "Opens pad draft for repeated fast ticks");
+    for (depth in ["12 mm", "16 mm", "22 mm"])
+      check(padPart.previewLength(depth, false, true), 'Fast tick at $depth previews on Manifold');
+    // The pad is the part's only op, so there is nothing before it to reuse.
+    check(padPart.fastPreviewCount == 3 && padPart.exactFallbackCount == 0,
+      'Expected 3 Manifold ticks without a fallback, got ${padPart.fastPreviewCount}');
     final previewObj = padPart.scene.sceneObject(padPart.objectId) ?? throw "Missing fast preview object";
     near(previewObj.red, origR, "Fast preview preserves part red tint", 1e-4);
     near(previewObj.green, origG, "Fast preview preserves part green tint", 1e-4);

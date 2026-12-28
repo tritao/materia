@@ -172,7 +172,14 @@ class PartContextPopover {
   static function stepLive(part:HxonPartProject, deltaMm:Float):Bool {
     part.pushPullDraft?.setDistance((part.pushPullDraft?.signedDistanceMm ?? 0.0) + deltaMm);
     _ = part.faceOffsetDraft?.setOffset((part.faceOffsetDraft?.signedOffsetMm ?? 0.0) + deltaMm);
-    return part.previewFeatureFast();
+    return previewOnce(part);
+  }
+
+  /** Shows a change made by a click at once on Manifold, and exactly on the next frame. */
+  static function previewOnce(part:HxonPartProject):Bool {
+    final shown = part.previewFeatureFast();
+    if (shown) part.featureDraft?.queue(0.0);
+    return shown;
   }
 
   /** Execute one contextual action by id against `scene`'s open `.part.hxon` project. */
@@ -194,9 +201,9 @@ class PartContextPopover {
       case "live-flip":
         part.pushPullDraft?.flip();
         part.faceOffsetDraft?.flip();
-        part.previewFeatureFast();
+        previewOnce(part);
       case "live-through":
-        part.pushPullDraft?.cutThrough() == true && part.previewFeatureFast();
+        part.pushPullDraft?.cutThrough() == true && previewOnce(part);
       case "live-apply":
         part.applyFeature().isOk();
       case "live-cancel":

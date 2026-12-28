@@ -10,10 +10,11 @@ import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.DraftInput;
 import app.core.ui.PerspectiveCamera;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
+import cadkit.parametric.ShapeSnapIndex;
+import cadkit.parametric.ShapeSnapIndex.SnapReference;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.ModelessFaceSketchController.FacePointer;
 import cadkit.ui.PartFeatureDraft.PartDraftFields;
-import cadkit.ui.PartSnapGeometry.PartSnapCircle;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -29,28 +30,6 @@ import spatialkit.SpatialInference3D.InferenceResult;
 import spatialkit.SpatialInference3D.SnapFeature;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
-
-/** What a caliper jaw rests on. */
-enum TapeTarget {
-  /** A corner, an edge midpoint or a guide intersection. */
-  Point;
-  /** A straight edge or guide; `direction` runs along it. */
-  Edge;
-  /** A flat face; `direction` is its normal. */
-  Face;
-  /** A round face or circular edge; the point is its centre and `direction` its axis. */
-  Round;
-}
-
-/** One picked reference in part millimetres. */
-struct TapeReference {
-  public final target:TapeTarget;
-  public final point:Vec3;
-  /** Unit direction, or null for a bare point. */
-  public final direction:Null<Vec3>;
-  public final radiusMm:Null<Float>;
-  public final faceIndex:Int;
-}
 
 /** What the caliper reads between two references, or of a single round one. */
 struct TapeMeasurement {
@@ -85,7 +64,7 @@ private class GuideDrag {
   /** The guide made from this drag, once it was dropped. */
   public var guideId:Int = -1;
 
-  public function new(public final reference:TapeReference, public final direction:Vec3, public var axis:Vec3,
+  public function new(public final reference:SnapReference, public final direction:Vec3, public var axis:Vec3,
       public final revision:Int) {}
 }
 
@@ -105,10 +84,10 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
   static inline final REACH_PIXELS:Float = 10.0;
 
   public private(set) var active:Bool = false;
-  public private(set) var first:Null<TapeReference> = null;
-  public private(set) var second:Null<TapeReference> = null;
+  public private(set) var first:Null<SnapReference> = null;
+  public private(set) var second:Null<SnapReference> = null;
   /** The reference under the pointer. */
-  public private(set) var hovered:Null<TapeReference> = null;
+  public private(set) var hovered:Null<SnapReference> = null;
   public private(set) var inference:Null<InferenceResult> = null;
   public private(set) var guides:ReadonlyArray<ConstructionGuideLine> = [];
   /** The distance typed for the current or last guide. */
@@ -192,72 +171,13 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
    * What a ray points at, given the face it hits (-1 for none): exact points first, then circular rims, straight edges
    * and guides, then the face itself. Null when it points at nothing that can be measured.
    */
-  public function resolve(rayOrigin:Vec3, rayDir:Vec3, faceIndex:Int, tolMm:Float):Null<TapeReference> {
-    final dir = rayDir.normalized();
-    final snaps = geometry.snaps(faceIndex);
-    for (target in guideInferenceTargets()) snaps.push(target);
-    final hit = SpatialInference3D.resolvePoint(rayOrigin, dir, null, InferenceLock.None, snaps, tolMm);
-    inference = hit;
-    switch hit.kind {
-      case Vertex:
-        return TapeReference(Point, hit.point, null, null, faceIndex);
-      case Midpoint:
-        return TapeReference(Point, hit.point, directionAt(snaps, hit.point), null, faceIndex);
-      case ArcCenter:
-        for (snap in snaps) {
-          if (snap is ArcCenter(center, axis, radius)) {
-            if (center.distanceTo(hit.point) > 1e-9) continue;
-            return TapeReference(Round, center, axis, radius, faceIndex);
-          }
-        }
-      default:
-    }
-    final rim = rimAt(faceIndex, rayOrigin, dir, tolMm);
-    if (rim != null) {
-      inference = cue(rim.center, ArcCenter);
-      return TapeReference(Round, rim.center, rim.axis, rim.radius, faceIndex);
-    }
-    if (hit.kind == OnEdge) return TapeReference(Edge, hit.point, directionAt(snaps, hit.point), null, faceIndex);
-    final face = geometry.face(faceIndex);
-    final cylinder = face?.cylinder;
-    if (cylinder != null) {
-      inference = cue(cylinder.center, ArcCenter);
-      return TapeReference(Round, cylinder.center, cylinder.axis, cylinder.radius, faceIndex);
-    }
-    final plane = face?.plane;
-    if (plane != null && hit.kind == OnFace) return TapeReference(Face, hit.point, plane.normal, null, faceIndex);
-    inference = null;
-    return null;
-  }
-
-  static function cue(at:Vec3, kind:InferenceKind):InferenceResult
-    return InferenceResult(at, kind, null, null, SpatialInference3D.labelFor(kind), SpatialInference3D.colorFor(kind));
-
-  static function directionAt(snaps:ReadonlyArray<SnapFeature>, at:Vec3):Null<Vec3> {
-    for (snap in snaps) {
-      if (snap is EdgeSegment(a, b)) {
-        final along = b.sub(a);
-        final length = along.length();
-        if (length < 1e-9) continue;
-        final unit = along.scale(1.0 / length);
-        final t = at.sub(a).dot(unit);
-        if (t > -1e-6 && t < length + 1e-6 && a.add(unit.scale(t)).distanceTo(at) < 1e-6) return unit;
-      }
-    }
-    return null;
-  }
-
-  function rimAt(faceIndex:Int, rayOrigin:Vec3, dir:Vec3, tolMm:Float):Null<PartSnapCircle> {
-    var best = tolMm;
-    var found:Null<PartSnapCircle> = null;
-    for (edge in geometry.edgesNear(faceIndex)) {
-      if (edge.circle == null) continue;
-      final distance = PartSnapGeometry.distanceToEdge(edge, rayOrigin, dir);
-      if (distance > best) continue;
-      best = distance;
-      found = edge.circle;
-    }
-    return found;
+  public function resolve(rayOrigin:Vec3, rayDir:Vec3, faceIndex:Int, tolMm:Float):Null<SnapReference> {
+    final found = geometry.index()?.pickReference(rayOrigin, rayDir, tolMm, {
+      faceIndex: faceIndex,
+      extra: guideInferenceTargets()
+    });
+    inference = found?.cue;
+    return found?.reference;
   }
 
   // --- Caliper ---------------------------------------------------------------------------------
@@ -266,7 +186,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
    * The reading between two references. Two parallel faces read their gap, whichever points were picked on them; any
    * other pair reads from point to point. Without `to`, only a round reference measures anything.
    */
-  public static function measure(from:TapeReference, ?to:TapeReference):TapeMeasurement {
+  public static function measure(from:SnapReference, ?to:SnapReference):TapeMeasurement {
     if (to == null) {
       final radius = from.radiusMm;
       return TapeMeasurement(from.point, from.point, 0.0, 0.0, 0.0, 0.0, null, radius == null ? null : radius * 2.0,
@@ -283,7 +203,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
       radius == null ? null : radius * 2.0, radius);
   }
 
-  static function angleBetween(from:TapeReference, to:TapeReference):Null<Float> {
+  static function angleBetween(from:SnapReference, to:SnapReference):Null<Float> {
     final a = from.direction;
     final b = to.direction;
     if (a == null || b == null) return null;
@@ -330,7 +250,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
   }
 
   /** What a press and release in one place picks. */
-  public function pick(reference:TapeReference):Void {
+  public function pick(reference:SnapReference):Void {
     guide = null;
     typed = "";
     message = "";
@@ -346,7 +266,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
   // --- Guides ----------------------------------------------------------------------------------
 
   /** Starts a guide parallel to a straight edge, or over a flat face. */
-  public function beginGuide(reference:TapeReference):Bool {
+  public function beginGuide(reference:SnapReference):Bool {
     final along = reference.direction;
     message = "";
     if (along == null || (reference.target != Edge && reference.target != Face)) return false;
@@ -355,7 +275,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
     if (reference.target == Face) {
       direction = longestEdge(reference.faceIndex) ?? anyPerpendicular(along);
     } else {
-      final normal = geometry.face(reference.faceIndex)?.plane?.normal;
+      final normal = geometry.index()?.face(reference.faceIndex)?.plane?.normal;
       axis = normal == null || Math.abs(normal.dot(along)) > 1e-6
         ? anyPerpendicular(along) : normal.cross(along).normalized();
     }
@@ -371,7 +291,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
   function longestEdge(faceIndex:Int):Null<Vec3> {
     var best = 0.0;
     var found:Null<Vec3> = null;
-    for (edge in geometry.edgesNear(faceIndex)) {
+    for (edge in geometry.index()?.edgesNear(faceIndex) ?? []) {
       final span = edge.end.sub(edge.start);
       if (!edge.straight || span.length() <= best + 1e-9) continue;
       best = span.length();
@@ -406,11 +326,11 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
   public function dragGuide(rayOrigin:Vec3, rayDir:Vec3, faceIndex:Int, tolMm:Float, gridStepMm:Float = 0.0):Bool {
     final live = guide;
     if (live == null || !guiding || typed != "") return false;
-    final targets = geometry.snaps(faceIndex);
+    final targets = geometry.index()?.featuresNear(faceIndex) ?? [];
     for (target in guideInferenceTargets()) targets.push(target);
     final origin = live.reference.point;
     final drag = SpatialInference3D.projectDragAlongAxis(origin, live.axis, rayOrigin, rayDir,
-      PartSnapGeometry.flush(targets, origin, live.axis), tolMm, gridStepMm);
+      ShapeSnapIndex.flush(targets, origin, live.axis), tolMm, gridStepMm);
     inference = ViewportInferenceOverlay.fromDrag(drag);
     live.offsetMm = drag.kind == FlushHeight ? drag.value : drag.value.roundTo(gridStepMm > 0.0 ? 6 : 1);
     visualRevision++;
@@ -441,10 +361,13 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
     return setGuideOffset(live.offsetMm < 0.0 ? -distance : distance);
   }
 
+  /** How far a guide is drawn to either side. */
+  function reachMm():Float return Math.max(100.0, (geometry.index()?.size() ?? 0.0) * 1.5);
+
   function place(live:GuideDrag):ConstructionGuideLine {
     if (live.guideId < 0) live.guideId = nextGuide++;
     final made = ConstructionGuideLine(live.guideId, live.reference.point.add(live.axis.scale(live.offsetMm)),
-      live.direction, live.offsetMm, Math.max(100.0, geometry.size() * 1.5));
+      live.direction, live.offsetMm, reachMm());
     guides = guides.filter(item -> item.id != made.id).concat([made]);
     crossings = null;
     return made;
@@ -520,7 +443,7 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
     }
     for (i in 0...guides.length) {
       for (j in 0...i) add(crossing(guides[i].start, guides[i].end, guides[j].start, guides[j].end));
-      for (edge in geometry.edges()) {
+      for (edge in geometry.index()?.edges() ?? []) {
         if (edge.straight) add(crossing(guides[i].start, guides[i].end, edge.start, edge.end));
       }
     }
@@ -562,7 +485,8 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
 
   /** The pointer's reach in millimetres at the part's depth. */
   function reach(p:FacePointer, origin:Vec3, dir:Vec3):Float {
-    final target = first?.point ?? guide?.reference?.point ?? geometry.edges()[0]?.start ?? Vec3.zero();
+    final edges = geometry.index()?.edges() ?? [];
+    final target = first?.point ?? guide?.reference?.point ?? edges[0]?.start ?? Vec3.zero();
     final depth = Math.max(1.0, target.sub(origin).dot(dir));
     return REACH_PIXELS * p.camera.pixelSizeAt(depth, p.height);
   }
@@ -687,10 +611,10 @@ class PartTapeMeasureTool implements std.Observable implements std.Disposable {
     if (live == null) return null;
     final foot = live.reference.point;
     final tip = foot.add(live.axis.scale(live.offsetMm));
-    final reachMm = Math.max(100.0, geometry.size() * 1.5);
+    final reach = reachMm();
     return {
-      start: tip.sub(live.direction.scale(reachMm)),
-      end: tip.add(live.direction.scale(reachMm)),
+      start: tip.sub(live.direction.scale(reach)),
+      end: tip.add(live.direction.scale(reach)),
       foot: foot,
       tip: tip
     };

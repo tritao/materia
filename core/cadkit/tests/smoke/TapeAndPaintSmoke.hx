@@ -2,6 +2,9 @@ import app.core.ui.PerspectiveCamera;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.PreparedManifoldGraph;
+import cadkit.parametric.ShapeSnapIndex;
+import cadkit.parametric.ShapeSnapIndex.SnapReference;
+import cadkit.parametric.ShapeSnapIndex.SnapTarget;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.PartContextPopover;
 import cadkit.ui.PartHandles;
@@ -9,8 +12,6 @@ import cadkit.ui.PartHandles.PartDragRay;
 import cadkit.ui.PartHandles.PartHandleSpec;
 import cadkit.ui.PartMaterialDropper;
 import cadkit.ui.PartTapeMeasureTool;
-import cadkit.ui.PartTapeMeasureTool.TapeReference;
-import cadkit.ui.PartTapeMeasureTool.TapeTarget;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
@@ -85,7 +86,7 @@ class TapeAndPaintSmoke {
   }
 
   /** What the tape finds looking at `at` along `dir`. */
-  static function look(tool:PartTapeMeasureTool, at:Vec3, dir:Vec3, face:Int):TapeReference
+  static function look(tool:PartTapeMeasureTool, at:Vec3, dir:Vec3, face:Int):SnapReference
     return tool.resolve(at.sub(dir.normalized().scale(500.0)), dir, face, 0.5)
       ?? throw Exception('The tape finds nothing at ${at.x}, ${at.y}, ${at.z}');
 
@@ -115,9 +116,9 @@ class TapeAndPaintSmoke {
     near(PartTapeMeasureTool.measure(look(tool, Vec3(60.0, 40.0, 10.0), DOWN, top), corner).dxMm, -60.0, "signed ΔX");
     final middle = look(tool, Vec3(30.1, 0.1, 10.0), DOWN, top);
     near(middle.point.x, 30.0, "an edge midpoint");
-    same(PartTapeMeasureTool.format(PartTapeMeasureTool.measure(TapeReference(Point, Vec3(0.0, 0.0, 0.0), null, null,
+    same(PartTapeMeasureTool.format(PartTapeMeasureTool.measure(SnapReference(Point, Vec3(0.0, 0.0, 0.0), null, null,
       -1),
-      TapeReference(Point, Vec3(30.0, 30.0, 0.0), null, null, -1))), "42.43 mm  (ΔX 30.0  ΔY 30.0  ΔZ 0.0)",
+      SnapReference(Point, Vec3(30.0, 30.0, 0.0), null, null, -1))), "42.43 mm  (ΔX 30.0  ΔY 30.0  ΔZ 0.0)",
       "readout format");
 
     final topFace = look(tool, Vec3(45.0, 12.0, 10.0), DOWN, top);
@@ -131,6 +132,11 @@ class TapeAndPaintSmoke {
     check(edge.target == Edge && side.target == Edge, "edges");
     near(PartTapeMeasureTool.measure(edge, side).angleDeg, 90.0, "square edges");
     near(PartTapeMeasureTool.measure(edge, topFace).angleDeg, 0.0, "an edge lying in a face");
+
+    // The tape reads the part through its `ShapeSnapIndex`, which finds the same references from the ray alone.
+    final index = ShapeSnapIndex(solid(part));
+    final direct = index.pickReference(Vec3(45.0, 12.0, 500.0), DOWN, 0.5)?.reference;
+    check(direct?.target == Face && direct?.faceIndex == top, "the index picks the face under a ray");
 
     final bore = tool.resolve(Vec3(0.0, 0.0, 500.0), DOWN, faceTo(part), 0.5) ?? throw Exception("No bore");
     check(bore.target == Round, "a bore is round");

@@ -28,11 +28,16 @@ class StubPartScene implements CadPartSceneSurface {
   final controller:SketchEditController = SketchEditController(() -> {});
   var part:Null<HxonPartProject> = null;
   var face:Int = -1;
+  var pointMm:Null<Array<Float>> = null;
   var mesh:Null<GeometryData> = null;
 
   public function new(final objectId:String) {}
 
-  public function pick(index:Int):Void face = index;
+  /** Pick face `index`, at a point from the middle of the solid when the tool needs one. */
+  public function pick(index:Int, ?pointMm:Array<Float>):Void {
+    face = index;
+    this.pointMm = pointMm;
+  }
 
   /** Volume enclosed by the mesh on show; scene coordinates are metres. */
   public function meshVolumeMm3():Float {
@@ -55,7 +60,7 @@ class StubPartScene implements CadPartSceneSurface {
   public function attachPart(part:HxonPartProject):Void this.part = part;
   public function activePart():Null<HxonPartProject> return part;
   public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}>
-    return face < 0 ? null : {index: face, pointMm: null};
+    return face < 0 ? null : {index: face, pointMm: pointMm};
   public function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void
     mesh = meshes.get(item.meshSnapshot ?? "");
   public function canCreateFaceSketch():Bool return part?.flatFacePicked == true;

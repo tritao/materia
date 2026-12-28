@@ -13,6 +13,7 @@ import app.core.ui.ViewportParameters.PrecisionDrag;
 import cadkit.modeling.Vector;
 import cadkit.parametric.FaceTopologyQuery;
 import cadkit.parametric.ParameterKind;
+import cadkit.parametric.ShapeSnapIndex;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.edit.DimensionInput;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
@@ -350,7 +351,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final y = active.startY + dy;
     final start = rayMm(camera, active.startX, active.startY, view.width, view.height);
     final now = rayMm(camera, x, y, view.width, view.height);
-    final candidates = geometry.snaps(geometry.pick(camera, x, y, view.width, view.height));
+    final candidates = geometry.index()?.featuresNear(geometry.pick(camera, x, y, view.width, view.height)) ?? [];
     for (target in PartTapeMeasureTool.targetsOf(scene)) candidates.push(target);
     final at = active.spec.origin;
     final depth = Math.max(1.0, Vec3(at[0], at[1], at[2]).scale(1000.0).sub(now.origin).dot(now.dir));
@@ -870,7 +871,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         follow: ray -> {
       if (Math.abs(ray.dir.dot(profile.normal)) > END_ON_COS) return null;
       pull.updateFromDragRay(ray.origin, ray.dir,
-        PartSnapGeometry.flush(ray.candidates, profile.origin, profile.normal), ray.toleranceMm, ray.gridMm);
+        ShapeSnapIndex.flush(ray.candidates, profile.origin, profile.normal), ray.toleranceMm, ray.gridMm);
       if (pull.inference?.kind == InferenceKind.FlushHeight) return pull.signedDistanceMm;
       // The arrow is grabbed at its tip, beside the face's own origin; measure from where it was grabbed.
       final grabbed = SpatialInference3D.rayLineParameter(ray.startOrigin, ray.startDir, rest, profile.normal)

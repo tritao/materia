@@ -12,6 +12,7 @@ import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.HxonFaceSupport;
 import cadkit.parametric.ParameterKind;
+import cadkit.parametric.ShapeSnapIndex;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.SketchConstraint;
@@ -77,26 +78,9 @@ class ModelessFace {
       face:Shape, mesh:Mesh, metresPerUnit:Float) {
     outline = [];
     snaps = [];
-    for (i in 0...face.subshapeCount(CadKit.ShapeKind.Edge)) {
-      final edge = face.subshape(CadKit.ShapeKind.Edge, i);
-      defer edge.close();
-      final line = edge.curveKind() == CadKit.CurveKind.Line;
-      final steps = line ? 1 : 48;
-      final points = [for (j in 0...(steps + 1)) Vector.fromNative(edge.positionAt(j / steps)).scale(metresPerUnit)];
-      outline.push(points);
-      final a = ModelessFaceSketchController.vec(points[0]);
-      final b = ModelessFaceSketchController.vec(points[steps]);
-      snaps.push(Vertex(a));
-      snaps.push(Vertex(b));
-      if (line) {
-        snaps.push(EdgeMidpoint(a.lerp(b, 0.5), a, b));
-        snaps.push(EdgeSegment(a, b));
-      } else if (edge.curveKind() == CadKit.CurveKind.Circle) {
-        final axis = edge.edgeAxis();
-        snaps.push(ArcCenter(ModelessFaceSketchController.vec(Vector.fromNative(axis.get_origin())
-          .scale(metresPerUnit)),
-          ModelessFaceSketchController.vec(space.worldNormal()), axis.get_radius() * metresPerUnit));
-      }
+    for (edge in ShapeSnapIndex(face, metresPerUnit).edges()) {
+      outline.push([for (point in edge.points) Vector(point.x, point.y, point.z)]);
+      for (feature in edge.features()) snaps.push(feature);
     }
     triangles = [];
     for (range in mesh.faceRanges) {
