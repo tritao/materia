@@ -1,5 +1,6 @@
 package app.project;
 
+import app.core.project.FileDocumentOpener.FileDocumentOpenerRegistry;
 import app.headless.DesignProject;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectManifestSnapshot;
@@ -128,6 +129,11 @@ class SceneDocumentController implements Observable {
     try {
       if (tryOpenProject(path)) return;
       if (path.endsWith(".hxon") && !path.endsWith(".project.hxon")) {
+        install(target -> target.open(path));
+        installed();
+        return;
+      }
+      if (FileDocumentOpenerRegistry.matches(path)) {
         install(target -> target.open(path));
         installed();
         return;

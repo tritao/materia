@@ -761,6 +761,45 @@
      ]
     },
     {
+     "name": "BalloonSpec",
+     "kind": "typedef",
+     "file": "aec/archkit/src/SheetEdit.hx",
+     "fields": [
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "lxModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lyModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "txModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tyModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "viewId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A callout balloon in the model millimetres of `viewId`. A blank `item` takes the next free number."
+    },
+    {
      "name": "BaseRunInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -2287,6 +2326,48 @@
        "signature": "(plan:Plan, wallId:String, count:Int, side:String):Result<Plan, String>",
        "static": true,
        "doc": "Puts a run of `count` standard base cabinets on the `side` (\"positive\" or \"negative\") of the wall `wallId`, at the\nfirst place clear of doors and low windows. A wall holds one run, so an existing one takes the new count and side\nand keeps its ID, name and, where it still fits, its place."
+      },
+      {
+       "name": "placeAt",
+       "kind": "method",
+       "signature": "(plan:Plan, wallId:String, alongMm:Int, count:Int, side:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Like `place`, with the start of the run as near to `alongMm` as the wall allows. The run moves to the nearest place\nbetween the ends of the wall that is clear of doors and low windows."
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(plan:Plan, runId:String, alongMm:Int):Result<Plan, String>",
+       "static": true,
+       "doc": "Slides the run `runId` along its wall, to the clear place nearest to `alongMm`."
+      },
+      {
+       "name": "resize",
+       "kind": "method",
+       "signature": "(plan:Plan, runId:String, count:Int):Result<Plan, String>",
+       "static": true,
+       "doc": "Changes the number of cabinets, up to the next door, low window or end of the wall. The start of the run stays."
+      },
+      {
+       "name": "flipSide",
+       "kind": "method",
+       "signature": "(plan:Plan, runId:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Puts the run on the other side of its wall."
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(plan:Plan, runId:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Removes the run and leaves its wall."
+      },
+      {
+       "name": "nearest",
+       "kind": "method",
+       "signature": "(level:Storey, wall:Wall, count:Int, alongMm:Int):Result<Int, String>",
+       "static": true,
+       "doc": "Where `count` cabinets start when asked for at `alongMm`: the nearest place that `placeAt` and `move` accept."
       }
      ]
     },
@@ -12028,6 +12109,83 @@
      ]
     },
     {
+     "name": "ServiceEdit",
+     "kind": "class",
+     "file": "aec/archkit/src/ServiceEdit.hx",
+     "doc": "Edits service points and runs as authored HXON. Every edit returns a plan that `ServiceLayout` accepts, or the reason\nthat it does not. Heights are in millimetres above the floor of the storey.",
+     "fields": [
+      {
+       "name": "defaultDiameterMm",
+       "kind": "method",
+       "signature": "(system:String):Int",
+       "static": true,
+       "doc": "The usual outside diameter of a new pipe, duct or conduit."
+      },
+      {
+       "name": "falls",
+       "kind": "method",
+       "signature": "(system:String):Bool",
+       "static": true,
+       "doc": "Whether water runs down the system by itself, so each point must be lower than the one before."
+      },
+      {
+       "name": "source",
+       "kind": "method",
+       "signature": "(system:String):String",
+       "static": true,
+       "doc": "The device that feeds every route of the system, or an empty text when the system needs none."
+      },
+      {
+       "name": "addPoint",
+       "kind": "method",
+       "signature": "(plan:Plan, levelId:String, xMm:Int, yMm:Int, zMm:Int, ?label:String):Result<{id:String, plan:Plan}, String>",
+       "static": true
+      },
+      {
+       "name": "movePoint",
+       "kind": "method",
+       "signature": "(plan:Plan, pointId:String, xMm:Int, yMm:Int, ?zMm:Int):Result<Plan, String>",
+       "static": true,
+       "doc": "Moves a point to a place on the plan grid, and to a height when `zMm` is given. A point at a fixture, in a space or\nat a distance from another point keeps following it. A point on a wall slides along that wall."
+      },
+      {
+       "name": "addRun",
+       "kind": "method",
+       "signature": "(plan:Plan, system:String, diameterMm:Int, pathPointIds:Array<String>, ?label:String):Result<{id:String, plan:Plan}, String>",
+       "static": true,
+       "doc": "Connects points that are already in the plan, from the source or the highest one to the last."
+      },
+      {
+       "name": "addPolylineRun",
+       "kind": "method",
+       "signature": "(plan:Plan, levelId:String, system:String, diameterMm:Int, zMm:Int, waypoints:Array<{x:Int, y:Int}>, ?label:String):Result<{plan:Plan, pointIds:Array<String>, runId:String}, String>",
+       "static": true,
+       "doc": "Draws a route through `waypoints` in one edit. Its first and last points are those already in the plan when they are\nat the same place on the storey and can take the system; the others are new, at `zMm`. A drain starts at `zMm` and\nfalls 1 in 100.\n\nPower and telecom need a source and a device at each end. A route starts at the board or cabinet of the plan, or at\na point that it feeds, and makes one when the plan has none. Its new end is a spare box, or a data outlet.\n\n`pointIds` is the whole path, with the points that were already there."
+      },
+      {
+       "name": "insertWaypoint",
+       "kind": "method",
+       "signature": "(plan:Plan, runId:String, afterIndex:Int, xMm:Int, yMm:Int):Result<{plan:Plan, pointId:String}, String>",
+       "static": true,
+       "doc": "Bends a run at a new point between `path[afterIndex]` and the next one. The point takes the height of the run where\nit is."
+      },
+      {
+       "name": "removeRun",
+       "kind": "method",
+       "signature": "(plan:Plan, runId:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Removes a run and leaves its points, which can hold devices and other runs."
+      },
+      {
+       "name": "removePoint",
+       "kind": "method",
+       "signature": "(plan:Plan, pointId:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Removes a point that no run, circuit, pipe or other point needs."
+      }
+     ]
+    },
+    {
      "name": "ServiceFrameBlueprint",
      "kind": "class",
      "file": "aec/archkit/src/ServiceFrameBlueprint.hx",
@@ -12933,6 +13091,60 @@
      ]
     },
     {
+     "name": "SheetBalloonInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "tx",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "ty",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "lx",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "ly",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, view:String, item:String, tx:Quantity, ty:Quantity, lx:Quantity, ly:Quantity)"
+      }
+     ]
+    },
+    {
      "name": "SheetDetailInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -13144,11 +13356,60 @@
        "doc": "Add an ISO 128-40 cutting-plane callout on `spec.viewId` inside `sheetId`."
       },
       {
+       "name": "addBalloon",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, spec:BalloonSpec):Result<Plan, String>",
+       "static": true,
+       "doc": "Add a callout balloon that follows the viewport `spec.viewId` on `sheetId`."
+      },
+      {
+       "name": "autoBalloonOpeningsAndCabinets",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, viewId:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Adds a balloon for every door, window and cabinet run on the storey of the floor plan `viewId`, set around the view\nclear of each other. Doors and windows take the numbers of their schedule marks. Items that this view already\nhas a balloon for are left as they are, so running it again adds only what is new."
+      },
+      {
+       "name": "moveAssocDimOffset",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, id:String, offsetMm:Float):Result<Plan, String>",
+       "static": true,
+       "doc": "Set the paper distance between an associative dimension's line and the points it measures."
+      },
+      {
+       "name": "moveDetailCallout",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, id:String, cxModelMm:Float, cyModelMm:Float):Result<Plan, String>",
+       "static": true,
+       "doc": "Centre a detail callout on another point of its parent view. The enlarged view keeps its place on the sheet."
+      },
+      {
+       "name": "moveSectionCut",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, id:String, dxModelMm:Float, dyModelMm:Float):Result<Plan, String>",
+       "static": true,
+       "doc": "Shift a section cut line by a distance in the model millimetres of its view. Its direction does not change."
+      },
+      {
+       "name": "moveBalloon",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, id:String, lxModelMm:Float, lyModelMm:Float):Result<Plan, String>",
+       "static": true,
+       "doc": "Put the centre of a balloon on another point, in the model millimetres of its view. Its target stays."
+      },
+      {
+       "name": "removeAnnotation",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, id:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Remove one annotation of `sheetId`. A detail callout takes the dimensions and balloons on its view with it."
+      },
+      {
        "name": "clearAnnotations",
        "kind": "method",
        "signature": "(plan:Plan, sheetId:String):Result<Plan, String>",
        "static": true,
-       "doc": "Remove all `assoc_dim`, `detail`, and `section_cut` annotations from `sheetId`."
+       "doc": "Remove every dimension, detail, section cut and balloon from `sheetId`."
       }
      ]
     },
@@ -13271,9 +13532,15 @@
        "final": true
       },
       {
+       "name": "sheetBalloon",
+       "kind": "var",
+       "signature": ":Array<SheetBalloonInput>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(revision:Array<RevisionInput>, drawnBy:String = \"\", checkedBy:String = \"\", status:String = \"\", header:BlockHeader, paper:String = \"A3\", portrait:Bool = false, number:String, discipline:String = \"\", viewport:Array<ViewportInput>, assocDim:Array<SheetAssocDimInput>, detail:Array<SheetDetailInput>, sectionCut:Array<SheetSectionCutInput>)"
+       "signature": "(revision:Array<RevisionInput>, drawnBy:String = \"\", checkedBy:String = \"\", status:String = \"\", header:BlockHeader, paper:String = \"A3\", portrait:Bool = false, number:String, discipline:String = \"\", viewport:Array<ViewportInput>, assocDim:Array<SheetAssocDimInput>, detail:Array<SheetDetailInput>, sectionCut:Array<SheetSectionCutInput>, sheetBalloon:Array<SheetBalloonInput>)"
       }
      ]
     },

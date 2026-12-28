@@ -13123,7 +13123,7 @@
      "name": "BimWorkbench",
      "kind": "class",
      "file": "aec/bimkit/ui/src/BimWorkbench.hx",
-     "doc": "BIM workbench: building hierarchy, 2D floor plan, HXON source code panel, and architecture/site inspectors.",
+     "doc": "BIM workbench: building hierarchy, 2D floor plan, HXON source code panel, and architecture/site/IFC inspectors.",
      "fields": [
       {
        "name": "PLAN_SCOPE",
@@ -13286,6 +13286,65 @@
        "kind": "method",
        "signature": "(category:String, blockId:String, summary:String)",
        "doc": "One clickable diagnostic or kit-pin link from `BuildingPanel` to an HXON `#id`."
+      }
+     ]
+    },
+    {
+     "name": "CabinetGhost",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanCreation.hx",
+     "doc": "The run that the Cabinets tool places at the pointer, with its clearance from the services of the building.",
+     "fields": [
+      {
+       "name": "placed",
+       "kind": "var",
+       "signature": ":Wall",
+       "final": true,
+       "doc": "The wall with the run where it will be."
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "issues",
+       "kind": "var",
+       "signature": ":Array<CabinetMepIssue>",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Wall",
+       "final": true
+      },
+      {
+       "name": "asked",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spot",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float):Null<{along:Int, wall:Wall}>",
+       "static": true,
+       "doc": "The wall under the pointer and the place along it, on the grid when it is on."
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float, last:Null<CabinetGhost>):Null<CabinetGhost>",
+       "static": true,
+       "doc": "Audits the services again only when `last` was for another place, plan or setting."
       }
      ]
     },
@@ -13555,10 +13614,42 @@
        "doc": "Estimated nested CNC sheet count for the pending cabinet run on `boardSpec`."
       },
       {
+       "name": "clearance",
+       "kind": "method",
+       "signature": "(issues:Array<CabinetMepIssue>):{label:String, level:ClearanceLevel}",
+       "static": true,
+       "doc": "The worst of some findings with how many there are, for a badge beside the cabinets."
+      },
+      {
        "name": "auditWall",
        "kind": "method",
        "signature": "(plan:Plan, storey:Storey, wall:Wall, alongMm:Int = 0, ?config:MepAuditConfig):Array<CabinetMepIssue>",
        "doc": "Live `CabinetMepAudit` clearance check for placing the current run along `wall`."
+      }
+     ]
+    },
+    {
+     "name": "ClearanceLevel",
+     "kind": "enum",
+     "file": "aec/bimkit/ui/src/CabinetToolState.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "fields": [
+      {
+       "name": "Clear",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Tight",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Clash",
+       "kind": "case",
+       "signature": ""
       }
      ]
     },
@@ -14022,6 +14113,18 @@
        "signature": "(width:Float, height:Float):Void"
       },
       {
+       "name": "drawClearance",
+       "kind": "method",
+       "signature": "(ghost:CabinetGhost, ink:Color):Void",
+       "doc": "The clearance of the cabinets at the pointer from sockets, pipes and boxes, beside their ghost."
+      },
+      {
+       "name": "clearanceInk",
+       "kind": "method",
+       "signature": "(ghost:CabinetGhost):Color",
+       "doc": "Green when clear, amber when tight, and red on a clash or where the cabinets do not fit."
+      },
+      {
        "name": "drawNorthArrow",
        "kind": "method",
        "signature": "(width:Float, height:Float, placing:Bool):Void"
@@ -14188,6 +14291,18 @@
        "static": true
       },
       {
+       "name": "cabinets",
+       "kind": "method",
+       "signature": "(base:Plan, wall:Wall, run:CabinetRun, frame:PlanFrame, resize:Bool, pointer:DragPointer):FloorPlanEdit",
+       "static": true
+      },
+      {
+       "name": "serviceNode",
+       "kind": "method",
+       "signature": "(base:Plan, frame:PlanFrame, point:ServicePoint, pointer:DragPointer):FloorPlanEdit",
+       "static": true
+      },
+      {
        "name": "move",
        "kind": "method",
        "signature": "(x:Float, y:Float):Void"
@@ -14250,6 +14365,24 @@
        "name": "drawOpening",
        "kind": "method",
        "signature": "(opening:PlanOpening, width:Float, height:Float):Void"
+      },
+      {
+       "name": "drawServices",
+       "kind": "method",
+       "signature": "(routes:ServiceRoutes, width:Float, height:Float):Void",
+       "doc": "The pipes, ducts and cables of the storey in the colours of their systems, with a node at each point."
+      },
+      {
+       "name": "drawServiceDraft",
+       "kind": "method",
+       "signature": "(points:Array<{x:Int, y:Int}>, target:Null<PolygonSnap>):Void",
+       "doc": "The open route of the Services tool, up to the pointer."
+      },
+      {
+       "name": "drawCabinetGhost",
+       "kind": "method",
+       "signature": "(ghost:CabinetGhost, ink:Color):Void",
+       "doc": "The cabinets that a click places, in the colour of their clearance."
       },
       {
        "name": "drawGrip",
@@ -14541,6 +14674,12 @@
        "signature": ":Null<PlanCreation>"
       },
       {
+       "name": "ghost",
+       "kind": "var",
+       "signature": ":Null<CabinetGhost>",
+       "doc": "Kept between paints so that the services are audited only when the cabinets under the pointer change."
+      },
+      {
        "name": "placement",
        "kind": "var",
        "signature": ":Null<PlanOpening>"
@@ -14740,6 +14879,328 @@
        "kind": "method",
        "signature": "(context:BuildContext):ViewRoot",
        "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
+     "name": "IfcDocumentDomain",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/IfcDocumentDomain.hx",
+     "implements": [
+      "DocumentDomainHandler"
+     ],
+     "doc": "Read-only `.ifc` document domain contributed by `BimWorkbench`: spatial hierarchy, selection and status.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "syncLayout",
+       "kind": "method",
+       "signature": "(workspace:DockWorkspaceModel, session:DocumentSessionSurface, designMode:Bool, floatingHierarchy:Bool, _hasViewport:Bool):Void",
+       "doc": "Every domain gets this call, so the panels of other documents are left alone."
+      },
+      {
+       "name": "hierarchyProvider",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<SceneHierarchyProvider>"
+      },
+      {
+       "name": "onSelectionChanged",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, key:String):Void"
+      },
+      {
+       "name": "allowsGenericObjectEdits",
+       "kind": "method",
+       "signature": "(_session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "genericObjectEditLockReason",
+       "kind": "method",
+       "signature": "(_session:DocumentSessionSurface):Null<String>"
+      },
+      {
+       "name": "supportsSimulation",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canSave",
+       "kind": "method",
+       "signature": "(_session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "canSaveAs",
+       "kind": "method",
+       "signature": "(_session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "designModeOnly",
+       "kind": "method",
+       "signature": "(_session:DocumentSessionSurface):Bool"
+      },
+      {
+       "name": "statusSummary",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<String>"
+      },
+      {
+       "name": "statusWorldLabel",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, _variantStack:String):Null<String>"
+      },
+      {
+       "name": "tabIcon",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<IconName>"
+      }
+     ]
+    },
+    {
+     "name": "IfcFileOpener",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/IfcDocumentDomain.hx",
+     "implements": [
+      "FileDocumentOpener"
+     ],
+     "doc": "Opens `.ifc` files as an `IfcSession`. A file that cannot be parsed leaves the open document as it is.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(path:String):Bool"
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(context:FileOpenContext):Void"
+      }
+     ]
+    },
+    {
+     "name": "IfcHierarchyProvider",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/IfcHierarchyProvider.hx",
+     "implements": [
+      "SceneHierarchyProvider"
+     ],
+     "doc": "Spatial tree of an IFC document: Project -> Site -> Building -> Storey -> elements grouped by IFC type. Openings and\nparts are under the element that hosts them, and elements in a space are under the space. Entity rows have the key\n`ifc:#<id>`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sessionProvider:() -> Null<IfcSession>)"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(objectIds:Array<String>, _labelOf:(String) -> String):Null<SceneHierarchySnapshot>"
+      }
+     ]
+    },
+    {
+     "name": "IfcInspectorPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/IfcInspectorPanel.hx",
+     "doc": "Inspector of an open `.ifc` document: overview, STEP header, validation result and the selected entity.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(session:IfcSession, tokens:ThemeTokens, ?scene:SceneSurface):View",
+       "static": true,
+       "doc": "Builds the panel. With `scene`, a diagnostic's entity is also selected in the scene and hierarchy."
+      }
+     ]
+    },
+    {
+     "name": "IfcSession",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/IfcSession.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Read-only inspection session of one parsed `.ifc` document: its model, diagnostics and selected entity.",
+     "fields": [
+      {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<IfcSession>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot key storing the open IFC document."
+      },
+      {
+       "name": "KEY_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Prefix of the hierarchy and scene keys of STEP entities, as in `ifc:#123`."
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<IfcValidationIssue>",
+       "final": true
+      },
+      {
+       "name": "errorCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "warningCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "propertySetCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "quantitySetCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "selectedEntityId",
+       "kind": "var",
+       "signature": "(default, null):Null<Int>",
+       "doc": "STEP `#id` of the entity shown in the inspector."
+      },
+      {
+       "name": "selectedStorey",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "Name of the storey that is selected or that holds the selected element."
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":IfcDocument",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "fileSizeBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fromSource",
+       "kind": "method",
+       "signature": "(source:String, ?path:String):Result<IfcSession, String>",
+       "static": true,
+       "doc": "Parses STEP text. Text that is not a STEP file is an error; an invalid model opens with diagnostics."
+      },
+      {
+       "name": "keyOf",
+       "kind": "method",
+       "signature": "(entityId:Int):String",
+       "static": true
+      },
+      {
+       "name": "entityIdOf",
+       "kind": "method",
+       "signature": "(key:String):Null<Int>",
+       "static": true,
+       "doc": "The STEP `#id` in a key made by `keyOf`; null for any other key."
+      },
+      {
+       "name": "spatialNodes",
+       "kind": "method",
+       "signature": "():Array<IfcSpatialInfo>",
+       "doc": "The project, sites, buildings and storeys, outermost first."
+      },
+      {
+       "name": "spatialNode",
+       "kind": "method",
+       "signature": "(entityId:Int):Null<IfcSpatialInfo>"
+      },
+      {
+       "name": "selectEntity",
+       "kind": "method",
+       "signature": "(entityId:Int):Bool",
+       "doc": "Selects the entity `#entityId`; returns false when the document has none."
+      },
+      {
+       "name": "followSelection",
+       "kind": "method",
+       "signature": "(key:String):Void",
+       "doc": "Follows a change of the scene's selection. Keys of rows that are not entities keep the selected entity."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Short description for the status bar, such as \"IFC4 · 2 storeys · 136 elements\"."
+      },
+      {
+       "name": "schemaLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "selectionRecords",
+       "kind": "method",
+       "signature": "():Array<SceneObjectData>",
+       "doc": "One hidden scene object for each spatial node and element. The scene selects only its own objects, so these let the\nhierarchy's rows be selected. They hold no IFC geometry."
+      },
+      {
+       "name": "spatialLabel",
+       "kind": "method",
+       "signature": "(node:IfcSpatialInfo):String",
+       "static": true
+      },
+      {
+       "name": "elementLabel",
+       "kind": "method",
+       "signature": "(element:IfcElementInfo):String",
+       "static": true
+      },
+      {
+       "name": "typeLabel",
+       "kind": "method",
+       "signature": "(entityType:String):String",
+       "static": true,
+       "doc": "The IFC schema's spelling of an upper-case STEP type name; unlisted types keep the STEP spelling."
       }
      ]
     },
@@ -15552,6 +16013,17 @@
        "kind": "case",
        "signature": "(wall:Wall, opening:Opening, finish:Null<Bool>)",
        "doc": "Null slides the whole opening, false and true resize the start and end jambs."
+      },
+      {
+       "name": "Cabinets",
+       "kind": "case",
+       "signature": "(wall:Wall, run:CabinetRun, resize:Bool)",
+       "doc": "Slides the cabinets along their wall, or changes their number at the far end."
+      },
+      {
+       "name": "ServiceNode",
+       "kind": "case",
+       "signature": "(point:ServicePoint)"
       }
      ]
     },
@@ -15713,6 +16185,48 @@
        "static": true
       },
       {
+       "name": "cabinetHost",
+       "kind": "method",
+       "signature": "(level:Storey, selected:String):Null<Wall>",
+       "static": true,
+       "doc": "The wall of the selected cabinet run. Its panels in 3D select the run as the wall itself does."
+      },
+      {
+       "name": "cabinetGrips",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, wall:Wall):Array<{rect:Rect, resize:Bool}>",
+       "static": true,
+       "doc": "The grip that slides a run is at its centre, and the one that adds and removes cabinets at its far end."
+      },
+      {
+       "name": "runSceneId",
+       "kind": "method",
+       "signature": "(run:String):String",
+       "static": true,
+       "doc": "The scene draws a run as its segments, so its first one stands for it."
+      },
+      {
+       "name": "pickNode",
+       "kind": "method",
+       "signature": "(routes:ServiceRoutes, frame:PlanFrame, x:Float, y:Float):Null<ServicePoint>",
+       "static": true,
+       "doc": "The point of the storey under the pointer. Of those at one place, the highest is on top."
+      },
+      {
+       "name": "pickSegment",
+       "kind": "method",
+       "signature": "(routes:ServiceRoutes, frame:PlanFrame, x:Float, y:Float):Null<ServiceSegment>",
+       "static": true,
+       "doc": "The segment of the storey under the pointer."
+      },
+      {
+       "name": "midpoints",
+       "kind": "method",
+       "signature": "(plan:Plan, routes:ServiceRoutes, frame:PlanFrame, selected:String):Array<{rect:Rect, segment:ServiceSegment}>",
+       "static": true,
+       "doc": "Where a selected run can take another point: the middle of each segment that is long enough on screen. A selected\npoint offers the segments that meet there. Only authored runs have them, not the ones that circuits and pipes derive."
+      },
+      {
        "name": "handle",
        "kind": "method",
        "signature": "(frame:PlanFrame, room:Space, face:Face):Rect",
@@ -15830,6 +16344,11 @@
        "name": "beamStart",
        "kind": "var",
        "signature": ":Null<String>"
+      },
+      {
+       "name": "cabinetGhost",
+       "kind": "var",
+       "signature": ":Null<CabinetGhost>"
       },
       {
        "name": "clearMode",
@@ -16015,6 +16534,16 @@
        "name": "selectionBox",
        "kind": "var",
        "signature": ":Null<TransformBox>"
+      },
+      {
+       "name": "serviceDraft",
+       "kind": "var",
+       "signature": ":Array<{x:Int, y:Int}>"
+      },
+      {
+       "name": "services",
+       "kind": "var",
+       "signature": ":Null<ServiceRoutes>"
       },
       {
        "name": "showConstraints",
@@ -16713,6 +17242,161 @@
      ]
     },
     {
+     "name": "ServiceToolState",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ServiceToolState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "What the Services tool draws next. Every open building shares the settings, and one of them holds the open route.",
+     "fields": [
+      {
+       "name": "shared",
+       "kind": "var",
+       "signature": ":ServiceToolState",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SYSTEMS",
+       "kind": "var",
+       "signature": ":Array<{id:String, name:String}>",
+       "static": true,
+       "final": true,
+       "doc": "The systems that the tool offers, with their names."
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "diameterText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "elevationText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "waypoints",
+       "kind": "var",
+       "signature": "(default, null):Array<{x:Int, y:Int}>"
+      },
+      {
+       "name": "choose",
+       "kind": "method",
+       "signature": "(next:String):Void",
+       "doc": "Takes the usual size and height of the system. Drains start low and the others run below the ceiling."
+      },
+      {
+       "name": "startHint",
+       "kind": "method",
+       "signature": "(plan:Plan):String",
+       "doc": "Where a route of the chosen system starts. Power and telecom come from the one source of the building."
+      },
+      {
+       "name": "draft",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Array<{x:Int, y:Int}>",
+       "doc": "The corners of the open route on the storey that `editor` shows."
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, x:Int, y:Int):Void"
+      },
+      {
+       "name": "back",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void"
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float):PolygonSnap",
+       "doc": "Where the pointer puts the next corner. The points of the storey come before walls, guides and the grid."
+      },
+      {
+       "name": "routesOf",
+       "kind": "method",
+       "signature": "(plan:Plan):Null<ServiceRoutes>",
+       "static": true,
+       "doc": "The routes of a plan, or null when it has no service points."
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void",
+       "doc": "Adds the open route to the building as one edit and selects it. A refusal is reported in the plan."
+      }
+     ]
+    },
+    {
+     "name": "SheetAnnotationGesture",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SheetSettings.hx",
+     "doc": "An annotation held by the pointer, which went down at the start point and is now at the current one.",
+     "fields": [
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":SheetAnnotationHandle",
+       "final": true
+      },
+      {
+       "name": "startX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "startY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "paperX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "paperY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "free",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the position is kept as it is, rather than rounded to whole paper millimetres."
+      },
+      {
+       "name": "moved",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "A press that hardly moves only selects."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(handle:SheetAnnotationHandle, startX:Float, startY:Float, paperX:Float, paperY:Float, free:Bool = false)",
+       "doc": "An annotation held by the pointer, which went down at the start point and is now at the current one."
+      }
+     ]
+    },
+    {
      "name": "SheetCache",
      "kind": "class",
      "file": "aec/bimkit/ui/src/SheetView.hx",
@@ -16732,6 +17416,11 @@
        "name": "snapTargets",
        "kind": "method",
        "signature": "(plan:Plan, id:String):Array<SheetSnapTarget>"
+      },
+      {
+       "name": "handles",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String):Array<SheetAnnotationHandle>"
       }
      ]
     },
@@ -16848,6 +17537,32 @@
        "signature": ":Null<{x:Float, y:Float}>"
       },
       {
+       "name": "balloonItem",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "Text for the next balloon. Blank takes the next free number."
+      },
+      {
+       "name": "selectedAnnotationId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "selectedAnnotationKind",
+       "kind": "var",
+       "signature": "(default, null):Null<SheetAnnotationKind>"
+      },
+      {
+       "name": "hoveredAnnotation",
+       "kind": "var",
+       "signature": ":Null<SheetAnnotationHandle>"
+      },
+      {
+       "name": "annotationDrag",
+       "kind": "var",
+       "signature": ":Null<SheetAnnotationGesture>"
+      },
+      {
        "name": "exported",
        "kind": "var",
        "signature": ":String"
@@ -16938,6 +17653,35 @@
        "name": "resetTool",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "selectAnnotation",
+       "kind": "method",
+       "signature": "(handle:SheetAnnotationHandle):Void",
+       "doc": "Selects an annotation in place of a viewport."
+      },
+      {
+       "name": "clearAnnotation",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "removeSelectedAnnotation",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Bool",
+       "doc": "Deletes the selected annotation as one edit. False when none is selected."
+      },
+      {
+       "name": "tagViews",
+       "kind": "method",
+       "signature": "(plan:Plan):Array<String>",
+       "doc": "The floor plans that Auto-tag covers: the selected one, or else all of them on the active sheet."
+      },
+      {
+       "name": "autoTag",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void",
+       "doc": "Adds the missing door, window and cabinet balloons to `tagViews` as one edit."
       },
       {
        "name": "select",

@@ -943,7 +943,7 @@ schema "Building" {
   }
   block "sheet" {
     labels = 1
-    children = ["revision", "viewport", "assoc_dim", "detail", "section_cut"]
+    children = ["revision", "viewport", "assoc_dim", "detail", "section_cut", "sheetBalloon"]
     field "drawnBy" { type = "String" default = "" }
     field "checkedBy" { type = "String" default = "" }
     field "status" { type = "String" default = "" }
@@ -1012,6 +1012,18 @@ schema "Building" {
     field "y2" { type = "quantity:length" }
     field "lookX" { type = "Float" default = 0 }
     field "lookY" { type = "Float" default = 1 }
+  }
+  block "sheetBalloon" {
+    labels = 1
+    field "view" {
+      type = "String"
+      description = "Viewport ID on the same sheet that the balloon follows."
+    }
+    field "item" { type = "String" description = "Text in the balloon, such as D1, W2 or K1." }
+    field "tx" { type = "quantity:length" }
+    field "ty" { type = "quantity:length" }
+    field "lx" { type = "quantity:length" }
+    field "ly" { type = "quantity:length" }
   }
   block "schedule" {
     labels = 1
