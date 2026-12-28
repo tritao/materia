@@ -2,9 +2,12 @@ package bimkit.ui;
 
 import app.core.editor.chrome.StyledBox;
 import archkit.ServiceReview.ServiceClash;
+import buildingkit.BuildingMillwork.BuildingMillworkReport;
 import buildingkit.BuildingState;
 import buildingkit.SiteBudget;
 import buildingkit.SiteCheck;
+import cabinetrykit.CabinetMepAudit.CabinetMepIssue;
+import cabinetrykit.CabinetMepAudit.MepIssueSeverity;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import framingkit.ConnectionAudit.AuditFinding;
@@ -31,19 +34,21 @@ import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import std.text.Numbers;
 
-/** One clickable diagnostic or kit-pin link from `AecDeliveryPanel` to an HXON `#id`. */
-struct DeliverySourceLink {
+/** One clickable diagnostic or kit-pin link from `BuildingPanel` to an HXON `#id`. */
+struct BuildingSourceLink {
   public final category:String;
   public final blockId:String;
   public final summary:String;
 }
 
 /**
- * Live AEC Delivery & Check panel rendering `BuildingState` using Materia's `haxeon.ui`
- * component style: BuildingCheck (clashes, steel audit, Portuguese `codes-pt` rules, team/hired cost),
- * Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift, and multi-building `SiteCheck`.
+ * Live Building verification & delivery panel rendering `BuildingState` using Materia's `haxeon.ui`
+ * component style: overall engineering verification verdict, BuildingCheck (clashes, steel audit,
+ * Portuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (`BuildingMillwork` +
+ * `CabinetMepAudit`), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,
+ * and multi-building `SiteCheck`.
  */
-class AecDeliveryPanel {
+class BuildingPanel {
   public static function build(state:BuildingState, ?editor:ArchitectureSession, tokens:ThemeTokens,
       ?documentPath:String):View {
     _ = state.revision;
@@ -58,7 +63,7 @@ class AecDeliveryPanel {
     };
 
     final rows:Array<Keyed> = [];
-    final title = state.buildingLabel == "" ? "AEC Delivery & Check" : state.buildingLabel;
+    final title = state.buildingLabel == "" ? "Building Verification & Delivery" : state.buildingLabel;
     final statusBadge = if (state.hasSiteReport) {
       final problems = state.problemCount;
       badge(if (state.siteError != null) "Error" else if (problems == 0) "Site OK" else '$problems issue(s)',
@@ -75,8 +80,12 @@ class AecDeliveryPanel {
         Keyed("title", Text(title, null, tokens.textPrimary)),
         Keyed("status", statusBadge)
       ], rowStyle(6.0))),
-      Keyed("subtitle", Text("Live AEC Delivery & Review", null, tokens.textSecondary, caption))
+      Keyed("subtitle", Text("Live Building Verification & Millwork Review", null, tokens.textSecondary, caption))
     ], compactColumnStyle(2.0))));
+
+    if (state.hasBuildingReport && !state.hasSiteReport) {
+      appendVerificationBanner(rows, state, tokens, wrap, caption);
+    }
 
     if (editor != null) {
       final actions:Array<Keyed> = [Keyed("refresh", Button("Refresh Checks", null, () -> {
@@ -98,7 +107,8 @@ class AecDeliveryPanel {
         Text("Run Refresh Checks on an open building or load a multi-building Site document.", null,
         tokens.textSecondary, wrap)));
     } else {
-      appendHouseCheckSection(rows, state, editor, tokens, wrap, caption);
+      appendBuildingCheckSection(rows, state, editor, tokens, wrap, caption);
+      appendMillworkSection(rows, state, editor, tokens, wrap, caption);
       appendAccountingSection(rows, state, tokens, wrap, caption);
       appendWallLiningSection(rows, state, tokens, wrap, caption);
       appendKitLockSection(rows, state, editor, tokens, wrap, caption);
@@ -110,6 +120,60 @@ class AecDeliveryPanel {
       background = tokens.surface
     };
     return ScrollView(Column(rows, panelStyle), viewportStyle, ScrollAxis.Vertical);
+  }
+
+  static function millworkReport(state:BuildingState):Null<BuildingMillworkReport>
+    return state.houseCheck?.millwork ?? state.buildingBudget?.millwork;
+
+  static function hardwareTotal(report:BuildingMillworkReport):Int {
+    var total = 0;
+    for (item in report.hardware.items) total += item.quantity;
+    return total;
+  }
+
+  static function cutPanelCount(report:BuildingMillworkReport):Int {
+    var total = 0;
+    for (unit in report.units) total += unit.panels.length;
+    return total;
+  }
+
+  static function appendVerificationBanner(rows:Array<Keyed>, state:BuildingState, tokens:ThemeTokens,
+      wrap:TextStyleOverride, caption:TextStyleOverride):Void {
+    final mw = millworkReport(state);
+    final mwErrors = mw?.mepErrorCount() ?? 0;
+    final mwWarnings = mw?.mepWarningCount() ?? 0;
+    final totalErrors = state.clashCount + state.steelErrorCount + state.rulesFailed + mwErrors;
+    final totalWarnings = state.steelWarningCount + state.rulesReview + mwWarnings;
+    final failed = totalErrors > 0 || state.houseCheckError != null;
+    final hasReview = !failed && totalWarnings > 0;
+    final accent = if (failed) tokens.danger else if (hasReview) tokens.warning else tokens.success;
+    final headline = if (failed) "Verification Failed"
+      else if (hasReview) "Verification Review Needed"
+      else "Verification Passed";
+    final detail = 'Rules ${state.rulesPassed}/${state.rulesTotal} pass'
+      + ' · Steel ${state.steelErrorCount} err'
+      + ' · Clashes ${state.clashCount}'
+      + ' · Millwork MEP $mwErrors err'
+      + (totalWarnings > 0 ? ' · $totalWarnings review' : "");
+    final bannerStyle = LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      direction = LayoutDirection.TopToBottom,
+      childGap = 3.0,
+      padding = Insets(10.0, 8.0, 10.0, 8.0),
+      background = tokens.surfaceRaised,
+      radius = CornerRadii.all(tokens.radiusSmall)
+    };
+    rows.push(Keyed("verify-banner", Column([
+      Keyed("verify-row", Row([
+        Keyed("dot", StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), accent, 4.0)),
+        Keyed("title", Text(headline, null, tokens.textPrimary)),
+        Keyed("badge", badge(failed ? '$totalErrors fail' : hasReview ? '$totalWarnings note' : "Pass", accent,
+          tokens))
+      ], rowStyle(6.0))),
+      Keyed("detail", Text(detail, null, tokens.textSecondary, wrap))
+    ], bannerStyle)));
+    _ = caption;
   }
 
   static function appendSiteSection(rows:Array<Keyed>, state:BuildingState, check:SiteCheck, tokens:ThemeTokens,
@@ -225,6 +289,10 @@ class AecDeliveryPanel {
     return editor.resolveBlockId(finding.host) ?? editor.resolveBlockId(finding.member)
       ?? editor.resolveBlockId(finding.connection);
 
+  /** Resolve the offending HXON `#id` for a millwork-vs-MEP coordination issue. */
+  public static function resolveMillworkBlockId(editor:ArchitectureSession, issue:CabinetMepIssue):Null<String>
+    return editor.resolveBlockId(issue.serviceId) ?? editor.resolveBlockId(issue.unitId);
+
   /** Resolve the associated HXON `#id` for a Portuguese building code rule result, when block-scoped. */
   public static function resolveRuleBlockId(editor:ArchitectureSession, result:RuleResult):Null<String> {
     final subject = result.subject.trim();
@@ -298,20 +366,27 @@ class AecDeliveryPanel {
   }
 
   /** Collect all resolvable diagnostic and kit-pin HXON source links from the current delivery state. */
-  public static function sourceLinks(state:BuildingState, editor:ArchitectureSession):Array<DeliverySourceLink> {
-    final links:Array<DeliverySourceLink> = [];
+  public static function sourceLinks(state:BuildingState, editor:ArchitectureSession):Array<BuildingSourceLink> {
+    final links:Array<BuildingSourceLink> = [];
     for (c in state.serviceClashes) {
       final id = resolveClashBlockId(editor, c);
-      if (id != null) links.push(DeliverySourceLink("clash", id, clashText(c)));
+      if (id != null) links.push(BuildingSourceLink("clash", id, clashText(c)));
+    }
+    final mw = millworkReport(state);
+    if (mw != null) {
+      for (issue in mw.mepIssues) {
+        final id = resolveMillworkBlockId(editor, issue);
+        if (id != null) links.push(BuildingSourceLink("millwork-mep", id, millworkIssueText(issue)));
+      }
     }
     for (f in state.steelFindings) {
       final id = resolveSteelBlockId(editor, f);
-      if (id != null) links.push(DeliverySourceLink("steel", id, steelFindingText(f)));
+      if (id != null) links.push(BuildingSourceLink("steel", id, steelFindingText(f)));
     }
     for (r in state.ruleResults) {
       if (r.status == RuleStatus.Pass) continue;
       final id = resolveRuleBlockId(editor, r);
-      if (id != null) links.push(DeliverySourceLink("rule", id, ruleText(r)));
+      if (id != null) links.push(BuildingSourceLink("rule", id, ruleText(r)));
     }
     final report = state.kitLockReport;
     if (report != null && !report.clean) {
@@ -319,14 +394,14 @@ class AecDeliveryPanel {
         if (item.status == Clean) continue;
         final id = resolveKitPinBlockId(editor, item.id);
         if (id != null) {
-          links.push(DeliverySourceLink("kit-lock", id,
+          links.push(BuildingSourceLink("kit-lock", id,
             '${item.id} (${item.componentId}): ${item.message}'));
         }
       }
     } else {
       for (pin in state.kitPins) {
         final id = resolveKitPinBlockId(editor, pin.id);
-        if (id != null) links.push(DeliverySourceLink("kit-pin", id, '${pin.id} (${pin.blueprint.componentId})'));
+        if (id != null) links.push(BuildingSourceLink("kit-pin", id, '${pin.id} (${pin.blueprint.componentId})'));
       }
     }
     return links;
@@ -338,6 +413,11 @@ class AecDeliveryPanel {
 
   static function steelFindingText(f:AuditFinding):String
     return '${f.code} on ${f.host}${f.member == "" ? "" : "/" + f.member}: ${f.detail}';
+
+  static function millworkIssueText(issue:CabinetMepIssue):String {
+    final tag = issue.severity == MepIssueSeverity.Error ? "Error" : "Warn";
+    return '[$tag] ${issue.code}: ${issue.message}';
+  }
 
   static function ruleText(r:RuleResult):String {
     final tag = r.status == RuleStatus.Fail ? "Fail" : "Review";
@@ -363,7 +443,7 @@ class AecDeliveryPanel {
       }, true, ButtonVariant.Secondary))], lineStyle));
   }
 
-  static function appendHouseCheckSection(rows:Array<Keyed>, state:BuildingState,
+  static function appendBuildingCheckSection(rows:Array<Keyed>, state:BuildingState,
       editor:Null<ArchitectureSession>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("hc-div", divider(tokens)));
     rows.push(Keyed("hc-heading", Text("House Check", null, tokens.textPrimary)));
@@ -457,6 +537,71 @@ class AecDeliveryPanel {
       }
     } else if (state.houseCheckError != null) {
       rows.push(Keyed("hc-error", Text(state.houseCheckError ?? "", null, tokens.warning, wrap)));
+    }
+  }
+
+  static function appendMillworkSection(rows:Array<Keyed>, state:BuildingState,
+      editor:Null<ArchitectureSession>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Void {
+    rows.push(Keyed("mw-div", divider(tokens)));
+    final report = millworkReport(state);
+    if (report == null || !report.hasMillwork()) {
+      rows.push(Keyed("mw-header", Row([
+        Keyed("heading", Text("Millwork & CNC", null, tokens.textPrimary)),
+        Keyed("badge", badge("None", tokens.border, tokens))
+      ], rowStyle(6.0))));
+      rows.push(Keyed("mw-empty",
+        Text("No cabinetry or millwork runs configured.", null, tokens.textSecondary, wrap)));
+      return;
+    }
+    final mepErrors = report.mepErrorCount();
+    final mepWarnings = report.mepWarningCount();
+    final mepLabel = if (mepErrors > 0) '$mepErrors MEP error(s)'
+      else if (mepWarnings > 0) '$mepWarnings MEP warn'
+      else "MEP clear";
+    final mepTint = if (mepErrors > 0) tokens.danger else if (mepWarnings > 0) tokens.warning else tokens.success;
+    rows.push(Keyed("mw-header", Row([
+      Keyed("heading", Text("Millwork & CNC", null, tokens.textPrimary)),
+      Keyed("badge", badge(mepLabel, mepTint, tokens))
+    ], rowStyle(6.0))));
+
+    final panels = cutPanelCount(report);
+    final sheets = report.sheetCount();
+    final hwCount = hardwareTotal(report);
+    rows.push(Keyed("mw-kpis", Row([
+      Keyed("units", metricCard("Units", '${report.units.length}', tokens)),
+      Keyed("panels", metricCard("Cut panels", '$panels', tokens)),
+      Keyed("sheets", metricCard("CNC sheets", '$sheets', tokens)),
+      Keyed("hardware", metricCard("Hardware", '$hwCount', tokens))
+    ], wrapRowStyle(6.0))));
+
+    final hw = report.hardware;
+    rows.push(Keyed("mw-summary",
+      Text('Nesting ${Numbers.fixed(report.utilizationPercent(), 1)}% · '
+      + 'Edge banding ${Numbers.fixed(hw.totalEdgeBandingM, 2)} m · '
+      + '${hw.hingeCount} hinges · ${hw.drawerSlidePairs} slide pairs · '
+      + '${hw.handleCount} handles · ${hw.shelfPinCount} pins · ${hw.plinthLegCount} legs',
+      null, tokens.textSecondary, caption)));
+
+    if (report.nestingError != null) {
+      rows.push(Keyed("mw-nest-err",
+        Text('Nesting unavailable: ${report.nestingError ?? ""}', null, tokens.warning, wrap)));
+    }
+    if (report.mepIssues.length > 0) {
+      final errors = report.mepIssues.filter(i -> i.severity == MepIssueSeverity.Error);
+      final warnings = report.mepIssues.filter(i -> i.severity != MepIssueSeverity.Error);
+      final ordered = errors.concat(warnings);
+      final shown = ordered.length > 8 ? 8 : ordered.length;
+      for (i in 0...shown) {
+        final issue = ordered[i];
+        final target = editor == null ? null : resolveMillworkBlockId(editor, issue);
+        rows.push(diagnosticRow('mw-mep-$i', millworkIssueText(issue),
+          issue.severity == MepIssueSeverity.Error ? tokens.danger : tokens.warning, target, editor, wrap));
+      }
+      if (ordered.length > shown) {
+        rows.push(Keyed("mw-mep-more",
+          Text('... and ${ordered.length - shown} more millwork MEP finding(s)', null, tokens.textSecondary,
+          caption)));
+      }
     }
   }
 

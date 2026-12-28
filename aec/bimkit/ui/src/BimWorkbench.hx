@@ -79,7 +79,7 @@ class BimWorkbench {
       }
       final openSite = session.extensions.get(SiteSession.DOC_KEY);
       if (openSite != null) {
-        return AecDeliveryPanel.build(openSite.delivery, null, context.theme.tokens, session.path);
+        return BuildingPanel.build(openSite.delivery, null, context.theme.tokens, session.path);
       }
       return null;
     }

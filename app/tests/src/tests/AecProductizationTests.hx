@@ -16,7 +16,7 @@ import archkit.QuantityState;
 import archkit.RoomSchedule;
 import archkit.Sheets;
 import archkit.WallDimensions;
-import bimkit.ui.AecDeliveryPanel;
+import bimkit.ui.BuildingPanel;
 import bimkit.ui.ArchKitPanel;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 import bimkit.ui.FloorPlanRenderer;
@@ -43,7 +43,7 @@ import std.fs.TempDir;
 /**
  * Regression suite for Wave 5 · Track 4 AEC Desktop Editor productization:
  *  1. Variant-safe save guard (`ProjectDocumentSession` & `HxonDocumentSession`)
- *  2. Live `BuildingState` + `AecDeliveryPanel` on `housing-t2-m3.hxon` & `plot-two-houses-warehouse.hxon`
+ *  2. Live `BuildingState` + `BuildingPanel` on `housing-t2-m3.hxon` & `plot-two-houses-warehouse.hxon`
  *  3. All 7 ADR-006 `AecComponentRegistry` descriptors in `BlueprintAssemblySession` & `BlueprintInspectorPanel`
  *  4. Rescued Drafting Waves A–D integration (`SheetSettings`, `SheetInspector`, `QuantityState`, `FloorPlanRenderer`)
  */
@@ -170,11 +170,16 @@ class AecProductizationTests {
     check(captured.contains("lockfile") && state.kitLockClean,
       "captureKitLockfile pins all AEC components cleanly");
 
-    final houseTree = ui.submit(AecDeliveryPanel.build(state, null, tokens, housePath), frame);
-    check(UiQuery.find(houseTree, "House Check") != null, "AecDeliveryPanel renders House Check section");
-    check(UiQuery.find(houseTree, "Quantity Accounting") != null, "AecDeliveryPanel renders Quantity Accounting");
-    check(UiQuery.find(houseTree, "Wall-Linings Budget") != null, "AecDeliveryPanel renders Wall-Linings Budget");
-    check(UiQuery.find(houseTree, "ADR-006 Kit Lockfile") != null, "AecDeliveryPanel renders ADR-006 Kit Lockfile");
+    final houseTree = ui.submit(BuildingPanel.build(state, null, tokens, housePath), frame);
+    check(UiQuery.find(houseTree, "House Check") != null, "BuildingPanel renders House Check section");
+    check(UiQuery.find(houseTree, "Millwork & CNC") != null, "BuildingPanel renders Millwork & CNC section");
+    check(UiQuery.find(houseTree, "Quantity Accounting") != null, "BuildingPanel renders Quantity Accounting");
+    check(UiQuery.find(houseTree, "Wall-Linings Budget") != null, "BuildingPanel renders Wall-Linings Budget");
+    check(UiQuery.find(houseTree, "ADR-006 Kit Lockfile") != null, "BuildingPanel renders ADR-006 Kit Lockfile");
+    check(UiQuery.find(houseTree, "Verification Passed") != null
+      || UiQuery.find(houseTree, "Verification Failed") != null
+      || UiQuery.find(houseTree, "Verification Review Needed") != null,
+      "BuildingPanel renders overall engineering verification banner");
 
     // 2. Wall-linings budget verification on wall-finishes.hxon
     final liningPath = RepositoryFiles.resolve("aec/archkit/examples/wall-finishes.hxon");
@@ -183,9 +188,9 @@ class AecProductizationTests {
     final wl = state.wallLiningBudget;
     check(wl != null && wl.totalNetAreaM2 > 0 && wl.totalOrderedSheets > 0 && wl.grandTotalIncVat > 0,
       "WallLiningBudget computes net m², ordered sheets, and grand total on wall-finishes.hxon");
-    final liningTree = ui.submit(AecDeliveryPanel.build(state, null, tokens, liningPath), frame);
+    final liningTree = ui.submit(BuildingPanel.build(state, null, tokens, liningPath), frame);
     check(UiQuery.find(liningTree, "Wall-Linings Budget") != null && UiQuery.find(liningTree, "Sheets") != null,
-      "AecDeliveryPanel renders Wall-Linings KPI cards");
+      "BuildingPanel renders Wall-Linings KPI cards");
 
     // 3. Multi-building SiteCheck on plot-two-houses-warehouse.hxon
     final sitePath = RepositoryFiles.resolve("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
@@ -195,13 +200,13 @@ class AecProductizationTests {
     check(siteCheck.totalFootprintM2 > 0 && siteCheck.totalFloorAreaM2 > 0, "site computes footprint and floor areas");
     check(siteCheck.plotAreaM2 != null && siteCheck.coveragePercent != null, "site computes plot area and coverage");
 
-    final siteTree = ui.submit(AecDeliveryPanel.build(state, null, tokens, sitePath), frame);
+    final siteTree = ui.submit(BuildingPanel.build(state, null, tokens, sitePath), frame);
     check(UiQuery.find(siteTree, "Multi-Building Site Check") != null,
-      "AecDeliveryPanel renders Multi-Building Site Check section");
+      "BuildingPanel renders Multi-Building Site Check section");
     check(UiQuery.find(siteTree, "Truck Access Corridors") != null,
-      "AecDeliveryPanel renders Truck Access Corridors section");
+      "BuildingPanel renders Truck Access Corridors section");
     check(UiQuery.find(siteTree, "Site Budget") != null,
-      "AecDeliveryPanel renders combined Site Budget section");
+      "BuildingPanel renders combined Site Budget section");
   }
 
   static function waitForSessionPoll(_session:ProjectDocumentSession, wakeSignal:std.thread.Semaphore,
@@ -439,7 +444,7 @@ class AecProductizationTests {
     check(records.exists(r -> r.id.startsWith('${SiteSession.GUIDE_PREFIX}footprint:house-1:')),
       "EditorScene includes building footprint guide strips");
 
-    // Verify BuildingState & AecDeliveryPanel live population for the opened Site.
+    // Verify BuildingState & BuildingPanel live population for the opened Site.
     final delivery = siteSession.delivery;
     check(delivery.hasSiteReport, "SiteSession auto-populated BuildingState");
     final sc = delivery.siteCheck ?? throw Exception("Missing SiteCheck on SiteSession.delivery");
@@ -453,13 +458,13 @@ class AecProductizationTests {
     check(sb.account.items.length > 0 && sb.account.unresolved().length == 0,
       'SiteBudget unified account reconciled ${sb.account.items.length} items with 0 unresolved');
 
-    final siteTree = ui.submit(AecDeliveryPanel.build(delivery, null, tokens, sitePath), frame);
+    final siteTree = ui.submit(BuildingPanel.build(delivery, null, tokens, sitePath), frame);
     check(UiQuery.find(siteTree, "Multi-Building Site Check") != null,
-      "AecDeliveryPanel renders Multi-Building Site Check for open SiteSession");
+      "BuildingPanel renders Multi-Building Site Check for open SiteSession");
     check(UiQuery.find(siteTree, "Truck Access Corridors") != null,
-      "AecDeliveryPanel renders Truck Access Corridors for open SiteSession");
+      "BuildingPanel renders Truck Access Corridors for open SiteSession");
     check(UiQuery.find(siteTree, "Site Budget") != null,
-      "AecDeliveryPanel renders combined Site Budget for open SiteSession");
+      "BuildingPanel renders combined Site Budget for open SiteSession");
 
     // 2. Non-zero yaw rotation + OS file-watcher hot-reload on both Site `.hxon` and referenced building `.hxon`!
     scoped var temp = TempDir.create().unwrap();
@@ -780,7 +785,7 @@ class AecProductizationTests {
       check(page.problem() == "", 'sheet ${s.number} problem: ${page.problem()}');
     }
 
-    // 3. Live BuildingState + AecDeliveryPanel render BuildingBudget, reconciled accounting, and lockfile cleanly.
+    // 3. Live BuildingState + BuildingPanel render BuildingBudget, reconciled accounting, and lockfile cleanly.
     editor.setTool("Delivery");
     final delivery = editor.delivery;
     check(delivery.hasBuildingReport && !delivery.hasSiteReport,
@@ -801,11 +806,12 @@ class AecProductizationTests {
 
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(720, 1400);
-    final tree = ui.submit(AecDeliveryPanel.build(delivery, editor, Theme.light().tokens, housePath), frame);
-    check(UiQuery.find(tree, "House Check") != null, "AecDeliveryPanel renders House Check");
-    check(UiQuery.find(tree, "Budget (inc. VAT)") != null, "AecDeliveryPanel renders BuildingBudget KPI card");
-    check(UiQuery.find(tree, "Reconciled") != null, "AecDeliveryPanel renders Reconciled accounting badge");
-    check(UiQuery.find(tree, "ADR-006 Kit Lockfile") != null, "AecDeliveryPanel renders ADR-006 Kit Lockfile");
+    final tree = ui.submit(BuildingPanel.build(delivery, editor, Theme.light().tokens, housePath), frame);
+    check(UiQuery.find(tree, "House Check") != null, "BuildingPanel renders House Check");
+    check(UiQuery.find(tree, "Millwork & CNC") != null, "BuildingPanel renders Millwork & CNC");
+    check(UiQuery.find(tree, "Budget (inc. VAT)") != null, "BuildingPanel renders BuildingBudget KPI card");
+    check(UiQuery.find(tree, "Reconciled") != null, "BuildingPanel renders Reconciled accounting badge");
+    check(UiQuery.find(tree, "ADR-006 Kit Lockfile") != null, "BuildingPanel renders ADR-006 Kit Lockfile");
   }
 
   public static function run():Void {

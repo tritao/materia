@@ -569,7 +569,7 @@ class ArchKitPanel {
       return Column([
         Keyed("toolbar", Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
         Keyed("divider", PlanToolbars.dividerH(tokens)),
-        Keyed("delivery", SizedBox(AecDeliveryPanel.build(state.delivery, state, tokens,
+        Keyed("delivery", SizedBox(BuildingPanel.build(state.delivery, state, tokens,
           session.path), LayoutAxis.grow(), LayoutAxis.grow()))
       ], growStyle());
     }

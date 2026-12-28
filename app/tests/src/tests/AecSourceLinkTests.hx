@@ -3,7 +3,7 @@ package tests;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.project.ProjectDocumentSession;
-import bimkit.ui.AecDeliveryPanel;
+import bimkit.ui.BuildingPanel;
 import bimkit.ui.ArchKitPanel;
 import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureInspector;
@@ -26,7 +26,7 @@ import std.fs.TempDir;
  * and shared `HxonSourceLinks` resolution across all HXON document kinds:
  *  1. Building HXON: 3D scene record ID -> `#id` -> exact `HxonCodeState` line/span focus
  *  2. Building HXON: reverse lookup (`blockIdAtLine` & `selectAtLine`) + imported kit symbol resolution
- *  3. Building HXON: `AecDeliveryPanel` clickable source-link actions without clobbering unsaved drafts
+ *  3. Building HXON: `BuildingPanel` clickable source-link actions without clobbering unsaved drafts
  *  4. Site HXON: `SiteDocument` / `plot-two-houses-warehouse.hxon` lookup, `allBlockIds`, reverse lookup & focus
  *  5. Mechanical `.part.hxon`: `HxonDocumentSession` feature/sketch/constraint/parameter lookup & `HxonCodeState` focus
  *  6. Mechanical `.assembly.hxon`: `BlueprintAssemblySession` occurrence/mate/parameter lookup & `HxonCodeState` focus
@@ -314,19 +314,19 @@ Building "Link House" #1 {
 
     // Verify DeliveryPanel link resolvers for clashes, steel findings, failed PT rules, and drifted kit pins.
     check(editor.delivery.serviceClashes.length > 0, "fixture produces a service clash on #sr_clash");
-    check(AecDeliveryPanel.resolveClashBlockId(editor, editor.delivery.serviceClashes[0]) == "sr_clash",
+    check(BuildingPanel.resolveClashBlockId(editor, editor.delivery.serviceClashes[0]) == "sr_clash",
       "service clash resolves to #sr_clash");
     final syntheticSteel = AuditFinding("error", "MISSING_FASTENER", "w_south", "stud/1", "f1", "Test steel error");
-    check(AecDeliveryPanel.resolveSteelBlockId(editor, syntheticSteel) == "w_south",
+    check(BuildingPanel.resolveSteelBlockId(editor, syntheticSteel) == "w_south",
       "steel finding resolves host #w_south");
     final failedNarrowDoor = editor.delivery.ruleResults.find(r -> r.subject == "Utility"
       && r.status == RuleStatus.Fail);
     check(failedNarrowDoor != null, "fixture produces a failed PT rule on narrow door #d_narrow");
     if (failedNarrowDoor != null) {
-      check(AecDeliveryPanel.resolveRuleBlockId(editor, failedNarrowDoor) == "d_narrow",
+      check(BuildingPanel.resolveRuleBlockId(editor, failedNarrowDoor) == "d_narrow",
         "failed PT door rule resolves to #d_narrow");
     }
-    final links = AecDeliveryPanel.sourceLinks(editor.delivery, editor);
+    final links = BuildingPanel.sourceLinks(editor.delivery, editor);
     check(links.exists(l -> l.category == "clash" && l.blockId == "sr_clash"), "sourceLinks includes clash #sr_clash");
     check(links.exists(l -> l.category == "rule" && l.blockId == "d_narrow"), "sourceLinks includes PT rule #d_narrow");
     check(links.exists(l -> l.category == "kit-lock" && l.blockId == "d_entry"),
@@ -343,11 +343,11 @@ Building "Link House" #1 {
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(720, 1800);
     final tokens = Theme.light().tokens;
-    final deliveryTree = ui.submit(AecDeliveryPanel.build(editor.delivery, editor, tokens, housePath), frame);
+    final deliveryTree = ui.submit(BuildingPanel.build(editor.delivery, editor, tokens, housePath), frame);
 
     // Click #d_narrow jump button from failed PT rule
     final ruleBtn = UiQuery.find(deliveryTree, "#d_narrow");
-    check(ruleBtn != null, "AecDeliveryPanel renders clickable #d_narrow button for failed PT rule");
+    check(ruleBtn != null, "BuildingPanel renders clickable #d_narrow button for failed PT rule");
     if (ruleBtn != null) UiQuery.click(ui, ruleBtn);
     check(editor.draft == unsavedDraft && editor.hasUnappliedDraft(),
       "clicking PT rule jump button preserves unsaved draft");
@@ -358,7 +358,7 @@ Building "Link House" #1 {
 
     // Click #sr_clash jump button from service clash
     final clashBtn = UiQuery.find(deliveryTree, "#sr_clash");
-    check(clashBtn != null, "AecDeliveryPanel renders clickable #sr_clash button for service clash");
+    check(clashBtn != null, "BuildingPanel renders clickable #sr_clash button for service clash");
     if (clashBtn != null) UiQuery.click(ui, clashBtn);
     check(editor.draft == unsavedDraft, "clicking service clash jump button preserves unsaved draft");
     check(editor.code.focusedBlockId == "sr_clash", "focused #sr_clash from service clash button");
@@ -368,7 +368,7 @@ Building "Link House" #1 {
 
     // Click #d_entry jump button from drifted kit lockfile entry
     final lockBtn = UiQuery.find(deliveryTree, "#d_entry");
-    check(lockBtn != null, "AecDeliveryPanel renders clickable #d_entry button for drifted kit lockfile entry");
+    check(lockBtn != null, "BuildingPanel renders clickable #d_entry button for drifted kit lockfile entry");
     if (lockBtn != null) UiQuery.click(ui, lockBtn);
     check(editor.draft == unsavedDraft, "clicking kit lockfile jump button preserves unsaved draft");
     check(editor.code.focusedBlockId == "d_entry", "focused #d_entry from drifted kit lockfile button");
