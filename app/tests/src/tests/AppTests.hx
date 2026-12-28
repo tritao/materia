@@ -58,6 +58,7 @@ class AppTests {
       {name: "MaterialMassInertiaTests", run: MaterialMassInertiaTests.run},
       {name: "AecProductizationTests", run: AecProductizationTests.run},
       {name: "AecSourceLinkTests", run: AecSourceLinkTests.run},
+      {name: "IfcSessionTests", run: IfcSessionTests.run},
       {name: "ProviderEditorTests", run: ProviderEditorTests.run},
       {name: "ProviderIsolationTests", run: ProviderIsolationTests.run},
       {name: "FastenerStackTests", run: FastenerStackTests.run},

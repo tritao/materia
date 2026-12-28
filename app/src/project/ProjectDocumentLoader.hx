@@ -1,6 +1,8 @@
 package app.project;
 
 import app.core.project.DocumentSessionSurface;
+import app.core.project.FileDocumentOpener.FileDocumentOpenerRegistry;
+import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import app.core.project.HxonDocumentOpener.HxonProjectOwner;
@@ -180,9 +182,20 @@ class ProjectDocumentLoader {
   }
 
   public static function tryOpenDesign(session:ProjectDocumentSession, file:String):Bool {
-    if (!file.endsWith(".hxon")) return false;
+    if (!file.endsWith(".hxon")) return tryOpenFile(session, ScenePaths.checked(file));
     if (file.endsWith(".project.hxon")) return openDesignVariant(session, file);
     open(session, file);
+    return true;
+  }
+
+  /** Opens a file in a format that a workbench registered a `FileDocumentOpener` for. */
+  static function tryOpenFile(session:ProjectDocumentSession, absolute:String):Bool {
+    if (!FileDocumentOpenerRegistry.matches(absolute)) return false;
+    final bytes = switch std.fs.Files.read(absolute) {
+      case Ok(content): content;
+      case Err(error): throw Exception('Could not read "$absolute": ${error.describe()}');
+    };
+    FileDocumentOpenerRegistry.open(FileOpenContext(session, absolute, bytes));
     return true;
   }
 
@@ -197,6 +210,7 @@ class ProjectDocumentLoader {
       openLayers(session, absolute, layers == null ? FileAccess.readText(absolute) : layers.source, layers);
       return;
     }
+    if (tryOpenFile(session, absolute)) return;
     if (openArtifact(session, absolute)) return;
     openContent(session, absolute, switch std.fs.Files.readText(absolute) {
       case Ok(content): content;
