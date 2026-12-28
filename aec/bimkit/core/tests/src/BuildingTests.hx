@@ -1,4 +1,7 @@
 import bimkit.core.Building;
+import bimkit.core.PolygonRoom;
+import bimkit.core.PolygonRoom.Corner;
+import bimkit.core.Roof.RoofSpec;
 import bimkit.core.Slab;
 import bimkit.core.Space;
 import bimkit.core.Storey;
@@ -103,4 +106,25 @@ function wallModel(offset:Int):Result<Building, String> {
     Expect.equal(cross.faces.any(face -> face.id == "wall" && face.contains(-300, z)), solid);
   }
   Expect.that(parallel.pick(0, 2600) == null);
+}
+
+@:test function outlinesTurnCounterclockwise():Void {
+  final ccw = [Corner("a", "", 0, 0), Corner("b", "", 4, 0), Corner("c", "", 4, 3)];
+  final cw = ccw.copy();
+  cw.reverse();
+  Expect.equal([for (p in PolygonRoom.ccwOutline(ccw)) p.id].join(","), "a,b,c");
+  Expect.equal([for (p in PolygonRoom.ccwOutline(cw)) p.id].join(","), "a,b,c");
+  Expect.equal([for (p in cw) p.id].join(","), "c,b,a");
+}
+
+@:test function roofOriginFollowsTheProfileSweep():Void {
+  function origin(form:String, ridge:String):Float {
+    final roof = RoofSpec("roof", "Roof", "level", form, ridge, form == "flat" ? 0 : 20, 200, 300);
+    final room = Space("office", "Office", "work", {x: 0, y: 0, width: 6000, depth: 4000});
+    final level = Storey("level", "Ground", 0, 3000, 3000, [room], [], [Slab("floor", room, 200)], []);
+    return Building.create("site-a", "Office", [level], {covers: [roof]}).unwrap().roofs[0].originY();
+  }
+  Expect.equal(origin("gable", "x"), -300.0);
+  Expect.equal(origin("gable", "y"), 4300.0);
+  Expect.equal(origin("hip", "y"), -300.0);
 }

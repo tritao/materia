@@ -274,7 +274,7 @@ internal class IfcExportElements {
             final prism = IfcPrismMesh.verticalPrism(basePts, part.height);
             prism == null ? "$" : "#" + geom.addTessellatedRepresentation(prism.vertices, prism.triangles);
           } else {
-            final outline = IfcExportGeometry.ccwOutline(part.path);
+            final outline = IfcExportGeometry.profileOutline(part.path);
             outline.length < 3 ? "$" : "#" + geom.addProfileRepresentation(outline, part.height);
           }
         };
@@ -334,7 +334,7 @@ internal class IfcExportElements {
   function createRoof(level:Storey, r:Roof):Void {
     final id = r.spec.id;
     final guid = ctx.tagGuid(id);
-    final originY = roofOriginY(r);
+    final originY = r.originY();
     final plane = IfcPlane(IfcPoint3(r.west, originY, r.low), IfcPoint3.unitX(), IfcPoint3.unitZ());
     final placement = geom.addLocalPlacement(plane);
     final decomposed = ctx.hasParts(id);
@@ -525,7 +525,7 @@ internal class IfcExportElements {
           final solids:Array<Int> = [];
           if (strip != null) {
             for (pour in strip.pours) {
-              final outline = IfcExportGeometry.ccwOutline(pour.path);
+              final outline = IfcExportGeometry.profileOutline(pour.path);
               final height = strip.top - pour.base;
               if (outline.length >= 3 && height > 0) {
                 solids.push(geom.addProfileSolid(outline, height,
@@ -538,7 +538,7 @@ internal class IfcExportElements {
             if (height <= 0) continue;
             final boxPath = box.path;
             if (boxPath != null) {
-              final outline = IfcExportGeometry.ccwOutline(boxPath);
+              final outline = IfcExportGeometry.profileOutline(boxPath);
               if (outline.length >= 3) {
                 solids.push(geom.addProfileSolid(outline, height,
                   IfcPlane(IfcPoint3(0.0, 0.0, box.bottom - bottom), IfcPoint3.unitX(), IfcPoint3.unitZ())));
@@ -570,7 +570,4 @@ internal class IfcExportElements {
     ctx.addStoreyProduct(level.id, entity);
     ctx.addPset(id, entity, ctx.sourceProps(id));
   }
-
-  static function roofOriginY(r:Roof):Float
-    return r.panels != null || r.spec.form == "hip" || r.alongX() ? r.south : r.north;
 }

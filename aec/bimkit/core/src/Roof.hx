@@ -78,6 +78,9 @@ struct Roof {
   public function alongX():Bool return spec.form == "hip" ? east - west >= north - south : spec.ridge == "x";
   public function start():Float return alongX() ? south : west;
   public function end():Float return alongX() ? north : east;
+  /** Y of the placement origin; X and Z are `west` and `low`. The profile sweep of a roof
+      with its ridge along Y starts at the north edge and travels south. */
+  public function originY():Float return panels != null || spec.form == "hip" || alongX() ? south : north;
   /** Elevation at the midpoint of an editable perimeter span. */
   public function endHeight(edge:RoofEnd):Float {
     if (spec.form == "flat") return low + spec.thickness;

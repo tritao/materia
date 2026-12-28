@@ -63,14 +63,19 @@ internal class BuildingIfcFloors {
     bases.add(tag, tag, concrete, BuildingIfcGeometry.upright(base.add(corner)));
     children.push(BuildingIfcGeometry.concretePart(ctx.guid('foundation:$tag'), tag, "Drilled floor foundation",
       "foundation", corner, concrete));
-    for (a in floor.foundations) {
-      final bolt = AnchorGeometry.floorBolt(a);
-      defer bolt.close();
-      final pos = Vector(a.x, a.y, 0);
-      bases.add(a.id, a.id, bolt, BuildingIfcGeometry.upright(base.add(pos)));
-      children.push(BuildingIfcGeometry.hardwarePart(ctx.guid('anchor:${a.id}'), a.id, a.description(), "base-anchor",
-        AnchorBolt(framingkit.BaseAnchor.shaft, a.grip()), pos, bolt).with(geometryKey: a.key()));
-    }
+    for (a in floor.foundations) encodeFloorAnchor(ctx, a, base, bases, children);
+  }
+
+  /** Keep this out of `encodeFloorFoundation`. Together they hold so many values that the x86-64 JIT spills both the
+      base and the offset of the array stores in `push`, then loads both into one register and writes to a wild address. */
+  static function encodeFloorAnchor(ctx:BuildingIfcContext, a:framingkit.FloorAnchor, base:Vector,
+      bases:SolidInterference, children:Array<IfcWallPart>):Void {
+    final bolt = AnchorGeometry.floorBolt(a);
+    defer bolt.close();
+    final pos = Vector(a.x, a.y, 0);
+    bases.add(a.id, a.id, bolt, BuildingIfcGeometry.upright(base.add(pos)));
+    children.push(BuildingIfcGeometry.hardwarePart(ctx.guid('anchor:${a.id}'), a.id, a.description(), "base-anchor",
+      AnchorBolt(framingkit.BaseAnchor.shaft, a.grip()), pos, bolt).with(geometryKey: a.key()));
   }
 
   static function encodeFloorBearings(ctx:BuildingIfcContext, framing:ResolvedFraming, host:String, base:Vector,

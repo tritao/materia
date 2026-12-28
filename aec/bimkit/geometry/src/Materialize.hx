@@ -109,12 +109,8 @@ class Materialize {
     return member;
   }
 
-  // The Y-directed profile sweep starts at the north edge and travels south.
-  static function roofOriginY(r:bimkit.core.Roof):Float
-    return r.panels != null || r.spec.form == "hip" || r.alongX() ? r.south : r.north;
-
   internal static function placeRoof(member:Element, r:bimkit.core.Roof):Void {
-    place(member, r.west, roofOriginY(r), r.low, false);
+    place(member, r.west, r.originY(), r.low, false);
   }
 
   internal static function polygonPart(cad:Document, storey:Element,
@@ -195,9 +191,9 @@ class Materialize {
       extrude(points, plane, r.alongX() ? r.east - r.west : 0, r.alongX() ? 0 : r.south - r.north, 0);
     };
     for (s in r.openings) {
-      final tool = s.round ? cylinder(cad, s.x - r.west, s.y - roofOriginY(r), s.width / 2, -1,
+      final tool = s.round ? cylinder(cad, s.x - r.west, s.y - r.originY(), s.width / 2, -1,
         r.rise + r.spec.thickness + 1)
-        : verticalPanel(cad, [for (p in s.polygon()) Vector(p.x - r.west, p.y - roofOriginY(r), -1)],
+        : verticalPanel(cad, [for (p in s.polygon()) Vector(p.x - r.west, p.y - r.originY(), -1)],
         r.rise + r.spec.thickness + 2);
       solid = cad.add(cadkit.parametric.features.BooleanFeature(solid, tool, Cut));
       cad.trackFeatureCreation(solid);

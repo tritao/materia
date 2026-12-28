@@ -140,6 +140,13 @@ class PolygonRoom {
     return total / 2;
   }
 
+  /** The same outline in counterclockwise order. `path` is unchanged. */
+  public static function ccwOutline(path:Array<Corner>):Array<Corner> {
+    final outline = path.copy();
+    if (area(path) < 0) outline.reverse();
+    return outline;
+  }
+
   internal static function intersects(a:Corner, b:Corner, c:Corner, d:Corner):Bool {
     if (Math.max(a.x, b.x) + epsilon < Math.min(c.x, d.x) || Math.max(c.x, d.x) + epsilon < Math.min(a.x, b.x)
       || Math.max(a.y, b.y) + epsilon < Math.min(c.y, d.y)

@@ -31,10 +31,9 @@ internal class BuildingIfcGeometry {
     return IfcSolidMesh.fromBuffers(mesh.vertices, mesh.vertexCount, mesh.indices, mesh.indexCount, source);
   }
 
-  /** Must match the roof placement in `bimkit.IfcExportElements`, which parts are relative to. */
+  /** The roof placement that parts are relative to. */
   public static function roofOrigin(roof:bimkit.core.Roof):Vector
-    return Vector(roof.west,
-      roof.panels != null || roof.spec.form == "hip" || roof.alongX() ? roof.south : roof.north, roof.low);
+    return Vector(roof.west, roof.originY(), roof.low);
 
   public static function columnOrigin(c:bimkit.core.Column):Vector return Vector(c.left(), c.south(), c.bottom);
 

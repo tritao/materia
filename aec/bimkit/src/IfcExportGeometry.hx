@@ -167,9 +167,7 @@ internal class IfcExportGeometry {
     return ctx.step.add("IFCPRODUCTDEFINITIONSHAPE", ["$", "$", "(#" + representation + ")"]);
   }
 
-  public static function ccwOutline(path:Array<Corner>):Array<IfcPoint3> {
-    final pts = [for (p in path) IfcPoint3(p.x, p.y, 0.0)];
-    if (PolygonRoom.area(path) < 0) pts.reverse();
-    return pts;
-  }
+  /** Counterclockwise profile points of a plan path. */
+  public static function profileOutline(path:Array<Corner>):Array<IfcPoint3>
+    return [for (p in PolygonRoom.ccwOutline(path)) IfcPoint3(p.x, p.y, 0.0)];
 }

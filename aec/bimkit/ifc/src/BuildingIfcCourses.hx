@@ -13,8 +13,7 @@ internal class BuildingIfcCourses {
       final tag = item.id();
       final key = panel.id;
       final children = ctx.children(key);
-      final path = [for (p in panel.path) IfcPoint3(p.x, p.y, 0.0)];
-      if (bimkit.core.PolygonRoom.area(panel.path) < 0) path.reverse();
+      final path = [for (p in bimkit.core.PolygonRoom.ccwOutline(panel.path)) IfcPoint3(p.x, p.y, 0.0)];
       final material = course.layer.material;
       children.push(IfcWallPart(ctx.guid('room-part:$tag'), tag,
         material, item.role, Panel, material,
