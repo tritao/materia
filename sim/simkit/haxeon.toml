@@ -22,7 +22,7 @@ profile = "portable"
 depends = ["NativeKitScene"]
 dependencyHxi = [
   "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
-  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
 ]
 includes = [
   "sim_core/include",
@@ -44,7 +44,7 @@ profile = "portable"
 depends = ["NativeKitSim"]
 dependencyHxi = [
   "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
-  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
   "sim_core/bindings/nativekit-sim.hxi",
 ]
 includes = [

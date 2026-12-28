@@ -26,7 +26,7 @@ profile = "portable"
 depends = ["RobotKitRuntime", "NativeKitSim"]
 dependencyHxi = [
   "../runtime/bindings/robotkit-runtime.hxi",
-  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
   "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
   "${workspace}/sim/simkit/sim_core/bindings/nativekit-sim.hxi",
 ]

@@ -33,7 +33,7 @@ profile = "portable"
 depends = ["NativeKit", "NativeKitScene", "NativeKitGpu"]
 dependencyHxi = [
   "scene/bindings/nativekit-scene.hxi",
-  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
   "${workspace}/haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
 ]
 includes = [
@@ -59,7 +59,7 @@ profile = "portable"
 depends = ["NativeKitSceneRender", "NativeKitScene", "NativeKitGpu"]
 dependencyHxi = [
   "scene/bindings/nativekit-scene.hxi",
-  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
   "${workspace}/haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
   "scene_render/bindings/nativekit-scene-render.hxi",
 ]
