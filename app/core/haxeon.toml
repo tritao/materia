@@ -1,6 +1,7 @@
 rootPackage = "app.core"
 dependencies = [
   "componentkit",
+  "componentkit.extensions",
   "haxeon-canvas",
   "haxeon-document",
   "haxeon-editor",

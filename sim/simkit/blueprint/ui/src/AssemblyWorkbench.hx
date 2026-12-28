@@ -1,36 +1,25 @@
 package simkit.blueprint.ui;
 
-import app.core.editor.ObjectKindProvider;
 import app.core.editor.viewport.ViewportOverlayLayer;
-import app.core.ui.CatalogBrowser.CatalogSource;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.CadCommands;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.SectionPlaneViewport.SectionPlaneOverlayLayer;
 import cadkit.ui.SectionPlaneViewport.SectionPlaneStrip;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
-
-/** Contributions to `AssemblyWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`. */
-typedef AssemblyWorkbenchOptions = {
-  ?registerExtraCommands:(CommandRegistry, WorkbenchHost) -> Void,
-  ?extraKinds:Array<ObjectKindProvider>,
-  /** Catalog sources offered before the blueprint components. */
-  ?extraCatalogSources:(WorkbenchHost) -> Array<CatalogSource>,
-  ?onDocumentChanged:(WorkbenchHost) -> Void
-}
 
 /** Assembly workbench: mates, exports, catalog browsing, blueprint context bar, and variants. */
 class AssemblyWorkbench {
@@ -50,10 +39,7 @@ class AssemblyWorkbench {
   public static function existingDesignVariantModel(host:WorkbenchHost):Null<ProjectVariantModel>
     return host.extensions.get(DESIGN_VARIANT_KEY);
 
-  public static function create(?options:AssemblyWorkbenchOptions):Workbench {
-    final registerExtraCommands = options?.registerExtraCommands;
-    final extraCatalogSources = options?.extraCatalogSources;
-    final onDocumentChanged = options?.onDocumentChanged;
+  public static function create(?contributed:WorkbenchContributions):Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("assembly", "Assembly", Assembly,
       "Join parts and mount extrusion accessories", true, [
         "assembly.mate-planar",
@@ -71,41 +57,28 @@ class AssemblyWorkbench {
         "assembly.export-drawing-svg",
         "assembly.export-drawing-dxf",
         "assembly.export-bundle",
-        "extrusion.browse",
-        "extrusion.frame-edit",
-        "extrusion.mount-selected",
-        "extrusion.detach",
-        "motedis.browse",
         "project.switchVariant",
         "view.toggleProjectVariants"
-      ].concat(CadCommands.viewIds())), (commands, host) -> {
-        if (registerExtraCommands != null) registerExtraCommands(commands, host);
-        BlueprintAssemblyCommands.register(commands, host);
-      }, {kinds: options?.extraKinds ?? [],
-        capabilities: [DocumentDomainCapability([BlueprintDocumentDomain()])],
-        panels: [
-          DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube),
-          DockPanelDescriptor("project-variants", "Variants & Jobs", true, true, IconName.Sliders)
-        ],
-        registerPanels: (_workspace, contents, host) -> {
-          final catalog = host.extensions.get(HostServices.CATALOG);
-          if (catalog != null) {
-            if (extraCatalogSources != null) {
-              for (source in extraCatalogSources(host)) catalog.register(source);
-            }
-            catalog.register(BlueprintCatalogSource(host));
-          }
-          contents.push(DockPanelContent.observing("extrusions",
-            context -> catalog?.build(context, host.invalidateView)
-            ?? Text("Catalog browser is unavailable for this host.")));
-          contents.push(DockPanelContent.observing("project-variants", context -> {
-            if (!host.extensions.has(BlueprintHostServices.HOST))
-              return Text("Project variants are unavailable for this host.");
-            return ProjectVariantPanel.build(designVariantModel(host), context.theme.tokens);
-          }));
-        },
-          inspectorView: BlueprintDocumentDomain.inspectorView,
-          viewportOverlays: context -> {
+      ].concat(CadCommands.viewIds())), BlueprintAssemblyCommands.register, {contributed: contributed,
+      capabilities: [DocumentDomainCapability([BlueprintDocumentDomain()])],
+      panels: [
+        DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube),
+        DockPanelDescriptor("project-variants", "Variants & Jobs", true, true, IconName.Sliders)
+      ],
+      registerPanels: (_workspace, contents, host) -> {
+        final catalog = host.extensions.get(HostServices.CATALOG);
+        catalog?.register(BlueprintCatalogSource(host));
+        contents.push(DockPanelContent.observing("extrusions",
+          context -> catalog?.build(context, host.invalidateView)
+          ?? Text("Catalog browser is unavailable for this host.")));
+        contents.push(DockPanelContent.observing("project-variants", context -> {
+          if (!host.extensions.has(BlueprintHostServices.HOST))
+            return Text("Project variants are unavailable for this host.");
+          return ProjectVariantPanel.build(designVariantModel(host), context.theme.tokens);
+        }));
+      },
+        inspectorView: BlueprintDocumentDomain.inspectorView,
+        viewportOverlays: context -> {
       final scene = context.scene;
       final layers:Array<ViewportOverlayLayer> = [];
       if (scene != null) layers.push(SectionPlaneOverlayLayer(scene));
@@ -128,7 +101,7 @@ class AssemblyWorkbench {
     },
       onWorkspaceChanged: (workspace, host) -> {
       if (!workspace.isOpen("extrusions")) host.extensions.get(HostServices.VIEWPORT)?.cancelViewportPointPick();
-    },
-      onDocumentChanged: onDocumentChanged});
+    }
+    });
   }
 }

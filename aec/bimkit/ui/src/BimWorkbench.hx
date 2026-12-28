@@ -4,7 +4,7 @@ import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
-import app.core.workbench.Workbench.WorkbenchCapability;
+import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
@@ -14,23 +14,12 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.text.Text;
 
-/** Contributions to `BimWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`. */
-typedef BimWorkbenchOptions = {
-  ?capabilities:Array<WorkbenchCapability>
-}
-
 /** BIM workbench: building hierarchy, 2D floor plan, HXON source code panel, and architecture/site/IFC inspectors. */
 class BimWorkbench {
   public static inline final PLAN_SCOPE = "plan";
 
-  public static function create(?options:BimWorkbenchOptions):Workbench {
+  public static function create(?contributed:WorkbenchContributions):Workbench {
     final domain = BimDocumentDomain();
-    final capabilities:Array<WorkbenchCapability> = [DocumentDomainCapability([domain, IfcDocumentDomain()])];
-    final extraCapabilities = options?.capabilities;
-    if (extraCapabilities != null) {
-      for (capability in extraCapabilities) capabilities.push(capability);
-    }
-
     return DeclaredWorkbench(WorkbenchDescriptor("bim", "BIM", Architecture,
       "Inspect building hierarchy, floor plans, and architecture views", true, [
         "plan.leave-tool",
@@ -51,7 +40,8 @@ class BimWorkbench {
           () -> !host.isDocumentBlocked()
           && host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.hasServices() == true,
           () -> host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.servicesVisible == true));
-      }, {capabilities: capabilities,
+      }, {contributed: contributed,
+        capabilities: [DocumentDomainCapability([domain, IfcDocumentDomain()])],
         panels: [
           DockPanelDescriptor("bim", "BIM", false, true, IconName.Building),
           DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid),

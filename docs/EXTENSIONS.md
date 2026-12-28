@@ -10,7 +10,11 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
     - `registerBlueprints(registry)` (`componentkit.ComponentRegistry`) for ADR-006 parametric components.
     - `commandDomains()` and `sessionCommandDomains(access)` for MCP / JSON-RPC command domains.
     - `capabilities()` (`ExtensionCapability`) for strongly typed domain capabilities (e.g. `archkit.BuildingExtension`) without coupling `core/` to upper kits.
-  - `ExtensionCatalog` aggregates registered extensions and exposes `parsePart`, `registerBlueprints`, `commandDomains`, `sessionCommandDomains`, and `capabilities`.
+  - `manifest()` (`componentkit.extensions.ExtensionManifest`) gives the extension's `id`, `version`, `displayName`, and `dependsOn`. By default it holds only the `id()`.
+  - `ExtensionCatalog` is immutable. `withExtension(ext)` and `withAll(extensions)` return a new catalog, so hosts and tests never share one by accident.
+    - Extensions are kept in dependency order: each comes after those in its `dependsOn`, and otherwise in the order given. An extension whose id is already there is left out.
+    - A missing dependency or a cycle throws, naming the extensions involved (`componentkit.extensions.ExtensionOrder`).
+    - It exposes `parsePart`, `registerBlueprints`, `commandDomains`, `sessionCommandDomains`, and `capabilities` over all its extensions. `capabilitiesMatching(cap -> cap as? MyCapability)` returns the capabilities of one type.
 - **Built-in bundle (`tools/extensions/src/MateriaExtensions.hx`, package `materia-extensions`):**
   - Composes Materia's built-in domain extensions (`SheetMetalExtension`, `FramingExtensionPlugin`, `AecDeliveryExtension`, `MechanicalBlueprintsExtension`) above the domain kits.
   - Provides typed AEC helpers (`buildingExtensions`, `framingExtension`, `loadPlan`, `loadPlanWithImports`) backed by `BuildingExtensionCapability`.
@@ -19,18 +23,39 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
   - `McpSession` auto-registers both stateless and session-bound command domains from its `ExtensionCatalog` (e.g. `cad` sheet-metal commands from `cadkit.sheetmetal.commands.SheetCommandHandler` and `aec` delivery commands from `buildingkit.commands.AecCommandHandler`).
   - `MateriaCli` dispatches `check`, `inspect`, `render`, and `export` across pluggable `CliDocumentHandler`s (`CadCliHandlers`, `ProjectCliHandlers`, `AecCliHandlers`, plus custom handlers contributed through `ExtensionCatalog` via `DocumentKindContribution` or `CliHandlerCapability`).
 
-## 2. Editor Extensions (`Workbench`, `EditorDomain`, `ObjectKindProvider`, `HxonDocumentOpener`)
+## 2. Editor Extensions (`EditorExtension` & `EditorPluginBundle`)
 
-The desktop and web editor (`app/`) keeps its shell (`Main.hx`, `EditorSessionManager`, `EditorChrome`, `EditorToolbar`, `EditorMenus`, `InspectorPanel`, `ObjectKindRegistry`, `ScenePropertyProvider`, `ViewportOverlays`, `EditorScene`, `EditorPerspectiveViewport`) domain-agnostic through four focused extension points:
+A UI kit adds itself to the desktop and web editor as one `EditorExtension` (`app/core/src/workbench/EditorExtension.hx`), such as `CadEditorExtension` (`cadkit.ui`) or `HobberEditorExtension` (`flexspline-hobber-ui`):
 
-1. **Task Workbenches (`app/src/workbench/`):**
+```haxe
+class HumanEditorExtension implements EditorExtension {
+  public function new() {}
+
+  public function manifest():EditorExtensionManifest
+    return EditorExtensionManifest("humankit.ui", dependsOn: ["simkit.ui"]);
+
+  public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
+    return bundle.withRenderContributor(() -> HumanWorkerRenderContributor())
+      .withWorkbenchContribution("simulation", () -> WorkbenchContribution(kinds: [HumanWorkerKind()]));
+}
+```
+
+- `EditorPluginBundle` is the immutable set of everything an editor host is made from. `withExtension` and `withExtensions` compose extensions by the same dependency rules as `ExtensionCatalog`, and `extensions()` lists their manifests.
+- `BuiltinWorkbenches.defaultBundle()` (`app/src/workbench/`) composes the built-in extensions. Add your own with `defaultBundle().withExtension(...)` and pass the bundle to the editor host.
+- A kit adds a workbench other kits can add to with `withExtensibleWorkbench(id, contributed -> MyWorkbench.create(contributed))`.
+- A kit adds to such a workbench with `withWorkbenchContribution(workbenchId, () -> WorkbenchContribution(...))`. The factory runs for each set of workbenches, so editors share no state. Creating the workbenches throws if the target is missing.
+- `WorkbenchContribution` has a typed slot for what any workbench can take: commands, object kinds, panels, catalog sources, inspector footer sections, viewport header and HUD layers, and lifecycle hooks. `DeclaredWorkbench` applies these.
+- Its `capabilities` carry what only domain kits have types for. The kit that owns the workbench declares the capability and reads it with `contributed.capabilitiesMatching(...)`: `CuttingPlanCapability`, `PartInspectorCapability`, and `StepPropertyCapability` in `cadkit.ui`, and `MachineControlCapability`, `MachineGuardCapability`, and `ProcessReportCapability` in `simkit.ui`.
+
+The editor (`app/`) keeps its shell (`Main.hx`, `EditorSessionManager`, `EditorChrome`, `EditorToolbar`, `EditorMenus`, `InspectorPanel`, `ObjectKindRegistry`, `ScenePropertyProvider`, `ViewportOverlays`, `EditorScene`, `EditorPerspectiveViewport`) domain-agnostic. An extension reaches it through these extension points:
+
+1. **Task Workbenches (`app/core/src/workbench/`):**
    - `Workbench` / `DeclaredWorkbench` / `WorkbenchRegistry` own task-scoped commands, dock panels (`panelDescriptors` / `registerPanels`), viewport chrome (`viewportHeader`, `viewportFooter`, `viewportHudLayers`), 2D/3D viewport overlays (`viewportOverlays`), viewport handles (`viewportHandles`), inspector views/sections (`inspectorView`, `inspectorSelectedObjectRows`, `inspectorFooterSections`), workspace change reactions (`onWorkspaceChanged`), simulation `SessionProvider`s, and `ObjectKindProvider`s.
-   - Built-in workbenches live in modular files (`CadWorkbench`, `SketchWorkbench`, `AssemblyWorkbench`, `CncWorkbench`, `SimulationWorkbench`) composed by `BuiltinWorkbenches`, which exposes `registerPluginFactory` and `registerArchitecturePluginFactory` for external plugins.
+   - Each built-in workbench (`CadWorkbench`, `SketchWorkbench`, `AssemblyWorkbench`, `CncWorkbench`, `SimulationWorkbench`, `BimWorkbench`) lives in its own UI kit.
    - Host services reach a workbench through typed slots of `WorkbenchHost.extensions`, so a plugin workbench gets them the same way as a built-in one:
      - `HostServices` (`app-core`) has the shared shell services: `PANELS`, `PROJECT_BROWSER`, `PLAN_TOOL`, `VIEWPORT`, `INSPECTOR`, and `CATALOG`.
      - A UI kit declares the keys of services that name its own types: `CadHostServices.HOST` (`cadkit.ui`), `BlueprintHostServices.HOST` (`simkit.blueprint.ui`), `SimulationHostServices.HOST` and `.TRANSPORT` (`simkit.ui`), and `CncHostServices.HOST` (`machinekit.ui`).
      - The editor registers all of them once, in `app/src/workbench/EditorHostServices.hx`. Read a slot with `host.extensions.get(KEY)` and handle null: another host may not offer the service.
-     - The `*WorkbenchOptions` of a kit's `create()` hold only what other kits contribute to that workbench, such as extra commands, panels, object kinds, and session providers.
 2. **Document Domains (`app/src/editor/EditorDomain.hx`, `EditorDomainRegistry.hx`):**
    - Document-level modes (`ArchitectureDomain`, `BlueprintDomain`, plus plugins via `EditorDomainRegistry.registerFactory`) own document-specific hierarchy providers, layout sync, Escape/Delete behavior, commands, status-bar labels, tab icons, More-menu export commands, collision integrity overlays, and save permissions.
 3. **Scene Object Kinds (`app/src/editor/ObjectKindProvider.hx`, `ObjectKindRegistry.hx`):**

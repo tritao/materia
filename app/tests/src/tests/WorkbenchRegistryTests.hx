@@ -29,6 +29,7 @@ import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import bimkit.ui.BimWorkbench;
+import cadkit.ui.CadCommands;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.CadWorkbench;
 import haxeon.ui.Canvas;
@@ -303,10 +304,13 @@ class WorkbenchRegistryTests {
     ]) {
       check(ids(registry.forDomain(domain)) == expected, 'Built-in workbenches for $domain');
     }
+    // The viewport tools of parts are in both the CAD and the assembly workbench.
+    final shared = CadCommands.viewIds();
     final named = Map<String, String>();
     for (about in registry.descriptors()) {
       for (id in about.commandIds) {
-        check(!named.exists(id), 'Command $id is in the workbenches ${named.get(id)} and ${about.id}');
+        check(!named.exists(id) || shared.contains(id),
+          'Command $id is in the workbenches ${named.get(id)} and ${about.id}');
         named.set(id, about.id);
       }
     }
@@ -434,7 +438,7 @@ class WorkbenchRegistryTests {
     editor.documentChanged();
   }
 
-  /** The editor offers its services in typed slots, which a workbench made without options reads. */
+  /** The editor offers its services in typed slots, which a workbench made without contributions reads. */
   static function hostServices(editor:EditorApp):Void {
     final host:WorkbenchHost = editor;
     final slots = host.extensions;
@@ -448,12 +452,13 @@ class WorkbenchRegistryTests {
     check(machine.simulation == editor.simulation && machine.machineDocument == editor.session
       && !machine.isGeometryPreviewOpen(), "The simulation service is not the editor's");
 
-    // Without options a workbench still has all its own commands; those that need other kits are theirs to add.
-    for (bench in [CadWorkbench.create(), CncWorkbench.create(), BimWorkbench.create()]) {
+    // Without contributions a workbench has its own commands and names no others.
+    for (bench in [CadWorkbench.create(), CncWorkbench.create(), SimulationWorkbench.create(), BimWorkbench.create()]) {
       final about = bench.descriptor();
       final own = CommandRegistry();
       bench.registerCommands(own, host);
-      check(sorted(own.ids()) == sorted(about.commandIds), 'Workbench ${about.id} needs options for its commands');
+      check(sorted(own.ids()) == sorted(about.commandIds),
+        'Workbench ${about.id} by itself names ${sorted(about.commandIds)} but registers ${sorted(own.ids())}');
     }
     final transport = CommandRegistry();
     SimulationWorkbench.create().registerCommands(transport, host);

@@ -281,8 +281,7 @@ private class PricedTestExtension implements MateriaExtension {
   ].join("\n");
   Files.writeText(costAsmPath, costAsmSource).unwrap();
 
-  final customCatalog = MateriaExtensions.createBuiltin();
-  customCatalog.register(PricedTestExtension());
+  final customCatalog = MateriaExtensions.createBuiltin().withExtension(PricedTestExtension());
 
   final costFail = MateriaCli.execute(["verify", costAsmPath.toString(), "--max-cost", "100"], customCatalog);
   Expect.that(costFail.isErr());

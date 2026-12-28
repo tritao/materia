@@ -1,0 +1,28 @@
+package simkit.blueprint.ui;
+
+import app.core.workbench.EditorExtension;
+import app.core.workbench.EditorExtension.EditorExtensionManifest;
+import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.WorkbenchContribution;
+import cadkit.ui.CadWorkbench.PartInspectorCapability;
+import haxeon.ui.widgets.Keyed;
+import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+
+/** Blueprint assemblies: the `assembly` workbench, its documents, and publishing a part as a family. */
+class AssemblyEditorExtension implements EditorExtension {
+  public function new() {}
+
+  public function manifest():EditorExtensionManifest
+    return EditorExtensionManifest("simkit.blueprint.ui", displayName: "Assembly", dependsOn: ["cadkit.ui"]);
+
+  public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("assembly",
+    contributed -> AssemblyWorkbench.create(contributed))
+    .withWorkbenchContribution("cad",
+    () -> WorkbenchContribution(capabilities: [PartInspectorCapability((host, _part, enabled, context) -> {
+      final family = host.extensions.get(BlueprintHostServices.HOST)?.familyDraft();
+      return family == null ? [] : [Keyed("family", FamilyPublishPanel.build(family, enabled, context))];
+    })]))
+      .withExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners())
+      .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
+      .withViewportInputHandler(() -> BlueprintViewportInputHandler());
+}

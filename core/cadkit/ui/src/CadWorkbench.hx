@@ -9,6 +9,7 @@ import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.CadObjectKinds.StepPropertyContributor;
@@ -29,7 +30,6 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
-import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.commands.CommandButton;
@@ -41,15 +41,19 @@ import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
-/** Contributions to `CadWorkbench` from kits above CadKit. Host services come from `WorkbenchHost.extensions`. */
-typedef CadWorkbenchOptions = {
-  ?capabilities:Array<WorkbenchCapability>,
-  ?createCuttingPlan:(WorkbenchHost) -> Void,
-  ?extraPanels:Array<DockPanelDescriptor>,
-  ?registerExtraPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
-  ?inspectorFooterSections:(WorkbenchHost) -> Array<{key:String, view:View}>,
-  ?partInspectorExtras:(WorkbenchHost, HxonPartProject, Bool, BuildContext) -> Array<Keyed>,
-  ?stepPropertyContributors:Array<StepPropertyContributor>
+/** Contributed to the CAD workbench, runs its "Create cutting plan" command, which is disabled without one. */
+class CuttingPlanCapability implements WorkbenchCapability {
+  public function new(public final create:(WorkbenchHost) -> Void) {}
+}
+
+/** Contributed to the CAD workbench, adds rows below the open part's dimensions; the flag says whether they can edit. */
+class PartInspectorCapability implements WorkbenchCapability {
+  public function new(public final rows:(WorkbenchHost, HxonPartProject, Bool, BuildContext) -> Array<Keyed>) {}
+}
+
+/** Contributed to the CAD workbench, adds read-only properties to imported STEP objects. */
+class StepPropertyCapability implements WorkbenchCapability {
+  public function new(public final append:StepPropertyContributor) {}
 }
 
 /** What a paint bucket offers and shows, for a part or an assembly. */
@@ -66,16 +70,10 @@ typedef MaterialPicker = {
 
 /** CAD workbench: parametric part modeling, sheet metal, 2D drawings, timeline, overlays, and viewport handles. */
 class CadWorkbench {
-  public static function create(?options:CadWorkbenchOptions):Workbench {
-    final panels:Array<DockPanelDescriptor> = [];
-    final extraPanels = options?.extraPanels;
-    if (extraPanels != null) {
-      for (descriptor in extraPanels) panels.push(descriptor);
-    }
-    panels.push(DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid));
-    final createCuttingPlan = options?.createCuttingPlan;
-    final registerExtraPanels = options?.registerExtraPanels;
-    final inspectorFooterSections = options?.inspectorFooterSections;
+  public static function create(?contributed:WorkbenchContributions):Workbench {
+    final cuttingPlans = contributed?.capabilitiesMatching(cap -> cap as? CuttingPlanCapability) ?? [];
+    final partInspectors = contributed?.capabilitiesMatching(cap -> cap as? PartInspectorCapability) ?? [];
+    final stepProperties = contributed?.capabilitiesMatching(cap -> cap as? StepPropertyCapability) ?? [];
 
     return DeclaredWorkbench(WorkbenchDescriptor("cad", "CAD", Cad,
       "Model parts from features, sheet metal and imported STEP files", true, [
@@ -100,12 +98,11 @@ class CadWorkbench {
       ].concat(CadCommands.drawIds()).concat(CadCommands.directIds()).concat(CadCommands.viewIds())),
       (commands, host) -> {
         CadCommands.register(commands, host,
-          {createCuttingPlan: createCuttingPlan == null ? null : () -> createCuttingPlan(host)});
-      }, {kinds: CadObjectKinds.all(options?.stepPropertyContributors),
-        capabilities: options?.capabilities ?? [],
-        panels: panels,
-        registerPanels: (workspace, contents, host) -> {
-          if (registerExtraPanels != null) registerExtraPanels(workspace, contents, host);
+          {createCuttingPlan: cuttingPlans.length == 0 ? null : () -> cuttingPlans[0].create(host)});
+      }, {contributed: contributed,
+        kinds: CadObjectKinds.all([for (properties in stepProperties) properties.append]),
+        panels: [DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid)],
+        registerPanels: (_workspace, contents, host) -> {
           contents.push(DockPanelContent.observing("drawing", context -> {
             final scene = host.sceneSurface;
             if (!(scene is DrawingSceneSource)) return Text("2D Drawing is unavailable for this scene.");
@@ -159,9 +156,8 @@ class CadWorkbench {
       final scene = host.sceneSurface;
       if (!(scene is CadPartSceneSurface)) return null;
       final part = scene.activePart();
-      return part == null ? null : buildPartSection(host, part, context, options);
+      return part == null ? null : buildPartSection(host, part, context, partInspectors);
     },
-      inspectorFooterSections: host -> inspectorFooterSections == null ? [] : inspectorFooterSections(host),
       inspectorSelectedObjectRows: (host, selected) -> CadInspectorSections.selectedObjectRows(host, selected,
       host.extensions.get(CadHostServices.HOST)?.customMaterials()),
       viewportHandles: context -> {
@@ -343,7 +339,7 @@ class CadWorkbench {
   }
 
   static function buildPartSection(host:WorkbenchHost, part:HxonPartProject, context:BuildContext,
-      options:Null<CadWorkbenchOptions>):View {
+      inspectors:Array<PartInspectorCapability>):View {
     final style = EditorStyles.fillStyle();
     style.padding = Insets(10.0, 10.0, 10.0, 10.0);
     style.background = host.themeTokens().surface;
@@ -377,22 +373,21 @@ class CadWorkbench {
     final focus = part.focusedStep;
     final title = focus == null ? "Part dimensions" : focus.label;
     final enabled = !host.isDocumentBlocked() && !host.isSimulationActive();
-    final extrasFn = options?.partInspectorExtras;
-    final extras = extrasFn == null ? [] : extrasFn(host, part, enabled, context);
+    final extras = [for (inspector in inspectors) for (row in inspector.rows(host, part, enabled, context)) row];
     var content:View;
     if (rows.length == 0) {
       content = Text(title + " • No dimensions", extras.length == 0 ? null : style);
     } else {
-      final inspectors = host.extensions.get(HostServices.INSPECTOR);
+      final inspectorService = host.extensions.get(HostServices.INSPECTOR);
       final stateKey = "part:" + host.documentSession.generation + ":" + (focus?.id ?? "");
       final inspector = HxonSchemaInspector.render(rows, null, {
         label: title,
         style: style,
-        controller: inspectors?.inspectorController(stateKey),
+        controller: inspectorService?.inspectorController(stateKey),
         enabled: enabled,
         labelWidth: 96.0
       });
-      inspectors?.inspectorBuilt(inspector);
+      inspectorService?.inspectorBuilt(inspector);
       content = inspector;
     }
     final hasSheetBends = part.isSheetPart;

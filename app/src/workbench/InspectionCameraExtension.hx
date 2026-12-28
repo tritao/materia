@@ -3,34 +3,49 @@ package app.workbench;
 import app.EditorAppHost;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
+import app.core.workbench.EditorExtension;
+import app.core.workbench.EditorExtension.EditorExtensionManifest;
+import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution;
+import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.RootModifier;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
-import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 
-/** The editor's inspection camera as contributions to the simulation workbench: dock panel, HUD overlay, and frames. */
-class InspectionCameraHooks {
+/** The editor's inspection camera in the simulation workbench: dock panel, HUD overlay, and frames. */
+class InspectionCameraExtension implements EditorExtension {
   static inline final PANEL = "inspection-camera";
 
-  public static function descriptor():DockPanelDescriptor
-    return DockPanelDescriptor(PANEL, "Inspection camera", true, true, IconName.Inspect);
+  public function new() {}
 
-  public static function registerPanel(_workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
-      host:WorkbenchHost):Void {
-    if (!(host is EditorAppHost)) return;
+  public function manifest():EditorExtensionManifest
+    return EditorExtensionManifest("app.inspection-camera", displayName: "Inspection camera",
+      dependsOn: ["simkit.ui"]);
+
+  public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
+    return bundle.withWorkbenchContribution("simulation", () -> WorkbenchContribution(panels: [
+      WorkbenchPanel(DockPanelDescriptor(PANEL, "Inspection camera", true, true, IconName.Inspect), panelContent)
+    ],
+      viewportHudLayers: hudLayers,
+      onFrameUpdate: update,
+      onPresentationTick: present,
+      onDispose: dispose));
+
+  static function panelContent(host:WorkbenchHost):Null<DockPanelContent> {
+    if (!(host is EditorAppHost)) return null;
     final app:EditorAppHost = host;
-    contents.push(DockPanelContent.observing(PANEL, _ -> app.inspectionCameraPanel().build(app)));
+    return DockPanelContent.observing(PANEL, _ -> app.inspectionCameraPanel().build(app));
   }
 
-  public static function hudLayers(host:WorkbenchHost, availableWidth:Float):Array<StackChild> {
+  static function hudLayers(host:WorkbenchHost, availableWidth:Float):Array<StackChild> {
     if (!(host is EditorAppHost) || host.mode != EditorMode.Simulate || !host.inspectionCameraPanel().overlay)
       return [];
     final cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
@@ -50,11 +65,11 @@ class InspectionCameraHooks {
   static function shown(app:EditorAppHost):Bool
     return app.workspace.isOpen(PANEL) || app.inspectionCameraPanel().overlay;
 
-  public static function update(host:WorkbenchHost):Void {
+  static function update(host:WorkbenchHost):Void {
     if (host is EditorAppHost && shown(host)) host.inspectionCameraPanel().update(host);
   }
 
-  public static function present(host:WorkbenchHost, deltaSeconds:Float):Void {
+  static function present(host:WorkbenchHost, deltaSeconds:Float):Void {
     if (!(host is EditorAppHost) || !shown(host)) return;
     final camera = host.inspectionCameraPanel();
     if (camera.advancePresentation(deltaSeconds)) host.invalidateView();
@@ -62,7 +77,7 @@ class InspectionCameraHooks {
     if (!camera.requestPaintPatch()) host.invalidateView();
   }
 
-  public static function dispose(host:WorkbenchHost):Void {
+  static function dispose(host:WorkbenchHost):Void {
     if (host is EditorAppHost) host.inspectionCameraPanel().dispose();
   }
 }

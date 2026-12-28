@@ -18,9 +18,7 @@ import humankit.job.HumanJobSpec.HumanJobStep;
 import humankit.sim.WorkerSceneTargets;
 import humankit.sim.WorkerSceneTargets.WorkerTargetBounds;
 import humankit.sim.WorkerVisual;
-import humankit.sim.WorkforceSessionProvider;
 import materia.project.JsonText;
-import processkit.session.SessionProvider;
 import projectkit.scene.RepositoryFiles;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.WorkerObjectData;
@@ -104,7 +102,6 @@ class WorkerVisualStore implements std.Disposable {
 class HumanWorkerKind implements ObjectKindProvider {
   public static inline final KIND = "human-worker";
 
-  public static function sessionProviders():Array<SessionProvider> return [WorkforceSessionProvider()];
   /** The bundled worker re-skinned onto the library skeleton (animkit/tools/ual/reskin_worker.py): it crouches, kneels and holds its feet. */
   public static inline final DEFAULT_ASSET = "sim/animkit/assets/quaternius/worker-ual.glb";
   @:processWide("the step picked in each worker's inspector, on the editor's thread")

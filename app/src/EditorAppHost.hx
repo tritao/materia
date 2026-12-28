@@ -13,7 +13,7 @@ import simkit.runtime.ProjectKinematicPreview;
 
 /**
  * Narrow app-shell host surface implemented by `EditorApp` so feature modules (such as `viewport`,
- * `chrome/ExampleCatalog`, and `workbench/InspectionCameraHooks`) can collaborate with the host without
+ * `chrome/ExampleCatalog`, and `workbench/InspectionCameraExtension`) can collaborate with the host without
  * depending on the concrete `EditorApp` class.
  */
 interface EditorAppHost extends EditorWorkbenchHost {
@@ -32,7 +32,7 @@ interface EditorAppHost extends EditorWorkbenchHost {
 
   public function currentFramePresentation():Null<ApplicationPresentationSnapshot>;
 
-  public function inspectionCameraPanel():InspectionCameraPanel;
+  @:borrowed public function inspectionCameraPanel():InspectionCameraPanel;
 
   public function openInspectionCamera():Void;
 

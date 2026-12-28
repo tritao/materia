@@ -13,11 +13,28 @@ import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchContributors;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
+import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import componentkit.extensions.ExtensionManifest;
+import componentkit.extensions.ExtensionOrder;
 import haxeon.ui.settings.SettingsRegistry;
+import std.collections.ReadonlyArray;
+
+private struct WorkbenchFactory {
+  /** The workbench's id if it takes contributions. */
+  public final extensibleId:Null<String>;
+  public final create:(WorkbenchContributions) -> Workbench;
+}
+
+private struct TargetedContribution {
+  public final workbenchId:String;
+  public final create:() -> WorkbenchContribution;
+}
 
 private struct BundleData {
-  public final workbenchFactories:Array<() -> Workbench> = [];
+  public final extensions:Array<ExtensionManifest> = [];
+  public final workbenchFactories:Array<WorkbenchFactory> = [];
+  public final workbenchContributions:Array<TargetedContribution> = [];
   public final ownerWorkbenchFactories:Array<(WorkbenchDocumentOwner) -> Array<Workbench>> = [];
   public final onWorkbenchRegistered:Null<(Workbench) -> Void> = null;
   public final renderContributorFactories:Array<() -> SceneRenderContributor> = [];
@@ -44,9 +61,52 @@ class EditorPluginBundle {
   /** Return an immutable bundle containing no plugins. */
   public static function empty():EditorPluginBundle return EditorPluginBundle(BundleData());
 
-  /** Return a copy with an additional standard workbench factory appended. */
+  /** Return a copy with everything `extension` contributes; see `withExtensions`. */
+  public function withExtension(extension:EditorExtension):EditorPluginBundle return withExtensions([extension]);
+
+  /**
+   * Return a copy with everything `extensions` contribute, composed in dependency order and otherwise in the order
+   * given. An extension whose id is composed already is left out. Throws when a dependency is neither composed nor
+   * among `extensions`, or when dependencies form a cycle.
+   */
+  public function withExtensions(extensions:ReadonlyArray<EditorExtension>):EditorPluginBundle {
+    final ordered = switch ExtensionOrder.resolve(extensions, ext -> ext.manifest(),
+      id -> data.extensions.any(composed -> composed.id == id)) {
+        case Ok(list): list;
+        case Err(error): throw Exception(error.describe());
+      };
+    var bundle = this;
+    for (extension in ordered) {
+      final composed = bundle.data.extensions.concat([extension.manifest()]);
+      bundle = extension.contribute(EditorPluginBundle(bundle.data.with(extensions: composed)));
+    }
+    return bundle;
+  }
+
+  /** The manifests of the extensions in this bundle, each after those it depends on. */
+  public function extensions():ReadonlyArray<ExtensionManifest> return data.extensions;
+
+  /** Return a copy with an additional standard workbench factory appended. It takes no contributions. */
   public function withWorkbench(escaping factory:() -> Workbench):EditorPluginBundle
+    return withFactory(WorkbenchFactory(null, _ -> factory()));
+
+  /** Return a copy with the workbench `id` appended, made by `factory` from what extensions contribute to it. */
+  public function withExtensibleWorkbench(id:String,
+      escaping factory:(WorkbenchContributions) -> Workbench):EditorPluginBundle
+    return withFactory(WorkbenchFactory(id, factory));
+
+  function withFactory(factory:WorkbenchFactory):EditorPluginBundle
     return EditorPluginBundle(data.with(workbenchFactories: data.workbenchFactories.concat([factory])));
+
+  /**
+   * Return a copy in which `contribution` adds to the extensible workbench `workbenchId`. The workbench may be added
+   * to the bundle later, but `createWorkbenches` throws if it is missing then. Like the other factories,
+   * `contribution` is called for each set of workbenches made.
+   */
+  public function withWorkbenchContribution(workbenchId:String,
+      escaping contribution:() -> WorkbenchContribution):EditorPluginBundle
+    return EditorPluginBundle(data.with(workbenchContributions: data.workbenchContributions
+      .concat([TargetedContribution(workbenchId, contribution)])));
 
   /** Return a copy with an additional document-owner workbench factory appended. */
   public function withOwnerWorkbenches(escaping factory:(WorkbenchDocumentOwner) -> Array<Workbench>):EditorPluginBundle
@@ -111,10 +171,22 @@ class EditorPluginBundle {
   public function withSettingsContributor(escaping contributor:(SettingsRegistry) -> Void):EditorPluginBundle
     return EditorPluginBundle(data.with(settingsContributors: data.settingsContributors.concat([contributor])));
 
-  /** Create a fresh `WorkbenchRegistry` populated by this bundle's workbench factories. */
+  /** Create a fresh `WorkbenchRegistry` of this bundle's workbenches with the contributions to each. */
   public function createWorkbenches():WorkbenchRegistry {
+    for (targeted in data.workbenchContributions) {
+      if (!data.workbenchFactories.any(factory -> factory.extensibleId == targeted.workbenchId))
+        throw Exception('No extensible workbench "${targeted.workbenchId}" for the contribution to it');
+    }
     final registry = WorkbenchRegistry();
-    for (factory in data.workbenchFactories) registry.register(factory());
+    for (factory in data.workbenchFactories) {
+      final id = factory.extensibleId;
+      final bench = factory.create(WorkbenchContributions([
+        for (targeted in data.workbenchContributions) if (targeted.workbenchId == id) targeted.create()
+      ]));
+      if (id != null && bench.descriptor().id != id)
+        throw Exception('The workbench added as "$id" is "${bench.descriptor().id}"');
+      registry.register(bench);
+    }
     return registry;
   }
 

@@ -256,7 +256,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
 
   public function lightingPresetIndex():Int return lightingPreset;
 
-  public function inspectionCameraPanel():app.viewport.InspectionCameraPanel return inspectionCamera;
+  @:borrowed public function inspectionCameraPanel():app.viewport.InspectionCameraPanel return inspectionCamera;
 
   public function currentFramePresentation():Null<ApplicationPresentationSnapshot>
     return simState.currentFramePresentation(simulation.isActive());

@@ -31,6 +31,7 @@ class AppCoreTests {
     ActiveViewportToolTests.run(check);
     AngleControlTests.run(check);
     ViewportSectionTests.run(check);
+    EditorExtensionTests.run(check);
     println('AppCore tests passed ($assertions assertions)');
   }
 

@@ -21,7 +21,6 @@ dependencies = [
   "machinekit-process-session",
   "manufacturingkit.sheet",
   "materialkit",
-  "processkit-session",
   "processkit.foam",
   "processkit.moonraker",
   "projectkit",

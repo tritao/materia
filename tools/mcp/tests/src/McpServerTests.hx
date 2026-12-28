@@ -1728,11 +1728,11 @@ private class DemoCliHandler implements CliDocumentHandler {
 }
 
 @:test function customMateriaExtensionPlugsIntoCatalogMcpAndCli():Void {
-  final catalog = materia.extensions.MateriaExtensions.createBuiltin();
-  Expect.that(catalog.register(DemoMateriaExtension()));
-  Expect.that(!catalog.register(DemoMateriaExtension()));
-  final foundCap = catalog.capabilities().find(c -> c is TestExtensionCapability);
-  Expect.that(foundCap != null);
+  final builtin = materia.extensions.MateriaExtensions.createBuiltin();
+  final catalog = builtin.withExtension(DemoMateriaExtension());
+  Expect.that(catalog.has("test.demo") && !builtin.has("test.demo"));
+  Expect.that(catalog.withExtension(DemoMateriaExtension()) == catalog);
+  Expect.equal(catalog.capabilitiesMatching(cap -> cap as? TestExtensionCapability).length, 1);
 
   final session = McpSession(catalog:);
   defer session.dispose();
@@ -1866,9 +1866,8 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   scoped var temp = TempDir.create().unwrap();
   final policyFile = temp.path.join("safety.policy.hxon");
   Files.writeText(policyFile, 'policy "Shop Safety" { version = 1 }').unwrap();
-  final catalog = materia.extensions.MateriaExtensions.createBuiltin();
-  MateriaCli.installBuiltinHandlers(catalog);
-  Expect.that(catalog.register(PolicyExtension()));
+  final catalog = MateriaCli.withBuiltinHandlers().withExtension(PolicyExtension());
+  Expect.that(catalog.has("test.policy"));
   final polCheck = Json.parse(MateriaCli.execute(["check", policyFile.toString()], catalog).unwrap()).unwrap();
   Expect.equal(polCheck.field("kind")?.asText() ?? "", "policy");
   Expect.that(polCheck.field("valid")?.asBool() == true);
@@ -1885,7 +1884,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.equal(MateriaCli.resolveHandler(buildingPath, "building", catalog)?.id() ?? "", "building");
   Expect.equal(MateriaCli.resolveHandler(jobPath, "machining-job", catalog)?.id() ?? "",
     "document-kind:machining-job");
-  // Extension registered AFTER installBuiltinHandlers still wins ahead of fallback BuildingCliHandler!
+  // Extension added AFTER withBuiltinHandlers still wins ahead of fallback BuildingCliHandler!
   Expect.equal(MateriaCli.resolveHandler(policyFile.toString(), null, catalog)?.id() ?? "", "document-kind:policy");
 
   // 8. Custom DocumentKindContribution works as a project variant attachment (check + inspect)

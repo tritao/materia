@@ -374,6 +374,11 @@ path = "core/componentkit/tests/haxeon.toml"
 name = "componentkit"
 
 [[projects]]
+path = "core/componentkit/commands/tests/haxeon.toml"
+name = "componentkit-commands"
+tags = ["cadkit"]
+
+[[projects]]
 path = "core/drawingkit/tests/haxeon.toml"
 name = "drawingkit"
 

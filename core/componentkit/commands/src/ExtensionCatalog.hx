@@ -5,7 +5,10 @@ import cadkit.parametric.PartHxonExtension;
 import componentkit.ComponentRegistry;
 import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.ExtensionCapability;
+import componentkit.extensions.ExtensionManifest;
+import componentkit.extensions.ExtensionOrder;
 import componentkit.extensions.JobDocumentCatalog;
+import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /** Named MCP / RPC command domain contributed by a `MateriaExtension`. */
@@ -36,6 +39,9 @@ interface MateriaExtension {
   /** Stable unique identifier for this extension (e.g. `"cadkit.sheetmetal"`, `"framingkit.authoring"`). */
   function id():String;
 
+  /** This extension's metadata and dependencies, under the same id as `id()`. */
+  function manifest():ExtensionManifest return ExtensionManifest(id());
+
   /** Parametric `.part.hxon` block extensions contributed by this extension. */
   function partExtensions():Array<PartHxonExtension> return [];
 
@@ -56,35 +62,46 @@ interface MateriaExtension {
 }
 
 /**
- * Composable registry of headless `MateriaExtension`s shared across the editor, MCP server,
- * CLI, and headless tests.
+ * Immutable set of headless `MateriaExtension`s shared across the editor, MCP server, CLI, and headless tests.
+ * Every extension comes after those its manifest depends on.
  */
 class ExtensionCatalog {
-  final extensions:Array<MateriaExtension> = [];
-  final byId = Map<String, MateriaExtension>();
+  function new(final extensions:ReadonlyArray<MateriaExtension>) {}
 
-  public function new() {
-    for (entry in JobDocumentCatalog.builtinEntries()) {
-      register(DocumentKindExtension(entry.extensionId, entry.docKind));
-    }
+  /** A catalog of the built-in job document kinds alone. */
+  public static function createBuiltin():ExtensionCatalog return ExtensionCatalog([]).withAll([
+    for (entry in JobDocumentCatalog.builtinEntries()) DocumentKindExtension(entry.extensionId, entry.docKind)
+  ]);
+
+  /** A copy with `extension` added; see `withAll`. */
+  public function withExtension(extension:MateriaExtension):ExtensionCatalog return withAll([extension]);
+
+  /**
+   * A copy with `added` after the extensions already here, in dependency order. An extension whose id is present is
+   * left out. Throws when a dependency is missing from both, or when dependencies form a cycle.
+   */
+  public function withAll(added:ReadonlyArray<MateriaExtension>):ExtensionCatalog {
+    final ordered = switch ExtensionOrder.resolve(added, manifestOf, has) {
+      case Ok(list): list;
+      case Err(error): throw Exception(error.describe());
+    };
+    return ordered.length == 0 ? this : ExtensionCatalog([for (list in [extensions, ordered]) for (ext in list) ext]);
   }
 
-  /** Create a fresh `ExtensionCatalog` seeded with the built-in job document kinds. */
-  public static function createBuiltin():ExtensionCatalog return ExtensionCatalog();
-
-  /** Register `extension` if its `id()` is not already present; returns true when newly added. */
-  public function register(extension:MateriaExtension):Bool {
-    final key = extension.id();
-    if (byId.exists(key)) return false;
-    byId.set(key, extension);
-    extensions.push(extension);
-    return true;
+  static function manifestOf(extension:MateriaExtension):ExtensionManifest {
+    final manifest = extension.manifest();
+    if (manifest.id != extension.id())
+      throw Exception('Extension "${extension.id()}" has a manifest for "${manifest.id}"');
+    return manifest;
   }
 
-  /** All registered extensions in registration order. */
-  public function list():Array<MateriaExtension> return extensions.copy();
+  /** Whether an extension `id` is in this catalog. */
+  public function has(id:String):Bool return extensions.any(ext -> ext.id() == id);
 
-  /** All contributed `.part.hxon` extensions across registered plugins. */
+  /** All extensions, each after those it depends on. */
+  public function list():ReadonlyArray<MateriaExtension> return extensions;
+
+  /** All contributed `.part.hxon` extensions across these extensions. */
   public function partExtensions():Array<PartHxonExtension> {
     final out:Array<PartHxonExtension> = [];
     for (ext in extensions) {
@@ -93,7 +110,7 @@ class ExtensionCatalog {
     return out;
   }
 
-  /** All stateless MCP / JSON-RPC command domains across registered plugins. */
+  /** All stateless MCP / JSON-RPC command domains across these extensions. */
   public function commandDomains():Array<ExtensionCommandDomain> {
     final out:Array<ExtensionCommandDomain> = [];
     for (ext in extensions) {
@@ -102,7 +119,7 @@ class ExtensionCatalog {
     return out;
   }
 
-  /** All session-bound MCP / JSON-RPC command domains across registered plugins. */
+  /** All session-bound MCP / JSON-RPC command domains across these extensions. */
   public function sessionCommandDomains(access:ExtensionSessionAccess):Array<ExtensionCommandDomain> {
     final out:Array<ExtensionCommandDomain> = [];
     for (ext in extensions) {
@@ -111,7 +128,7 @@ class ExtensionCatalog {
     return out;
   }
 
-  /** All domain-specific capabilities contributed across registered plugins. */
+  /** All domain-specific capabilities contributed across these extensions. */
   public function capabilities():Array<ExtensionCapability> {
     final out:Array<ExtensionCapability> = [];
     for (ext in extensions) {
@@ -120,7 +137,17 @@ class ExtensionCatalog {
     return out;
   }
 
-  /** All open HXON document kinds contributed across registered plugins. */
+  /** What `match` makes of each capability, without the ones it returns null for: `cap -> cap as? MyCapability`. */
+  public function capabilitiesMatching<T>(match:(ExtensionCapability) -> Null<T>):Array<T> {
+    final out:Array<T> = [];
+    for (cap in capabilities()) {
+      final found = match(cap);
+      if (found != null) out.push(found);
+    }
+    return out;
+  }
+
+  /** All open HXON document kinds contributed across these extensions. */
   public function documentKinds():Array<DocumentKindContribution> {
     final out:Array<DocumentKindContribution> = [];
     for (ext in extensions) {
@@ -129,7 +156,7 @@ class ExtensionCatalog {
     return out;
   }
 
-  /** Find the first registered document kind matching `kindOrPath` (by kind ID or filename suffix). */
+  /** Find the first document kind matching `kindOrPath` (by kind ID or filename suffix). */
   public function findDocumentKind(kindOrPath:String):Null<DocumentKindContribution> {
     final norm = kindOrPath.trim().toLowerCase();
     if (norm == "") return null;
@@ -143,7 +170,7 @@ class ExtensionCatalog {
     return null;
   }
 
-  /** Find the first registered document kind matching an HXON root block kind (e.g. `"machiningJob"`). */
+  /** Find the first document kind matching an HXON root block kind (e.g. `"machiningJob"`). */
   public function findDocumentKindForRoot(rootKind:String):Null<DocumentKindContribution> {
     if (rootKind.trim() == "") return null;
     for (docKind in documentKinds()) {
@@ -153,7 +180,7 @@ class ExtensionCatalog {
   }
 
   /**
-   * Resolve the first registered `DocumentKindContribution` matching `kind`, `rootKind`, or `path`
+   * Resolve the first `DocumentKindContribution` matching `kind`, `rootKind`, or `path`
    * in priority order so CLI, project manifests, and editor openers share one lookup path.
    */
   public function resolveDocumentKind(?kind:String, ?path:String,
@@ -169,7 +196,7 @@ class ExtensionCatalog {
     return path == null ? null : findDocumentKind(path);
   }
 
-  /** Register all blueprints from every registered extension into `registry`. */
+  /** Register all blueprints from every extension into `registry`. */
   public function registerBlueprints(registry:ComponentRegistry):Result<Array<String>, String> {
     for (ext in extensions) {
       _ = try ext.registerBlueprints(registry);
@@ -177,7 +204,7 @@ class ExtensionCatalog {
     return Ok([for (descriptor in registry.list()) descriptor.id]);
   }
 
-  /** Parse a `.part.hxon` source with all registered `PartHxonExtension`s active. */
+  /** Parse a `.part.hxon` source with every `PartHxonExtension` active. */
   public function parsePart(source:String):Result<DocumentHxon, String>
     return DocumentHxon.parse(source, extensions: partExtensions());
 }

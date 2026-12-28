@@ -32,12 +32,9 @@ class MateriaCli {
     BuildingCliHandler()
   ];
 
-  /** Register built-in CLI document handlers as a `MateriaExtension` capability on `catalog` (idempotent). */
-  public static function installBuiltinHandlers(?catalog:ExtensionCatalog):ExtensionCatalog {
-    final target = catalog ?? MateriaExtensions.createBuiltin();
-    target.register(BuiltinCliExtension(builtinHandlers.copy()));
-    return target;
-  }
+  /** `catalog` (defaulting to the built-in one) with the built-in CLI document handlers as a capability. */
+  public static function withBuiltinHandlers(?catalog:ExtensionCatalog):ExtensionCatalog
+    return (catalog ?? MateriaExtensions.createBuiltin()).withExtension(BuiltinCliExtension(builtinHandlers.copy()));
 
   /**
    * Unified priority-ordered list of all CLI document handlers:
@@ -45,7 +42,7 @@ class MateriaCli {
    * (`EXTENSION`) -> built-in handlers (`BUILTIN_SPECIFIC`, `BUILTIN`) -> catch-all (`FALLBACK`).
    */
   public static function handlers(?catalog:ExtensionCatalog):Array<CliDocumentHandler> {
-    final active = catalog ?? installBuiltinHandlers();
+    final active = catalog ?? withBuiltinHandlers();
     final entries:Array<{handler:CliDocumentHandler, priority:Int, order:Int}> = [];
     final seen = Map<String, Bool>();
     function add(handler:CliDocumentHandler, priority:Int):Void {
@@ -58,10 +55,8 @@ class MateriaCli {
       final adapter = DocumentKindCliAdapter(docKind);
       add(adapter, adapter.priority());
     }
-    for (cap in active.capabilities()) {
-      if (cap is CliHandlerCapability) {
-        for (h in cap.handlers) add(h, h.priority());
-      }
+    for (cap in active.capabilitiesMatching(cap -> cap as? CliHandlerCapability)) {
+      for (h in cap.handlers) add(h, h.priority());
     }
     if (catalog != null) {
       for (h in builtinHandlers) add(h, h.priority());

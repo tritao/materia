@@ -26,6 +26,7 @@ import nativekit.sim.SimulationFidelity;
 import simkit.blueprint.ui.BlueprintAssemblyCommands;
 import simkit.blueprint.ui.BlueprintHostService;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+import simkit.blueprint.ui.FamilyPublishPanel.FamilyPublishDraft;
 import simkit.blueprint.ui.ProjectVariantModel;
 import simkit.runtime.SimulationRuntime;
 import simkit.ui.FidelityPanel.GeometryPreviewTransport;
@@ -112,6 +113,8 @@ private class DocumentServices implements CadHostService implements BlueprintHos
     app.invalidateView();
   }
   });
+
+  public function familyDraft():Null<FamilyPublishDraft> return app.session.familyDraft();
 
   public function printerEventPump():Null<EventPump> return app.hostContext?.events;
 

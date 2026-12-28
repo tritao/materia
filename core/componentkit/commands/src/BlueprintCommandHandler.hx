@@ -717,10 +717,9 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   }
 
   function mjcfExporter():Null<BlueprintAssemblyExport.BlueprintMjcfExportCapability> {
-    for (cap in catalog.capabilities()) {
-      if (cap is BlueprintAssemblyExport.BlueprintMjcfExportCapability) return cap;
-    }
-    return null;
+    final exporters =
+      catalog.capabilitiesMatching(cap -> cap as? BlueprintAssemblyExport.BlueprintMjcfExportCapability);
+    return exporters.length == 0 ? null : exporters[0];
   }
 
   function exportMjcfFile(assembly:EvaluatedAssembly, registry:ComponentRegistry,

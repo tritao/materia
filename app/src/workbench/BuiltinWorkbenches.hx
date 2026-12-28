@@ -6,170 +6,46 @@ import app.core.editor.viewport.ViewportXrayInput;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
-import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import bimkit.ui.ArchitectureSession;
-import bimkit.ui.BimDocumentOpeners;
-import bimkit.ui.BimWorkbench;
-import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
-import cadkit.ui.CadRenderContributor;
-import cadkit.ui.CadWorkbench;
-import cadkit.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
-import cadkit.ui.PartMaterialDropper.PartMaterialDropperInput;
-import cadkit.ui.PartProtractorTool.PartProtractorInput;
-import cadkit.ui.PartTapeMeasureTool.PartTapeMeasureInput;
-import cadkit.ui.SectionPlaneViewport.SectionPlaneInput;
-import cadkit.ui.SketchLaunchContributor;
-import cadkit.ui.SketchViewportInputHandler;
-import cadkit.ui.SketchWorkbench;
-import haxeon.ui.docking.DockNode.DockPanelDescriptor;
-import haxeon.ui.docking.DockWorkspace.DockPanelContent;
-import haxeon.ui.icons.IconName;
-import haxeon.ui.widgets.Keyed;
-import hobber.ui.HobberCupControls;
-import hobber.ui.HobberScenePanel;
-import hobber.ui.HobberWorkbenchExtensions;
-import hobber.ui.HobbingProcessReport;
-import humankit.ui.HumanLaunchContributor;
-import humankit.ui.HumanWorkerCommands;
-import humankit.ui.HumanWorkerKind;
-import humankit.ui.HumanWorkerRenderContributor;
-import machinekit.ui.CadExtrusionModel;
-import machinekit.ui.CncWorkbench;
-import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
-import machinekit.ui.ExtrusionBrowser;
-import machinekit.ui.ExtrusionCommands;
-import machinekit.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
-import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
-import machinekit.ui.ExtrusionObjectKind;
-import machinekit.ui.ExtrusionRenderContributor;
-import machinekit.ui.MachiningCommands;
-import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
-import machinekit.ui.SheetWorkflowPanel;
-import machinekit.ui.StockSimulationRenderContributor;
-import simkit.blueprint.ui.AssemblyWorkbench;
-import simkit.blueprint.ui.BlueprintDocumentOpeners;
-import simkit.blueprint.ui.BlueprintViewportInputHandler;
-import simkit.blueprint.ui.FamilyPublishPanel;
-import simkit.ui.RobotLaunchContributor;
-import simkit.ui.SimulationHostService.SimulationHostServices;
-import simkit.ui.SimulationWorkbench;
+import bimkit.ui.BimEditorExtension;
+import cadkit.ui.CadEditorExtension;
+import framingkit.ui.FramingEditorExtension;
+import hobber.ui.HobberEditorExtension;
+import humankit.ui.HumanEditorExtension;
+import machinekit.ui.MachineEditorExtension;
+import machinekit.ui.MachineEditorExtension.EnclosureGuardEditorExtension;
+import simkit.blueprint.ui.AssemblyEditorExtension;
+import simkit.ui.SimulationEditorExtension;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser).
  */
 class BuiltinWorkbenches {
-  static final extrusionKind = ExtrusionObjectKind();
-  static final workerKind = HumanWorkerKind();
-
-  /** Build the standard immutable `EditorPluginBundle` for an editor host instance. */
-  public static function defaultBundle():EditorPluginBundle {
-    return EditorPluginBundle.empty()
-      .withWorkbench(createCadWorkbench)
-      .withWorkbench(() -> SketchWorkbench.create())
-      .withWorkbench(createAssemblyWorkbench)
-      .withWorkbench(createCncWorkbench)
-      .withWorkbench(createSimulationWorkbench)
-      .withWorkbench(() -> BimWorkbench.create())
-      .withOwnerWorkbenches(owner -> owner is ArchitectureSession ? architecture(owner) : [])
-      .withRenderContributor(() -> CadRenderContributor())
-      .withRenderContributor(() -> HumanWorkerRenderContributor())
-      .withRenderContributor(() -> StockSimulationRenderContributor())
-      .withRenderContributor(() -> ExtrusionRenderContributor())
-      .withExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners())
-      .withDefaultHxonOpener(BimDocumentOpeners.buildingOpener())
-      .withDefaultHxonOpener(BimDocumentOpeners.siteOpener())
-      .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
-      .withDefaultFileOpener(IfcFileOpener())
-      .withLaunchContributor(SketchLaunchContributor())
-      .withLaunchContributor(RobotLaunchContributor())
-      .withLaunchContributor(HumanLaunchContributor())
-      .withSettingsContributor(MachiningCommands.defineSettings)
-      .withViewportInputHandler(() -> ViewportXrayInput())
-      .withViewportInputHandler(() -> SectionPlaneInput())
-      .withViewportInputHandler(() -> SketchViewportInputHandler())
-      .withViewportInputHandler(() -> ModelessFaceSketchInput())
-      .withViewportInputHandler(() -> PartTapeMeasureInput())
-      .withViewportInputHandler(() -> PartProtractorInput())
-      .withViewportInputHandler(() -> PartMaterialDropperInput())
-      .withViewportInputHandler(() -> BlueprintViewportInputHandler());
-  }
-
   /**
-   * Registers the default workbenches in deterministic session-provider order (sheets before tools,
-   * machines before missions).
+   * Build the standard immutable `EditorPluginBundle` for an editor host instance. The workbenches keep the order of
+   * these extensions, which is also the order simulations start their session providers in: machines before missions.
    */
+  public static function defaultBundle():EditorPluginBundle {
+    return EditorPluginBundle.empty().withViewportInputHandler(() -> ViewportXrayInput()).withExtensions([
+      CadEditorExtension(),
+      AssemblyEditorExtension(),
+      MachineEditorExtension(),
+      SimulationEditorExtension(),
+      BimEditorExtension(),
+      FramingEditorExtension(),
+      EnclosureGuardEditorExtension(),
+      HobberEditorExtension(),
+      HumanEditorExtension(),
+      InspectionCameraExtension()
+    ]);
+  }
+
+  /** Registers the default workbenches in the order of `defaultBundle`. */
   public static function registerDefaults(registry:WorkbenchRegistry):Void {
-    registry.register(createCadWorkbench());
-    registry.register(SketchWorkbench.create());
-    registry.register(createAssemblyWorkbench());
-    registry.register(createCncWorkbench());
-    registry.register(createSimulationWorkbench());
-    registry.register(BimWorkbench.create());
+    for (bench in standard().all()) registry.register(bench);
   }
 
-  static function createCadWorkbench():Workbench {
-    return CadWorkbench.create({createCuttingPlan: SheetWorkflowPanel.createPlan,
-      extraPanels: [DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid)],
-      registerExtraPanels: (_workspace, contents, host) -> {
-        contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
-      },
-        inspectorFooterSections: host -> {
-      final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);
-      return sheetWorkflow == null ? [] : [{key: "sheet-workflow", view: sheetWorkflow}];
-    },
-      partInspectorExtras: (host, _part, enabled, context) -> {
-      final family = host is EditorWorkbenchHost ? host.session.familyDraft() : null;
-      return family == null ? [] : [Keyed("family", FamilyPublishPanel.build(family, enabled, context))];
-    },
-      stepPropertyContributors: [(model, prefix, result) -> CadExtrusionModel.appendSupplierProperties(model, prefix,
-      "User-selected STEP; not independently verified", result)]});
-  }
-
-  static function createAssemblyWorkbench():Workbench {
-    return AssemblyWorkbench.create({
-      registerExtraCommands: ExtrusionCommands.register,
-      extraKinds: [extrusionKind],
-      extraCatalogSources: host -> host is ExtrusionPanelHost
-        ? [
-          ExtrusionCatalogSource(host),
-          MotedisCatalogSource(host)
-        ] : [],
-      onDocumentChanged: host -> host.extensions.get(ExtrusionBrowser.HOST_KEY)?.clearDocumentContext()
-    });
-  }
-
-  static function createCncWorkbench():Workbench {
-    return CncWorkbench.create({extraSessionProviders: HobberWorkbenchExtensions.sessionProviders(),
-      processReports: [() -> HobbingProcessReport()],
-      viewportHeader: (host, availableWidth) -> {
-        final machine = host.extensions.get(SimulationHostServices.HOST);
-        return machine == null ? null
-          : HobberScenePanel.build(host, machine.simulation, machine.machineDocument, availableWidth);
-      }
-    });
-  }
-
-  static function createSimulationWorkbench():Workbench {
-    return SimulationWorkbench.create({
-      registerExtraCommands: HumanWorkerCommands.register,
-      extraKinds: [workerKind],
-      extraSessionProviders: HumanWorkerKind.sessionProviders(),
-      machineExtensions: [() -> HobberCupControls()],
-      machineGuard: () -> EnclosureGuardSection(),
-      extraPanels: [InspectionCameraHooks.descriptor()],
-      registerExtraPanels: InspectionCameraHooks.registerPanel,
-      viewportHudLayers: InspectionCameraHooks.hudLayers,
-      onFrameUpdate: InspectionCameraHooks.update,
-      onPresentationTick: InspectionCameraHooks.present,
-      onDispose: InspectionCameraHooks.dispose
-    });
-  }
-
-  public static function standard():WorkbenchRegistry {
-    final registry = WorkbenchRegistry();
-    registerDefaults(registry);
-    return registry;
-  }
+  public static function standard():WorkbenchRegistry return defaultBundle().createWorkbenches();
 
   /** Object kinds contributed by the built-in workbenches (used to prime `ObjectKindRegistry`). */
   public static function defaultObjectKindProviders():Array<ObjectKindProvider>
@@ -177,5 +53,5 @@ class BuiltinWorkbenches {
 
   /** New instances of the document-local workbenches each building document has. */
   public static function architecture(state:ArchitectureSession):Array<Workbench>
-    return [framingkit.ui.LgsWorkbench(state)];
+    return defaultBundle().createWorkbenchesFor(state);
 }

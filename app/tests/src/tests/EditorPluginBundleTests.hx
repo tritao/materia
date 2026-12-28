@@ -23,11 +23,13 @@ import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
+import cadkit.ui.CadEditorExtension;
 import cadkit.ui.CadRenderContributor;
 import cadkit.ui.SketchLaunchContributor;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import hobber.ui.HobberEditorExtension;
 import humankit.ui.HumanLaunchContributor;
 import humankit.ui.HumanWorkerRenderContributor;
 import machinekit.ui.ExtrusionRenderContributor;
@@ -49,8 +51,9 @@ class EditorPluginBundleTests {
   public static function run():Void {
     testImmutability();
     testBundleIsolationAndFactories();
-    testHostIntegrationWithoutGlobalLeakage();
     testDefaultBundleCompleteness();
+    testDefaultBundleExtensions();
+    testHostIntegrationWithoutGlobalLeakage();
   }
 
   static function testImmutability():Void {
@@ -291,8 +294,8 @@ class EditorPluginBundleTests {
       && launch.find(HumanLaunchContributor.ID) != null,
       "Default bundle missing built-in launch contributors");
     final handlerIds = [for (handler in bundle.createViewportInputHandlers().all()) handler.id()];
-    check(handlerIds.join(",") == "cadkit.tape-measure,cadkit.material-dropper,"
-      + "cadkit.modeless-face-sketch,cadkit.sketch,simkit.blueprint.handles",
+    check(handlerIds.join(",") == "app.viewport-xray,cadkit.section-plane,cadkit.tape-measure,cadkit.protractor,"
+      + "cadkit.material-dropper,cadkit.modeless-face-sketch,cadkit.sketch,simkit.blueprint.handles",
       'Unexpected default input handler order: ${handlerIds.join(",")}');
     final openerIds = [for (opener in bundle.hxonOpeners()) opener.id()];
     check(openerIds.contains("building") && openerIds.contains("site")
@@ -307,6 +310,28 @@ class EditorPluginBundleTests {
     check(settings.get(MachiningCommands.PRINTER_ENDPOINT) != null
       && settings.get(MachiningCommands.PRINTER_CONFIG) != null,
       "Default bundle missing contributed printer settings");
+  }
+
+  /** Each kit is one extension, composed after those it builds on. */
+  static function testDefaultBundleExtensions():Void {
+    final manifests = BuiltinWorkbenches.defaultBundle().extensions();
+    check([for (manifest in manifests) manifest.id].join(",")
+      == "cadkit.ui,simkit.blueprint.ui,machinekit.ui,simkit.ui,"
+      + "bimkit.ui,framingkit.ui,machinekit.ui.enclosure-guard,hobber.ui,humankit.ui,app.inspection-camera",
+      'Unexpected default extensions: ${[for (manifest in manifests) manifest.id]}');
+    final composed:Array<String> = [];
+    for (manifest in manifests) {
+      for (dependency in manifest.dependsOn)
+        check(composed.contains(dependency), '${manifest.id} is composed before $dependency');
+      composed.push(manifest.id);
+    }
+
+    // Kits compose without the ones that add to them, but not without the ones they add to.
+    final cad = EditorPluginBundle.empty().withExtension(CadEditorExtension());
+    check([for (bench in cad.createWorkbenches().all()) bench.descriptor().id].join(",") == "cad,sketch",
+      "The CAD extension does not work by itself");
+    check(refused(() -> EditorPluginBundle.empty().withExtension(HobberEditorExtension())),
+      "The hobber was composed without the machines it adds to");
   }
 }
 

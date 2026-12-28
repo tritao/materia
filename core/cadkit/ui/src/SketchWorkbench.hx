@@ -4,6 +4,7 @@ import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.sketch.edit.SketchConstrainer;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
@@ -41,10 +42,11 @@ class SketchPanelState implements Observable {
 
 /** Sketch workbench: 2D profile drawing, geometric constraints, viewport HUD, and solver diagnostics. */
 class SketchWorkbench {
-  public static function create():Workbench {
+  public static function create(?contributed:WorkbenchContributions):Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("sketch", "Sketch", Sketch,
       "Draw and constrain the profiles of part features", true, commandIds()), SketchCommands.register,
-      {panels: [DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid)],
+      {contributed: contributed,
+      panels: [DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid)],
       registerPanels: (_workspace, contents, host) -> {
         contents.push(DockPanelContent.observing("sketch", context -> {
           final scene = host.sceneSurface;

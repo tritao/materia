@@ -8,6 +8,9 @@ import app.core.ui.ViewportParameters;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
@@ -15,14 +18,19 @@ import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import std.Observable;
 import std.collections.ReadonlyArray;
 
 /** Optional object kinds, domain capabilities, dock panels, viewport chrome, inspector hooks, and lifecycle callbacks. */
 typedef DeclaredWorkbenchContributions = {
+  /** What extensions add to this workbench. */
+  ?contributed:WorkbenchContributions,
   ?kinds:Array<ObjectKindProvider>,
   ?capabilities:Array<WorkbenchCapability>,
+  /** Capabilities that must follow the contributed ones, such as a guard over every machining process. */
+  ?closingCapabilities:Array<WorkbenchCapability>,
   ?panels:Array<DockPanelDescriptor>,
   ?registerPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
   ?viewportOverlays:(WorkbenchContext) -> Array<ViewportOverlayLayer>,
@@ -43,9 +51,12 @@ typedef DeclaredWorkbenchContributions = {
 /**
  * Reusable `Workbench` implementation for descriptor-driven workbenches: pairs a
  * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays/handles,
- * inspector sections, frame/dispose lifecycle hooks, object kinds, and pluggable capabilities.
+ * inspector sections, frame/dispose lifecycle hooks, object kinds, and pluggable capabilities, and
+ * applies what extensions contribute to it.
  */
 class DeclaredWorkbench implements Workbench implements ObjectKindContributor implements Observable {
+  final description:WorkbenchDescriptor;
+  final contributed:ReadonlyArray<WorkbenchContribution>;
   final register:(CommandRegistry, WorkbenchHost) -> Void;
   final kinds:Array<ObjectKindProvider>;
   final capabilityList:Array<WorkbenchCapability>;
@@ -66,12 +77,16 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   final onDisposeFn:Null<(WorkbenchHost) -> Void>;
   var enabled:Bool;
 
-  public function new(final description:WorkbenchDescriptor, escaping register:(CommandRegistry, WorkbenchHost) -> Void,
+  public function new(own:WorkbenchDescriptor, escaping register:(CommandRegistry, WorkbenchHost) -> Void,
       ?contributions:DeclaredWorkbenchContributions) {
+    final added = contributions?.contributed?.all ?? [];
+    contributed = added;
+    description = own.with(commandIds: own.commandIds.concat([for (c in added) for (id in c.commandIds) id]));
     this.register = register;
-    this.kinds = contributions?.kinds ?? [];
-    this.capabilityList = contributions?.capabilities ?? [];
-    this.panels = contributions?.panels ?? [];
+    kinds = (contributions?.kinds ?? []).concat([for (c in added) for (kind in c.kinds) kind]);
+    capabilityList = (contributions?.capabilities ?? []).concat([for (c in added) for (cap in c.capabilities) cap])
+      .concat(contributions?.closingCapabilities ?? []);
+    panels = (contributions?.panels ?? []).concat([for (c in added) for (panel in c.panels) panel.descriptor]);
     this.registerPanelsFn = contributions?.registerPanels;
     this.viewportOverlaysFn = contributions?.viewportOverlays;
     this.viewportHeaderFn = contributions?.viewportHeader;
@@ -97,7 +112,13 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
 
   public function capabilities():ReadonlyArray<WorkbenchCapability> return capabilityList;
 
-  public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void register(commands, host);
+  public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
+    for (c in contributed) {
+      final fn = c.registerCommands;
+      if (fn != null) fn(commands, host);
+    }
+    register(commands, host);
+  }
 
   public function panelDescriptors():Array<DockPanelDescriptor> return panels.copy();
 
@@ -106,8 +127,21 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
     for (descriptor in panels) {
       if (workspace.get(descriptor.id) == null) workspace.register(descriptor);
     }
+    for (c in contributed) {
+      final sources = c.catalogSources;
+      final catalog = sources == null ? null : host.extensions.get(HostServices.CATALOG);
+      if (sources != null && catalog != null) {
+        for (source in sources(host)) catalog.register(source);
+      }
+    }
     final fn = registerPanelsFn;
     if (fn != null) fn(workspace, contents, host);
+    for (c in contributed) {
+      for (panel in c.panels) {
+        final content = panel.content(host);
+        if (content != null) contents.push(content);
+      }
+    }
   }
 
   public function inspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
@@ -122,7 +156,12 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
 
   public function inspectorFooterSections(host:WorkbenchHost):Array<{key:String, view:View}> {
     final fn = inspectorFooterSectionsFn;
-    return fn == null ? [] : fn(host);
+    var sections = fn == null ? [] : fn(host);
+    for (c in contributed) {
+      final more = c.inspectorFooterSections;
+      if (more != null) sections = sections.concat(more(host));
+    }
+    return sections;
   }
 
   public function onWorkspaceChanged(workspace:DockWorkspaceModel, host:WorkbenchHost):Void {
@@ -133,26 +172,54 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   public function onDocumentChanged(host:WorkbenchHost):Void {
     final fn = onDocumentChangedFn;
     if (fn != null) fn(host);
+    for (c in contributed) {
+      final more = c.onDocumentChanged;
+      if (more != null) more(host);
+    }
   }
 
   public function onFrameUpdate(host:WorkbenchHost):Void {
     final fn = onFrameUpdateFn;
     if (fn != null) fn(host);
+    for (c in contributed) {
+      final more = c.onFrameUpdate;
+      if (more != null) more(host);
+    }
   }
 
   public function onPresentationTick(host:WorkbenchHost, deltaSeconds:Float):Void {
     final fn = onPresentationTickFn;
     if (fn != null) fn(host, deltaSeconds);
+    for (c in contributed) {
+      final more = c.onPresentationTick;
+      if (more != null) more(host, deltaSeconds);
+    }
   }
 
   public function onDispose(host:WorkbenchHost):Void {
     final fn = onDisposeFn;
     if (fn != null) fn(host);
+    for (c in contributed) {
+      final more = c.onDispose;
+      if (more != null) more(host);
+    }
   }
 
   public function viewportHeader(host:WorkbenchHost, availableWidth:Float):Null<View> {
     final fn = viewportHeaderFn;
-    return fn == null ? null : fn(host, availableWidth);
+    final own = fn == null ? null : fn(host, availableWidth);
+    final headers:Array<View> = own == null ? [] : [own];
+    for (c in contributed) {
+      final more = c.viewportHeader;
+      final view = more == null ? null : more(host, availableWidth);
+      if (view != null) headers.push(view);
+    }
+    return switch headers.length {
+      case 0: null;
+      case 1: headers[0];
+      default: Column([for (index => view in headers) Keyed("header-" + index, view)],
+        LayoutStyle {width = LayoutAxis.grow()});
+    };
   }
 
   public function viewportFooter(host:WorkbenchHost):Null<View> {
@@ -162,7 +229,12 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
 
   public function viewportHudLayers(host:WorkbenchHost, availableWidth:Float):Array<StackChild> {
     final fn = viewportHudLayersFn;
-    return fn == null ? [] : fn(host, availableWidth);
+    var layers = fn == null ? [] : fn(host, availableWidth);
+    for (c in contributed) {
+      final more = c.viewportHudLayers;
+      if (more != null) layers = layers.concat(more(host, availableWidth));
+    }
+    return layers;
   }
 
   public function viewportOverlays(context:WorkbenchContext):Array<ViewportOverlayLayer> {
