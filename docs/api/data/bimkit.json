@@ -11608,7 +11608,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?isViewportDragging:(WorkbenchHost) -> Bool)"
+       "signature": "()"
       },
       {
        "name": "isActive",
@@ -11790,43 +11790,13 @@
      "file": "aec/bimkit/ui/src/BimWorkbench.hx",
      "fields": [
       {
-       "name": "buildProjectBrowser",
-       "kind": "var",
-       "signature": ":(WorkbenchHost, BuildContext) -> Null<View>",
-       "optional": true
-      },
-      {
-       "name": "canLeavePlanTool",
-       "kind": "var",
-       "signature": ":(WorkbenchHost) -> Bool",
-       "optional": true
-      },
-      {
        "name": "capabilities",
        "kind": "var",
        "signature": ":Array<WorkbenchCapability>",
        "optional": true
-      },
-      {
-       "name": "isViewportDragging",
-       "kind": "var",
-       "signature": ":(WorkbenchHost) -> Bool",
-       "optional": true
-      },
-      {
-       "name": "leavePlanTool",
-       "kind": "var",
-       "signature": ":(WorkbenchHost) -> Void",
-       "optional": true
-      },
-      {
-       "name": "openPanel",
-       "kind": "var",
-       "signature": ":(WorkbenchHost, String) -> Void",
-       "optional": true
       }
      ],
-     "doc": "Optional host-side hooks wired into `BimWorkbench` (document domain capability, project browser, panel routing)."
+     "doc": "Contributions to `BimWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`."
     },
     {
      "name": "BuildingChecks",

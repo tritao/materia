@@ -616,6 +616,34 @@
      ]
     },
     {
+     "name": "HobbingProcessReport",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobbingProcessReport.hx",
+     "implements": [
+      "MachineProcessReport"
+     ],
+     "doc": "`MachineProcessReport` presenting live gear-hobbing telemetry and inspection metrics inside `CncPanel`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Bool",
+       "doc": "Sample live session members; return true when this report is active for the current session."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "():View",
+       "doc": "Build the report view when active."
+      }
+     ]
+    },
+    {
      "name": "HobbingReportData",
      "kind": "class",
      "file": "machines/flexspline-hobber/ui/src/HobbingReportData.hx",

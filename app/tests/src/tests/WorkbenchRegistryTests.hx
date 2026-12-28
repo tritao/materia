@@ -407,6 +407,22 @@ class WorkbenchRegistryTests {
       "DockWorkspaceModel registers project-variants panel descriptor cleanly");
     check(editor.commands.execute("scene.create-worker") && editor.scene.records().length == before + 1,
       "A command does not act on the open document");
+    cadCommandsFollowScene(editor);
+  }
+
+  /** A new document in the same tab replaces the scene but keeps the commands, which must act on the new one. */
+  static function cadCommandsFollowScene(editor:ReferenceEditorApp):Void {
+    final own = CommandRegistry();
+    CadWorkbench.create().registerCommands(own, editor);
+    final old = editor.scene;
+    final oldCount = old.records().length;
+    editor.session.newDocument();
+    check(editor.scene != old, "A new document kept the scene");
+    final count = editor.scene.records().length;
+    check(own.execute("scene.create-plate"), "The CAD commands are disabled in a new document");
+    check(editor.scene.records().length == count + 1 && old.records().length == oldCount,
+      "A CAD command acts on the scene it was registered with");
+    editor.documentChanged();
   }
 
   /** The editor offers its services in typed slots, which a workbench made without options reads. */

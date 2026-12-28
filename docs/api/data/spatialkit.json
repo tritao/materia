@@ -941,6 +941,13 @@
        "doc": "Builds a unit quaternion from a row-major 3x3 rotation matrix (9 values)."
       },
       {
+       "name": "fromCheckedRowMajorMatrix",
+       "kind": "method",
+       "signature": "(m:Array<Float>, tolerance:Float = 1e-6):Quat",
+       "static": true,
+       "doc": "Builds a unit quaternion from a row-major 3x3 rotation matrix (9 values), verifying that all\nentries are finite, columns are orthonormal within `tolerance`, and determinant is +1."
+      },
+      {
        "name": "fromColumnMajorMatrix",
        "kind": "method",
        "signature": "(m:Array<Float>):Quat",
@@ -962,6 +969,12 @@
        "kind": "method",
        "signature": "():Quat",
        "doc": "Returns a unit quaternion; throws on zero or non-finite components."
+      },
+      {
+       "name": "canonical",
+       "kind": "method",
+       "signature": "():Quat",
+       "doc": "Returns a unit quaternion in the canonical `w >= 0` hemisphere for deterministic comparisons."
       },
       {
        "name": "multiply",
@@ -1349,6 +1362,62 @@
        "doc": "Rotation of `angle` radians about a unit axis `(ax, ay, az)`."
       },
       {
+       "name": "fromAxisAngleDeg",
+       "kind": "method",
+       "signature": "(axis:Vec3, angleDeg:Float):Transform3",
+       "static": true,
+       "doc": "Rotation of `angleDeg` degrees about `axis` (normalized internally); returns identity for zero axis/angle."
+      },
+      {
+       "name": "rotationAroundAxisDeg",
+       "kind": "method",
+       "signature": "(pivot:Vec3, axis:Vec3, angleDeg:Float):Transform3",
+       "static": true,
+       "doc": "Rigid rotation of `angleDeg` degrees about `axis` passing through `pivot`."
+      },
+      {
+       "name": "fromEulerDeg",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, yawDeg:Float, pitchDeg:Float, rollDeg:Float):Transform3",
+       "static": true,
+       "doc": "Builds a transform from translation `(x, y, z)` and intrinsic Z-Y-X Euler angles in degrees\n(`R = Rz(yawDeg) * Ry(pitchDeg) * Rx(rollDeg)`)."
+      },
+      {
+       "name": "fromBasis",
+       "kind": "method",
+       "signature": "(origin:Vec3, xAxis:Vec3, yAxis:Vec3, zAxis:Vec3):Transform3",
+       "static": true,
+       "doc": "Builds a transform from `origin` and orthonormal right-handed basis columns `(xAxis, yAxis, zAxis)`."
+      },
+      {
+       "name": "fromRowMajorMatrix",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, matrix:Array<Float>, tolerance:Float = 1e-6):Transform3",
+       "static": true,
+       "doc": "Builds a transform from translation `(x, y, z)` and a row-major 3x3 proper rotation matrix\n(orthonormal columns, determinant +1 within `tolerance`)."
+      },
+      {
+       "name": "fromFlat12",
+       "kind": "method",
+       "signature": "(values:Array<Float>, offset:Int = 0):Transform3",
+       "static": true,
+       "doc": "Reads a 12-float frame `[ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz]` (column-major basis) from `values`."
+      },
+      {
+       "name": "fromAxisY",
+       "kind": "method",
+       "signature": "(origin:Vec3, direction:Vec3):Transform3",
+       "static": true,
+       "doc": "Builds a frame at `origin` whose local +Y axis points along `direction`."
+      },
+      {
+       "name": "fromAxisZ",
+       "kind": "method",
+       "signature": "(origin:Vec3, normal:Vec3):Transform3",
+       "static": true,
+       "doc": "Builds a right-handed frame at `origin` whose local +Z axis points along `normal`."
+      },
+      {
        "name": "fromPlanar",
        "kind": "method",
        "signature": "(x:Float, y:Float, yaw:Float, z:Float = 0.0):Transform3",
@@ -1396,6 +1465,42 @@
        "doc": "Projects the local +X heading onto a Z-up planar yaw angle in radians."
       },
       {
+       "name": "toEulerDeg",
+       "kind": "method",
+       "signature": "():{pitch:Float, roll:Float, yaw:Float}",
+       "doc": "Extracts intrinsic Z-Y-X Euler angles in degrees (`yaw`, `pitch`, `roll`) matching `fromEulerDeg`."
+      },
+      {
+       "name": "basisX",
+       "kind": "method",
+       "signature": "():Vec3",
+       "doc": "Local +X basis axis expressed in the parent frame."
+      },
+      {
+       "name": "basisY",
+       "kind": "method",
+       "signature": "():Vec3",
+       "doc": "Local +Y basis axis expressed in the parent frame."
+      },
+      {
+       "name": "basisZ",
+       "kind": "method",
+       "signature": "():Vec3",
+       "doc": "Local +Z basis axis expressed in the parent frame."
+      },
+      {
+       "name": "toRowMajorMatrix",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Row-major 3x3 rotation matrix (9 values)."
+      },
+      {
+       "name": "toFlat12",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "12-float frame `[x, y, z, xx, xy, xz, yx, yy, yz, zx, zy, zz]` (origin + column-major 3x3 basis)."
+      },
+      {
        "name": "toColumnMajorArray",
        "kind": "method",
        "signature": "():Array<Float>",
@@ -1437,10 +1542,67 @@
        "doc": "Rotates a free vector `v` (no translation) into the parent frame."
       },
       {
+       "name": "translated",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float, dz:Float):Transform3",
+       "doc": "Returns a copy with translation shifted by `(dx, dy, dz)` in the parent frame."
+      },
+      {
+       "name": "withTranslation",
+       "kind": "method",
+       "signature": "(tx:Float, ty:Float, tz:Float):Transform3",
+       "doc": "Returns a copy with translation replaced by `(tx, ty, tz)`."
+      },
+      {
        "name": "scaled",
        "kind": "method",
        "signature": "(factor:Float):Transform3",
        "doc": "Returns a copy with translation scaled by `factor` and rotation unchanged."
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "(other:Transform3):Float",
+       "doc": "Euclidean distance between this transform's translation and `other`'s translation."
+      },
+      {
+       "name": "rotationErrorRad",
+       "kind": "method",
+       "signature": "(other:Transform3):Float",
+       "doc": "Geodesic SO(3) rotation angle error in radians between this transform and `other`."
+      },
+      {
+       "name": "closeTo",
+       "kind": "method",
+       "signature": "(other:Transform3, posTol:Float = 1e-6, rotTol:Float = 1e-6):Bool",
+       "doc": "True when translation distance <= `posTol` and geodesic rotation error <= `rotTol` radians."
+      },
+      {
+       "name": "isValid",
+       "kind": "method",
+       "signature": "(tolerance:Float = 1e-3):Bool",
+       "doc": "True when all components are finite and the quaternion norm is within `tolerance` of 1."
+      },
+      {
+       "name": "composeFlat",
+       "kind": "method",
+       "signature": "(a:Array<Float>, ai:Int, b:Array<Float>, bi:Int, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "Zero-allocation flat 7-float composition: `out[oi..] = a[ai..] · b[bi..]`; `out` may alias either input."
+      },
+      {
+       "name": "rotateFlat",
+       "kind": "method",
+       "signature": "(a:Array<Float>, ai:Int, vx:Float, vy:Float, vz:Float, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "Zero-allocation flat rotation: `out[oi..oi+2] = R(a[ai..]) · (vx, vy, vz)`."
+      },
+      {
+       "name": "rotateInverseFlat",
+       "kind": "method",
+       "signature": "(a:Array<Float>, ai:Int, vx:Float, vy:Float, vz:Float, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "Zero-allocation flat inverse rotation: `out[oi..oi+2] = R(a[ai..])ᵀ · (vx, vy, vz)`."
       },
       {
        "name": "writeTo",

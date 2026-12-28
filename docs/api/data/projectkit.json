@@ -915,7 +915,7 @@
      "name": "AssemblyFrames",
      "kind": "class",
      "file": "core/projectkit/src/materia/assembly/AssemblyFrames.hx",
-     "doc": "Rigid-frame arithmetic shared by CAD generators and project consumers.",
+     "doc": "Rigid-frame wire helpers backed by canonical `spatialkit.Transform3`.",
      "fields": [
       {
        "name": "ROTATION_TOLERANCE",
@@ -3049,260 +3049,6 @@
        "signature": ""
       }
      ]
-    }
-   ]
-  },
-  {
-   "name": "materia.hxon",
-   "types": [
-    {
-     "name": "AssemblyComponentMetadata",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/hxon/AssemblyHxon.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "partSource",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ],
-     "doc": "Authored component metadata alongside the compiled `AssemblyComponentDefinition`."
-    },
-    {
-     "name": "AssemblyContract",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/hxon/AssemblyContract.hx",
-     "doc": "Decides which authoring contract an assembly document follows, from its content alone. File names are not\nconsulted and nothing is compiled or generated. A host asks once, then uses only the chosen compiler: a\nfailure there is final.",
-     "fields": [
-      {
-       "name": "FIELD",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "STRUCTURAL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "RECIPE",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "RECIPE_VERSION",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "resolve",
-       "kind": "method",
-       "signature": "(document:Document):Result<AssemblyContractKind, String>",
-       "static": true,
-       "doc": "Accepts `assembly` and `components` roots. The error names the source line that decided it."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyContractKind",
-     "kind": "enum",
-     "file": "core/projectkit/src/materia/hxon/AssemblyContract.hx",
-     "fields": [
-      {
-       "name": "Structural",
-       "kind": "case",
-       "signature": "",
-       "doc": "ProjectKit structure: components, occurrences, mates and joints. Compiled by `AssemblyHxon`."
-      },
-      {
-       "name": "Recipe",
-       "kind": "case",
-       "signature": "",
-       "doc": "Generated components and linked parts, bound by the host's recipe registry."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyHxon",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/hxon/AssemblyHxon.hx",
-     "doc": "Bound `.assembly.hxon` document compiled to validated `AssemblyDefinition` + `AssemblyStateRecord` with lossless editing.",
-     "fields": [
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":AssemblyDefinition",
-       "final": true
-      },
-      {
-       "name": "state",
-       "kind": "var",
-       "signature": ":AssemblyStateRecord",
-       "final": true
-      },
-      {
-       "name": "metadata",
-       "kind": "var",
-       "signature": ":AssemblyHxonMetadata",
-       "final": true
-      },
-      {
-       "name": "document",
-       "kind": "var",
-       "signature": ":HxonDocument<HxonAssembly>",
-       "final": true
-      },
-      {
-       "name": "binding",
-       "kind": "var",
-       "signature": "(get, never):Binding<HxonAssembly>"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": "(get, never):String"
-      },
-      {
-       "name": "data",
-       "kind": "var",
-       "signature": "(get, never):HxonAssembly"
-      },
-      {
-       "name": "parse",
-       "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<AssemblyHxon, String>",
-       "static": true,
-       "doc": "Parse an `.assembly.hxon` source string and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`."
-      },
-      {
-       "name": "fromDocument",
-       "kind": "method",
-       "signature": "(document:HxonDocument<HxonAssembly>):Result<AssemblyHxon, String>",
-       "static": true,
-       "doc": "Compile an already-bound `HxonDocument<HxonAssembly>` into validated `AssemblyDefinition` + `AssemblyStateRecord`."
-      },
-      {
-       "name": "loadFile",
-       "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<AssemblyHxon, String>",
-       "static": true,
-       "doc": "Load an `.assembly.hxon` file from disk and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`."
-      },
-      {
-       "name": "blockById",
-       "kind": "method",
-       "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXON block by its `#id`."
-      },
-      {
-       "name": "edit",
-       "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<AssemblyHxon, String>",
-       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the assembly."
-      },
-      {
-       "name": "editField",
-       "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<AssemblyHxon, String>",
-       "doc": "Losslessly edit a single literal field by block `#id` and field name."
-      },
-      {
-       "name": "setField",
-       "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<AssemblyHxon, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
-      },
-      {
-       "name": "removeField",
-       "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<AssemblyHxon, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
-      },
-      {
-       "name": "restructure",
-       "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<AssemblyHxon, String>",
-       "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the assembly."
-      },
-      {
-       "name": "renameBlock",
-       "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<AssemblyHxon, String>",
-       "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
-      },
-      {
-       "name": "moveBlock",
-       "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<AssemblyHxon, String>",
-       "doc": "Move a block (such as an occurrence between groups or a connector between components) losslessly."
-      },
-      {
-       "name": "insertBlock",
-       "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<AssemblyHxon, String>",
-       "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
-      },
-      {
-       "name": "deleteBlock",
-       "kind": "method",
-       "signature": "(blockId:String):Result<AssemblyHxon, String>",
-       "doc": "Delete an unreferenced block losslessly and recompile."
-      },
-      {
-       "name": "withDefinition",
-       "kind": "method",
-       "signature": "(next:AssemblyDefinition):Result<AssemblyHxon, String>",
-       "doc": "The assembly changed to `next`, whose components, connectors, occurrences, mates and joint defaults may differ. Only the fields that\ndiffer change in the source. `Err` for a difference this does not write, such as a joint's changed limits."
-      },
-      {
-       "name": "ofDefinition",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition):Result<AssemblyHxon, String>",
-       "static": true,
-       "doc": "New HXON source for an assembly of components, occurrences and mates. `Err` when it has more than those, such as joints\nor nested assemblies."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyHxonMetadata",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/hxon/AssemblyHxon.hx",
-     "fields": [
-      {
-       "name": "author",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "components",
-       "kind": "var",
-       "signature": ":Map<String, AssemblyComponentMetadata>"
-      },
-      {
-       "name": "description",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ],
-     "doc": "Authored assembly metadata compiled from an `.assembly.hxon` header."
     }
    ]
   },
@@ -11875,6 +11621,164 @@
      "doc": "Optional length, specification, label, and ID for assembly connections."
     },
     {
+     "name": "AssemblyCoupleInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `couple` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "driven",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "driver",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "term",
+       "kind": "var",
+       "signature": ":Array<AssemblyCoupleTermInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, driven:String, driver:Null<String>, ratio:Float = 1.0, offset:Null<JsonValue>, term:Array<AssemblyCoupleTermInput>)",
+       "doc": "Typed schema contract for one `couple` block inside `.assembly.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCoupleTermInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `term` block inside a `couple` block.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, joint:String, ratio:Float = 1.0)",
+       "doc": "Typed schema contract for one `term` block inside a `couple` block."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCoupling",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One generic linear kinematic coupling (`block \"couple\"`) driving a kinematic mate from one or more drivers.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "driven",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "terms",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyCouplingTerm>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sourceOffset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Null<String>, label:String, driven:String, terms:ReadonlyArray<AssemblyCouplingTerm>, offset:Float, sourceOffset:Int)",
+       "doc": "One generic linear kinematic coupling (`block \"couple\"`) driving a kinematic mate from one or more drivers."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCouplingTerm",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One weighted driver term inside a linear kinematic coupling (`q_driven = Σ ratio_i * q_driver_i + offset`).",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:String, ratio:Float)",
+       "doc": "One weighted driver term inside a linear kinematic coupling (`q_driven = Σ ratio_i * q_driver_i + offset`)."
+      }
+     ]
+    },
+    {
      "name": "AssemblyMate",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -12518,6 +12422,12 @@
        "final": true
       },
       {
+       "name": "couple",
+       "kind": "var",
+       "signature": ":Array<AssemblyCoupleInput>",
+       "final": true
+      },
+      {
        "name": "connection",
        "kind": "var",
        "signature": ":Array<AssemblyConnectionInput>",
@@ -12538,7 +12448,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, length_unit:String = \"mm\", use:Array<AssemblyUseInput>, param:Array<AssemblyParamInput>, variant:Array<AssemblyVariantInput>, component:Array<AssemblyComponentInput>, mate:Array<AssemblyMateInput>, connection:Array<AssemblyConnectionInput>, bomItem:Array<AssemblyBomItemInput>, port:Array<AssemblyPortInput>)",
+       "signature": "(header:BlockHeader, length_unit:String = \"mm\", use:Array<AssemblyUseInput>, param:Array<AssemblyParamInput>, variant:Array<AssemblyVariantInput>, component:Array<AssemblyComponentInput>, mate:Array<AssemblyMateInput>, couple:Array<AssemblyCoupleInput>, connection:Array<AssemblyConnectionInput>, bomItem:Array<AssemblyBomItemInput>, port:Array<AssemblyPortInput>)",
        "doc": "Root typed schema contract for fixed-grammar ADR-006 `.assembly.hxon` files (`assembly.schema.hxon`)."
       }
      ]
@@ -13042,6 +12952,13 @@
        "doc": "Parse, schema-validate and evaluate a fixed-grammar assembly against a scoped ComponentRegistry.\nMissing packages and duplicate `use` aliases produce structured diagnostics rather than failing open()."
       },
       {
+       "name": "reSolveWithPortFrames",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, extraPortFrames:Map<String, Map<String, BlueprintPose>>):Result<EvaluatedAssembly, String>",
+       "static": true,
+       "doc": "Stage-2 pure-data mate re-solve merging OCCT-resolved local `TopologyAnchor` port frames\n(`occId -> portName -> BlueprintPose`) with `DatumFrame` ports and re-running the mate solver."
+      },
+      {
        "name": "asDescriptor",
        "kind": "method",
        "signature": "(id:String, version:String, source:String, registry:ComponentRegistry, ?label:String):Result<ComponentDescriptor, String>",
@@ -13385,6 +13302,142 @@
      ]
     },
     {
+     "name": "ConstrainedAssemblyDrag",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ConstrainedAssemblyDrag.hx",
+     "doc": "Pure-data, Wasm-GC-safe live constrained drag session on an `EvaluatedAssembly`.\n\nWraps `kinematicskit.AssemblyConstrainedDrag` with authoring-space `BlueprintPose` conversion,\nzero-reparse `EvaluatedAssembly` preview updates, and atomic HXON commit source generation\n(persisting updated kinematic joint values and/or ungrounded free occurrence poses).",
+     "fields": [
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "grabPoint",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "moveTo",
+       "kind": "method",
+       "signature": "(targetX:Float, targetY:Float, targetZ:Float, ?maxIterations:Int):ConstrainedAssemblyDragUpdate",
+       "doc": "Move the grabbed world point toward `(targetX, targetY, targetZ)` and return the live updated assembly."
+      },
+      {
+       "name": "moveToVec",
+       "kind": "method",
+       "signature": "(target:Vec3, ?maxIterations:Int):ConstrainedAssemblyDragUpdate",
+       "doc": "Convenience `Vec3` overload for `moveTo`."
+      },
+      {
+       "name": "currentAssembly",
+       "kind": "method",
+       "signature": "():EvaluatedAssembly",
+       "doc": "Latest zero-reparse preview `EvaluatedAssembly`."
+      },
+      {
+       "name": "currentPoses",
+       "kind": "method",
+       "signature": "():Map<String, BlueprintPose>",
+       "doc": "Current solved occurrence poses in authoring coordinates (`BlueprintPose`)."
+      },
+      {
+       "name": "currentJointValues",
+       "kind": "method",
+       "signature": "():Map<String, Float>",
+       "doc": "Current solved kinematic mate values keyed by canonical mate key."
+      },
+      {
+       "name": "movedFreeOccurrences",
+       "kind": "method",
+       "signature": "(positionTol:Float = 1e-4, angleTolRad:Float = 1e-4):Map<String, BlueprintPose>",
+       "doc": "Ungrounded free-root occurrences whose pose moved beyond tolerance from the drag start."
+      },
+      {
+       "name": "changedJointValues",
+       "kind": "method",
+       "signature": "(tol:Float = 1e-4):Map<String, Float>",
+       "doc": "Kinematic mate values that changed beyond `tol` from the drag start, keyed by canonical mate key."
+      },
+      {
+       "name": "buildCommitSource",
+       "kind": "method",
+       "signature": "(source:String):Result<String, String>",
+       "doc": "Produce a single validated `.assembly.hxon` source candidate persisting all changed kinematic\njoint values and/or free occurrence poses from this drag."
+      }
+     ]
+    },
+    {
+     "name": "ConstrainedAssemblyDragUpdate",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ConstrainedAssemblyDrag.hx",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":EvaluatedAssembly"
+      },
+      {
+       "name": "converged",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "following",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "grabbedPoint",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "iterations",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "jointValues",
+       "kind": "var",
+       "signature": ":Map<String, Float>"
+      },
+      {
+       "name": "maxAngularError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxPositionError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, BlueprintPose>"
+      },
+      {
+       "name": "residual",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetError",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Result of one live constrained-drag frame on an `EvaluatedAssembly`."
+    },
+    {
      "name": "DocumentKind",
      "kind": "enum",
      "file": "core/projectkit/authoring/src/ProjectModel.hx",
@@ -13473,6 +13526,12 @@
        "final": true
       },
       {
+       "name": "couples",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyCoupling>",
+       "final": true
+      },
+      {
        "name": "connections",
        "kind": "var",
        "signature": ":ReadonlyArray<AssemblyConnection>",
@@ -13521,6 +13580,12 @@
        "final": true
       },
       {
+       "name": "inferredJoints",
+       "kind": "var",
+       "signature": ":ReadonlyArray<InferredMateJoint>",
+       "final": true
+      },
+      {
        "name": "useByAlias",
        "kind": "method",
        "signature": "(alias:String):Null<AssemblyUse>"
@@ -13559,6 +13624,36 @@
        "name": "hash",
        "kind": "method",
        "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "resolvedPortPose",
+       "kind": "method",
+       "signature": "(occId:String, portName:String):Null<BlueprintPose>",
+       "doc": "Look up a Stage-2 resolved local port pose (`DatumFrame` or OCCT-resolved `TopologyAnchor`) on `occId`."
+      },
+      {
+       "name": "atRestPoses",
+       "kind": "method",
+       "signature": "():EvaluatedAssembly",
+       "doc": "Return a copy of this evaluated assembly with every occurrence placed at its solved all-joints-zero\nrest pose (`restPosesById`), preserving Stage-2 resolved port frames, couplings, and mate metadata."
+      },
+      {
+       "name": "beginConstrainedDrag",
+       "kind": "method",
+       "signature": "(occId:String, grabPoint:Vec3, ?options:AssemblyConstrainedDragOptions):Result<ConstrainedAssemblyDrag, String>",
+       "doc": "Begin a pure-data, warm-started constrained viewport drag on `#occId` grabbed at world-space\n`grabPoint` (assembly length units), honoring all active geometric mates, loops, and joint limits."
+      },
+      {
+       "name": "beginConstrainedDragAt",
+       "kind": "method",
+       "signature": "(occId:String, grabX:Float, grabY:Float, grabZ:Float, ?options:AssemblyConstrainedDragOptions):Result<ConstrainedAssemblyDrag, String>",
+       "doc": "Convenience scalar-coordinate overload for `beginConstrainedDrag`."
+      },
+      {
+       "name": "resolveWithPortFrames",
+       "kind": "method",
+       "signature": "(resolvedPortsByOcc:Map<String, Map<String, BlueprintPose>>):Result<EvaluatedAssembly, String>",
+       "doc": "Stage-2 pure-data mate re-solve: merge OCCT-resolved `TopologyAnchor` local port frames\n(`occId -> portName -> BlueprintPose`) with `DatumFrame` ports, re-run the unified assembly\nsolver from authored poses, clear satisfied `pendingTopologyMates`, and re-evaluate promoted ports."
       },
       {
        "name": "hasErrors",
@@ -13675,6 +13770,12 @@
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
      "fields": [
       {
+       "name": "authoredPoses",
+       "kind": "var",
+       "signature": ":Map<String, BlueprintPose>",
+       "optional": true
+      },
+      {
        "name": "bomItems",
        "kind": "var",
        "signature": ":Array<AssemblyBomItem>"
@@ -13691,6 +13792,12 @@
        "optional": true
       },
       {
+       "name": "couples",
+       "kind": "var",
+       "signature": ":Array<AssemblyCoupling>",
+       "optional": true
+      },
+      {
        "name": "diagnostics",
        "kind": "var",
        "signature": ":Array<ComponentDiagnostic>"
@@ -13704,6 +13811,12 @@
        "name": "freeDofs",
        "kind": "var",
        "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "inferredJoints",
+       "kind": "var",
+       "signature": ":Array<InferredMateJoint>",
        "optional": true
       },
       {
@@ -13747,6 +13860,12 @@
        "name": "resolved",
        "kind": "var",
        "signature": ":Array<ResolvedOccurrence>"
+      },
+      {
+       "name": "resolvedPortFrames",
+       "kind": "var",
+       "signature": ":Map<String, Map<String, BlueprintPose>>",
+       "optional": true
       },
       {
        "name": "restPoses",
@@ -15115,7 +15234,7 @@
      "name": "PurePartComponent",
      "kind": "class",
      "file": "core/projectkit/authoring/src/PurePartComponent.hx",
-     "doc": "Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader\nimplementing ADR-006.\n\nReads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported\n`param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`\n`BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `import` blocks as\n`PinnedAssetRef`s, and constructs a kernel-free `ComponentDescriptor` producing pure-data\n`Blueprint`s (`BlueprintBody.HxonPart`).",
+     "doc": "Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader\nimplementing ADR-006.\n\nReads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported\n`param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`\n`BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `import` blocks as\n`PinnedAssetRef`s, and constructs a kernel-free `ComponentDescriptor` producing pure-data\n`Blueprint`s (`BlueprintBody.Part(HxonSource(...))`).",
      "fields": [
       {
        "name": "describe",
@@ -15624,81 +15743,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(edit:PresentationEdit)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyCheck",
-     "kind": "class",
-     "file": "core/projectkit/commands/src/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "valid",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "problem",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "What is wrong with an invalid source."
-      },
-      {
-       "name": "summary",
-       "kind": "var",
-       "signature": ":Null<ProjectSummary>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(valid:Bool, problem:Null<String>, summary:Null<ProjectSummary>)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblySource",
-     "kind": "class",
-     "file": "core/projectkit/commands/src/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:String)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblySourceRequest",
-     "kind": "class",
-     "file": "core/projectkit/commands/src/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Inline text of an `.assembly.hxon` file (provide either `source` or `path`)."
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Filesystem path to an `.assembly.hxon` file (resolves relative `import` directives)."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:Null<String> = null, path:Null<String> = null)"
       }
      ]
     },
@@ -16475,8 +16519,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?document:ProjectDocument, ?beside:SessionDocuments, ?written:(String, String) -> Result<String, String>)",
-       "doc": "A document composed from several files passes `written`, so that saving it does not merge them into one."
+       "signature": "(?document:ProjectDocument, ?beside:SessionDocuments)"
       },
       {
        "name": "open",
@@ -16513,24 +16556,6 @@
        "kind": "method",
        "signature": "():Result<PresentationList, CommandError>",
        "doc": "Lists the open document's views and its assembly and service procedures."
-      },
-      {
-       "name": "validateAssemblyHxon",
-       "kind": "method",
-       "signature": "(request:AssemblySourceRequest):AssemblyCheck",
-       "doc": "Checks the source of an HXON assembly without opening it."
-      },
-      {
-       "name": "readAssemblyHxon",
-       "kind": "method",
-       "signature": "():Result<AssemblySource, CommandError>",
-       "doc": "Returns the HXON source of the open assembly, with the changes made to it."
-      },
-      {
-       "name": "compileAssemblyHxon",
-       "kind": "method",
-       "signature": "(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>",
-       "doc": "Compiles the source of an HXON assembly and opens it in place of the current document."
       },
       {
        "name": "setOccurrenceVisibility",
@@ -16599,24 +16624,6 @@
        "kind": "method",
        "signature": "():Result<PresentationList, CommandError>",
        "doc": "Lists the open document's views and its assembly and service procedures."
-      },
-      {
-       "name": "validateAssemblyHxon",
-       "kind": "method",
-       "signature": "(request:AssemblySourceRequest):AssemblyCheck",
-       "doc": "Checks the source of an HXON assembly without opening it."
-      },
-      {
-       "name": "readAssemblyHxon",
-       "kind": "method",
-       "signature": "():Result<AssemblySource, CommandError>",
-       "doc": "Returns the HXON source of the open assembly, with the changes made to it."
-      },
-      {
-       "name": "compileAssemblyHxon",
-       "kind": "method",
-       "signature": "(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>",
-       "doc": "Compiles the source of an HXON assembly and opens it in place of the current document."
       },
       {
        "name": "setOccurrenceVisibility",
@@ -16704,13 +16711,6 @@
        "doc": "The document of a scene, whose records the caller must not change afterwards."
       },
       {
-       "name": "ofAssembly",
-       "kind": "method",
-       "signature": "(assembly:AssemblyHxon, ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>",
-       "static": true,
-       "doc": "The document of a compiled HXON assembly, with the default view unless `presentation` gives others."
-      },
-      {
        "name": "ofDefinition",
        "kind": "method",
        "signature": "(definition:AssemblyDefinition, ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>",
@@ -16726,25 +16726,19 @@
        "name": "withDefinition",
        "kind": "method",
        "signature": "(next:AssemblyDefinition):Result<ProjectDocument, CommandError>",
-       "doc": "The document with its assembly changed to `next`: in its HXON source, or in the scene, which must have the geometry of\nevery component. Authored views stay."
-      },
-      {
-       "name": "hxon",
-       "kind": "method",
-       "signature": "():Result<String, CommandError>",
-       "doc": "The HXON source of the assembly, written anew for one that was not opened from HXON."
+       "doc": "The document with its assembly changed to `next`: in memory or in the scene, which must have the geometry of\nevery component. Authored views stay."
       },
       {
        "name": "encode",
        "kind": "method",
-       "signature": "(path:String, ?written:(String, String) -> Result<String, String>):Result<Bytes, CommandError>",
-       "doc": "The bytes of the file `path`, in the format its name asks for. `written` gives the text to keep there for HXON source."
+       "signature": "(path:String):Result<Bytes, CommandError>",
+       "doc": "The bytes of the file `path`, in the format its name asks for."
       },
       {
        "name": "withVisibility",
        "kind": "method",
        "signature": "(id:String, visible:Bool):Result<ProjectDocument, CommandError>",
-       "doc": "The document with an occurrence shown or hidden by default: in its HXON source, or in the scene's assembly."
+       "doc": "The document with an occurrence shown or hidden by default."
       },
       {
        "name": "occurrence",
@@ -16764,11 +16758,6 @@
      "file": "core/projectkit/commands/src/ProjectCommandHandler.hx",
      "doc": "Where a document's assembly was read from, and so where a change to it is written.",
      "fields": [
-      {
-       "name": "Hxon",
-       "kind": "case",
-       "signature": "(assembly:AssemblyHxon)"
-      },
       {
        "name": "Scene",
        "kind": "case",
@@ -16867,7 +16856,7 @@
        "kind": "var",
        "signature": ":String",
        "final": true,
-       "doc": "The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition. An open\nvariant keeps any `.hxon` name."
+       "doc": "The file to write: `.mtrg` for a scene, or `.assembly.json` for a compiled definition."
       },
       {
        "name": "overwrite",
@@ -16942,7 +16931,7 @@
        "kind": "var",
        "signature": ":Null<ProjectSummary>",
        "final": true,
-       "doc": "The project, whose assembly the `project` and `assembly` commands share."
+       "doc": "The open project document."
       },
       {
        "name": "part",

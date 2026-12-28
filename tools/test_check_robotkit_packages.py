@@ -41,15 +41,12 @@ class RobotKitPackageBoundariesTests(unittest.TestCase):
         workspace_packages = {
             'collisionkit': ('core/collisionkit', {'spatialkit': {'workspace': True}}),
             'spatialkit': ('core/spatialkit', {'haxeon-platform': {'workspace': True}}),
-            'projectkit': ('core/projectkit', {'materialkit': {'workspace': True}, 'haxeon-document': {'workspace': True}}),
-            'materialkit': ('core/materialkit', {'haxeon-schema': {'workspace': True}}),
+            'projectkit': ('core/projectkit', {'materialkit': {'workspace': True}, 'spatialkit': {'workspace': True}}),
+            'materialkit': ('core/materialkit', {}),
             'trajectorykit': ('robotics/trajectorykit', {'kinematicskit': {'workspace': True}}),
             'kinematicskit': ('core/kinematicskit', {'spatialkit': {'workspace': True}}),
             'haxeon-platform': ('haxeon/packages/platform', {'haxeon-nativekit': {'workspace': True}}),
             'haxeon-nativekit': ('haxeon/packages/nativekit', {}),
-            'haxeon-document': ('haxeon/packages/document', {'haxeon-expression': {'workspace': True}}),
-            'haxeon-expression': ('haxeon/packages/expression', {}),
-            'haxeon-schema': ('haxeon/packages/schema', {}),
         }
         ws_lines = ['[dependencies]']
         for pkg_name, (rel_dir, deps) in sorted(workspace_packages.items()):
@@ -166,7 +163,7 @@ class RobotKitPackageBoundariesTests(unittest.TestCase):
             extra.parent.mkdir(parents=True, exist_ok=True)
             extra.write_text(_manifest_toml('extrakit', {}), encoding='utf-8')
             (root / 'core/materialkit/haxeon.toml').write_text(
-                _manifest_toml('materialkit', {'haxeon-schema': {'workspace': True}, 'extrakit': {'path': '../extrakit'}}),
+                _manifest_toml('materialkit', {'extrakit': {'path': '../extrakit'}}),
                 encoding='utf-8',
             )
             with self.assertRaisesRegex(AssertionError, 'Core has an unexpected transitive dependency'):

@@ -16,11 +16,8 @@ EXPECTED_CORE_DIRECT_DEPS = {
 }
 EXPECTED_CORE_TRANSITIVE_DEPS = {
     'collisionkit',
-    'haxeon-document',
-    'haxeon-expression',
     'haxeon-nativekit',
     'haxeon-platform',
-    'haxeon-schema',
     'kinematicskit',
     'materialkit',
     'projectkit',

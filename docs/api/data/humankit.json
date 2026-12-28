@@ -4474,6 +4474,20 @@
    "name": "humankit.ui",
    "types": [
     {
+     "name": "HumanWorkerCommands",
+     "kind": "class",
+     "file": "sim/humankit/ui/src/HumanWorkerCommands.hx",
+     "doc": "Worker authoring commands registered by the simulation workbench.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "HumanWorkerKind",
      "kind": "class",
      "file": "sim/humankit/ui/src/HumanWorkerKind.hx",
@@ -4603,6 +4617,17 @@
      "doc": "Minimal worker scene capability implemented directly by `app.ui.EditorScene`.",
      "fields": [
       {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the scene takes another object."
+      },
+      {
+       "name": "createWorker",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
        "name": "workerData",
        "kind": "method",
        "signature": "(id:String):Null<WorkerObjectData>"
@@ -4626,6 +4651,47 @@
        "name": "setWorkerYaw",
        "kind": "method",
        "signature": "(id:String, yaw:Float):Bool"
+      }
+     ]
+    },
+    {
+     "name": "WorkerVisualStore",
+     "kind": "class",
+     "file": "sim/humankit/ui/src/HumanWorkerKind.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Scene-scoped registry of idle worker visuals and failed asset paths, disposed with `scene.extensions`.",
+     "fields": [
+      {
+       "name": "SCENE_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<WorkerVisualStore>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "visuals",
+       "kind": "var",
+       "signature": ":Map<String, WorkerVisual>",
+       "final": true
+      },
+      {
+       "name": "failedAssets",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(releaseVisual:(WorkerVisual) -> Void)"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }

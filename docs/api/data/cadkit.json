@@ -2538,698 +2538,6 @@
    "name": "cadkit.commands",
    "types": [
     {
-     "name": "AssemblyAxis",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyCommandHandler",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandHandler.hx",
-     "implements": [
-      "AssemblyCommandService"
-     ],
-     "doc": "Carries out the assembly commands on the open assembly of a document.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?document:AssemblyDocument)",
-       "doc": "Edits the assembly of `document`, or one of its own when left out."
-      },
-      {
-       "name": "newAssembly",
-       "kind": "method",
-       "signature": "(request:NewAssemblyRequest):Result<AssemblySummary, CadCommandError>",
-       "doc": "Opens an empty assembly in millimetres in place of the current one."
-      },
-      {
-       "name": "openDefinition",
-       "kind": "method",
-       "signature": "(request:AssemblyDefinitionSource):Result<AssemblySummary, CadCommandError>",
-       "doc": "Opens the JSON of an assembly definition in place of the current one."
-      },
-      {
-       "name": "readDefinition",
-       "kind": "method",
-       "signature": "():Result<AssemblyDefinitionSource, CadCommandError>",
-       "doc": "Returns the open assembly as JSON, which `assembly.open_definition` takes."
-      },
-      {
-       "name": "listOccurrences",
-       "kind": "method",
-       "signature": "():Result<AssemblySummary, CadCommandError>",
-       "doc": "Lists the occurrences and mates of the open assembly."
-      },
-      {
-       "name": "inspectOccurrence",
-       "kind": "method",
-       "signature": "(request:AssemblyOccurrenceRequest):Result<AssemblyOccurrenceDetails, CadCommandError>",
-       "doc": "Reports where an occurrence and its connectors are in the world, and what holds it."
-      },
-      {
-       "name": "setOccurrence",
-       "kind": "method",
-       "signature": "(request:SetAssemblyOccurrenceRequest):Result<AssemblyOccurrenceSummary, CadCommandError>",
-       "doc": "Adds an occurrence, or changes what is given of one the assembly has."
-      },
-      {
-       "name": "setConnector",
-       "kind": "method",
-       "signature": "(request:SetAssemblyConnectorRequest):Result<AssemblySummary, CadCommandError>",
-       "doc": "Adds a connector to a component, or moves one it has."
-      },
-      {
-       "name": "setMate",
-       "kind": "method",
-       "signature": "(request:SetAssemblyMateRequest):Result<AssemblyMateRecord, CadCommandError>",
-       "doc": "Adds a mate or replaces one. It places nothing until `assembly.solve`."
-      },
-      {
-       "name": "removeMate",
-       "kind": "method",
-       "signature": "(request:RemoveAssemblyMateRequest):Result<AssemblySummary, CadCommandError>",
-       "doc": "Removes a mate."
-      },
-      {
-       "name": "checkMates",
-       "kind": "method",
-       "signature": "():Result<AssemblyMateReport, CadCommandError>",
-       "doc": "Solves the mates without moving anything, and reports what they leave free and which conflict."
-      },
-      {
-       "name": "solve",
-       "kind": "method",
-       "signature": "():Result<AssemblyMateReport, CadCommandError>",
-       "doc": "Solves the mates and moves the occurrences to where they put them; moves nothing when the mates do not hold."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Result<AssemblySummary, CadCommandError>",
-       "doc": "Takes back the last change to the open assembly."
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Result<AssemblySummary, CadCommandError>",
-       "doc": "Repeats the change last undone."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyCommandService",
-     "kind": "interface",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "doc": "What can be asked of an open assembly definition and done to it, without a user interface. Each change leaves a valid\ndefinition or is refused; `assembly.undo` takes it back. In a program with a project open, the assembly is the project's.",
-     "fields": [
-      {
-       "name": "newAssembly",
-       "kind": "method",
-       "signature": "(request:NewAssemblyRequest):Result<AssemblySummary, CadCommandError>",
-       "doc": "Opens an empty assembly in millimetres in place of the current one."
-      },
-      {
-       "name": "openDefinition",
-       "kind": "method",
-       "signature": "(request:AssemblyDefinitionSource):Result<AssemblySummary, CadCommandError>",
-       "doc": "Opens the JSON of an assembly definition in place of the current one."
-      },
-      {
-       "name": "readDefinition",
-       "kind": "method",
-       "signature": "():Result<AssemblyDefinitionSource, CadCommandError>",
-       "doc": "Returns the open assembly as JSON, which `assembly.open_definition` takes."
-      },
-      {
-       "name": "listOccurrences",
-       "kind": "method",
-       "signature": "():Result<AssemblySummary, CadCommandError>",
-       "doc": "Lists the occurrences and mates of the open assembly."
-      },
-      {
-       "name": "inspectOccurrence",
-       "kind": "method",
-       "signature": "(request:AssemblyOccurrenceRequest):Result<AssemblyOccurrenceDetails, CadCommandError>",
-       "doc": "Reports where an occurrence and its connectors are in the world, and what holds it."
-      },
-      {
-       "name": "setOccurrence",
-       "kind": "method",
-       "signature": "(request:SetAssemblyOccurrenceRequest):Result<AssemblyOccurrenceSummary, CadCommandError>",
-       "doc": "Adds an occurrence, or changes what is given of one the assembly has."
-      },
-      {
-       "name": "setConnector",
-       "kind": "method",
-       "signature": "(request:SetAssemblyConnectorRequest):Result<AssemblySummary, CadCommandError>",
-       "doc": "Adds a connector to a component, or moves one it has."
-      },
-      {
-       "name": "setMate",
-       "kind": "method",
-       "signature": "(request:SetAssemblyMateRequest):Result<AssemblyMateRecord, CadCommandError>",
-       "doc": "Adds a mate or replaces one. It places nothing until `assembly.solve`."
-      },
-      {
-       "name": "removeMate",
-       "kind": "method",
-       "signature": "(request:RemoveAssemblyMateRequest):Result<AssemblySummary, CadCommandError>",
-       "doc": "Removes a mate."
-      },
-      {
-       "name": "checkMates",
-       "kind": "method",
-       "signature": "():Result<AssemblyMateReport, CadCommandError>",
-       "doc": "Solves the mates without moving anything, and reports what they leave free and which conflict."
-      },
-      {
-       "name": "solve",
-       "kind": "method",
-       "signature": "():Result<AssemblyMateReport, CadCommandError>",
-       "doc": "Solves the mates and moves the occurrences to where they put them; moves nothing when the mates do not hold."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Result<AssemblySummary, CadCommandError>",
-       "doc": "Takes back the last change to the open assembly."
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Result<AssemblySummary, CadCommandError>",
-       "doc": "Repeats the change last undone."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyCommandService",
-     "kind": "module",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "assemblyCommands",
-       "kind": "method",
-       "signature": "(service:AssemblyCommandService):Array<ServiceMethodInfo>",
-       "static": true,
-       "doc": "The assembly commands as a table for a registry of commands called by name."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyConnectorPose",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":AssemblyPose",
-       "final": true,
-       "doc": "In the world."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, pose:AssemblyPose)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyDefinitionSource",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The JSON text of an assembly definition."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:String)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyDocument",
-     "kind": "interface",
-     "file": "core/cadkit/commands/src/AssemblyCommandHandler.hx",
-     "doc": "Where the open assembly lives, with its undo history. A program that already has one, such as a project, lets the\nassembly commands edit that one. A change replaces the definition and never edits it in place.",
-     "fields": [
-      {
-       "name": "current",
-       "kind": "method",
-       "signature": "():Null<AssemblyDefinition>",
-       "doc": "The open assembly, or null when there is none."
-      },
-      {
-       "name": "open",
-       "kind": "method",
-       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
-       "doc": "Opens `next`, which may still be empty, in place of the current assembly."
-      },
-      {
-       "name": "change",
-       "kind": "method",
-       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
-       "doc": "Makes `next`, which is valid, the open assembly as one step of the undo history."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Goes back a step; false when there is none."
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Repeats the step last undone; false when there is none."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyHistory",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandHandler.hx",
-     "implements": [
-      "AssemblyDocument"
-     ],
-     "doc": "An assembly document of its own, held in memory.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?definition:AssemblyDefinition)",
-       "doc": "Opens `definition`, which is valid and which the caller no longer edits."
-      },
-      {
-       "name": "current",
-       "kind": "method",
-       "signature": "():Null<AssemblyDefinition>",
-       "doc": "The open assembly, or null when there is none."
-      },
-      {
-       "name": "open",
-       "kind": "method",
-       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
-       "doc": "Opens `next`, which may still be empty, in place of the current assembly."
-      },
-      {
-       "name": "change",
-       "kind": "method",
-       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
-       "doc": "Makes `next`, which is valid, the open assembly as one step of the undo history."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Goes back a step; false when there is none."
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Repeats the step last undone; false when there is none."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateRecord",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":MateKind",
-       "final": true
-      },
-      {
-       "name": "first",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "firstConnector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "second",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "secondConnector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":AssemblyAxis",
-       "final": true,
-       "doc": "In each connector's frame."
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, kind:MateKind, first:String, firstConnector:String, second:String, secondConnector:String, axis:AssemblyAxis, value:Null<Float>)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateReport",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "doc": "What solving the mates found.",
-     "fields": [
-      {
-       "name": "status",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "`converged`, `conflicting`, `limit-blocked` or `nonconvergent`."
-      },
-      {
-       "name": "converged",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "degreesOfFreedom",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "The motions the mates leave free."
-      },
-      {
-       "name": "movable",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "The occurrences that can still move."
-      },
-      {
-       "name": "unsatisfied",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "The mates and loops that do not hold."
-      },
-      {
-       "name": "redundant",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "The mates that add nothing to the others."
-      },
-      {
-       "name": "conflicting",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "The mates that contradict each other."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(status:String, converged:Bool, message:String, degreesOfFreedom:Int, movable:Array<String>, unsatisfied:Array<String>, redundant:Array<String>, conflicting:Array<String>)",
-       "doc": "What solving the mates found."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyOccurrenceDetails",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "component",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "worldPose",
-       "kind": "var",
-       "signature": ":AssemblyPose",
-       "final": true,
-       "doc": "Where the joints' default values put it in the world."
-      },
-      {
-       "name": "connectors",
-       "kind": "var",
-       "signature": ":Array<AssemblyConnectorPose>",
-       "final": true
-      },
-      {
-       "name": "mates",
-       "kind": "var",
-       "signature": ":Array<AssemblyMateRecord>",
-       "final": true,
-       "doc": "The mates that hold it."
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "The IDs of the joints it is part of."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, component:String, worldPose:AssemblyPose, connectors:Array<AssemblyConnectorPose>, mates:Array<AssemblyMateRecord>, joints:Array<String>)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyOccurrenceRequest",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The occurrence's ID; one inside a nested assembly has the path to it, such as `gripper/finger`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(occurrence:String)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyOccurrenceSummary",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "component",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The component it places, or the nested assembly."
-      },
-      {
-       "name": "initialPose",
-       "kind": "var",
-       "signature": ":AssemblyPose",
-       "final": true,
-       "doc": "Its pose before joints and mates place it."
-      },
-      {
-       "name": "grounded",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Whether mates must leave it where it is."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, component:String, initialPose:AssemblyPose, grounded:Bool)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyPose",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "doc": "A position in the assembly's length unit and a rotation as a unit quaternion.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, qx:Float = 0, qy:Float = 0, qz:Float = 0, qw:Float = 1)",
-       "doc": "A position in the assembly's length unit and a rotation as a unit quaternion."
-      }
-     ]
-    },
-    {
-     "name": "AssemblySummary",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The unit of every position and distance."
-      },
-      {
-       "name": "occurrences",
-       "kind": "var",
-       "signature": ":Array<AssemblyOccurrenceSummary>",
-       "final": true,
-       "doc": "The occurrences the assembly itself has, not those inside nested assemblies."
-      },
-      {
-       "name": "mates",
-       "kind": "var",
-       "signature": ":Array<AssemblyMateRecord>",
-       "final": true
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, lengthUnit:String, occurrences:Array<AssemblyOccurrenceSummary>, mates:Array<AssemblyMateRecord>, joints:Int)"
-      }
-     ]
-    },
-    {
      "name": "CadBounds",
      "kind": "class",
      "file": "core/cadkit/commands/src/CadCommandService.hx",
@@ -4379,98 +3687,6 @@
      ]
     },
     {
-     "name": "MateKind",
-     "kind": "enum",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "doc": "How a mate places its second connector against its first.",
-     "fields": [
-      {
-       "name": "Coincident",
-       "kind": "case",
-       "signature": "",
-       "doc": "Origins together."
-      },
-      {
-       "name": "Coaxial",
-       "kind": "case",
-       "signature": "",
-       "doc": "The second origin on the first axis, axes parallel."
-      },
-      {
-       "name": "Planar",
-       "kind": "case",
-       "signature": "",
-       "doc": "The second origin on the plane normal to the first axis, `value` along it; axes parallel."
-      },
-      {
-       "name": "Parallel",
-       "kind": "case",
-       "signature": "",
-       "doc": "Axes parallel, either way round."
-      },
-      {
-       "name": "Perpendicular",
-       "kind": "case",
-       "signature": "",
-       "doc": "Axes perpendicular."
-      },
-      {
-       "name": "Distance",
-       "kind": "case",
-       "signature": "",
-       "doc": "Origins `value` apart, which is more than zero."
-      },
-      {
-       "name": "Angle",
-       "kind": "case",
-       "signature": "",
-       "doc": "`value` radians between the axes, from 0 to π."
-      },
-      {
-       "name": "Lock",
-       "kind": "case",
-       "signature": "",
-       "doc": "The second frame on the first."
-      }
-     ]
-    },
-    {
-     "name": "NewAssemblyRequest",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String)"
-      }
-     ]
-    },
-    {
-     "name": "RemoveAssemblyMateRequest",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "mate",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(mate:String)"
-      }
-     ]
-    },
-    {
      "name": "RenderViewsRequest",
      "kind": "class",
      "file": "core/cadkit/commands/src/CadCommandService.hx",
@@ -4559,143 +3775,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(path:String, overwrite:Bool = false)"
-      }
-     ]
-    },
-    {
-     "name": "SetAssemblyConnectorRequest",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "doc": "A named frame of a component, which every occurrence of it has.",
-     "fields": [
-      {
-       "name": "component",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "connector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":AssemblyPose",
-       "final": true,
-       "doc": "In the component's frame."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(component:String, connector:String, pose:AssemblyPose)",
-       "doc": "A named frame of a component, which every occurrence of it has."
-      }
-     ]
-    },
-    {
-     "name": "SetAssemblyMateRequest",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "mate",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The ID of a new mate, or of the one to replace."
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":MateKind",
-       "final": true
-      },
-      {
-       "name": "first",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The occurrence placed against."
-      },
-      {
-       "name": "firstConnector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "second",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "secondConnector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":Null<AssemblyAxis>",
-       "final": true,
-       "doc": "A unit vector in each connector's frame; z when left out."
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "The offset, distance or angle, for the kinds that take one."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(mate:String, kind:MateKind, first:String, firstConnector:String, second:String, secondConnector:String, axis:Null<AssemblyAxis> = null, value:Null<Float> = null)"
-      }
-     ]
-    },
-    {
-     "name": "SetAssemblyOccurrenceRequest",
-     "kind": "class",
-     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
-     "fields": [
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The ID of a new occurrence, or of the one to change."
-      },
-      {
-       "name": "component",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "The component to place, which is added without connectors when new; left out, an occurrence keeps its own."
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":Null<AssemblyPose>",
-       "final": true,
-       "doc": "Left out, an occurrence keeps its pose and a new one starts at the origin."
-      },
-      {
-       "name": "grounded",
-       "kind": "var",
-       "signature": ":Null<Bool>",
-       "final": true,
-       "doc": "Left out, an occurrence stays as it was and a new one is free."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(occurrence:String, component:Null<String> = null, pose:Null<AssemblyPose> = null, grounded:Null<Bool> = null)"
       }
      ]
     }
@@ -5458,6 +4537,20 @@
        "signature": "(source:String, ?params:Map<String, Value>, ?solvedProfiles:Map<String, SolvedSketchProfile>, ?targetOutputId:String, ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Result<Null<LoweredFeatureGraph>, String>",
        "static": true,
        "doc": "Parse and lower a `.part.hxon` source string into pure-data `BlueprintFeature` IR.\n\nOptional `params` override matching `param` block values directly in the expression evaluator.\nOptional `solvedProfiles` supply pre-solved constrained sketches for live-drag fast previews.\nOptional `targetOutputId` selects a mid-history feature instead of the final part output."
+      },
+      {
+       "name": "lowerPartBody",
+       "kind": "method",
+       "signature": "(source:PartBodySource, ?options:PartLowerOptions):Result<Null<LoweredFeatureGraph>, String>",
+       "static": true,
+       "doc": "Lower any single-part `PartBodySource` (`Features` or `HxonSource`) into pure-data\n`LoweredFeatureGraph` IR. Returns `Ok(null)` when an `HxonSource` requires full B-Rep\n(`DocumentHxon`) evaluation."
+      },
+      {
+       "name": "lowerPartProgram",
+       "kind": "method",
+       "signature": "(source:PartBodySource, ?options:PartLowerOptions):Result<Null<FeatureGraphProgramData>, String>",
+       "static": true,
+       "doc": "Lower and encode any single-part `PartBodySource` (`Features` or `HxonSource`) directly\ninto a backend-agnostic `FeatureGraphProgramData`. Returns `Ok(null)` when an `HxonSource`\nrequires full B-Rep (`DocumentHxon`) evaluation."
       },
       {
        "name": "lowerHxonPart",
@@ -6917,6 +6010,74 @@
      "doc": "Internal datum axis representation used during `.part.hxon` lowering."
     },
     {
+     "name": "HxonExtrudeCapMeta",
+     "kind": "typedef",
+     "file": "core/cadkit/ir/src/HxonLowererValues.hx",
+     "fields": [
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "centroidU",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "centroidV",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "faceHoles",
+       "kind": "var",
+       "signature": ":Map<String, Array<HxonFaceHoleRecord>>"
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holes",
+       "kind": "var",
+       "signature": ":Array<Array<LoweredPoint2D>>"
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "outer",
+       "kind": "var",
+       "signature": ":Array<LoweredPoint2D>"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "xDir",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "yDir",
+       "kind": "var",
+       "signature": ":Vec3"
+      }
+     ],
+     "doc": "Tracked planar extruded-polygon cap metadata for `.part.hxon` hole placement on extruded sketches."
+    },
+    {
      "name": "HxonFaceHoleRecord",
      "kind": "typedef",
      "file": "core/cadkit/ir/src/HxonLowererValues.hx",
@@ -7008,6 +6169,12 @@
        "name": "sheetMetaById",
        "kind": "var",
        "signature": ":Map<String, LoweredSheetModel>",
+       "final": true
+      },
+      {
+       "name": "extrudeCapMetaById",
+       "kind": "var",
+       "signature": ":Map<String, HxonExtrudeCapMeta>",
        "final": true
       },
       {
@@ -7314,6 +6481,26 @@
        "static": true
       },
       {
+       "name": "cloneExtrudeCapMeta",
+       "kind": "method",
+       "signature": "(meta:HxonExtrudeCapMeta):HxonExtrudeCapMeta",
+       "static": true
+      },
+      {
+       "name": "polygonRegionAreaCentroid",
+       "kind": "method",
+       "signature": "(outer:Array<LoweredPoint2D>, holes:Array<Array<LoweredPoint2D>>):Null<{area:Float, cx:Float, cy:Float}>",
+       "static": true,
+       "doc": "Compute exact area and 2D centroid of a CCW outer polygon minus CW inner hole loops."
+      },
+      {
+       "name": "circleStrictlyInsidePolygon",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, r:Float, outer:Array<LoweredPoint2D>, holes:Array<Array<LoweredPoint2D>>, clearance:Float = 1e-3):Bool",
+       "static": true,
+       "doc": "Return true when a circle of radius `r` centered at `(px, py)` lies strictly inside `outer` and outside all `holes`."
+      },
+      {
        "name": "add3",
        "kind": "method",
        "signature": "(a:Vec3, b:Vec3):Vec3",
@@ -7535,7 +6722,7 @@
      "name": "LoweredFeatureGraph",
      "kind": "class",
      "file": "core/cadkit/ir/src/FeatureGraphLowerer.hx",
-     "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR.",
+     "doc": "Pure-data result of lowering a single solid part into unified `FeatureGraph` IR.",
      "fields": [
       {
        "name": "features",
@@ -7546,7 +6733,7 @@
       {
        "name": "outputFeatureId",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":Null<String>",
        "final": true
       },
       {
@@ -7564,8 +6751,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(features:ReadonlyArray<BlueprintFeature>, outputFeatureId:String, tagPrefix:String, importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [])",
-       "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR."
+       "signature": "(features:ReadonlyArray<BlueprintFeature>, outputFeatureId:Null<String>, tagPrefix:String, importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [])",
+       "doc": "Pure-data result of lowering a single solid part into unified `FeatureGraph` IR."
       }
      ]
     },
@@ -8672,6 +7859,44 @@
        "doc": "Compute complete single-source 3D bend-zone kinematics in the bend edge local frame\n(X = outward from wall, Y = along bend edge, Z = wall Side-A normal), matching\n`cadkit.sheetmetal.BendZone` identically."
       }
      ]
+    },
+    {
+     "name": "PartLowerOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ir/src/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "circularSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "importedMeshesBySha",
+       "kind": "var",
+       "signature": ":Map<String, FeatureGraphImportedMesh>",
+       "optional": true
+      },
+      {
+       "name": "solvedProfiles",
+       "kind": "var",
+       "signature": ":Map<String, SolvedSketchProfile>",
+       "optional": true
+      },
+      {
+       "name": "targetOutputId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional lowering configuration for `FeatureGraphLowerer.lowerPartBody` and `lowerPartProgram`."
     },
     {
      "name": "PlanePreset",
@@ -10508,7 +9733,7 @@
      "name": "AssemblyClosureDiagnosis",
      "kind": "class",
      "file": "core/cadkit/src/cadkit/modeling/AssemblyClosureDiagnosis.hx",
-     "doc": "The rows of a closure (or mate) problem at a state, diagnosed over the\nproblem's columns. Rows are divided by their tolerances, so |r| <= 1 is\nsatisfied; owners are closure or mate IDs. Shared by `AssemblyLoopSolver`\nand `AssemblyMateSolver` (through `AssemblySolve`).\n\nEntries that cannot matter are dropped before the diagnosis equilibrates\nthe rows (which would otherwise blow roundoff up to a unit row): those for\nwhich moving the variable across its characteristic range (a radian, or\n`scale` in the length unit) changes the row by under `NEGLIGIBLE` of its\ntolerance. A row whose gradient vanishes at a singular pose is then the\nempty, dependent row it is.",
+     "doc": "The rows of a closure (or mate) problem at a state, diagnosed over the\nproblem's columns. Rows are divided by their tolerances, so |r| <= 1 is\nsatisfied; owners are closure or mate IDs. Used by `AssemblyLoopSolver`\n(through `AssemblySolve`).\n\nEntries that cannot matter are dropped before the diagnosis equilibrates\nthe rows (which would otherwise blow roundoff up to a unit row): those for\nwhich moving the variable across its characteristic range (a radian, or\n`scale` in the length unit) changes the row by under `NEGLIGIBLE` of its\ntolerance. A row whose gradient vanishes at a singular pose is then the\nempty, dependent row it is.",
      "fields": [
       {
        "name": "diagnose",
@@ -11071,539 +10296,6 @@
      ]
     },
     {
-     "name": "AssemblyMateDrag",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateDrag.hx",
-     "doc": "Drags a point of a mated part towards world targets while every mate and\nclosure holds (plan C4.5d), for the editor: a pin in a bore turns about its\naxis when pulled sideways, a part on a plane slides on it.\n\nEach update solves twice from the previous preview, both with\nLevenberg-Marquardt's minimal steps: first the mates and closures at their\nfull (tolerance-scaled) weight with a light pull of the grabbed point\ntowards the target, which finds the nearest placement the mates allow;\nthen the mates and closures alone, which puts the preview exactly on them.\nThe movable coordinates are the mate solver's (`AssemblyMateSolver.setup`):\nfree roots and the joints between mated parts and their roots.",
-     "fields": [
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord, occurrence:String, grabPoint:Vec3)",
-       "doc": "`definition` with its mates (nested definitions are flattened, and `occurrence` is then a flattened id),\n`state` the configuration to start from, `grabPoint` the point that follows the targets, in the occurrence's\nown frame and the assembly's length unit. Throws when the mates cannot move the occurrence."
-      },
-      {
-       "name": "grabbedPoint",
-       "kind": "method",
-       "signature": "():Vec3",
-       "doc": "Where the grabbed point is in the current preview (world, assembly length unit)."
-      },
-      {
-       "name": "previewPose",
-       "kind": "method",
-       "signature": "(occurrenceId:String):AssemblyFrame",
-       "doc": "An occurrence's world pose in the current preview (flattened id)."
-      },
-      {
-       "name": "drag",
-       "kind": "method",
-       "signature": "(target:Vec3, maxIterations:Int = 40):AssemblyMateDragResult",
-       "doc": "Moves the grabbed point towards `target` (world, assembly length unit) as far as the mates let it."
-      },
-      {
-       "name": "commit",
-       "kind": "method",
-       "signature": "():AssemblyStateRecord",
-       "doc": "The configuration with the preview applied (every coordinate the mates do not move kept): the record to store."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateDragResult",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateDrag.hx",
-     "doc": "One update of a mate drag: whether the grabbed point reached its target, and if not how far off it stayed.",
-     "fields": [
-      {
-       "name": "following",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "The grabbed point is on its target (within the assembly's position tolerance, scaled to the drag)."
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "\"Following\", or what holds the part back, for the user."
-      },
-      {
-       "name": "positionError",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Distance of the grabbed point from the target, in the assembly's length unit."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(following:Bool, message:String, positionError:Float)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateJoint",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateJoints.hx",
-     "doc": "The joint a part's mates amount to (see `AssemblyMateJoints.infer`), or why they amount to none.",
-     "fields": [
-      {
-       "name": "type",
-       "kind": "var",
-       "signature": ":Null<AssemblyJointType>",
-       "final": true,
-       "doc": "Revolute or Prismatic; null when the mates are not one such joint (`reason` says why)."
-      },
-      {
-       "name": "parent",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The part the mates hold it to (the joint's parent), and the part itself (its child)."
-      },
-      {
-       "name": "mates",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "The mates the joint replaces."
-      },
-      {
-       "name": "point",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true,
-       "doc": "A point on the joint's axis and its unit direction (world, assembly length unit)."
-      },
-      {
-       "name": "reason",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "child",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(type:Null<AssemblyJointType>, reason:String, parent:String, child:String, mates:Array<String>, point:Array<Float>, axis:Array<Float>)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateJointConversion",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateJoints.hx",
-     "doc": "A joint made from mates: the joint, and the connectors it needs on its parent's and child's components.",
-     "fields": [
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":KinematicJoint",
-       "final": true
-      },
-      {
-       "name": "parentComponent",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "parentConnector",
-       "kind": "var",
-       "signature": ":AssemblyConnector",
-       "final": true
-      },
-      {
-       "name": "childComponent",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "childConnector",
-       "kind": "var",
-       "signature": ":AssemblyConnector",
-       "final": true
-      },
-      {
-       "name": "mates",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(joint:KinematicJoint, parentComponent:String, parentConnector:AssemblyConnector, childComponent:String, childConnector:AssemblyConnector, mates:Array<String>)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateJoints",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateJoints.hx",
-     "doc": "Turns a free part's mates into the joint they amount to (plan C4.5e): when\nthe mates hold the part to one other part and leave it exactly one motion,\na pure turn makes a revolute joint about that axis and a pure slide a\nprismatic one. The motion is the null space of the mates' rows over the\npart's six rigid-body columns (the other parts held still).",
-     "fields": [
-      {
-       "name": "infer",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord, occurrence:String):AssemblyMateJoint",
-       "static": true,
-       "doc": "The joint the mates of free root `occurrence` amount to, in `state` (which must satisfy them)."
-      },
-      {
-       "name": "convert",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord, inferred:AssemblyMateJoint, jointId:String):AssemblyMateJointConversion",
-       "static": true,
-       "doc": "The joint for `inferred` in `state`: a tree joint from its parent to its child about (or along) the axis, at\ncoordinate 0 in the current placement, and the connectors it needs (\"<joint>-parent\" and \"<joint>-child\"\non the two parts' components, z along the axis)."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateSetup",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateSolver.hx",
-     "doc": "What a mate solve works on (see `AssemblyMateSolver.setup`): the flattened definition and its kinematics, the\nproblem of every mate and closure over what may move, the seed state, and the solve settings.",
-     "fields": [
-      {
-       "name": "flat",
-       "kind": "var",
-       "signature": ":AssemblyDefinition",
-       "final": true
-      },
-      {
-       "name": "kinematics",
-       "kind": "var",
-       "signature": ":AssemblyKinematics",
-       "final": true
-      },
-      {
-       "name": "problem",
-       "kind": "var",
-       "signature": ":KinematicProblem",
-       "final": true,
-       "doc": "Mates and closures as equalities, over the reached joints and the free roots."
-      },
-      {
-       "name": "dofs",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true,
-       "doc": "The movable joint coordinates (model DOF indices)."
-      },
-      {
-       "name": "freeRoots",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "Root occurrences the solve moves as rigid bodies."
-      },
-      {
-       "name": "seed",
-       "kind": "var",
-       "signature": ":KinematicState",
-       "final": true
-      },
-      {
-       "name": "settings",
-       "kind": "var",
-       "signature": ":AssemblySolveSettings",
-       "final": true
-      },
-      {
-       "name": "scale",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "The assembly's characteristic length (see `AssemblySolve.scale`)."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(data:AssemblyMateSetupData)"
-      },
-      {
-       "name": "placement",
-       "kind": "method",
-       "signature": "(state:KinematicState):{jointCoordinates:Array<AssemblyJointCoordinate>, rootPoses:Array<AssemblyRootPose>}",
-       "doc": "The free root poses and movable coordinates of `state`, as a solve reports them."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateSetupData",
-     "kind": "typedef",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateSolver.hx",
-     "fields": [
-      {
-       "name": "dofs",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
-      {
-       "name": "flat",
-       "kind": "var",
-       "signature": ":AssemblyDefinition"
-      },
-      {
-       "name": "freeRoots",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "kinematics",
-       "kind": "var",
-       "signature": ":AssemblyKinematics"
-      },
-      {
-       "name": "problem",
-       "kind": "var",
-       "signature": ":KinematicProblem"
-      },
-      {
-       "name": "scale",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "seed",
-       "kind": "var",
-       "signature": ":KinematicState"
-      },
-      {
-       "name": "settings",
-       "kind": "var",
-       "signature": ":AssemblySolveSettings"
-      }
-     ],
-     "doc": "Fields used to construct an `AssemblyMateSetup`."
-    },
-    {
-     "name": "AssemblyMateSolveOptions",
-     "kind": "typedef",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateSolver.hx",
-     "alias": "AssemblySolveOptions"
-    },
-    {
-     "name": "AssemblyMateSolveResult",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateSolver.hx",
-     "doc": "Outcome of placing an assembly's parts by its mates (see `AssemblyMateSolver`).",
-     "fields": [
-      {
-       "name": "status",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "converged",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "iterations",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "unsatisfied",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "Mates and closures outside tolerance; empty on success."
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "report",
-       "kind": "var",
-       "signature": ":DiagnosisReport",
-       "final": true,
-       "doc": "The mates' and closures' diagnosis: what is still free, redundant or conflicting (owners are their IDs)."
-      },
-      {
-       "name": "degenerate",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "The mates are dependent only at the solved placement (see `AssemblySolveOutcome.degenerate`); `report` is a nearby one's."
-      },
-      {
-       "name": "implied",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "Mates and closures that add nothing (`AssemblyClosureDiagnosis.impliedOwners`): what to tell a user is\nredundant. `report.redundantOwners()` also lists overlapping ones, such as a planar and a coaxial mate\nthat both hold one axis, which is how such pairs are meant to be used."
-      },
-      {
-       "name": "movable",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "Occurrences the mates still let move (a free root, or a part on a movable joint that is still free), when converged."
-      },
-      {
-       "name": "freeRoots",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "Occurrences the solve could move as whole parts, in definition order."
-      },
-      {
-       "name": "rootPoses",
-       "kind": "var",
-       "signature": ":Array<AssemblyRootPose>",
-       "final": true,
-       "doc": "Solved poses of the free roots and coordinates of the joints the mates reached."
-      },
-      {
-       "name": "jointCoordinates",
-       "kind": "var",
-       "signature": ":Array<AssemblyJointCoordinate>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(data:AssemblyMateSolveResultData)"
-      },
-      {
-       "name": "state",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition):AssemblyStateRecord",
-       "doc": "The solved placement as a configuration of `definition` (its other coordinates stay at their defaults)."
-      }
-     ]
-    },
-    {
-     "name": "AssemblyMateSolveResultData",
-     "kind": "typedef",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateSolver.hx",
-     "fields": [
-      {
-       "name": "converged",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "degenerate",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "freeRoots",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "implied",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "iterations",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "jointCoordinates",
-       "kind": "var",
-       "signature": ":Array<AssemblyJointCoordinate>"
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "movable",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "report",
-       "kind": "var",
-       "signature": ":DiagnosisReport"
-      },
-      {
-       "name": "rootPoses",
-       "kind": "var",
-       "signature": ":Array<AssemblyRootPose>"
-      },
-      {
-       "name": "status",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "unsatisfied",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ],
-     "doc": "Fields used to construct an `AssemblyMateSolveResult`."
-    },
-    {
-     "name": "AssemblyMateSolver",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/modeling/AssemblyMateSolver.hx",
-     "fields": [
-      {
-       "name": "solve",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, ?state:AssemblyStateRecord, ?options:AssemblyMateSolveOptions):AssemblyMateSolveResult",
-       "static": true
-      },
-      {
-       "name": "setup",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, ?state:AssemblyStateRecord, ?options:AssemblyMateSolveOptions):AssemblyMateSetup",
-       "static": true,
-       "doc": "The problem a mate solve or drag works on. Every root occurrence except the grounded ones (or, when none is\ngrounded, the first root) is a free rigid body; the movable joints between a mated occurrence and its root\nthat are neither driven nor coupled may move too."
-      },
-      {
-       "name": "merge",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord, rootPoses:Array<AssemblyRootPose>, jointCoordinates:Array<AssemblyJointCoordinate>):AssemblyStateRecord",
-       "static": true,
-       "doc": "`state` with `rootPoses` and `jointCoordinates` written over it: a solve's or drag's placement as a\nconfiguration of `definition` that keeps every coordinate the mates did not move."
-      },
-      {
-       "name": "place",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, result:AssemblyMateSolveResult):AssemblyDefinition",
-       "static": true,
-       "doc": "`definition` with each solved free root's initial pose and each reached\njoint's default value replaced by the solve: the design-time placement.\nOnly for definitions without nested assemblies (a nested member's pose\nis not an occurrence of the root definition)."
-      }
-     ]
-    },
-    {
      "name": "AssemblyModel",
      "kind": "class",
      "file": "core/cadkit/src/cadkit/modeling/AssemblyModel.hx",
@@ -11650,7 +10342,7 @@
        "name": "ground",
        "kind": "method",
        "signature": "(id:String):Void",
-       "doc": "Fixes root instance `id` where it stands: mates (`AssemblyMateSolver`, the editor's mate drags) never move it.\nAn instance a joint carries cannot be grounded, nor can a grounded one hang from a joint."
+       "doc": "Fixes root instance `id` where it stands: geometric mates never move it.\nAn instance a joint carries cannot be grounded, nor can a grounded one hang from a joint."
       },
       {
        "name": "place",
@@ -11770,7 +10462,7 @@
      "name": "AssemblySolve",
      "kind": "class",
      "file": "core/cadkit/src/cadkit/modeling/AssemblySolve.hx",
-     "doc": "The solve both assembly solvers share (`AssemblyLoopSolver` closes loops\nthrough dependent joints; `AssemblyMateSolver` places parts by mates):\none tolerance policy, one assembly scale, Levenberg-Marquardt, the\nclosure diagnosis, and the witness check for degenerate poses. The solvers\ndiffer only in what may move and in how a witness pose is reached.",
+     "doc": "The closure solve used by `AssemblyLoopSolver` to close kinematic loops\nthrough dependent joints:\none tolerance policy, one assembly scale, Levenberg-Marquardt, the\nclosure diagnosis, and the witness check for degenerate poses. The solvers\ndiffer only in what may move and in how a witness pose is reached.",
      "fields": [
       {
        "name": "WITNESS_STEP",
@@ -13811,7 +12503,7 @@
      "name": "BlueprintCompiler",
      "kind": "class",
      "file": "core/cadkit/src/cadkit/parametric/BlueprintCompiler.hx",
-     "doc": "Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, or recursive `SubAssembly`)\ninto CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame` and\n`TopologyAnchor`) into concrete 3D frames.",
+     "doc": "Compiles pure-data ADR-006 `Blueprint`s (`Part` — `Features` or `HxonSource` — or recursive\n`SubAssembly`) into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame`\nand `TopologyAnchor`) into concrete 3D frames.",
      "fields": [
       {
        "name": "compile",
@@ -13854,6 +12546,13 @@
        "signature": "(blueprint:Blueprint, registry:ComponentRegistry, ?assetStore:AssetStore, maxDepth:Int = 16, ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String>",
        "static": true,
        "doc": "Compile any `Blueprint` (including recursive `SubAssembly` trees resolved via `registry`)\ninto a CadKit `Part` and concrete 3D port frames. Identical child blueprint hashes within a\n`SubAssembly` compile once and clone via `Shape.cloneShape()`; when `cache` is provided,\nalready-cached child solids are cloned directly with zero OCCT recompiles."
+      },
+      {
+       "name": "compileAssembly",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, ?options:CompileAssemblyOptions):Result<CompiledBlueprintAssembly, String>",
+       "static": true,
+       "doc": "Two-stage assembly compiler:\n1. Compiles each resolved occurrence's `Blueprint` (resolving all `TopologyAnchor` ports into\nconcrete local 3D `BlueprintPose`s via OCCT B-Rep geometry).\n2. When `assembly.pendingTopologyMates.length > 0`, calls `assembly.resolveWithPortFrames(...)`\nso rigid, kinematic, and geometric mates on B-Rep `face`/`edge`/`axis`/`vertex` ports snap\nevery occurrence to its exact Stage-2 solved pose.\n3. Transforms each compiled part solid by its final solved pose into a compound `Part` and\npublishes world-space occurrence and promoted assembly ports with zero OCCT handle leaks."
       },
       {
        "name": "poseToFrame",
@@ -14486,6 +13185,32 @@
      ]
     },
     {
+     "name": "CompileAssemblyOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/src/cadkit/parametric/BlueprintCompiler.hx",
+     "fields": [
+      {
+       "name": "assetStore",
+       "kind": "var",
+       "signature": ":AssetStore",
+       "optional": true
+      },
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache",
+       "optional": true
+      },
+      {
+       "name": "maxDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional asset store, recursion depth, and cache for `BlueprintCompiler.compileAssembly`."
+    },
+    {
      "name": "CompileOutput",
      "kind": "typedef",
      "file": "core/cadkit/src/cadkit/parametric/DocumentHxonCompiler.hx",
@@ -14608,6 +13333,67 @@
        "name": "pose",
        "kind": "method",
        "signature": "(name:String):Null<BlueprintPose>"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "CompiledBlueprintAssembly",
+     "kind": "class",
+     "file": "core/cadkit/src/cadkit/parametric/BlueprintCompiler.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Materialized CadKit compound solid, per-occurrence compiled parts, Stage-2 resolved\n`EvaluatedAssembly`, and world-space `ResolvedPort` frames produced by `BlueprintCompiler.compileAssembly`.",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":EvaluatedAssembly",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":Part",
+       "final": true
+      },
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":Map<String, CompiledBlueprint>",
+       "final": true
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Map<String, ResolvedPort>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, part:Part, children:Map<String, CompiledBlueprint>, ports:Map<String, ResolvedPort>)"
+      },
+      {
+       "name": "occurrence",
+       "kind": "method",
+       "signature": "(id:String):Null<CompiledBlueprint>"
+      },
+      {
+       "name": "port",
+       "kind": "method",
+       "signature": "(name:String):Null<ResolvedPort>"
       },
       {
        "name": "close",
@@ -18847,7 +17633,7 @@
      "name": "FeatureGraphLowerer",
      "kind": "class",
      "file": "core/cadkit/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "doc": "CadKit bridge over Layer-1 `cadkit.ir.FeatureGraphLowerer`: validates `.part.hxon` sources\nagainst `DocumentHxonSchema` and samples OCCT-solved `ConstrainedSketchFeature` profiles for\nManifold live-drag fast previews while delegating all pure-data lowering to `componentkit`.",
+     "doc": "CadKit bridge over Layer-1 `cadkit.ir.FeatureGraphLowerer`: validates `.part.hxon` sources\nagainst `DocumentHxonSchema` and solves `ConstrainedSketchFeature` profiles for both exact OCCT\nbatch execution and Manifold live-drag fast previews while delegating pure-data lowering to\n`cadkit.ir`.",
      "fields": [
       {
        "name": "tryLowerSource",
@@ -18857,11 +17643,18 @@
        "doc": "Parse a `.part.hxon` source string with `DocumentHxonSchema` and attempt to lower it into\n`FeatureGraph` IR. Returns `Ok(null)` when the document requires full `DocumentHxon` B-Rep."
       },
       {
+       "name": "tryLowerSourceWithSolvedSketchesExact",
+       "kind": "method",
+       "signature": "(source:String, ?targetOutputId:String, ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Result<Null<LoweredFeatureGraph>, String>",
+       "static": true,
+       "doc": "Lower a `.part.hxon` source string into `FeatureGraph` IR for exact OCCT batch compilation,\ndirectly solving standalone line-only `constrained` 2D sketches via `SketchSolver` (zero\n`DocumentHxon` / OCCT overhead, 100% mathematically exact planar polygon profiles). Sketches\ncontaining curved entities (`arc`/`circle`/`ellipse`/`spline`/`conic`), face `support`, or\n`projectEdge` return `Ok(null)` so OCCT retains exact analytic surfaces and persistent naming."
+      },
+      {
        "name": "tryLowerSourceWithSolvedSketches",
        "kind": "method",
        "signature": "(source:String, ?targetOutputId:String, arcSegments:Int = 32, ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>, ?assetStore:AssetStore):Result<Null<LoweredFeatureGraph>, String>",
        "static": true,
-       "doc": "Lower a `.part.hxon` source string into `FeatureGraph` IR, automatically solving any\n`constrained` sketches via a short-lived `DocumentHxon` only when pure-data lowering returns\n`Ok(null)` and the source contains a `constrained` block (zero OCCT overhead for primitive\nparts, deterministic `defer doc.close()` cleanup when constrained sketches are present)."
+       "doc": "Lower a `.part.hxon` source string into `FeatureGraph` IR, automatically solving any\n`constrained` sketches via standalone `SketchSolver` first (zero OCCT overhead for standalone\nsketches) and falling back to a short-lived `DocumentHxon` only when face-attached `support`\nor `projectEdge` sketches require OCCT face/edge resolution."
       },
       {
        "name": "tryLowerDocument",
@@ -48844,6 +47637,34 @@
      ]
     },
     {
+     "name": "CadCommandOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CadCommands.hx",
+     "fields": [
+      {
+       "name": "createCuttingPlan",
+       "kind": "var",
+       "signature": ":() -> Void",
+       "optional": true
+      }
+     ],
+     "doc": "Commands of the CAD workbench that belong to kits above CadKit."
+    },
+    {
+     "name": "CadCommands",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadCommands.hx",
+     "doc": "The CAD workbench's commands: parts, features on the selected one, sheet metal and STEP files.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(commands:CommandRegistry, host:WorkbenchHost, ?options:CadCommandOptions):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CadDocumentSession",
      "kind": "class",
      "file": "core/cadkit/ui/src/CadDocumentSession.hx",
@@ -49029,6 +47850,834 @@
      ]
     },
     {
+     "name": "CadFeatureEditing",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadFeatureEditing.hx",
+     "doc": "Creates, edits and exports the features of the selected CAD part, sheet metal included, as undoable edits.",
+     "fields": [
+      {
+       "name": "canCreateFaceSketch",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "createFaceSketch",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "canCreateSheetBase",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "createSheetBase",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, stock:SheetMaterial):Bool",
+       "static": true
+      },
+      {
+       "name": "justCreatedSheetBase",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Null<SheetBaseFeature>",
+       "static": true,
+       "doc": "The selected sheet base when making it was the latest edit, with nothing undone since; null otherwise."
+      },
+      {
+       "name": "sheetBaseNormal",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, base:SheetBaseFeature):Vector",
+       "static": true,
+       "doc": "The unit normal in the world of the flat faces of `base`, a feature of the selected part."
+      },
+      {
+       "name": "selectedSheetFeature",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Null<SheetFeature>",
+       "static": true
+      },
+      {
+       "name": "activeSheetFlatOverlay",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Null<SheetFlatOverlayData>",
+       "static": true
+      },
+      {
+       "name": "canCreateSheetFlange",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "createSheetFlange",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, length:Millimetres, angle:Radians, radius:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "selectedSheetFlatPattern",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):FlatPattern",
+       "static": true
+      },
+      {
+       "name": "setSelectedSheetFlatView",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, flat:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "selectedSheetBends",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):ReadonlyArray<FlatBend>",
+       "static": true
+      },
+      {
+       "name": "exportSelectedSheet",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, path:String, svg:Bool = false):Void",
+       "static": true
+      },
+      {
+       "name": "selectedSheetDrawing",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Drawing2D",
+       "static": true,
+       "doc": "The selected sheet's flat drawing: plain lines, arcs and text of its own, which no edit of the part changes."
+      },
+      {
+       "name": "saveDrawing",
+       "kind": "method",
+       "signature": "(drawing:Drawing2D, path:String, svg:Bool):Result<Void, String>",
+       "static": true,
+       "doc": "Encodes and writes a drawing. It reads no scene and calls no CAD kernel, so a worker thread may run it."
+      },
+      {
+       "name": "canCreateExtrusion",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "createExtrusion",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "setExtrusionDepth",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String, featureId:Int, depth:Float):Void",
+       "static": true
+      },
+      {
+       "name": "canCreatePocket",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "createPocket",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "canCreateVerticalFillet",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "createVerticalFillet",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, radius:Float = 0.5):Bool",
+       "static": true
+      },
+      {
+       "name": "setFilletRadius",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String, featureId:Int, radius:Float):Void",
+       "static": true
+      },
+      {
+       "name": "addCadFeature",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String, label:String, feature:Feature, publishAsOutput:Bool = true):Bool",
+       "static": true
+      },
+      {
+       "name": "selectCadFeature",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String, feature:Feature):Int",
+       "static": true
+      },
+      {
+       "name": "setCadFeatureParameter",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String, featureId:Int, parameter:String, value:Float):Void",
+       "static": true
+      },
+      {
+       "name": "exportSelectedCad",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, path:String):Void",
+       "static": true,
+       "doc": "Writes the selected part as STEP, on the UI thread only. OCCT keeps STEP state for the whole process without locks\n(the translator's registration, message tables and product counters), which a STEP import or rebuild uses too. A copied\nshape also shares its faces with the shown part, and meshing that part writes to them."
+      },
+      {
+       "name": "cadPlateParameters",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String):CadPlateParameters",
+       "static": true
+      },
+      {
+       "name": "setBracketHoleRadius",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String, value:Float):Void",
+       "static": true
+      },
+      {
+       "name": "setBracketWallThickness",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String, value:Float):Void",
+       "static": true
+      },
+      {
+       "name": "canAddHoleOnSelectedFace",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "addHoleOnSelectedFace",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, diameter:Float = 0.008):Bool",
+       "static": true
+      },
+      {
+       "name": "partCollisionBounds",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>",
+       "static": true
+      },
+      {
+       "name": "drawingPartKey",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Null<String>",
+       "static": true
+      },
+      {
+       "name": "drawingPartExtract",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Result<Null<DrawingPartInput>, String>",
+       "static": true
+      },
+      {
+       "name": "drawingSelectedCadKey",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Null<String>",
+       "static": true
+      },
+      {
+       "name": "drawingSelectedCadExtract",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface):Null<DrawingPartInput>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CadFeatureSceneSurface",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/CadFeatureEditing.hx",
+     "extends": [
+      "CadReferenceRepairSurface"
+     ],
+     "doc": "Typed scene-sync surface for CAD feature editing, sheet metal, reference repair, and sketch-tool forwarding.\nSupplies default implementations for all high-level CAD feature/repair/sketch-controller actions so scene\nimplementations such as `app.ui.EditorScene` only provide the minimal state hooks.",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":EditorDocument",
+       "final": true
+      },
+      {
+       "name": "selectedCadFaceX",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "selectedCadFaceY",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "openCadSketch",
+       "kind": "method",
+       "signature": "(id:String, session:CadSketchEditSession, plane:Plane):Void"
+      },
+      {
+       "name": "clearSelectedCadFace",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refreshSelectionRevision",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "selectCadFeatureKey",
+       "kind": "method",
+       "signature": "(key:String):Void"
+      },
+      {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createMountingPlate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createBracket",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(path:String, ?supplierId:String):Bool"
+      },
+      {
+       "name": "canRollBackToStep",
+       "kind": "method",
+       "signature": "(sourceId:String):Bool"
+      },
+      {
+       "name": "rollBackToStep",
+       "kind": "method",
+       "signature": "(sourceId:String):Bool"
+      },
+      {
+       "name": "isHistoryRolledBack",
+       "kind": "method",
+       "signature": "(objectId:String):Bool"
+      },
+      {
+       "name": "rollHistoryForward",
+       "kind": "method",
+       "signature": "(objectId:String):Bool"
+      },
+      {
+       "name": "rollBackToSelectedFeature",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "rollForward",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isCadPart",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "hasCollisionBody",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Whether the object has a body to collide or simulate: a CAD part only once it has a solid."
+      },
+      {
+       "name": "hasCadOutput",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "currentCadGraph",
+       "kind": "method",
+       "signature": "(id:String):String"
+      },
+      {
+       "name": "partCollisionBounds",
+       "kind": "method",
+       "signature": "(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>"
+      },
+      {
+       "name": "drawingPartKey",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "drawingPartExtract",
+       "kind": "method",
+       "signature": "():Result<Null<DrawingPartInput>, String>"
+      },
+      {
+       "name": "drawingSelectedCadKey",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "drawingSelectedCadExtract",
+       "kind": "method",
+       "signature": "():Null<DrawingPartInput>"
+      },
+      {
+       "name": "canCreateSketch",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canCreateFaceSketch",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createFaceSketch",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Create a face-attached sketch using the exact face selected in the viewport."
+      },
+      {
+       "name": "canCreateExtrusion",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createExtrusion",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Add a default Z extrusion from the selected solved sketch."
+      },
+      {
+       "name": "setExtrusionDepth",
+       "kind": "method",
+       "signature": "(id:String, featureId:Int, depth:Float):Void"
+      },
+      {
+       "name": "canCreatePocket",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createPocket",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Cut the selected face-supported sketch through its source solid."
+      },
+      {
+       "name": "canCreateVerticalFillet",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createVerticalFillet",
+       "kind": "method",
+       "signature": "(radius:Float = 0.5):Bool",
+       "doc": "Fillet every straight edge parallel to world Z, preserving that query in the feature."
+      },
+      {
+       "name": "setFilletRadius",
+       "kind": "method",
+       "signature": "(id:String, featureId:Int, radius:Float):Void"
+      },
+      {
+       "name": "exportSelectedCad",
+       "kind": "method",
+       "signature": "(path:String):Void"
+      },
+      {
+       "name": "setBracketHoleRadius",
+       "kind": "method",
+       "signature": "(id:String, value:Float):Void"
+      },
+      {
+       "name": "setBracketWallThickness",
+       "kind": "method",
+       "signature": "(id:String, value:Float):Void"
+      },
+      {
+       "name": "canAddHoleOnSelectedFace",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "addHoleOnSelectedFace",
+       "kind": "method",
+       "signature": "(diameter:Float = 0.008):Bool"
+      },
+      {
+       "name": "setCadFeatureParameter",
+       "kind": "method",
+       "signature": "(id:String, featureId:Int, parameter:String, value:Float):Void",
+       "doc": "Set any feature's named parameter (`slot.x`, `block.x`) as one undoable edit."
+      },
+      {
+       "name": "cadParameters",
+       "kind": "method",
+       "signature": "(id:String):CadPlateParameters"
+      },
+      {
+       "name": "setCadSheetFlatView",
+       "kind": "method",
+       "signature": "(id:String, flat:Bool):Void"
+      },
+      {
+       "name": "canCreateSheetFlange",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasSelectedSheetFeature",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "selectedSheetBends",
+       "kind": "method",
+       "signature": "():ReadonlyArray<FlatBend>"
+      },
+      {
+       "name": "activeSheetFlatOverlay",
+       "kind": "method",
+       "signature": "():Null<SheetFlatOverlayData>"
+      },
+      {
+       "name": "pendingReferenceChoice",
+       "kind": "method",
+       "signature": "():Null<PendingReferenceChoiceView>"
+      },
+      {
+       "name": "resolvePendingReferenceChoice",
+       "kind": "method",
+       "signature": "(candidate:Int):Bool"
+      },
+      {
+       "name": "cancelPendingReferenceChoice",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "selectedReferenceIssues",
+       "kind": "method",
+       "signature": "():Array<CadReferenceIssue>"
+      },
+      {
+       "name": "repairSelectedReference",
+       "kind": "method",
+       "signature": "(referenceIndex:Int, candidateIndex:Int):Bool"
+      },
+      {
+       "name": "repairSelectedReferenceWithPick",
+       "kind": "method",
+       "signature": "(referenceIndex:Int):Bool"
+      },
+      {
+       "name": "selectedSketchSupportStatus",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "selectedElementLabel",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "canRepairSelectedSketchSupportFace",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "repairSelectedSketchSupportFace",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sketchEditor",
+       "kind": "method",
+       "signature": "():Null<SketchEditor>",
+       "doc": "The editor of the active sketch draft: tools, selection and the draft's undo history; null outside sketch edit."
+      },
+      {
+       "name": "sketchSpace",
+       "kind": "method",
+       "signature": "():Null<SketchSpace>",
+       "doc": "Where the active sketch is in the scene (see `SketchSpace`), or null outside sketch edit."
+      },
+      {
+       "name": "sketchOverlay",
+       "kind": "method",
+       "signature": "(deflection:Float):Array<SketchOverlayCurve>",
+       "doc": "The draft's curves as display polylines within `deflection` sketch units, with how each is drawn."
+      },
+      {
+       "name": "sketchBeginDimensionEdit",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Starts typing over a dimension's value on the canvas; keys then go to it (see `SketchEditor.beginDimensionEdit`)."
+      },
+      {
+       "name": "sketchEditingDimension",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "sketchDimensionText",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "sketchDimensionError",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "sketchHudFields",
+       "kind": "method",
+       "signature": "():Array<HudField>"
+      },
+      {
+       "name": "sketchHudFocus",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "sketchLabelOffset",
+       "kind": "method",
+       "signature": "(id:String):Array<Float>"
+      },
+      {
+       "name": "sketchSetLabelOffset",
+       "kind": "method",
+       "signature": "(id:String, x:Float, y:Float):Void"
+      },
+      {
+       "name": "sketchSelectConstraint",
+       "kind": "method",
+       "signature": "(id:String, additive:Bool = false):Bool"
+      },
+      {
+       "name": "sketchSelectedConstraints",
+       "kind": "method",
+       "signature": "():ReadonlyArray<String>"
+      },
+      {
+       "name": "sketchAnnotations",
+       "kind": "method",
+       "signature": "(pixel:Float):Array<SketchAnnotation>",
+       "doc": "The draft's constraints laid out for display; `pixel` is sketch units per screen pixel."
+      },
+      {
+       "name": "sketchCommand",
+       "kind": "method",
+       "signature": "(name:String, argument:String = \"\"):Bool",
+       "doc": "A sketch command by name (see `SketchEditController.command`); `sketchMessage` says what it said."
+      },
+      {
+       "name": "sketchMessage",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "sketchSetGrid",
+       "kind": "method",
+       "signature": "(enabled:Bool, metres:Float):Void",
+       "doc": "Sets the snapping grid of the active sketch: `metres` is the viewport grid's spacing in the scene."
+      },
+      {
+       "name": "sketchProjectionTool",
+       "kind": "method",
+       "signature": "():Null<ProjectGeometryTool>"
+      },
+      {
+       "name": "sketchToolName",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "sketchRevision",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The revision the viewport watches to repaint the sketch overlay."
+      },
+      {
+       "name": "sketchPreviewRevision",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Changes when the active tool's preview does (not the draft): the viewport repaints for it."
+      },
+      {
+       "name": "sketchSetTool",
+       "kind": "method",
+       "signature": "(action:String):Bool",
+       "doc": "Activates a sketch tool by keymap action, e.g. \"tool:line\"."
+      },
+      {
+       "name": "sketchPointer",
+       "kind": "method",
+       "signature": "(phase:Int, x:Float, y:Float, pixel:Float, shift:Bool = false, ctrl:Bool = false, clicks:Int = 1):Bool",
+       "doc": "A pointer event in sketch coordinates: phase 0 down, 1 move, 2 up; `pixel` is sketch units per screen pixel."
+      },
+      {
+       "name": "sketchKey",
+       "kind": "method",
+       "signature": "(name:String):Bool",
+       "doc": "A key for the sketch scope (a tool letter, Escape, Enter, Delete, ctrl+z, ...); true when something used it."
+      },
+      {
+       "name": "sketchInput",
+       "kind": "method",
+       "signature": "(name:String):Bool",
+       "doc": "A key pressed while sketching. When a double click on a dimension opened the draft, Enter also applies it and Escape\nalso closes it. Every other key goes to `sketchKey`."
+      },
+      {
+       "name": "previewPattern",
+       "kind": "method",
+       "signature": "(group:String, command:String, key:String, text:Null<String>):Void"
+      },
+      {
+       "name": "sketchPreview",
+       "kind": "method",
+       "signature": "():Null<SketchPreview>"
+      },
+      {
+       "name": "sketchUndo",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sketchRedo",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canAddSketchDraftRectangle",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "addSketchDraftRectangle",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "addSketchDraftRectangleBetween",
+       "kind": "method",
+       "signature": "(startX:Float, startY:Float, endX:Float, endY:Float):Bool"
+      },
+      {
+       "name": "canClearSketchDraft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "clearSketchDraft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasActiveSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sketchSupportsCommand",
+       "kind": "method",
+       "signature": "(name:String, argument:String = \"\"):Bool"
+      },
+      {
+       "name": "sketchSupportsTool",
+       "kind": "method",
+       "signature": "(name:String):Bool"
+      },
+      {
+       "name": "sketchRemoval",
+       "kind": "method",
+       "signature": "():Null<ContourRemoval>"
+      },
+      {
+       "name": "sketchDraftPlane",
+       "kind": "method",
+       "signature": "():Null<Plane>"
+      },
+      {
+       "name": "sketchDraftSnapshot",
+       "kind": "method",
+       "signature": "():Null<ConstrainedSketch>"
+      },
+      {
+       "name": "sketchDraftSolution",
+       "kind": "method",
+       "signature": "():Null<SolvedSketch>"
+      },
+      {
+       "name": "canApplySelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sketchEditSummary",
+       "kind": "method",
+       "signature": "():Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "CadHostService",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/CadHostService.hx",
+     "doc": "What the open document offers the CAD workbench beyond its scene.",
+     "fields": [
+      {
+       "name": "customMaterials",
+       "kind": "method",
+       "signature": "():Null<Array<MaterialDef>>",
+       "doc": "Materials the document defines besides the standard ones."
+      },
+      {
+       "name": "drawingAssembly",
+       "kind": "method",
+       "signature": "():Null<DrawingAssemblySource>",
+       "doc": "The open assembly that 2D drawings can show, or null when the document is none."
+      },
+      {
+       "name": "canExportAssemblyStep",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether \"Export STEP\" writes the open assembly instead of the selected CAD part."
+      },
+      {
+       "name": "exportAssemblyStep",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "CadHostServices",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadHostService.hx",
+     "doc": "Slot of `WorkbenchHost.extensions` holding the host's `CadHostService`.",
+     "fields": [
+      {
+       "name": "HOST",
+       "kind": "var",
+       "signature": ":ExtensionKey<CadHostService>",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "CadImportedModel",
      "kind": "class",
      "file": "core/cadkit/ui/src/CadImportedModel.hx",
@@ -49141,6 +48790,26 @@
      ]
     },
     {
+     "name": "CadInspectorSections",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadInspectorSections.hx",
+     "doc": "CAD, sheet-metal, sketch, and reference-repair rows contributed to the Inspector by `CadWorkbench`.",
+     "fields": [
+      {
+       "name": "formatBendTable",
+       "kind": "method",
+       "signature": "(bends:ReadonlyArray<FlatBend>):Array<String>",
+       "static": true
+      },
+      {
+       "name": "selectedObjectRows",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, selected:SceneItemView, ?customMaterials:ReadonlyArray<MaterialDef>):Array<Keyed>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CadObjectKindProvider",
      "kind": "interface",
      "file": "core/cadkit/ui/src/CadObjectKindProvider.hx",
@@ -49153,6 +48822,209 @@
        "name": "createCadSession",
        "kind": "method",
        "signature": "(graph:Null<String>, width:Float, height:Float, depth:Float):Null<CadDocumentSession>"
+      }
+     ]
+    },
+    {
+     "name": "CadObjectKinds",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadObjectKinds.hx",
+     "doc": "CAD scene object kinds (`cad-part`, `cad-plate`, `cad-bracket`, `cad-step`, `cad-preview`) owned by `CadWorkbench`.",
+     "fields": [
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<ObjectKindProvider>",
+       "static": true
+      },
+      {
+       "name": "registerStepPropertyContributor",
+       "kind": "method",
+       "signature": "(contributor:(CadSessionModel, String, Array<PropertyDescriptor>) -> Void):Void",
+       "static": true,
+       "doc": "Register an optional contributor that appends read-only metadata rows for imported STEP objects."
+      }
+     ]
+    },
+    {
+     "name": "CadObjectSceneSurface",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/CadObjectKinds.hx",
+     "extends": [
+      "CadPartSceneSurface"
+     ],
+     "doc": "Minimal CAD object, feature, sheet-metal, and reference-repair capability implemented by `app.ui.EditorScene`.",
+     "fields": [
+      {
+       "name": "sheetAuthoring",
+       "kind": "var",
+       "signature": ":SheetMetalAuthoring",
+       "final": true
+      },
+      {
+       "name": "selectedCadFaceIndex",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "cadSession",
+       "kind": "method",
+       "signature": "(id:String):CadDocumentSession"
+      },
+      {
+       "name": "isCadPart",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "hasCadOutput",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "selectedCadFeature",
+       "kind": "method",
+       "signature": "(id:String):Null<Feature>"
+      },
+      {
+       "name": "activeSketchEditFor",
+       "kind": "method",
+       "signature": "(id:String):Null<CadSketchEditSession>"
+      },
+      {
+       "name": "setCadParameter",
+       "kind": "method",
+       "signature": "(id:String, name:String, value:Float):Void"
+      },
+      {
+       "name": "setBracketWallThickness",
+       "kind": "method",
+       "signature": "(id:String, value:Float):Void"
+      },
+      {
+       "name": "setBracketHoleRadius",
+       "kind": "method",
+       "signature": "(id:String, value:Float):Void"
+      },
+      {
+       "name": "setExtrusionDepth",
+       "kind": "method",
+       "signature": "(id:String, featureId:Int, depth:Float):Void"
+      },
+      {
+       "name": "setFilletRadius",
+       "kind": "method",
+       "signature": "(id:String, featureId:Int, radius:Float):Void"
+      },
+      {
+       "name": "setCadFeatureParameter",
+       "kind": "method",
+       "signature": "(id:String, featureId:Int, parameter:String, value:Float):Void"
+      },
+      {
+       "name": "setCadSheetFlatView",
+       "kind": "method",
+       "signature": "(id:String, flat:Bool):Void"
+      },
+      {
+       "name": "canAddHoleOnSelectedFace",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canRollBackToSelectedFeature",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canRollForward",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canCreateExtrusion",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canCreateSheetFlange",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasSelectedSheetFeature",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "selectedSheetBends",
+       "kind": "method",
+       "signature": "():ReadonlyArray<FlatBend>"
+      },
+      {
+       "name": "canCreatePocket",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canCreateVerticalFillet",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sketchEditSummary",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "canAddSketchDraftRectangle",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canClearSketchDraft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "pendingReferenceChoice",
+       "kind": "method",
+       "signature": "():Null<PendingReferenceChoiceView>"
+      },
+      {
+       "name": "resolvePendingReferenceChoice",
+       "kind": "method",
+       "signature": "(candidate:Int):Bool"
+      },
+      {
+       "name": "cancelPendingReferenceChoice",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "selectedReferenceIssues",
+       "kind": "method",
+       "signature": "():Array<CadReferenceIssue>"
+      },
+      {
+       "name": "repairSelectedReference",
+       "kind": "method",
+       "signature": "(referenceIndex:Int, candidateIndex:Int):Bool"
+      },
+      {
+       "name": "repairSelectedReferenceWithPick",
+       "kind": "method",
+       "signature": "(referenceIndex:Int):Bool"
+      },
+      {
+       "name": "selectedSketchSupportStatus",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "selectedElementLabel",
+       "kind": "method",
+       "signature": "():Null<String>"
       }
      ]
     },
@@ -49320,6 +49192,170 @@
      ]
     },
     {
+     "name": "CadReferenceIssue",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CadObjectKinds.hx",
+     "fields": [
+      {
+       "name": "broken",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "candidates",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pickable",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "A topology reference of the selected CAD feature that needs a look (plans/TOPOLOGICAL_NAMING.md, TN5)."
+    },
+    {
+     "name": "CadReferenceRepair",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadReferenceRepair.hx",
+     "doc": "Names topology references, and repairs the ones an edit broke or made ambiguous.",
+     "fields": [
+      {
+       "name": "selectedReferenceIssues",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface):Array<CadReferenceIssue>",
+       "static": true
+      },
+      {
+       "name": "repairSelectedReference",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface, referenceIndex:Int, candidateIndex:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "repairSelectedReferenceWithPick",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface, referenceIndex:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "elementLabel",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface, id:String, name:String):String",
+       "static": true
+      },
+      {
+       "name": "selectedElementLabel",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface):Null<String>",
+       "static": true
+      },
+      {
+       "name": "selectedSketchSupportStatus",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface):Null<String>",
+       "static": true
+      },
+      {
+       "name": "canRepairSelectedSketchSupportFace",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "repairSelectedSketchSupportFace",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface):Bool",
+       "static": true
+      },
+      {
+       "name": "offeringChoice",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface, id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):(CadDocumentSession) -> Void",
+       "static": true
+      },
+      {
+       "name": "pendingReferenceChoice",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface):Null<PendingReferenceChoiceView>",
+       "static": true
+      },
+      {
+       "name": "resolvePendingReferenceChoice",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface, candidate:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "cancelPendingReferenceChoice",
+       "kind": "method",
+       "signature": "(scene:CadReferenceRepairSurface):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CadReferenceRepairSurface",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/CadReferenceRepair.hx",
+     "extends": [
+      "CadObjectSceneSurface"
+     ],
+     "doc": "Minimal scene hooks needed to inspect and repair CAD topology references.",
+     "fields": [
+      {
+       "name": "hasActiveCadSketchDraft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "selectedCadFaceShape",
+       "kind": "method",
+       "signature": "():Null<Shape>"
+      },
+      {
+       "name": "selectedCadFaceFingerprintValue",
+       "kind": "method",
+       "signature": "():Null<TopologyFingerprint>"
+      },
+      {
+       "name": "applyCadEdit",
+       "kind": "method",
+       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
+      },
+      {
+       "name": "syncCadSession",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "pendingChoiceState",
+       "kind": "method",
+       "signature": "():Null<PendingReferenceChoice>"
+      },
+      {
+       "name": "setPendingChoiceState",
+       "kind": "method",
+       "signature": "(choice:Null<PendingReferenceChoice>):Void"
+      }
+     ]
+    },
+    {
      "name": "CadSketchEditSession",
      "kind": "class",
      "file": "core/cadkit/ui/src/CadSketchEditSession.hx",
@@ -49382,6 +49418,64 @@
        "doc": "Discard the isolated draft without changing the authored document."
       }
      ]
+    },
+    {
+     "name": "CadWorkbench",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadWorkbench.hx",
+     "doc": "CAD workbench: parametric part modeling, sheet metal, 2D drawings, timeline, overlays, and viewport handles.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(?options:CadWorkbenchOptions):Workbench",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CadWorkbenchOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CadWorkbench.hx",
+     "fields": [
+      {
+       "name": "capabilities",
+       "kind": "var",
+       "signature": ":Array<WorkbenchCapability>",
+       "optional": true
+      },
+      {
+       "name": "createCuttingPlan",
+       "kind": "var",
+       "signature": ":(WorkbenchHost) -> Void",
+       "optional": true
+      },
+      {
+       "name": "extraPanels",
+       "kind": "var",
+       "signature": ":Array<DockPanelDescriptor>",
+       "optional": true
+      },
+      {
+       "name": "inspectorFooterSections",
+       "kind": "var",
+       "signature": ":(WorkbenchHost) -> Array<{key:String, view:View}>",
+       "optional": true
+      },
+      {
+       "name": "partInspectorExtras",
+       "kind": "var",
+       "signature": ":(WorkbenchHost, HxonPartProject, Bool, BuildContext) -> Array<Keyed>",
+       "optional": true
+      },
+      {
+       "name": "registerExtraPanels",
+       "kind": "var",
+       "signature": ":(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void",
+       "optional": true
+      }
+     ],
+     "doc": "Contributions to `CadWorkbench` from kits above CadKit. Host services come from `WorkbenchHost.extensions`."
     },
     {
      "name": "CosmeticThreadHost",
@@ -49887,15 +49981,10 @@
      "name": "HxonDocumentKind",
      "kind": "enum",
      "file": "core/cadkit/ui/src/HxonDocumentSession.hx",
-     "doc": "Supported Materia HXON authoring document kinds.",
+     "doc": "Supported Materia HXON authoring document kinds in `HxonDocumentSession`.",
      "fields": [
       {
        "name": "Part",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Assembly",
        "kind": "case",
        "signature": ""
       }
@@ -49908,7 +49997,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "Unified editor session for Materia's part and structural assembly HXON formats:\n- `.part.hxon` (`cadkit.parametric.DocumentHxon`)\n- `.assembly.hxon` (`materia.hxon.AssemblyHxon`)\n\nArchitectural buildings use `archkit.Plan` (`bimkit.core.Building`) through `ArchitectureSession`.\nDelegates scene-tree projection, formula-aware inspector rows (`drivingTargets`),\n60 Hz interactive drag preview, lossless field/structural editing, and immutable\nundo/redo history to `std.schema.HxonSession<T>`, wiring each domain compiler and\nnative resource lifecycle via `HxonSessionHooks<T>`.",
+     "doc": "Editor session for Materia's parametric part HXON format (`.part.hxon` / `cadkit.parametric.DocumentHxon`).\n\nADR-006 `.assembly.hxon` files use `BlueprintAssemblySession`. Architectural buildings use\n`archkit.Plan` (`bimkit.core.Building`) through `ArchitectureSession`.\nDelegates scene-tree projection, formula-aware inspector rows (`drivingTargets`),\n60 Hz interactive drag preview, lossless field/structural editing, and immutable\nundo/redo history to `std.schema.HxonSession<T>`, wiring each domain compiler and\nnative resource lifecycle via `HxonSessionHooks<T>`.",
      "fields": [
       {
        "name": "DEFAULT_MAX_HISTORY",
@@ -50010,13 +50099,7 @@
        "name": "partDocument",
        "kind": "var",
        "signature": "(get, never):Null<DocumentHxon>",
-       "doc": "Live `.part.hxon` backend (preview during drag, committed otherwise), or `null` for non-part sessions."
-      },
-      {
-       "name": "assemblyDocument",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyHxon>",
-       "doc": "Live `.assembly.hxon` backend (preview during drag, committed otherwise), or `null` for non-assembly sessions."
+       "doc": "Live `.part.hxon` backend (preview during drag, committed otherwise), or `null` when disposed."
       },
       {
        "name": "parsedDocument",
@@ -50056,25 +50139,18 @@
        "static": true
       },
       {
-       "name": "openAssembly",
-       "kind": "method",
-       "signature": "(source:String, ?path:String):Result<HxonDocumentSession, String>",
-       "static": true,
-       "doc": "Open an `.assembly.hxon` kinematic assembly document from source text."
-      },
-      {
        "name": "openSource",
        "kind": "method",
        "signature": "(source:String, ?path:String):Result<HxonDocumentSession, String>",
        "static": true,
-       "doc": "Open any supported HXON document from source text, dispatching by filename suffix or root block header."
+       "doc": "Open a supported `.part.hxon` document from source text."
       },
       {
        "name": "openPath",
        "kind": "method",
        "signature": "(path:String):Result<HxonDocumentSession, String>",
        "static": true,
-       "doc": "Read and open a `.part.hxon` or `.assembly.hxon` file from disk."
+       "doc": "Read and open a `.part.hxon` file from disk."
       },
       {
        "name": "save",
@@ -50261,6 +50337,22 @@
      "doc": "Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources.",
      "fields": [
       {
+       "name": "SCENE_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<HxonPartProject>",
+       "static": true,
+       "final": true,
+       "doc": "Typed scene extension key storing the open `.part.hxon` project on `SceneSurface.extensions`."
+      },
+      {
+       "name": "EMPTY_SOURCE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "A part with no features. Its first sketch and pad are drawn in the editor."
+      },
+      {
        "name": "revision",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -50279,6 +50371,12 @@
        "name": "focusedStep",
        "kind": "var",
        "signature": "(default, null):Null<HxonTimelineStep>"
+      },
+      {
+       "name": "selectedDatumPlaneId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "Currently selected `datumPlane` block `#id` (for datum-plane contextual direct modeling)."
       },
       {
        "name": "rolledBack",
@@ -50314,31 +50412,6 @@
        "name": "sketchMessage",
        "kind": "var",
        "signature": "(get, never):String"
-      },
-      {
-       "name": "current",
-       "kind": "var",
-       "signature": "(default, null):HxonDocumentSession"
-      },
-      {
-       "name": "scene",
-       "kind": "var",
-       "signature": ":CadPartSceneSurface",
-       "final": true
-      },
-      {
-       "name": "objectId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "EMPTY_SOURCE",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "A part with no features. Its first sketch and pad are drawn in the editor."
       },
       {
        "name": "recovering",
@@ -50408,6 +50481,21 @@
        "signature": "(get, never):Null<PartLengthDraft>"
       },
       {
+       "name": "splitDraft",
+       "kind": "var",
+       "signature": "(get, never):Null<PartSplitDraft>"
+      },
+      {
+       "name": "threadDraft",
+       "kind": "var",
+       "signature": "(get, never):Null<PartThreadDraft>"
+      },
+      {
+       "name": "sheetFlangeDraft",
+       "kind": "var",
+       "signature": "(get, never):Null<SheetFlangeDraft>"
+      },
+      {
        "name": "editingFeature",
        "kind": "var",
        "signature": "(get, never):Bool"
@@ -50428,18 +50516,6 @@
        "signature": "(get, never):Bool"
       },
       {
-       "name": "hasDraftChanges",
-       "kind": "var",
-       "signature": "(get, never):Bool",
-       "doc": "Whether the open draft holds work that closing it would lose."
-      },
-      {
-       "name": "isSheetPart",
-       "kind": "var",
-       "signature": "(get, never):Bool",
-       "doc": "Whether the current `.part.hxon` output is a sheet-metal solid."
-      },
-      {
        "name": "sheetFlatView",
        "kind": "var",
        "signature": "(default, null):Bool",
@@ -50449,18 +50525,6 @@
        "name": "editingOnlyDimension",
        "kind": "var",
        "signature": "(get, never):Bool"
-      },
-      {
-       "name": "hasSolid",
-       "kind": "var",
-       "signature": "(get, never):Bool",
-       "doc": "Whether the part shows a solid, rather than nothing or only sketches."
-      },
-      {
-       "name": "flatFacePicked",
-       "kind": "var",
-       "signature": "(get, never):Bool",
-       "doc": "Whether the picked face of the finished solid can carry a sketch, hole, shell or draft: only a flat one can."
       },
       {
        "name": "pickingEdges",
@@ -50478,6 +50542,71 @@
        "signature": "(get, never):Bool"
       },
       {
+       "name": "current",
+       "kind": "var",
+       "signature": "(default, null):HxonDocumentSession"
+      },
+      {
+       "name": "scene",
+       "kind": "var",
+       "signature": ":CadPartSceneSurface",
+       "final": true
+      },
+      {
+       "name": "objectId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hasDraftChanges",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether the open draft holds work that closing it would lose."
+      },
+      {
+       "name": "isSheetPart",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether the current `.part.hxon` output is a sheet-metal solid."
+      },
+      {
+       "name": "hasSolid",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether the part shows a solid, rather than nothing or only sketches."
+      },
+      {
+       "name": "flatFacePicked",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether the picked face of the finished solid can carry a sketch, hole, shell or draft: only a flat one can."
+      },
+      {
+       "name": "setSceneFactory",
+       "kind": "method",
+       "signature": "(factory:(SceneObjectData, EditorDocument, Map<String, GeometryData>) -> CadPartSceneSurface):Void",
+       "static": true,
+       "doc": "Wire the host scene factory used by `HxonPartProject.open`."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(source:String, owner:EditorDocument):HxonPartProject",
+       "static": true
+      },
+      {
+       "name": "openWith",
+       "kind": "method",
+       "signature": "<S>(source:String, owner:EditorDocument, createScene:(SceneObjectData, EditorDocument, Map<String, GeometryData>) -> S):{part:HxonPartProject, scene:S}",
+       "static": true
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      },
+      {
        "name": "faceName",
        "kind": "method",
        "signature": "(index:Int):Null<String>"
@@ -50487,6 +50616,12 @@
        "kind": "method",
        "signature": "(index:Int):Bool",
        "doc": "A real face pick retains its exact index and hit point for sketch-on-face."
+      },
+      {
+       "name": "selectDatumPlane",
+       "kind": "method",
+       "signature": "(id:Null<String>):Bool",
+       "doc": "Select an authored `datumPlane` block `#id` (or pass `null` to clear datum selection)."
       },
       {
        "name": "focusStep",
@@ -50516,40 +50651,6 @@
        "kind": "method",
        "signature": "(index:Int):Bool",
        "doc": "Navigate evaluated shapes without publishing a source edit or changing the output."
-      },
-      {
-       "name": "report",
-       "kind": "method",
-       "signature": "(message:String):Void"
-      },
-      {
-       "name": "setSceneFactory",
-       "kind": "method",
-       "signature": "(factory:(SceneObjectData, EditorDocument, Map<String, GeometryData>) -> CadPartSceneSurface):Void",
-       "static": true,
-       "doc": "Wire the host scene factory used by `HxonPartProject.open`."
-      },
-      {
-       "name": "open",
-       "kind": "method",
-       "signature": "(source:String, owner:EditorDocument):HxonPartProject",
-       "static": true
-      },
-      {
-       "name": "openWith",
-       "kind": "method",
-       "signature": "<S>(source:String, owner:EditorDocument, createScene:(SceneObjectData, EditorDocument, Map<String, GeometryData>) -> S):{part:HxonPartProject, scene:S}",
-       "static": true
-      },
-      {
-       "name": "sketches",
-       "kind": "method",
-       "signature": "():Array<HxonSceneNode>"
-      },
-      {
-       "name": "selectSketch",
-       "kind": "method",
-       "signature": "(id:String):Bool"
       },
       {
        "name": "referenceTargets",
@@ -50610,13 +50711,13 @@
        "name": "previewFeatureFast",
        "kind": "method",
        "signature": "():Bool",
-       "doc": "60 fps Manifold live-drag preview for `.part.hxon` feature drafts (`extrude`/`pad`/`pocket`,\n`revolve`, `hole`, `linearPattern`, `circularPattern`, `boolean`).\n\nUses three layers of acceleration:\n1. Zero-reparse `PreparedManifoldGraph` template mutation on drag ticks #2..#N.\n2. `OP_MESH_INPUT` frozen-parent prefix caching for pads/pockets downstream of B-Rep ops.\n3. Latest-wins off-thread `LatestWinsAsyncWorker` execution when `previewScheduler != null`."
+       "doc": "60 fps Manifold live-drag preview for `.part.hxon` feature drafts."
       },
       {
        "name": "previewFeatureAsync",
        "kind": "method",
        "signature": "(?onDone:(Bool) -> Void):Void",
-       "doc": "Reconcile the open feature draft to exact OCCT B-Rep geometry without blocking the UI thread\nwhen `previewScheduler != null`. Keeps displaying the Manifold mesh until OCCT finishes on the\nserialized background worker, then swaps cleanly on the UI scheduler."
+       "doc": "Reconcile the open feature draft to exact OCCT B-Rep geometry asynchronously when scheduled."
       },
       {
        "name": "previewFeature",
@@ -50646,6 +50747,16 @@
        "signature": "():Void"
       },
       {
+       "name": "sketches",
+       "kind": "method",
+       "signature": "():Array<HxonSceneNode>"
+      },
+      {
+       "name": "selectSketch",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
        "name": "beginPath",
        "kind": "method",
        "signature": "(plane:String):Bool"
@@ -50655,6 +50766,49 @@
        "kind": "method",
        "signature": "(plane:String):Bool",
        "doc": "Draw a closed profile on a principal plane. It needs no solid, so it can start a part."
+      },
+      {
+       "name": "beginDatumPlaneSketch",
+       "kind": "method",
+       "signature": "(datumId:String, openPath:Bool = false):Bool",
+       "doc": "Open a new constrained sketch directly on an authored datum plane."
+      },
+      {
+       "name": "beginFaceSketch",
+       "kind": "method",
+       "signature": "(index:Int):Bool"
+      },
+      {
+       "name": "editActiveSketch",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Opens the active sketch at its own step of the history, as a double click on that step does."
+      },
+      {
+       "name": "beginSketch",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "beginDimension",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "finishDimension",
+       "kind": "method",
+       "signature": "(apply:Bool):Void",
+       "doc": "Ends a draft opened to type over one dimension. A refused number or rebuild keeps it open."
+      },
+      {
+       "name": "cancelSketch",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "applySketch",
+       "kind": "method",
+       "signature": "():Result<Bool, String>"
       },
       {
        "name": "datumPlanes",
@@ -50673,12 +50827,6 @@
        "kind": "method",
        "signature": "(index:Int, offsetMm:Float = 10.0):Result<Bool, String>",
        "doc": "Insert an offset datum plane parallel to a picked planar face on the current solid."
-      },
-      {
-       "name": "beginDatumPlaneSketch",
-       "kind": "method",
-       "signature": "(datumId:String, openPath:Bool = false):Bool",
-       "doc": "Open a new constrained sketch directly on an authored datum plane."
       },
       {
        "name": "sheetFlatPattern",
@@ -50733,57 +50881,10 @@
        "doc": "Append a `sheetHem` on the picked straight wall-side face."
       },
       {
-       "name": "beginFaceSketch",
-       "kind": "method",
-       "signature": "(index:Int):Bool"
-      },
-      {
-       "name": "editActiveSketch",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Opens the active sketch at its own step of the history, as a double click on that step does."
-      },
-      {
-       "name": "beginSketch",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "beginDimension",
-       "kind": "method",
-       "signature": "(id:String):Bool"
-      },
-      {
-       "name": "finishDimension",
-       "kind": "method",
-       "signature": "(apply:Bool):Void",
-       "doc": "Ends a draft opened to type over one dimension. A refused number or rebuild keeps it open."
-      },
-      {
-       "name": "cancelSketch",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "applySketch",
-       "kind": "method",
-       "signature": "():Result<Bool, String>"
-      },
-      {
-       "name": "editDimension",
-       "kind": "method",
-       "signature": "(sketchId:String, id:String, text:String, expected:Int):Result<Bool, String>"
-      },
-      {
-       "name": "edit",
-       "kind": "method",
-       "signature": "(id:String, field:String, value:Value, expected:Int):Result<Bool, String>"
-      },
-      {
        "name": "extrusionBlock",
        "kind": "method",
        "signature": "(operation:String):Null<String>",
-       "doc": "Why the active sketch cannot be padded or pocketed now, or null when it can. A pad or pocket needs a profile on\nthe current solid. Without a solid, a pad makes the first one."
+       "doc": "Why the active sketch cannot be padded or pocketed now, or null when it can."
       },
       {
        "name": "beginExtrusion",
@@ -50802,6 +50903,54 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Convert the hit from the centred viewport mesh into CadKit's hole workplane."
+      },
+      {
+       "name": "pickedCylinderInfo",
+       "kind": "method",
+       "signature": "(?faceIndex:Int):Null<PickedCylinderInfo>",
+       "doc": "Inspect cylindrical/conical geometry on the picked face (or explicit `faceIndex`), or null."
+      },
+      {
+       "name": "beginFaceSplit",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Open a live `PartSplitDraft` positioned on the picked planar face."
+      },
+      {
+       "name": "beginDatumPlaneSplit",
+       "kind": "method",
+       "signature": "(datumId:String):Bool",
+       "doc": "Open a live `PartSplitDraft` referencing an authored datum plane (`plane = #<datumId>`)."
+      },
+      {
+       "name": "beginThread",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Open a live `PartThreadDraft` auto-inferred from the picked cylindrical/conical face."
+      },
+      {
+       "name": "canBeginCoaxialHole",
+       "kind": "method",
+       "signature": "(?faceIndex:Int):Bool",
+       "doc": "Whether a coaxial hole can be placed on an end face of the picked cylindrical/conical face."
+      },
+      {
+       "name": "beginCoaxialHole",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Open a live `PartHoleDraft` locked coaxially to the picked cylinder axis on its end face."
+      },
+      {
+       "name": "canBeginSheetFlange",
+       "kind": "method",
+       "signature": "(?edgeIndex:Int):Bool",
+       "doc": "Whether a live `SheetFlangeDraft` can start from the picked sheet-metal edge or wall-side face."
+      },
+      {
+       "name": "beginSheetFlange",
+       "kind": "method",
+       "signature": "(?edgeIndex:Int):Bool",
+       "doc": "Open a live `SheetFlangeDraft` anchored to the picked sheet edge (or wall-side face)."
       },
       {
        "name": "hasSweepEdge",
@@ -50837,6 +50986,16 @@
        "name": "beginEdgeSet",
        "kind": "method",
        "signature": "(kind:String, indices:Array<Int>):Bool"
+      },
+      {
+       "name": "editDimension",
+       "kind": "method",
+       "signature": "(sketchId:String, id:String, text:String, expected:Int):Result<Bool, String>"
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(id:String, field:String, value:Value, expected:Int):Result<Bool, String>"
       },
       {
        "name": "toggleStep",
@@ -50949,6 +51108,29 @@
        "signature": "(part:HxonPartProject):Result<HxonSketchPatch, String>"
       }
      ]
+    },
+    {
+     "name": "IsoMetricThread",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartThreadDraft.hx",
+     "fields": [
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "nominal",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "ISO 261 / 724 coarse metric thread entry inferred from cylindrical/conical face diameter."
     },
     {
      "name": "LatestWinsAsyncWorker",
@@ -51623,20 +51805,20 @@
        "signature": ":Bool"
       }
      ],
-     "doc": "Descriptor of one contextual direct-modeling action shown when a 3D face or edge is picked."
+     "doc": "Descriptor of one contextual direct-modeling action shown when a 3D face, edge, or datum plane is picked."
     },
     {
      "name": "PartContextPopover",
      "kind": "class",
      "file": "core/cadkit/ui/src/PartContextPopover.hx",
-     "doc": "Floating bottom-center 3D viewport contextual action bar for `.part.hxon` face & edge picks.\nMirrors SolidCraft/Onshape direct-modeling workflow: pick a planar face -> Sketch / Hole / Offset Plane / Shell / Draft;\npick an edge -> Fillet / Chamfer / Sweep.",
+     "doc": "Floating bottom-center 3D viewport contextual action bar for `.part.hxon` topology & datum picks.\nSurface-aware direct-modeling actions:\n- Planar face -> Sketch on face / Hole / Split body / + Offset plane / (+ Sheet Flange) / Shell / Draft\n- Cylindrical or conical face -> Thread (auto ISO coarse pitch) / Coaxial Hole\n- Edge -> (+ Sheet Flange primary on sheet-metal parts) / Fillet / Chamfer / Sweep edge\n- Datum plane -> Sketch on plane / Split body (`plane = #<datumId>`)",
      "fields": [
       {
        "name": "describe",
        "kind": "method",
        "signature": "(scene:CadPartSceneSurface):Null<{actions:Array<PartContextAction>, title:String}>",
        "static": true,
-       "doc": "Compute the contextual actions applicable to the current face or edge selection on `scene`."
+       "doc": "Compute the contextual actions applicable to the current face, edge, or datum-plane selection on `scene`."
       },
       {
        "name": "execute",
@@ -51650,7 +51832,7 @@
        "kind": "method",
        "signature": "(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View>",
        "static": true,
-       "doc": "Build the floating viewport overlay layer when a face or edge is selected, or null otherwise."
+       "doc": "Build the floating viewport overlay layer when a face, edge, or datum plane is selected, or null otherwise."
       }
      ]
     },
@@ -51677,6 +51859,21 @@
        "name": "hole",
        "kind": "var",
        "signature": "(get, never):Null<PartHoleDraft>"
+      },
+      {
+       "name": "split",
+       "kind": "var",
+       "signature": "(get, never):Null<PartSplitDraft>"
+      },
+      {
+       "name": "thread",
+       "kind": "var",
+       "signature": "(get, never):Null<PartThreadDraft>"
+      },
+      {
+       "name": "sheetFlange",
+       "kind": "var",
+       "signature": "(get, never):Null<SheetFlangeDraft>"
       },
       {
        "name": "replacement",
@@ -51903,6 +52100,12 @@
        "signature": "():Void"
       },
       {
+       "name": "flipHandle",
+       "kind": "method",
+       "signature": "(?handleId:String):Bool",
+       "doc": "Trigger the flip toggle (`⇄`) on a reversible handle by id (or the first reversible handle)."
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
@@ -51985,6 +52188,18 @@
        "final": true
       },
       {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "placementPlane",
+       "kind": "var",
+       "signature": ":Null<Plane>",
+       "final": true
+      },
+      {
        "name": "style",
        "kind": "var",
        "signature": ":String"
@@ -51993,6 +52208,16 @@
        "name": "mode",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "throughAll",
+       "kind": "var",
+       "signature": "(get, set):Bool"
+      },
+      {
+       "name": "boltCircleEnabled",
+       "kind": "var",
+       "signature": ":Bool"
       },
       {
        "name": "fields",
@@ -52021,7 +52246,25 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(session:HxonDocumentSession, id:String, ?create:(String) -> Result<String, String>, x:Float = 0, y:Float = 0)"
+       "signature": "(session:HxonDocumentSession, id:String, ?create:(String) -> Result<String, String>, x:Float = 0, y:Float = 0, ?options:PartHoleDraftOptions)"
+      },
+      {
+       "name": "field",
+       "kind": "method",
+       "signature": "(key:String):Null<HoleInput>",
+       "doc": "Look up an editable field by canonical key or Wave 5-6 alias (`counterbore_diameter`, `countersink_angle`, ...)."
+      },
+      {
+       "name": "setField",
+       "kind": "method",
+       "signature": "(key:String, value:String):Bool",
+       "doc": "Set a field value by key or Wave 5-6 alias; returns true when found and editable."
+      },
+      {
+       "name": "setBoltCircle",
+       "kind": "method",
+       "signature": "(diameterMm:Float, count:Int, startAngleDeg:Float = 0.0, spanAngleDeg:Float = 360.0):Void",
+       "doc": "Enable and configure a bolt-circle pattern around the hole center."
       },
       {
        "name": "visible",
@@ -52034,6 +52277,32 @@
        "signature": "(doc:DocumentHxon):Result<String, String>"
       }
      ]
+    },
+    {
+     "name": "PartHoleDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartHoleDraft.hx",
+     "fields": [
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "placementPlane",
+       "kind": "var",
+       "signature": ":Plane",
+       "optional": true
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional initial defaults and placement context for a new `PartHoleDraft`."
     },
     {
      "name": "PartInspector",
@@ -52350,6 +52619,355 @@
      "doc": "Optional creation callback and preselected reference context for a new `PartSolidDraft`."
     },
     {
+     "name": "PartSplitDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartSplitDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Interactive live draft for a `.part.hxon` `block \"split\"` feature.\nEdits plane `offset` (mm, signed) and `keep` (`\"positive\"` | `\"negative\"`) losslessly via `HxonDocument`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "planeRef",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "baseOriginMm",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "offsetText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "keep",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offsetEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "keepEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, ?options:PartSplitDraftOptions)"
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(offsetText:String, keep:String):Void"
+      },
+      {
+       "name": "flipKeep",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "offsetMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartSplitDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartSplitDraft.hx",
+     "fields": [
+      {
+       "name": "baseOriginMm",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":(Float, String) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "initialKeep",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "initialOffsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "planeRef",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional creation callback and geometric context for a new `PartSplitDraft`."
+    },
+    {
+     "name": "PartThreadDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartThreadDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Interactive live draft for a `.part.hxon` `block \"thread\"` feature.\nAuto-infers ISO metric coarse pitch (`M3`..`M24`) from cylindrical face diameter and edits\n`diameter`, `pitch`, `length`, `side`, and `cosmetic` cleanly via `HxonDocument`.",
+     "fields": [
+      {
+       "name": "ISO_COARSE_TABLE",
+       "kind": "var",
+       "signature": ":Array<IsoMetricThread>",
+       "static": true,
+       "final": true,
+       "doc": "Standard ISO metric coarse thread series (`M3`..`M24`)."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "originMm",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "diameterText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pitchText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lengthText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "cosmetic",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "diameterEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "pitchEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "lengthEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "sideEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "cosmeticEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "inferIsoMetric",
+       "kind": "method",
+       "signature": "(diameterMm:Float, isInternal:Bool = false):IsoMetricThread",
+       "static": true,
+       "doc": "Infer the closest ISO metric coarse thread (`M3`..`M24`) for a picked cylinder diameter in mm."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, ?options:PartThreadDraftOptions)"
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(lengthText:String, ?diameterText:String, ?pitchText:String, ?side:String, ?cosmetic:Bool):Void"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "diameterMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "pitchMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartThreadDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartThreadDraft.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "cosmetic",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":(String) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "originMm",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "pitchMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional creation callback and cylinder geometry context for a new `PartThreadDraft`."
+    },
+    {
      "name": "PartTimeline",
      "kind": "class",
      "file": "core/cadkit/ui/src/PartTimeline.hx",
@@ -52361,6 +52979,202 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "PendingReferenceChoice",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadReferenceRepair.hx",
+     "doc": "An edit that stopped because it made a reference ambiguous (a face it split, an element it repeated), kept so the\nuser can say which element the reference means and apply the edit with that choice (plans/TOPOLOGICAL_NAMING.md, TN7).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "redo",
+       "kind": "var",
+       "signature": ":(CadDocumentSession) -> Void",
+       "final": true
+      },
+      {
+       "name": "undo",
+       "kind": "var",
+       "signature": ":(CadDocumentSession) -> Void",
+       "final": true
+      },
+      {
+       "name": "featureId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "referenceIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "before",
+       "kind": "var",
+       "signature": ":TopologyFingerprint",
+       "final": true
+      },
+      {
+       "name": "candidates",
+       "kind": "var",
+       "signature": ":ReadonlyArray<TopologyFingerprint>",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:PendingReferenceChoiceSpec)"
+      }
+     ]
+    },
+    {
+     "name": "PendingReferenceChoiceSpec",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CadReferenceRepair.hx",
+     "fields": [
+      {
+       "name": "before",
+       "kind": "var",
+       "signature": ":TopologyFingerprint"
+      },
+      {
+       "name": "candidates",
+       "kind": "var",
+       "signature": ":ReadonlyArray<TopologyFingerprint>"
+      },
+      {
+       "name": "featureId",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "redo",
+       "kind": "var",
+       "signature": ":(CadDocumentSession) -> Void"
+      },
+      {
+       "name": "referenceIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "undo",
+       "kind": "var",
+       "signature": ":(CadDocumentSession) -> Void"
+      }
+     ],
+     "doc": "Specification for an ambiguous topology-reference edit waiting on a user choice."
+    },
+    {
+     "name": "PendingReferenceChoiceView",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CadObjectKinds.hx",
+     "fields": [
+      {
+       "name": "candidates",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Summary of an ambiguous topology-reference edit waiting on a user choice (TN7)."
+    },
+    {
+     "name": "PickedCylinderInfo",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/HxonPartAuthoring.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "isConical",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "isInternal",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAlongMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minAlongMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "originMm",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Geometric summary of a picked cylindrical or conical face on an evaluated `.part.hxon` solid."
     },
     {
      "name": "ProjectGeometryTool",
@@ -52519,6 +53333,249 @@
        "signature": "():Null<SheetFlatOverlayData>"
       }
      ]
+    },
+    {
+     "name": "SheetCameraTiltTracker",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadFeatureEditing.hx",
+     "doc": "Tracks newly created sheet-metal bases so `EditorPerspectiveViewport` can offer a one-shot\ncamera tilt off the sheet's normal without importing `cadkit.sheetmetal` directly.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "pendingNormal",
+       "kind": "method",
+       "signature": "(scene:CadFeatureSceneSurface, cameraAnimating:Bool, blocked:Bool):Null<Vector>",
+       "doc": "Returns the new sheet base's normal once when the camera is ready to tilt, or null otherwise."
+      }
+     ]
+    },
+    {
+     "name": "SheetFlangeDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SheetFlangeDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Interactive live draft for a `.part.hxon` `block \"sheetFlange\"` feature.\nDrives flange `length` (mm), bend `angle` (deg, default `90deg`), inner bend `radius`, and\nbend direction flip (`+angle` <-> `-angle`) cleanly via `HxonDocument`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "edgeId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "edgeMidpointMm",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "wallNormal",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "edgeOutward",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "edgeTangent",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "lengthText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "angleText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "radiusText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "flipped",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "lengthEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "angleEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "radiusEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, ?options:SheetFlangeDraftOptions)"
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(lengthText:String, angleText:String, flipped:Bool = false):Void"
+      },
+      {
+       "name": "flipDirection",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "angleDeg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "signedAngleDeg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "radiusMm",
+       "kind": "method",
+       "signature": "(unit:String = \"mm\"):Float"
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "SheetFlangeDraftOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetFlangeDraft.hx",
+     "fields": [
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":(Float, Float, Float) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "edgeId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "edgeMidpointMm",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "edgeOutward",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "edgeTangent",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      },
+      {
+       "name": "flipped",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "wallNormal",
+       "kind": "var",
+       "signature": ":Vector",
+       "optional": true
+      }
+     ],
+     "doc": "Optional creation callback and edge-frame context for a new `SheetFlangeDraft`."
     },
     {
      "name": "SheetFlatOverlayData",
@@ -53164,6 +54221,53 @@
      ]
     },
     {
+     "name": "SketchPanelState",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchWorkbench.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Per-host folded-section state for the Sketch dock panel, stored in `WorkbenchHost.extensions`.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SketchPanelState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "folded",
+       "kind": "var",
+       "signature": ":Map<String, Bool>",
+       "final": true,
+       "doc": "Which sections of the sketch panel are folded away (by name)."
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Monotonic revision for reactive rebuilds when sections fold or unfold."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(name:String):Void"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):SketchPanelState",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "SketchViewportInput",
      "kind": "class",
      "file": "core/cadkit/ui/src/SketchViewportInput.hx",
@@ -53228,6 +54332,20 @@
        "name": "new",
        "kind": "method",
        "signature": "(x:Float, y:Float, pixel:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SketchWorkbench",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchWorkbench.hx",
+     "doc": "Sketch workbench: 2D profile drawing, geometric constraints, viewport HUD, and solver diagnostics.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "():Workbench",
+       "static": true
       }
      ]
     },

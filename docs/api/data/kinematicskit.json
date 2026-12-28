@@ -5,6 +5,194 @@
    "name": "kinematicskit",
    "types": [
     {
+     "name": "AssemblyConstrainedDrag",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstrainedDrag.hx",
+     "doc": "Pure-data, kernel-free live constrained viewport drag engine.\n\nStarting from a solved rigid-body assembly state, drags a grabbed world point on a movable\noccurrence toward live cursor targets while strictly honoring all active geometric mates,\nclosed kinematic loops, and joint limits via warm-started two-phase Levenberg-Marquardt:\n1. Hard-weighted constraints + soft pull toward `(targetX, targetY, targetZ)`.\n2. Hard manifold projection back onto exact mate/loop closures (zero drift).",
+     "fields": [
+      {
+       "name": "draggedBodyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "grabPointWorld",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "(bodies:Array<ConstraintBody>, mates:Array<ConstraintMate>, solved:AssemblyConstraintSolveResult, draggedBodyId:String, grabPoint:Vec3, ?options:AssemblyConstrainedDragOptions):Result<AssemblyConstrainedDrag, String>",
+       "static": true,
+       "doc": "Initialize a warm-started constrained drag session on `draggedBodyId` at world-space `grabPoint`.\nReturns `Err` if `draggedBodyId` is unknown or completely immobilized by grounding/fixed mates."
+      },
+      {
+       "name": "moveTo",
+       "kind": "method",
+       "signature": "(targetX:Float, targetY:Float, targetZ:Float, ?maxIterations:Int):AssemblyConstrainedDragResult",
+       "doc": "Move the grabbed point toward world `(targetX, targetY, targetZ)` while keeping all mates and loops satisfied."
+      },
+      {
+       "name": "moveToVec",
+       "kind": "method",
+       "signature": "(target:Vec3, ?maxIterations:Int):AssemblyConstrainedDragResult",
+       "doc": "Convenience `Vec3` overload for `moveTo`."
+      },
+      {
+       "name": "grabbedPoint",
+       "kind": "method",
+       "signature": "():Vec3",
+       "doc": "Current world-space position of the grabbed point on the dragged body."
+      },
+      {
+       "name": "currentPoses",
+       "kind": "method",
+       "signature": "():Map<String, Transform3>",
+       "doc": "Current world-space poses of every body in the drag system."
+      },
+      {
+       "name": "currentJointValues",
+       "kind": "method",
+       "signature": "():Map<String, Float>",
+       "doc": "Current kinematic joint values (degrees for revolute/continuous, length unit for prismatic)."
+      },
+      {
+       "name": "freeRootIds",
+       "kind": "method",
+       "signature": "():ReadonlyArray<String>",
+       "doc": "IDs of ungrounded free-root bodies participating in this drag."
+      },
+      {
+       "name": "activeJointIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "IDs of active tree kinematic mates participating in this drag."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyConstrainedDragOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstrainedDrag.hx",
+     "fields": [
+      {
+       "name": "angularTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "initialDamping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "lockedJoints",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "rankTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "releaseDrivenJoints",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Optional settings for `AssemblyConstrainedDrag.start`."
+    },
+    {
+     "name": "AssemblyConstrainedDragResult",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstrainedDrag.hx",
+     "fields": [
+      {
+       "name": "converged",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "following",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "grabbedPoint",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "iterations",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "jointValues",
+       "kind": "var",
+       "signature": ":Map<String, Float>"
+      },
+      {
+       "name": "maxAngularError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxPositionError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, Transform3>"
+      },
+      {
+       "name": "residual",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetError",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Result of one live constrained-drag update (`AssemblyConstrainedDrag.moveTo`)."
+    },
+    {
      "name": "AssemblyConstraintOptions",
      "kind": "typedef",
      "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
@@ -145,6 +333,12 @@
        "final": true
       },
       {
+       "name": "inferredJoints",
+       "kind": "var",
+       "signature": ":ReadonlyArray<InferredMateJoint>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(data:AssemblyConstraintSolveResultData)"
@@ -185,6 +379,12 @@
        "name": "impliedMates",
        "kind": "var",
        "signature": ":Array<String>"
+      },
+      {
+       "name": "inferredJoints",
+       "kind": "var",
+       "signature": ":Array<InferredMateJoint>",
+       "optional": true
       },
       {
        "name": "iterations",
@@ -241,20 +441,6 @@
      "doc": "Pure-data, kernel-free rigid-body assembly constraint and mate solver.\n\nCompiles grounded and floating occurrences, kinematic spanning trees, geometric mates\n(`coincident`, `coaxial`, `planar`, `parallel`, `perpendicular`, `distance`, `angle`, `spherical`),\nand closed kinematic loops into `KinematicModel` + `ClosureTask` equalities, solves via\n`LevenbergMarquardt`, and runs witness-verified `ConstraintDiagnosis` to distinguish valid\noverlapping mates (`planar` + `coaxial`) from truly implied (0-rank) redundant mates and\nincompatible conflicting mates.",
      "fields": [
       {
-       "name": "transformFromFrame12",
-       "kind": "method",
-       "signature": "(ox:Float, oy:Float, oz:Float, rotColumnMajor:Array<Float>):Transform3",
-       "static": true,
-       "doc": "Build a `Transform3` from a 12-float rigid frame (`ox, oy, oz` plus column-major 3x3 rotation\n`[xx, xy, xz, yx, yy, yz, zx, zy, zz]`, matching `BlueprintPose`)."
-      },
-      {
-       "name": "transformToFrame12",
-       "kind": "method",
-       "signature": "(t:Transform3):Array<Float>",
-       "static": true,
-       "doc": "Convert a `Transform3` into a 12-float rigid frame (`[ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz]`,\nmatching `BlueprintPose`)."
-      },
-      {
        "name": "mateAlignmentTransform",
        "kind": "method",
        "signature": "(align:Null<String>, rollDeg:Float, offsetX:Float, offsetY:Float, offsetZ:Float):Transform3",
@@ -267,6 +453,35 @@
        "signature": "(bodies:Array<ConstraintBody>, mates:Array<ConstraintMate>, ?options:AssemblyConstraintOptions):AssemblyConstraintSolveResult",
        "static": true,
        "doc": "Solve a rigid-body assembly constraint system and diagnose degrees of freedom, redundancy, and conflicts."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyMateInference",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "doc": "Pure-data, kernel-free mate-to-joint inference engine.\n\nFor any ungrounded free body mated to a single parent body via geometric mates, computes the\n6-DOF rigid-body null space of its active mate Jacobian rows (holding all other bodies still):\n- `nullity == 1` with pure rotation (`|omega| > 0`, `|pitch| ≈ 0`) -> `InferredJointKind.Revolute`\nwith exact world/parent/child pivot and unit axis (e.g. `planar + coaxial -> revolute`).\n- `nullity == 1` with pure translation (`|omega| ≈ 0`, `|v| > 0`) -> `InferredJointKind.Prismatic`\nwith exact unit slide axis (e.g. `2x non-parallel planar -> prismatic`).\n- `nullity == 0` (e.g. `fixed`/`coincident`) or `nullity >= 2` (e.g. `coaxial` alone) -> no\n1-DOF inferred joint; `inferBody` still reports the exact `freeDofs` count and reason.",
+     "fields": [
+      {
+       "name": "inferFromResult",
+       "kind": "method",
+       "signature": "(bodies:Array<ConstraintBody>, mates:Array<ConstraintMate>, result:AssemblyConstraintSolveResult, ?options:AssemblyConstraintOptions):Array<InferredMateJoint>",
+       "static": true,
+       "doc": "Infer all unambiguous 1-DOF geometric-mate joints from a converged `AssemblyConstraintSolveResult`."
+      },
+      {
+       "name": "inferAll",
+       "kind": "method",
+       "signature": "(bodies:Array<ConstraintBody>, mates:Array<ConstraintMate>, poses:Map<String, Transform3>, ?options:AssemblyConstraintOptions):Array<InferredMateJoint>",
+       "static": true,
+       "doc": "Infer all unambiguous 1-DOF geometric-mate joints at solved `poses`."
+      },
+      {
+       "name": "inferBody",
+       "kind": "method",
+       "signature": "(bodies:Array<ConstraintBody>, mates:Array<ConstraintMate>, poses:Map<String, Transform3>, bodyId:String, ?options:AssemblyConstraintOptions):BodyFreedomInference",
+       "static": true,
+       "doc": "Inspect the 6-DOF rigid-body null space of `bodyId` under its incident geometric mates (holding\nall other bodies still) and classify it as a 1-DOF `Revolute` or `Prismatic` joint when applicable."
       }
      ]
     },
@@ -397,6 +612,44 @@
        "doc": "Rows for the pairs within their influence distance, at the evaluated `snapshot`."
       }
      ]
+    },
+    {
+     "name": "BodyFreedomInference",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "fields": [
+      {
+       "name": "bodyId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "freeDofs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<InferredMateJoint>"
+      },
+      {
+       "name": "mateIds",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>"
+      },
+      {
+       "name": "parentBody",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "reason",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Per-body null-space freedom classification returned by `AssemblyMateInference.inferBody`."
     },
     {
      "name": "BodyPair",
@@ -1113,47 +1366,6 @@
      ]
     },
     {
-     "name": "FlatTransform",
-     "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/FlatTransform.hx",
-     "doc": "Rigid-transform arithmetic on flat arrays, seven floats per transform\n(x, y, z, qx, qy, qz, qw), so hot loops allocate nothing. Same formulas\nas `Transform3`.",
-     "fields": [
-      {
-       "name": "compose",
-       "kind": "method",
-       "signature": "(a:Array<Float>, ai:Int, b:Array<Float>, bi:Int, out:Array<Float>, oi:Int):Void",
-       "static": true,
-       "doc": "`out[oi..] = a[ai..] · b[bi..]`; `out` may alias either input."
-      },
-      {
-       "name": "rotate",
-       "kind": "method",
-       "signature": "(a:Array<Float>, ai:Int, vx:Float, vy:Float, vz:Float, out:Array<Float>, oi:Int):Void",
-       "static": true,
-       "doc": "`out[oi..oi+2]` = the rotation of `a[ai..]` applied to `(vx, vy, vz)`."
-      },
-      {
-       "name": "rotateInverse",
-       "kind": "method",
-       "signature": "(a:Array<Float>, ai:Int, vx:Float, vy:Float, vz:Float, out:Array<Float>, oi:Int):Void",
-       "static": true,
-       "doc": "`out[oi..oi+2]` = the inverse rotation of `a[ai..]` applied to `(vx, vy, vz)`."
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(value:Transform3, out:Array<Float>, oi:Int):Void",
-       "static": true
-      },
-      {
-       "name": "read",
-       "kind": "method",
-       "signature": "(values:Array<Float>, oi:Int):Transform3",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "FrameOrientation",
      "kind": "enum",
      "file": "core/kinematicskit/src/kinematicskit/FrameOrientation.hx",
@@ -1490,6 +1702,178 @@
        "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
       }
      ]
+    },
+    {
+     "name": "InferredJointKind",
+     "kind": "abstract",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "underlying": "String",
+     "doc": "Kinematic joint kind automatically inferred from a free body's 1-DOF geometric mate null space.",
+     "fields": [
+      {
+       "name": "Revolute",
+       "kind": "var",
+       "signature": ":InferredJointKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Prismatic",
+       "kind": "var",
+       "signature": ":InferredJointKind",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "InferredMateJoint",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "doc": "A 1-DOF kinematic joint (`Revolute` or `Prismatic`) inferred purely from the rigid-body\nnull space of geometric mates holding `childBody` to a single `parentBody`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":InferredJointKind",
+       "final": true
+      },
+      {
+       "name": "parentBody",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "childBody",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pivot",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "World-space point on the joint axis (in assembly length units)."
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "World-space unit direction of the joint axis."
+      },
+      {
+       "name": "parentPivot",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "Parent-body-local point on the joint axis (in assembly length units)."
+      },
+      {
+       "name": "parentAxis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "Parent-body-local unit direction of the joint axis."
+      },
+      {
+       "name": "childPivot",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "Child-body-local point on the joint axis (in assembly length units)."
+      },
+      {
+       "name": "childAxis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "Child-body-local unit direction of the joint axis."
+      },
+      {
+       "name": "mateIds",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true,
+       "doc": "Mate IDs whose combined geometric constraints produce this inferred joint."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(data:InferredMateJointData)"
+      }
+     ]
+    },
+    {
+     "name": "InferredMateJointData",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "childAxis",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "childBody",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "childPivot",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":InferredJointKind"
+      },
+      {
+       "name": "mateIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "parentAxis",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "parentBody",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "parentPivot",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "pivot",
+       "kind": "var",
+       "signature": ":Vec3"
+      }
+     ],
+     "doc": "Data record used to construct an `InferredMateJoint`."
     },
     {
      "name": "JacobianLayout",
@@ -2194,12 +2578,6 @@
        "signature": "():KinematicModel"
       }
      ]
-    },
-    {
-     "name": "KinematicModelParts",
-     "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicModelParts.hx",
-     "doc": "The arrays `KinematicModelBuilder` compiles, handed to `KinematicModel` in one piece."
     },
     {
      "name": "KinematicPeriods",
