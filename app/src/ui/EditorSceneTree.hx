@@ -569,7 +569,7 @@ class EditorSceneTree implements TreeViewModel {
       }
     }
     final available = [for (item in scene.items()) item.id => true];
-    final selections = machinekit.assembly.AssemblySets.derive(authored.definition);
+    final selections = materia.assembly.AssemblySets.derive(authored.definition);
     if (selections.length > 0) {
       final root = setKey("all");
       final entries:Array<String> = [];

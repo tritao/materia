@@ -304,6 +304,7 @@ app = [
   "humankit",
   "humankit-facility",
   "humankit-sim",
+  "machinekit",
   "machinekit-catalog",
   "machinekit-document",
   "machinekit-extrusion",
