@@ -3,8 +3,8 @@ import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.control.ControlCabinet;
-import machinekit.guarding.BellowsCover;
-import machinekit.guarding.TelescopicCover;
+import machinekit.cover.BellowsCover;
+import machinekit.cover.TelescopicCover;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

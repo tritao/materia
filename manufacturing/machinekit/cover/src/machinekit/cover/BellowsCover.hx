@@ -1,4 +1,4 @@
-package machinekit.guarding;
+package machinekit.cover;
 
 /**
   A folded bellows way cover: compresses to `COMPRESSED` of its extended length plus its two end frames. Millimetres;

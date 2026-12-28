@@ -1,6 +1,6 @@
 # MachineKit architecture
 
-`manufacturing/machinekit/` is 46 packages in four horizontal tiers. A package's tier says what it costs to
+`manufacturing/machinekit/` is 45 packages in four horizontal tiers. A package's tier says what it costs to
 depend on: nothing native, the CAD kernel, one machine or process, or the simulation runtime and UI.
 
 The tiers are a reading guide. What is enforced is the finer L0-L11 order in `[layering]` of
@@ -17,7 +17,7 @@ The tiers are a reading guide. What is enforced is the finer L0-L11 order in `[l
 | 4. Bridges and UI | `cadbridge*`, `motion`, `process`, `ui`, `recipe-ui` | everything below | concrete machines (`machines/`) | L8-L10 |
 | 3. Machine and process verticals | `milling`, `pressbrake`, `robotics`, ... | tiers 1 and 2 | SimKit, RobotKit, MotionKit, ProcessKit, UI | L5, L7 |
 | 2. CAD-backed hardware libraries | `component`, `drive`, `machinekit`, ... | tier 1, CadKit | the same runtimes, UI | L4-L7 |
-| 1. Portable leaves | `core`, `actuator`, `guarding`, `operator`, `panels` | pure `core/*` kits | CadKit/OCCT, any native library | L4 |
+| 1. Portable leaves | `core`, `actuator`, `operator`, `panels` | pure `core/*` kits | CadKit/OCCT, any native library | L4 |
 
 Paths below are relative to this directory. A package is named `machinekit-<directory>` unless the table says otherwise.
 
@@ -30,7 +30,6 @@ compiled for WebAssembly and their data shared with tools that have no CAD kerne
 |---|---|---|
 | `core` | ADR-006 blueprints, mechanisms and facets; `machines/web` compiles it to WebAssembly | `componentkit` |
 | `actuator/core` (`machinekit-actuator`) | Actuator data and arithmetic | nothing |
-| `guarding` | Bellows and telescopic cover arithmetic | nothing |
 | `operator` | Operator profiles, jog rules, pendant wire codec | `projectkit` |
 | `panels` | Panel layout data | `materialkit` |
 
@@ -109,12 +108,16 @@ Size alone is not a reason to fold a package. These are small because they hold 
 | `cadbridge/bim` | 2 | The only package here that needs BimKit. In `cadbridge` or `cadbridge/process` it would make manufacturing code depend on the AEC stack. |
 | `robot` | 6 | Describes a robot's tools across verticals, so it needs `screwdriving` and `welding`. `screwdriving` already depends on `robotics`, so folding `robot` into `robotics` would create a cycle. It would also add SensorKit's laser package to every arm and gripper. |
 
-Two packages had no such reason and were folded:
+Three packages had no such reason and were folded:
 
 | Former package | Now in | Why it was safe |
 |---|---|---|
 | `machinekit-sizing` | `drive` (`machinekit.motion`) | It used only `drive` and `transmission`, and `drive` already depends on `transmission`. |
 | `machinekit-electrical` | `CableHarness` in `power`, `BoardEnvelope` in `document` | The two classes shared no code. Each new home already had every dependency its class needs. `BoardEnvelope` cannot go in `power`: it reads a `MachineAssembly`, and `machinekit` depends on `power`. |
+| `machinekit-guarding` | `cover` (`machinekit.cover`) | Pure bellows/telescopic cover arithmetic (`BellowsCover`, `TelescopicCover`, 2 files / 88 L) with zero production, web, or OCCT-free consumers; its only consumers (`tests/bench-mill`) already depend on `machinekit-cover` and OCCT. |
+
+Outside `machinekit/`, `manufacturing/stockkit/cad` (`stockkit-cad`, 1 file / 14 L) also stays separate on purpose: it
+bridges `stockkit` to `cadkit.Mesh`, keeping `stockkit` itself free of CadKit/OCCT (verified by `stockkit-core-tests`).
 
 ## Adding or folding a package
 

@@ -16,7 +16,6 @@ casting-shop = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-enclosure = { workspace = true }
-machinekit-guarding = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-testing = { workspace = true }
 machinekit-tooling = { workspace = true }

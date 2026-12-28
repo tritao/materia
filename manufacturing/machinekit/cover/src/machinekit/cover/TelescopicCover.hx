@@ -1,4 +1,4 @@
-package machinekit.guarding;
+package machinekit.cover;
 
 /**
   A telescopic steel way cover: `sections` nested boxes of `sectionLength`, each `step` smaller than the one it slides

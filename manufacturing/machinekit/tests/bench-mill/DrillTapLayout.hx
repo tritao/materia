@@ -175,8 +175,8 @@ class DrillTapLayout {
       riserHeight: MillGuidedXDrive.riserFor(xDrive, MillCapacityLayout.carriage()),
       yDrive: yDrive,
       // The Y and upper Z way covers fold into these.
-      yFrontReserve: machinekit.guarding.BellowsCover.shortestGap(yTravel),
-      zTopGap: machinekit.guarding.BellowsCover.shortestGap(zTravel + toolChangeHeight)
+      yFrontReserve: machinekit.cover.BellowsCover.shortestGap(yTravel),
+      zTopGap: machinekit.cover.BellowsCover.shortestGap(zTravel + toolChangeHeight)
     });
     // The turret disc swings in beside the head's front, pocket 0 on the spindle; the pivot sits beyond the column side.
     final nose = Bt30Cartridge().geometry();

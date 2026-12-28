@@ -150,7 +150,6 @@ machinekit-extrusion-frame-example = { path = "manufacturing/machinekit/examples
 machinekit-fluid = { path = "manufacturing/machinekit/fluid" }
 machinekit-foam = { path = "manufacturing/machinekit/foam" }
 machinekit-gantry = { path = "manufacturing/machinekit/gantry" }
-machinekit-guarding = { path = "manufacturing/machinekit/guarding" }
 machinekit-hmi = { path = "manufacturing/machinekit/hmi" }
 machinekit-hobbing = { path = "manufacturing/machinekit/hobbing" }
 machinekit-hydraulic = { path = "manufacturing/machinekit/hydraulic" }
@@ -266,7 +265,7 @@ layers = [
   # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages
   ["aec/*", "app-core", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
-  ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "cadkit.scene", "cadkit.sheetmetal", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-guarding", "machinekit-operator", "machinekit-panels"],
+  ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "cadkit.scene", "cadkit.sheetmetal", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
   # L5: Domain delivery, autonomy, sourcing & MachineKit component/drive/subsystem base
   ["bimkit.geometry", "componentkit.commands", "buildingkit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
