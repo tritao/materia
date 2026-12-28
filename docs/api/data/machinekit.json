@@ -6341,7 +6341,7 @@
        "kind": "method",
        "signature": "():MachiningOverlay",
        "static": true,
-       "doc": "Returns the shared empty overlay."
+       "doc": "An overlay without cuts."
       },
       {
        "name": "fromMap",
@@ -11126,7 +11126,7 @@
      "implements": [
       "MemoTable"
      ],
-     "doc": "One build-time memo: a bounded, thread-safe map from a stable text key to a value computed from nothing but what the key\nnames. Every MachineKit cache of derived results (sizing layouts, anchor derivations, realized bodies, imports) is one of\nthese, so they share one set of rules:\n\n- **Keys** are stable text built from the inputs (a record's codec text, a recipe's key, a pose's JSON), never from object\nidentity or anything that varies between runs; a null key means \"not cacheable\" and the value is computed every time.\n- **Values** are either plain immutable data handed to every caller as is (the default), or are copied out for each caller by\nthe memo's `copyOut` (data a caller may change, native shapes). What a memo keeps is never handed out itself.\n- **Native shapes** are always copied out as independent topology (`Memos.parts`, `Memos.shapes`): OCCT writes into a shape's\ntopology after it is built (tessellation stores triangulations on its faces and edges, some algorithms raise\ntolerances), and a handle clone shares that topology. A deep copy shares only the geometry, which nothing writes, so a\ncaller can mesh, measure or cut its copy on any thread while another thread does the same to its own. It also keeps\nresults independent of history: a later caller never sees a triangulation an earlier one left behind.\n- **Bounded**: at most `capacity` entries; the least recently used one is dropped (and released, for native values) past it.\n- **Thread-safe**: the table is guarded by a mutex held only for lookups and inserts, never while a value is computed, so\ncomputations may use other memos (or this one) and run concurrently. Two threads missing on one key both compute it; the\nfirst stored value is kept and the other released, which is the same value since it depends only on the key.\n- **Static**: memos are `static final` fields, built during static initialisation (single-threaded, at start-up), which is\nwhen they join the registry (`Memos`) that reports and clears them all.\n\nLazily built single values (a recipe, a catalogue, an axis) use `Once` instead.",
+     "doc": "One build-time memo: a bounded, thread-safe map from a stable text key to a value computed from nothing but what the key\nnames. Every MachineKit cache of derived results (sizing layouts, anchor derivations, realized bodies, imports) is one of\nthese, so they share one set of rules:\n\n- **Keys** are stable text built from the inputs (a record's codec text, a recipe's key, a pose's JSON), never from object\nidentity or anything that varies between runs; a null key means \"not cacheable\" and the value is computed every time.\n- **Values** are either plain immutable data handed to every caller as is (the default), or are copied out for each caller by\nthe memo's `copyOut` (data a caller may change, native shapes). What a memo keeps is never handed out itself.\n- **Native shapes** are always copied out as independent topology (`Memos.parts`, `Memos.shapes`): OCCT writes into a shape's\ntopology after it is built (tessellation stores triangulations on its faces and edges, some algorithms raise\ntolerances), and a handle clone shares that topology. A deep copy shares only the geometry, which nothing writes, so a\ncaller can mesh, measure or cut its copy on any thread while another thread does the same to its own. It also keeps\nresults independent of history: a later caller never sees a triangulation an earlier one left behind.\n- **Bounded**: at most `capacity` entries; the least recently used one is dropped (and released, for native values) past it.\n- **Thread-safe**: the table is guarded by a mutex held only for lookups and inserts, never while a value is computed, so\ncomputations may use other memos (or this one) and run concurrently. Two threads missing on one key both compute it; the\nfirst stored value is kept and the other released, which is the same value since it depends only on the key.\n- **Static**: memos are `static final` fields, built during static initialisation (single-threaded, at start-up), which is\nwhen they join the registry (`Memos`) that reports and clears them all.\n\nLazily built single values (a recipe, a catalogue, an axis) use `std.thread.Once` instead.",
      "fields": [
       {
        "name": "name",
@@ -11290,27 +11290,6 @@
      ]
     },
     {
-     "name": "Once",
-     "kind": "class",
-     "params": [
-      "T"
-     ],
-     "file": "manufacturing/machinekit/catalog/src/cache/Once.hx",
-     "doc": "A value built on first use, exactly once, for any number of threads: the lazily built recipes, catalogues and axes that\nclasses keep in statics. The first caller builds it under the lock (later callers wait for it); after that it is read\nwithout locking. A build that throws keeps nothing, and the next caller tries again. The value is shared by every caller,\nso it must not be changed after it is built: finish it inside `make`.\n\nDeclare it `static final cache = new Once<T>();` and read it with `cache.get(() -> build())`.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "get",
-       "kind": "method",
-       "signature": "(make:() -> T):T"
-      }
-     ]
-    },
-    {
      "name": "Parallel",
      "kind": "class",
      "file": "manufacturing/machinekit/catalog/src/cache/Parallel.hx",
@@ -11407,7 +11386,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String, designation:(T) -> String, rows:Array<T>, metadata:(T) -> CatalogMetadata)"
+       "signature": "(kind:String, designation:(T) -> String, rows:ReadonlyArray<T>, metadata:(T) -> CatalogMetadata)"
       },
       {
        "name": "get",
@@ -11472,7 +11451,7 @@
       {
        "name": "sources",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "optional": true
       },
       {
@@ -11488,7 +11467,7 @@
       {
        "name": "verifiedFields",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "optional": true
       }
      ],
@@ -12079,12 +12058,12 @@
       {
        "name": "categories",
        "kind": "var",
-       "signature": ":Array<String>"
+       "signature": ":ReadonlyArray<String>"
       },
       {
        "name": "downloads",
        "kind": "var",
-       "signature": ":Array<MotedisDownload>"
+       "signature": ":ReadonlyArray<MotedisDownload>"
       },
       {
        "name": "id",
@@ -12109,7 +12088,7 @@
       {
        "name": "properties",
        "kind": "var",
-       "signature": ":Array<MotedisProperty>"
+       "signature": ":ReadonlyArray<MotedisProperty>"
       },
       {
        "name": "retrievedAt",
@@ -13573,6 +13552,13 @@
      "doc": "One interface contract, one serializable recipe, explicit manufacturing alternatives.\nThe recipe must carry the variant in its normal values/BOM key. Geometry-level\ncompliance with interfaceId is established by the family's own checks.",
      "fields": [
       {
+       "name": "recipe",
+       "kind": "var",
+       "signature": ":ComponentType",
+       "final": true,
+       "doc": "The recipe the family was made from, as the family's own (`ComponentType.manufacturingFamily`)."
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
@@ -13582,12 +13568,6 @@
        "name": "interfaceId",
        "kind": "var",
        "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "recipe",
-       "kind": "var",
-       "signature": ":ComponentType",
        "final": true
       },
       {
@@ -14047,19 +14027,24 @@
      "name": "ComponentType",
      "kind": "class",
      "file": "manufacturing/machinekit/component/src/component/ComponentType.hx",
-     "doc": "Stable recipe for one kind of single part.",
+     "implements": [
+      "MustUse"
+     ],
+     "doc": "Stable recipe for one kind of single part. A recipe never changes once made, so any number of threads can share one:\n`numbered`, `procured` and the like each answer a new recipe with the term added, and leave this one as it was.",
      "fields": [
       {
        "name": "cacheIdentity",
        "kind": "var",
        "signature": ":Int",
        "final": true,
-       "doc": "Only for in-memory caches. Different providers can implement the same saved recipe ID."
+       "doc": "Only for in-memory caches. Different providers can implement the same saved recipe ID. Recipes that differ only in the\nterms declared on them build the same parts, and share one."
       },
       {
        "name": "manufacturingFamily",
        "kind": "var",
-       "signature": "(default, null):Null<ComponentFamily>"
+       "signature": ":Null<ComponentFamily>",
+       "final": true,
+       "doc": "The family whose manufacturing variants this recipe makes, if any (`inFamily`)."
       },
       {
        "name": "materialEditable",
@@ -14071,7 +14056,8 @@
       {
        "name": "generatorVersion",
        "kind": "var",
-       "signature": "(default, null):Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "masses",
@@ -14090,7 +14076,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, inputs:ReadonlyArray<ComponentParameter>, build:(ComponentValues) -> MachineComponent, keepDesignation:Bool = false, ?options:ComponentTypeOptions)"
+       "signature": "(id:String, inputs:ReadonlyArray<ComponentParameter>, build:(ComponentValues) -> MachineComponent, keepDesignation:Bool = false, ?options:ComponentTypeOptions, ?derivation:RecipeDerivation)"
       },
       {
        "name": "hasDefaultPart",
@@ -14136,7 +14122,7 @@
       {
        "name": "requiring",
        "kind": "method",
-       "signature": "(terms:(ComponentValues) -> Array<ProcurementRequirement>):ComponentType",
+       "signature": "(requirements:(ComponentValues) -> Array<ProcurementRequirement>):ComponentType",
        "doc": "Declare the numeric inputs or ratings used to select an assumed purchase."
       },
       {
@@ -14176,11 +14162,6 @@
        "signature": "(?overrides:ComponentValues):ComponentValues"
       },
       {
-       "name": "attachFamily",
-       "kind": "method",
-       "signature": "(family:ComponentFamily):Void"
-      },
-      {
        "name": "create",
        "kind": "method",
        "signature": "(?values:ComponentValues):MachineComponent"
@@ -14217,7 +14198,13 @@
       {
        "name": "bomExcludedInputs",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
+       "optional": true
+      },
+      {
+       "name": "identityValues",
+       "kind": "var",
+       "signature": ":(ComponentValues) -> ComponentValues",
        "optional": true
       },
       {
@@ -14362,6 +14349,12 @@
        "name": "copy",
        "kind": "method",
        "signature": "():ComponentValues"
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():ReadonlyMap<String, ComponentValue>",
+       "doc": "These values as they are now, for a table to keep: setting one here later does not change it."
       }
      ]
     },
@@ -15961,12 +15954,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, process:String, material:String, status:String, hardware:Array<{description:String, material:String, partNumber:String, quantity:Int}>, pendingChecks:Array<String>)"
+       "signature": "(id:String, process:String, material:String, status:String, hardware:ReadonlyArray<VariantHardware>, pendingChecks:ReadonlyArray<String>)"
       },
       {
        "name": "hardware",
        "kind": "method",
-       "signature": "():Array<{description:String, material:String, partNumber:String, quantity:Int}>"
+       "signature": "():ReadonlyArray<VariantHardware>"
       },
       {
        "name": "pendingChecks",
@@ -17488,6 +17481,34 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "VariantHardware",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/src/component/ManufacturingVariant.hx",
+     "fields": [
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "partNumber",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Hardware a variant needs besides its own part."
     },
     {
      "name": "VolumeProperties",
@@ -21552,7 +21573,7 @@
       {
        "name": "threads",
        "kind": "var",
-       "signature": ":Array<String>"
+       "signature": ":ReadonlyArray<String>"
       },
       {
        "name": "undercut",
@@ -30257,7 +30278,7 @@
       {
        "name": "ratings",
        "kind": "var",
-       "signature": ":Array<LinearRailRating>"
+       "signature": ":ReadonlyArray<LinearRailRating>"
       }
      ],
      "doc": "A profile-rail carriage and the rail it runs on, in mm and kg. `designation` names the carriage (HGH15CA, MGN12C)\nand `rail` the rail (HGR15R, MGNR12R); every carriage on one rail repeats that rail's fields."
@@ -31218,12 +31239,12 @@
       {
        "name": "auxiliaryHoles",
        "kind": "var",
-       "signature": ":Array<MotorMountHole>"
+       "signature": ":ReadonlyArray<MotorMountHole>"
       },
       {
        "name": "baseHoles",
        "kind": "var",
-       "signature": ":Array<MotorMountHole>"
+       "signature": ":ReadonlyArray<MotorMountHole>"
       },
       {
        "name": "bearing",
@@ -31308,7 +31329,7 @@
       {
        "name": "motorBolts",
        "kind": "var",
-       "signature": ":Array<{x:Float, y:Float}>"
+       "signature": ":ReadonlyArray<{x:Float, y:Float}>"
       },
       {
        "name": "oppositeSupport",
@@ -31411,7 +31432,7 @@
       {
        "name": "bolts",
        "kind": "var",
-       "signature": ":Array<{x:Float, y:Float}>"
+       "signature": ":ReadonlyArray<{x:Float, y:Float}>"
       },
       {
        "name": "pilot",
@@ -33939,7 +33960,7 @@
       {
        "name": "sources",
        "kind": "var",
-       "signature": ":Array<ScrewSupportSource>"
+       "signature": ":ReadonlyArray<ScrewSupportSource>"
       },
       {
        "name": "width",
@@ -34955,7 +34976,7 @@
       {
        "name": "ratings",
        "kind": "method",
-       "signature": "():Array<ServoRating>",
+       "signature": "():ReadonlyArray<ServoRating>",
        "static": true
       },
       {
@@ -68055,7 +68076,7 @@
       {
        "name": "bores",
        "kind": "var",
-       "signature": ":Array<{x:Float, y:Float}>",
+       "signature": ":ReadonlyArray<{x:Float, y:Float}>",
        "optional": true
       },
       {
@@ -68097,7 +68118,7 @@
       {
        "name": "slots",
        "kind": "var",
-       "signature": ":Array<Array<Float>>",
+       "signature": ":ReadonlyArray<ReadonlyArray<Float>>",
        "optional": true
       },
       {

@@ -6,5 +6,4 @@ name = "machinekit-vision"
 [dependencies]
 cadkit = { workspace = true }
 projectkit = { workspace = true }
-machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }

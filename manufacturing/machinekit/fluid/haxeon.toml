@@ -5,6 +5,5 @@ name = "machinekit-fluid"
 
 [dependencies]
 cadkit = { workspace = true }
-machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 projectkit = { workspace = true }

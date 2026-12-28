@@ -6,7 +6,6 @@ name = "materia-mcp"
 [dependencies]
 haxeon-document = { workspace = true }
 haxeon-mcp = { workspace = true }
-haxeon-schema = { workspace = true }
 archkit = { workspace = true }
 "archkit.commands" = { workspace = true }
 cadkit = { workspace = true }
@@ -18,7 +17,6 @@ cadkit = { workspace = true }
 buildingkit = { workspace = true }
 "buildingkit.commands" = { workspace = true }
 materia-extensions = { workspace = true }
-materialkit = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "projectkit.commands" = { workspace = true }

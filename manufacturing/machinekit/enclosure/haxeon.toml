@@ -9,7 +9,6 @@ cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-panels = { workspace = true }
 projectkit = { workspace = true }
-machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-standard = { workspace = true }
 machinekit-drive = { workspace = true }

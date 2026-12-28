@@ -7,5 +7,4 @@ name = "machinekit-routing"
 cadkit = { workspace = true }
 projectkit = { workspace = true }
 machinekit-pneumatic = { workspace = true }
-machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
