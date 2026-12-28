@@ -92,7 +92,7 @@ class MountPlateJobFixture {
       final shifted = CamContour([for (point in outline.vertices) Vec3(point.x + shiftX / 1000,
         point.y + shiftY / 1000,
         0.0)]);
-      job.pocket(shifted, mill, (floor - top) / 1000, 0.02, 0.003, 0.002, 0.005);
+      job.pocket(shifted, mill, (floor - top) / 1000, 0.02, 0.003, 0.002, {plungeFeed: 0.005});
     }
     final holes = [for (point in plate.motor.boltPattern()) Vec3((point.x + shiftX) / 1000,
       (point.y + shiftY) / 1000,

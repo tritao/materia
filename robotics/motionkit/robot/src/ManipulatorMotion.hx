@@ -18,6 +18,12 @@ import std.collections.ReadonlyArray;
   waits for planning; only if execution catches up with planning does an
   update wait for the next plan.
  **/
+typedef ManipulatorMotionOptions = {
+  ?completionPositionTolerance:Array<Float>,
+  ?springFrequencies:Array<Float>,
+  ?pathClock:PublishedPathClockSettings
+}
+
 class ManipulatorMotion {
   public var completed:Bool {
     get return programCompleted;
@@ -88,9 +94,10 @@ class ManipulatorMotion {
       final input:(String) -> Null<EventValue>,
       final eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool},
       ?jointIndices:ReadonlyArray<Int>,
-      ?completionPositionTolerance:Array<Float>,
-      ?springFrequencies:Array<Float>,
-      ?pathClock:PublishedPathClockSettings) {
+      ?options:ManipulatorMotionOptions) {
+    final completionPositionTolerance = options?.completionPositionTolerance;
+    final springFrequencies = options?.springFrequencies;
+    final pathClock = options?.pathClock;
     if (robot == null || compiler == null || input == null
       || eventSource == null) {
       throw "ManipulatorMotion needs a robot, compiler, input and event source";

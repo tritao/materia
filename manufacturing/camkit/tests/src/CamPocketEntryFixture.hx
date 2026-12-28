@@ -9,7 +9,7 @@ class CamPocketEntryFixture {
   public static function run(check:(Bool, String) -> Void):Void {
     final tool = Tool(12, 0, 0.002);
     final large = rectangle(0.02, 0.01);
-    final program = CamJob(0.005, 10000).pocket(large, tool, -0.002, 0.005, 0.001, 0.001, 0.001).finish();
+    final program = CamJob(0.005, 10000).pocket(large, tool, -0.002, 0.005, 0.001, 0.001, {plungeFeed: 0.001}).finish();
     var ramps = 0;
     var plunges = 0;
     var firstRapid = false;
@@ -51,7 +51,8 @@ class CamPocketEntryFixture {
     check(ramps > 0 && plunges > 0, "large pocket uses ramps and short inner rings use controlled plunges");
 
     final narrow = rectangle(0.005, 0.005);
-    final narrowProgram = CamJob(0.005, 10000).pocket(narrow, tool, -0.001, 0.005, 0.001, 0.001, 0.001).finish();
+    final narrowProgram = CamJob(0.005, 10000).pocket(narrow, tool, -0.001, 0.005, 0.001, 0.001,
+      {plungeFeed: 0.001}).finish();
     var cuttingRamps = 0;
     var cuttingPlunges = 0;
     for (op in narrowProgram.ops) {
@@ -67,7 +68,8 @@ class CamPocketEntryFixture {
 
     final rejectedJob = CamJob(0.005, 10000);
     var rejected = false;
-    try rejectedJob.pocket(large, tool, -0.001, 0.005, 0.001, 0.001, 0.006) catch (_:Exception) rejected = true;
+    try rejectedJob.pocket(large, tool, -0.001, 0.005, 0.001, 0.001,
+      {plungeFeed: 0.006}) catch (_:Exception) rejected = true;
     check(rejected, "pocket rejects plunge feed above cutting feed");
     rejected = false;
     try rejectedJob.finish() catch (_:Exception) rejected = true;

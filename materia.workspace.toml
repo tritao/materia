@@ -365,14 +365,6 @@ robotkit-core = ["simkit*", "visionkit*", "robotkit-inference", "robotkit-policy
 [lint]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
 exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
-# Validation evidence records the SHA-256 hashes of these files, so workspace fmt/lint must leave them untouched.
-excludeFiles = [
-  "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
-  "manufacturing/camkit/src/camkit/CamJob.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-]
 
 [lint.deny]
 compat = ["haxe"]
@@ -388,11 +380,8 @@ redundant-package-dirs = true
 redundant-defaults = true
 
 [lint.allow]
-# Hash-pinned validation evidence and intentionally mixed-layout packages.
+# Intentionally mixed-layout packages.
 redundant-package-dirs = [
-  "core/projectkit",
-  "manufacturing/camkit",
-  "manufacturing/toolpathkit/motion",
   "robotics/trajectorykit",
   "sim/humankit/sim",
 ]
@@ -422,9 +411,6 @@ no-unwrap = [
   "**/tests/**",
   "**/examples/**",
   "app/plans/**",
-  # Validation evidence records the hashes of these two.
-  "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
 ]
 no-checked-cast = [
   "**/tests/**",
@@ -434,128 +420,6 @@ no-checked-cast = [
 shared-mutable-static = [
   "**/tests/**",
   "**/examples/**",
-]
-no-wildcard-import = [
-  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-]
-single-declarator-per-var = [
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
-  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-constructor-params = [
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
-  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-redundant-new = [
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
-  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-prefer-final = [
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
-  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-no-nested-ternary = [
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-]
-# CncProgramPlayer.hx is a hash-pinned validation evidence file; the other three signatures are called
-# directly by CncProgramPlayer.hx with 8-9 positional arguments and therefore cannot narrow their arity.
-max-parameters = [
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramCompilerSupport.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncRobotInterfaceBridge.hx",
-  "robotics/motionkit/robot/src/ManipulatorMotion.hx",
-]
-# Validation evidence records the hashes of the single files listed for these rules.
-import-order = [
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-]
-single-arm-switch = [
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-]
-legacy-property = [
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-object-initializer = [
-  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
-]
-integer-text = [
-  "manufacturing/camkit/src/camkit/CamJob.hx",
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-modern-function-type = [
-  "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-prefer-std-comparison = [
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-]
-redundant-optional-param = [
-  "manufacturing/camkit/src/camkit/CamJob.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
-]
-redundant-same-package-import = [
-  "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
-]
-prefer-null-coalesce = [
-  "manufacturing/camkit/src/camkit/CamJob.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-prefer-safe-navigation = [
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
-]
-prefer-stdlib-methods = [
-  "manufacturing/camkit/src/camkit/CamJob.hx",
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-]
-redundant-qualified-name = [
-  "manufacturing/camkit/src/camkit/CamJob.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-]
-mixed-logical-operators = [
-  "manufacturing/camkit/src/camkit/CamJob.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-]
-consistent-control-braces = [
-  "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
-  "manufacturing/camkit/src/camkit/CamJob.hx",
-  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
-  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
-  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
-  "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 
 [[projects]]

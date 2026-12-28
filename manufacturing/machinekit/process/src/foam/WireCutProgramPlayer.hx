@@ -144,7 +144,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
         Math.max(1e-9, cloned.tolerance * scale);
       }];
       final made = ManipulatorMotion(robot.robot, next.compiler, channel -> inputRef.fn(channel),
-        () -> robot.runtime.pollEvents(), localAxisJoints, tolerances);
+        () -> robot.runtime.pollEvents(), localAxisJoints, {completionPositionTolerance: tolerances});
       made.slip = localSlip;
       return made;
     };

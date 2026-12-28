@@ -435,7 +435,7 @@ class CoreXyTests extends MotionKitTestSupport {
       _ -> null,
       function() return {events: [], overflow: false},
       driven,
-      virtual ? [2.5e-5, 2.5e-5] : null);
+      virtual ? {completionPositionTolerance: [2.5e-5, 2.5e-5]} : null);
     var plannedSeconds = 0.0;
     if (fixedClock) {
       final compiled = compiler.compile(program, [0.0, 0.0], motion.compilationPlanId());

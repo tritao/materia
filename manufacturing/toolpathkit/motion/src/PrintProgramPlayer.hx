@@ -301,8 +301,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
         channel -> input(channel),
         () -> robot.runtime.pollEvents(),
         localAxisJoints,
-        tolerances,
-        frequencies);
+        {completionPositionTolerance: tolerances, springFrequencies: frequencies});
       made.slip = localSlip;
       return made;
     },

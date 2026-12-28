@@ -111,7 +111,7 @@ class BearingBlockJob {
       final shifted = CamContour([for (point in outline.vertices) Vec3(point.x + shiftX / 1000,
         point.y + shiftY / 1000,
         0.0)]);
-      job.pocket(shifted, mill, (floor - top) / 1000, FEED, STEP_OVER, STEP_DOWN, PLUNGE_FEED);
+      job.pocket(shifted, mill, (floor - top) / 1000, FEED, STEP_OVER, STEP_DOWN, {plungeFeed: PLUNGE_FEED});
     }
     final controller = CncController();
     for (tool in tools) controller.toolLibrary.set(tool);

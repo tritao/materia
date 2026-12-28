@@ -121,9 +121,7 @@ class MachiningRunTests {
       || channel.startsWith("cnc.tool_change.")) ? EventValue.Digital(true) : null,
       () -> runtime.pollEvents(),
       null,
-      null,
-      null,
-      PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
+      {pathClock: PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001)});
     final run = MachiningRun(MachiningRecipe(0.01, 0.0, 0.014), program, motion, binding.channels);
     run.start();
     var tick = 0;
@@ -323,9 +321,7 @@ class MachiningRunTests {
       || channel.startsWith("cnc.tool_change.")) ? EventValue.Digital(true) : null,
       () -> runtime.pollEvents(),
       null,
-      null,
-      null,
-      PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
+      {pathClock: PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001)});
     motion.run(program);
     var tick = 0;
     var lastOp = -1;

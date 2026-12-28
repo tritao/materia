@@ -164,9 +164,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       channel -> channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
       () -> runtime.pollEvents(),
       null,
-      null,
-      null,
-      motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
+      {pathClock: motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001)});
     motion.run(program);
     final afterHome = robot.snapshot();
     check(motion.running,

@@ -149,7 +149,7 @@ uses the view for its immutable artifact snapshot (see
 ## Open questions
 
 - **The ProjectKit README is behind the code.** It describes `MTRG` version 29
-  (`SceneArtifact.VERSION` is 41, `core/projectkit/src/materia/project/SceneArtifact.hx:925`),
+  (`SceneArtifact.VERSION` is 41, `core/projectkit/src/project/SceneArtifact.hx:925`),
   says machine-motion records are part of assembly schema 10 while the codec is
   11 (`AssemblyDefinitionCodec.hx:19`), and says a legacy `AssemblyRecord`
   codec remains for the editor's tree, but `AssemblyRecord.hx` now holds only

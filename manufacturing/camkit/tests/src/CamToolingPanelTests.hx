@@ -491,7 +491,8 @@ class CamToolingPanelTests {
       Vec3(0, 0.03, 0)
     ]);
     for (direction in [camkit.CamCutDirection.Climb, camkit.CamCutDirection.Conventional]) {
-      final raster = camkit.CamJob(0.01, 12000, null, 0, 0, 0, false, direction, 0.0005).pocket(l,
+      final raster = camkit.CamJob(0.01, 12000, null, 0, 0,
+        {cutDirection: direction, approachClearance: 0.0005}).pocket(l,
         Tool(1, 0, 0.002),
         -0.001,
         0.01,

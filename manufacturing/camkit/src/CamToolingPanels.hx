@@ -297,10 +297,12 @@ class CamToolingPanels {
           Vec3(0, 0, settings.safeZ + longest),
           settings.blendTolerance,
           settings.arcTolerance,
-          settings.spindleSpinUpSeconds,
-          true,
-          settings.cutDirection,
-          settings.approachClearance);
+          {
+            spindleSpinUpSeconds: settings.spindleSpinUpSeconds,
+            initialRetract: true,
+            cutDirection: settings.cutDirection,
+            approachClearance: settings.approachClearance
+          });
         final mirrored = operations[0].side == NegativeZ;
         for (op in ordered) {
           final tool = matched(op);
@@ -328,16 +330,15 @@ class CamToolingPanels {
               if (op.kind == OutsideProfile && onionSkinDepth != null) {
                 final skinPlane = -LengthUnit.mmToMetres(p.stock.measuredThickness) + onionSkinDepth;
                 job.profile(c,
-                  tool, skinPlane, settings.feed, "outside", settings.stepDown, settings.plungeFeed, op.id);
+                  tool, skinPlane, settings.feed, "outside", settings.stepDown,
+                  {plungeFeed: settings.plungeFeed, featureRef: op.id});
                 job.profile(c,
                   tool,
                   depth,
                   settings.feed,
                   "outside",
                   skinPlane - depth,
-                  settings.plungeFeed,
-                  op.id,
-                  skinPlane);
+                  {plungeFeed: settings.plungeFeed, featureRef: op.id, startDepth: skinPlane});
               } else {
                 job.profile(c,
                   tool,
@@ -345,8 +346,7 @@ class CamToolingPanels {
                   settings.feed,
                   op.kind == OutsideProfile ? "outside" : "inside",
                   settings.stepDown,
-                  settings.plungeFeed,
-                  op.id);
+                  {plungeFeed: settings.plungeFeed, featureRef: op.id});
               }
             case Pocket, Rebate:
               job.pocket(c,
@@ -355,8 +355,7 @@ class CamToolingPanels {
                 settings.feed,
                 tool.diameter * settings.stepOverFraction,
                 settings.stepDown,
-                settings.plungeFeed,
-                op.id);
+                {plungeFeed: settings.plungeFeed, featureRef: op.id});
             case Drill:
               final b = CastingProfileGeometry.bounds(PanelContours.operation(op));
               final x = b.x + b.width / 2 - bounds.x;

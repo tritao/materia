@@ -15,8 +15,9 @@ hashlink=$("$haxeon/scripts/hashlink-path.sh")
 scoped_kits=("cnckit=$repo/manufacturing/cnckit/src" "toolpathkit=$repo/manufacturing/toolpathkit/src")
 # RobotKit's model is reached through its imports alone; its runtime needs the native core, which the docs
 # runtime does not link.
-libraries=("$repo/core/projectkit/src" "$repo/robotics/trajectorykit/src")
+libraries=("$repo/robotics/trajectorykit/src")
 scoped_libraries=(
+	"materia=$repo/core/projectkit/src"
 	"robotkit=$repo/robotics/robotkit/core/src"
 	"spatialkit=$repo/core/spatialkit/src"
 	"collisionkit=$repo/core/collisionkit/src"

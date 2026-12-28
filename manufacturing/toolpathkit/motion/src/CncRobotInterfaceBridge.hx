@@ -97,11 +97,18 @@ class CncRobotInterfaceBridge {
       cellInput:Null<(String) -> Null<EventValue>>,
       fixedTimestep:Float,
       simulationTime:Float,
-      spindleStopped:Bool,
-      axesAtLoad:Bool,
-      passFinished:Bool,
-      motionRunning:Bool,
-      holdMotion:() -> Void):Void {
+      status:{
+        spindleStopped:Bool,
+        axesAtLoad:Bool,
+        passFinished:Bool,
+        motionRunning:Bool,
+        holdMotion:() -> Void
+      }):Void {
+    final spindleStopped = status.spindleStopped;
+    final axesAtLoad = status.axesAtLoad;
+    final passFinished = status.passFinished;
+    final motionRunning = status.motionRunning;
+    final holdMotion = status.holdMotion;
     final state = robot.robot.snapshot();
     // A safety stop clears native outputs independently of this cabinet's
     // cached logic image. Republish the current image once reset is ready.

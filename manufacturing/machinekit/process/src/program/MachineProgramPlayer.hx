@@ -111,7 +111,7 @@ class MachineProgramPlayer implements SessionMember {
     channel -> cellInput == null ? null : cellInput(channel),
     () -> robot.runtime.pollEvents(),
     indices,
-    [for (_ in indices) tolerance]);
+    {completionPositionTolerance: [for (_ in indices) tolerance]});
 
   public function feed():Void {
     if (failure != null || finished || session.simulationTime() < readyAt) return;

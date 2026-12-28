@@ -84,9 +84,7 @@ import std.Int64;
       _ -> null,
       () -> ({events: [], overflow: false}),
       [0],
-      null,
-      null,
-      settings);
+      {pathClock: settings});
     var block = ProgramBlock([first, next],
       [10, 11],
       null,

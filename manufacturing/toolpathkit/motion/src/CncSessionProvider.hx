@@ -162,9 +162,7 @@ class CncSessionProvider implements SessionProvider {
         context,
         build.session,
         parts,
-        pending.input,
-        null,
-        pending.interfaceManaged);
+        {cellInput: pending.input, interfaceManaged: pending.interfaceManaged});
       if (pending.interfaceManaged) {
         final resolveSceneId = build.get(RESOLVE_SCENE_ID) ?? (id -> "project:" + id);
         final cutterOccurrence = job.toolPart ?? job.spindle;

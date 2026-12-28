@@ -837,7 +837,12 @@ class SheetWorkflowPanel {
       final thickness = measured(state.sheetThickness, "thickness");
       var nextId = "sheet-" + (inventory.record.stockPieces.length + 1);
       while (containsPiece(inventory, nextId)) nextId += "-new";
-      final sheet = inventory.registerSheet(nextId, stockSpecId, width, height, thickness, unit);
+      final sheet = inventory.registerSheet(nextId, stockSpecId, {
+        width: width,
+        height: height,
+        thickness: thickness,
+        lengthUnit: unit
+      });
       state.pieceId = sheet.id;
       state.registering = false;
       return "Registered " + sheet.id;

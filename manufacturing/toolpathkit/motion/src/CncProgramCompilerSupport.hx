@@ -120,17 +120,24 @@ class CncProgramCompilerSupport {
   internal static function compileProgram(job:CncJob,
       controller:CncController,
       machine:MachineBinding,
-      startLoads:Array<Null<robotkit.model.DriveLoads.AxisLoad>>,
-      clearanceStocks:Array<ClearanceStock>,
-      rapidDisplacement:Array<Float>,
-      interfaceManaged:Bool,
-      loadPosition:Array<Float>,
-      position:Vec3):{
+      position:Vec3,
+      context:{
+        startLoads:Array<Null<robotkit.model.DriveLoads.AxisLoad>>,
+        clearanceStocks:Array<ClearanceStock>,
+        rapidDisplacement:Array<Float>,
+        interfaceManaged:Bool,
+        loadPosition:Array<Float>
+      }):{
         compiled:ToolpathProgram,
         program:MotionProgram,
         sourceMap:ToolpathSourceMap,
         kinds:Map<Provenance, MoveKind>
       } {
+    final startLoads = context.startLoads;
+    final clearanceStocks = context.clearanceStocks;
+    final rapidDisplacement = context.rapidDisplacement;
+    final interfaceManaged = context.interfaceManaged;
+    final loadPosition = context.loadPosition;
     // Homing reports the physical position, which can straddle an authored
     // stop within the nearest-step cell. Canonicalize only the compiler's
     // initial point; retain measured feedback and strict target/travel checks.

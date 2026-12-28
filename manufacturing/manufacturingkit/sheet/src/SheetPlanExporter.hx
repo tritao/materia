@@ -1,6 +1,5 @@
 package materia.sheet;
 
-
 import std.text.StringBuilder;
 /** CSV cut list and SVG planning drawing. Exports require a currently valid cut plan. */
 class SheetPlanExporter {
@@ -11,15 +10,15 @@ class SheetPlanExporter {
       ?source:StockPiece):String {
     ensureValid(validation);
     if (plan.schemaVersion == 2) return SheetFreeLayout.csv(plan);
-    var byId = new Map<String, SheetPartRequirement>();
+    final byId = Map<String, SheetPartRequirement>();
     for (item in requirements) byId.set(item.id, item);
-    var lines:Array<String> =
+    final lines:Array<String> =
       ["record_type,sequence,id,part_id,part_revision,material,thickness_mm,width_mm,height_mm,rotation_deg,x_mm,y_mm,cut_axis,source_piece_id"];
     var sequence = 1;
     for (placement in plan.placements) {
-      var found:Null<SheetPartRequirement> = byId.get(placement.requirementId);
+      final found:Null<SheetPartRequirement> = byId.get(placement.requirementId);
       if (found == null) throw 'Missing requirement "${placement.requirementId}" during export';
-      var requirement = found;
+      final requirement = found;
       lines.push(row([
         "blank",
         '${sequence++}',
@@ -39,41 +38,49 @@ class SheetPlanExporter {
     }
     for (cut in plan.cuts) {
       var line:Null<SheetCutLine> = null;
-      for (item in validation.cutLines) if (item.id == cut.id) line = item;
-      if (line != null) lines.push(row([
-        "cut",
-        '${sequence++}',
-        cut.id,
-        "",
-        "",
-        stock.materialId,
-        '${SheetPlanValidator.millimetres(stock.thickness, stock.lengthUnit)}',
-        "",
-        "",
-        "",
-        '${line.x1Mm}',
-        '${line.y1Mm}',
-        cut.axis,
-        source == null ? "" : source.id
-      ]));
+      for (item in validation.cutLines) {
+        if (item.id == cut.id) line = item;
+      }
+      if (line != null) {
+        lines.push(row([
+          "cut",
+          '${sequence++}',
+          cut.id,
+          "",
+          "",
+          stock.materialId,
+          '${SheetPlanValidator.millimetres(stock.thickness, stock.lengthUnit)}',
+          "",
+          "",
+          "",
+          '${line.x1Mm}',
+          '${line.y1Mm}',
+          cut.axis,
+          source == null ? "" : source.id
+        ]));
+      }
     }
-    for (region in validation.regions) if (region.retained) lines.push(row([
-      "remnant",
-      '${sequence++}',
-      region.id,
-      "",
-      "",
-      stock.materialId,
-      '${SheetPlanValidator.millimetres(source == null ? stock.thickness : source.thickness,
+    for (region in validation.regions) {
+      if (region.retained) {
+        lines.push(row([
+          "remnant",
+          '${sequence++}',
+          region.id,
+          "",
+          "",
+          stock.materialId,
+          '${SheetPlanValidator.millimetres(source == null ? stock.thickness : source.thickness,
         source == null ? stock.lengthUnit : source.lengthUnit)}',
-      '${region.widthMm}',
-      '${region.heightMm}',
-      "",
-      '${region.xMm}',
-      '${region.yMm}',
-      "",
-      source == null ? "" : source.id
-    ]));
+          '${region.widthMm}',
+          '${region.heightMm}',
+          "",
+          '${region.xMm}',
+          '${region.yMm}',
+          "",
+          source == null ? "" : source.id
+        ]));
+      }
+    }
     return lines.join("\n") + "\n";
   }
 
@@ -83,19 +90,22 @@ class SheetPlanExporter {
       validation:SheetPlanValidation,
       ?source:StockPiece):String {
     ensureValid(validation);
-    if (plan.schemaVersion == 2) return SheetFreeLayout.svg(plan,
-      SheetPlanValidator.millimetres(source == null ? stock.width : source.width,
-      source == null ? stock.lengthUnit : source.lengthUnit),
-      SheetPlanValidator.millimetres(source == null ? stock.height : source.height,
-      source == null ? stock.lengthUnit : source.lengthUnit));
-    var scale = source == null ? SheetPlanValidator.millimetres(1, stock.lengthUnit) : SheetPlanValidator.millimetres(1,
+    if (plan.schemaVersion == 2) {
+      return SheetFreeLayout.svg(plan,
+        SheetPlanValidator.millimetres(source == null ? stock.width : source.width,
+        source == null ? stock.lengthUnit : source.lengthUnit),
+        SheetPlanValidator.millimetres(source == null ? stock.height : source.height,
+        source == null ? stock.lengthUnit : source.lengthUnit));
+    }
+    final scale = source == null
+      ? SheetPlanValidator.millimetres(1, stock.lengthUnit) : SheetPlanValidator.millimetres(1,
       source.lengthUnit);
-    var width = source == null ? stock.width * scale : source.width * scale;
-    var height = source == null ? stock.height * scale : source.height * scale;
-    var margin = SheetPlanValidator.millimetres(plan.edgeMargin, plan.lengthUnit);
-    var byId = new Map<String, SheetPartRequirement>();
+    final width = source == null ? stock.width * scale : source.width * scale;
+    final height = source == null ? stock.height * scale : source.height * scale;
+    final margin = SheetPlanValidator.millimetres(plan.edgeMargin, plan.lengthUnit);
+    final byId = Map<String, SheetPartRequirement>();
     for (item in requirements) byId.set(item.id, item);
-    var out = new StringBuilder();
+    final out = StringBuilder();
     out.append('<?xml version="1.0" encoding="UTF-8"?>\n');
     out.append('<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(width + 40)}mm" height="${fmt(height + 86)}mm" viewBox="0 0 ${fmt(width + 40)} ${fmt(height + 86)}">\n');
     out.append('<rect width="100%" height="100%" fill="#fff"/>\n');
@@ -109,23 +119,25 @@ class SheetPlanExporter {
         out.append('<rect x="${fmt(line.x1Mm)}" y="${fmt(line.y1Mm)}" width="${fmt(line.kerfMm)}" height="${fmt(line.y2Mm - line.y1Mm)}" fill="#d97265" fill-opacity="0.65"/>\n');
       else out.append('<rect x="${fmt(line.x1Mm)}" y="${fmt(line.y1Mm)}" width="${fmt(line.x2Mm - line.x1Mm)}" height="${fmt(line.kerfMm)}" fill="#d97265" fill-opacity="0.65"/>\n');
     }
-    for (region in validation.regions) if (region.retained) {
-      var y = region.yMm;
-      out.append('<rect x="${fmt(region.xMm)}" y="${fmt(y)}" width="${fmt(region.widthMm)}" height="${fmt(region.heightMm)}" fill="#bfe4c5" stroke="#26733c" stroke-width="2"/>\n');
-      var label = 'Remnant ${region.id} · ${fmt(region.widthMm)} × ${fmt(region.heightMm)}';
-      textAt(out, region.xMm + region.widthMm / 2, y + region.heightMm / 2, label);
+    for (region in validation.regions) {
+      if (region.retained) {
+        final y = region.yMm;
+        out.append('<rect x="${fmt(region.xMm)}" y="${fmt(y)}" width="${fmt(region.widthMm)}" height="${fmt(region.heightMm)}" fill="#bfe4c5" stroke="#26733c" stroke-width="2"/>\n');
+        final label = 'Remnant ${region.id} · ${fmt(region.widthMm)} × ${fmt(region.heightMm)}';
+        textAt(out, region.xMm + region.widthMm / 2, y + region.heightMm / 2, label);
+      }
     }
     for (placement in plan.placements) {
-      var x = SheetPlanValidator.millimetres(placement.x, plan.lengthUnit);
-      var yBottom = SheetPlanValidator.millimetres(placement.y, plan.lengthUnit);
-      var w = SheetPlanValidator.millimetres(placement.width, plan.lengthUnit);
-      var h = SheetPlanValidator.millimetres(placement.height, plan.lengthUnit);
-      var y = yBottom;
+      final x = SheetPlanValidator.millimetres(placement.x, plan.lengthUnit);
+      final yBottom = SheetPlanValidator.millimetres(placement.y, plan.lengthUnit);
+      final w = SheetPlanValidator.millimetres(placement.width, plan.lengthUnit);
+      final h = SheetPlanValidator.millimetres(placement.height, plan.lengthUnit);
+      final y = yBottom;
       out.append('<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="#bed9ee" stroke="#174c76" stroke-width="2"/>\n');
-      var found:Null<SheetPartRequirement> = byId.get(placement.requirementId);
+      final found:Null<SheetPartRequirement> = byId.get(placement.requirementId);
       if (found == null) throw 'Missing requirement "${placement.requirementId}" during export';
-      var requirement = found;
-      var label = '${requirement.partId} · ${placement.id} · ${fmt(w)} × ${fmt(h)} mm';
+      final requirement = found;
+      final label = '${requirement.partId} · ${placement.id} · ${fmt(w)} × ${fmt(h)} mm';
       textAt(out, x + w / 2, y + h / 2, label);
     }
     out.append('</g>\n');
@@ -140,16 +152,20 @@ class SheetPlanExporter {
 
   static function row(values:Array<String>):String return [for (value in values) csvValue(value)].join(",");
   static function csvValue(value:Null<String>):String {
-    var text = value == null ? "" : value;
-    if (text.indexOf(",") >= 0 || text.indexOf("\"") >= 0 || text.indexOf("\n") >= 0) return '"'
-      + text.replace('"', '""') + '"';
+    final text = value ?? "";
+    if (text.contains(",") || text.contains("\"") || text.contains("\n")) {
+      return '"'
+        + text.replace('"', '""') + '"';
+    }
     return text;
   }
   static function xml(value:String):String return value.replace("&", "&amp;").replace("<", "&lt;").replace("\"",
     "&quot;");
   static function fmt(value:Float):String return '${value.roundTo(3)}';
   static function ensureValid(validation:SheetPlanValidation):Void {
-    if (validation == null || !validation.valid) throw "Cannot export an invalid sheet cut plan" + (validation == null
-      || validation.messages == null ? "" : ": " + validation.messages.join("; "));
+    if (validation == null || !validation.valid) {
+      throw "Cannot export an invalid sheet cut plan" + ((validation == null
+        || validation.messages == null) ? "" : ": " + validation.messages.join("; "));
+    }
   }
 }

@@ -55,7 +55,12 @@ class SheetCuttingTests {
     check(svg.contains("Stock 100 × 100 mm") && svg.contains("Planning drawing"),
       "nominal-stock SVG uses specification dimensions and planning label");
 
-    inventory.registerSheet("measured-sheet", "small-sheet", 9, 9, 1.8, "cm");
+    inventory.registerSheet("measured-sheet", "small-sheet", {
+      width: 9,
+      height: 9,
+      thickness: 1.8,
+      lengthUnit: "cm"
+    });
     final measured = inventory.preview("plan-one", "measured-sheet");
     check(measured.valid, "the same plan validates against measured physical dimensions");
     near(measured.sourceAreaMm2, 8100, "physical preview switches to measured sheet dimensions");
@@ -329,7 +334,7 @@ class SheetCuttingTests {
       "a changed allocated source is rejected without creating outputs");
 
     final moved = SheetInventory(fixture(), null);
-    moved.registerSheet("sheet-moved", "small-sheet", null, null, null, null, null, "rack-a");
+    moved.registerSheet("sheet-moved", "small-sheet", {location: "rack-a"});
     moved.allocate("sheet-moved", "plan-one");
     moved.record.stockPieces[0] = withPiece(moved.record.stockPieces[0], null, "rack-b");
     expectThrow(() -> moved.execute("plan-one", "sheet-moved", "exec-moved", true),

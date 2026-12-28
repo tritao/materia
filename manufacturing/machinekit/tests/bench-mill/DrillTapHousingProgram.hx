@@ -410,7 +410,7 @@ class DrillTapHousingProgram {
                 e.y + r * Math.sin(2 * Math.PI * i / sides), e.z)]);
               job.pocket(circle, tool, e.z - f.depth() / 1000, DrillTapProcessPlan.FINISH_FEED / 60000,
                 0.4 * tool.diameter, 0.002,
-                DrillTapProcessPlan.DRILL_FEED / 60000, f.id);
+                {plungeFeed: DrillTapProcessPlan.DRILL_FEED / 60000, featureRef: f.id});
               hole(f, f.depth());
             }
           case "T06":

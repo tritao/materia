@@ -257,9 +257,7 @@ class ProgramPathControlTests extends MotionKitTestSupport {
               _ -> null,
               () -> runtime.pollEvents(),
               null,
-              null,
-              null,
-              motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
+              {pathClock: motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001)});
             try {
               final initial = [for (i in 0...ids.length) robot.snapshot().setpointPositions.get(i)];
               if (curve != null) {

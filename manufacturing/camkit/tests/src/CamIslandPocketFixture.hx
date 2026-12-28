@@ -22,7 +22,8 @@ class CamIslandPocketFixture {
     final face = sketch.shape.faces().at(0);
     final tool = Tool(10, 0, 0.002);
     final program = CamJob(0.005,
-      10000).pocketFace(face, tool, -0.002, 0.005, 0.001, 0.001, "mm", 0.00005, 0.001).finish();
+      10000).pocketFace(face, tool, -0.002, 0.005, 0.001, 0.001,
+      {unit: "mm", chordToleranceMetres: 0.00005, plungeFeed: 0.001}).finish();
     var hasFaceRef = false;
     for (op in program.ops) {
       if (op is Move(_, _, _, _, provenance)) {
@@ -206,9 +207,7 @@ class CamIslandPocketFixture {
       -0.002,
       0.005,
       0.001,
-      0.001,
-      0.001,
-      "neutral-pocket").finish();
+      {stepDown: 0.001, plungeFeed: 0.001, featureRef: "neutral-pocket"}).finish();
     var source = true;
     var moves = 0;
     for (operation in program.ops) {
@@ -240,21 +239,18 @@ class CamIslandPocketFixture {
       -0.002,
       0.005,
       0.001,
-      0.001,
-      0.001,
-      "round-island").finish();
+      {stepDown: 0.001, plungeFeed: 0.001, featureRef: "round-island"}).finish();
     simulate(roundProgram, tool, (ok, message) -> check(ok, "round neutral island: " + message), true);
     final plain = CamJob(0.005,
-      10000).pocket(outer, tool, -0.001, 0.005, 0.001, 0.001, 0.001, "neutral-plain").finish();
+      10000).pocket(outer, tool, -0.001, 0.005, 0.001, 0.001,
+      {plungeFeed: 0.001, featureRef: "neutral-plain"}).finish();
     final empty = CamJob(0.005, 10000).pocketContours(outer,
       [],
       tool,
       -0.001,
       0.005,
       0.001,
-      0.001,
-      0.001,
-      "neutral-plain").finish();
+      {stepDown: 0.001, plungeFeed: 0.001, featureRef: "neutral-plain"}).finish();
     check(machine.export(plain, CamTestSetup.standard()) == machine.export(empty, CamTestSetup.standard()),
       "an empty island list preserves the existing pocket's complete CNC program");
     final raised = CamCastingContours.fromProfile(CastingProfiles.rectangle(15, 11, 10, 8), 0.00005, {z: 0.001});

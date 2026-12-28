@@ -19,7 +19,7 @@ class CamArcFixture {
       0.005,
       0.002,
       0.002,
-      0.001).finish();
+      {plungeFeed: 0.001}).finish();
     final lines = pocket(0.0);
     final arcs = pocket(0.00002);
     var arcMoves = 0;

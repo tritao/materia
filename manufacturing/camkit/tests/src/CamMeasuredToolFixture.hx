@@ -25,7 +25,7 @@ class CamMeasuredToolFixture {
     // The spindle starts 50 mm up with no offset active.
     final job = CamJob(0.005, 10000, Vec3(0.002, 0.002, 0.05));
     final program = job.profile(contour, mill, -0.003, 0.005, "outside", 0.002,
-      0.001).drill([Vec3(0.018, 0.015, 0)],
+      {plungeFeed: 0.001}).drill([Vec3(0.018, 0.015, 0)],
       drill,
       -0.004,
       0.001,
@@ -35,7 +35,7 @@ class CamMeasuredToolFixture {
       0.005,
       "inside",
       0.002,
-      0.001).finish();
+      {plungeFeed: 0.001}).finish();
 
     final offsets:Array<String> = [];
     var lowest = 1e9;
@@ -138,7 +138,7 @@ class CamMeasuredToolFixture {
         0.005,
         0.0008,
         0.001,
-        0.001).finish();
+        {plungeFeed: 0.001}).finish();
       final blendedLowered = CamTestLowering.lower(blended, machine);
       final blendedMotion = blendedLowered.program;
       if (blendedMotion == null) throw 'blended pocket lowers: ${blendedLowered.diagnostics}';

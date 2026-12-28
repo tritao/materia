@@ -492,7 +492,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
         _ -> null,
         () -> runtime.pollEvents(),
         null,
-        [for (_ in 0...6) 1e-4]);
+        {completionPositionTolerance: [for (_ in 0...6) 1e-4]});
       final goal = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
       goal[0] += 0.05;
       var tick = 0;

@@ -117,9 +117,10 @@ import std.Int64;
       _ -> null,
       () -> runtime.pollEvents(),
       null,
-      [2e-6, 2e-6, 2e-6],
-      null,
-      PublishedPathClockSettings(0.001, 60, 0.001));
+      {
+        completionPositionTolerance: [2e-6, 2e-6, 2e-6],
+        pathClock: PublishedPathClockSettings(0.001, 60, 0.001)
+      });
     function step():Void {
       motion.update(0.001);
       harness.step(Int64.ofInt(tick++));
@@ -381,9 +382,7 @@ import std.Int64;
       _ -> null,
       () -> runtime.pollEvents(),
       null,
-      [2e-6, 2e-6, 2e-6],
-      null,
-      settings);
+      {completionPositionTolerance: [2e-6, 2e-6, 2e-6], pathClock: settings});
     function step():Void {
       motion.update(0.001);
       harness.step(Int64.ofInt(tick++));

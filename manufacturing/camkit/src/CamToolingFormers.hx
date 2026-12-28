@@ -95,10 +95,12 @@ class CamToolingFormers {
       Vec3(0, 0, safe),
       Math.min(settings.blendTolerance, contourTolerance),
       Math.min(settings.arcTolerance, contourTolerance),
-      settings.spindleSpinUpSeconds,
-      true,
-      settings.cutDirection,
-      settings.approachClearance);
+      {
+        spindleSpinUpSeconds: settings.spindleSpinUpSeconds,
+        initialRetract: true,
+        cutDirection: settings.cutDirection,
+        approachClearance: settings.approachClearance
+      });
     final roughing = job();
     if (top > height + 1e-10) {
       roughing.surface(Vec3(0, 0, top),
@@ -107,9 +109,11 @@ class CamToolingFormers {
         height,
         settings.feed,
         rough.diameter * settings.stepOverFraction,
-        settings.stepDown,
-        settings.plungeFeed,
-        materia.tooling.ToolingIds.derive("", plan.id, "-facing"));
+        {
+          stepDown: settings.stepDown,
+          plungeFeed: settings.plungeFeed,
+          featureRef: materia.tooling.ToolingIds.derive("", plan.id, "-facing")
+        });
     }
     final blank:FormerBlank = {width: width, depth: depth, margin: margin, base: base};
     for (band in plan.bands) {
@@ -149,10 +153,12 @@ class CamToolingFormers {
           settings.feed,
           row.depth % 2 == 0 ? "outside" : "inside",
           finishedHeight + breakthrough,
-          settings.plungeFeed,
-          materia.tooling.ToolingIds.derive("", plan.id, "-draft-finish"),
-          height,
-          breakthrough);
+          {
+            plungeFeed: settings.plungeFeed,
+            featureRef: materia.tooling.ToolingIds.derive("", plan.id, "-draft-finish"),
+            startDepth: height,
+            contactHeight: breakthrough
+          });
       }
       result.push({id: materia.tooling.ToolingIds.derive("", plan.id, "-finish"), program: finishing.finish(setup)});
     }
@@ -239,9 +245,11 @@ class CamToolingFormers {
       bottom,
       settings.feed,
       tool.diameter * settings.stepOverFraction,
-      settings.stepDown,
-      settings.plungeFeed,
-      materia.tooling.ToolingIds.derive("", plan.id, "-outside"));
+      {
+        stepDown: settings.stepDown,
+        plungeFeed: settings.plungeFeed,
+        featureRef: materia.tooling.ToolingIds.derive("", plan.id, "-outside")
+      });
     for (hole in band.contours) {
       if (hole.depth % 2 == 1) {
         final children = [for (row in band.contours) if (row.depth == hole.depth + 1
@@ -254,9 +262,11 @@ class CamToolingFormers {
           bottom,
           settings.feed,
           tool.diameter * settings.stepOverFraction,
-          settings.stepDown,
-          settings.plungeFeed,
-          materia.tooling.ToolingIds.derive("", plan.id, "-inside"));
+          {
+            stepDown: settings.stepDown,
+            plungeFeed: settings.plungeFeed,
+            featureRef: materia.tooling.ToolingIds.derive("", plan.id, "-inside")
+          });
       }
     }
   }

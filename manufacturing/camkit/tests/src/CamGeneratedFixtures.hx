@@ -338,14 +338,16 @@ class CamGeneratedFixtures {
     final invalidJob = CamJob(0.005, 10000);
     rejected = false;
     try invalidJob.profileFace(face,
-      Tool(4, 0, 0.008), -0.002, 0.005, 0.002, "mm", 0.000001) catch (_:Exception) rejected = true;
+      Tool(4, 0, 0.008), -0.002, 0.005, 0.002,
+      {unit: "mm", chordToleranceMetres: 0.000001}) catch (_:Exception) rejected = true;
     check(rejected, "face operation rejects a tool too large for an inner hole");
     rejected = false;
     try invalidJob.finish() catch (_:Exception) rejected = true;
     check(rejected, "rejected face leaves the CAM job without partial cuts");
 
     final tool = Tool(3, 0, 0.002);
-    final program = CamJob(0.005, 10000).profileFace(face, tool, -0.002, 0.005, 0.002, "mm", 0.000001).finish();
+    final program = CamJob(0.005, 10000).profileFace(face, tool, -0.002, 0.005, 0.002,
+      {unit: "mm", chordToleranceMetres: 0.000001}).finish();
     var holeFeeds = 0;
     var lastHoleIndex = -1;
     var firstOutsideIndex = program.ops.length;

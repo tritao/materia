@@ -11,16 +11,26 @@ class SceneArtifactProgram {
 
   public static function validate(job:SceneArtifactMachining):Void {
     if ((job.program
-      == null) == (job.programFile == null)) throw "Machining job needs exactly one of program and programFile";
+      == null) == (job.programFile == null)) {
+      throw "Machining job needs exactly one of program and programFile";
+    }
     if (job.programFile != null) {
-      var path = job.programFile;
+      final path = job.programFile;
       final pathBytes = path.utf8Bytes();
       if (pathBytes.length == 0 || pathBytes.length > 1024
-        || path.contains("\\") || path.contains(":")) throw "Invalid relative machining program path";
-      for (i in 0...pathBytes.length) if (pathBytes.get(i) < 32) throw "Invalid relative machining program path";
-      for (segment in path.split("/")) if (segment == ""
-        || segment == "." || segment == "..") throw "Invalid relative machining program path";
-      var sha = job.programSha256;
+        || path.contains("\\") || path.contains(":")) {
+        throw "Invalid relative machining program path";
+      }
+      for (i in 0...pathBytes.length) {
+        if (pathBytes.get(i) < 32) throw "Invalid relative machining program path";
+      }
+      for (segment in path.split("/")) {
+        if (segment == ""
+          || segment == "." || segment == "..") {
+          throw "Invalid relative machining program path";
+        }
+      }
+      final sha = job.programSha256;
       if (sha == null || !isLowerHexSha256(sha))
         throw "External machining program needs its SHA-256";
     } else if (job.programSha256 != null) throw "Inline program cannot declare an external digest";
@@ -39,23 +49,24 @@ class SceneArtifactProgram {
   }
 
   public static function digest(bytes:Bytes):String {
-    var hash = Sha256.digest(bytes), result = new StringBuilder();
-    var digits = "0123456789abcdef".utf8Bytes();
+    final hash = Sha256.digest(bytes);
+    final result = StringBuilder();
+    final digits = "0123456789abcdef".utf8Bytes();
     for (i in 0...hash.length) {
-      var value = hash.get(i);
+      final value = hash.get(i);
       result.appendChar(digits.get(value >> 4));
       result.appendChar(digits.get(value & 15));
     }
     return result.toString();
   }
 
-  public static function resolve(job:SceneArtifactMachining, ?read:String->Bytes):String {
+  public static function resolve(job:SceneArtifactMachining, ?read:(String) -> Bytes):String {
     validate(job);
     if (job.program != null) return job.program;
     if (read == null) throw "No reader for external machining program";
-    var programFile = job.programFile;
+    final programFile = job.programFile;
     if (programFile == null) throw "Missing machining program file";
-    var bytes = read(programFile);
+    final bytes = read(programFile);
     if (bytes == null || bytes.length > MAX_BYTES) throw "Machining program is missing or too large";
     if (digest(bytes) != job.programSha256) throw "Machining program SHA-256 mismatch";
     return bytes.toString();

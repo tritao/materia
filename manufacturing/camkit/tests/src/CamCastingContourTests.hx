@@ -108,8 +108,7 @@ class CamCastingContourTests {
       0.005,
       "outside",
       0.002,
-      0.001,
-      "neutral-prism").finish();
+      {plungeFeed: 0.001, featureRef: "neutral-prism"}).finish();
     var compensatedArcs = 0;
     for (operation in program.ops) {
       if (operation is Move(Cut, Arc(_, radius, _, _), _, _, span)) {

@@ -17,7 +17,7 @@ class CamSafeTravelFixture {
     final profileTool = Tool(21, 0, 0.002);
     final drillTool = Tool(22, 0, 0.001);
     final job = CamJob(0.005, 10000, Vec3(0.002, 0.002, -0.001));
-    final program = job.profile(contour, profileTool, -0.003, 0.005, "outside", 0.002, 0.001).drill([
+    final program = job.profile(contour, profileTool, -0.003, 0.005, "outside", 0.002, {plungeFeed: 0.001}).drill([
       Vec3(0.018, 0.015, 0),
       Vec3(0.024, 0.015, 0)
     ],
@@ -30,7 +30,7 @@ class CamSafeTravelFixture {
       0.005,
       "inside",
       0.002,
-      0.001).finish();
+      {plungeFeed: 0.001}).finish();
 
     var current = Vec3(0.002, 0.002, -0.001);
     var firstRapid = false;
@@ -106,7 +106,7 @@ class CamSafeTravelFixture {
     final rejectedJob = CamJob(0.005, 10000);
     var rejected = false;
     try rejectedJob.profile(contour,
-      profileTool, -0.001, 0.005, "outside", 0.002, 0.006) catch (_:Exception) rejected = true;
+      profileTool, -0.001, 0.005, "outside", 0.002, {plungeFeed: 0.006}) catch (_:Exception) rejected = true;
     check(rejected, "profile rejects plunge feed above cutting feed");
     rejected = false;
     try rejectedJob.finish() catch (_:Exception) rejected = true;
