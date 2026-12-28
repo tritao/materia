@@ -94,7 +94,6 @@ internal class EditorHostRuntime {
     app.perspectiveViewport?.dispose();
     app.session.workbenches().disposeWorkbenches(app);
     app.extensions.dispose();
-    app.characterPreview?.dispose();
     app.tabs.disposeAllSessions();
     app.ui.dispose();
   }

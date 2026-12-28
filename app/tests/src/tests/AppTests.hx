@@ -14,6 +14,7 @@ class AppTests {
     final everything = Shards.run([
       {name: "CncStartAdmissionTests", run: () -> checkExit("CncStartAdmissionTests", CncStartAdmissionTests.main)},
       {name: "WorkbenchRegistryTests", run: WorkbenchRegistryTests.run},
+      {name: "LaunchContributorTests", run: LaunchContributorTests.run},
       {name: "SceneRenderContributorTests", run: SceneRenderContributorTests.run},
       {name: "ObjectNameTests", run: ObjectNameTests.main},
       {name: "ProjectProcessTests", run: ProjectProcessTests.run},

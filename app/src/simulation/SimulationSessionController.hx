@@ -2,6 +2,7 @@ package app.simulation;
 
 import app.Main.ReferenceEditorApp;
 import app.ui.EditorSessionManager;
+import humankit.ui.HumanLaunchContributor;
 import machinekit.process.perception.LaserProfileSessionProvider;
 import machinekit.ui.CncWorkbench;
 import simkit.runtime.SimulationRuntime;
@@ -169,10 +170,7 @@ class SimulationSessionController {
       state.reportedLaserFailure = laserFailure;
       if (laserFailure != null) app.reportFailure("Laser profiler: " + laserFailure);
     }
-    if (app.characterPreview != null) {
-      app.characterPreview.advance(app.scene);
-      app.hostContext?.requestFrame();
-    }
+    if (HumanLaunchContributor.advancePreview(app, app.scene)) app.hostContext?.requestFrame();
     for (text in app.scene.takeLiveDisplayNotices()) app.log(text);
     if (app.scene.hasLiveDisplays()
       && app.scene.advanceLiveDisplays(LiveControls(MachineControlModel.axes(app.session),

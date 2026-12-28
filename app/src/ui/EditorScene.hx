@@ -37,7 +37,6 @@ import cadkit.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
-import humankit.sim.WorkerVisual;
 import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
 import humankit.ui.HumanWorkerRenderContributor;
@@ -159,7 +158,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     return item != null && item.kind == HumanWorkerKind.KIND ? item.worker : null;
   }
   public function workerRotation(id:String):Null<Array<Float>> return object(id)?.rotation;
-  public function workerVisual(id:String):Null<WorkerVisual> return HumanWorkerRenderContributor.visualOf(this, id);
   public function commonProperties(id:String, prefix:String,
       kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
     return ScenePropertyProvider.common(this, id, prefix, kindProperties);

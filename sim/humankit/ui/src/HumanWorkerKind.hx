@@ -38,7 +38,6 @@ interface WorkerSceneSurface extends WorkerTargetBounds {
   public function createWorker():Bool;
   public function workerData(id:String):Null<WorkerObjectData>;
   public function workerRotation(id:String):Null<Array<Float>>;
-  public function workerVisual(id:String):Null<WorkerVisual>;
   public function setWorkerData(id:String, worker:WorkerObjectData):Bool;
   public function setWorkerYaw(id:String, yaw:Float):Bool;
 }
@@ -573,7 +572,7 @@ class HumanWorkerKind implements ObjectKindProvider {
       }
     }
     if (spec != null && error == null) {
-      final visual = scene.workerVisual(id);
+      final visual = HumanWorkerRenderContributor.visualOf(surface, id);
       if (visual != null) {
         final warnings = HumanJobSpec.check(spec,
           WorkerSceneTargets(surface.records(), scene),

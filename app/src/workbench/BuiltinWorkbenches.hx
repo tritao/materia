@@ -5,6 +5,7 @@ import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
+import app.core.ui.LaunchContributor.LaunchContributors;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.Workbench;
@@ -19,6 +20,7 @@ import cadkit.ui.CadObjectKinds;
 import cadkit.ui.CadRenderContributor;
 import cadkit.ui.CadWorkbench;
 import cadkit.ui.HxonPartProject;
+import cadkit.ui.SketchLaunchContributor;
 import cadkit.ui.SketchWorkbench;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -28,6 +30,7 @@ import hobber.ui.HobberCupControls;
 import hobber.ui.HobberScenePanel;
 import hobber.ui.HobberWorkbenchExtensions;
 import hobber.ui.HobbingProcessReport;
+import humankit.ui.HumanLaunchContributor;
 import humankit.ui.HumanWorkerCommands;
 import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerRenderContributor;
@@ -48,6 +51,7 @@ import machinekit.ui.StockSimulationRenderContributor;
 import simkit.blueprint.ui.AssemblyWorkbench;
 import simkit.blueprint.ui.BlueprintDocumentOpeners;
 import simkit.blueprint.ui.FamilyPublishPanel;
+import simkit.ui.RobotLaunchContributor;
 import simkit.ui.SimulationHostService.SimulationHostServices;
 import simkit.ui.SimulationWorkbench;
 
@@ -89,6 +93,9 @@ class BuiltinWorkbenches {
     HxonDocumentOpenerRegistry.registerDefault(BimDocumentOpeners.siteOpener());
     HxonDocumentOpenerRegistry.registerDefault(BlueprintDocumentOpeners.assemblyOpener());
     HxonDocumentOpenerRegistry.registerDefault(RecipeDocumentOpeners.mechanicalOpener());
+    LaunchContributors.registerDefault(SketchLaunchContributor());
+    LaunchContributors.registerDefault(RobotLaunchContributor());
+    LaunchContributors.registerDefault(HumanLaunchContributor());
   }
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */

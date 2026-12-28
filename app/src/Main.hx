@@ -84,7 +84,7 @@ import haxeon.ui.theme.Theme;
 import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.text.Text;
-import humankit.sim.CharacterPreview;
+import humankit.ui.HumanLaunchContributor;
 import machinekit.ui.CncWorkbench;
 import machinekit.ui.ExtrusionBrowser;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
@@ -471,7 +471,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     get return ExtrusionBrowser.of(this);
   }
   internal var componentLab:Null<ComponentLab> = null;
-  internal var characterPreview:Null<CharacterPreview> = null;
   public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
   internal function setPerspectiveViewport(viewport:Null<EditorPerspectiveViewport>):Void
     perspectiveViewport = viewport;
@@ -705,18 +704,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function restoreLiveState(source:String):Void EditorLauncher.restoreLiveState(this, source);
 
   /** Shows an animated glTF character walking around the origin; it is not saved. */
-  public function enableCharacterPreview(path:String,
-      ?clipName:String,
-      ?propPath:String,
-      display:humankit.HumanDisplay = humankit.HumanDisplay.Mesh,
-      ?route:Array<Array<Float>>,
-      ?reachTarget:Array<Float>,
-      ?reachClip:String):Void EditorLauncher.enableCharacterPreview(this,
-    path,
-    {
+  public function enableCharacterPreview(path:String, ?clipName:String, ?propPath:String,
+      ?route:Array<Array<Float>>, ?reachTarget:Array<Float>, ?reachClip:String):Void
+    HumanLaunchContributor.enableCharacterPreview(this, path, {
       clipName: clipName,
       propPath: propPath,
-      display: display,
       route: route,
       reachTarget: reachTarget,
       reachClip: reachClip
@@ -727,7 +719,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       realtime:Bool = false, document:String = WORKER_RACK_TO_TABLE):Void
     EditorLauncher.enableWorkerDemo(this, advanceTicks, realtime, document);
 
-  public function hasCharacterPreview():Bool return characterPreview != null;
+  public function hasCharacterPreview():Bool return HumanLaunchContributor.hasCharacterPreview(this);
 
   public function enableComponentLab(?storyId:String):Void {
     componentLab = ComponentLab(storyId);

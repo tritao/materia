@@ -19,6 +19,7 @@ projectkit = { workspace = true }
 "projectkit.scene" = { workspace = true }
 robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
+robotkit-remote = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
 toolpathkit-motion = { workspace = true }

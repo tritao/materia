@@ -17,6 +17,8 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
+import humankit.ui.HumanLaunchContributor;
+import humankit.ui.HumanLaunchContributor.HumanSimulationHost;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeHostService;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeHostServices;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
@@ -25,6 +27,8 @@ import machinekit.ui.CncHostService;
 import machinekit.ui.CncHostService.CncHostServices;
 import materialkit.MaterialDef;
 import nativekit.sim.SimulationFidelity;
+import processkit.session.SessionMembers;
+import processkit.session.SessionParticipant;
 import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.ui.BlueprintAssemblyCommands;
 import simkit.blueprint.ui.BlueprintAssemblyController;
@@ -63,6 +67,7 @@ class EditorHostServices {
     final simulation = SimulationServices(app);
     slots.set<SimulationHostService>(SimulationHostServices.HOST, simulation);
     slots.set<SimulationTransportHost>(SimulationHostServices.TRANSPORT, simulation);
+    slots.set<HumanSimulationHost>(HumanLaunchContributor.SIMULATION_KEY, simulation);
   }
 }
 
@@ -136,7 +141,7 @@ private class DocumentServices implements CadHostService implements BlueprintHos
 }
 
 /** The editor's simulation, its geometry preview, and the Simulate mode. */
-private class SimulationServices implements SimulationHostService implements SimulationTransportHost {
+private class SimulationServices implements SimulationHostService implements SimulationTransportHost implements HumanSimulationHost {
   public var simulation:SimulationControlSurface {
     get return app.simulation;
   }
@@ -168,4 +173,8 @@ private class SimulationServices implements SimulationHostService implements Sim
   public function stopSimulation():Void app.stopSimulation();
   public function openGeometryPreview():Void app.openGeometryPreview();
   public function closeGeometryPreview(?reason:String):Void app.closeGeometryPreview(reason);
+
+  public function members():SessionMembers return app.simulation;
+  public function addParticipant(participant:SessionParticipant):Void app.simulation.addParticipant(participant);
+  public function removeParticipant(participant:SessionParticipant):Void app.simulation.removeParticipant(participant);
 }
