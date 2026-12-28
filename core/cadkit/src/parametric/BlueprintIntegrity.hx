@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 import cadkit.modeling.Part;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -82,6 +83,8 @@ typedef BlueprintIntegrityOptions = {
   @:optional var maxDepth:Int;
   /** Optional content-hash cache reused across checks and editor sessions (borrowed, never closed). */
   @:optional var cache:CompiledBlueprintCache;
+  /** Supplies the solids of feature kinds that `BlueprintCompiler` does not know. */
+  @:optional var externalFeature:ExternalFeatureProvider;
 }
 
 /** One detected rest interference between two distinct resolved occurrences. */
@@ -254,7 +257,7 @@ class BlueprintIntegrity {
           'Occurrence "${occ.id}" (${occ.componentId}) has no evaluated blueprint');
         continue;
       }
-      switch cache.getOrCompile(bp, opts.assetStore, registry, maxDepth) {
+      switch cache.getOrCompile(bp, opts.assetStore, registry, maxDepth, opts.externalFeature) {
         case Ok(cached):
           compiledByOcc.set(occ.id, cached.borrowCompiled());
         case Err(reason):

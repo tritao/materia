@@ -108,8 +108,7 @@ class EditorMenus {
       commandItem(app, "scene.duplicate", null, true),
       commandItem(app, "scene.delete"),
       commandItem(app, "scene.add-face-hole"),
-      commandItem(app, "assembly.mate-coaxial", null, true),
-      commandItem(app, "assembly.convert-to-joint")
+      commandItem(app, "assembly.mate-coaxial", null, true)
     ];
     final menu = Menu(items, app.chrome.contextMenuX, app.chrome.contextMenuY, () -> {
       app.chrome.contextMenuVisible = false;

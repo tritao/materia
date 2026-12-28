@@ -7,6 +7,7 @@ import cadkit.Shape;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
@@ -290,9 +291,11 @@ class BlueprintSessionEdits {
   /** Fill in session defaults (`assetStore`, `cache`) for `BlueprintIntegrityOptions`. */
   public static function resolveIntegrityOptions(options:Null<BlueprintIntegrityOptions>,
       assetStore:Null<AssetStore>,
-      cache:CompiledBlueprintCache):BlueprintIntegrityOptions {
-    if (options == null) return {assetStore: assetStore, cache: cache};
-    if ((options.assetStore == null && assetStore != null) || options.cache == null) {
+      cache:CompiledBlueprintCache,
+      externalFeature:Null<ExternalFeatureProvider>):BlueprintIntegrityOptions {
+    if (options == null) return {assetStore: assetStore, cache: cache, externalFeature: externalFeature};
+    if ((options.assetStore == null && assetStore != null) || options.cache == null
+      || (options.externalFeature == null && externalFeature != null)) {
       return {
         contactTolerance: options.contactTolerance,
         overlapLimit: options.overlapLimit,
@@ -301,7 +304,8 @@ class BlueprintSessionEdits {
         allowedInterfaces: options.allowedInterfaces,
         assetStore: options.assetStore ?? assetStore,
         maxDepth: options.maxDepth,
-        cache: options.cache ?? cache
+        cache: options.cache ?? cache,
+        externalFeature: options.externalFeature ?? externalFeature
       };
     }
     return options;

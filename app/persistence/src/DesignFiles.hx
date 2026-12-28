@@ -13,8 +13,6 @@ typedef DesignFileState = {
   final variant:Null<DocumentVariant>;
   /** The text of a complete document when it was last read or written. */
   final savedSource:Null<String>;
-  /** Whether the design is an assembly that belongs to its project, so it cannot be saved elsewhere. */
-  final linkedAssembly:Bool;
 }
 
 /** Reads and writes HXON designs and variant overlays without losing changes made to them on disk. */
@@ -88,7 +86,6 @@ class DesignFiles {
     if (changed == null) return;
     throw Exception('${Path.of(changed).name()} was changed or deleted on disk. '
       + (if (changed != current) "This variant builds on it. Reopen the variant before saving."
-      else if (design.linkedAssembly) "Reopen the project before saving."
       else "Use Save As to keep this version, or reopen the file to load the changes."));
   }
 

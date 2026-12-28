@@ -23,7 +23,7 @@ internal class BlueprintAssemblyCompiler {
     final externalCache = options?.cache;
 
     final compiledChildren = Map<String, CompiledBlueprint>();
-    final pass = BlueprintCompilePass(registry, assetStore, externalCache);
+    final pass = BlueprintCompilePass(registry, assetStore, externalCache, options?.externalFeature);
     defer pass.close();
     final inPassPrototypes = pass.prototypes;
     final resolvedLocalPorts = Map<String, Map<String, BlueprintPose>>();

@@ -7,12 +7,10 @@ name = "simkit-ui"
 
 [dependencies]
 app-core = { workspace = true }
-cadkit = { workspace = true }
 "componentkit.extensions" = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit-sim = { workspace = true }
 kinematicskit = { workspace = true }
-"machinekit.authoring" = { workspace = true }
 machinekit-process = { workspace = true }
 processkit-session = { workspace = true }
 projectkit = { workspace = true }

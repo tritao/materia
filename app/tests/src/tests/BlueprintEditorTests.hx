@@ -764,7 +764,6 @@ assembly "Live Workcell" {
 
     final bp = session.blueprintAssembly
       ?? throw Exception("ProjectDocumentSession did not open blueprintAssembly");
-    check(session.mechanical == null, "ADR-006 assembly did not route to legacy mechanical RecipeProject");
     check(!session.isDirty() && !session.canUndo() && !session.canRedo(), "fresh live session starts clean");
 
     // Verify all 4 occurrences are populated in the live 3D EditorScene with meshes and transformed poses.
@@ -1307,7 +1306,6 @@ assembly "Locked Drive Cell" {
 
     final bp = session.blueprintAssembly
       ?? throw Exception('machines/$name did not open as live blueprintAssembly');
-    check(session.mechanical == null, 'machines/$name must not route to legacy mechanical session');
     check(session.designProject != null, 'machines/$name must attach designProject');
     check(!session.isDirty(), 'machines/$name should open clean');
 

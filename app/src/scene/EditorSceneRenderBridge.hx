@@ -130,7 +130,6 @@ internal class EditorSceneRenderBridge {
     owner.renderContributors.disposeAll(owner);
     owner.extensions.dispose();
     owner.histories.clear();
-    owner.insertionPreview.dispose(owner);
     owner.presentation.disposeCadOverlays(owner);
     for (geometry in owner.ownedRuntimeGeometry) geometry.dispose();
     owner.ownedRuntimeGeometry.clear();

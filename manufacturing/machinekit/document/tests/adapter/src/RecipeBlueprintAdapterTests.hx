@@ -1,15 +1,17 @@
-package machinekit.authoring;
+package machinekit.document;
 
+import cadkit.parametric.BlueprintCompiler;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import machinekit.assembly.MotorPlate;
-import machinekit.authoring.RecipeBlueprintAdapter;
 import machinekit.blueprints.XyzStageBlueprint;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
+import machinekit.component.ComponentRegistry as RecipeRegistry;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentValue;
+import machinekit.document.RecipeBlueprintAdapter;
 import machinekit.standard.FlatWasher;
 import machinekit.standard.HexBolt;
 import machinekit.transmission.SpurGear;
@@ -165,6 +167,67 @@ function facetBool(bp:Blueprint, facetKind:String, field:String):Null<Bool> {
     gearDesc.build(["teeth" => Number(24.0, ""), "pressureAngle" => Number(20.0, "angle")]).unwrap().hash());
 }
 
+/** The solid volume of a wrapped recipe, compiled with the built-in recipes as its external solids. */
+function compiledVolume(blueprint:Blueprint):Float {
+  final provider = RecipeBlueprintAdapter.externalSolidProvider();
+  final compiled = BlueprintCompiler.compile(blueprint, externalFeature: provider).unwrap();
+  defer compiled.close();
+  return compiled.part.volume();
+}
+
+@:test function externalSolidProviderCompilesWrappedRecipesToSolids():Void {
+  final washer = RecipeBlueprintAdapter.wrap(FlatWasher.recipeType()).build(["size" => Text("M8")]).unwrap();
+  // ISO 7089 M8: 16 mm outside, 8.4 mm bore, 1.6 mm thick.
+  final washerVolume = Math.PI / 4.0 * (16.0 * 16.0 - 8.4 * 8.4) * 1.6;
+  Expect.that(Math.abs(compiledVolume(washer) - washerVolume) < washerVolume * 0.01);
+
+  final bolt = RecipeBlueprintAdapter.wrap(HexBolt.recipeType());
+  final shortBolt = compiledVolume(bolt.build(["size" => Text("M6"), "length" => Number(16.0, "length")]).unwrap());
+  final longBolt = compiledVolume(bolt.build(["size" => Text("M6"), "length" => Number(40.0, "length")]).unwrap());
+  Expect.that(shortBolt > 0.0);
+  Expect.that(longBolt > shortBolt);
+
+  // The radian angle parameter reaches the recipe through the degrees the blueprint carries.
+  final gear = RecipeBlueprintAdapter.wrap(SpurGear.recipeType());
+  Expect.that(compiledVolume(gear.build(["teeth" => Number(24.0, "")]).unwrap()) > 0.0);
+}
+
+@:test function wrappedRecipesNeedAProviderThatKnowsThem():Void {
+  final washer = RecipeBlueprintAdapter.wrap(FlatWasher.recipeType()).build(["size" => Text("M8")]).unwrap();
+  switch BlueprintCompiler.compile(washer) {
+    case Ok(compiled):
+      compiled.close();
+      Expect.that(false);
+    case Err(message): Expect.that(message.contains("machinekit.recipe"));
+  }
+  final empty = RecipeBlueprintAdapter.externalSolidProvider(RecipeRegistry());
+  switch BlueprintCompiler.compile(washer, externalFeature: empty) {
+    case Ok(compiled):
+      compiled.close();
+      Expect.that(false);
+    case Err(message): Expect.that(message.contains("machinekit.recipe"));
+  }
+}
+
+@:test function externalSolidsMixWithGraphFeatures():Void {
+  final washer = RecipeBlueprintAdapter.wrap(FlatWasher.recipeType()).build(["size" => Text("M8")]).unwrap();
+  final recipe = switch washer.body {
+    case Part(Features(features)): features[0];
+    default: throw Exception("A wrapped recipe has a feature body");
+  };
+  // A 20 x 20 x 1.6 mm block that the washer is cut from keeps the rest of its volume.
+  final pocketed = Blueprint("test.washer-pocket", "1.0.0", Blueprint.featuresBody([
+    BlueprintFeature("block", "box", [
+      "width" => Number(20.0, "length"),
+      "depth" => Number(20.0, "length"),
+      "height" => Number(1.6, "length")
+    ]),
+    recipe,
+    BlueprintFeature("pocket", "cut", ["target" => Text("block"), "tool" => Text("recipe")])
+  ]), [], [], []);
+  Expect.that(Math.abs(compiledVolume(pocketed) + compiledVolume(washer) - 640.0) < 0.5);
+}
+
 function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
   final bp = eval.blueprint(id);
   if (bp == null) throw Exception('Missing blueprint for #$id');
@@ -219,6 +282,10 @@ function main():Int {
     TestCase("parameterMappingCoversAllLegacyParameterKinds", parameterMappingCoversAllLegacyParameterKinds),
     TestCase("wrapsFlatWasherHexBoltAndMotorPlateRecipes", wrapsFlatWasherHexBoltAndMotorPlateRecipes),
     TestCase("wrappedLegacyRecipesWorkInsideFixedGrammarComponentAssembly",
-      wrappedLegacyRecipesWorkInsideFixedGrammarComponentAssembly)
+      wrappedLegacyRecipesWorkInsideFixedGrammarComponentAssembly),
+    TestCase("externalSolidProviderCompilesWrappedRecipesToSolids",
+      externalSolidProviderCompilesWrappedRecipesToSolids),
+    TestCase("wrappedRecipesNeedAProviderThatKnowsThem", wrappedRecipesNeedAProviderThatKnowsThem),
+    TestCase("externalSolidsMixWithGraphFeatures", externalSolidsMixWithGraphFeatures)
   ]);
 }

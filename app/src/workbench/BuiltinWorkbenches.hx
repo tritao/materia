@@ -3,7 +3,6 @@ package app.workbench;
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.viewport.ViewportXrayInput;
-import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
@@ -33,9 +32,6 @@ import humankit.ui.HumanLaunchContributor;
 import humankit.ui.HumanWorkerCommands;
 import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerRenderContributor;
-import machinekit.recipe.ui.RecipeDocumentDomain;
-import machinekit.recipe.ui.RecipeDocumentOpeners;
-import machinekit.recipe.ui.RecipeMateViewportHandler;
 import machinekit.ui.CadExtrusionModel;
 import machinekit.ui.CncWorkbench;
 import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
@@ -61,7 +57,6 @@ import simkit.ui.SimulationWorkbench;
  * Composes the workbenches each document ships with (same on desktop and browser).
  */
 class BuiltinWorkbenches {
-  static final recipeDomain = RecipeDocumentDomain();
   static final extrusionKind = ExtrusionObjectKind();
   static final workerKind = HumanWorkerKind();
 
@@ -83,7 +78,6 @@ class BuiltinWorkbenches {
       .withDefaultHxonOpener(BimDocumentOpeners.buildingOpener())
       .withDefaultHxonOpener(BimDocumentOpeners.siteOpener())
       .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
-      .withDefaultHxonOpener(RecipeDocumentOpeners.mechanicalOpener())
       .withDefaultFileOpener(IfcFileOpener())
       .withLaunchContributor(SketchLaunchContributor())
       .withLaunchContributor(RobotLaunchContributor())
@@ -91,7 +85,6 @@ class BuiltinWorkbenches {
       .withSettingsContributor(MachiningCommands.defineSettings)
       .withViewportInputHandler(() -> ViewportXrayInput())
       .withViewportInputHandler(() -> SectionPlaneInput())
-      .withViewportInputHandler(() -> RecipeMateViewportHandler())
       .withViewportInputHandler(() -> SketchViewportInputHandler())
       .withViewportInputHandler(() -> ModelessFaceSketchInput())
       .withViewportInputHandler(() -> PartTapeMeasureInput())
@@ -131,19 +124,16 @@ class BuiltinWorkbenches {
   }
 
   static function createAssemblyWorkbench():Workbench {
-    return AssemblyWorkbench.create({registerExtraCommands: (commands, host) -> {
-      ExtrusionCommands.register(commands, host);
-      RecipeDocumentDomain.registerCommands(commands, host);
-    },
+    return AssemblyWorkbench.create({
+      registerExtraCommands: ExtrusionCommands.register,
       extraKinds: [extrusionKind],
-      capabilities: [DocumentDomainCapability([recipeDomain])],
       extraCatalogSources: host -> host is ExtrusionPanelHost
-      ? [
-        ExtrusionCatalogSource(host),
-        MotedisCatalogSource(host)
-      ] : [],
-      fallbackInspectorView: RecipeDocumentDomain.inspectorView,
-      onDocumentChanged: host -> host.extensions.get(ExtrusionBrowser.HOST_KEY)?.clearDocumentContext()});
+        ? [
+          ExtrusionCatalogSource(host),
+          MotedisCatalogSource(host)
+        ] : [],
+      onDocumentChanged: host -> host.extensions.get(ExtrusionBrowser.HOST_KEY)?.clearDocumentContext()
+    });
   }
 
   static function createCncWorkbench():Workbench {

@@ -3,6 +3,7 @@ package cadkit.parametric;
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import cadkit.parametric.BlueprintCompiler.ResolvedPort;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFacet;
@@ -130,10 +131,12 @@ class CompiledBlueprintCache implements std.Disposable {
    * Return a borrowed `CachedBlueprint` for `blueprint`, compiling via `BlueprintCompiler`
    * on cache miss. Works for all ADR-006 blueprints (`WindowBlueprint`, `DoorBlueprint`,
    * `KitchenCabinetBlueprint`, MEP/sanitary fixtures, mechanical assemblies, and `SubAssembly`
-   * blueprints when `registry` is supplied).
+   * blueprints when `registry` is supplied). `externalFeature` supplies the solids of feature kinds the compiler does
+   * not know, and is not part of the key: use one provider per cache.
    */
   public function getOrCompile(blueprint:Blueprint, ?assetStore:AssetStore,
-      ?registry:ComponentRegistry, maxDepth:Int = 16):Result<CachedBlueprint, String> {
+      ?registry:ComponentRegistry, maxDepth:Int = 16,
+      ?externalFeature:ExternalFeatureProvider):Result<CachedBlueprint, String> {
     if (closed) return Err("CompiledBlueprintCache is closed");
     final hash = BlueprintHash.digest(blueprint);
     final existing = entries.get(hash);
@@ -144,9 +147,9 @@ class CompiledBlueprintCache implements std.Disposable {
     }
     misses++;
     final compiled = if (registry != null) {
-      try BlueprintCompiler.compileWithRegistry(blueprint, registry, assetStore, maxDepth, this);
+      try BlueprintCompiler.compileWithRegistry(blueprint, registry, assetStore, maxDepth, this, externalFeature);
     } else {
-      try BlueprintCompiler.compile(blueprint, assetStore, this);
+      try BlueprintCompiler.compile(blueprint, assetStore, this, externalFeature);
     };
     final entry = CacheEntry(hash, compiled, false, ++accessCounter);
     entries.set(hash, entry);

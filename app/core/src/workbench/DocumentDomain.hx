@@ -13,8 +13,8 @@ import haxeon.ui.icons.IconName;
 import std.collections.ReadonlyArray;
 
 /**
- * Document-lifecycle extension capability contributed by workbenches (e.g. BIM buildings,
- * blueprint assemblies, mechanical recipe assemblies) through the unified `WorkbenchRegistry`.
+ * Document-lifecycle extension capability contributed by workbenches (e.g. BIM buildings
+ * and blueprint assemblies) through the unified `WorkbenchRegistry`.
  * Panels, commands, and inspector views live directly on `Workbench`.
  */
 interface DocumentDomainHandler {

@@ -7,6 +7,7 @@ import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
@@ -218,11 +219,13 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     get return parts.persistence.isDirty();
   }
 
+  /** `externalFeature` supplies the solids of feature kinds that `BlueprintCompiler` does not know. */
   public function new(?registry:ComponentRegistry, ?assetStore:AssetStore,
-      ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache) {
+      ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache,
+      ?externalFeature:ExternalFeatureProvider) {
     this.registry = registry == null ? ComponentRegistry() : registry.fork();
     this.assetStore = assetStore;
-    this.compilation = BlueprintCompilationStore(blueprintCache);
+    this.compilation = BlueprintCompilationStore(blueprintCache, externalFeature);
     this.parts = BlueprintSessionParts(this, history ?? EditHistory());
   }
 

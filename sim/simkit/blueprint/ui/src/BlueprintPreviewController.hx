@@ -135,7 +135,8 @@ class BlueprintPreviewController {
         nextPreviewMeshesById.set(occ.id, compiledFast);
         newlyPreviewedManifold++;
       } else {
-        switch BlueprintCompiler.compileWithRegistry(bp, registry, assetStore, MAX_SUBASSEMBLY_DEPTH) {
+        switch BlueprintCompiler.compileWithRegistry(bp, registry, assetStore, MAX_SUBASSEMBLY_DEPTH,
+          externalFeature: store.externalFeature) {
           case Ok(compiledBp):
             nextOwnedCompiledByHash.set(key, compiledBp);
             nextResolvedCompiledById.set(occ.id, compiledBp);

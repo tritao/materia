@@ -31,7 +31,6 @@ haxeon-platform = { workspace = true }
 haxeon-platform-core = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit-ui = { workspace = true }
-machinekit-recipe-ui = { workspace = true }
 machinekit-ui = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }

@@ -130,9 +130,8 @@ tabs too.
 - [Buildings](../aec/ARCHKIT.md) open in the 2D plan and 3D viewport. The Code panel
   edits the same document. If an edit is invalid, the last accepted building
   stays visible and Save leaves the file untouched.
-- [MachineKit assemblies](../manufacturing/machinekit/tests/authoring/motor-mount.hxon) open
-  for inspection. Select occurrences or hide groups in the hierarchy. The
-  recipe owns placements and the editor keeps the source read-only.
+- [Assemblies](../machines/xyz-stage/xyz-stage.assembly.hxon) place and mate components. See
+  [working with assemblies](#working-with-assemblies).
 - Parts use the dedicated `.part.hxon` extension and the feature timeline below.
 
 Opening a `.project.hxon` generator project through **Open** asks for approval before
@@ -147,309 +146,36 @@ On the desktop Start page, select **Building**, **Assembly** or **Part** under *
 | Template | Startup design | File suffix |
 | --- | --- | --- |
 | Building | Empty ground floor with exterior and partition wall types | `.building.hxon` |
-| Assembly | Motor fixed to a mounting plate (read-only 3D view) | `.assembly.hxon` |
+| Assembly | One grounded servo motor | `.assembly.hxon` |
 | Part | Pivot lug with a sketch and extrusion | `.part.hxon` |
 
 To start with an existing HXON design, choose **New project...** and select the file. Save the project in the design's folder or a parent folder. For example, choose `parts/lug.part.hxon` and save `Workshop.project.hxon` beside the `parts` folder. Materia adds the `.project.hxon` suffix if needed and refuses to replace an existing file.
 
 The project opens with that design as its startup document. The original file stays in place. Use **Documents → Link existing…** to link other designs under the project folder.
 
-## Publishing and inserting a CAD family
+## Publishing a CAD family
 
-Open a saved project part in millimetres with a material. In the Inspector, expand **Publish family**, select the literal lengths that assembly users can override and optionally add the **Base face connector at origin**. Choose **Publish**. Materia saves the [family declaration](../core/projectkit/authoring/README.md#part-families) in the project file. Formulas stay in the part. The fixed connector named `base` faces down the local Z axis.
+Open a saved project part in millimetres with a material. In the Inspector, expand **Publish family**, select the literal lengths that assembly users can override and optionally add the **Base face connector at origin**. Choose **Publish**. Materia writes the interface into the `.part.hxon` file as exported parameters and ports, and the part is then a component that assemblies can use. The fixed connector named `base` faces down the local Z axis.
 
-Open a recipe assembly in that project, select the assembly root and choose **Insert family…** in the Inspector. The new occurrence starts at the origin. Repeated insertions can overlap until you move them. The first insertion adds the recipe declaration and a shared type when needed. Later insertions reuse the first type with literal values. Undo removes the entire insertion in one step. Save the assembly to keep it.
+## Working with assemblies
 
-**Insert part…** still creates a plain link. Saving changes to a part refreshes its dependent assemblies. Published inputs are fixed in the Inspector. To change the declaration, edit the project source and reopen it. Hosts with explicit recipe lists manage their own approvals.
-
-## Using a project part in an assembly
-
-Open [linked-parts.project.hxon](../linked-parts.project.hxon) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxon) refers to the part by its project link ID. Select **Insert part…** in the Inspector and choose **Pivot lug** to add a third occurrence. A translucent orange preview of the part appears at the assembly origin. It hides while you pick a mating cylinder. Drag the arrows and yaw ring to position it. Snapping and typed coordinates work during a drag. Release to keep that adjustment in the preview, or press Escape to discard the current drag. Choose **Place part** to insert and select the occurrence at that pose in one undoable edit. Choose **Cancel placement** or press Escape with the viewport focused between drags to discard the preview.
-
-During insertion or a placement handle drag, the viewport marks interfering parts in red. The Inspector names the parts involved and flags incomplete checks. Surface contact is fine. Shared volume above the allowed tolerance is a warning, and you can still place the part. This checks sampled poses against the other assembly occurrences, including hidden ones. When dragging a linked part that other parts follow, pause briefly to see their solved positions. The check includes overlaps within the moving group and between moving and stationary parts. Continuing the drag clears that result until you pause again. Use **Check interference** for a full check of the committed assembly.
-
-
-During an axis drag, press **G** for a one-time alignment or **P** to keep a face mate. Point at a flat outer face and optionally type the clearance in millimetres. A pending mate hides its axis arrow. Release it in the Inspector to keep the current position and free the axis. Release X and Y mates before changing yaw. A Z mate allows rotation.
-
-To line up a bore or shaft, choose **Mate cylinder…** and select a cylinder on the new part by diameter and local centre (in millimetres). Click a cylindrical wall on an existing part. The preview rotates and moves onto the cylinder axis, including tilted bores. Press Escape to cancel just the pick. **Release concentric mate** preserves the solved position and orientation and frees the transverse axes and yaw.
-
-Drag the remaining arrow to slide along the bore. Its label tells you which world coordinate controls travel. On a tilted bore marked Z, entering 10 sets the part origin to Z = 10 mm and adjusts X and Y to keep the cylinders aligned. A face mate can fix the travel coordinate if the rotated part has a compatible flat outer face. Release any face mate driving a transverse coordinate before aligning the cylinders.
-
-Before choosing **Place part**, use **Enter from** to reverse the insertion direction and **Twist (°)** to rotate around the bore. Enter a signed **Axial offset (mm)** to lock travel, then choose the **Parent end** and **Child end** to measure between. Zero locks the selected ends together. If a face mate already controls travel, release it before setting an offset. **Free travel** keeps the current position. **Free twist** returns to the twist determined by the original placement.
-
-These controls update the preview. **Cancel placement** discards all the changes. **Place part** commits the occurrence and all pending mates in one undo step.
-
-To add a part from another file, first use **Documents → Link existing…** to make it available in the project.
-
-In HXON, each occurrence points at a project document. Its optional placement points at the occurrence.
-
-```hcl
-linkedPart "Left lug" #c1 { document = "b1" }
-placement #d1 { member = "c1" x = -50mm }
-```
-
-Look up `b1` in the project manifest. Give each occurrence and placement its own ID. Renaming a link keeps its references intact. Remove all occurrences before unlinking the part.
-
-Saving a part in Materia refreshes its occurrences in open assemblies with no pending edits. If an assembly has pending edits, Materia retries the refresh when a save, undo or redo returns the assembly to its saved state. A successful refresh starts a new history for that tab. If a pattern draft is open, apply or cancel it first and save. Unsaved edits stay in the part tab. If a rebuild fails or the assembly or its manifest changed on disk, the assembly keeps its previous geometry and displays a warning in the inspector. A save checks the last known text of the design and each variant layer. Use **Save As** to recover a local edit if only the active file changed. If a base changed, reopen the variant before editing. Linked assemblies save to their original paths only. Reopen the project to load external changes. Closed assemblies read the latest saved parts when opened.
-
-Select an unmounted linked part in the assembly viewport. Drag a red X, green Y or blue Z arrow to translate along a world axis. Drag the purple ring to rotate about the part’s placement origin around world Z. Free dragging previews the selected part in 0.1 mm or 0.1 degree increments. Orbit to reveal axes or a ring viewed edge-on.
-
-- Press **G** during an axis drag to align opposing outer faces. Point at a flat outer face perpendicular to the drag axis. Materia finds the moving part’s opposite outer face and aligns the two planes. Leave the gap empty for flush alignment or type a nonnegative clearance in millimetres. Press **G** again to return to ordinary placement. Releasing without a compatible face cancels the edit. The other axes stay fixed, so the faces may be offset sideways. Saving records the resulting placement without a persistent constraint.
-- Press **P** during an axis drag to keep the alignment as a face mate. Pick the same kind of face and optionally type a gap. The mate owns that axis, so its arrow disappears. Select the driven part and use **Release** in the inspector to restore a free coordinate at the current position.
-- Hold **Ctrl** during an axis drag and point at another visible component. A teal marker identifies the surface point, nearby edge, or projected bounding-box centre under the pointer. The moving part’s origin takes that point’s coordinate on the dragged axis. The other coordinates stay fixed. This saves a placement without adding a persistent mate.
-- Enable **Snap** to align coordinates to the viewport grid and yaw to 15° increments. Hold Shift during a drag for 1 mm or 15° snapping. Hold Alt after starting a drag to bypass snapping.
-- Outside gap mode, type an absolute coordinate in millimetres or a yaw in degrees. For example, typing `-62.75` on X places the origin at −62.75 mm. Typed values override snapping. Backspace clears one character at a time and returns to pointer control when empty.
-- Press Enter or release to commit one undoable edit. Escape cancels. Releasing with an incomplete number cancels the edit.
-
-Select a directly linked part to see which motions its mates leave free relative to its parents. X, Y and Z indicate translations. RX, RY and RZ indicate rotations. A concentric mate can leave a slide or turn along its bore. A declared joint gets a separate motion label. The count excludes joint motion and ignores collisions and limits. A rotation can still invalidate a required flat support. **Direct edits** lists the placement controls, with formula-driven coordinates marked HXON.
-
-To retarget an existing face mate, select its child and choose **Pick parent face**. Pick a flat outer face with the indicated axis and side. The gap stays unchanged. An incompatible face leaves the picker active for another try. Escape cancels the pick, and Undo restores the previous parent.
-
-Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXON file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
-
-### Mounting one linked part on another
-
-Select the part to mount and choose its **Linked part parent** in the inspector. The part stays where you placed it. Moving or turning the parent now carries the part with it. Choose **Parent · World** to detach at the current position and orientation. Each change is one undo step.
-
-In HXON, an optional `parent` on a placement makes its distances and angles local to that part. Here the tool sits 20 mm along the carriage’s X axis and turns 30 degrees around its local Z axis.
+Assemblies are [blueprint documents](../core/componentkit/ADR-006-component-model.md) with the `.assembly.hxon` extension. A `use` block names a component, a `component` block places one, and `mate` and `pattern` blocks relate them. The [XYZ stage](../machines/xyz-stage/xyz-stage.assembly.hxon) is a complete example.
 
 ```hxon
-linkedPart "Carriage" #c1 { document = "b1" }
-linkedPart "Tool" #c3 { document = "b2" }
-placement #d9 { member = "c3" parent = "c1" x = 20mm yaw = 30deg }
-```
-
-Both parts must be active direct links in the same assembly. You can chain mounts, including on a sliding or rotating parent. The arrows follow the parent’s solved X, Y and Z axes. The ring turns the mounted part about an axis parallel to the parent’s Z axis through the mounted part’s placement origin. Hold **Ctrl** to project a snap target onto the dragged axis. Type an absolute local value during a drag, or use the inspector to edit X, Y and Z in millimetres and roll, pitch and yaw in degrees. Each formula-driven field stays protected. Each committed edit takes one undo step.
-
-Detach the part before using world placement or **G** and **P** face alignment. Release conflicting face and concentric mates before mounting a part, and use **Seed axes** for its patterns. Detach followers before removing or suppressing their parent.
-
-### Patterning a linked part
-
-Open [pattern-lugs.project.hxon](../pattern-lugs.project.hxon) to see a row and a ring of pivot lugs. The [assembly source](examples/pattern-lugs.assembly.hxon) declares each pattern from a `linkedPart` seed.
-
-```hxon
-linearPattern "Row" #f1 { seed = "c1" count = 5 dx = 45mm suppress = [2] }
-circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm }
-```
-
-- `count` includes the seed and runs from 1 to 100. The seed is unchanged.
-- Copies are numbered from slot 1 and identified as `f1/1`, `f1/3` and so on. `suppress` omits slots without renumbering the others. Changing `count` or the step keeps the IDs of the slots that remain.
-- **World axes** is the default when `space` is omitted. A step along X stays parallel to world X when the seed turns.
-- **Seed axes** (`space = "seed"`) measures steps, axes and centres in the seed’s local frame. Copies move rigidly with the seed. For example, a 50 mm step along local X turns with the part when you rotate it.
-- A linear pattern steps each slot by `dx`, `dy` and `dz` in millimetres.
-- A circular pattern turns each slot by `angle` from the one before, about the selected `axis` (`"x"`, `"y"` or `"z"`, default `"z"`) through `centerX`, `centerY` and `centerZ`. Positive angles turn anticlockwise seen from the positive axis. Copies turn with the ring. An angle that would put a copy back on the seed is refused.
-- Copies follow the seed's solved position, including its face and concentric mates. Pause briefly during a drag to preview the copies and check for interference.
-- Each copy is selected, listed and checked for interference separately, under a group named after the pattern. Like the seed, copies are linked parts, so they add no purchase BOM lines.
-
-Only directly linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated independently. New patterns on a sliding or rotating joint default to **Seed axes**. Before adding a joint to an existing seed, switch all its patterns to **Seed axes** and check the preview. Changing the coordinate frame can move the copies. Remove a seed's patterns in HXON before removing the seed.
-
-#### Editing patterns in the inspector
-
-Select a linked part and choose **Add linear pattern** or **Add circular pattern**. To edit a pattern, select its seed, one of its copies or its group in the hierarchy, then choose **Edit pattern**. Choose **Pattern space**, set the count, step or axis, centre and angle, and suppress or restore individual slots. A group stays in the hierarchy when all of its copies are suppressed.
-
-Orange outlines show where the copies will go while you type. **Apply pattern** writes the changed fields as one undo step. **Cancel pattern** discards them. Selecting something else or changing the assembly, including undo and redo, also discards them.
-
-- The outlines are the seed's bounding box in each slot. The solid copies do not move until Apply.
-- The preview checks only the pattern's own rules. Other errors are reported on Apply.
-- A field set by a formula is shown read-only and kept as written. A formula `suppress` list cannot be toggled.
-- Lowering the count drops the suppression of slots that no longer exist.
-- The inspector does not rename or delete patterns or change a seed. Edit HXON for those.
-
-### Linking a whole assembly
-
-Open [nested-parts.project.hxon](../nested-parts.project.hxon) to see two rows of lugs. [Its root assembly](examples/lug-rows.assembly.hxon) places the [lug pair](examples/lug-pair.assembly.hxon) twice by project link ID.
-
-```hxon
-linkedAssembly "Front row" #e1 { document = "c1" }
-placement #d1 { member = "e1" y = -40mm }
-```
-
-Each part has a path. For example, `e1/c1` is part `c1` of the assembly placed by `e1`, and deeper links add segments. Placements compose from the outside in. Selecting a part selects it under its top-level `linkedAssembly`. Saving the open assembly writes only its own file, and saving a linked assembly rebuilds the open assemblies that use it.
-
-Select a linked part to see **Quantity in assembly** in the inspector. It counts every active occurrence of the same project part, including direct placements, pattern copies and nested parts.
-
-- A linked assembly may contain only `linkedPart`, `linkedAssembly` and `placement` blocks. Mates, joints and generated hardware are refused.
-- Mates, joints and drag handles do not apply to a linked assembly or the parts inside it. Place it with the inspector or in HXON, or edit the linked file.
-- At most 16 path segments and 1000 nested occurrences. Cycles, missing links and empty linked assemblies are refused, and the previous assembly stays open.
-- As with a `linkedPart`, the parts add no purchase lines.
-
-#### Inspecting relations
-
-Select an occurrence with a mate or pattern in the 3D view or Hierarchy. **Relations** in the Inspector shows the parts it **Depends on** and the parts it is **Used by**. Select a counterpart to follow the relationship. A pattern with several active copies opens its group in the Hierarchy. Suppressed copies are omitted.
-
-The list uses the accepted assembly. Its order has no effect on placement. A prismatic or revolute joint appears with its concentric mate. **May affect** counts direct dependents, then any others reached through them. Each occurrence is counted once across all axes, so a change along one axis can move fewer parts. Navigation leaves the design and undo history unchanged.
-
-#### Suppressing, replacing and removing linked parts
-
-Open [lug-options.project.hxon](../lug-options.project.hxon). Select **Middle lug (suppressed)** in the hierarchy and choose **Restore part**. The middle lug reappears at its saved placement. Select **Right lug** and change **Reference** to **Pivot lug** to remove the extra drill hole from that occurrence. Undo twice to return to the original arrangement.
-
-- **Suppress part** writes `suppressed = true` on a top-level `linkedPart`. The ID, placement and project link stay in the assembly. The part leaves the viewport, interference checks and quantities, including in assemblies that link this one. **Restore part** writes `false`. A formula driving suppression is editable in HXON.
-- Keep at least one active occurrence. Remove or redirect a dependent mate or pattern before suppressing its endpoint or seed. To omit just one pattern copy, edit its slot in the pattern.
-- **Reference** appears when the project offers another part. It changes the selected occurrence's document and keeps its ID, label and authored relationships. Check **Relations** for dependents. Replacing a pattern seed also changes its copies. The editor rebuilds the proposed assembly and refuses an invalid part or an unsatisfied mate. Check the resulting fit before saving.
-- **Remove part** deletes the selected occurrence and its placement from the assembly. It leaves the part file and its project link intact. You can also remove a suppressed occurrence from its hierarchy row. Resolve any mates, patterns or formulas that still need the occurrence or its placement first. The assembly must keep at least one active occurrence.
-- Restore a suppressed part before replacing it. For a nested part, open the assembly that defines it. Each successful change takes one undo step. Only **Save** writes the assembly file.
-
-#### Editing links in the inspector
-
-Open an assembly from its project, for example `nested-parts.project.hxon`.
-
-- **Insert assembly** adds a `linkedAssembly` for another assembly document in the project, at the origin. It may cover parts that are already there until you move it.
-- Select a nested part, or its group in the hierarchy, to edit the top-level link that places it. **Reference** points the link at another assembly and keeps its placement.
-- **X**, **Y**, **Z** (mm) and **Roll**, **Pitch**, **Yaw** (°) write its `placement`. Press Enter to apply.
-
-Each change is one undo step, and only Save writes it to the file. Inserting, replacing or removing a link reads the saved versions of all documents the assembly still references. Saved changes to other links can appear at the same time. Cycles, missing or unsupported documents and a changed project manifest are refused with the reason, and the assembly stays as it was. If several links name one broken document, repair that file or edit HXON before repointing the links.
-
-Use HXON to remove or rename a linked assembly. Linked assemblies have no drag handle. Values written as HXON formulas are read-only. Deeper links are edited in their own file. Only documents already in the project can be linked. All assembly documents are listed, including ones that will be refused. If the assembly has unsaved changes, Materia postpones a linked file refresh until the assembly returns to its saved state.
-
-### Checking interference
-
-In an open assembly, choose **Check interference** in the inspector or the command palette. It measures the volume that each pair of parts shares at the current positions, including hidden parts. Select a result to highlight the pair.
-
-- A pair is reported when it shares more than 0.001 mm³. Touching faces are clear.
-- Parts generated by a MachineKit recipe keep MachineKit's allowances. For example, a screw may share volume with the part it is mated to. An engagement that no mate declares is reported, such as a screw mated to a plate that threads into a motor behind it. Linked parts have no allowances.
-- **Incomplete check** means a part had no solid or an intersection failed. Those pairs are not clear.
-
-The result is advisory. It is not saved or added to undo history, and any edit, undo, redo, reload or placement drag discards it. Run the check again afterwards. It does not check motion between positions or clearances. The editor waits while it runs, which can take a while for large assemblies.
-
-### Editing a component in an assembly
-
-Open the design project, select a directly authored recipe occurrence and choose **Edit component** in the inspector. Edit a value and press Enter to stage it. The scene keeps its accepted geometry until **Apply** rebuilds the assembly. One undo restores the entire edit. **Cancel** discards the draft. Changing the selection ends the draft, so apply any changes you want to keep first.
-
-An override belongs to the selected occurrence. Clear **Override** for a field and apply to restore its inherited value. Formula-controlled fields are read-only. Save writes the accepted HXON revision to the assembly file.
-
-Hosts can pass a `recipeRegistry` to `ReferenceEditorApp` or `ProjectDocumentSession`. The selection applies to HXON recipes across that host’s tabs. If a family is missing, add it to the host registry and reopen the project. The editor never installs providers from a document. See the [supplier example](tests/provider-fixture/src/Shim.hx).
-
-### Placing motor mounting screws
-
-In a recipe assembly opened from a design project, select a motor plate that is mated to its motor. The inspector shows **Socket head cap screw**. Choose a free seat and a length, then choose **Place screw**. The size is the motor flange's thread. Lengths are the ISO 4762 preferred lengths that pass the [motor mount checks](../manufacturing/machinekit/authoring/README.md#motor-mount-validation): minimum engagement, remaining tip clearance and threaded length.
-
-Each placement adds one screw occurrence and its fixed mate to the HXON source, as one undoable edit. It declares the screw recipe if the file has none, and reuses a screw type with the same size, length and property class (12.9). A type whose values are formulas is reused only on a plate that already uses it. Other source text, formulas and comments stay as written. The screw joins the purchase BOM once. **Save** writes the assembly and refuses if the file changed on disk.
-
-Limitations:
-
-- Screws go only into the motor bolt holes (`bolt1`, `bolt2`, …) of a motor plate on a tapped motor. A drilled flange takes [through bolts](#placing-through-bolts-on-a-drilled-motor-flange). Profile rail holes and other parts are not supported.
-- No picking of holes or connectors in the viewport, and no thread is inferred from geometry.
-- One screw at a time, with no property class choice. To remove or change a saved screw, undo or edit the HXON.
-- Assemblies opened outside a design project, and generated scenes, do not offer the action.
-
-### Placing through bolts on a drilled motor flange
-
-Select a motor plate that is mated to a motor with a drilled flange, such as a Leadshine servo. The inspector shows **Through bolt and nut**. Choose a free seat, then choose **Place bolt stack**. [servo-mount.hxon](../manufacturing/machinekit/tests/authoring/servo-mount.hxon) works as the entry document of a design project.
-
-The stack is an ISO 4762 screw (12.9) with its head on the plate, an ISO 7089 washer under the head, a second washer behind the flange and an ISO 4032 nut. There is nothing to choose:
-
-- **Size** is the screw the flange names, otherwise the largest whose medium clearance hole fits the flange hole. A 6.5 mm hole therefore takes M5.
-- **Length** is the shortest ISO 4762 preferred length that passes the plate, flange, both washers and the nut with two pitches to spare, without the unthreaded shank reaching the nut. `JointFasteners` selects it.
-
-One placement adds the four parts and their fixed mates as one undoable edit, and each joins the purchase BOM once. Recipe declarations and types are reused or added as for screws. The washers seat on the plate's `bolt1`… and `nutSeat1`… connectors. A later edit that leaves the screw too short is refused. Undo the stack first.
-
-The inspector explains why placement failed in these cases.
-
-- The flange does not state its hole diameter or thickness, or declares both a thread and a hole.
-- The hole is too small for the screw the flange names (the 5.1 mm holes of the drilled NEMA 23 steppers against M5).
-- No compatible length, washer or nut is available.
-- The plate edge is too close to a hole for the washer, or the hole already holds hardware.
-
-Run **Check interference** for overlaps. Automatic selection checks geometric fit only. It does not verify tool access, clearance behind the flange, preload or nut strength compatibility. Washers and nuts cannot be chosen, and a stack is removed by undo or by editing the HXON.
-
-### Making a concentric mate a prismatic joint
-
-In a linked assembly opened from a design project, a concentric mate with a **Twist** and no **Offset** leaves its part one motion: sliding along the hole. Select the part and choose **Make Prismatic joint** (command `assembly.convert-to-joint`). Nothing moves. The editor adds one declaration to the HXON source, as one undoable edit:
-
-```hxon
-prismaticJoint #e2 { mate = "e1" }
-```
-
-The concentric mate stays. It still places the part, follows geometry changes and defines the axis. The inspector's **Position** field adds `position = 12mm`: the distance along the hole line from where the source places the part, positive toward the positive travel coordinate. Undo, redo and **Save** work as for other source edits. The published assembly has a prismatic joint from the mate's parent to the part.
-
-Limits:
-
-- A concentric mate that can only turn converts to a [revolute joint](#making-a-concentric-mate-a-revolute-joint) instead. Face mates and fully constrained parts are not offered.
-- The part's placement is now the joint's zero, so it cannot be dragged or typed. Its travel coordinate keeps its value or formula. That coordinate is a world position: moving the parent along the hole does not carry the part with it.
-- Face and concentric mates cannot use the jointed part as their parent, and a face mate must not drive its travel coordinate.
-- See [joint limits, removal and dragging](#joint-limits-removal-and-dragging).
-
-### Making a concentric mate a revolute joint
-
-A concentric mate with an axial **Offset** and no **Twist** lets the part turn in the hole without sliding. Select the part and choose **Make Revolute joint** (the same `assembly.convert-to-joint` command). Nothing moves. The editor adds a single HXON declaration.
-
-```hxon
-revoluteJoint #e2 { mate = "e1" }
-```
-
-The inspector's **Angle** field sets the turn about the hole line from the orientation the source gives the part, counterclockwise when looking back along the positive travel coordinate. The line may be tilted and need not pass through the part's origin. The published assembly has a revolute joint from the mate's parent to the part. Undo, redo and **Save** work as for other source edits.
-
-- The part's placement and the mate define the joint's zero, so the placement cannot be dragged or typed.
-- Face and concentric mates cannot use the jointed part as their parent.
-- See [joint limits, removal and dragging](#joint-limits-removal-and-dragging).
-
-### Joint limits, removal and dragging
-
-Use millimetres for slide limits and degrees for rotation limits.
-
-    prismaticJoint #e2 { mate = "e1" position = 10mm lower = 0mm upper = 40mm }
-    revoluteJoint #e3 { mate = "e4" lower = -90deg upper = 90deg }
-
-Edit them in the inspector's **Lower limit** and **Upper limit** fields. Clear a field to remove that limit. The lower limit must be below the upper one, and the current coordinate must lie between them. An edit that breaks either rule is refused, so setting a limit never moves a part. The published assembly joint carries the limits. A bounded revolute joint keeps accumulated turns (400° stays 400°).
-
-Select the jointed part and drag the orange arrow along its line, or the orange ring around it. The part previews during the drag and stops at the limits. Release writes the coordinate as one undoable edit and **Escape** cancels. Type a number during the drag and press **Enter** for an exact value; a value outside the limits is not accepted. With grid snapping on, slides snap to the grid spacing and turns to 15°. An edit or undo during a drag drops it.
-
-**Remove joint, keep pose** deletes the declaration and keeps the mate. It writes the position into the part's travel coordinate, or the turned orientation into its roll, pitch and yaw. When an expression drives a value that would have to change, the removal is refused. **Remove joint and reset to zero** returns the part to where the mate alone puts it and leaves the placement as written. Removal also drops the joint's limits, including any limit formulas.
-
-- A coordinate written as an expression has no drag handle and its joint cannot be removed from the inspector. Edit it in HXON.
-- During a slide or turn, the viewport marks interference in red and the inspector reports overlapping parts or incomplete checks. Mounted parts and seed-space pattern copies follow the jointed part. These warnings sample individual poses and allow you to continue through an overlap. The authored joint limits still stop the handle.
-- There is no handle when its line is seen end-on (slide) or its ring edge-on (turn). Joint drags have no face or edge snapping.
-
-### Persistent face mates
-
-Inside an assembly, this constraint keeps the bottom of linked occurrence `c1` 2.5 mm above the top of `c2` when either part changes.
-
-```hxon
-faceMate #f1 {
-  parent = "c2"
-  child = "c1"
-  axis = "z"
-  side = "max"
-  gap = 2.5mm
+use "servo" { component = "machinekit.motion.servo" version = "1.0.0" }
+
+component "Motor" #c1 {
+  of = "servo"
+  grounded = true
+  set "series" { value = "60mm" }
 }
 ```
 
-Select the driven occurrence to edit its mates in the inspector. Each mate shows its HXON ID and solved position. Choose a parent, axis or parent face to rebuild immediately. Enter a nonnegative gap in millimetres and press **Enter** to apply it. Each successful change is one undo step. Changing axes preserves the solved position on the old axis. Coordinates driven by another mate or a formula are unavailable. Edit formula-backed mate fields in HXON.
+- An assembly can use the built-in components and every `.part.hxon` and `.assembly.hxon` file of its project.
+- The assembly commands mate two faces as planar, coaxial, parallel or perpendicular, and edit a part in the context of its assembly.
+- An assembly exports to STEP, STL, MuJoCo MJCF, 2D drawings and a bill of materials.
 
-If an edit fails, the inspector reports the conflict and keeps the previous assembly. For a missing support, choose a side with a flat outer face. For a cycle, change the parent or release a mate in the reported chain.
-
-The parent side is the minimum or maximum outer plane (`min` or `max`) along a world axis. The child supplies the opposite plane. The solver finds these planes again from the current CAD geometry on every rebuild. It rejects missing flat supports, negative gaps, duplicate drivers and cycles along an axis. Omit the driven coordinate from the child's `placement` block. Other axes remain independent. This constrains plane separation only. It does not check lateral overlap or collisions with other components.
-
-### Concentric mates
-
-In the assembly inspector choose **Concentric mate**. Pick the cylindrical wall of the parent hole or shaft, then a cylinder on the linked part to move. The part turns through the smaller angle needed to align the centre lines. Opposite directions already count as aligned. By default the mate leaves twist unconstrained. It does not check the fit.
-
-HXON stores both persistent CAD face names in a `coaxialMate` block. Its `axis` is the world coordinate with the largest component along the parent centre line at creation. For example, when a bore tilts 30° from Z toward X, moving the child 10 mm in Z also moves it about 5.77 mm in X. For a compatible flat support, a face mate can drive the independent coordinate instead. If the bore later turns perpendicular to the stored axis, release and recreate the mate before changing the angle.
-
-The `placement` angles are applied as roll about X, pitch about Y, then yaw about Z. **Release concentric mate** records the solved orientation and transverse coordinates while preserving any axial mate. An expression that would need rewriting prevents release. Missing or ambiguous faces, conflicting drivers and dependency cycles stop regeneration.
-
-#### Setting insertion depth
-
-Select the moving part. **Enter from** chooses the side of the bore using the travel axis sign. For example, on a tilted Z bore, **+Z** means the end with the higher Z coordinate. Switching to **−Z** turns the moving part end-for-end about its transverse reference, preserving the twist angle. With travel free, the part origin keeps its travel coordinate. Set **Axial offset (mm)** and press **Enter** to position it relative to the selected ends.
-
-By default, the parent **Entry** is the opening on the selected side and the child **Leading** end is the tip facing into the bore. Zero brings these ends together. Positive values leave a gap and negative values insert the tip. Use parent **Exit** to measure from the opposite opening, or child **Trailing** to measure to the back of the selected cylinder. The solver measures the trimmed cylindrical faces along the bore and recomputes their limits after resizing. Changing the reference ends can make the solids overlap even with a positive offset. The mate does not check for collisions.
-
-For example, these fields inside a `coaxialMate` place the tip 4 mm beyond the opposite opening when inserting from the negative side.
-
-```hxon
-entrySide = "negative"
-parentEnd = "exit"
-childEnd = "leading"
-offset = -4mm
-```
-
-Omitting the three choices gives `"positive"`, `"entry"` and `"leading"`. An offset replaces the child's literal travel coordinate. A face mate or expression already driving travel must be released or edited first. **Free travel** removes the offset and restores a literal coordinate at the current position. It keeps concentric alignment, insertion choices and any twist lock.
-
-#### Locking twist
-
-Select the moving part, enter a signed angle in **Twist (°)** and press **Enter**. The angle follows the parent as it rotates. The bore centre lines remain coincident and the existing travel coordinate stays independent. Choose **Free twist** to return to the orientation derived from the original placement. **Release concentric mate** instead preserves the current pose and removes the entire constraint.
-
-In HXON, add `twist = 30deg` to the `coaxialMate` block. An omitted field leaves twist free. An explicit `0deg` aligns the two reference directions. Each reference is the part's local X direction projected perpendicular to its bore, with local Y used when X runs along the bore. Positive angles follow the right-hand rule about the bore direction pointing toward the positive travel coordinate. For a Z bore, a parent yaw of 30° and a twist of −90° give the upright child a yaw of −60°. Edit expressions such as `twist = 360deg / 6` in HXON.
+The older recipe assemblies (`version = 1` with `recipe` or `linkedPart` blocks) and structural assemblies are retired. Opening one reports this and leaves the open document in place.
 
 ## Browsing a design project
 
@@ -459,7 +185,7 @@ Choose **Open** and select [examples.project.hxon](../examples.project.hxon), or
 ./app/run-built.sh --project="$PWD/examples.project.hxon"
 ```
 
-The example opens Riverside. The **Documents** dock lists the linked buildings, assemblies and parts. Select **Motor mount** or **Pivot lug** to open each in its own tab. Selecting Riverside again returns to the same building, with its draft and undo history intact. To reopen a closed Documents dock, reopen the manifest.
+The example opens Riverside. The **Documents** dock lists the linked buildings, assemblies and parts. Select **XYZ stage** or **Pivot lug** to open each in its own tab. Selecting Riverside again returns to the same building, with its draft and undo history intact. To reopen a closed Documents dock, reopen the manifest.
 
 The startup design is marked **(startup)**. Select another design and click **Set as startup** in the Documents dock to open it first next time. This immediately saves the project manifest. Open tabs and unsaved design edits stay in place. If the manifest changed on disk, reopen it before trying again.
 
@@ -472,7 +198,7 @@ Use the controls below the linked designs to edit the manifest.
 
 These changes save immediately. Each linked file must have valid HXON syntax and the declared kind. You can remove a broken link through the ProjectKit API if you have the manifest source.
 
-Opening a document project checks every link and runs no generator. Each design keeps its own file and save operation. Assemblies currently open read-only. Reopen the manifest after changing its document list.
+Opening a document project checks every link and runs no generator. Each design keeps its own file and save operation. Reopen the manifest after changing its document list.
 
 ## Editing a part in HXON
 

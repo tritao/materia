@@ -4,7 +4,7 @@ The experimental `projectkit.authoring` package reads document projects and CAD 
 
 ## Document projects
 
-The [mixed example](../../../examples.project.hxon) links the Riverside building, a MachineKit motor mount and a CadKit pivot lug. A project with only one part can be as small as this.
+The [mixed example](../../../examples.project.hxon) links the Riverside building, an XYZ stage assembly and a CadKit pivot lug. A project with only one part can be as small as this.
 
 ```hcl
 project "Mechanism" {

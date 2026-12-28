@@ -3,6 +3,7 @@ package simkit.blueprint.ui;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
@@ -49,7 +50,8 @@ class BlueprintCompilationStore {
   var sessionOwnedByHash:Map<String, CompiledBlueprint> = Map();
   var pinnedCacheHashes:Map<String, Bool> = Map();
 
-  public function new(?blueprintCache:CompiledBlueprintCache) {
+  public function new(?blueprintCache:CompiledBlueprintCache,
+      public final externalFeature:Null<ExternalFeatureProvider> = null) {
     this.ownsBlueprintCache = blueprintCache == null;
     this.blueprintCache = blueprintCache ?? CompiledBlueprintCache();
   }
@@ -122,7 +124,8 @@ class BlueprintCompilationStore {
           }
         }
       }
-      switch BlueprintCompiler.compileWithRegistry(bp, reg, assetStore, MAX_SUBASSEMBLY_DEPTH, blueprintCache) {
+      switch BlueprintCompiler.compileWithRegistry(bp, reg, assetStore, MAX_SUBASSEMBLY_DEPTH, blueprintCache,
+        externalFeature) {
         case Ok(compiledBp):
           inRevisionByHash.set(key, compiledBp);
           nextById.set(occ.id, compiledBp);
@@ -269,7 +272,8 @@ class BlueprintCompilationStore {
   public function runIntegrityCheck(current:EvaluatedAssembly, registry:ComponentRegistry,
       assetStore:Null<AssetStore>,
       options:Null<BlueprintIntegrityOptions>):BlueprintIntegrityReport {
-    final opts = BlueprintSessionEdits.resolveIntegrityOptions(options, assetStore, blueprintCache);
+    final opts = BlueprintSessionEdits.resolveIntegrityOptions(options, assetStore, blueprintCache,
+      externalFeature);
     return allOccurrencesCompiled(current)
       ? BlueprintIntegrity.checkCompiled(current, compiledById, opts)
       : BlueprintIntegrity.check(current, registry, opts);
@@ -279,7 +283,8 @@ class BlueprintCompilationStore {
   public function runIntegritySweep(current:EvaluatedAssembly, registry:ComponentRegistry,
       assetStore:Null<AssetStore>, samplesPerJoint:Int,
       options:Null<BlueprintIntegrityOptions>):Result<BlueprintSweepReport, String> {
-    final opts = BlueprintSessionEdits.resolveIntegrityOptions(options, assetStore, blueprintCache);
+    final opts = BlueprintSessionEdits.resolveIntegrityOptions(options, assetStore, blueprintCache,
+      externalFeature);
     return allOccurrencesCompiled(current)
       ? BlueprintIntegrity.checkSweepCompiled(current, registry, compiledById, samplesPerJoint, opts)
       : BlueprintIntegrity.checkSweep(current, registry, samplesPerJoint, opts);

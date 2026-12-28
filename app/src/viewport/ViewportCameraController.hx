@@ -304,7 +304,7 @@ class ViewportCameraController implements std.Disposable {
 
   /** World bounds change with the displayed scene, not with the camera. */
   public function updateClipBounds(vp:EditorPerspectiveViewport):Void {
-    final revision = vp.editPoseRevision + ":" + vp.scene.visualRevision + ":" + vp.runtimeRevision + ":"
+    final revision = vp.scene.visualRevision + ":" + vp.runtimeRevision + ":"
       + vp.simulationActive + ":" + vp.presentationRevision;
     if (clipBoundsRevision == revision) return;
     clipBounds.truncate(0);
@@ -432,11 +432,6 @@ class ViewportCameraController implements std.Disposable {
   }
 
   public function displayTransform(vp:EditorPerspectiveViewport, item:EditorSceneObject):Transform {
-    final preview = vp.editPoses;
-    if (preview != null && !vp.simulationActive && vp.presentation == null) {
-      final pose = preview.find(value -> value.id == item.id);
-      if (pose != null) return ViewportFraming.poseTransform(pose.position, pose.rotation);
-    }
     if (vp.simulationActive || vp.presentation != null) {
       final cached = simulationTransforms.get(item.id);
       if (cached != null) return cached;

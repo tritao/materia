@@ -231,7 +231,7 @@ class ViewportRenderSurface {
     ensureRenderer(vp);
     final width = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))).toInt();
     final height = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))).toInt();
-    final displayRevision = vp.editPoseRevision + ":" + vp.scene.visualRevision + ":" + vp.runtimeRevision + ":"
+    final displayRevision = vp.scene.visualRevision + ":" + vp.runtimeRevision + ":"
       + vp.presentationRevision + ":" + vp.previewKey();
     final activeRenderer = vp.renderer;
     if (renderedCameraRevision != vp.camera.revision) cameraMovedAt = haxeon.platform.app.PlatformClock.now();
@@ -372,7 +372,7 @@ class ViewportRenderSurface {
   }
 
   public function renderViewKey(vp:EditorPerspectiveViewport):String {
-    return vp.editPoseRevision + ":" + vp.scene.visualRevision + ":" + vp.scene.selectionRevision + ":"
+    return vp.scene.visualRevision + ":" + vp.scene.selectionRevision + ":"
       + vp.runtimeRevision + ":" + vp.simulationActive
       + ":" + vp.presentationRevision + ":" + vp.lightingRevision + ":" + vp.sliceRevision + ":"
       + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":" + vp.camera.orthographic + ":"

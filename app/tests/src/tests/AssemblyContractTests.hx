@@ -1,16 +1,21 @@
 package tests;
 
 import app.project.ProjectDocumentSession;
+import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.ui.HxonDocumentSession;
-import machinekit.authoring.RecipeDocument;
-import machinekit.authoring.RecipeStructureCopy;
-import machinekit.recipe.ui.RecipeProject;
-import std.document.Document;
+import componentkit.ComponentRegistry;
+import machinekit.document.RecipeBlueprintAdapter;
+import machinekit.standard.FlatWasher;
+import machinekit.standard.HexBolt;
+import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import std.expression.Value;
 import std.fs.Files;
 
 /**
- * Verifies that legacy structural `.assembly.hxon` files are retired, ADR-006 blueprint assemblies
- * open exclusively through `BlueprintAssemblySession`, and recipe copy-only structural mapping works.
+ * Verifies that the legacy structural and recipe `.assembly.hxon` formats are retired, and that MachineKit recipes
+ * wrapped as ADR-006 blueprints open in `BlueprintAssemblySession` as solids.
  */
 class AssemblyContractTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
@@ -33,126 +38,49 @@ class AssemblyContractTests {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final dir = Files.canonical(temp.path).unwrap().toString();
     final legacyPath = dir + "/legacy.assembly.hxon";
-    Files.writeText(legacyPath, legacyStructural).unwrap();
-    fails(() -> session.open(legacyPath), "retired");
-  }
-
-  static function hosts(pair:String, lug:String):Void {
-    scoped var temp = std.fs.TempDir.create().unwrap();
-    final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/pair.project.hxon";
-    Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxon")
-      .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
-      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
-    final path = directory + "/pair.hxon";
-    final authored = pair.replace("version = 1", 'contract = "machinekit.recipe" // pinned\n  version = 1');
-    Files.writeText(path, authored).unwrap();
-    Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-
-    final session = ProjectDocumentSession(false);
-    defer session.dispose();
-    check(session.tryOpenDesign(manifest), "Recipe project did not open");
-    final accepted = session.mechanical ?? throw Exception("Missing assembly");
-    session.save();
-    check(Files.readText(path).unwrap() == authored, "No-op save changed the source");
-
-    // A rejected open or reopen keeps the accepted owner, its path and the file on disk.
-    final other = directory + "/other.hxon";
-    function refused(source:String, expected:String):Void {
-      Files.writeText(other, source).unwrap();
-      fails(() -> session.open(other), expected);
-      Files.writeText(path, source).unwrap();
-      fails(() -> {
-        _ = session.tryOpenDesign(manifest);
-      }, expected);
-      check(session.mechanical == accepted && !accepted.current.isClosed() && session.path == path
-        && !session.isDirty(), "Rejected document replaced the accepted one");
-      check(Files.readText(path).unwrap() == source, "Rejected open rewrote the source");
+    Files.writeText(dir + "/motor.assembly.hxon", Embed.text("../../../templates/motor.assembly.hxon")).unwrap();
+    session.open(dir + "/motor.assembly.hxon");
+    final accepted = session.blueprintAssembly ?? throw Exception("Missing assembly");
+    final legacyRecipe = 'assembly "Legacy" #a1 { version = 1 linkedPart "Lug" #c1 { document = "b1" } }';
+    final legacyComponents = 'components "machinekit.assembly.motor-plate" { version = 1 }';
+    for (source in [legacyStructural, legacyRecipe, legacyComponents]) {
+      Files.writeText(legacyPath, source).unwrap();
+      fails(() -> session.open(legacyPath), "retired");
+      check(session.blueprintAssembly == accepted && !accepted.closed && session.path == dir + "/motor.assembly.hxon"
+        && !session.isDirty(), "A rejected document replaced the open one");
+      check(Files.readText(legacyPath).unwrap() == source, "A rejected open rewrote the source");
     }
-    refused('assembly "Legacy" #a1 { contract = "projectkit.structure" version = 13 }', "retired");
-    refused('assembly "Empty" {}', "requires version");
-    refused(pair.replace("version = 1", "version = 2"), "Unsupported recipe assembly version 2");
-
-    Files.writeText(path, authored).unwrap();
-    check(session.tryOpenDesign(manifest), "Reopen failed");
-    final reopened = session.mechanical ?? throw Exception("Missing reopened assembly");
-    check(reopened.current.source.document.source == authored, "Reopen changed the source or IDs");
   }
 
-  static function copy(source:RecipeDocument):RecipeStructureCopy {
-    final text = source.document.source;
-    final result = RecipeStructureCopy.of(source).unwrap();
-    check(result.equivalent(),
-      [for (entry in result.report) if (!entry.ok) entry.name + ": " + entry.detail].join("; "));
-    check(result.report.length == 6 && source.document.source == text, "Incomplete report or mutated source");
-    return result;
-  }
-
-  static function load(source:String,
-      ?lug:String):RecipeDocument return RecipeDocument.loadRegistered(Document.parse(source).unwrap(),
-    lug == null ? null : ["b1" => lug]).unwrap();
-
-  static function field(result:RecipeStructureCopy, block:String, name:String):Null<String> {
-    final found = result.blocks.find(entry -> entry.id == block) ?? throw Exception("Missing block " + block);
-    final assignment = found.fields.find(entry -> entry.name == name);
-    return assignment?.expression;
-  }
-
-  static function mapping(pair:String, lug:String, motor:String, mount:String):Void {
-    final machine = copy(load(mount));
-    check(field(machine, "a3", "length") == "plate.id_c2.thickness + 4mm" && field(machine, "c2", "thickness") == null
-      && field(machine, "c2", "type") == '"a2"', "Lost formula, inheritance or type reference");
-    check(machine.recipeSource().contains('recipe "screw" "machinekit.standard.socket-head-cap-screw" #b3'),
-      "Lost alias");
-    check(machine.references.exists(entry -> entry.source == "d1" && entry.field == ""
-      && entry.target.match(Joint("d1")))
-      && machine.references.exists(entry -> entry.source == "d1" && entry.field == "child"
-      && entry.target.match(Occurrence("c2"))), "Lost mate references");
-
-    final overridden = load(mount).edit("c2", ["thickness" => std.expression.Value.Number(7, "length")]).unwrap();
-    check(field(copy(overridden), "c2", "thickness") != null, "Lost explicit override");
-
-    final mixed = copy(load(motor.replace("version = 1\n",
-      'version = 1
-  linkedPart "Stacked lug" #f2 { document = "b1" }
-  linkedPart "Seated lug" #f1 { document = "b1" }
-  faceMate #a8 { parent = "f1" child = "f2" axis = "z" side = "max" gap = 1mm }
-  faceMate #a9 { parent = "c2" child = "f1" axis = "z" side = "max" gap = 1mm + 1mm }
-'),
-      lug));
-    check(mixed.references.exists(entry -> entry.source == "f1" && entry.field == "document"
-      && entry.target.match(ProjectDocument("b1"))) && field(mixed, "a9", "gap") == "1mm + 1mm",
-      "Lost link ID or face mate");
-
-    final base = load(pair, lug).setPlacement("c2", "pitch", 30).unwrap();
-    final project = RecipeProject("concentric", base);
-    defer project.close();
-    var face = -1;
-    var index = 0;
-    while (face < 0 && index < 64) {
-      try {
-        _ = project.current.cylinder("recipe:c2", index);
-        face = index;
-      } catch (_:Exception) {
-        // Skip non-cylindrical faces while finding a cylinder on c2.
-      }
-      index++;
+  static function wrappedRecipesAreSolids():Void {
+    final registry = ComponentRegistry();
+    for (descriptor in RecipeBlueprintAdapter.wrapAll([FlatWasher.recipeType(), HexBolt.recipeType()]))
+      registry.register(descriptor).unwrap();
+    var source = 'assembly "Bolt And Washer" {\n  length_unit = "mm"\n}\n';
+    function insert(component:String, id:String, inputs:Map<String, Value>):Void {
+      source = ComponentAssembly.insertComponent(source, registry, component, id,
+        InsertComponentOptions(id, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, inputs)).unwrap().source;
     }
-    final coaxial = base.constrainCylinders(project.current.cylinder("recipe:c2", face),
-      project.current.cylinder("recipe:c1", face)).unwrap();
-    check(copy(coaxial).blocks.exists(entry -> entry.kind == "coaxialMate"), "Lost concentric mate");
+    insert("machinekit.standard.flat-washer", "washer", ["size" => Text("M8")]);
+    insert("machinekit.standard.hex-bolt", "bolt", ["size" => Text("M8"), "length" => Number(30.0, "length")]);
 
-    check(RecipeStructureCopy.of(load('components "machinekit.assembly.motor-plate" { version = 1 }')).isErr(),
-      "Copied a component document");
+    final cache = CompiledBlueprintCache();
+    defer cache.close();
+    final session = BlueprintAssemblySession(null, null, null, cache, RecipeBlueprintAdapter.externalSolidProvider());
+    defer session.close();
+    session.open(source, registry).unwrap();
+    for (id in ["washer", "bolt"]) {
+      final compiled = session.compiled(id) ?? throw Exception("Missing solid of " + id);
+      check(compiled.part.volume() > 0.0, "Empty solid of " + id);
+    }
+    // An edited input rebuilds the solid through the same provider.
+    final before = session.compiled("bolt")?.part?.volume() ?? 0.0;
+    check(session.setParameterFromText("bolt", "length", "50mm").unwrap(), "Recipe input edit refused");
+    check((session.compiled("bolt")?.part?.volume() ?? 0.0) > before, "The edited bolt kept its old solid");
   }
 
   public static function run():Void {
-    final motor = Embed.text("../../../templates/motor.assembly.hxon");
-    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
-    final mount = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon");
     retiredStructuralRejected();
-    hosts(pair, lug);
-    mapping(pair, lug, motor, mount);
+    wrappedRecipesAreSolids();
   }
 }

@@ -84,7 +84,9 @@ class BlueprintAssemblyController {
       case Ok(v): v;
       case Err(reason): throw Exception(reason);
     };
-    final bpSession = BlueprintAssemblySession(null, null, host.document.history, host.blueprintCache());
+    // Edits go into the history of the document this opens, not of the one it replaces.
+    final document = host.createBlueprintDocument();
+    final bpSession = BlueprintAssemblySession(null, null, document.history, host.blueprintCache());
     final resources = BlueprintSessionResources();
     final geomCache = BlueprintGeometryCache();
     var handedOff = false;
@@ -95,17 +97,11 @@ class BlueprintAssemblyController {
       if (absolute != null) bpSession.attachPath(absolute, projectPath == null ? null : [projectPath]);
       resources.sceneRevision = host.generation + 1;
       final prepared = BlueprintSimulationBridge.prepare(bpSession, resources.sceneRevision, geomCache);
-      final assemblyState = definitionOrNullState(prepared);
       final target = host.installBlueprintScene({
+        document: document,
         records: prepared.records,
         meshes: prepared.meshes,
-        absolute: absolute,
-        definition: prepared.assemblyDefinition,
-        state: assemblyState,
-        stateRecord: prepared.assemblyState,
-        localCentersByDefinition: prepared.localCentersByDefinition,
-        metresPerUnit: prepared.metresPerUnit,
-        physical: prepared.physical
+        absolute: absolute
       });
       handedOff = true;
       resources.setAssetStore(built.assetStore);
@@ -115,6 +111,8 @@ class BlueprintAssemblyController {
       resources.syncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
       host.extensions.set(BlueprintAssemblySession.DOC_KEY, bpSession);
       host.extensions.set(BlueprintSessionResources.DOC_KEY, resources);
+      // After the session is set, which is what makes the host name the occurrences as blueprint objects.
+      applyAssembly(host, prepared);
       bpSession.onChanged = () -> syncBlueprintScene(host, bpSession, target);
       bpSession.onIntegrityOverlayChanged = () -> {
         if (host.extensions.get(BlueprintAssemblySession.DOC_KEY) == bpSession && !bpSession.closed) {
@@ -162,16 +160,22 @@ class BlueprintAssemblyController {
     resources.syncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
     if (!livePreview) {
       resources.simModel = prepared.simModel;
-      final definition = prepared.assemblyDefinition;
-      final physical = prepared.physical;
-      if (definition != null && physical != null) {
-        host.applyBlueprintAssembly(definition, AssemblyState(definition, prepared.assemblyState),
-          prepared.localCentersByDefinition, prepared.metresPerUnit, physical);
-      } else {
-        host.applyBlueprintAssembly(null, null, null, prepared.metresPerUnit, null);
-      }
+      applyAssembly(host, prepared);
     }
     BlueprintScene.applySessionHighlights(target.sceneSurface, bpSession);
+  }
+
+  /** Gives the host the kinematic assembly of a prepared scene, or none when the blueprint has no such assembly. */
+  static function applyAssembly(host:BlueprintOpenHost,
+      prepared:BlueprintSimulationBridge.PreparedBlueprintScene):Void {
+    final definition = prepared.assemblyDefinition;
+    final physical = prepared.physical;
+    if (definition != null && physical != null) {
+      host.applyBlueprintAssembly(definition, AssemblyState(definition, prepared.assemblyState),
+        prepared.localCentersByDefinition, prepared.metresPerUnit, physical);
+    } else {
+      host.applyBlueprintAssembly(null, null, null, prepared.metresPerUnit, null);
+    }
   }
 
   static function tryApplyJointPreviewTransforms(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession,
@@ -237,11 +241,6 @@ class BlueprintAssemblyController {
       _ = try ComponentProjectDiscovery.registerProjectContext(registry, scanDir, assemblySource, absolute);
     }
     return Ok({registry: registry, assetStore: blueprintAssetStore(scanDir, assemblyDir)});
-  }
-
-  static function definitionOrNullState(prepared:BlueprintSimulationBridge.PreparedBlueprintScene):Null<AssemblyState> {
-    final definition = prepared.assemblyDefinition;
-    return (definition != null && prepared.physical != null) ? AssemblyState(definition, prepared.assemblyState) : null;
   }
 
   static function blueprintAssetStore(baseDir:Null<String>, assemblyDir:Null<String>):AssetStore {

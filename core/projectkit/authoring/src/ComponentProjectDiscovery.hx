@@ -26,9 +26,18 @@ class ComponentProjectDiscovery {
     "couple",
     "connection",
     "bomItem",
-    "port"
+    "port",
+    "pattern"
   ];
-  static final BLUEPRINT_MARKERS:ReadonlyArray<String> = ["use", "variant", "couple", "connection", "bomItem", "port"];
+  static final BLUEPRINT_MARKERS:ReadonlyArray<String> = [
+    "use",
+    "variant",
+    "couple",
+    "connection",
+    "bomItem",
+    "port",
+    "pattern"
+  ];
   static final LEGACY_BLOCKS:ReadonlyArray<String> = [
     "recipe",
     "linkedPart",

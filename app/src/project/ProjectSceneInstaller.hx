@@ -298,7 +298,7 @@ class ProjectSceneInstaller {
 
   public static function installBlueprintScene(session:ProjectDocumentSession,
       install:BlueprintSceneInstall):BlueprintSceneTarget {
-    final ownerDoc = ProjectDocumentSession.createDocument();
+    final ownerDoc = install.document;
     var next:Null<EditorScene> = null;
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;
@@ -309,8 +309,6 @@ class ProjectSceneInstaller {
       nextSensors = SensorConfiguration(null, ownerDoc);
       handedOff = true;
       session.replace(next, nextSensors, install.absolute, null, ownerDoc);
-      applyBlueprintAssembly(session, install.definition, install.state, install.localCentersByDefinition,
-        install.metresPerUnit, install.physical);
     } catch (error:Exception) {
       if (!handedOff) {
         next?.dispose();

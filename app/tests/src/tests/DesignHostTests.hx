@@ -16,7 +16,6 @@ class DesignHostTests {
   public static function run():Void {
     final directory = "build/design-host-tests";
     Files.createDirectory(directory).unwrap();
-    RecipeSceneSmoke.run(directory + "/assembly.hxon");
     final path = directory + "/building.hxon";
     final source = Embed.text("../../../../aec/archkit/examples/house.hxon");
     Files.writeText(path, source).unwrap();

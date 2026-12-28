@@ -6,6 +6,7 @@ import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.modeling.Part;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import cadkit.parametric.BlueprintCompiler.ResolvedPort;
 import cadkit.parametric.FeatureGraph.MarshaledFeatureGraph;
 import cadkit.parametric.FeatureGraph.MultiBodyShapes;
@@ -18,6 +19,7 @@ import projectkit.authoring.PurePartComponent;
 import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.expression.Units;
+import std.expression.Value;
 
 /** The solids a part imports, by key. This owns the shapes. */
 internal class PreloadedImportShapes {
@@ -37,6 +39,13 @@ private typedef BatchCompileRequest = {
   explicitOutputId:Null<String>,
   ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>,
   ?importedShapesByKey:Map<String, Shape>
+}
+
+/** A feature list whose external kinds have become imports of the solids in `imports`. */
+private typedef ExternalFeatureShapes = {
+  features:Array<BlueprintFeature>,
+  meshes:Array<FeatureGraphImportedMesh>,
+  imports:PreloadedImportShapes
 }
 
 /** The solid of one part, and what its ports are resolved with. */
@@ -104,20 +113,7 @@ internal class BlueprintPartBodyCompiler {
         whole;
       };
       ownedShapes.push(target);
-      final bb = target.bounds();
-      final lo = bb.get_min();
-      final hi = bb.get_max();
-      final x0 = lo.get_x();
-      final y0 = lo.get_y();
-      final z0 = lo.get_z();
-      final x1 = hi.get_x();
-      final y1 = hi.get_y();
-      final z1 = hi.get_z();
-      final corners:Array<Float> = [
-        x0, y0, z0, x1, y0, z0, x0, y1, z0, x1, y1, z0,
-        x0, y0, z1, x1, y0, z1, x0, y1, z1, x1, y1, z1
-      ];
-      final stubMesh = FeatureGraphImportedMesh(key, corners, []);
+      final stubMesh = boundsMesh(key, target);
       boundsByKey.set(key, stubMesh);
       shapesByKey.set(key, target);
       if (imp.solid < 0) {
@@ -259,7 +255,8 @@ internal class BlueprintPartBodyCompiler {
    * `DocumentHxon`.
    */
   internal static function compilePart(blueprint:Blueprint, partSource:PartBodySource,
-      assetStore:Null<AssetStore>):Result<CompiledPartOutput, String> {
+      pass:BlueprintCompilePass):Result<CompiledPartOutput, String> {
+    final assetStore = pass.assetStore;
     var lowered:Null<LoweredFeatureGraph> = null;
     var preloadedImports:Null<PreloadedImportShapes> = null;
     var fallbackSource:Null<String> = null;
@@ -268,7 +265,14 @@ internal class BlueprintPartBodyCompiler {
 
     switch partSource {
       case Features(features):
-        lowered = LoweredFeatureGraph(features, null, "bp-");
+        final provider = pass.externalFeature;
+        if (provider == null || features.all(feature -> FeatureGraphProgram.encodes(feature.kind))) {
+          lowered = LoweredFeatureGraph(features, null, "bp-");
+        } else {
+          final external = try buildExternalFeatures(blueprint.componentId, features, provider);
+          preloadedImports = external.imports;
+          lowered = LoweredFeatureGraph(external.features, null, "bp-", external.meshes);
+        }
 
       case HxonSource(_documentId, source, params):
         final effectiveSource = switch PartComponent.applyParams(source, params) {
@@ -329,6 +333,72 @@ internal class BlueprintPartBodyCompiler {
       case Ok(document): Ok(documentOutput(document));
       case Err(e): Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
     };
+  }
+
+  /** The corners of a shape's bounds, which stand in for its mesh where only its extent is needed. */
+  static function boundsMesh(key:String, shape:Shape):FeatureGraphImportedMesh {
+    final bounds = shape.bounds();
+    final lo = bounds.get_min();
+    final hi = bounds.get_max();
+    final x0 = lo.get_x();
+    final y0 = lo.get_y();
+    final z0 = lo.get_z();
+    final x1 = hi.get_x();
+    final y1 = hi.get_y();
+    final z1 = hi.get_z();
+    final corners:Array<Float> = [
+      x0, y0, z0, x1, y0, z0, x0, y1, z0, x1, y1, z0,
+      x0, y0, z1, x1, y0, z1, x0, y1, z1, x1, y1, z1
+    ];
+    return FeatureGraphImportedMesh(key, corners, []);
+  }
+
+  /** Replaces each feature that only `provider` can build by an import of the solid it returns. */
+  static function buildExternalFeatures(componentId:String, features:ReadonlyArray<BlueprintFeature>,
+      provider:ExternalFeatureProvider):Result<ExternalFeatureShapes, String> {
+    final next:Array<BlueprintFeature> = [];
+    final meshes:Array<FeatureGraphImportedMesh> = [];
+    final boundsByKey = Map<String, FeatureGraphImportedMesh>();
+    final shapesByKey = Map<String, Shape>();
+    final ownedShapes:Array<Shape> = [];
+    var committed = false;
+    defer {
+      if (!committed) {
+        for (shape in ownedShapes) shape.close();
+      }
+    }
+    for (feature in features) {
+      if (FeatureGraphProgram.encodes(feature.kind)) {
+        next.push(feature);
+        continue;
+      }
+      final inputs = switch feature.fields.get("inputs") {
+        case Record(fields): fields;
+        default: Map<String, Value>();
+      };
+      final part = try provider(feature, inputs) catch (error:Exception) {
+        return Err('Blueprint "$componentId" feature "${feature.id}" (${feature.kind}): ${error.message}');
+      };
+      if (part == null) {
+        next.push(feature);
+        continue;
+      }
+      final key = 'external#${meshes.length}';
+      ownedShapes.push(part.shape);
+      // Only the shape goes into the graph; the history that made it does not.
+      part.operation?.close();
+      final bounds = boundsMesh(key, part.shape);
+      shapesByKey.set(key, part.shape);
+      boundsByKey.set(key, bounds);
+      next.push(BlueprintFeature(feature.id, "import_mesh", ["meshIndex" => Number(meshes.length, "")]));
+      meshes.push(bounds);
+    }
+    committed = true;
+    return Ok({
+      features: next,
+      meshes: meshes,
+      imports: PreloadedImportShapes(boundsByKey, shapesByKey, ownedShapes)
+    });
   }
 
   /**

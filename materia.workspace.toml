@@ -173,7 +173,6 @@ machinekit-press-brake-testing = { path = "manufacturing/machinekit/tests/press-
 machinekit-pressbrake = { path = "manufacturing/machinekit/pressbrake" }
 machinekit-printing = { path = "manufacturing/machinekit/printing" }
 machinekit-process = { path = "manufacturing/machinekit/process" }
-machinekit-recipe-ui = { path = "manufacturing/machinekit/recipe-ui" }
 machinekit-robot = { path = "manufacturing/machinekit/robot" }
 machinekit-robotics = { path = "manufacturing/machinekit/robotics" }
 machinekit-routing = { path = "manufacturing/machinekit/routing" }
@@ -187,7 +186,6 @@ machinekit-transmission = { path = "manufacturing/machinekit/transmission" }
 machinekit-ui = { path = "manufacturing/machinekit/ui" }
 machinekit-vision = { path = "manufacturing/machinekit/vision" }
 machinekit-welding = { path = "manufacturing/machinekit/welding" }
-"machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
 machines-tests-configurator = { path = "machines/tests/support/configurator" }
 machines-tests-integrity = { path = "machines/tests/support/integrity" }
 machines-web = { path = "machines/web" }
@@ -283,7 +281,7 @@ layers = [
   # L9: Cell/motion/human simulation integration
   ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "simkit-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-headless", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "machinekit-recipe-ui", "robotd", "simkit-ui", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
+  ["machines/**", "app-headless", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "robotd", "simkit-ui", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses
   ["gearkit-tests", "machinekit-bench-mill-testing", "machinekit-machine-tending-testing", "machinekit-press-brake-testing", "machinekit-sheet-router-testing", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
 ]
@@ -440,7 +438,6 @@ kebab-case-package-names = [
   "framingkit.authoring",
   "framingkit.geometry",
   "framingkit.ui",
-  "machinekit.authoring",
   "manufacturingkit.sheet",
   "processkit.foam",
   "processkit.modbus",
@@ -616,16 +613,6 @@ tags = ["mujoco"]
 path = "tools/humanoid/haxeon.tests.toml"
 name = "humanoid"
 tags = ["mujoco"]
-
-[[projects]]
-path = "manufacturing/machinekit/tests/authoring/haxeon.toml"
-name = "machinekit-authoring"
-tags = ["cadkit"]
-
-[[projects]]
-path = "manufacturing/machinekit/tests/authoring-scale/haxeon.toml"
-name = "machinekit-authoring-scale"
-tags = ["cadkit"]
 
 [[projects]]
 path = "manufacturing/machinekit/tests/haxeon.toml"
@@ -883,15 +870,15 @@ name = "componentkit-prototype-gate"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/authoring/tests/haxeon.toml"
+path = "manufacturing/machinekit/core/tests/blueprints/haxeon.toml"
 name = "machinekit-blueprints"
 
 [[projects]]
-path = "manufacturing/machinekit/authoring/tests/welder/haxeon.toml"
+path = "manufacturing/machinekit/core/tests/welder/haxeon.toml"
 name = "machinekit-gantry-welder-split"
 
 [[projects]]
-path = "manufacturing/machinekit/authoring/tests/adapter/haxeon.toml"
+path = "manufacturing/machinekit/document/tests/adapter/haxeon.toml"
 name = "machinekit-recipe-adapter"
 tags = ["cadkit"]
 

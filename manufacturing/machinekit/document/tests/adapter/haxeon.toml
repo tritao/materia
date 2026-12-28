@@ -1,17 +1,18 @@
 version = 1
-entry = "machinekit.authoring.RecipeBlueprintAdapterTests"
+entry = "machinekit.document.RecipeBlueprintAdapterTests"
 sourceRoots = ["src"]
-rootPackage = "machinekit.authoring"
+rootPackage = "machinekit.document"
 outputDir = "build"
 
 [package]
 name = "machinekit-recipe-adapter-tests"
 
 [dependencies]
+"cadkit" = { workspace = true }
 "componentkit" = { workspace = true }
 "machinekit" = { workspace = true }
 "machinekit-core" = { workspace = true }
-"machinekit.authoring" = { workspace = true }
+"machinekit-document" = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 
 [format]

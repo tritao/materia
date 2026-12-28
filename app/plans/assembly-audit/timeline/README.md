@@ -1,6 +1,6 @@
 # Assembly timeline audit
 
-**Wave 1 review, 2026-12-24.** Evidence marked **H** is `921dcfef2`, our mechanical editor. Evidence marked **U** is `87cfe9e57`, the unmerged upstream with HXON and the AEC changes. **P** is the [order probe](prototype/OrderProbe.hx), run on H.
+**Wave 1 review, 2026-12-24.** Evidence marked **H** is `921dcfef2`, our mechanical editor. Evidence marked **U** is `87cfe9e57`, the unmerged upstream with HXON and the AEC changes. **P** is an order probe, run on H. The probe was removed with the recipe assembly layer it measured.
 
 **Recommendation.** Build a read-only **Relations** view of the accepted assembly, computed from its dependencies. Add occurrence suppression second. Leave the timeline to parts, and keep ArchKit out of both.
 
@@ -114,16 +114,3 @@ The probe compiled against that worktree at H. U was read through git, with no U
 2. Should structural files require an explicit ground, or should the editor write one on first edit?
 3. Should suppression accept formulas? Start with literals.
 4. May a parent assembly suppress a nested leaf through a path, or only through a variant of the linked file?
-
-## Reproduce the order probe
-
-From the repository root with the local SDK and desktop native libraries built, use the same CadKit library environment as the app tests.
-
-```sh
-p=app/plans/assembly-audit/timeline/prototype
-HAXEON_NATIVE_READY=1 haxeon/scripts/haxeon build --project "$p" --compiler-only
-LD_LIBRARY_PATH="$PWD/app/build/linux/app:$PWD/haxeon/out:$PWD/haxeon/out/sdk/bin:$CADKIT_OCCT_DIR/lib" \
-  haxeon/out/sdk/bin/hl "$p/build/host/main.hl"
-```
-
-Check for twelve zero pose differences, the reused ID and the effect of explicit grounding. The probe prints observations and does not enforce a numeric tolerance.

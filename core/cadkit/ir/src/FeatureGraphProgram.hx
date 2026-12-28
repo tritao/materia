@@ -167,6 +167,18 @@ struct FeatureGraphProgramData {
  * `machines/web` (Wasm-GC + Manifold-WASM), and `simkit-assembly` (proxy bounds & inertia).
  */
 class FeatureGraphProgram {
+  /** The feature kinds `fromFeatures` encodes. */
+  static final KINDS:ReadonlyArray<String> = [
+    "box", "block", "cylinder", "sphere", "import_mesh", "import-mesh", "import", "cut", "fuse", "add", "union",
+    "common", "intersect", "boolean", "hole", "place", "translate", "fillet", "chamfer", "loft", "sweep", "helix",
+    "helix_sweep", "helix-sweep", "helixsweep", "thread", "rib", "gusset", "web_rib", "web-rib", "shell", "mirror",
+    "split", "trim", "draft", "extrude", "revolve", "linear_pattern", "linearpattern", "linear-pattern",
+    "circular_pattern", "circularpattern", "circular-pattern", "polar_pattern"
+  ];
+
+  /** Whether `fromFeatures` can encode a feature of this kind. Another kind needs a solid from outside the graph. */
+  public static function encodes(kind:String):Bool return KINDS.contains(kind.trim().toLowerCase());
+
   /**
    * Encode a sequence of pure-data `BlueprintFeature`s into a flat `FeatureGraphProgramData`
    * command buffer with deterministic 2D profile tessellation and CCW/CW winding normalization.

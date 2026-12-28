@@ -10,9 +10,6 @@ import bimkit.ui.BimDocumentOpeners;
 import cadkit.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeProjectFamilies;
-import machinekit.recipe.ui.RecipeProject;
-import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
 import machinekit.ui.ExtrusionFrameEditing;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.project.RobotMotionTrack;
@@ -24,7 +21,8 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
-import projectkit.authoring.ProjectFiles.LinkedDocument;
+import projectkit.authoring.ProjectReader;
+import projectkit.authoring.PurePartComponent;
 import simkit.blueprint.ui.BlueprintAssemblyController;
 import simkit.blueprint.ui.FamilyDraft;
 import simkit.blueprint.ui.FamilyDraft.FamilyPublishHost;
@@ -74,7 +72,7 @@ internal class ProjectSessionLifecycle {
   public static function familyDraft(session:ProjectDocumentSession):Null<FamilyDraft> {
     final project = session.designProject;
     final part = session.scene.part?.current?.partDocument;
-    if (!session.allowsProjectFamilies() || project == null || part == null) return null;
+    if (project == null || part == null) return null;
     final link = project.links.find(item -> item.kind == Part && project.location(item) == session.path);
     if (link == null) return null;
     if (session.publication == null || !session.publication.matches(project.path, link.id, part.source)) {
@@ -128,7 +126,7 @@ internal class ProjectSessionLifecycle {
       ?files:SceneFileDialogs):WorkbenchContext {
     final editing = session.architecture;
     if (editing != null) return editing.workbenchContext(files);
-    return WorkbenchContext(if (session.mechanical != null || session.blueprintAssembly != null) Assembly
+    return WorkbenchContext(if (session.blueprintAssembly != null) Assembly
       else if (session.scene.hasActiveSketchEdit()) Sketch else Cad, session.scene, null, files);
   }
 
@@ -196,7 +194,6 @@ internal class ProjectSessionLifecycle {
       throw failure;
     }
     session.fileWatcher?.stop();
-    session.invalidateInterference();
     final previous = session.scene;
     final previousSensors = session.sensors;
     final previousOwnership = session.scriptOwnership;
@@ -210,33 +207,6 @@ internal class ProjectSessionLifecycle {
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
     ExtrusionFrameEditing.forgetAndCloseRecipe(previousRecipe);
-  }
-
-  /** Shows `project` in a new scene, which replaces the open document. */
-  public static function installRecipe(session:ProjectDocumentSession, project:RecipeProject, shown:RecipeSceneData,
-      file:Null<String>, background:Bool):EditorScene {
-    final document = project.document;
-    final next = EditorScene(shown.records, document, null, shown.meshes, viewOnly: true, plugins: session.plugins,
-      objectKinds: session.objectKinds);
-    final sensors = try {
-      next.prepareCadDetails();
-      SensorConfiguration(null, document);
-    } catch (error:Exception) {
-      next.dispose();
-      throw error;
-    }
-    session.replace(next, sensors, file, null, document, background);
-    session.setMechanical(project);
-    return next;
-  }
-
-  /** Replacing the document forgets its project and saved text, so set them again from the saved `item`. */
-  public static function reopenRecipe(session:ProjectDocumentSession, item:LinkedDocument, open:() -> Void):Void {
-    final project = session.designProject;
-    open();
-    session.setVariant(item.variant);
-    session.savedSource = item.variant == null ? item.document.source : null;
-    session.setDesignProject(project);
   }
 
   public static function dispose(session:ProjectDocumentSession):Void {
@@ -279,13 +249,10 @@ private class ProjectFamilyPublishHost implements FamilyPublishHost {
   }
 
   public function bindFamily(nextSource:String, info:PublishedFamilyInfo):Result<String, String> {
-    final resolved = switch ProjectFamilies.resolveFamily(nextSource) {
-      case Ok(family) if (family != null): family;
-      case Ok(_): return Err("No published family interface found in part");
-      case Err(reason): return Err(reason);
-    };
     _ = info;
-    return RecipeProjectFamilies.bind(project.path, linkId, nextSource, resolved).map(type -> type.id);
+    final published = try ProjectFamilies.resolveFamily(nextSource);
+    if (published == null) return Err("No published family interface found in part");
+    return PurePartComponent.describe(ProjectReader.PROJECT_PART + linkId, nextSource).map(part -> part.id);
   }
 
   public function applyAndSave(nextSource:String):Void {

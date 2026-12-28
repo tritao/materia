@@ -1,6 +1,7 @@
 package cadkit.parametric;
 
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import componentkit.ComponentRegistry;
 
 /** What one compile call shares between the parts it compiles. `prototypes` borrows solids their users own. */
@@ -9,7 +10,8 @@ internal class BlueprintCompilePass {
   final masters:Map<String, CompiledBlueprint> = Map();
 
   internal function new(public final registry:Null<ComponentRegistry>, public final assetStore:Null<AssetStore>,
-      internal final cache:Null<CompiledBlueprintCache>) {}
+      internal final cache:Null<CompiledBlueprintCache>,
+      internal final externalFeature:Null<ExternalFeatureProvider>) {}
 
   /** The multi-body part kept under `key`, or else what `compile` makes. The cache or this pass owns it. */
   internal function master(key:String,

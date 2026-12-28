@@ -7,6 +7,8 @@ name = "machinekit-document"
 
 [dependencies]
 cadkit = { workspace = true }
+componentkit = { workspace = true }
+haxeon-expression = { workspace = true }
 machinekit = { workspace = true }
 machinekit-robotics = { workspace = true }
 projectkit = { workspace = true }

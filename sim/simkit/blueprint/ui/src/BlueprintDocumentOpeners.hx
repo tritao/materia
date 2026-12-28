@@ -9,8 +9,8 @@ import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.commands.ExtensionCatalog;
 import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import nativekit.scene.GeometryData;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -37,15 +37,11 @@ interface BlueprintSceneTarget {
 
 /** Parameters passed when installing a prepared blueprint assembly scene onto a `BlueprintOpenHost`. */
 typedef BlueprintSceneInstall = {
+  /** From `BlueprintOpenHost.createBlueprintDocument`. Its history holds the edits of the assembly. */
+  final document:EditorDocument;
   final records:Array<SceneObjectData>;
   final meshes:Map<String, GeometryData>;
   final absolute:Null<String>;
-  final definition:Null<AssemblyDefinition>;
-  final state:Null<AssemblyState>;
-  final stateRecord:Null<AssemblyStateRecord>;
-  final localCentersByDefinition:Null<Map<String, Array<Float>>>;
-  final metresPerUnit:Float;
-  final physical:Null<AssemblyPhysicalData>;
 }
 
 /**
@@ -58,6 +54,8 @@ interface BlueprintOpenHost extends DocumentSessionSurface {
   public function installEmptyOverlay(absolute:Null<String>):Void;
   public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void;
   public function attachOverlay(filePath:String, kind:String, ?source:String):AttachedDocumentRecord;
+  /** An empty document for `installBlueprintScene`. */
+  public function createBlueprintDocument():EditorDocument;
   public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget;
   public function applyBlueprintAssembly(definition:Null<AssemblyDefinition>,
       state:Null<AssemblyState>,
@@ -173,9 +171,14 @@ private class DocumentKindOpenerAdapter implements HxonDocumentOpener {
 private class BlueprintAssemblyDocumentOpener implements HxonDocumentOpener {
   public function new() {}
   public function id():String return "blueprint-assembly";
+  /** Takes the retired assembly formats too, so that opening one says why it cannot be opened. */
   public function matches(context:HxonOpenContext):Bool
-    return BlueprintAssemblySession.isBlueprintAssemblyDocument(context.document);
+    return context.rootKind == "assembly" || context.rootKind == "components";
   public function open(context:HxonOpenContext):Void {
+    if (!BlueprintAssemblySession.isBlueprintAssemblyDocument(context.document)) {
+      throw Exception("This is not an ADR-006 blueprint assembly. The older recipe and structural assembly formats "
+        + "are retired.");
+    }
     if (!(context.session is BlueprintOpenHost)) {
       throw Exception("Session does not support blueprint assembly documents");
     }

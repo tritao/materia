@@ -1,11 +1,14 @@
-package machinekit.authoring;
+package machinekit.document;
 
+import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
 import machinekit.component.ComponentPort;
+import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue;
 import machinekit.component.ComponentValues;
@@ -13,6 +16,7 @@ import machinekit.component.Connector;
 import machinekit.component.ConnectorRole;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
+import machinekit.component.MachineKitComponents;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
@@ -27,9 +31,12 @@ import std.expression.Value;
  * Maps `recipe.parameters()` -> `Array<InputSpec>`, and evaluates `recipe.create(values)` into
  * a deterministic, kernel-free `Blueprint` carrying connectors as `DatumFrame` ports, purchasing
  * and material metadata as typed `BlueprintFacet`s, and descriptor/identity metadata in
- * `BlueprintBody.FeatureGraph`.
+ * `BlueprintBody.FeatureGraph`. The body names the recipe rather than its geometry, so compiling one needs
+ * `externalSolidProvider`.
  */
 class RecipeBlueprintAdapter {
+  /** The kind of the one feature in a wrapped recipe's body. */
+  static inline final RECIPE_KIND = "machinekit.recipe";
   static inline final RAD_TO_DEG = 180.0 / Math.PI;
   static inline final DEG_TO_RAD = Math.PI / 180.0;
 
@@ -45,6 +52,31 @@ class RecipeBlueprintAdapter {
   /** Wrap a batch of legacy `ComponentType` recipes into neutral `ComponentDescriptor`s. */
   public static function wrapAll(recipes:Array<ComponentType>):Array<ComponentDescriptor>
     return [for (recipe in recipes) wrap(recipe)];
+
+  /**
+   * Builds the solids of wrapped recipes for `BlueprintCompiler`, from `registry` or the built-in recipes. It answers
+   * null for another feature kind and for a recipe the registry does not have.
+   */
+  public static function externalSolidProvider(?registry:ComponentRegistry):ExternalFeatureProvider {
+    return (feature, inputs) -> {
+      if (feature.kind != RECIPE_KIND) return null;
+      final recipes = registry ?? MachineKitComponents.defaultRegistry();
+      final recipeId = switch feature.fields.get("recipeId") {
+        case Text(id): id;
+        default: return null;
+      };
+      if (!recipes.has(recipeId)) return null;
+      final recipe = recipes.byId(recipeId);
+      final values = ComponentValues();
+      for (param in recipe.parameters()) {
+        switch decodeParameterValue(param, inputs.get(param.name)) {
+          case Ok(value): values.set(param.name, value);
+          case Err(message): throw Exception(message);
+        }
+      }
+      return recipe.create(values).geometry(ComponentDetail.Preview);
+    };
+  }
 
   /** Convert one legacy `ComponentParameter` into a neutral ADR-006 `InputSpec`. */
   public static function parameterToInputSpec(param:ComponentParameter):InputSpec {
@@ -152,7 +184,7 @@ class RecipeBlueprintAdapter {
 
     // Pure-data FeatureGraph body carrying deterministic recipe identity & resolved inputs (no CAD kernel call).
     final features:Array<BlueprintFeature> = [
-      BlueprintFeature("recipe", "machinekit.recipe", [
+      BlueprintFeature("recipe", RECIPE_KIND, [
         "recipeId" => Text(recipe.id),
         "generatorVersion" => Number(recipe.generatorVersion, ""),
         "designation" => Text(component.designation),

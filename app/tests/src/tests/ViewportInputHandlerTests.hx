@@ -179,10 +179,9 @@ class ViewportInputHandlerTests {
     defer scene.dispose();
     final defaults = BuiltinWorkbenches.defaultBundle().createViewportInputHandlers().all();
     final ids = [for (handler in defaults) handler.id()];
-    check(ids.contains("machinekit.recipe.mate-pick"), "RecipeMateViewportHandler default missing");
     check(ids.contains("cadkit.sketch"), "SketchViewportInputHandler default missing");
     check(ids.contains("simkit.blueprint.handles"), "BlueprintViewportInputHandler default missing");
-    final modalIdx = ids.indexOf("machinekit.recipe.mate-pick");
+    final modalIdx = ids.indexOf("cadkit.tape-measure");
     final sketchIdx = ids.indexOf("cadkit.sketch");
     final handlesIdx = ids.indexOf("simkit.blueprint.handles");
     check(modalIdx < sketchIdx && sketchIdx < handlesIdx,

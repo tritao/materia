@@ -6,6 +6,7 @@ import cadkit.ir.FeatureGraphLowerer.LoweredFeatureGraph;
 import cadkit.modeling.Part;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFacet;
+import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.Blueprint.TopologyKind;
 import componentkit.Blueprint.TopologySelector;
@@ -108,11 +109,19 @@ class CompiledBlueprint implements std.Disposable {
   public function dispose():Void close();
 }
 
-/** Optional asset store, recursion depth, and cache for `BlueprintCompiler.compileAssembly`. */
+/**
+ * Builds the solid of a feature kind that a `FeatureGraph` cannot encode, in millimetres in the blueprint's frame.
+ * `inputs` is the feature's `inputs` record, empty when it has none. The compiler closes the returned part. Null means
+ * that the provider does not know the kind either.
+ */
+typedef ExternalFeatureProvider = (feature:BlueprintFeature, inputs:Map<String, Value>) -> Null<Part>;
+
+/** Optional asset store, recursion depth, cache and external solids for `BlueprintCompiler.compileAssembly`. */
 typedef CompileAssemblyOptions = {
   ?assetStore:AssetStore,
   ?maxDepth:Int,
-  ?cache:CompiledBlueprintCache
+  ?cache:CompiledBlueprintCache,
+  ?externalFeature:ExternalFeatureProvider
 }
 
 /**
@@ -159,11 +168,13 @@ struct FastPreviewMesh {
 class BlueprintCompiler {
   /**
    * Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. One body of a multi-body
-   * part is taken from the compiled whole, which `cache` keeps for its other bodies.
+   * part is taken from the compiled whole, which `cache` keeps for its other bodies. `externalFeature` supplies the
+   * solids of feature kinds that this compiler does not know.
    */
   public static function compile(blueprint:Blueprint, ?assetStore:AssetStore,
-      ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
-    final pass = BlueprintCompilePass(null, assetStore, cache);
+      ?cache:CompiledBlueprintCache,
+      ?externalFeature:ExternalFeatureProvider):Result<CompiledBlueprint, String> {
+    final pass = BlueprintCompilePass(null, assetStore, cache, externalFeature);
     defer pass.close();
     return compileInternal(blueprint, pass, 16, []);
   }
@@ -239,11 +250,13 @@ class BlueprintCompiler {
   /** Compile any `Blueprint` (including recursive `SubAssembly` trees resolved via `registry`)
       into a CadKit `Part` and concrete 3D port frames. Identical child blueprint hashes within a
       `SubAssembly` compile once and clone via `Shape.cloneShape()`; when `cache` is provided,
-      already-cached child solids are cloned directly with zero OCCT recompiles. */
+      already-cached child solids are cloned directly with zero OCCT recompiles. `externalFeature` supplies the
+      solids of feature kinds that this compiler does not know. */
   public static function compileWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
       ?assetStore:AssetStore, maxDepth:Int = 16,
-      ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
-    final pass = BlueprintCompilePass(registry, assetStore, cache);
+      ?cache:CompiledBlueprintCache,
+      ?externalFeature:ExternalFeatureProvider):Result<CompiledBlueprint, String> {
+    final pass = BlueprintCompilePass(registry, assetStore, cache, externalFeature);
     defer pass.close();
     return compileInternal(blueprint, pass, maxDepth, []);
   }
@@ -266,7 +279,6 @@ class BlueprintCompiler {
   internal static function compileInternal(blueprint:Blueprint, pass:BlueprintCompilePass, maxDepth:Int,
       activeStack:Array<String>):Result<CompiledBlueprint, String> {
     final registry = pass.registry;
-    final assetStore = pass.assetStore;
     final inPassPrototypes = pass.prototypes;
     final externalCache = pass.cache;
     if (maxDepth < 0)
@@ -312,7 +324,7 @@ class BlueprintCompiler {
     try {
       switch blueprint.body {
         case Part(partSource):
-          final partOut = BlueprintPartBodyCompiler.compilePart(blueprint, partSource, assetStore)?;
+          final partOut = BlueprintPartBodyCompiler.compilePart(blueprint, partSource, pass)?;
           compiledPart = partOut.part;
           compiledDoc = partOut.document;
           mmPerUnit = partOut.mmPerUnit;

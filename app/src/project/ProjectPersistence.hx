@@ -71,11 +71,9 @@ class ProjectPersistence {
     final editing = session.architecture;
     final openSite = session.site;
     final part = session.scene.part;
-    final assembly = session.mechanical;
     final blueprint = session.blueprintAssembly;
     final source = if (editing != null) editing.accepted else if (openSite != null) openSite.source
-      else if (part != null) part.current.source else if (assembly != null) assembly.current.source.document.source
-      else blueprint?.source;
+      else if (part != null) part.current.source else blueprint?.source;
     final designProject = session.designProject;
     if (source != null) {
       return Json.print(JsonValue.Object(JsonObject.of([
@@ -133,24 +131,10 @@ class ProjectPersistence {
       case "part": session.openPart(oldPath, content);
       case "design":
         final owner = project;
-        final link = owner == null ? null : owner.links.find(item -> owner.location(item) == oldPath);
-        if (owner != null && link != null && link.kind == Assembly) {
-          // Resolve the links required by the unsaved revision, even if the file on disk differs.
-          final parsed = switch HxonDocumentOpenerRegistry.parseRoot(content) {
-            case Ok(res): res.document;
-            case Err(problem): throw Exception('Could not parse unsaved assembly revision: $problem');
-          };
-          if (BlueprintAssemblySession.isBlueprintAssemblyDocument(parsed)) {
-            BlueprintAssemblyController.openBlueprintAssembly(session, oldPath, content, owner.path);
-          } else {
-            final item = owner.read(link.id, parsed).item;
-            session.openMechanical(oldPath, parsed, item.parts, owner:);
-            final openedMechanical = session.mechanical;
-            if (openedMechanical != null) openedMechanical.variantFiles = DesignProject.variantFiles(item);
-          }
-        } else {
-          session.openDesign(oldPath, content);
-        }
+        final linkedAssembly = owner != null
+          && owner.links.exists(link -> link.kind == Assembly && owner.location(link) == oldPath);
+        // An assembly resolves its parts in the project that links it.
+        session.openDesign(oldPath, content, owner: linkedAssembly ? owner : null);
         final draft = state.string("draft");
         if (draft != null && draft != content) session.architecture?.input(draft);
       case null:
@@ -219,8 +203,6 @@ class ProjectPersistence {
       session.setPath(absolute);
       session.document.markSaved();
       session.scene.markSaved();
-      final notify = session.onPartSaved;
-      if (notify != null) notify(absolute);
       return;
     }
     final blueprint = session.blueprintAssembly;
@@ -234,28 +216,6 @@ class ProjectPersistence {
       session.setPath(absolute);
       session.document.markSaved();
       session.scene.markSaved();
-      final notify = session.onPartSaved;
-      if (notify != null) notify(absolute);
-      return;
-    }
-    final assembly = session.mechanical;
-    if (assembly != null) {
-      final project = session.designProject;
-      if (!session.canSaveRecipeAssembly() || absolute != session.path || project == null)
-        throw Exception("Only linked assemblies can be saved to their original project path");
-      final link = project.links.find(candidate -> project.location(candidate) == absolute);
-      // Check the links being saved, so that a repointed link can replace a broken one.
-      final revision = assembly.current.source.document;
-      if (link == null) throw Exception("Assembly is no longer linked to the project");
-      final item = project.read(link.id, revision).item;
-      writeDesign(session, absolute, revision.source);
-      assembly.variantFiles = DesignProject.variantFiles(item);
-      session.document.markSaved();
-      session.scene.markSaved();
-      // Assemblies that link this one rebuild from the saved file.
-      final notify = session.onPartSaved;
-      if (notify != null) notify(absolute);
-      _ = session.retryRefresh();
       return;
     }
     final editing = session.architecture;
@@ -348,8 +308,7 @@ class ProjectPersistence {
   static function designFiles(session:ProjectDocumentSession):DesignFileState return {
     path: session.path,
     variant: session.variant,
-    savedSource: session.savedSource,
-    linkedAssembly: session.mechanical != null
+    savedSource: session.savedSource
   };
 
   static function writeDesign(session:ProjectDocumentSession, absolute:String, source:String):Void {

@@ -1,17 +1,16 @@
-assembly "Motor and plate" {
-  version = 1
-  recipe "motor" "machinekit.motion.nema-stepper" #b1 { version = 1 }
-  recipe "plate" "machinekit.assembly.motor-plate" #b2 { version = 1 }
+// A starter assembly: one servo motor, fixed at the origin. Insert more components and mate them to its ports.
+assembly "Assembly" #a0 {
+  length_unit = "mm"
 
-  motorType "NEMA 17" #a1 { model = "17HS19-1684S1" }
-  plateType "Mount" #a2 { motor = motor.id_c1.model thickness = 6mm }
+  use "servo" { component = "machinekit.motion.servo" version = "1.0.0" }
 
-  motor "Drive" #c1 { type = "a1" }
-  plate "Carrier" #c2 { type = "a2" }
-  fixedMate #d1 {
-    parent = "c1"
-    parentConnector = "mountFace"
-    child = "c2"
-    childConnector = "motor"
+  component "Motor" #c1 {
+    of = "servo"
+    grounded = true
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "series" { value = "60mm" }
+    set "power" { value = 400W }
   }
 }

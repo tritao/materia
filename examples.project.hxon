@@ -4,9 +4,9 @@ project "Materia design examples" {
   root = #a1
 
   document "Riverside" #a1 { kind = "building" source = "aec/archkit/examples/house.hxon" }
-  document "Motor mount" #b1 {
+  document "XYZ stage" #b1 {
     kind = "assembly"
-    source = "manufacturing/machinekit/tests/authoring/motor-mount.hxon"
+    source = "machines/xyz-stage/xyz-stage.assembly.hxon"
   }
   document "Pivot lug" #c1 { kind = "part" source = "core/cadkit/examples/lug.part.hxon" }
 }

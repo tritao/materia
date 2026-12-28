@@ -1,7 +1,6 @@
 package app.project;
 
 import app.core.project.DocumentSessionSurface;
-import app.core.project.HxonDocumentOpener.HxonProjectOwner;
 import app.core.project.SceneFileDialogs;
 import app.persistence.DesignFiles;
 import app.persistence.DesignProject;
@@ -22,8 +21,6 @@ import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
-import app.project.ProjectDocumentLoader.DesignProjectHxonOwner;
-import app.project.ProjectDocumentLoader.DesignProjectRecipeAdapter;
 import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
@@ -38,18 +35,6 @@ import cadkit.parametric.GeometricConnectors;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
-import machinekit.recipe.ui.PartInsertion;
-import machinekit.recipe.ui.PatternDraft;
-import machinekit.recipe.ui.ProjectRecipeController;
-import machinekit.recipe.ui.RecipeDocumentOpeners.RecipeOpenHost;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeInterference;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeSceneSurface;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionSurface;
-import machinekit.recipe.ui.RecipeInspector;
-import machinekit.recipe.ui.RecipeProject;
-import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
 import machinekit.ui.ExtrusionFrameEditing;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
@@ -79,7 +64,6 @@ import materialkit.MaterialDef;
 import nativekit.scene.GeometryData;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ProjectFiles.LinkedDocument;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
@@ -106,7 +90,7 @@ import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements BimOpenHost implements BlueprintOpenHost implements RecipeOpenHost implements SessionContributorHost implements ExtrusionFrameSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements RecipeSessionSurface implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements BimOpenHost implements BlueprintOpenHost implements SessionContributorHost implements ExtrusionFrameSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -215,13 +199,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   internal var staleProjectRecord:Null<ProjectSceneRecord> = null;
   public function staleEdits():ReadonlyArray<String> return staleProjectEdits;
   public function discardStaleEdits():Bool return ProjectSessionLifecycle.discardStaleEdits(this);
-  public var onPartSaved:Null<(String) -> Void> = null;
-  public var assemblyRefreshError:Null<String> = null;
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
   internal function setSensors(value:SensorConfiguration):Void sensors = value;
-  internal function setMechanical(value:Null<RecipeProject>):Void extensions.set(RecipeProject.DOC_KEY, value);
   internal function setDesignProject(value:Null<DesignProject>):Void extensions.set(DESIGN_PROJECT_KEY, value);
   internal function setLoadedMaterialsAndMotions(materials:Array<MaterialDef>, motions:Array<RobotMotionTrack>):Void {
     customMaterials = materials;
@@ -243,6 +224,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   public function installEmptyOverlay(absolute:Null<String>):Void
     ProjectSceneInstaller.installEmptyOverlay(this, absolute);
 
+  public function createBlueprintDocument():EditorDocument return createDocument();
+
   public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget
     return ProjectSceneInstaller.installBlueprintScene(this, install);
 
@@ -252,11 +235,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     ProjectSceneInstaller.applyBlueprintAssembly(this, definition, state, centers, metresPerUnit, physical);
 
   public function assemblyLocalCenters():Null<Map<String, Array<Float>>> return assemblyLocalCentersByDefinition;
-
-  public function recipeDesignFor(owner:Null<HxonProjectOwner>):Null<RecipeDesignSurface> {
-    if (owner is DesignProjectHxonOwner) return adaptRecipeDesign(owner.project);
-    return adaptRecipeDesign(designProject);
-  }
 
   internal function attachOverlayDocuments(specs:Array<{path:String, kind:String}>):Void
     ProjectSessionVariants.attachOverlayDocuments(this, this, specs);
@@ -373,50 +351,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     default: null;
   };
 
-  @:borrowed public var mechanical:Null<RecipeProject> {
-    get return extensions.get(RecipeProject.DOC_KEY);
-  }
   @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = CompiledBlueprintCache(128);
   @:borrowed public var blueprintAssembly:Null<BlueprintAssemblySession> {
     get return extensions.get(BlueprintAssemblySession.DOC_KEY);
   }
-  public var insertion:Null<PartInsertion>;
-
-  /** The unapplied pattern edit of this document, previewed in the viewport. */
-  public var patternDraft:Null<PatternDraft>;
-  public var recipeDraft:Null<RecipeInspector>;
-  public var placementError:Null<String>;
-  /** Reset optimistic inspector controls even when the same error repeats. */
-  public var mateRejectionRevision:Int = 0;
-  /** Advisory result of the last interference check. It is never saved and is not part of history. */
-  public var interference:Null<RecipeInterference>;
-  /** Changes whenever the result or its highlighted pair does. */
-  public var interferenceRevision:Int = 0;
-  /** Choices held by the screw inspector between rebuilds. */
-  public var screwSeatChoice:Null<String>;
-  public var screwLengthChoice:Null<Float>;
-
-  // ---- Recipe assembly host ----
-  public var recipeScene:RecipeSceneSurface {
-    get return scene;
-  }
-  public var recipeDesign:Null<RecipeDesignSurface> {
-    get return adaptRecipeDesign(designProject);
-  }
-
-  internal static function adaptRecipeDesign(project:Null<DesignProject>):Null<RecipeDesignSurface>
-    return project == null ? null : DesignProjectRecipeAdapter(project);
-  public var recipeHistoryBytes:Int {
-    get return MAX_HISTORY_ESTIMATED_BYTES;
-  }
-  public function changedOnDisk(skipped:Array<String>):Null<String>
-    return ProjectPersistence.changedOnDisk(this, skipped);
-  public function installRecipe(project:RecipeProject, shown:RecipeSceneData, file:Null<String>,
-      background:Bool):RecipeSceneSurface
-    return ProjectSessionLifecycle.installRecipe(this, project, shown, file, background);
-  public function reopenRecipe(item:LinkedDocument, open:() -> Void):Void
-    ProjectSessionLifecycle.reopenRecipe(this, item, open);
-
   internal function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject,
       ?importBase:String):Void ProjectDocumentLoader.openDesign(this, absolute, source, parts, owner, importBase);
 
@@ -484,10 +422,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   public function inspectSelected():Null<Result<Array<AssemblyParameterState>, String>>
     return BlueprintAssemblyController.inspectSelected(this);
 
-  internal function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
-      background:Bool = false, ?owner:DesignProject):Void
-    ProjectRecipeController.openMechanical(this, absolute, parsed, parts, background, adaptRecipeDesign(owner));
-
   internal function openPart(absolute:Null<String>, source:String):Void
     ProjectDocumentLoader.openPart(this, absolute, source);
 
@@ -498,17 +432,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
   public function openLinked(selection:DesignProject.DesignSelection):Void
     ProjectDocumentLoader.openLinked(this, selection);
-
-  /** Saved files this assembly uses that its geometry does not show yet. */
-  public var pendingRefresh:Array<String> = [];
-
-  /** Refresh a dependent tab, or keep the file for `retryRefresh` when that is not possible now. */
-  internal function refreshSavedPart(saved:String):Null<String>
-    return ProjectRecipeController.refreshSavedPart(this, saved);
-
-  /** Rebuild from pending files once nothing unsaved would be lost. */
-  internal function retryRefresh(background:Bool = false):Null<String>
-    return ProjectRecipeController.retryRefresh(this, background);
 
   internal function attachProject(project:DesignProject):Void {
     setDesignProject(project.links.exists(link -> project.location(link) == path) ? project : null);
@@ -678,14 +601,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     });
 
   internal function resetDocumentFields(replacement:SessionReplacement):Void {
-    assemblyRefreshError = null;
     externalChangeNotice = null;
     publication = null;
     variant = null;
     savedSource = null;
-    pendingRefresh = [];
-    recipeDraft = null;
-    placementError = null;
     document = replacement.document;
     edits = ProjectEditCoordinator(replacement.document);
     scene = replacement.scene;
@@ -717,8 +636,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     assemblyOccurrenceIds.clear();
     assemblyDependentJoints.clear();
     path = replacement.file;
-    RecipeSessionState.clearPlacementReport(this);
-    insertion = null;
     generation++;
   }
 

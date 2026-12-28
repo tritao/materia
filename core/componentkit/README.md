@@ -49,8 +49,8 @@ message, persistent subject ID and optional source byte offset. An empty ID
 indicates a document-wide finding. Domains define their own rules and codes.
 Hosts can use the ID to select the affected member or relationship.
 
-See [ADR 001](ADR-001-component-authoring.md), [ADR 002](ADR-002-project-and-feature-authoring.md),
-the [roadmap](ROADMAP.md) and the [mechanical example](../../manufacturing/machinekit/authoring/README.md).
+See [ADR 001](ADR-001-component-authoring.md), [ADR 002](ADR-002-project-and-feature-authoring.md)
+and the [roadmap](ROADMAP.md).
 
 The [component extension path](ADR-003-component-providers.md) and
 [assembly boundaries](ADR-004-assembly-architecture.md) incorporate the

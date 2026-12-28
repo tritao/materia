@@ -36,7 +36,6 @@ class EditorDocumentCommands {
         return;
       }
       app.runSceneEdit("Could not undo", () -> app.session.undo());
-      app.project.TabSessionController.retryPendingRefresh(app);
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
     }, Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
       && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
@@ -49,7 +48,6 @@ class EditorDocumentCommands {
       }
       SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
       app.runSceneEdit("Could not redo", () -> app.session.redo());
-      app.project.TabSessionController.retryPendingRefresh(app);
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
       () -> !app.documents.blocked() && historyBlock(app) == null && (sketching(app)

@@ -215,19 +215,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
     cameraController.applyPendingViewCamera(this);
   }
 
-  @:unobservable internal var editPoses:Null<Array<SimulationPoseVisual>>;
-  internal var editPoseRevision = 0;
-
-  /** A gesture owns this display override until release. The document and scene stay unchanged. */
-  public function previewPlacement(poses:Null<Array<SimulationPoseVisual>>):Void {
-    editPoses = poses;
-    editPoseRevision++;
-    host.requestFrame();
-  }
-
   internal function displayPoses():Null<Array<SimulationPoseVisual>> {
-    final preview = editPoses;
-    if (preview != null && !simulationActive && presentation == null) return preview;
     if (presentation != null) return presentationPoses;
     return simulationActive ? simulationPoses : null;
   }

@@ -140,7 +140,6 @@ class EditorSessionManager {
     });
     app.documents.busy = () -> app.startLoading != null
       || app.projectVariants.isLoading() || app.simState.simulationBusy();
-    app.session.onPartSaved = saved -> TabSessionController.refreshDependentAssemblies(app, saved);
     app.documents.openDesignProject = selection -> TabSessionController.openProjectRoot(app, selection);
     app.documents.openInBackground = app.openAcceptedInBackground;
     app.documents.opened = () -> TabSessionController.showDocument(app);

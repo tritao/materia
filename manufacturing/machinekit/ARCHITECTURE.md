@@ -14,7 +14,7 @@ The tiers are a reading guide. What is enforced is the finer L0-L11 order in `[l
 
 | Tier | Contents | May depend on | Must not depend on | Layers |
 |---|---|---|---|---|
-| 4. Bridges and UI | `cadbridge*`, `motion`, `process`, `ui`, `recipe-ui` | everything below | concrete machines (`machines/`) | L8-L10 |
+| 4. Bridges and UI | `cadbridge*`, `motion`, `process`, `ui` | everything below | concrete machines (`machines/`) | L8-L10 |
 | 3. Machine and process verticals | `milling`, `pressbrake`, `robotics`, ... | tiers 1 and 2 | SimKit, RobotKit, MotionKit, ProcessKit, UI | L5, L7 |
 | 2. CAD-backed hardware libraries | `component`, `drive`, `machinekit`, ... | tier 1, CadKit | the same runtimes, UI | L4-L7 |
 | 1. Portable leaves | `core`, `actuator`, `operator`, `panels` | pure `core/*` kits | CadKit/OCCT, any native library | L4 |
@@ -52,7 +52,7 @@ collision library. None reaches a simulator, robot runtime or UI.
 | Design rules | `design` |
 | Assembly core | `machinekit` (this directory's `src/`, Haxe package `machinekit.assembly`), `structural` |
 | Built on the assembly core | `cover`, `enclosure`, `extrusion`, `hmi`, `pendant`, `tooling` |
-| Documents and authoring | `document`, `authoring` (`machinekit.authoring`) |
+| Documents | `document` |
 
 Three placements are not obvious from the directory names:
 
@@ -95,7 +95,7 @@ This is where CAD-backed machines meet the runtimes. Keeping these edges here is
 | `motion` (`machinekit.motionbridge`) | MachineKit axes and gantries to MotionKit blueprints | L8 |
 | `cadbridge/bim` (`cadbridge-bim`) | BIM walls and frames to work surfaces and robot frames | L9 |
 | `process` | Running processes: cells, programs, guards, simulated equipment | L9 |
-| `ui`, `recipe-ui` | Desktop panels; recipe and assembly editing | L10 |
+| `ui` | Desktop panels | L10 |
 
 ## Small packages and why they stay
 

@@ -45,7 +45,6 @@ class TabSessionController {
     }, CncJobCapability.of);
     tabDocuments.busy = () -> app.startLoading != null
       || tabVariants.isLoading() || app.simState.simulationBusy();
-    tabSession.onPartSaved = saved -> refreshDependentAssemblies(app, saved);
     tabDocuments.openDesignProject = selection -> openProjectRoot(app, selection);
     tabDocuments.openInBackground = app.openAcceptedInBackground;
     tabDocuments.opened = () -> showDocument(app);
@@ -202,20 +201,6 @@ class TabSessionController {
     app.invalidateView();
   }
 
-  public static function refreshDependentAssemblies(app:EditorApp, saved:String):Void {
-    for (tab in app.tabs.openTabs) {
-      final warning = tab.session.refreshSavedPart(saved);
-      if (warning != null) app.log(warning);
-    }
-    app.invalidateView();
-  }
-
-  /** Undo and redo can return an assembly to its saved state, where a postponed refresh can go ahead. */
-  public static function retryPendingRefresh(app:EditorApp):Void {
-    _ = app.session.retryRefresh();
-    if (app.sceneGeneration != app.session.generation) EditorSessionManager.documentChanged(app);
-  }
-
   public static function openProjectRoot(app:EditorApp, selection:DesignSelection):Void {
     final project = selection.project;
     openProjectLink(app, project, selection.item.link, selection);
@@ -254,12 +239,6 @@ class TabSessionController {
     for (i in 0...app.tabs.openTabs.length) {
       final existing = app.tabs.openTabs[i].session;
       if (existing.path != path) continue;
-      // The same assembly file can resolve its part IDs differently in another manifest.
-      final mechanical = existing.mechanical;
-      if (mechanical != null && existing.designProject?.path != project.path
-        && mechanical.current.source.usesProjectDocuments()) {
-        continue;
-      }
       existing.attachProject(project);
       if (i != app.tabs.activeTabIndex) {
         activateTab(app, i);

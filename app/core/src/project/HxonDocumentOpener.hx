@@ -26,7 +26,7 @@ struct HxonOpenContext {
 
 /**
  * Pluggable opener for `.hxon` design documents (`Building`, `Site`, ADR-006 blueprint assemblies,
- * mechanical recipe assemblies, extension document kinds, and custom plugins).
+ * extension document kinds, and custom plugins).
  */
 interface HxonDocumentOpener {
   public function id():String;

@@ -32,12 +32,12 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   scoped var temp = TempDir.create().unwrap();
   final path = temp.path.join("materia.project.hxon");
   Files.writeText(path, mixed).unwrap();
-  for (dir in ["aec/archkit/examples", "manufacturing/machinekit/tests/authoring", "core/cadkit/examples"])
+  for (dir in ["aec/archkit/examples", "machines/xyz-stage", "core/cadkit/examples"])
     Files.createDirectory(temp.path.join(dir)).unwrap();
   Files.writeText(temp.path.join("aec/archkit/examples/house.hxon"),
     Embed.text("../../../../../aec/archkit/examples/house.hxon")).unwrap();
-  Files.writeText(temp.path.join("manufacturing/machinekit/tests/authoring/motor-mount.hxon"),
-    Embed.text("../../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon")).unwrap();
+  Files.writeText(temp.path.join("machines/xyz-stage/xyz-stage.assembly.hxon"),
+    Embed.text("../../../../../machines/xyz-stage/xyz-stage.assembly.hxon")).unwrap();
   rejects(ProjectFiles.open(path), "#c1");
   final part = temp.path.join("core/cadkit/examples/lug.part.hxon");
   Files.writeText(part, 'assembly "Wrong" {}').unwrap();
@@ -112,7 +112,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   rejects(ProjectReader.parseHxon(mixed.replace("#b1 {", "{")), "Missing document");
   rejects(ProjectReader.parseHxon(mixed.replace("#b1", "#a1")), "Duplicate");
   rejects(ProjectReader.parseHxon(mixed.replace("aec/archkit/examples/house.hxon",
-    "manufacturing/machinekit/tests/authoring/motor-mount.hxon")), "Duplicate source");
+    "machines/xyz-stage/xyz-stage.assembly.hxon")), "Duplicate source");
   rejects(ProjectReader.parseHxon(mixed.replace("lug.part.hxon", "lug.hxon")), "invalid part");
   rejects(ProjectReader.parseHxon(mixed.replace('"part"', '"unsupported"')), "invalid unsupported filename");
   rejects(ProjectReader.parseHxon(mixed.replace('"building"', '""')), "kind");

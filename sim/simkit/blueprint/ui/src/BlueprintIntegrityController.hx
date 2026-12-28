@@ -114,7 +114,8 @@ class BlueprintIntegrityController implements Observable {
   function runLiveJointClashCheck(targetAssembly:EvaluatedAssembly, notify:Bool = true):Void {
     if (session.closed || session.fastPreviewActive || !session.compilation.allOccurrencesCompiled(targetAssembly))
       return;
-    final opts = BlueprintSessionEdits.resolveIntegrityOptions(null, session.assetStore, session.blueprintCache);
+    final opts = BlueprintSessionEdits.resolveIntegrityOptions(null, session.assetStore, session.blueprintCache,
+      session.compilation.externalFeature);
     final check = BlueprintPreviewController.checkLiveJointClash(targetAssembly, session.compilation.compiledById,
       opts);
     liveJointClashCount = check.clashCount;

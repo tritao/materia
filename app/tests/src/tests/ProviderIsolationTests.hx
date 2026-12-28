@@ -4,14 +4,13 @@ import cadkit.parametric.Document as CadDocument;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.InstanceElement;
 import machinekit.assembly.MachineAssembly;
-import machinekit.authoring.RecipeDocument;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import machinekit.component.MachineKitComponents;
 import machinekit.document.MachineAssemblyDocuments;
 import machinekit.document.MachineKitRecipes;
-import std.document.Document;
-import std.expression.Units;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import supplier.Shim;
 
 private typedef Provider = {type:ComponentType, registry:ComponentRegistry, depth:Float, connector:String};
@@ -19,15 +18,6 @@ private typedef Provider = {type:ComponentType, registry:ComponentRegistry, dept
 /** Two hosts using one recipe id must each keep their own geometry and connectors. */
 class ProviderIsolationTests {
   static inline final ID = Shim.ID;
-  static inline final SOURCE =
-    'assembly "Isolation" {
-  version = 1
-  recipe "shim" "test.provider-isolation" #b1 { version = 1 }
-  shimType "Shim" #a1 { size = 10mm }
-  shim "Only" #c1 { type = "a1" }
-  placement #d1 { member = "c1" x = 7mm y = -3mm z = 2mm yaw = 90deg }
-}
-';
 
   static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
@@ -38,9 +28,15 @@ class ProviderIsolationTests {
     return {type: made, registry: registry, depth: depth, connector: connector};
   }
 
-  static function open(host:Provider):CadDocument {
-    final parsed = Document.parse(SOURCE).unwrap();
-    return RecipeDocument.loadRegistered(parsed, null, host.registry).unwrap().projectAssembly().unwrap().cad;
+  /** A document with one shim of `host`, `size` mm wide, at (7, -3, 2) and turned 90 degrees about Z. */
+  static function open(host:Provider, size:Float = 10):CadDocument {
+    final quarterTurn = Math.sqrt(0.5);
+    final pose = AssemblyFrame(7, -3, 2, 0, 0, quarterTurn, quarterTurn);
+    final assembly = MachineAssembly();
+    assembly.addComponent("only", host.type.create(ComponentValues().setNumber("size", size)), pose);
+    final document = CadDocument();
+    _ = MachineAssemblyDocuments.defineAssembly(document, assembly);
+    return document;
   }
 
   static function verify(cad:CadDocument, host:Provider, when:String):Void {
@@ -122,14 +118,11 @@ class ProviderIsolationTests {
       check(missing, "Standalone encode made a provider implicitly available");
       check(MachineAssembly.decode(text, single.registry).components()[0].component.type == single.type,
         "Explicit standalone provider lost");
-      final source = RecipeDocument.loadRegistered(Document.parse(SOURCE).unwrap(), null, single.registry).unwrap();
-      final edited = source.edit("c1", ["size" => Units.lengthMm(12)]).unwrap();
-      final changed = edited.projectAssembly().unwrap().cad;
+      final changed = open(single, 12);
       defer changed.close();
       final instance = changed.allElements().find(e -> e is InstanceElement) ?? throw Exception("Missing shim");
-      check(Math.abs(instance.shape().volume() - 1440) < 1e-6, "Override did not change the supplied part");
-      check(edited.reset("c1", "size").unwrap().values("c1").unwrap().number("size") == 10,
-        "Reset lost the inherited size");
+      check(Math.abs(instance.shape().volume() - 1440) < 1e-6, "The size did not change the supplied part");
+      check(single.type.defaults().number("size") == 10, "A larger shim changed the provider's default size");
       order(single, double);
       order(double, single);
     }

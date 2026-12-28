@@ -8,7 +8,6 @@ import app.core.project.HxonDocumentOpener.HxonProjectOwner;
 import app.persistence.DesignFiles;
 import app.persistence.DesignProject;
 import app.headless.GeneratedAssemblyScene;
-import app.persistence.ProjectFamilies;
 import app.persistence.ProjectManifestSnapshot;
 import app.headless.ProjectSourceLoader;
 import app.persistence.SceneCodec;
@@ -16,13 +15,9 @@ import app.persistence.ScenePaths;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import cadkit.ui.HxonPartProject;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
-import projectkit.authoring.ProjectFiles.LinkedDocument;
-import projectkit.authoring.ProjectModel.ProjectFamily;
-import projectkit.authoring.ProjectModel.ProjectLink;
 import simkit.blueprint.ui.ProjectSessionVariants;
 import simkit.ui.SensorConfiguration;
 import std.document.DocumentVariant;
@@ -85,8 +80,6 @@ class ProjectDocumentLoader {
     final absolute = selection.project.location(item.link);
     openLayers(session, absolute, item.document.source, item.variant, item.parts, item.link.kind == Part,
       selection.project);
-    final openedMechanical = session.mechanical;
-    if (openedMechanical != null) openedMechanical.variantFiles = DesignProject.variantFiles(item);
     session.setDesignProject(selection.project);
   }
 
@@ -358,27 +351,5 @@ internal class DesignProjectHxonOwner implements HxonProjectOwner {
     if (rootLink != null && session is ProjectDocumentSession) {
       session.openLinked(project.read(rootLink.id));
     }
-  }
-}
-
-internal class DesignProjectRecipeAdapter implements RecipeDesignSurface {
-  public final path:String;
-  public private(set) var links:Array<ProjectLink>;
-
-  public function new(final project:DesignProject) {
-    this.path = project.path;
-    this.links = project.links;
-  }
-
-  public function location(link:ProjectLink):String return project.location(link);
-
-  public function readLinked(id:String, ?revision:std.document.Document):LinkedDocument
-    return project.read(id, revision).item;
-
-  public function publishesFamily(link:ProjectLink):Bool return ProjectFamilies.isLinkPublished(project, link);
-
-  public function resolveFamily(id:String, source:String):Result<Null<ProjectFamily>, String> {
-    final legacy = project.links.find(link -> link.id == id)?.family;
-    return ProjectFamilies.resolveFamily(source, legacy);
   }
 }

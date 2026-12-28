@@ -86,7 +86,6 @@ class MatesAndPressBrakeProjectTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(asmPath);
-    check(session.mechanical == null, "ADR-006 pin-plate opens exclusively as BlueprintAssemblySession");
     final bp = session.blueprintAssembly ?? throw Exception("Missing BlueprintAssemblySession");
     final opened = bp.evaluated() ?? throw Exception("Missing evaluated ADR-006 assembly");
 

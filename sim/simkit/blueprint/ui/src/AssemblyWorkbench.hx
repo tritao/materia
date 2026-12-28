@@ -8,7 +8,6 @@ import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
-import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.CadCommands;
@@ -16,9 +15,7 @@ import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.SectionPlaneViewport.SectionPlaneOverlayLayer;
 import cadkit.ui.SectionPlaneViewport.SectionPlaneStrip;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
-import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
@@ -30,15 +27,12 @@ import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 typedef AssemblyWorkbenchOptions = {
   ?registerExtraCommands:(CommandRegistry, WorkbenchHost) -> Void,
   ?extraKinds:Array<ObjectKindProvider>,
-  ?capabilities:Array<WorkbenchCapability>,
   /** Catalog sources offered before the blueprint components. */
   ?extraCatalogSources:(WorkbenchHost) -> Array<CatalogSource>,
-  /** The inspector of a document that is not a blueprint assembly. */
-  ?fallbackInspectorView:(WorkbenchHost, BuildContext) -> Null<View>,
   ?onDocumentChanged:(WorkbenchHost) -> Void
 }
 
-/** Assembly workbench: mates, interference checks, exports, catalog browsing, blueprint context bar, and variants. */
+/** Assembly workbench: mates, exports, catalog browsing, blueprint context bar, and variants. */
 class AssemblyWorkbench {
   public static final DESIGN_VARIANT_KEY = ExtensionKey<ProjectVariantModel>("assembly.design-variant-model",
     raw -> raw as? ProjectVariantModel);
@@ -59,14 +53,7 @@ class AssemblyWorkbench {
   public static function create(?options:AssemblyWorkbenchOptions):Workbench {
     final registerExtraCommands = options?.registerExtraCommands;
     final extraCatalogSources = options?.extraCatalogSources;
-    final fallbackInspectorView = options?.fallbackInspectorView;
     final onDocumentChanged = options?.onDocumentChanged;
-    final capabilities:Array<WorkbenchCapability> = [DocumentDomainCapability([BlueprintDocumentDomain()])];
-    final extraCapabilities = options?.capabilities;
-    if (extraCapabilities != null) {
-      for (capability in extraCapabilities) capabilities.push(capability);
-    }
-
     return DeclaredWorkbench(WorkbenchDescriptor("assembly", "Assembly", Assembly,
       "Join parts and mount extrusion accessories", true, [
         "assembly.mate-planar",
@@ -75,8 +62,6 @@ class AssemblyWorkbench {
         "assembly.mate-perpendicular",
         BlueprintAssemblyCommands.EDIT_IN_CONTEXT,
         BlueprintAssemblyCommands.EXIT_IN_CONTEXT,
-        "assembly.check-interference",
-        "assembly.convert-to-joint",
         "assembly.export-step",
         "assembly.export-stl",
         "assembly.export-bom-json",
@@ -97,7 +82,7 @@ class AssemblyWorkbench {
         if (registerExtraCommands != null) registerExtraCommands(commands, host);
         BlueprintAssemblyCommands.register(commands, host);
       }, {kinds: options?.extraKinds ?? [],
-        capabilities: capabilities,
+        capabilities: [DocumentDomainCapability([BlueprintDocumentDomain()])],
         panels: [
           DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube),
           DockPanelDescriptor("project-variants", "Variants & Jobs", true, true, IconName.Sliders)
@@ -119,12 +104,8 @@ class AssemblyWorkbench {
             return ProjectVariantPanel.build(designVariantModel(host), context.theme.tokens);
           }));
         },
-          inspectorView: (host, context) -> {
-      final blueprint = BlueprintDocumentDomain.inspectorView(host, context);
-      if (blueprint != null || fallbackInspectorView == null) return blueprint;
-      return fallbackInspectorView(host, context);
-    },
-      viewportOverlays: context -> {
+          inspectorView: BlueprintDocumentDomain.inspectorView,
+          viewportOverlays: context -> {
       final scene = context.scene;
       final layers:Array<ViewportOverlayLayer> = [];
       if (scene != null) layers.push(SectionPlaneOverlayLayer(scene));

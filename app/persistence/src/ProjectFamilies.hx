@@ -28,21 +28,4 @@ class ProjectFamilies {
     }
     return Ok(legacy);
   }
-
-  /** Whether a `.part.hxon` source (or its legacy manifest `family`) publishes a component interface. */
-  public static function isPublished(source:String, ?legacy:ProjectFamily):Bool {
-    return switch resolveFamily(source, legacy) {
-      case Ok(family): family != null;
-      case Err(_): false;
-    };
-  }
-
-  /** Whether a project part link publishes a self-describing `.part.hxon` interface (or legacy manifest `family`). */
-  public static function isLinkPublished(project:DesignProject, link:ProjectLink):Bool {
-    if (link.kind != Part) return false;
-    return switch std.fs.Files.readText(project.location(link)) {
-      case Ok(source): isPublished(source, link.family);
-      case Err(_): link.family != null;
-    };
-  }
 }
