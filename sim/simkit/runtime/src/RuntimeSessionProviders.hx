@@ -1,8 +1,5 @@
 package simkit.runtime;
 
-import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
-import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import humankit.sim.HumanWorkforce.WorkforceWorker;
 import humankit.sim.WorkerSceneTargets;
@@ -17,6 +14,9 @@ import processkit.session.MissionSessionProvider;
 import processkit.session.SessionBuild;
 import processkit.session.SessionKey;
 import projectkit.scene.RepositoryFiles;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
 
 private final class AttachedContributorsSlot {
   public final value:Array<AttachedDocumentRecord>;
