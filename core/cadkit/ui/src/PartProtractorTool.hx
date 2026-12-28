@@ -1,6 +1,6 @@
 package cadkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.editor.viewport.ViewportInputHandler;
@@ -712,7 +712,7 @@ class PartProtractorInput implements ViewportInputHandler {
 
   public function priority():Int return ViewportInputHandlers.PRIORITY_SKETCH + 20;
 
-  static function tool(host:ViewportInputHost):Null<PartProtractorTool> {
+  @:borrowed static function tool(host:ViewportInputHost):Null<PartProtractorTool> {
     final scene = host.sceneSurface() as? CadPartSceneSurface;
     final found = scene == null ? null : PartProtractorTool.existing(scene);
     return found?.engaged == true ? found : null;

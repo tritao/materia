@@ -706,7 +706,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(scene:Scene, asset:AnimationAsset, ?rig:HumanoidRig, ?parent:NodeId, ?name:String)",
-       "doc": "Presents asset in scene; the rig is detected from its joint names unless given."
+       "doc": "Presents asset in scene, both the caller's to dispose of; the rig is detected from its joint names unless given."
       },
       {
        "name": "height",

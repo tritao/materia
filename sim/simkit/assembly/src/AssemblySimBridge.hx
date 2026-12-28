@@ -50,11 +50,12 @@ private typedef AssemblySimHandles = {
  */
 class AssemblySimBridge implements std.Disposable {
   final nodesByBodyId:Map<String, NodeId>;
-  final bodiesById:Map<String, Body>;
-  final jointsById:Map<String, Joint>;
+  // `world` disposes of the bodies, joints and shapes it made.
+  @:borrowed final bodiesById:Map<String, Body>;
+  @:borrowed final jointsById:Map<String, Joint>;
   final specsByJointId:Map<String, AssemblyJointSpec>;
   final coupledDrivenIds:Map<String, Bool>;
-  final shapes:Array<Shape>;
+  @:borrowed final shapes:Array<Shape>;
 
   var totalSteps:Int = 0;
   var simTimeSec:Float = 0.0;

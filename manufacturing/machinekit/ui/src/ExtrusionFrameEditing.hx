@@ -53,7 +53,7 @@ typedef ResizedFramePayload = {
 interface ExtrusionFrameSessionSurface {
   public private(set) var edits:ProjectEditCoordinator;
   public private(set) var projectReference:Null<String>;
-  public private(set) var recipeDocument:Null<Document>;
+  @:borrowed public private(set) var recipeDocument:Null<Document>;
   public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
   public var extrusionSceneSurface:ExtrusionSceneSurface {
     get;

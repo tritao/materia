@@ -7,7 +7,8 @@ import std.rpc.ServiceDispatch.ProgressReporter;
 
 /** A session with the world and the scene it runs in, which it owns. */
 private class HeadlessSimulation implements std.Disposable {
-  public final bodies:Map<String, SimObject> = [];
+  /** The bodies made in `session`, which owns them. */
+  @:borrowed public final bodies:Map<String, SimObject> = [];
 
   function new(final scene:Scene, final world:SimWorld, public final session:SimSession) {}
 

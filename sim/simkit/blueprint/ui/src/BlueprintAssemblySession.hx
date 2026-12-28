@@ -180,7 +180,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   /** Optional listener invoked whenever 3D integrity clash/floating highlights change. */
   @:unobservable public var onIntegrityOverlayChanged:Null<() -> Void> = null;
 
-  @:unobservable internal var assetStore:Null<AssetStore>;
+  /** Whoever opened the session closes it: `BlueprintSessionResources` for a document. */
+  @:unobservable @:borrowed internal var assetStore:Null<AssetStore>;
   @:unobservable internal var authoredAssembly:Null<EvaluatedAssembly> = null;
   @:unobservable internal final compilation:BlueprintCompilationStore;
   @:unobservable internal final parts:BlueprintSessionParts;

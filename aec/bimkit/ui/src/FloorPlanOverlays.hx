@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import archkit.FloorMeasure.FloorSpan;
 import archkit.PlanDrawing;
 import bimkit.ui.FloorPlanRenderer.PlanPresentation;

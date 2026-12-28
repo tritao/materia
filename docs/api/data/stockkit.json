@@ -1642,7 +1642,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(stock:Stock, moves:Array<CutMove>, interval:Int = 2000)",
-       "doc": "`stock` must be fresh (no history); it ends at the program's end."
+       "doc": "`stock` must be fresh (no history); it ends at the program's end. The caller disposes of it after the timeline."
       },
       {
        "name": "seek",

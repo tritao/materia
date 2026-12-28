@@ -6,7 +6,7 @@ import NativeKitScene;
 class Transaction implements std.Disposable {
   var closed:Bool = false;
 
-  internal function new(final scene:Scene, var owner:Ownednkscene_transaction) {}
+  internal function new(@:borrowed final scene:Scene, var owner:Ownednkscene_transaction) {}
 
   public function createNode():NodeId {
     ensureOpen();

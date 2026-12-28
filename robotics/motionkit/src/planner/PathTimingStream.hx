@@ -30,7 +30,7 @@ class PathTimingPreview implements std.Disposable {
   var result:Null<TimedPath>;
   var disposed = false;
 
-  internal function new(final stream:PathTimingStream,
+  internal function new(@:borrowed final stream:PathTimingStream,
       final token:Ownedmk_path_timing_preview_handle,
       progress:mk_path_timing_stream_progress,
       result:TimedPath) {

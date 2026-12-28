@@ -1,6 +1,6 @@
 package framingkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface;
 import app.core.ui.ViewportParameters;

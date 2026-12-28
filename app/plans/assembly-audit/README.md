@@ -55,6 +55,6 @@ Next, implement the read-only mechanical Relations view in priority 4. Keep the 
 
 ## Verification
 
-The four reports link their probes and record the revisions and limitations. The consolidation reran the local boundary, occurrence and order probes and the upstream CSV reconciliation. The M3 geometry comparison used generated placement arithmetic, without rendering solids. Production integration, desktop verification and migrating saved files are outside this review.
+The four reports record the revisions and limitations. The boundary and order probes have since been removed. The consolidation reran the local boundary, occurrence and order probes and the upstream CSV reconciliation. The M3 geometry comparison used generated placement arithmetic, without rendering solids. Production integration, desktop verification and migrating saved files are outside this review.
 
 See the [Wave 3 decision record](WAVE3.md) for reference safety, ownership and the Relations implementation gates.

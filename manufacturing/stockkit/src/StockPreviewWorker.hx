@@ -27,11 +27,11 @@ private class StockPreviewState {
   worker thread, `refresh` contours before it returns.
  **/
 class StockPreviewWorker implements std.Disposable {
-  public final source:Stock;
+  @:borrowed public final source:Stock;
   final coloring:StockColoring;
   final chunkTiles:Int;
   final monitor = Monitor(StockPreviewState());
-  /** The worker's own stock and its contoured chunks. */
+  /** The worker's own stock and its contoured chunks; `dispose` releases them once the worker has stopped. */
   var display:Null<Stock> = null;
   var preview:Null<StockPreview> = null;
 
@@ -115,6 +115,8 @@ class StockPreviewWorker implements std.Disposable {
       while (!s.stopped) cond.wait();
     });
     #end
+    display?.dispose();
+    display = null;
   }
 
   #if !wasm
@@ -178,8 +180,6 @@ class StockPreviewWorker implements std.Disposable {
   }
 
   function finish():Void {
-    final shown = display;
-    shown?.dispose();
     monitor.withVoid((s, cond) -> {
       s.stopped = true;
       cond.broadcast();

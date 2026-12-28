@@ -137,7 +137,7 @@ class CadDirectCommandHandler implements CadDirectCommandService implements std.
 
   static final SECTIONS:ReadonlyArray<String> = ["bounds", "mass", "topology", "faces", "bodies", "manifold"];
 
-  public function new(final cad:CadCommandHandler) {}
+  public function new(@:borrowed final cad:CadCommandHandler) {}
 
   public function dispose():Void {
     preview?.close();

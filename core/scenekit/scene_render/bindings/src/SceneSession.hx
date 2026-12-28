@@ -16,7 +16,8 @@ class SceneSession implements std.Disposable {
   final viewValue:SceneView;
   var disposed:Bool = false;
 
-  private function new(scene:Scene, renderer:SceneRenderer, view:SceneView, final gpuOwner:Null<Renderer> = null) {
+  private function new(scene:Scene, renderer:SceneRenderer, view:SceneView,
+      @:borrowed final gpuOwner:Null<Renderer> = null) {
     sceneValue = scene;
     rendererValue = renderer;
     viewValue = view;

@@ -7,7 +7,7 @@ import nativekit.ffi.NativeKitGpu;
 class PickRequest implements std.Disposable {
   var disposed:Bool = false;
 
-  internal function new(final renderer:SceneRenderer,
+  internal function new(@:borrowed final renderer:SceneRenderer,
       final owner:Ownednkscene_render_pick_request) {}
 
   /** Polls without blocking. The request is valid until disposed. */

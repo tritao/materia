@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import bimkit.core.Roof;
 import bimkit.core.RoofEnd;
 import bimkit.ui.FloorPlanEdit.PlanFrame;

@@ -91,7 +91,7 @@ class CabinetControllerSequence implements std.Disposable {
   final initialJobs:Array<String>;
   final accepted:Map<String, Bool> = [];
   var failed = false;
-  public function new(final exchange:CabinetToolExchange, ?absentScrew:String,
+  public function new(@:borrowed final exchange:CabinetToolExchange, ?absentScrew:String,
       ?onCompleted:(CabinetCompletedFastening) -> Void,
       ?initialJobs:Array<String>) {
     this.scene = exchange.assets.scene;

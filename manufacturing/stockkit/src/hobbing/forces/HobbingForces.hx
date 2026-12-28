@@ -28,7 +28,7 @@ class HobbingForces implements std.Disposable {
   public private(set) var peakActiveWindows:Int = 0;
   /** edgeWidth is an explicitly assumed effective engaged cutting-edge width, mm;
       interval volume alone cannot identify chip width and thickness separately. */
-  public function new(final stock:RingStock,
+  public function new(@:borrowed final stock:RingStock,
       public final workRadius:Float,
       public final pressureAngle:Float,
       public final edgeWidth:Float,

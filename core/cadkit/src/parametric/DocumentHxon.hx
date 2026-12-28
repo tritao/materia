@@ -73,7 +73,7 @@ class DocumentHxon implements std.Disposable {
   /** Every finished body of the part, exported or not, in the order they were first named. */
   public final bodies:Array<BodyOutput>;
   public final extensions:Array<PartHxonExtension>;
-  public final assetStore:Null<AssetStore>;
+  @:borrowed public final assetStore:Null<AssetStore>;
 
   function new(public final hxon:HxonDocument<HxonPart>,
       compiled:CompileOutput,

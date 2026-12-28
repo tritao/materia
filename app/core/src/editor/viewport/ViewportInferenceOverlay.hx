@@ -1,6 +1,5 @@
 package app.core.editor.viewport;
 
-import app.core.drawing.DrawingSurface;
 import app.core.ui.PerspectiveCamera;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;

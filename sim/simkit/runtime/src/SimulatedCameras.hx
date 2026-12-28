@@ -57,9 +57,9 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
   /** Assumed exposure and USB transfer of one colour and depth frame pair, seconds. */
   public static inline final LATENCY_SECONDS:Float = 0.05;
 
-  var host:SimulationRuntime;
+  @:borrowed var host:SimulationRuntime;
   var scene:SimulationSceneHost;
-  final simulation:Simulation;
+  @:borrowed final simulation:Simulation;
   final cameras:Array<CellCamera> = [];
   final pending:Array<PendingFrame> = [];
   /** Declared cameras that no robot has a colour stream for, so nothing can trigger them. */

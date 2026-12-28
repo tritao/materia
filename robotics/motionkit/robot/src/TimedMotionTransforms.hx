@@ -11,9 +11,9 @@ class TimedMotion implements std.Disposable {
   /**
    * What is executed when the merged form is refused: the shaped motion when there is shaping (shaped from the pre-shape
    * merge, so already within half the merge tolerances of the advanced one), else the coupled (and advanced) one, else the
-   * lowered one.
+   * lowered one. One of `owned`, or the caller's.
    */
-  public final executed:Trajectory;
+  @:borrowed public final executed:Trajectory;
   /** `executed` merged into longer pieces, or null when merging is off or was refused. */
   public private(set) var merged:Null<Trajectory>;
   /** Whether the executed motion is shaped, and so ends the shaper's tail later. */

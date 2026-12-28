@@ -1,6 +1,6 @@
 package simkit.blueprint.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.PerspectiveCamera;
@@ -32,7 +32,7 @@ import spatialkit.Vec3;
 class BlueprintHandlePainter implements std.Disposable {
   final surface = DrawingSurface();
 
-  public function new(final blueprint:BlueprintAssemblySession, final solids:BlueprintOccurrenceSolids) {}
+  public function new(@:borrowed final blueprint:BlueprintAssemblySession, final solids:BlueprintOccurrenceSolids) {}
 
   public function begin():Void surface.beginPaint();
 

@@ -55,7 +55,7 @@ class HumanWorker implements std.Disposable {
    */
   final stabiliser:SimActor;
   final twoHandCarrier:SimActor;
-  var pinned:Array<SimObject> = [];
+  @:borrowed var pinned:Array<SimObject> = [];
   /** The Place whose part stays pinned until the action ends. */
   var placing:Null<{action:HumanAction, object:SimObject, hand:HumanLimb, both:Bool}> = null;
   /** Placed parts that stay pinned until the hands are back on their animation and clear of them. */
@@ -66,7 +66,7 @@ class HumanWorker implements std.Disposable {
   var actionSteps:Array<Int> = [];
   var loopSpec:Null<HumanJobSpec>;
   var loopTargets:Null<HumanJobTargets>;
-  var loopObjects:Null<Map<String, SimObject>>;
+  @:borrowed var loopObjects:Null<Map<String, SimObject>>;
   /** The document job last started with runSpec, which reset() starts again. */
   var jobSpec:Null<HumanJobSpec>;
   final startX:Float;

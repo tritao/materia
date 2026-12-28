@@ -48,7 +48,8 @@ class Simulation implements std.Disposable {
   final fixedTimestepNs:Int64;
   var sourceTimeNs:Int64 = Int64.ofInt(0);
   var disposed:Bool = false;
-  var space:Null<SimulationSpace> = null;
+  /** The space `inSpace` was given; its caller disposes of it, after this. */
+  @:borrowed var space:Null<SimulationSpace> = null;
 
   /** Attaches robots to a stopped session the caller owns, steps, and outlives. */
   public function new(final session:SimSession) {

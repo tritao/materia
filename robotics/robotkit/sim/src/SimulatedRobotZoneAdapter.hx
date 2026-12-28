@@ -48,8 +48,8 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
   /** What occupied each zone at the last tick: `robot R link L` or `object N`, empty while it is clear. */
   public private(set) var intruders:Array<Array<String>> = [];
 
-  public function new(final simulation:Simulation,
-      final runtime:RobotRuntime,
+  public function new(@:borrowed final simulation:Simulation,
+      @:borrowed final runtime:RobotRuntime,
       blueprint:RobotRuntimeBlueprint,
       final robotIndex:Int,
       config:RobotZoneConfig) {

@@ -1,6 +1,6 @@
 package cadkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.editor.viewport.ViewportInputHandler;
@@ -25,7 +25,6 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import spatialkit.SpatialInference3D;
 import spatialkit.SpatialInference3D.InferenceKind;
-import spatialkit.SpatialInference3D.InferenceLock;
 import spatialkit.SpatialInference3D.InferenceResult;
 import spatialkit.SpatialInference3D.SnapFeature;
 import spatialkit.Vec3;
@@ -722,7 +721,7 @@ class PartTapeMeasureInput implements ViewportInputHandler {
 
   public function priority():Int return ViewportInputHandlers.PRIORITY_SKETCH + 20;
 
-  static function tool(host:ViewportInputHost):Null<PartTapeMeasureTool> {
+  @:borrowed static function tool(host:ViewportInputHost):Null<PartTapeMeasureTool> {
     final scene = host.sceneSurface() as? CadPartSceneSurface;
     final found = scene == null ? null : PartTapeMeasureTool.existing(scene);
     return found?.engaged == true ? found : null;

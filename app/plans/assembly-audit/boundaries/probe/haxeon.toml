@@ -1,9 +1,0 @@
-rootPackage = "audit.boundaries.tests"
-
-[package]
-name = "assembly-boundary-probe"
-
-[dependencies]
-"archkit" = { workspace = true }
-"framingkit" = { workspace = true }
-"projectkit" = { workspace = true }

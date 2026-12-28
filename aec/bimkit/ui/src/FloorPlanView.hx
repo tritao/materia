@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import drawingkit.ui.DrawingOverlayHelpers;
 import app.core.ui.SceneSurface;
 import archkit.PlanDrawing;

@@ -17,7 +17,7 @@ typedef TopologyReferenceUpdateData = {
 
 /** Owned, prepared replacement for one topology reference during recompute. */
 class TopologyReferenceUpdate implements std.Disposable {
-  public final reference:TopologyReference;
+  @:borrowed public final reference:TopologyReference;
   public final current:Null<Shape>;
   public final fingerprint:TopologyFingerprint;
   public final state:ReferenceState;

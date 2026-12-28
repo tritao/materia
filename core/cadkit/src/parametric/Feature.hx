@@ -21,7 +21,7 @@ class Feature implements std.Disposable {
   public private(set) var tagIssued:Bool = false;
   public private(set) var shape:Null<Shape>;
   public private(set) var provenance:Null<Operation>;
-  public private(set) var document:Null<Document>;
+  @:borrowed public private(set) var document:Null<Document>;
   public private(set) var ownerToken:Int;
 
   private final topologyReferences:Array<TopologyReference>;

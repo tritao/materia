@@ -632,7 +632,7 @@ class SessionTransitionRobot implements Robot {
 
 class SessionTransitionRig implements std.Disposable {
   public final harness:SimulationHarness;
-  public final simulation:Simulation;
+  @:borrowed public final simulation:Simulation;
   public final robot:SessionTransitionRobot;
   public final machine:MotionSystem;
   public final options:MotionOptions = MotionOptions(0.05, 0.2);

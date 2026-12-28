@@ -1,7 +1,6 @@
 package bimkit.ui;
 
-import app.core.drawing.DrawingSurface;
-import drawingkit.ui.DrawingOverlayHelpers;
+import app.core.editor.viewport.DrawingSurface;
 import archkit.ElevationMarker;
 import archkit.FloorMeasure.FloorSpan;
 import archkit.PlanNorth;
@@ -13,6 +12,7 @@ import bimkit.core.Storey;
 import bimkit.ui.FloorPlanAnnotations.FloorPlanRenderContext;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 import bimkit.ui.PlanCreation.CabinetGhost;
+import drawingkit.ui.DrawingOverlayHelpers;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -429,18 +429,20 @@ class FloorPlanRenderer {
         caption = creation.caption;
         final gx = creation.guideX;
         final gy = creation.guideY;
-        if (gx != null)
+        if (gx != null) {
           DrawingOverlayHelpers.guide(canvas, frame.view, gx, true, {
             width: width,
             height: height - 30,
             color: t.success
           });
-        if (gy != null)
+        }
+        if (gy != null) {
           DrawingOverlayHelpers.guide(canvas, frame.view, gy, false, {
             width: width,
             height: height - 30,
             color: t.success
           });
+        }
         if (gx != null || gy != null) {
           caption = (if (gx?.kind == Guide || gy?.kind == Guide) "Guide" else if (gx?.kind == Midpoint
             || gy?.kind == Midpoint) "Midpoint" else "Align")

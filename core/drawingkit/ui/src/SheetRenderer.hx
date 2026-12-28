@@ -1,6 +1,6 @@
 package drawingkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import drawingkit.Sheet;
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.MarkStyle;

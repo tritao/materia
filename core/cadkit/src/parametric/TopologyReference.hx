@@ -16,7 +16,7 @@ class TopologyReference implements std.Disposable {
   public final kind:CadKit.ShapeKind;
   public private(set) var state:ReferenceState;
 
-  private final remapFeature:Feature;
+  @:borrowed private final remapFeature:Feature;
   /** Explicit geometric intent used only when identity/history cannot resolve the topology. */
   private final fallbackSelection:Null<SelectionRecipe>;
   private var current:Null<Shape>;
@@ -26,7 +26,7 @@ class TopologyReference implements std.Disposable {
   private var resolvedByValue:ResolutionMethod;
   private var candidatesValue:Array<TopologyFingerprint>;
 
-  public function new(public final feature:Feature,
+  public function new(@:borrowed public final feature:Feature,
       topology:Null<Shape>,
       ?savedKind:CadKit.ShapeKind,
       ?savedFingerprint:TopologyFingerprint,

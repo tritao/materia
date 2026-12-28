@@ -1,6 +1,6 @@
 package bimkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import archkit.NamedSection;
 import archkit.Plan;
 import bimkit.ui.FloorPlanEdit.PlanFrame;

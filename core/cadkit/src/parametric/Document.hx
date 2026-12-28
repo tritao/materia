@@ -73,19 +73,19 @@ class Document implements Observable implements std.Disposable {
   public var evaluationCancellationCheck:Null<() -> Bool>;
 
   /** Optional explicit external geometry asset store borrowed by `ImportFeature` / `PinnedAssetFeature`. */
-  public var assetStore:Null<AssetStore> = null;
+  @:borrowed public var assetStore:Null<AssetStore> = null;
 
   /**
    * Solids already computed for features that have not been evaluated, by tag, with their persistent names. Borrowed,
    * and only set while a document is being built.
    */
-  internal var checkpoints:Map<String, Shape> = Map();
+  @:borrowed internal var checkpoints:Map<String, Shape> = Map();
 
   /** Group name given to features added while it is set; authoring metadata for history views. */
   public var currentGroup:String = "";
 
-  /** The features that have names, by name (`nameFeature`). */
-  internal var featuresByName:Map<String, Feature> = Map();
+  /** The features that have names, by name (`nameFeature`); `features` owns them. */
+  @:borrowed internal var featuresByName:Map<String, Feature> = Map();
 
   /**
    * Session view state, never saved or undone: while it is not -1, features after this index are left out of

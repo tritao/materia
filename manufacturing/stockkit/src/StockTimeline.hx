@@ -12,8 +12,9 @@ class StockTimeline implements std.Disposable {
   public final outcomes:Array<MoveOutcome> = [];
   final snapshots:Array<StockSnapshot> = [];
 
-  /** `stock` must be fresh (no history); it ends at the program's end. */
-  public function new(public final stock:Stock, public final moves:Array<CutMove>, public final interval:Int = 2000) {
+  /** `stock` must be fresh (no history); it ends at the program's end. The caller disposes of it after the timeline. */
+  public function new(@:borrowed public final stock:Stock, public final moves:Array<CutMove>,
+      public final interval:Int = 2000) {
     if (interval < 1) throw "timeline snapshot interval must be positive";
     if (stock.history.length != 0) throw "timeline needs a stock no move has cut yet";
     snapshots.push(stock.snapshot());

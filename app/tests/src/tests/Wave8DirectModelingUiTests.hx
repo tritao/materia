@@ -99,6 +99,7 @@ private class PartBench implements std.Disposable {
   public function dispose():Void {
     handles.dispose();
     part.close();
+    scene.dispose();
   }
 }
 

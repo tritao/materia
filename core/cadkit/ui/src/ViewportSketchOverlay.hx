@@ -1,6 +1,6 @@
 package cadkit.ui;
 
-import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.PerspectiveCamera;
@@ -57,7 +57,8 @@ class ViewportSketchOverlay implements std.Disposable {
   final hudSurface = DrawingSurface();
   var annotations:Null<SketchAnnotationPainter> = null;
 
-  public function new(final scene:CadPartSceneSurface, final camera:PerspectiveCamera, final fonts:FontCollection) {}
+  public function new(final scene:CadPartSceneSurface, final camera:PerspectiveCamera,
+      @:borrowed final fonts:FontCollection) {}
 
   /** Releases the shaped text; the next paint shapes it again. */
   public function dispose():Void {

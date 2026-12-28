@@ -8,6 +8,7 @@
 [submodule "motionkit/native/vendor/ruckig"]
 	path = robotics/motionkit/native/vendor/ruckig
 	url = https://github.com/pantor/ruckig.git
+	shallow = true
 [submodule "motionkit/native/vendor/toppra"]
 	path = robotics/motionkit/native/vendor/toppra
 	url = https://github.com/tritao/toppra.git
@@ -15,6 +16,7 @@
 [submodule "kinematicskit/native/vendor/proxsuite"]
 	path = core/kinematicskit/native/vendor/proxsuite
 	url = https://github.com/Simple-Robotics/proxsuite.git
+	shallow = true
 [submodule "kinematicskit/native/vendor/coal"]
 	path = core/collisionkit/native/vendor/coal
 	url = https://github.com/tritao/coal.git
@@ -22,6 +24,7 @@
 [submodule "motionkit/native/vendor/eigen"]
 	path = robotics/motionkit/native/vendor/eigen
 	url = https://gitlab.com/libeigen/eigen.git
+	shallow = true
 [submodule "simkit/vendor/mujoco-deps/ccd"]
 	path = sim/simkit/vendor/mujoco-deps/ccd
 	url = https://github.com/danfis/libccd.git
@@ -67,6 +70,7 @@
 [submodule "collisionkit/native/vendor/v-hacd"]
 	path = core/collisionkit/native/vendor/v-hacd
 	url = https://github.com/kmammou/v-hacd.git
+	shallow = true
 [submodule "pcbkit"]
 	path = manufacturing/pcbkit
 	url = https://github.com/tritao/pcbkit.git

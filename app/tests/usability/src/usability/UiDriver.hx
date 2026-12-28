@@ -44,7 +44,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   /** The file the editor was opened with, or null when it started empty. */
   public final documentPath:Null<String>;
   final app:EditorApp;
-  final ui:UiContext;
+  /** The context of `app`, which disposes of it. */
+  @:borrowed final ui:UiContext;
   var clock:Float;
 
   /**
@@ -52,8 +53,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
    * `document` when given. The 3D panel needs a `host`; without one it is a line of text. With `demo` the editor opens
    * the sample scene, building and telemetry of `materia --demo`.
    */
-  public function new(public final fonts:FontCollection, directory:String, width:Float, height:Float, ?document:String,
-      ?host:UiHostContext, demo:Bool = false) {
+  public function new(@:borrowed public final fonts:FontCollection, directory:String, width:Float, height:Float,
+      ?document:String, ?host:UiHostContext, demo:Bool = false) {
     documentPath = document;
     frame = LayoutFrame(width, height);
     frame.deltaSeconds = FRAME_SECONDS;

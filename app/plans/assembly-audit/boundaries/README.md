@@ -44,7 +44,7 @@ The direction is sound. The layering lint passes on both revisions. No AEC sourc
 
 ## Probe results
 
-[`probe/`](probe/src/BoundaryProbe.hx) reads a real house and offers its steel to ProjectKit's validator. The local M2 and upstream M3 houses gave the same counts.
+A one-off probe read a real house and offered its steel to ProjectKit's validator. It has since been removed; `2db8cfbb5` is the last revision with `app/plans/assembly-audit/boundaries/probe/`. The local M2 and upstream M3 houses gave the same counts.
 
 | Measurement | Result |
 | --- | --- |
@@ -102,12 +102,7 @@ Stop after step 1 if no cross-domain workflow is approved. A new package is just
 | ProjectKit | Pass, 771 assertions in the main suite | Not run |
 | ComponentKit | 4 pass | Not run |
 
-CadKit, MachineKit, FramingKit geometry and app suites need native builds and were not run, so the overlap comparison comes from reading source. To repeat the probe, pass a Haxeon checkout already built at the pin of that revision.
-
-```sh
-probe/run.sh 921dcfef2 /path/to/haxeon aec/framingkit/examples/housing-t2-m2.hxd
-probe/run.sh 87cfe9e57 /path/to/haxeon aec/framingkit/examples/housing-t2-m3.hxon
-```
+CadKit, MachineKit, FramingKit geometry and app suites need native builds and were not run, so the overlap comparison comes from reading source.
 
 ## Open decisions
 

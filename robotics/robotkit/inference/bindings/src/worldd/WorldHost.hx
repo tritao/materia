@@ -19,7 +19,8 @@ class WorldHost implements std.Disposable {
   public final simulation:SimulationHarness;
   var closed:Bool = false;
   final perceptionHosts:Map<String, PerceptionHost> = Map<String, PerceptionHost>();
-  final remoteRobots:Map<String, RemoteRobot> = Map<String, RemoteRobot>();
+  /** The remote robots among those `world` holds and closes. */
+  @:borrowed final remoteRobots:Map<String, RemoteRobot> = Map<String, RemoteRobot>();
   final perceptionSequences:Map<String, Int64> = Map<String, Int64>();
 
   public function new(fixedTimestep:Float = 0.01, physicsSubsteps:Int = 1) {

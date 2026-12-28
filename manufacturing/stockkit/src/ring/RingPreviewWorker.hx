@@ -20,9 +20,9 @@ private class RingPreviewState {
 /** Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers. In the browser,
  * which has no worker thread, `refresh` contours before it returns. */
 class RingPreviewWorker implements std.Disposable {
-  final source:RingStock;
+  @:borrowed final source:RingStock;
   final monitor = Monitor(RingPreviewState());
-  /** The worker's own stock. */
+  /** The worker's own stock; `dispose` releases it once the worker has stopped. */
   var display:Null<RingStock> = null;
 
   public function new(source:RingStock) {
@@ -89,6 +89,8 @@ class RingPreviewWorker implements std.Disposable {
       while (!s.stopped) cond.wait();
     });
     #end
+    display?.dispose();
+    display = null;
   }
 
   #if !wasm
@@ -138,8 +140,6 @@ class RingPreviewWorker implements std.Disposable {
   }
 
   function finish():Void {
-    final shown = display;
-    shown?.dispose();
     monitor.withVoid((s, cond) -> {
       s.pending?.dispose();
       s.pending = null;

@@ -62,9 +62,9 @@ class HumanCharacter implements std.Disposable {
     get return model.root;
   }
 
-  /** Presents asset in scene; the rig is detected from its joint names unless given. */
-  public function new(final scene:Scene, public final asset:AnimationAsset, ?rig:HumanoidRig, ?parent:NodeId,
-      ?name:String) {
+  /** Presents asset in scene, both the caller's to dispose of; the rig is detected from its joint names unless given. */
+  public function new(@:borrowed final scene:Scene, @:borrowed public final asset:AnimationAsset, ?rig:HumanoidRig,
+      ?parent:NodeId, ?name:String) {
     this.rig = rig ?? HumanoidRig.detect(asset);
     instance = AnimationInstance(asset);
     pose = HumanPose(this.rig, instance.readJointMatrices());

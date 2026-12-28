@@ -88,7 +88,7 @@ private class SliceRun implements std.Disposable {
   // The layer being printed: its section as polygons, for deciding whether a travel stays inside the part.
   var inside:Array<Array<Float>> = [];
 
-  public function new(final part:Part, final settings:SlicerSettings, final profile:PrinterProfile,
+  public function new(@:borrowed final part:Part, final settings:SlicerSettings, final profile:PrinterProfile,
       final objectName:String) {
     x = profile.home.x;
     y = profile.home.y;

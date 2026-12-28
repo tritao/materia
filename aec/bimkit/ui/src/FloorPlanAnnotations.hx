@@ -1,7 +1,6 @@
 package bimkit.ui;
 
-import app.core.drawing.DrawingSurface;
-import drawingkit.ui.DrawingOverlayHelpers;
+import app.core.editor.viewport.DrawingSurface;
 import archkit.DimensionLock;
 import archkit.FloorMeasure.FloorSpan;
 import archkit.WallDimensions;
@@ -9,6 +8,7 @@ import bimkit.core.Storey;
 import bimkit.ui.DimensionEdit.DimensionLayout;
 import bimkit.ui.FloorPlanRenderer.PlanPresentation;
 import bimkit.ui.PlanCreation.CabinetGhost;
+import drawingkit.ui.DrawingOverlayHelpers;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;

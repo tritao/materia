@@ -19,7 +19,7 @@ class SimWorld implements std.Disposable {
       "world.configureIntegration");
   }
 
-  public function new(final scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world) {
+  public function new(@:borrowed final scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world) {
     this.owner = if (nativeOwner != null) {
       nativeOwner;
     } else {

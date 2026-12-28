@@ -14,7 +14,7 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice implements s
   final channels:ScrewdriverChannelNames;
   var sequence:Int64 = Int64.ofInt(0);
 
-  public function new(final runtime:RobotRuntime,
+  public function new(@:borrowed final runtime:RobotRuntime,
       controller:PolledScrewdriverDevice,
       clock:() -> Float,
       final sensor:String,
