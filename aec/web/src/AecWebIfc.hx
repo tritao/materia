@@ -5,9 +5,11 @@ import bimkit.IfcReader;
 import bimkit.IfcReader.IfcDocument;
 import bimkit.IfcReader.IfcIssueKind;
 import bimkit.IfcReader.IfcSpatialInfo;
+import bimkit.IfcReaderGeometry;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
+import std.text.Format;
 
 /** One inspected IFC file: the full op report plus the digest embedded in handover bundles. */
 internal typedef IfcInspection = {
@@ -22,15 +24,17 @@ internal typedef IfcInspection = {
  */
 internal class AecWebIfc {
   /** Parse and validate `source`; parse failures are reported as one `parse_error` diagnostic. */
-  public static function inspect(source:String, fileName:Null<String>, strictWarnings:Bool):IfcInspection {
+  public static function inspect(source:String, fileName:Null<String>, strictWarnings:Bool,
+      includeMeshes:Bool = true):IfcInspection {
     final uploadName = fileName != null && fileName.trim() != "" ? fileName.trim() : null;
     return switch IfcReader.parse(source) {
-      case Ok(doc): inspectDocument(doc, uploadName, strictWarnings);
+      case Ok(doc): inspectDocument(doc, uploadName, strictWarnings, includeMeshes);
       case Err(err): parseFailure(err.message, uploadName);
     };
   }
 
-  static function inspectDocument(doc:IfcDocument, uploadName:Null<String>, strictWarnings:Bool):IfcInspection {
+  static function inspectDocument(doc:IfcDocument, uploadName:Null<String>, strictWarnings:Bool,
+      includeMeshes:Bool):IfcInspection {
     final issues = doc.validate();
     var errorCount = 0;
     var warningCount = 0;
@@ -80,7 +84,7 @@ internal class AecWebIfc {
       JsonField("warningCount", Integer(warningCount)),
       JsonField("diagnostics", List(diagnosticsJson))
     ]));
-    // Optional report data (e.g. a `meshes` list for `site/ifc-viewer.js`) is one more field here.
+    final meshesJson:Array<JsonValue> = includeMeshes ? extractMeshesJson(doc) : [];
     final fullJson = Object(JsonObject.of([
       JsonField("ok", Bool(ok)),
       JsonField("parsed", Bool(true)),
@@ -103,7 +107,8 @@ internal class AecWebIfc {
       JsonField("quantitySetCount", Integer(qtoCount)),
       JsonField("errorCount", Integer(errorCount)),
       JsonField("warningCount", Integer(warningCount)),
-      JsonField("diagnostics", List(diagnosticsJson))
+      JsonField("diagnostics", List(diagnosticsJson)),
+      JsonField("meshes", List(meshesJson))
     ]));
     final statusWord = ok ? "PASS" : "FAIL";
     final summaryLine = 'IFC4 Self-Check: $statusWord (schema=${schema != "" ? schema : "unknown"}, '
@@ -183,6 +188,30 @@ internal class AecWebIfc {
       JsonField("entityType", Text(p.entityType)),
       JsonField("count", Integer(p.count))
     ]))];
+  }
+
+  static function extractMeshesJson(doc:IfcDocument):Array<JsonValue> {
+    final geo = IfcReaderGeometry.extract(doc);
+    final out:Array<JsonValue> = [];
+    for (m in geo.meshes) {
+      if (m.positions.length == 0 || m.indices.length == 0) continue;
+      final positionsMm:Array<JsonValue> = [for (v in m.positions) Number(round2(v * 1000.0))];
+      final indicesJson:Array<JsonValue> = [for (idx in m.indices) Integer(idx)];
+      final rawHex = Format.hex(m.colorHex & 0xFFFFFF);
+      final paddedHex = rawHex.length >= 6 ? rawHex : ("000000".substr(0, 6 - rawHex.length) + rawHex);
+      out.push(Object(JsonObject.of([
+        JsonField("id", Text('ifc:#${m.entityId}')),
+        JsonField("label", Text(m.name != "" ? m.name : m.entityType)),
+        JsonField("kind", Text(m.entityType)),
+        JsonField("layer", Text("architecture")),
+        JsonField("storey", Text(m.storeyName ?? "")),
+        JsonField("color", Text('#$paddedHex')),
+        JsonField("opacity", Number(round2(m.opacity))),
+        JsonField("positions", List(positionsMm)),
+        JsonField("indices", List(indicesJson))
+      ])));
+    }
+    return out;
   }
 
   static function ifcIssueKindName(kind:IfcIssueKind):String return switch kind {

@@ -263,7 +263,7 @@ internal class AecWebExports {
       case Ok(text): text;
       case Err(e): return errorJson('IFC4 export failed: $e');
     };
-    final ifcCheck = AecWebIfc.inspect(ifcText, "model.ifc", false);
+    final ifcCheck = AecWebIfc.inspect(ifcText, "model.ifc", false, false);
 
     final sheeted = pipe.plan.binding.value.sheet.length > 0 ? pipe.plan
       : switch DrawingSet.createDeliverySet(pipe.plan) {

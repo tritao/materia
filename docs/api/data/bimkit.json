@@ -823,6 +823,74 @@
      ]
     },
     {
+     "name": "IfcGeometrySummary",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReaderGeometry.hx",
+     "doc": "Meshes of a document and their bounds in metres. The bounds are zero when there are no meshes.",
+     "fields": [
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Array<IfcTriangleMesh>",
+       "final": true
+      },
+      {
+       "name": "totalTriangles",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "skippedEntityCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Products with a shape of which nothing could be extracted. Openings and spaces are not counted."
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(meshes:Array<IfcTriangleMesh>, totalTriangles:Int, skippedEntityCount:Int, minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)"
+      }
+     ]
+    },
+    {
      "name": "IfcHeaderEntry",
      "kind": "class",
      "file": "aec/bimkit/src/IfcStepParser.hx",
@@ -980,6 +1048,19 @@
        "name": "Warning",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "IfcMeshProvider",
+     "kind": "interface",
+     "file": "aec/bimkit/src/IfcReaderGeometry.hx",
+     "doc": "Geometry backend boundary: turns a parsed document into display meshes.",
+     "fields": [
+      {
+       "name": "extract",
+       "kind": "method",
+       "signature": "(doc:IfcDocument):IfcGeometrySummary"
       }
      ]
     },
@@ -1506,6 +1587,34 @@
      ]
     },
     {
+     "name": "IfcReaderGeometry",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReaderGeometry.hx",
+     "doc": "Entry point for IFC geometry extraction, and the display style of each IFC category.",
+     "fields": [
+      {
+       "name": "extract",
+       "kind": "method",
+       "signature": "(doc:IfcDocument, ?provider:IfcMeshProvider):IfcGeometrySummary",
+       "static": true,
+       "doc": "Extracts display meshes with `provider`, by default `PureHaxeIfcMeshProvider`."
+      },
+      {
+       "name": "colorOf",
+       "kind": "method",
+       "signature": "(entityType:String):Int",
+       "static": true,
+       "doc": "Category tint of an upper-case STEP type name."
+      },
+      {
+       "name": "opacityOf",
+       "kind": "method",
+       "signature": "(entityType:String):Float",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "IfcSolidMesh",
      "kind": "class",
      "file": "aec/bimkit/src/IfcSolidMesh.hx",
@@ -1699,6 +1808,80 @@
        "name": "Typed",
        "kind": "case",
        "signature": "(typeName:String, value:IfcStepValue)"
+      }
+     ]
+    },
+    {
+     "name": "IfcTriangleMesh",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReaderGeometry.hx",
+     "doc": "World-space triangles of one IFC element: metres, Z-up, counter-clockwise seen from outside.",
+     "fields": [
+      {
+       "name": "entityId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "STEP `#id` of the element."
+      },
+      {
+       "name": "globalId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "entityType",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Upper-case STEP type name, as in `IfcElementInfo.entityType`."
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storeyName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Flat `x, y, z` coordinates in metres."
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Flat vertex indices, three for each triangle."
+      },
+      {
+       "name": "colorHex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Category tint as `0xRRGGBB`."
+      },
+      {
+       "name": "opacity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "1 for opaque categories."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entityId:Int, globalId:String, entityType:String, name:String, storeyName:Null<String>, positions:Array<Float>, indices:Array<Int>, colorHex:Int, opacity:Float)",
+       "doc": "World-space triangles of one IFC element: metres, Z-up, counter-clockwise seen from outside."
       }
      ]
     },
@@ -1907,6 +2090,27 @@
        "name": "Insulation",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PureHaxeIfcMeshProvider",
+     "kind": "class",
+     "file": "aec/bimkit/src/IfcReaderGeometry.hx",
+     "implements": [
+      "IfcMeshProvider"
+     ],
+     "doc": "Dependency-free backend for swept solids (rectangle, circle and polygonal profiles), triangulated and polygonal face\nsets, faceted B-reps and mapped items. Inner boundaries of profiles and faces are ignored, and Boolean results and\ncurved surfaces are not supported. Convex openings are cut out of the elements that they void, so that the doors and\nwindows in them can be seen.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "extract",
+       "kind": "method",
+       "signature": "(doc:IfcDocument):IfcGeometrySummary"
       }
      ]
     }
@@ -11355,6 +11559,20 @@
        "doc": "Names a history entry after the one block it adds or deletes."
       },
       {
+       "name": "removablePart",
+       "kind": "method",
+       "signature": "(plan:Plan, key:String):Null<RemovablePart>",
+       "static": true,
+       "doc": "The service run, service point or cabinet run behind a scene key, or null for any other element. A wall stands for\nthe cabinets that it carries, and is then the `next` selection itself."
+      },
+      {
+       "name": "removePart",
+       "kind": "method",
+       "signature": "(session:ArchitectureSession, part:RemovablePart):Void",
+       "static": true,
+       "doc": "Removes the part as one undoable edit and selects what is left of it. A refusal is reported in the plan."
+      },
+      {
        "name": "deletable",
        "kind": "method",
        "signature": "(plan:Plan, key:String, localRoom:String, simpleMode:Bool):Result<String, String>",
@@ -14913,6 +15131,11 @@
        "signature": "(session:DocumentSessionSurface):Null<SceneHierarchyProvider>"
       },
       {
+       "name": "onDocumentLoaded",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, workspace:DockWorkspaceModel, viewport:ViewportSurface):Void"
+      },
+      {
        "name": "onSelectionChanged",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface, key:String):Void"
@@ -15178,10 +15401,10 @@
        "signature": "():String"
       },
       {
-       "name": "selectionRecords",
+       "name": "prepareScene",
        "kind": "method",
-       "signature": "():Array<SceneObjectData>",
-       "doc": "One hidden scene object for each spatial node and element. The scene selects only its own objects, so these let the\nhierarchy's rows be selected. They hold no IFC geometry."
+       "signature": "():{meshes:Map<String, GeometryData>, records:Array<SceneObjectData>}",
+       "doc": "Scene objects of the document: the mesh of each element that has geometry, and a hidden object for each other\nelement and spatial node. The scene selects only its own objects, so the hidden ones let the hierarchy's rows be\nselected. Elements of the same shape share a mesh."
       },
       {
        "name": "spatialLabel",
@@ -16833,6 +17056,29 @@
        "signature": "(editor:ArchitectureSession, scene:SceneSurface, files:Null<SceneFileDialogs>):View"
       }
      ]
+    },
+    {
+     "name": "RemovablePart",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/ArchitectureDocumentOps.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "next",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A service run, service point or cabinet run that goes by itself, and the scene key to select once it is gone."
     },
     {
      "name": "RoofHandles",

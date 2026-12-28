@@ -261,6 +261,10 @@ for (const presetId of ["housing-t2", "housing-two-storey-hip"]) {
       inspected.elementCounts.some((c) => c.entityType === "IFCWALL" && c.count > 0),
       "housing-t2 IFC should contain IFCWALL elements"
     );
+    assert.ok(
+      Array.isArray(inspected.meshes) && inspected.meshes.length > 0,
+      "housing-t2 inspectIfc should return 3D display meshes"
+    );
     const badIfc = engine.inspectIfc({ source: "NOT A STEP FILE", fileName: "broken.ifc" });
     assert.equal(badIfc.ok, false, "invalid STEP should fail inspectIfc");
     assert.ok(badIfc.errorCount >= 1, "invalid STEP should report >= 1 error");

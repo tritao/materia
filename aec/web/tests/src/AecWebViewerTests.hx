@@ -387,6 +387,8 @@ class AecWebViewerTests {
       final obj = asObject(entry);
       return getString(obj, "entityType") == "IFCWALL" && getInt(obj, "count") > 0;
     }), "Expected IFCWALL count > 0");
+    final meshes = asList(inspected.field("meshes") ?? Null);
+    Expect.that(meshes.length > 0, "Expected inspectIfc to return 3D display meshes");
 
     // Negative test: missing source returns ok=false.
     final missing = asObject(AecWebMain.dispatchJson('{"op":"inspectIfc"}'));

@@ -26,17 +26,19 @@ struct IfcTriangleMesh {
 }
 
 /** Meshes of a document and their bounds in metres. The bounds are zero when there are no meshes. */
-struct IfcGeometrySummary {
-  public final meshes:Array<IfcTriangleMesh>;
-  public final totalTriangles:Int;
-  /** Products with a shape of which nothing could be extracted. Openings and spaces are not counted. */
-  public final skippedEntityCount:Int;
-  public final minX:Float;
-  public final minY:Float;
-  public final minZ:Float;
-  public final maxX:Float;
-  public final maxY:Float;
-  public final maxZ:Float;
+class IfcGeometrySummary {
+  public function new(
+    public final meshes:Array<IfcTriangleMesh>,
+    public final totalTriangles:Int,
+    /** Products with a shape of which nothing could be extracted. Openings and spaces are not counted. */
+    public final skippedEntityCount:Int,
+    public final minX:Float,
+    public final minY:Float,
+    public final minZ:Float,
+    public final maxX:Float,
+    public final maxY:Float,
+    public final maxZ:Float
+  ) {}
 }
 
 /** Geometry backend boundary: turns a parsed document into display meshes. */
