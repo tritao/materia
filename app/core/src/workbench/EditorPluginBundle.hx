@@ -16,19 +16,19 @@ import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import haxeon.ui.settings.SettingsRegistry;
 
-private typedef BundleData = {
-  final workbenchFactories:Array<() -> Workbench>;
-  final ownerWorkbenchFactories:Array<(WorkbenchDocumentOwner) -> Array<Workbench>>;
-  final onWorkbenchRegistered:Null<(Workbench) -> Void>;
-  final renderContributorFactories:Array<() -> SceneRenderContributor>;
-  final customHxonOpeners:Array<HxonDocumentOpener>;
-  final defaultHxonOpeners:Array<HxonDocumentOpener>;
-  final extensionOpenersProvider:Null<() -> Array<HxonDocumentOpener>>;
-  final customFileOpeners:Array<FileDocumentOpener>;
-  final defaultFileOpeners:Array<FileDocumentOpener>;
-  final viewportInputHandlerFactories:Array<() -> ViewportInputHandler>;
-  final launchContributors:Array<LaunchContributor>;
-  final settingsContributors:Array<(SettingsRegistry) -> Void>;
+private struct BundleData {
+  public final workbenchFactories:Array<() -> Workbench> = [];
+  public final ownerWorkbenchFactories:Array<(WorkbenchDocumentOwner) -> Array<Workbench>> = [];
+  public final onWorkbenchRegistered:Null<(Workbench) -> Void> = null;
+  public final renderContributorFactories:Array<() -> SceneRenderContributor> = [];
+  public final customHxonOpeners:Array<HxonDocumentOpener> = [];
+  public final defaultHxonOpeners:Array<HxonDocumentOpener> = [];
+  public final extensionOpenersProvider:Null<() -> Array<HxonDocumentOpener>> = null;
+  public final customFileOpeners:Array<FileDocumentOpener> = [];
+  public final defaultFileOpeners:Array<FileDocumentOpener> = [];
+  public final viewportInputHandlerFactories:Array<() -> ViewportInputHandler> = [];
+  public final launchContributors:Array<LaunchContributor> = [];
+  public final settingsContributors:Array<(SettingsRegistry) -> Void> = [];
 }
 
 /**
@@ -42,89 +42,23 @@ class EditorPluginBundle {
   function new(final data:BundleData) {}
 
   /** Return an immutable bundle containing no plugins. */
-  public static function empty():EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: [],
-      ownerWorkbenchFactories: [],
-      onWorkbenchRegistered: null,
-      renderContributorFactories: [],
-      customHxonOpeners: [],
-      defaultHxonOpeners: [],
-      extensionOpenersProvider: null,
-      customFileOpeners: [],
-      defaultFileOpeners: [],
-      viewportInputHandlerFactories: [],
-      launchContributors: [],
-      settingsContributors: []
-    });
+  public static function empty():EditorPluginBundle return EditorPluginBundle(BundleData());
 
   /** Return a copy with an additional standard workbench factory appended. */
   public function withWorkbench(escaping factory:() -> Workbench):EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories.concat([factory]),
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(workbenchFactories: data.workbenchFactories.concat([factory])));
 
   /** Return a copy with an additional document-owner workbench factory appended. */
   public function withOwnerWorkbenches(escaping factory:(WorkbenchDocumentOwner) -> Array<Workbench>):EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories.concat([factory]),
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(ownerWorkbenchFactories: data.ownerWorkbenchFactories.concat([factory])));
 
   /** Return a copy with the listener invoked when a document-local workbench is registered. */
   public function withWorkbenchRegistrationListener(escaping listener:Null<(Workbench) -> Void>):EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: listener,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(onWorkbenchRegistered: listener));
 
   /** Return a copy with an additional per-scene render contributor factory appended. */
   public function withRenderContributor(escaping factory:() -> SceneRenderContributor):EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories.concat([factory]),
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(renderContributorFactories: data.renderContributorFactories.concat([factory])));
 
   /**
    * Return a copy with a custom HXON document opener appended ahead of extension and default
@@ -132,20 +66,7 @@ class EditorPluginBundle {
    */
   public function withHxonOpener(opener:HxonDocumentOpener):EditorPluginBundle {
     if (opener.id() == "") throw Exception("HXON document opener id must be non-empty");
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners.concat([opener]),
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(customHxonOpeners: data.customHxonOpeners.concat([opener])));
   }
 
   /** Return a copy with a default HXON document opener appended (idempotent by `id()`). */
@@ -153,38 +74,12 @@ class EditorPluginBundle {
     final key = opener.id();
     if (key == "") throw Exception("HXON document opener id must be non-empty");
     if (data.defaultHxonOpeners.exists(existing -> existing.id() == key)) return this;
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners.concat([opener]),
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(defaultHxonOpeners: data.defaultHxonOpeners.concat([opener])));
   }
 
   /** Return a copy with the provider contributing extension-catalog document-kind openers. */
   public function withExtensionOpenersProvider(escaping provider:Null<() -> Array<HxonDocumentOpener>>):EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: provider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(extensionOpenersProvider: provider));
 
   /**
    * Return a copy with a custom file document opener appended ahead of default openers
@@ -192,20 +87,7 @@ class EditorPluginBundle {
    */
   public function withFileOpener(opener:FileDocumentOpener):EditorPluginBundle {
     if (opener.id() == "") throw Exception("File document opener id must be non-empty");
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners.concat([opener]),
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(customFileOpeners: data.customFileOpeners.concat([opener])));
   }
 
   /** Return a copy with a default file document opener appended (idempotent by `id()`). */
@@ -213,72 +95,21 @@ class EditorPluginBundle {
     final key = opener.id();
     if (key == "") throw Exception("File document opener id must be non-empty");
     if (data.defaultFileOpeners.exists(existing -> existing.id() == key)) return this;
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners.concat([opener]),
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(defaultFileOpeners: data.defaultFileOpeners.concat([opener])));
   }
 
   /** Return a copy with an additional per-viewport input handler factory appended. */
   public function withViewportInputHandler(escaping factory:() -> ViewportInputHandler):EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories.concat([factory]),
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(viewportInputHandlerFactories: data.viewportInputHandlerFactories
+      .concat([factory])));
 
   /** Return a copy with an additional launch contributor appended. */
   public function withLaunchContributor(contributor:LaunchContributor):EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors.concat([contributor]),
-      settingsContributors: data.settingsContributors
-    });
+    return EditorPluginBundle(data.with(launchContributors: data.launchContributors.concat([contributor])));
 
   /** Return a copy with an additional settings contributor appended. */
   public function withSettingsContributor(escaping contributor:(SettingsRegistry) -> Void):EditorPluginBundle
-    return EditorPluginBundle({
-      workbenchFactories: data.workbenchFactories,
-      ownerWorkbenchFactories: data.ownerWorkbenchFactories,
-      onWorkbenchRegistered: data.onWorkbenchRegistered,
-      renderContributorFactories: data.renderContributorFactories,
-      customHxonOpeners: data.customHxonOpeners,
-      defaultHxonOpeners: data.defaultHxonOpeners,
-      extensionOpenersProvider: data.extensionOpenersProvider,
-      customFileOpeners: data.customFileOpeners,
-      defaultFileOpeners: data.defaultFileOpeners,
-      viewportInputHandlerFactories: data.viewportInputHandlerFactories,
-      launchContributors: data.launchContributors,
-      settingsContributors: data.settingsContributors.concat([contributor])
-    });
+    return EditorPluginBundle(data.with(settingsContributors: data.settingsContributors.concat([contributor])));
 
   /** Create a fresh `WorkbenchRegistry` populated by this bundle's workbench factories. */
   public function createWorkbenches():WorkbenchRegistry {

@@ -66,7 +66,7 @@ class McpSession implements std.Disposable {
    */
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
       ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
-    this.catalog = catalog ?? MateriaExtensions.builtin();
+    this.catalog = catalog ?? MateriaExtensions.createBuiltin();
     blueprint = BlueprintCommandHandler(this.catalog);
     verifier = ProjectVerificationGate(this.catalog);
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions());

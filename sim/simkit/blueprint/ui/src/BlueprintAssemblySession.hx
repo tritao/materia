@@ -20,8 +20,10 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import componentkit.MassBudget.AssemblyMassSummary;
 import componentkit.commands.BuiltinBlueprints;
+import componentkit.commands.ExtensionCatalog;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
+import materia.extensions.MateriaExtensions;
 import projectkit.authoring.AssemblyMassEvaluator;
 import projectkit.authoring.BlueprintLockfileController;
 import projectkit.authoring.ComponentAssembly;
@@ -371,9 +373,10 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public static function isBlueprintAssemblyDocument(doc:std.document.Document):Bool
     return ComponentProjectDiscovery.isBlueprintAssemblyDocument(doc);
 
-  /** Register all built-in blueprint descriptors from the process `ExtensionCatalog`. */
-  public static function registerBuiltinBlueprints(registry:ComponentRegistry):Result<Array<String>, String>
-    return BuiltinBlueprints.registerAll(registry);
+  /** Register all built-in blueprint descriptors from `catalog` (defaulting to `MateriaExtensions.createBuiltin()`). */
+  public static function registerBuiltinBlueprints(registry:ComponentRegistry,
+      ?catalog:ExtensionCatalog):Result<Array<String>, String>
+    return BuiltinBlueprints.registerAll(registry, catalog ?? MateriaExtensions.createBuiltin());
 
   /** Default host context values for inserting a blueprint that declares required host inputs (e.g. `wallDepth`). */
   public static function defaultHostInputs(descriptor:ComponentDescriptor):Null<Map<String, Value>>

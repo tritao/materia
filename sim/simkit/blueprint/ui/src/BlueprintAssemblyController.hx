@@ -229,7 +229,7 @@ class BlueprintAssemblyController {
         assetStore:AssetStore
       }, String> {
     final registry = ComponentRegistry();
-    _ = try MateriaExtensions.builtin().registerBlueprints(registry);
+    _ = try MateriaExtensions.createBuiltin().registerBlueprints(registry);
     final projectDir = projectPath == null ? null : Path.of(projectPath).parent()?.toString();
     final assemblyDir = absolute == null ? null : Path.of(absolute).parent()?.toString();
     final scanDir = projectDir ?? assemblyDir;

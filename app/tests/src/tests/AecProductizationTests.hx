@@ -570,9 +570,9 @@ class AecProductizationTests {
   }
 
   static function testAllSevenAecBlueprints():Void {
-    _ = MateriaExtensions.install();
     final registry = ComponentRegistry();
-    final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry).unwrap();
+    final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry, MateriaExtensions.createBuiltin())
+      .unwrap();
     final allAecDescriptors = AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()]);
     for (desc in allAecDescriptors) {
       check(registry.has(desc.id), 'builtin blueprint registry contains ${desc.id}');

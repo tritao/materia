@@ -1898,8 +1898,8 @@ assembly "Locked Drive Cell" {
 
   static function rigidSnapMatePoseToggleAndParametricFollow():Void {
     final registry = ComponentRegistry();
-    _ = materia.extensions.MateriaExtensions.install();
-    BlueprintAssemblySession.registerBuiltinBlueprints(registry).unwrap();
+    BlueprintAssemblySession.registerBuiltinBlueprints(registry,
+      materia.extensions.MateriaExtensions.createBuiltin()).unwrap();
 
     final source = '// Snap mate test assembly\n'
       + 'assembly "Snap Workcell" #snap_cell {\n'

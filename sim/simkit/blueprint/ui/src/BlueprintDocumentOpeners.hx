@@ -76,14 +76,14 @@ class BlueprintDocumentOpeners {
 
   /** Build HXON opener adapters for all `DocumentKindContribution`s registered in `catalog`. */
   public static function documentKindOpeners(?catalog:ExtensionCatalog):Array<HxonDocumentOpener> {
-    final active = catalog ?? ExtensionCatalog.builtin();
+    final active = catalog ?? ExtensionCatalog.createBuiltin();
     return [for (contribution in active.documentKinds()) DocumentKindOpenerAdapter(contribution)];
   }
 
   /** Find a registered `DocumentKindContribution` matching `rootKind` or `path` via `ExtensionCatalog`. */
   public static function findDocumentKind(rootKind:String, ?path:String,
       ?catalog:ExtensionCatalog):Null<DocumentKindContribution> {
-    final active = catalog ?? ExtensionCatalog.builtin();
+    final active = catalog ?? ExtensionCatalog.createBuiltin();
     return active.resolveDocumentKind(null, path, rootKind);
   }
 
@@ -94,7 +94,7 @@ class BlueprintDocumentOpeners {
    */
   public static function resolveAttachment(path:String, ?kind:String, ?source:String,
       ?assembly:EvaluatedAssembly, ?catalog:ExtensionCatalog):AttachedDocumentRecord {
-    final active = catalog ?? ExtensionCatalog.builtin();
+    final active = catalog ?? ExtensionCatalog.createBuiltin();
     var text = source;
     var rootKind:Null<String> = null;
     if (kind == null) {

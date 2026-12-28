@@ -34,7 +34,7 @@ class BuildingExtensionCapability implements ExtensionCapability {
 class MateriaExtensions {
   /** Register all built-in Materia extensions into `catalog` (idempotent). */
   public static function install(?catalog:ExtensionCatalog):ExtensionCatalog {
-    final target = catalog ?? ExtensionCatalog.builtin();
+    final target = catalog ?? ExtensionCatalog.createBuiltin();
     target.register(SheetMetalExtension());
     target.register(FramingExtensionPlugin());
     target.register(AecDeliveryExtension());
@@ -43,15 +43,12 @@ class MateriaExtensions {
     return target;
   }
 
-  /** Shared process-wide `ExtensionCatalog` with all built-in Materia extensions installed. */
-  public static function builtin():ExtensionCatalog return install(ExtensionCatalog.builtin());
-
   /** Fresh `ExtensionCatalog` populated with all built-in Materia extensions. */
-  public static function createBuiltin():ExtensionCatalog return install(ExtensionCatalog());
+  public static function createBuiltin():ExtensionCatalog return install(ExtensionCatalog.createBuiltin());
 
-  /** All registered `archkit.BuildingExtension`s across `catalog` (defaulting to `builtin()`). */
+  /** All registered `archkit.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`). */
   public static function buildingExtensions(?catalog:ExtensionCatalog):Array<BuildingExtension> {
-    final source = catalog ?? builtin();
+    final source = catalog ?? createBuiltin();
     final out:Array<BuildingExtension> = [];
     for (cap in source.capabilities()) {
       if (cap is BuildingExtensionCapability) {
@@ -61,7 +58,7 @@ class MateriaExtensions {
     return out;
   }
 
-  /** First registered `FramingExtension` in `catalog` (defaulting to `builtin()`), if any. */
+  /** First registered `FramingExtension` in `catalog` (defaulting to `createBuiltin()`), if any. */
   public static function framingExtension(?catalog:ExtensionCatalog):Null<FramingExtension> {
     for (ext in buildingExtensions(catalog)) {
       if (ext is FramingExtension) return ext;

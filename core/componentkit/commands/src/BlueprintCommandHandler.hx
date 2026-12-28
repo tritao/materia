@@ -63,7 +63,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   final catalog:ExtensionCatalog;
 
   public function new(?catalog:ExtensionCatalog) {
-    this.catalog = catalog ?? ExtensionCatalog.builtin();
+    this.catalog = catalog ?? ExtensionCatalog.createBuiltin();
   }
 
   /** True when the `.assembly.hxon` file at `path` uses the ADR-006 `ComponentAssembly` grammar. */

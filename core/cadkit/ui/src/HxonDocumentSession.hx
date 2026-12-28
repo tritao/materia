@@ -221,9 +221,12 @@ class HxonDocumentSession implements std.Disposable {
     return true;
   }
 
-  internal static function activePartExtensions():Array<PartHxonExtension> {
-    final registered = ExtensionCatalog.builtin().partExtensions();
-    return registered.length > 0 ? registered : SheetHxon.extensions();
+  internal static function activePartExtensions(?catalog:ExtensionCatalog):Array<PartHxonExtension> {
+    if (catalog != null) {
+      final registered = catalog.partExtensions();
+      if (registered.length > 0) return registered;
+    }
+    return SheetHxon.extensions();
   }
 
   /** Open a `.part.hxon` parametric CAD document from source text. */

@@ -63,16 +63,14 @@ class ExtensionCatalog {
   final extensions:Array<MateriaExtension> = [];
   final byId = Map<String, MateriaExtension>();
 
-  static final sharedBuiltin:ExtensionCatalog = ExtensionCatalog();
-
   public function new() {
     for (entry in JobDocumentCatalog.builtinEntries()) {
       register(DocumentKindExtension(entry.extensionId, entry.docKind));
     }
   }
 
-  /** Shared process-wide catalog populated by the application or CLI composition root. */
-  public static function builtin():ExtensionCatalog return sharedBuiltin;
+  /** Create a fresh `ExtensionCatalog` seeded with the built-in job document kinds. */
+  public static function createBuiltin():ExtensionCatalog return ExtensionCatalog();
 
   /** Register `extension` if its `id()` is not already present; returns true when newly added. */
   public function register(extension:MateriaExtension):Bool {

@@ -33,7 +33,7 @@ class MateriaCli {
 
   /** Register built-in CLI document handlers as a `MateriaExtension` capability on `catalog` (idempotent). */
   public static function installBuiltinHandlers(?catalog:ExtensionCatalog):ExtensionCatalog {
-    final target = catalog ?? MateriaExtensions.builtin();
+    final target = catalog ?? MateriaExtensions.createBuiltin();
     target.register(BuiltinCliExtension(builtinHandlers));
     return target;
   }

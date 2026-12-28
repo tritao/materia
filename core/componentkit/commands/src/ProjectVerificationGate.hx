@@ -229,7 +229,7 @@ class ProjectVerificationGate implements ProjectVerifyCommandService {
   final catalog:ExtensionCatalog;
 
   public function new(?catalog:ExtensionCatalog) {
-    this.catalog = catalog ?? ExtensionCatalog.builtin();
+    this.catalog = catalog ?? ExtensionCatalog.createBuiltin();
   }
 
   public function verify(request:ProjectVerifyRequest):Result<ProjectVerifyResult, CommandError> {

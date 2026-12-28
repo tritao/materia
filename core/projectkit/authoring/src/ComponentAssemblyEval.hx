@@ -75,6 +75,51 @@ internal typedef BuiltConstraintSystem = {
   final metaBySolverId:Map<String, BuiltConstraintMateMeta>;
 }
 
+private struct SubAssemblyEvalContext {
+  public final activeSubAssemblies:ReadonlyArray<String> = [];
+  public final flexible:Bool = false;
+  public final jointOverrides:Null<Map<String, Float>> = null;
+}
+
+private class SubAssemblyDescriptor extends ComponentDescriptor {
+  final describeImpl:(Map<String, Value>, SubAssemblyEvalContext) -> InterfaceState;
+  final buildImpl:(Map<String, Value>, SubAssemblyEvalContext) -> Result<Blueprint, String>;
+
+  public function new(meta:ComponentMeta, inputs:Array<InputSpec>,
+      escaping buildImpl:(Map<String, Value>, SubAssemblyEvalContext) -> Result<Blueprint, String>,
+      escaping describeImpl:(Map<String, Value>, SubAssemblyEvalContext) -> InterfaceState) {
+    super(meta, inputs, [],
+      (resolved, _) -> buildImpl(resolved, SubAssemblyEvalContext()),
+      (resolved, _) -> describeImpl(resolved, SubAssemblyEvalContext()));
+    this.buildImpl = buildImpl;
+    this.describeImpl = describeImpl;
+  }
+
+  public function describeWithContext(authored:Map<String, Value>,
+      context:SubAssemblyEvalContext):InterfaceState {
+    return describeImpl(mergeInputDefaults(authored), context);
+  }
+
+  public function buildWithContext(authored:Map<String, Value>,
+      context:SubAssemblyEvalContext):Result<Blueprint, String> {
+    final resolved = mergeInputDefaults(authored);
+    for (spec in inputs) {
+      if (spec.required && !resolved.exists(spec.name))
+        return Err('Component $id missing required input "${spec.name}"');
+    }
+    return buildImpl(resolved, context);
+  }
+
+  function mergeInputDefaults(authored:Map<String, Value>):Map<String, Value> {
+    final merged = Map<String, Value>();
+    for (spec in inputs) {
+      if (spec.defaultValue != null) merged.set(spec.name, spec.defaultValue);
+    }
+    for (key => value in authored) merged.set(key, value);
+    return merged;
+  }
+}
+
 /**
  * Pure-data assembly evaluation, sub-assembly compilation, forward kinematics,
  * port/mate/connection validation, and uniform parameter inspection.
@@ -278,8 +323,8 @@ internal class ComponentAssemblyEval {
         continue;
       }
 
-      final descriptor = useEntry.descriptor;
-      if (descriptor == null) {
+      final rawDescriptor = useEntry.descriptor;
+      if (rawDescriptor == null) {
         final cause = useErrors.get(alias);
         final diag = ComponentDiagnostic(cause?.code ?? "assembly.missingPackage", id,
           cause?.message ?? 'Missing component "${useEntry.componentId}"', cause?.severity ?? Warning, block.start);
@@ -300,6 +345,7 @@ internal class ComponentAssemblyEval {
         unresolvedById.set(id, u);
         continue;
       }
+      final descriptor:ComponentDescriptor = rawDescriptor;
 
       // Check for unknown authored inputs on occurrence or variant.
       for (name => assignment in authoredInputs) {
@@ -331,13 +377,14 @@ internal class ComponentAssemblyEval {
         diagnostics.push(d);
       }
 
-      final isAssembly = descriptor.sourceKind == ComponentSourceKind.Assembly;
-      final describeHost = withActiveSubAssembliesHost(resolvedHost, subAssemblyStack, isAssembly);
-      final buildHost = withActiveSubAssembliesHost(buildHostWithFlexibility(resolvedHost, isFlexible, jointOverrides,
-        isAssembly),
-        subAssemblyStack, isAssembly);
-
-      final interfaceState = descriptor.describe(explicitInputs, describeHost);
+      final subContext = SubAssemblyEvalContext(activeSubAssemblies: subAssemblyStack,
+        flexible: isFlexible,
+        jointOverrides: isFlexible ? jointOverrides : null);
+      final interfaceState = if (descriptor is SubAssemblyDescriptor) {
+        descriptor.describeWithContext(explicitInputs, subContext);
+      } else {
+        descriptor.describe(explicitInputs, resolvedHost);
+      };
       final resolvedInputs = Map<String, Value>();
       for (spec in descriptor.inputs) {
         final chosen:Null<Value> = explicitInputs.get(spec.name) ?? interfaceState.controls.get(spec.name)?.defaultValue
@@ -353,7 +400,12 @@ internal class ComponentAssemblyEval {
 
       var blueprint:Null<Blueprint> = null;
       var hash:Null<String> = null;
-      switch descriptor.build(explicitInputs, buildHost) {
+      final buildResult = if (descriptor is SubAssemblyDescriptor) {
+        descriptor.buildWithContext(explicitInputs, subContext);
+      } else {
+        descriptor.build(explicitInputs, resolvedHost);
+      };
+      switch buildResult {
         case Ok(bp):
           blueprint = bp;
           hash = bp.hash();
@@ -940,11 +992,11 @@ internal class ComponentAssemblyEval {
       else if (root.labels.length > 0 && root.labels[0].trim() != "") root.labels[0].trim() else trimmedId;
     final stackKey = trimmedId + "@" + trimmedVersion;
 
-    function describeFn(inputs:Map<String, Value>, host:Map<String, Value>):InterfaceState {
+    function describeFn(inputs:Map<String, Value>, context:SubAssemblyEvalContext):InterfaceState {
       final controls = Map<String, FieldControl>();
       for (spec in inputSpecs) controls.set(spec.name, FieldControl(spec.hints, true, true, spec.defaultValue));
 
-      final activeSubAssemblies = readActiveSubAssemblies(host);
+      final activeSubAssemblies = context.activeSubAssemblies;
       if (activeSubAssemblies.contains(stackKey)) {
         final cyclePath = activeSubAssemblies.concat([stackKey]).join(" -> ");
         return InterfaceState(controls, [
@@ -979,8 +1031,8 @@ internal class ComponentAssemblyEval {
       };
     }
 
-    function buildFn(inputs:Map<String, Value>, host:Map<String, Value>):Result<Blueprint, String> {
-      final activeSubAssemblies = readActiveSubAssemblies(host);
+    function buildFn(inputs:Map<String, Value>, context:SubAssemblyEvalContext):Result<Blueprint, String> {
+      final activeSubAssemblies = context.activeSubAssemblies;
       if (activeSubAssemblies.contains(stackKey)) {
         final cyclePath = activeSubAssemblies.concat([stackKey]).join(" -> ");
         return Err('Circular sub-assembly reference detected: $cyclePath');
@@ -998,38 +1050,30 @@ internal class ComponentAssemblyEval {
           return Err(diag.message);
         }
       }
-      final isFlexible = switch host.get(FLEXIBLE_HOST_KEY) {
-        case Boolean(flag): flag;
-        default: false;
-      };
-      final rawOverrides = host.get(JOINT_OVERRIDES_HOST_KEY);
+      final rawOverrides = context.jointOverrides;
       if (rawOverrides != null) {
         final overrides = Map<String, Float>();
         var hasOverrides = false;
-        if (rawOverrides is Record(fields)) {
-          for (k => v in fields) {
-            if (v is Value.Number(n, _)) {
-              if (Math.isFinite(n)) {
-                overrides.set(k, n);
-                hasOverrides = true;
-              }
-            }
+        for (k => v in rawOverrides) {
+          if (Math.isFinite(v)) {
+            overrides.set(k, v);
+            hasOverrides = true;
           }
         }
         if (hasOverrides) {
           evaluated = try evaluated.withJointValues(overrides, registry);
         }
       }
-      return Ok(evaluated.toBlueprint(trimmedId, trimmedVersion, null, isFlexible));
+      return Ok(evaluated.toBlueprint(trimmedId, trimmedVersion, null, context.flexible));
     }
 
-    return Ok(ComponentDescriptor({
+    return Ok(SubAssemblyDescriptor({
       id: trimmedId,
       label: displayLabel,
       version: trimmedVersion,
       sourceKind: ComponentSourceKind.Assembly
     },
-      inputSpecs, [], buildFn, describeFn));
+      inputSpecs, buildFn, describeFn));
   }
 
   internal static function registerSubAssembly(registry:ComponentRegistry, id:String, version:String, source:String,
@@ -2416,48 +2460,6 @@ internal class ComponentAssemblyEval {
     }
   }
 
-  static inline final FLEXIBLE_HOST_KEY = "__flexible_subassembly";
-  static inline final JOINT_OVERRIDES_HOST_KEY = "__joint_overrides";
-  static inline final ACTIVE_SUBASSEMBLIES_HOST_KEY = "__active_subassemblies";
-
-  static function readActiveSubAssemblies(host:Map<String, Value>):Array<String> {
-    final out:Array<String> = [];
-    final raw = host.get(ACTIVE_SUBASSEMBLIES_HOST_KEY);
-    if (raw != null) {
-      if (raw is Value.List(items)) {
-        for (item in items) {
-          if (item is Value.Text(key)) out.push(key);
-        }
-      }
-    }
-    return out;
-  }
-
-  static function withActiveSubAssembliesHost(baseHost:Map<String, Value>,
-      activeSubAssemblies:ReadonlyArray<String>, isAssembly:Bool):Map<String, Value> {
-    if (!isAssembly || activeSubAssemblies.length == 0) return baseHost;
-    final cloned = Map<String, Value>();
-    for (k => v in baseHost) cloned.set(k, v);
-    cloned.set(ACTIVE_SUBASSEMBLIES_HOST_KEY, Value.List([for (key in activeSubAssemblies) Value.Text(key)]));
-    return cloned;
-  }
-
-  static function buildHostWithFlexibility(resolvedHost:Map<String, Value>, isFlexible:Bool,
-      jointOverrides:Map<String, Float>, isAssembly:Bool):Map<String, Value> {
-    if (!isAssembly || !isFlexible) return resolvedHost;
-    final cloned = Map<String, Value>();
-    for (k => v in resolvedHost) cloned.set(k, v);
-    cloned.set(FLEXIBLE_HOST_KEY, Value.Boolean(true));
-    final rec = Map<String, Value>();
-    var count = 0;
-    for (k => v in jointOverrides) {
-      rec.set(k, Value.Number(v, ""));
-      count++;
-    }
-    if (count > 0) cloned.set(JOINT_OVERRIDES_HOST_KEY, Value.Record(rec));
-    return cloned;
-  }
-
   static function parseJointOverrides(raw:Null<JsonValue>, ownerId:String, offset:Int,
       diagnostics:Array<ComponentDiagnostic>):Map<String, Float> {
     final out = Map<String, Float>();
@@ -2499,8 +2501,13 @@ internal class ComponentAssemblyEval {
     }
     final explicitInputs = Map<String, Value>();
     for (name => assignment in target.authoredInputs) explicitInputs.set(name, assignment.value);
-    final buildHost = buildHostWithFlexibility(target.resolvedHost, true, mergedOverrides, true);
-    final nextBp = try target.descriptor.build(explicitInputs, buildHost);
+    final descriptor = target.descriptor;
+    final nextBp = try if (descriptor is SubAssemblyDescriptor) {
+      descriptor.buildWithContext(explicitInputs, SubAssemblyEvalContext(flexible: true,
+        jointOverrides: mergedOverrides));
+    } else {
+      descriptor.build(explicitInputs, target.resolvedHost);
+    };
     final nextHash = nextBp.hash();
     _ = registry;
 

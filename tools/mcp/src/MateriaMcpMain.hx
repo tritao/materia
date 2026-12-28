@@ -71,7 +71,7 @@ function openProject(path:Null<String>):Result<Null<OpenedProject>, String> {
 /** Opens a building, or a variant with the files it builds on. */
 function openPlan(building:Null<String>):Result<Null<OpenedPlan>, String> {
   if (building == null) return Ok(null);
-  final catalog = MateriaExtensions.builtin();
+  final catalog = MateriaExtensions.createBuiltin();
   final variant = try DocumentVariant.load(absolute(building));
   if (variant != null) {
     return Ok(OpenedPlan(try MateriaExtensions.loadPlan(variant.source, catalog).mapErr(variant.explain), variant));
@@ -87,7 +87,7 @@ function openPart(part:Null<String>):Result<Null<DocumentHxon>, String> {
     return Err('Unsupported part file "$part" (expected a .part.hxon file)');
   }
   final source = try Files.readText(part).mapErr(error -> 'Cannot read $part: $error');
-  return Ok(try MateriaExtensions.builtin().parsePart(source));
+  return Ok(try MateriaExtensions.createBuiltin().parsePart(source));
 }
 
 function parseDomains(raw:Null<String>):Result<Null<Array<String>>, String> {
