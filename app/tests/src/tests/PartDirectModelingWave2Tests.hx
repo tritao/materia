@@ -19,6 +19,10 @@ class PartDirectModelingWave2Tests {
   static function editorScene(part:HxonPartProject):app.ui.EditorScene
     return part.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
 
+  static function openPart(source:String, owner:EditorDocument):HxonPartProject
+    return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.ui.EditorScene([item], doc, null,
+      meshes)).part;
+
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartDirectModelingWave2Tests failed: " + message;
   }
@@ -104,7 +108,7 @@ class PartDirectModelingWave2Tests {
       + '  length_unit = "mm"\n'
       + '  block "Base" #b1 { x = 40mm y = 30mm z = 20mm align = ["min", "min", "min"] }\n'
       + '}\n';
-    final part = HxonPartProject.open(source, owner);
+    final part = openPart(source, owner);
     defer part.close();
     final scene = editorScene(part);
     final handles = PartHandles(part, scene);
@@ -204,7 +208,7 @@ class PartDirectModelingWave2Tests {
       + '  length_unit = "mm"\n'
       + '  block "Plate" #b1 { x = 80mm y = 80mm z = 12mm align = ["centre", "centre", "min"] }\n'
       + '}\n';
-    final part = HxonPartProject.open(source, owner);
+    final part = openPart(source, owner);
     defer part.close();
     final scene = editorScene(part);
     final handles = PartHandles(part, scene);
@@ -283,7 +287,7 @@ class PartDirectModelingWave2Tests {
       + '  length_unit = "mm"\n'
       + '  cylinder "Shaft" #b1 { radius = 4mm from = 0mm to = 20mm }\n'
       + '}\n';
-    final part = HxonPartProject.open(source, owner);
+    final part = openPart(source, owner);
     defer part.close();
     final scene = editorScene(part);
     final handles = PartHandles(part, scene);
@@ -346,7 +350,7 @@ class PartDirectModelingWave2Tests {
       "Redo restores threaded shaft volume", 1.0);
 
     // 4. Verify Coaxial Hole on cylindrical shaft locks center to axis + internal bore detection!
-    final shaftPart = HxonPartProject.open(source, EditorDocument("test-coaxial-hole"));
+    final shaftPart = openPart(source, EditorDocument("test-coaxial-hole"));
     defer shaftPart.close();
     final shaftScene = editorScene(shaftPart);
     final shaftShape = (shaftPart.current.partDocument ?? throw Exception("Missing doc")).result();
@@ -385,7 +389,7 @@ class PartDirectModelingWave2Tests {
 
   static function sheetFlangeDraftTrack():Void {
     final owner = EditorDocument("test-sheet-flange-wave2");
-    final part = HxonPartProject.open(rectSketchSource(), owner);
+    final part = openPart(rectSketchSource(), owner);
     defer part.close();
     final scene = editorScene(part);
     final handles = PartHandles(part, scene);
@@ -463,7 +467,7 @@ class PartDirectModelingWave2Tests {
       + '  length_unit = "mm"\n'
       + '  block "Base" #b1 { x = 40mm y = 30mm z = 20mm align = ["min", "min", "min"] }\n'
       + '}\n';
-    final part = HxonPartProject.open(source, owner);
+    final part = openPart(source, owner);
     defer part.close();
     final scene = editorScene(part);
     final handles = PartHandles(part, scene);
@@ -495,7 +499,6 @@ class PartDirectModelingWave2Tests {
   }
 
   public static function run():Void {
-    app.workbench.BuiltinWorkbenches.ensureFactoriesInstalled();
     // Warm up once before capturing baseline OCCT resource counts so lazy static caches don't skew counts.
     isoPitchTableTrack();
     final before = CadKit.resourceCountsGetChecked();

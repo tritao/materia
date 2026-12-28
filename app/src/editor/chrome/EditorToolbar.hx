@@ -254,14 +254,16 @@ class EditorToolbar {
     final variantState = app.projectVariants.snapshot();
     final sceneControls:Array<Keyed> = [];
     final activeViewport = app.perspectiveViewport;
+    var presentationViewLabel:Null<String> = null;
     if (activeViewport != null && activeViewport.presentation != null) {
       final controlsViewport = activeViewport;
-      sceneControls.push(Keyed("presentation",
-        PresentationControls.build(controlsViewport,
+      final presentation = PresentationControls.buildWithLabel(controlsViewport,
         () -> app.invalidateView(),
         () -> PresentationViewportController.saveView(app, controlsViewport),
         () -> PresentationViewportController.addStep(app, controlsViewport),
-        () -> PresentationViewportController.editOffset(app, controlsViewport))));
+        () -> PresentationViewportController.editOffset(app, controlsViewport));
+      presentationViewLabel = presentation.viewLabel;
+      sceneControls.push(Keyed("presentation", presentation.view));
     }
     if (variantState.variants.length > 0 || variantState.error != null) {
       sceneControls.push(Keyed("project",
@@ -279,8 +281,7 @@ class EditorToolbar {
     if (sceneControls.length > 0) {
       layers.push(StackChild("project-controls",
         app.sceneCard.layer(sceneControls,
-        SceneControlsCard.summary(app.perspectiveViewport != null && app.perspectiveViewport.presentation != null
-        ? PresentationControls.lastViewLabel : null,
+        SceneControlsCard.summary(presentationViewLabel,
         SceneControlsCard.variantLabel(variantState.variants, variantState.selected)),
         app.simulation.isRunning(),
         availableWidth,

@@ -35,8 +35,10 @@ private class PartBench implements std.Disposable {
 
   public function new(source:String) {
     owner = EditorDocument("wave8-direct-ui");
-    part = HxonPartProject.open(source, owner);
-    scene = part.scene as? EditorScene ?? throw Exception("Expected EditorScene");
+    final opened = HxonPartProject.openWith(source, owner, (item, doc, meshes) -> EditorScene([item], doc, null,
+      meshes));
+    part = opened.part;
+    scene = opened.scene;
     handles = PartHandles(part, scene);
   }
 
@@ -563,7 +565,6 @@ $extra}
 
   public static function run():Void {
     failures = [];
-    app.workbench.BuiltinWorkbenches.ensureFactoriesInstalled();
     isolated("mirror", mirrorTrack);
     isolated("datum mirror", datumMirrorTrack);
     isolated("rib", ribTrack);

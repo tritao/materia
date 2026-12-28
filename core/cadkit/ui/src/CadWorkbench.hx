@@ -10,6 +10,7 @@ import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.CadHostService.CadHostServices;
+import cadkit.ui.CadObjectKinds.StepPropertyContributor;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.PartTapeMeasureTool.PartTapeOverlayLayer;
@@ -41,7 +42,8 @@ typedef CadWorkbenchOptions = {
   ?extraPanels:Array<DockPanelDescriptor>,
   ?registerExtraPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
   ?inspectorFooterSections:(WorkbenchHost) -> Array<{key:String, view:View}>,
-  ?partInspectorExtras:(WorkbenchHost, HxonPartProject, Bool, BuildContext) -> Array<Keyed>
+  ?partInspectorExtras:(WorkbenchHost, HxonPartProject, Bool, BuildContext) -> Array<Keyed>,
+  ?stepPropertyContributors:Array<StepPropertyContributor>
 }
 
 /** CAD workbench: parametric part modeling, sheet metal, 2D drawings, timeline, overlays, and viewport handles. */
@@ -80,7 +82,7 @@ class CadWorkbench {
       ].concat(CadCommands.drawIds()).concat(CadCommands.directIds())), (commands, host) -> {
         CadCommands.register(commands, host,
           {createCuttingPlan: createCuttingPlan == null ? null : () -> createCuttingPlan(host)});
-      }, {kinds: CadObjectKinds.all(),
+      }, {kinds: CadObjectKinds.all(options?.stepPropertyContributors),
         capabilities: options?.capabilities ?? [],
         panels: panels,
         registerPanels: (workspace, contents, host) -> {

@@ -6,16 +6,13 @@ import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
-import app.ui.EditorScene;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.BimDocumentOpeners;
 import bimkit.ui.BimWorkbench;
 import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
-import cadkit.ui.CadObjectKinds;
 import cadkit.ui.CadRenderContributor;
 import cadkit.ui.CadWorkbench;
-import cadkit.ui.HxonPartProject;
 import cadkit.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
 import cadkit.ui.PartMaterialDropper.PartMaterialDropperInput;
 import cadkit.ui.PartTapeMeasureTool.PartTapeMeasureInput;
@@ -65,17 +62,8 @@ class BuiltinWorkbenches {
   static final extrusionKind = ExtrusionObjectKind();
   static final workerKind = HumanWorkerKind();
 
-  /** Wire host bridges needed by standalone kit entry points (idempotent). */
-  public static function ensureFactoriesInstalled():Void {
-    HxonPartProject.setSceneFactory((item, owner, meshes) -> EditorScene([item], owner, null, meshes));
-    CadObjectKinds.registerStepPropertyContributor("machinekit.extrusion", (model, prefix,
-      result) -> CadExtrusionModel.appendSupplierProperties(model, prefix,
-      "User-selected STEP; not independently verified", result));
-  }
-
   /** Build the standard immutable `EditorPluginBundle` for an editor host instance. */
   public static function defaultBundle():EditorPluginBundle {
-    ensureFactoriesInstalled();
     return EditorPluginBundle.empty()
       .withWorkbench(createCadWorkbench)
       .withWorkbench(() -> SketchWorkbench.create())
@@ -131,8 +119,9 @@ class BuiltinWorkbenches {
       partInspectorExtras: (host, _part, enabled, context) -> {
       final family = host is EditorWorkbenchHost ? host.session.familyDraft() : null;
       return family == null ? [] : [Keyed("family", FamilyPublishPanel.build(family, enabled, context))];
-    }
-    });
+    },
+      stepPropertyContributors: [(model, prefix, result) -> CadExtrusionModel.appendSupplierProperties(model, prefix,
+      "User-selected STEP; not independently verified", result)]});
   }
 
   static function createAssemblyWorkbench():Workbench {
@@ -179,7 +168,6 @@ class BuiltinWorkbenches {
   }
 
   public static function standard():WorkbenchRegistry {
-    ensureFactoriesInstalled();
     final registry = WorkbenchRegistry();
     registerDefaults(registry);
     return registry;

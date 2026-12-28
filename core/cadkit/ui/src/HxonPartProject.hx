@@ -73,15 +73,6 @@ class HxonPartProject implements std.Observable {
   /** A part with no features. Its first sketch and pad are drawn in the editor. */
   public static inline final EMPTY_SOURCE:String = 'part "Part" #a0 {\n}\n';
 
-  @:processWide("composition-root factory creating the host scene for HxonPartProject.open")
-  static var sceneFactory:Null<(SceneObjectData, EditorDocument, Map<String, GeometryData>) -> CadPartSceneSurface> =
-    null;
-
-  /** Wire the host scene factory used by `HxonPartProject.open`. */
-  public static function setSceneFactory(escaping factory:(SceneObjectData, EditorDocument,
-    Map<String, GeometryData>) -> CadPartSceneSurface):Void
-    sceneFactory = factory;
-
   public private(set) var revision:Int = 0;
   public private(set) var timeline:Array<HxonTimelineStep>;
   public private(set) var shownIndex:Int;
@@ -234,12 +225,6 @@ class HxonPartProject implements std.Observable {
     shownIndex = timeline.length - 1;
     this.selectedSketch = activeSketch;
     scene.attachPart(this);
-  }
-
-  public static function open(source:String, owner:EditorDocument):HxonPartProject {
-    final factory = sceneFactory;
-    if (factory == null) throw Exception("HxonPartProject scene factory is not installed");
-    return openWith(source, owner, factory).part;
   }
 
   public static function openWith<S:CadPartSceneSurface>(source:String, owner:EditorDocument,

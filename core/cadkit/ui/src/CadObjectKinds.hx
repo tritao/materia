@@ -90,29 +90,28 @@ interface CadObjectSceneSurface extends CadPartSceneSurface {
   public function selectedElementLabel():Null<String>;
 }
 
+/** Contributor appending read-only metadata rows for imported STEP objects. */
+typedef StepPropertyContributor = (CadSessionModel, String, Array<PropertyDescriptor>) -> Void;
+
 /** CAD scene object kinds (`cad-part`, `cad-plate`, `cad-bracket`, `cad-step`, `cad-preview`) owned by `CadWorkbench`. */
 class CadObjectKinds {
   static final shared:Array<ObjectKindProvider> = [
-    CadObjectKind("cad-part", "CAD", "Empty CAD part", "scene.create-part", true, true),
-    CadObjectKind("cad-plate", "CAD", "Mounting plate", "scene.create-plate", true, true),
-    CadObjectKind("cad-bracket", "CAD", "L bracket", "scene.create-bracket", true, true),
-    CadObjectKind("cad-step", "Import", "STEP part", "scene.import-step", true, true),
-    CadObjectKind("cad-preview", "", "Generated CAD preview", "", false, true)
+    CadObjectKind("cad-part", "CAD", "Empty CAD part", "scene.create-part", true, true, []),
+    CadObjectKind("cad-plate", "CAD", "Mounting plate", "scene.create-plate", true, true, []),
+    CadObjectKind("cad-bracket", "CAD", "L bracket", "scene.create-bracket", true, true, []),
+    CadObjectKind("cad-step", "Import", "STEP part", "scene.import-step", true, true, []),
+    CadObjectKind("cad-preview", "", "Generated CAD preview", "", false, true, [])
   ];
 
-  @:processWide("optional STEP property contributors wired by upper workbenches at startup")
-  static final stepContributors:Map<String, (CadSessionModel, String, Array<PropertyDescriptor>) -> Void> = Map();
-
-  public static function all():Array<ObjectKindProvider> return shared.copy();
-
-  /** Register an optional contributor that appends read-only metadata rows for imported STEP objects (idempotent by `id`). */
-  public static function registerStepPropertyContributor(id:String, escaping contributor:(CadSessionModel, String,
-    Array<PropertyDescriptor>) -> Void):Void
-    stepContributors.set(id, contributor);
-
-  internal static function appendStepProperties(model:CadSessionModel, prefix:String,
-      result:Array<PropertyDescriptor>):Void {
-    for (contributor in stepContributors) contributor(model, prefix, result);
+  public static function all(?stepContributors:Array<StepPropertyContributor>):Array<ObjectKindProvider> {
+    if (stepContributors == null || stepContributors.length == 0) return shared.copy();
+    final extras = stepContributors.copy();
+    return [
+      for (kind in shared)
+        kind.id() == "cad-step"
+        ? CadObjectKind("cad-step", "Import", "STEP part", "scene.import-step", true, true, extras)
+        : kind
+    ];
   }
 }
 
@@ -129,7 +128,7 @@ private typedef DefaultCadRecordSpec = {
 
 private class CadObjectKind implements CadObjectKindProvider {
   public function new(final kind:String, final section:String, final label:String, final command:String,
-      final cad:Bool, final faceHover:Bool) {}
+      final cad:Bool, final faceHover:Bool, final stepContributors:Array<StepPropertyContributor>) {}
 
   public function id():String return kind;
   public function addSection():String return section;
@@ -237,7 +236,8 @@ private class CadObjectKind implements CadObjectKindProvider {
     if (scene == null) return surface.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     if (kind == "cad-step") {
-      CadObjectKinds.appendStepProperties(scene.cadSession(id).model, prefix, result);
+      final model = scene.cadSession(id).model;
+      for (contributor in stepContributors) contributor(model, prefix, result);
     }
     switch kind {
       case "cad-plate":

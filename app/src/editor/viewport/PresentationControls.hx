@@ -20,13 +20,6 @@ import haxeon.ui.widgets.text.Text;
 
 /** Shared controls for the main viewport, dock and picture-in-picture. */
 class PresentationControls {
-  /**
-   * Label of the assembly view the latest `build` showed, for the scene card's summary. Read from what build
-   * already read, so the card adds no reads of the presentation of its own; empty without a presentation.
-   */
-  @:processWide("what the latest build of the one editor window showed, on the editor's thread")
-  public static var lastViewLabel:String = "";
-
   static function explained(anchor:View, text:String):View
     return Tooltip(anchor, Text(text), placement: TooltipPlacement.Below);
 
@@ -44,13 +37,16 @@ class PresentationControls {
   }
 
   static function appendViewAndExplode(viewport:EditorPerspectiveViewport, controller:PresentationController,
-      actions:Keyed, enabled:Bool, changed:() -> Void, rows:Array<Keyed>):Bool {
+      actions:Keyed, enabled:Bool, changed:() -> Void, rows:Array<Keyed>):{
+        expanded:Bool,
+        viewLabel:String
+      } {
     final options = [for (view in controller.record.views) SelectOption<String>(view.id, view.label, view.id)];
     final current = viewport.presentationFrame();
     final shown = current?.view ?? controller.cursor.view;
-    lastViewLabel = "";
+    var viewLabel = "";
     for (view in controller.record.views) {
-      if (view.id == shown) lastViewLabel = view.label;
+      if (view.id == shown) viewLabel = view.label;
     }
     rows.push(Keyed("views", Select<String>(options, shown, id -> {
       viewport.selectPresentationView(id);
@@ -70,7 +66,7 @@ class PresentationControls {
     if (!expanded) {
       // Folding the slider away leaves the parts where they are.
       if (percent > 0) rows.push(Keyed("exploded", Text('Exploded $percent%')));
-      return false;
+      return {expanded: false, viewLabel: viewLabel};
     }
     if (controller.record.explode.length > 0) {
       rows.push(Keyed("explode-label", Text('Explode · $percent%')));
@@ -79,7 +75,7 @@ class PresentationControls {
         changed();
       }, enabled:)));
     }
-    return true;
+    return {expanded: true, viewLabel: viewLabel};
   }
 
   static function appendProcedureControls(viewport:EditorPerspectiveViewport, controller:PresentationController,
@@ -161,7 +157,17 @@ class PresentationControls {
       changed:() -> Void,
       ?save:() -> Void,
       ?addStep:() -> Void,
-      ?editOffset:() -> Void):View {
+      ?editOffset:() -> Void):View
+    return buildWithLabel(viewport, changed, save, addStep, editOffset).view;
+
+  public static function buildWithLabel(viewport:EditorPerspectiveViewport,
+      changed:() -> Void,
+      ?save:() -> Void,
+      ?addStep:() -> Void,
+      ?editOffset:() -> Void):{
+        view:View,
+        viewLabel:String
+      } {
     final controller = viewport.presentation;
     final rows:Array<Keyed> = [];
     final enabled = viewport.presentationControlsEnabled();
@@ -179,13 +185,15 @@ class PresentationControls {
         enabled ? "Save the camera and explode as an assembly view" : locked)));
     }
     final actions = Keyed("actions", Row(cells, rowStyle()));
+    var viewLabel = "";
     if (controller != null) {
-      if (!appendViewAndExplode(viewport, controller, actions, enabled, changed, rows))
-        return Column(rows, columnStyle());
+      final header = appendViewAndExplode(viewport, controller, actions, enabled, changed, rows);
+      viewLabel = header.viewLabel;
+      if (!header.expanded) return {view: Column(rows, columnStyle()), viewLabel: viewLabel};
       appendProcedureControls(viewport, controller, enabled, changed, rows);
     }
     appendPartEditControls(viewport, enabled, locked, addStep, editOffset, rows);
     if (controller == null) rows.push(actions);
-    return Column(rows, columnStyle());
+    return {view: Column(rows, columnStyle()), viewLabel: viewLabel};
   }
 }

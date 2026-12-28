@@ -56,6 +56,10 @@ import std.time.Clock;
 class PartCadParityTests {
   static function editorScene(part:HxonPartProject):app.ui.EditorScene
     return part.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
+
+  static function openPart(source:String, owner:EditorDocument):HxonPartProject
+    return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.ui.EditorScene([item], doc, null,
+      meshes)).part;
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartCadParityTests failed: " + message;
   }
@@ -151,7 +155,7 @@ class PartCadParityTests {
   static function partHandlesTrack():Void {
     final owner = EditorDocument("test");
     final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
-    final part = HxonPartProject.open(source, owner);
+    final part = openPart(source, owner);
     defer part.close();
     final handles = PartHandles(part, part.scene);
     defer handles.dispose();
@@ -194,7 +198,7 @@ class PartCadParityTests {
   static function datumGeometryTrack():Void {
     final owner = EditorDocument("test");
     final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
-    final part = HxonPartProject.open(source, owner);
+    final part = openPart(source, owner);
     defer part.close();
 
     switch part.addDatumPlane("XY", 18.0) {
@@ -235,7 +239,7 @@ class PartCadParityTests {
 
   static function sheetMetalTrack():Void {
     final owner = EditorDocument("test");
-    final part = HxonPartProject.open(rectSketchSource(), owner);
+    final part = openPart(rectSketchSource(), owner);
     defer part.close();
 
     check(part.canAddSheetBase(), "Closed constrained sketch can create sheetBase");
@@ -304,7 +308,7 @@ class PartCadParityTests {
       + '    vertical #c5 { line = "l4" }\n'
       + '  }\n'
       + '}\n';
-    final part = HxonPartProject.open(source, owner);
+    final part = openPart(source, owner);
     defer part.close();
 
     check(part.beginSketch(), "Opens .part.hxon constrained sketch");
@@ -345,7 +349,7 @@ class PartCadParityTests {
   static function manifoldLiveDragTrack():Void {
     final owner = EditorDocument("test");
     final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
-    final part = HxonPartProject.open(source, owner);
+    final part = openPart(source, owner);
     defer part.close();
     final handles = PartHandles(part, part.scene);
     defer handles.dispose();
@@ -390,7 +394,7 @@ class PartCadParityTests {
     // 3. B-Rep-only fillet feature gracefully falls back to exact OCCT preview without error.
     final filletSource = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'
       + '  fillet "Top Fillet" #b2 { source = "b1" radius = 1mm edge_position = "max" edge_axis = [0, 0, 1] expected_count = 4 }\n');
-    final filletPart = HxonPartProject.open(filletSource, EditorDocument("test-fillet"));
+    final filletPart = openPart(filletSource, EditorDocument("test-fillet"));
     defer filletPart.close();
     final filletIdx = filletPart.timeline.map(s -> s.id).indexOf("b2");
     check(filletIdx >= 0 && filletPart.beginFeature(filletIdx), "Opens Fillet draft");
@@ -453,7 +457,7 @@ class PartCadParityTests {
     check(stack.remove(stub) && stack.count() == 0, "Overlay stack removes layer cleanly");
 
     // 4. Unified CadFeatureEditing sheet-metal routing on `.part.hxon` (retiring legacy cad-part path).
-    final part = HxonPartProject.open(rectSketchSource(), EditorDocument("test-unified-sheet"));
+    final part = openPart(rectSketchSource(), EditorDocument("test-unified-sheet"));
     defer part.close();
     final sheetScene = editorScene(part);
     check(CadFeatureEditing.canCreateSheetBase(sheetScene), "CadFeatureEditing.canCreateSheetBase works on .part.hxon");
@@ -488,7 +492,7 @@ class PartCadParityTests {
 
   static function asyncAndPrefixPreviewTrack():Void {
     // 1. Zero-reparse template mutation & material color preservation across repeated fast drag ticks.
-    final padPart = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
+    final padPart = openPart(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
       EditorDocument("test-template"));
     defer padPart.close();
     final initialObj = padPart.scene.sceneObject(padPart.objectId) ?? throw "Missing initial part object";
@@ -535,7 +539,7 @@ class PartCadParityTests {
       + '  }\n'
       + '  extrude "Pocket" #e2 { source = #s2 operation = "pocket" amount = 4mm }\n'
       + '}\n';
-    final prefixPart = HxonPartProject.open(filletedPocketSource, EditorDocument("test-prefix-fillet"));
+    final prefixPart = openPart(filletedPocketSource, EditorDocument("test-prefix-fillet"));
     defer prefixPart.close();
     final pocketIdx = prefixPart.timeline.map(s -> s.id).indexOf("e2");
     check(pocketIdx >= 0 && prefixPart.beginFeature(pocketIdx), "Opens pocket draft downstream of fillet");
@@ -569,7 +573,7 @@ class PartCadParityTests {
     check(delivered[delivered.length - 1] == 5, "Final delivered value is latest (5)");
 
     // Wire real off-thread scheduler onto HxonPartProject for async fast preview -> async exact OCCT settle.
-    final asyncPart = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
+    final asyncPart = openPart(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
       EditorDocument("test-async-part"));
     defer asyncPart.close();
     asyncPart.previewScheduler = scheduler;
@@ -599,7 +603,7 @@ class PartCadParityTests {
       + '  block "Flange" #b1 { x = 80mm y = 50mm z = 12mm }\n'
       + '  hole "Center Bore" #h1 { target = #b1 style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 16mm }\n'
       + '}\n';
-    final part = HxonPartProject.open(source, EditorDocument("test-2d-drawing"));
+    final part = openPart(source, EditorDocument("test-2d-drawing"));
     defer part.close();
 
     final drawing = MechanicalDrawingSession();
@@ -807,7 +811,7 @@ class PartCadParityTests {
 
   static function directModelingAndSketchUxTrack():Void {
     // 1. Contextual 3D face & edge popover descriptors and execution.
-    final part = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 12mm }\n'),
+    final part = openPart(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 12mm }\n'),
       EditorDocument("test-direct-ux"));
     defer part.close();
     final scene = editorScene(part);
@@ -893,7 +897,6 @@ class PartCadParityTests {
   }
 
   public static function run():Void {
-    app.workbench.BuiltinWorkbenches.ensureFactoriesInstalled();
     viewCubeTrack();
     partHandlesTrack();
     datumGeometryTrack();
