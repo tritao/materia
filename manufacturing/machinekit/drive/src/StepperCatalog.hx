@@ -15,7 +15,7 @@ struct StepperCatalog {
   public final motor:Array<StepperMotorBlock>;
 
   /** The catalog compiled in, as new constants. */
-  public static function builtIn():StepperCatalog return Embed.hxon<StepperCatalog>("../../../steppers.hxon");
+  public static function builtIn():StepperCatalog return Embed.hxon<StepperCatalog>("../steppers.hxon");
 }
 
 /** A NEMA frame; see `NemaFrameInterface`. */

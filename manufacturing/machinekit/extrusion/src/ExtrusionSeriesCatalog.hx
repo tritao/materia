@@ -15,7 +15,7 @@ struct ExtrusionSeriesCatalog {
   public final series:Array<ExtrusionSeriesBlock>;
 
   /** The catalog compiled in, as new constants. */
-  public static function builtIn():ExtrusionSeriesCatalog return Embed.hxon<ExtrusionSeriesCatalog>("../../../extrusion-series.hxon");
+  public static function builtIn():ExtrusionSeriesCatalog return Embed.hxon<ExtrusionSeriesCatalog>("../extrusion-series.hxon");
 }
 
 /** See `ExtrusionSeries`. */

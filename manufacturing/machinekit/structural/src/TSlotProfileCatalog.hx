@@ -15,7 +15,7 @@ struct TSlotProfileCatalog {
   public final profile:Array<TSlotProfileBlock>;
 
   /** The catalog compiled in, as new constants. */
-  public static function builtIn():TSlotProfileCatalog return Embed.hxon<TSlotProfileCatalog>("../../../tslot-profiles.hxon");
+  public static function builtIn():TSlotProfileCatalog return Embed.hxon<TSlotProfileCatalog>("../tslot-profiles.hxon");
 }
 
 /** See `TSlotProfileSpec`. */

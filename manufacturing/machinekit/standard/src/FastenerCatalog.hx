@@ -18,7 +18,7 @@ struct FastenerCatalog {
   public final flatWasher:Array<FlatWasherBlock>;
 
   /** The catalog compiled in, as new constants. */
-  public static function builtIn():FastenerCatalog return Embed.hxon<FastenerCatalog>("../../../fasteners.hxon");
+  public static function builtIn():FastenerCatalog return Embed.hxon<FastenerCatalog>("../fasteners.hxon");
 }
 
 /** ISO 4762; see `MetricScrewSpec`. */

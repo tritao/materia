@@ -15,7 +15,7 @@ struct BearingCatalog {
   public final deepGroove:Array<DeepGrooveBlock>;
 
   /** The catalog compiled in, as new constants. */
-  public static function builtIn():BearingCatalog return Embed.hxon<BearingCatalog>("../../../bearings.hxon");
+  public static function builtIn():BearingCatalog return Embed.hxon<BearingCatalog>("../bearings.hxon");
 }
 
 /** ISO 15; see `DeepGrooveBearingSpec`. */

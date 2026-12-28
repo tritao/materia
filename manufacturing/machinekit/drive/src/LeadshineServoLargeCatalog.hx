@@ -14,7 +14,7 @@ struct LeadshineServoLargeCatalog {
   public final family:Array<LeadshineFamilyBlock>;
 
   /** The catalog compiled in, as new constants. */
-  public static function builtIn():LeadshineServoLargeCatalog return Embed.hxon<LeadshineServoLargeCatalog>("../../../leadshine-servos.hxon");
+  public static function builtIn():LeadshineServoLargeCatalog return Embed.hxon<LeadshineServoLargeCatalog>("../leadshine-servos.hxon");
 
   /** Every motor without and then with its brake. */
   public static function rows():Array<LeadshineServoSpec> return [

@@ -17,7 +17,7 @@ struct MiniatureRailCatalog {
   public final carriage:Array<MiniatureCarriageBlock>;
 
   /** The catalog compiled in, as new constants. */
-  public static function builtIn():MiniatureRailCatalog return Embed.hxon<MiniatureRailCatalog>("../../../miniature-rails.hxon");
+  public static function builtIn():MiniatureRailCatalog return Embed.hxon<MiniatureRailCatalog>("../miniature-rails.hxon");
 
   /** Every carriage with the fields of the rail it runs on; `rating` completes its load rating. */
   public function profiles(rating:(MiniatureCarriageBlock) -> LinearRailRating):Array<LinearRailProfileSpec> {
