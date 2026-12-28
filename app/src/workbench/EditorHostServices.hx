@@ -12,6 +12,7 @@ import app.simulation.SimulationSessionController;
 import cadkit.ui.CadHostService;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
+import haxeon.platform.event.EventPump;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
@@ -24,7 +25,6 @@ import machinekit.ui.CncHostService;
 import machinekit.ui.CncHostService.CncHostServices;
 import materialkit.MaterialDef;
 import nativekit.sim.SimulationFidelity;
-import processkit.moonraker.PrinterLink;
 import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.ui.BlueprintAssemblyCommands;
 import simkit.blueprint.ui.BlueprintHostService;
@@ -127,7 +127,7 @@ private class DocumentServices implements CadHostService implements BlueprintHos
   }
   });
 
-  public function createPrinterLink():PrinterLink return PrinterLink(app.hostContext?.events);
+  public function printerEventPump():Null<EventPump> return app.hostContext?.events;
 
   public function isDocumentOpen(document:MachineDocumentSurface):Bool
     return app.tabs.openTabs.any(tab -> tab.session == document);

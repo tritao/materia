@@ -2,9 +2,9 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.examples.TwoRobotSetupScript;
 import haxeon.ui.FontCollection;
 import nativekit.sim.SimSession;
+import simkit.ui.TwoRobotSetupScript;
 import spatialkit.Transform3;
 
 /** A humanoid character preview takes part in the application simulation as a person. */

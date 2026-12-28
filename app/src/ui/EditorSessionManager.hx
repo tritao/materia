@@ -56,6 +56,7 @@ import haxeon.ui.widgets.text.TextField;
 import machinekit.ui.ExtrusionBrowser;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
+import simkit.runtime.SimulationRuntime;
 import simkit.ui.MachineControlModel;
 import simkit.ui.SimulationWorkbench;
 import std.json.Json;
@@ -157,7 +158,7 @@ class EditorSessionManager {
         }
         // The process may not exit while a program is still being planned on a worker thread (see ProgramPlanner).
         function finishClose():Void TabSessionController.confirmCloseTabs(app, 0, () -> {
-          motionkit.robot.ProgramPlanner.shutdown();
+          SimulationRuntime.shutdownPlanners();
           close();
         });
         if (app.simState.simulationStop != null) app.simState.closeAfterSimulationStop = finishClose;

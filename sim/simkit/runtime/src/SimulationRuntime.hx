@@ -87,6 +87,11 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
   /** Most ticks one pump runs; a slower owner loses simulation time instead of bursting. */
   static inline final MAX_TICKS_PER_PUMP:Int = 5;
 
+  /** Cancels active robot motion planners and waits for their worker threads to exit cleanly. */
+  public static function shutdownPlanners():Void {
+    _ = ProgramPlanner.shutdown();
+  }
+
   public final world:RobotWorld;
   /** Supply selection belongs to the cell, while its authored mission stays unchanged. */
   public var virtualWelder:Bool = false;

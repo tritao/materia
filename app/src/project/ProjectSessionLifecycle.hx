@@ -10,6 +10,7 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.recipe.ui.RecipeProject;
 import machinekit.recipe.ui.RecipeScene.RecipeSceneData;
+import machinekit.ui.ExtrusionFrameEditing;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -191,7 +192,7 @@ internal class ProjectSessionLifecycle {
     final previousSensors = session.sensors;
     final previousOwnership = session.scriptOwnership;
     final previousRecipe = session.recipeDocument;
-    ExtrusionFrameEditing.releaseFrameRecipes(session, previousRecipe);
+    ExtrusionFrameEditing.releaseFrameRecipes(session.retainedFrameRecipes, previousRecipe);
     session.resetDocumentFields(replacement);
     session.extensions.clear();
     resetBlueprintResources(session);
@@ -237,7 +238,7 @@ internal class ProjectSessionLifecycle {
     session.scene.part?.close();
     resetBlueprintResources(session);
     session.sharedBlueprintCache.dispose();
-    ExtrusionFrameEditing.releaseFrameRecipes(session, session.recipeDocument);
+    ExtrusionFrameEditing.releaseFrameRecipes(session.retainedFrameRecipes, session.recipeDocument);
     session.scene.dispose();
     session.sensors.dispose();
     session.scriptOwnership?.dispose();

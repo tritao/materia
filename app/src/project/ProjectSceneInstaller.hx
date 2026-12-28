@@ -9,16 +9,12 @@ import app.headless.RecipeDocuments;
 import app.headless.SceneCodec;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
-import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
-import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
+import machinekit.ui.ProcessJobCapabilities;
 import materia.project.FileAccess;
 import materialkit.MaterialDef;
-import processkit.foam.WireCutJob;
 import projectkit.scene.SceneObjectData;
 import simkit.ui.SensorConfiguration;
 import std.json.JsonObject;
-import toolpathkit.motion.CncJob;
 
 /** Installs generated and materialized projects as the live scene, sensors and assembly of a `ProjectDocumentSession`. */
 class ProjectSceneInstaller {
@@ -47,7 +43,8 @@ class ProjectSceneInstaller {
       sheetStocks: generated.sheets,
       patternTexturesBySnapshot: generated.patternTexturesBySnapshot
     });
-    attachProcessCapabilities(session, generated.cncJob, generated.printJob, generated.wireJob);
+    ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = session.attachCapability(kind, capability),
+      generated);
     session.setProjectVariant(generated.projectVariant);
     session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
@@ -83,15 +80,6 @@ class ProjectSceneInstaller {
           generated.metresPerUnit);
       }
     }
-  }
-
-  static function attachProcessCapabilities(session:ProjectDocumentSession,
-      cnc:Null<CncJob>,
-      print:Null<materia.project.SceneArtifact.SceneArtifactPrinting>,
-      wire:Null<WireCutJob>):Void {
-    if (cnc != null) _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(cnc));
-    if (print != null) _ = session.attachCapability(PrintJobCapability.KIND, PrintJobCapability(print));
-    if (wire != null) _ = session.attachCapability(WireCutJobCapability.KIND, WireCutJobCapability(wire));
   }
 
   /** Open generated geometry while retaining its source manifest. */
@@ -236,7 +224,8 @@ class ProjectSceneInstaller {
       cellSignals: generated.signals,
       sheetStocks: generated.sheets
     });
-    attachProcessCapabilities(session, generated.cncJob, generated.printJob, generated.wireJob);
+    ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = session.attachCapability(kind, capability),
+      generated);
   }
 
   public static function refreshRecipeScene(session:ProjectDocumentSession,

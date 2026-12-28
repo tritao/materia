@@ -58,7 +58,7 @@ class PrinterHostState implements Observable implements Disposable {
   }
 
   public function new(final host:WorkbenchHost, final machine:SimulationHostService, final service:CncHostService) {
-    link = service.createPrinterLink();
+    link = PrinterLink(service.printerEventPump());
     link.onStatus = status -> follow(status);
     link.onEvent = (text, failed) -> reported(text, failed);
   }
@@ -146,6 +146,15 @@ typedef CncWorkbenchOptions = {
 class CncWorkbench {
   static final stockKind = StockSimulationKind();
 
+  /** Registers native hardware display and LED drivers once per host startup. */
+  public static function registerHardwareDrivers():Void {
+    #if !wasm
+    // The drivers for the live displays the editor knows how to fill (the web build has no native pendant core yet).
+    machinekit.pendant.device.PendantDisplayDriver.register();
+    machinekit.pendant.device.PendantLedDriver.register();
+    #end
+  }
+
   /** Returns the per-host `PrinterHostState` if it has already been created, without allocating one. */
   public static function existingPrinter(host:WorkbenchHost):Null<PrinterHostState>
     return host.extensions.get(PrinterHostState.HOST_KEY);
@@ -193,6 +202,7 @@ class CncWorkbench {
   }
 
   public static function create(?options:CncWorkbenchOptions):Workbench {
+    registerHardwareDrivers();
     final processReports = options?.processReports;
     final capabilities:Array<WorkbenchCapability> = [
       SessionProviderCapability(defaultSessionProviders(options?.extraSessionProviders))

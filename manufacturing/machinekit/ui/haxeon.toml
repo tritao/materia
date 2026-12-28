@@ -7,15 +7,18 @@ name = "machinekit-ui"
 
 [dependencies]
 app-core = { workspace = true }
+app-headless = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
 "componentkit.extensions" = { workspace = true }
+haxeon-platform = { workspace = true }
 haxeon-ui = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-extrusion = { workspace = true }
+machinekit-pendant-native = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-process = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
@@ -25,6 +28,7 @@ materialkit = { workspace = true }
 processkit-session = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.scene" = { workspace = true }
+simkit-runtime = { workspace = true }
 simkit-ui = { workspace = true }
 spatialkit = { workspace = true }
 toolpathkit-motion = { workspace = true }

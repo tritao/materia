@@ -1,21 +1,21 @@
-package app.examples;
+package simkit.ui;
 
-import app.project.ScriptedSetup;
-import app.project.SetupScript;
-import app.simulation.ApplicationSimulation;
 import projectkit.scene.SceneObjectData;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
-import simkit.ui.SensorConfiguration;
 
 /** Example used by Materia and the headless scripted-setup runner. */
 class TwoRobotSetupScript implements SetupScript {
   public static inline final REFERENCE = "materia.examples.two-robot";
+
   public function new() {}
+
   public function reference():String return REFERENCE;
+
   public function version():Int return 1;
+
   public function evaluate(output:ScriptedSetup):Void {
     final configuration = SensorConfiguration();
     configureRobot(configuration, 0.25);
@@ -46,9 +46,10 @@ class TwoRobotSetupScript implements SetupScript {
         blue = 0.2,
         visible = true
       }],
-      ApplicationSimulation.MUJOCO,
+      SensorPanel.BACKEND_MUJOCO,
       0.01);
   }
+
   static function configureRobot(configuration:SensorConfiguration, mountX:Float):Void {
     final model = configuration.model;
     final base = model.links[0];

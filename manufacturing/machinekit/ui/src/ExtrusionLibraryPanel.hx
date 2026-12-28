@@ -27,6 +27,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.extrusion.ExtrusionCatalog;
 import machinekit.extrusion.ExtrusionFrameBuilder;
+import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.project.AtomicWrite;
 import std.bytes.Bytes;
@@ -48,9 +49,9 @@ interface ExtrusionPanelHost extends WorkbenchHost {
   public function isEmptyUntitledTab():Bool;
   public function hasOpenDocumentPath(path:String):Bool;
   public function extrusionRecipeDocument():Null<Document>;
-  public function extrusionFrameSettings():Null<ExtrusionFrameBuilder>;
-  public function extrusionFrameProblems(proposed:ExtrusionFrameBuilder):Array<String>;
-  public function resizeExtrusionFrame(proposed:ExtrusionFrameBuilder):Bool;
+  public var extrusionFrameSession:ExtrusionFrameSessionSurface {
+    get;
+  }
   public function openGeneratedFrameArtifact(bytes:Bytes, path:String):Void;
   public function beginExtrusionPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void;
   public function cancelExtrusionPick():Void;
@@ -132,7 +133,7 @@ class ExtrusionLibraryPanel {
         host.invalidateView();
       }, accessibilityLabel: "Motedis product catalog…")),
         Keyed("frame", actionButton("Build frame…", () -> {
-      final current = host.extrusionFrameSettings();
+      final current = host.extrusionFrameSession.extrusionFrameSettings();
       if (current != null) browser.loadFrame(current);
       browser.frameEnabled = true;
       browser.error = null;
@@ -460,7 +461,7 @@ class ExtrusionLibraryPanel {
       browser.error = null;
       host.invalidateView();
     })));
-    final current = host.extrusionFrameSettings();
+    final current = host.extrusionFrameSession.extrusionFrameSettings();
     if (current != null) {
       final currentFrame = current;
       rows.push(Keyed("current-settings",
@@ -505,7 +506,7 @@ class ExtrusionLibraryPanel {
     if (current != null) {
       var problems:Array<String> = [];
       if (valid) {
-        try problems = host.extrusionFrameProblems(browser.frame()) catch (failure:Exception)
+        try problems = host.extrusionFrameSession.extrusionFrameProblems(browser.frame()) catch (failure:Exception)
           problems = ['$failure'];
       }
       if (valid && problems.length == 0) {
@@ -518,7 +519,7 @@ class ExtrusionLibraryPanel {
       }
       rows.push(Keyed("apply", guardedButton("Apply to current frame", () -> {
         try {
-          host.resizeExtrusionFrame(browser.frame());
+          host.extrusionFrameSession.resizeExtrusionFrame(browser.frame());
           browser.error = null;
           host.invalidateView();
         } catch (failure:Exception) {

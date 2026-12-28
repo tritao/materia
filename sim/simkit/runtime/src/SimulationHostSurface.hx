@@ -1,6 +1,7 @@
 package simkit.runtime;
 
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.extensions.ExtensionCapability;
 import humankit.sim.WorkerSceneTargets.WorkerTargetBounds;
 import humankit.sim.WorkforceScene;
 import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
@@ -72,6 +73,21 @@ interface SimulationSceneHost extends SessionRuntimeGeometry, WorkforceScene, Wo
   public function pickRayWithView(view:SceneView, ray:PerspectiveRay, edgeAngularTolerance:Float = 0.0):String;
 }
 
+/** Runtime capability carrier exposing a `CncJob` to `SimulationProjectHost`. */
+interface CncJobCarrier extends ExtensionCapability {
+  public function cncJobValue():CncJob;
+}
+
+/** Runtime capability carrier exposing a `SceneArtifactPrinting` job to `SimulationProjectHost`. */
+interface PrintJobCarrier extends ExtensionCapability {
+  public function printJobValue():SceneArtifactPrinting;
+}
+
+/** Runtime capability carrier exposing a `WireCutJob` to `SimulationProjectHost`. */
+interface WireCutJobCarrier extends ExtensionCapability {
+  public function wireCutJobValue():WireCutJob;
+}
+
 /** The project a simulation runs: its assembly, machine data, jobs and process providers. */
 interface SimulationProjectHost {
   public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
@@ -94,9 +110,29 @@ interface SimulationProjectHost {
   /** Preview centre in assembly CAD units. */
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>;
 
-  public function cncJob():Null<CncJob>;
-  public function printJob():Null<SceneArtifactPrinting>;
-  public function wireCutJob():Null<WireCutJob>;
+  public function cncJob():Null<CncJob> {
+    for (record in attachedContributors) {
+      final carrier = record.payload as? CncJobCarrier;
+      if (carrier != null) return carrier.cncJobValue();
+    }
+    return null;
+  }
+
+  public function printJob():Null<SceneArtifactPrinting> {
+    for (record in attachedContributors) {
+      final carrier = record.payload as? PrintJobCarrier;
+      if (carrier != null) return carrier.printJobValue();
+    }
+    return null;
+  }
+
+  public function wireCutJob():Null<WireCutJob> {
+    for (record in attachedContributors) {
+      final carrier = record.payload as? WireCutJobCarrier;
+      if (carrier != null) return carrier.wireCutJobValue();
+    }
+    return null;
+  }
 
   /** The project as session members see it. */
   public function sessionBuildContext():SessionBuildContext;

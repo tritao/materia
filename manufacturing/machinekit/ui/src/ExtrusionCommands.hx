@@ -37,7 +37,7 @@ class ExtrusionCommands {
       return model != null && (model.component() is ExtrusionAccessory);
     }));
     commands.register(Command("extrusion.frame-edit", "Edit current extrusion frame…", () -> {
-      final frame = host.extrusionFrameSettings();
+      final frame = host.extrusionFrameSession.extrusionFrameSettings();
       if (frame == null) return;
       final browser = host.extrusionBrowser;
       browser.loadFrame(frame);
@@ -45,7 +45,7 @@ class ExtrusionCommands {
       browser.scheduleEnabled = false;
       browser.mountEnabled = false;
       showCatalog(host, "extrusions");
-    }, null, () -> host.canEditObjects() && host.extrusionFrameSettings() != null));
+    }, null, () -> host.canEditObjects() && host.extrusionFrameSession.extrusionFrameSettings() != null));
     commands.register(Command("motedis.browse", "Motedis product catalog…", () -> showCatalog(host, "motedis")));
     commands.register(Command("extrusion.detach", "Detach from slot", () -> {
       final scene = host.extrusionScene;

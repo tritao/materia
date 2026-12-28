@@ -4,13 +4,10 @@ import app.Present;
 import haxeon.ui.ResolvedLayoutItem;
 
 import app.Main.ReferenceEditorApp;
-import app.examples.TwoRobotSetupScript;
 import app.headless.SceneCodec;
 import app.headless.ScriptOverrides;
 import app.project.ProjectDocumentSession;
 import app.project.ScriptOwnership;
-import app.project.ScriptedSetup;
-import app.project.SetupScript;
 import app.project.SetupScriptRegistry;
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.FontCollection;
@@ -24,6 +21,9 @@ import robotkit.recording.McapRecordingReader;
 import robotkit.recording.McapRobotRecording;
 import robotkit.recording.ReplayRobot;
 import robotkit.world.RobotWorld;
+import simkit.ui.ScriptedSetup;
+import simkit.ui.SetupScript;
+import simkit.ui.TwoRobotSetupScript;
 
 private class FailingReloadScript implements SetupScript {
   public function new() {}

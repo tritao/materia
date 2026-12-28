@@ -1,4 +1,4 @@
-package app.project;
+package simkit.ui;
 
 /** Compiled Haxe setup script. Evaluation returns data/configuration only. */
 interface SetupScript {

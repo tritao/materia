@@ -10,6 +10,7 @@ import app.headless.ProjectFamilies;
 import app.headless.ProjectManifestSnapshot;
 import app.headless.ProjectMaterializer;
 import app.headless.ProjectSceneRecord;
+import app.headless.RecipeDocuments;
 import app.headless.ScenePaths;
 
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
@@ -53,11 +54,12 @@ import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentType;
-import machinekit.extrusion.ExtrusionFrameBuilder;
+import machinekit.ui.ExtrusionFrameEditing;
+import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
+import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
+import machinekit.ui.ExtrusionFrameEditing.ResizedFramePayload;
+import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
-import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
-import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
@@ -72,13 +74,11 @@ import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materialkit.MaterialDef;
-import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
 import processkit.session.SessionBuildContext;
 import processkit.session.SessionProvider;
@@ -104,10 +104,9 @@ import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
-import toolpathkit.motion.CncJob;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements RecipeSessionSurface implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements ExtrusionFrameSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements RecipeSessionSurface implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -353,9 +352,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
 
   // ---- Headless simulation host ----
   public function simulationScene():SimulationSceneHost return scene;
-  public function cncJob():Null<CncJob> return CncJobCapability.of(this);
-  public function printJob():Null<SceneArtifactPrinting> return PrintJobCapability.of(this);
-  public function wireCutJob():Null<WireCutJob> return WireCutJobCapability.of(this);
   public function sessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(this);
   public function sessionProviders():Array<SessionProvider> return WorkbenchSessionProviders.collect(workbenches());
 
@@ -769,14 +765,71 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     generation++;
   }
 
-  public function extrusionFrameSettings():Null<ExtrusionFrameBuilder>
-    return ExtrusionFrameEditing.settings(this);
+  public var extrusionSceneSurface:ExtrusionSceneSurface {
+    get return scene;
+  }
 
-  public function extrusionFrameProblems(proposed:ExtrusionFrameBuilder):Array<String>
-    return ExtrusionFrameEditing.problems(this, proposed);
+  public function extrusionAssemblyRuntime():Null<AssemblyState> return assemblyRuntime;
 
-  public function resizeExtrusionFrame(proposed:ExtrusionFrameBuilder):Bool
-    return ExtrusionFrameEditing.resize(this, proposed);
+  public function extrusionFrameResizeContext():ExtrusionFrameResizeContext {
+    final reference = projectReference;
+    if (reference == null) throw "Frame project has no source reference";
+    final saved = projectSaveData(path ?? reference + ".materia");
+    final baseline = projectBaseline;
+    final definitionBefore = projectAssemblyDefinition;
+    final centers = assemblyLocalCentersByDefinition;
+    final recipeBefore = recipeDocument;
+    final runtime = assemblyRuntime;
+    final physical = projectPhysical;
+    if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
+      || runtime == null || physical == null) {
+      throw "Frame project snapshot is incomplete";
+    }
+    final before = GeneratedAssemblyScene {
+      objects = baseline,
+      geometryBySnapshot = scene.generatedGeometry.copy(),
+      assemblyDefinition = definitionBefore,
+      assemblyState = runtime.record(),
+      localCentersByDefinition = centers,
+      metresPerUnit = assemblyMetresPerUnit,
+      physical,
+      recipeDocument = RecipeDocuments.encode(recipeBefore),
+      faceDescriptorsByDefinition = assemblyFaceDescriptors
+    };
+    return {
+      saved: saved,
+      before: before,
+      recipeBefore: recipeBefore,
+      runtime: runtime,
+      materials: customMaterials
+    };
+  }
+
+  public function retainFrameRecipe(recipe:cadkit.parametric.Document):Void {
+    if (!retainedFrameRecipes.contains(recipe)) retainedFrameRecipes.push(recipe);
+  }
+
+  public function applyResizedFrame(payload:ResizedFramePayload):Void {
+    final oldRecipe = recipeDocument;
+    try {
+      scene.refreshGenerated(payload.data, payload.evaluated.geometryBySnapshot);
+      setRecipeDocument(payload.recipe);
+      projectBaseline = payload.evaluated.objects;
+      configureAssembly(scene, payload.definition);
+      installAssemblyRuntime(payload.definition, payload.state, payload.evaluated.localCentersByDefinition,
+        payload.evaluated.metresPerUnit, {
+          dependentJointIds: payload.dependentJointIds,
+          faceDescriptors: payload.evaluated.faceDescriptorsByDefinition
+        });
+      setProjectPhysical(payload.evaluated.physical);
+      scene.refreshAssemblyProperties();
+    } catch (failure:Exception) {
+      setRecipeDocument(oldRecipe);
+      throw failure;
+    }
+  }
+
+  public function refreshRecipeSceneForEdit():Void ProjectPersistence.refreshRecipeScene(this);
 
   /** Edit a generated part and rebuild its geometry within the project history. */
   public function applyRecipeEdit(label:String, change:() -> Void):Bool

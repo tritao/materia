@@ -85,7 +85,9 @@ import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.text.Text;
 import humankit.sim.CharacterPreview;
+import machinekit.ui.CncWorkbench;
 import machinekit.ui.ExtrusionBrowser;
+import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
@@ -256,12 +258,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function isEmptyUntitledTab():Bool return TabSessionController.isEmptyUntitledTab(this);
   public function hasOpenDocumentPath(path:String):Bool return tabs.hasOpenPath(path);
   public function extrusionRecipeDocument():Null<cadkit.parametric.Document> return session.recipeDocument;
-  public function extrusionFrameSettings():Null<machinekit.extrusion.ExtrusionFrameBuilder>
-    return session.extrusionFrameSettings();
-  public function extrusionFrameProblems(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Array<String>
-    return session.extrusionFrameProblems(proposed);
-  public function resizeExtrusionFrame(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Bool
-    return session.resizeExtrusionFrame(proposed);
+  public var extrusionFrameSession:ExtrusionFrameSessionSurface {
+    get return session;
+  }
   public function openGeneratedFrameArtifact(bytes:std.bytes.Bytes, path:String):Void
     TabSessionController.openGeneratedFrameArtifact(this, bytes, path);
   public function hasViewport():Bool return perspectiveViewport != null;
@@ -527,11 +526,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     this.hostContext = hostContext;
     var renderRoot:() -> View = () -> Text("");
     root = TrackedScope("editor", () -> renderRoot());
-    #if !wasm
-    // The drivers for the live displays the editor knows how to fill (the web build has no native pendant core yet).
-    machinekit.pendant.device.PendantDisplayDriver.register();
-    machinekit.pendant.device.PendantLedDriver.register();
-    #end
+    CncWorkbench.registerHardwareDrivers();
     hxonWatcher = HxonFileWatcher(() -> {
       final events = hostContext?.events;
       if (events != null) events.post(() -> {});

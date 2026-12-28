@@ -11,6 +11,7 @@ import projectkit.scene.SceneObjectData;
 import projectkit.scene.ScriptOverrideRecord;
 import projectkit.scene.ScriptOwnershipRecord;
 import robotkit.runtime.RobotRuntimeCompiler;
+import simkit.ui.ScriptedSetup;
 import simkit.ui.SensorConfiguration;
 import simkit.ui.SensorPanel.ScriptOwnershipSurface;
 import std.json.Json;
