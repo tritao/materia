@@ -1,6 +1,6 @@
 # MaterialKit
 
-MaterialKit owns Materia’s portable [material records](src/materialkit/MaterialDef.hx), [built-in catalog](materials.hxon) and [property conversions](src/materialkit/MaterialProperties.hx). It has no native dependencies or dependencies on other Materia kits; it reads HXON through `haxeon-schema`.
+MaterialKit owns Materia’s portable [material records](src/MaterialDef.hx), [built-in catalog](materials.hxon) and [property conversions](src/MaterialProperties.hx). It has no native dependencies or dependencies on other Materia kits; it reads HXON through `haxeon-schema`.
 
 ```haxe
 import materialkit.MaterialLibrary;
@@ -12,7 +12,7 @@ final mass = MaterialProperties.massKg(plywood, 1.0 * 1200 * 600 * 18);
 
 ## Catalogs
 
-[materials.hxon](materials.hxon) holds every built-in material. [MaterialLibrary](src/materialkit/MaterialLibrary.hx) embeds it with `Embed.hxon`, so a mistake in it is a compile error and nothing is parsed at run time. Each lookup returns a new record that its caller may change.
+[materials.hxon](materials.hxon) holds every built-in material. [MaterialLibrary](src/MaterialLibrary.hx) embeds it with `Embed.hxon`, so a mistake in it is a compile error and nothing is parsed at run time. Each lookup returns a new record that its caller may change.
 
 A project can supply its own `materials.hxon` of the same shape, without recompiling:
 
@@ -35,11 +35,11 @@ final materials = MaterialLibrary.merge(MaterialLibrary.all(), custom);
 final material = MaterialLibrary.requireIn("al-5052-h32", materials);
 ```
 
-A material with a built-in ID replaces that one completely, so copy the fields to keep. `aliases` are only for the built-in catalog. `get`, `require` and `resolve` search the built-in catalog alone. [material.schema.hxon](material.schema.hxon) is the contract, exported from [MaterialCatalog](src/materialkit/MaterialCatalog.hx); a test keeps the two equal.
+A material with a built-in ID replaces that one completely, so copy the fields to keep. `aliases` are only for the built-in catalog. `get`, `require` and `resolve` search the built-in catalog alone. [material.schema.hxon](material.schema.hxon) is the contract, exported from [MaterialCatalog](src/MaterialCatalog.hx); a test keeps the two equal.
 
 ## Records
 
-[MaterialRef](src/materialkit/MaterialRef.hx) combines a source with a stable ID. ArchKit writes explicit links such as `project:f7` and `catalog:plywood-birch`. Existing bare IDs still resolve against the project first and then the catalog. A qualified reference only searches its declared source. Consumers own their project materials and treat resolved definitions as read-only within a snapshot.
+[MaterialRef](src/MaterialRef.hx) combines a source with a stable ID. ArchKit writes explicit links such as `project:f7` and `catalog:plywood-birch`. Existing bare IDs still resolve against the project first and then the catalog. A qualified reference only searches its declared source. Consumers own their project materials and treat resolved definitions as read-only within a snapshot.
 
 The physical record carries density in kg/m³. Volumes passed to `massKg` are in mm³. Visual base color is normalized sRGB. `MaterialProperties.basic` maps packed RGB and density to a dielectric material with roughness 0.65 and uses the supplied name as the specification. It leaves engineering data unspecified. Sheet, mechanical and router properties are optional. Consumers must check for the properties they need.
 

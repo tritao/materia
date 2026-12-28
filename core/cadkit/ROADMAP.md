@@ -12,7 +12,7 @@ Manifold preview) are summarized in [README.md](README.md) and
 
 ### Problem
 Two parametric execution stacks currently coexist in
-`core/cadkit/src/cadkit/parametric/`:
+`core/cadkit/src/parametric/`:
 1. **Unified `FeatureGraph` IR** (`core/cadkit/ir/` → `FeatureGraphLowerer` →
    128-byte POD `CadFeatureOp` → `cad_feature_graph_execute_with_inputs` /
    Manifold / `manifold-preview.wasm`).
@@ -155,7 +155,7 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 - Open: drag handles in `PartHandles` (feeding `updateFromDragRay`), the `P` / `O`
   keys, and a status line in `CadWorkbench`. Until then the context bar steps,
   flips and applies the open draft.
-- Add `FaceTopologyQuery` (`core/cadkit/src/cadkit/parametric/`) extracting a
+- Add `FaceTopologyQuery` (`core/cadkit/src/parametric/`) extracting a
   picked planar face's workplane, outer/inner boundary loops, and opposite
   parallel face distance (by persistent `ElementMap` name).
 - **1-Click Push/Pull (`P` or face hover handle):** drag outward → 60fps

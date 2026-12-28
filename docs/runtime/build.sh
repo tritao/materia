@@ -15,13 +15,18 @@ hashlink=$("$haxeon/scripts/hashlink-path.sh")
 kits=("$repo/manufacturing/cnckit/src" "$repo/manufacturing/toolpathkit/src")
 # RobotKit's model is reached through its imports alone; its runtime needs the native core, which the docs
 # runtime does not link.
-libraries=("$repo/core/spatialkit/src" "$repo/robotics/robotkit/core/src" "$repo/core/projectkit/src" "$repo/robotics/trajectorykit/src" "$repo/core/collisionkit/src")
+libraries=("$repo/robotics/robotkit/core/src" "$repo/core/projectkit/src" "$repo/robotics/trajectorykit/src")
+scoped_libraries=("spatialkit=$repo/core/spatialkit/src" "collisionkit=$repo/core/collisionkit/src")
 sources=("$here/src/DocsRuntime.hx")
 for kit in "${kits[@]}"; do
 	while IFS= read -r file; do sources+=("$file"); done < <(find "$kit" -name '*.hx' | sort)
 done
 roots=(--root="$here/src")
 escaping=()
+for entry in "${scoped_libraries[@]}"; do
+	roots+=(--package-root="$entry")
+	escaping+=(--escaping-closures="${entry#*=}")
+done
 for kit in "${kits[@]}" "${libraries[@]}"; do
 	roots+=(--root="$kit")
 	escaping+=(--escaping-closures="$kit")

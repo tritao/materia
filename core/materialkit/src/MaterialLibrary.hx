@@ -13,7 +13,7 @@ import std.collections.ReadonlyMap;
  */
 class MaterialLibrary {
   // The type is written in the call because an inferred `T` leaves its constructors out of programs that name them nowhere else.
-  static final catalog = Embed.hxon<MaterialCatalog>("../../materials.hxon");
+  static final catalog = Embed.hxon<MaterialCatalog>("../materials.hxon");
   static final byId:ReadonlyMap<String, MaterialBlock> = [for (block in catalog.material) block.id() => block];
   static final byLookupKey:ReadonlyMap<String, MaterialBlock> = indexLookupKeys();
 

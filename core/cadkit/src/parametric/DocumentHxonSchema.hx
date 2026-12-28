@@ -995,7 +995,7 @@ struct HxonPart {
 }
 
 class DocumentHxonSchema {
-  public static final SCHEMA_SOURCE:String = Embed.text("../../../schemas/parametric.schema.hxon");
+  public static final SCHEMA_SOURCE:String = Embed.text("../../schemas/parametric.schema.hxon");
 
   static final parsedSchema:Schema = switch Schema.parse(SCHEMA_SOURCE) {
     case Ok(parsed): parsed;
