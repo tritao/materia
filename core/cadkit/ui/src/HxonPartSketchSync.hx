@@ -1,13 +1,27 @@
 package cadkit.ui;
 
+import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.modeling.Plane;
 import cadkit.parametric.HxonBlockWriter;
 import cadkit.parametric.HxonFaceSupport;
 import cadkit.parametric.HxonSketch;
+import cadkit.parametric.HxonSketchPatch;
 import cadkit.scene.PartSketch;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.FaceWorkplane;
+import cadkit.sketch.edit.SketchPointerEvent;
 import cadkit.ui.HxonDocumentSession.HxonSceneNode;
+import std.document.StructureEdit;
+import std.expression.Value;
+
+/** One face region ready to be extruded: `source` gives the part's HXON for a depth in millimetres. */
+internal typedef RegionExtrude = {
+  final id:String;
+  final operation:String;
+  final draft:HxonSketchDraft;
+  final patch:HxonSketchPatch;
+  final source:(Float) -> Result<String, String>;
+}
 
 /** Sketch selection, creation, drafting, and inline dimension editing for `HxonPartProject`. */
 internal class HxonPartSketchSync {
@@ -70,22 +84,115 @@ internal class HxonPartSketchSync {
   }
 
   internal static function beginFaceSketch(part:HxonPartProject, index:Int):Bool {
-    final doc = part.current.partDocument;
-    if (doc == null || part.rolledBack || part.editingFeature || index < 0) return false;
+    if (part.current.partDocument == null || part.rolledBack || part.editingFeature || index < 0) return false;
     try {
-      final output = doc.document.outputFeature();
-      final node = part.current.sceneTree().find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
-      if (node == null) throw Exception("Give the supporting solid a persistent ID first");
-      final support = HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
-      final alloc = HxonBlockWriter.nextId(doc, "f", part.current.sceneTree().map(n -> n.label), "Face sketch");
-      final block = HxonBlockWriter.block("constrained", 'Face sketch ${alloc.number}', alloc.id)
-        .ref("support", node.id).rawFields(support.fields()).build(true);
-      final view = PartSketch(alloc.id, ConstrainedSketch(support.plane), doc.part.length_unit, part.revision, true);
-      return openDraft(part, HxonSketchDraft(part, view, block, node.id));
+      return openDraft(part, draftOnFace(part, index));
     } catch (problem:Exception) {
       part.report(problem.message);
       return false;
     }
+  }
+
+  /** A new sketch draft on flat face `index`, bound to its persistent name but not opened. Throws when it has none. */
+  internal static function draftOnFace(part:HxonPartProject, index:Int):HxonSketchDraft {
+    final doc = part.current.partDocument ?? throw Exception("Missing part");
+    final output = doc.document.outputFeature();
+    final node = part.current.sceneTree().find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
+    if (node == null) throw Exception("Give the supporting solid a persistent ID first");
+    final support = HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
+    final alloc = HxonBlockWriter.nextId(doc, "f", part.current.sceneTree().map(n -> n.label), "Face sketch");
+    final block = HxonBlockWriter.block("constrained", 'Face sketch ${alloc.number}', alloc.id)
+      .ref("support", node.id).rawFields(support.fields()).build(true);
+    final view = PartSketch(alloc.id, ConstrainedSketch(support.plane), doc.part.length_unit, part.revision, true);
+    return HxonSketchDraft(part, view, block, node.id);
+  }
+
+  /**
+   * Projects every boundary loop of the draft's own support face, through the draft's Project face tool: the tool looks
+   * straight down the face at `inside`, where that face is the nearest. Returns why it could not, or null.
+   */
+  internal static function projectSupport(pending:HxonSketchDraft, index:Int, inside:Array<Float>):Null<String> {
+    final project = pending.draft.projectGeometry;
+    if (project == null) return "This face has no solid to project";
+    final editor = pending.draft.editor;
+    final tool = project(true);
+    final space = pending.view.space;
+    _ = tool.pick(inside[0], inside[1], v -> {
+      final local = space.toLocal(v);
+      PerspectiveScreenPoint(local.x, local.y, Math.abs(local.offset));
+    });
+    if (tool.hovered != index) return "Could not find the face's outline";
+    tool.pointerDown(editor, SketchPointerEvent(inside[0], inside[1], 1.0));
+    editor.selection.clear();
+    return editor.peek().viewEntities().length == 0 ? tool.message : null;
+  }
+
+  /** Continues an unopened face draft in the full sketch editor. */
+  internal static function openFaceDraft(part:HxonPartProject, pending:HxonSketchDraft):Bool
+    return part.current.partDocument != null && !part.rolledBack && !part.editingFeature && openDraft(part, pending);
+
+  /**
+   * The HXON of a region pull: the face sketch once `isolate` has reduced it to the region, and an extrusion of it. The
+   * draft itself is left as it was, so a refused or cancelled pull goes on from the same drawing.
+   */
+  internal static function regionExtrude(part:HxonPartProject, pending:HxonSketchDraft, operation:String,
+      isolate:(ConstrainedSketch) -> Void):Result<RegionExtrude, String> {
+    final doc = part.current.partDocument;
+    if (doc == null || part.binding != null) return Err("Finish the current sketch first");
+    final editor = pending.draft.editor;
+    editor.tool().cancel(editor);
+    try {
+      final isolated = editor.apply("Region", isolate);
+      if (!isolated.ok) return Err(isolated.message);
+    } catch (problem:Exception) {
+      return Err(problem.message);
+    }
+    defer editor.undo();
+    part.binding = pending;
+    defer part.binding = null;
+    final patch = try pending.patch(part);
+    final label = operation == "pad" ? "Pad" : "Pocket";
+    final alloc = HxonBlockWriter.nextId(doc, "b", part.current.sceneTree().map(n -> n.label), label);
+    final sketched = try doc.hxon.rebindSource(patch.source, false);
+    return Ok({id: alloc.id,
+      operation: operation,
+      draft: pending,
+      patch: patch,
+      source: amount -> {
+        final block = HxonBlockWriter.block("extrude", '$label ${alloc.number}', alloc.id).ref("source",
+          pending.view.id).text("operation", operation).lengthMm("amount", amount).build();
+        final staged = try sketched.restructure([StructureEdit.Insert(sketched.document.roots[0], block)]);
+        final output = staged.document.roots[0].field("output");
+        if (output == null) return Ok(staged.source);
+        return switch output.expression {
+          case Text(_), Reference(_): Ok((try staged.edit([{field: output, value: Value.Text(alloc.id)}])).source);
+          default: Err("Edit the part output expression before adding a feature");
+        };
+      }
+    });
+  }
+
+  /** Publishes the sketch and the extrusion together as one undoable edit. */
+  internal static function commitRegionExtrude(part:HxonPartProject, extrude:RegionExtrude,
+      amountMm:Float):Result<Bool, String> {
+    final source = try extrude.source(amountMm);
+    // Bound while it installs, so that the saved sketch is checked against the drawn one.
+    part.binding = extrude.draft;
+    defer part.binding = null;
+    final result = part.publishEdit((extrude.operation == "pad" ? "Pad" : "Pocket") + " face region", source,
+      extrude.patch, extrude.id);
+    if (result is Err(_)) HxonPartDraftSupport.clearFailure(part);
+    return result;
+  }
+
+  /** Opens the pull as a depth draft with a live preview; applying it publishes sketch and extrusion together. */
+  internal static function beginRegionDraft(part:HxonPartProject, extrude:RegionExtrude):Void {
+    final length = PartLengthDraft(part.current, extrude.id, extrude.operation, extrude.source);
+    length.setInput("5 mm", false);
+    _ = part.focusStep(-1);
+    HxonPartDraftSupport.holdFailure(part);
+    part.setFeatureDraft(PartFeatureDraft(length));
+    _ = part.previewFeature();
   }
 
   internal static function editActiveSketch(part:HxonPartProject):Bool {

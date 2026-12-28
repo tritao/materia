@@ -1,5 +1,6 @@
 package cadkit.ui;
 
+import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.hxon.HxonSchemaInspector;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
@@ -10,10 +11,12 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
+import cadkit.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
@@ -51,6 +54,8 @@ class CadWorkbench {
     final registerExtraPanels = options?.registerExtraPanels;
     final inspectorFooterSections = options?.inspectorFooterSections;
 
+    ViewportInputHandlers.registerDefault(ModelessFaceSketchInput());
+
     return DeclaredWorkbench(WorkbenchDescriptor("cad", "CAD", Cad,
       "Model parts from features, sheet metal and imported STEP files", true, [
         "scene.create-part",
@@ -71,7 +76,7 @@ class CadWorkbench {
         "sheet.create-plan",
         "scene.roll-back-to-feature",
         "scene.roll-forward"
-      ]), (commands, host) -> {
+      ].concat(CadCommands.drawIds())), (commands, host) -> {
         CadCommands.register(commands, host,
           {createCuttingPlan: createCuttingPlan == null ? null : () -> createCuttingPlan(host)});
       }, {kinds: CadObjectKinds.all(),
@@ -100,9 +105,16 @@ class CadWorkbench {
       }
       return null;
     },
-      viewportHudLayers: (host, _width) -> {
+      viewportHudLayers: (host, width) -> {
       final scene = host.sceneSurface;
       if (scene is CadPartSceneSurface) {
+        final drawing = drawingStrip(host, scene);
+        if (drawing != null) {
+          return [
+            StackChild("face-drawing-hud", drawing, 10.0, 52.0, 2,
+              LayoutAxis.fixed(Math.max(200.0, width * 0.5)))
+          ];
+        }
         final partContext = PartContextPopover.buildLayer(host, scene);
         if (partContext != null) {
           return [
@@ -139,6 +151,31 @@ class CadWorkbench {
       }
     }
     });
+  }
+
+  /** The quick tools and the way into the full sketcher, while a face is being drawn on. */
+  static function drawingStrip(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
+    final controller = scene.extensions.get(ModelessFaceSketchController.KEY);
+    if (controller == null || !controller.engaged) return null;
+    final items = [for (tool in ModelessFaceSketchController.tools())
+      Keyed("draw-" + tool.name, CommandButton("cad.draw." + tool.name, host.commands,
+      variant: controller.tool == tool.name ? ButtonVariant.Primary : ButtonVariant.Secondary,
+      displayLabel: tool.label))];
+    items.push(Keyed("edit-in-sketcher", CommandButton("cad.draw.edit-in-sketcher", host.commands,
+      variant: ButtonVariant.Secondary, displayLabel: "Edit in Sketcher")));
+    final hint = if (controller.message != "") controller.message
+      else if (controller.tool == null) "Drag a region to pull it, or click it to type a depth"
+      else if (!controller.drawing) "Click a flat face to draw on it. Hold Shift to keep its plane"
+      else "";
+    if (hint != "") {
+      final tokens = host.themeTokens();
+      items.push(Keyed("hint", Text(hint, null, controller.message == "" ? tokens.textSecondary : tokens.danger)));
+    }
+    final style = EditorStyles.actionRowStyle();
+    style.wrapMode = LayoutWrapMode.Wrap;
+    style.childGap = 4.0;
+    style.rowGap = 4.0;
+    return Row(items, style);
   }
 
   /** The live dimensions of a mirror, rib, jog, hem or corner-relief draft, or null for any other draft. */

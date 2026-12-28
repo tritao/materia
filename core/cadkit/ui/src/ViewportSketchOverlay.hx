@@ -2,6 +2,7 @@ package cadkit.ui;
 
 import app.core.drawing.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
+import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.sketch.ConstrainedSketch;
@@ -36,6 +37,10 @@ class ViewportSketchOverlay implements std.Disposable {
   static final GRID_COLOR = Color.rgba(0.5, 0.55, 0.62, 0.22);
   static final PREVIEW_COLOR = Color.rgba(0.9, 0.95, 1.0, 0.95);
   static final GUIDE_COLOR = Color.rgba(0.6, 0.9, 0.6, 0.7);
+
+  /** The face a modeless stroke would land on, and the region a pull would take. */
+  static final FACE_COLOR = Color.rgba(0.13, 0.83, 0.93, 0.95);
+  static final REGION_COLOR = Color.rgba(0.32, 0.68, 1.0, 0.28);
 
   /** Sketch geometry whose constraints contradict each other. */
   static final CONFLICT_COLOR = Color.rgba(0.92, 0.14, 0.18, 1.0);
@@ -116,6 +121,11 @@ class ViewportSketchOverlay implements std.Disposable {
   /** Draws what the scene shows of its sketch; `pointerX`, `pointerY` is where the tool's value fields go (viewport pixels). */
   public function paint(canvas:Canvas, width:Float, height:Float, gridVisible:Bool, pointerX:Float,
       pointerY:Float):Void {
+    final modeless = scene.extensions.get(ModelessFaceSketchController.KEY);
+    if (modeless != null && modeless.engaged) {
+      paintModeless(canvas, modeless, width, height, pointerX, pointerY);
+      return;
+    }
     final part = scene.activePart();
     if (part?.overlaySketch != null && part?.editingSketch != true) paintShownSketch(canvas, width, height);
     else paintDraft(canvas, width, height, gridVisible, pointerX, pointerY);
@@ -128,6 +138,71 @@ class ViewportSketchOverlay implements std.Disposable {
     final made = SketchAnnotationPainter(host.fonts);
     annotations = made;
     return made;
+  }
+
+  /** The face being drawn on in place: its outline, the strokes, the region under the pointer and the 3D cue. */
+  function paintModeless(canvas:Canvas, modeless:ModelessFaceSketchController, width:Float, height:Float,
+      pointerX:Float, pointerY:Float):Void {
+    final face = modeless.face;
+    if (face == null) return;
+    final space = face.space;
+    final project = (x:Float, y:Float) -> {
+      final world = space.toWorld(x, y);
+      return camera.project(world.x, world.y, world.z, width, height);
+    };
+    final outline = PathBuilder();
+    var outlined = false;
+    for (edge in face.outline) {
+      var started = false;
+      for (v in edge) {
+        final p = camera.project(v.x, v.y, v.z, width, height);
+        if (p == null) {
+          started = false;
+        } else if (started) {
+          outline.lineTo(p.x, p.y);
+          outlined = true;
+        } else {
+          outline.moveTo(p.x, p.y);
+          started = true;
+        }
+      }
+    }
+    if (outlined)
+      canvas.strokeTransient(outline.build(), modeless.workplaneLocked ? SELECTED_COLOR : FACE_COLOR, 2.0);
+    final hovered = modeless.hoveredRegion;
+    if (hovered >= 0 && hovered < modeless.regions.length) {
+      final area = PathBuilder();
+      var visible = true;
+      for (points in modeless.regions[hovered].loops) {
+        for (i in 0...(points.length / 2).toInt()) {
+          final p = project(points[2 * i], points[2 * i + 1]);
+          if (p == null) visible = false;
+          else if (i == 0) area.moveTo(p.x, p.y);
+          else area.lineTo(p.x, p.y);
+        }
+        area.close();
+      }
+      if (visible) {
+        final path = area.build();
+        canvas.fillTransient(path, REGION_COLOR);
+        canvas.strokeTransient(path, HOVER_COLOR, 2.0);
+      }
+    }
+    final strokes = PathBuilder();
+    var drawn = false;
+    for (curve in modeless.curves(Math.max(pixelSize(space, width, height) * 0.5, 1e-9))) {
+      if (!curve.projected && strokePolyline(strokes, curve.points, project)) drawn = true;
+    }
+    if (drawn) canvas.strokeTransient(strokes.build(), FREE_COLOR, 2.2);
+    final preview = modeless.preview();
+    if (preview != null) paintPreview(canvas, preview, project);
+    final cue = modeless.inference;
+    if (cue != null) {
+      hudSurface.beginPaint();
+      ViewportInferenceOverlay.paint(canvas, hudSurface, host.fonts, camera, width, height, cue);
+    }
+    final fields = modeless.hudFields();
+    if (fields.length > 0) annotationPainter().paintHud(canvas, fields, modeless.hudFocus(), pointerX, pointerY);
   }
 
   /** The profile outline and dimensions of a sketch that is shown but not edited. */

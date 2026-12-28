@@ -4,8 +4,10 @@ import app.core.project.BackgroundExport;
 import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.ui.CadFeatureEditing.CadFeatureSceneSurface;
 import cadkit.ui.CadHostService.CadHostServices;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.core.Shortcut;
 
 /** Commands of the CAD workbench that belong to kits above CadKit. */
 typedef CadCommandOptions = {
@@ -30,10 +32,43 @@ class CadCommands {
     return (name == "" ? "CAD part" : name) + suffix;
   }
 
+  /** The commands that draw on a part's faces in place, and the one that continues in the Sketch workbench. */
+  public static function drawIds():Array<String> {
+    final ids = [for (tool in ModelessFaceSketchController.tools()) "cad.draw." + tool.name];
+    ids.push("cad.draw.edit-in-sketcher");
+    return ids;
+  }
+
+  static function registerDrawing(commands:CommandRegistry, host:WorkbenchHost):Void {
+    // Reading does not make a controller: enabled states are asked for in every frame, for every scene.
+    function scene():Null<CadPartSceneSurface> return host.sceneSurface as? CadPartSceneSurface;
+    function current():Null<ModelessFaceSketchController>
+      return scene()?.extensions?.get(ModelessFaceSketchController.KEY);
+    function editable():Bool return !host.isDocumentBlocked() && !host.isSimulationActive();
+    for (tool in ModelessFaceSketchController.tools()) {
+      final name = tool.name;
+      commands.register(Command("cad.draw." + name, "Draw " + tool.label.toLowerCase() + " on face", () -> {
+        final target = scene();
+        if (target == null) return;
+        _ = ModelessFaceSketchController.of(target)?.begin(name);
+        host.invalidateView();
+      }, Shortcut(tool.key), () -> {
+        final part = scene()?.activePart();
+        return part != null && editable() && !part.editingFeature && !part.rolledBack && !part.sheetFlatView
+          && part.hasSolid;
+      }, () -> current()?.tool == name));
+    }
+    commands.register(Command("cad.draw.edit-in-sketcher", "Edit in Sketcher", () -> {
+      _ = current()?.promoteToFullSketch();
+      host.invalidateView();
+    }, null, () -> editable() && current()?.canPromote() == true));
+  }
+
   public static function register(commands:CommandRegistry, host:WorkbenchHost, ?options:CadCommandOptions):Void {
     // Asked again each time: a new document replaces the scene and keeps the commands.
     function cadScene():Null<CadFeatureSceneSurface> return host.sceneSurface as? CadFeatureSceneSurface;
     if (cadScene() == null) return;
+    registerDrawing(commands, host);
     /** Whether `scene` is still the open one: its document may be replaced while a file is being chosen. */
     function stillOpen(scene:CadFeatureSceneSurface):Bool {
       if (cadScene() == scene) return true;
