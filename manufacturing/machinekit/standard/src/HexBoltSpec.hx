@@ -4,13 +4,13 @@ package machinekit.standard;
  * follow ISO 273.
  */
 typedef HexBoltSpec = {
-  var size:String;
-  var diameter:Float;
-  var pitch:Float;
-  var acrossFlats:Float;
-  var headHeight:Float;
-  var tapDrill:Float;
-  var clearanceFine:Float;
-  var clearanceMedium:Float;
-  var clearanceCoarse:Float;
+  final size:String;
+  final diameter:Float;
+  final pitch:Float;
+  final acrossFlats:Float;
+  final headHeight:Float;
+  final tapDrill:Float;
+  final clearanceFine:Float;
+  final clearanceMedium:Float;
+  final clearanceCoarse:Float;
 }

@@ -7,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /**
  * GE-outboard-carrier: the milled frame on the Y saddle that holds the outboard bearing housing coaxial with the spindle.
@@ -14,8 +15,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * saddle face, with datums at the saddle face and the housing seat.
  */
 class HobberOutboardCarrier extends HobberMadePart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final carrierRecipe = machinekit.cache.Once<ComponentType>();
+  static final carrierRecipe = Once<ComponentType>();
 
   public static function carrierType():ComponentType return carrierRecipe.get(() -> ComponentType("machinekit.hobbing.outboard-carrier",
     [],

@@ -17,6 +17,7 @@ import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.contracts.ElectricalRatings.DcVoltage;
 import machinekit.contracts.ElectricalRatings.PhaseRmsCurrent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 enum MotorDriverFamily {
   Stepper;
@@ -29,22 +30,25 @@ enum MotorDriverControl {
 }
 
 typedef MotorDriverRating = {
-  var designation:String;
-  var family:MotorDriverFamily;
-  var control:MotorDriverControl;
-  var minimumVoltage:Float;
-  var maximumVoltage:Float;
-  var maximumCurrent:Float;
-  var efficiency:Float;
-  var maximumMicrosteps:Int;
-  var maximumStepRate:Float;
+  final designation:String;
+  final family:MotorDriverFamily;
+  final control:MotorDriverControl;
+  final minimumVoltage:Float;
+  final maximumVoltage:Float;
+  final maximumCurrent:Float;
+  final efficiency:Float;
+  final maximumMicrosteps:Int;
+  final maximumStepRate:Float;
   /** Assumed drive position-loop frequency in Hz; zero for stepper drivers. */
-  var positionLoopRate:Float;
+  final positionLoopRate:Float;
   /** Explicit current-loop assumption; null when the drive has no stated slew basis. */
-  var currentLoop:Null<{bandwidthHz:Float, source:String}>;
-  var width:Float;
-  var height:Float;
-  var depth:Float;
+  final currentLoop:Null<{
+    final bandwidthHz:Float;
+    final source:String;
+  }>;
+  final width:Float;
+  final height:Float;
+  final depth:Float;
 }
 
 /** A motor amplifier and its settings. The generic envelopes and ratings are assumptions,
@@ -61,10 +65,8 @@ class MotorDriver extends MachineComponent {
   static inline final EROB_BUS_TOLERANCE = 0.10;
   static inline final EROB_MOTOR_MAX_CURRENT = 56.7;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<MotorDriverRating>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<MotorDriverRating>>();
+  static final recipe = Once<ComponentType>();
   public final rating:MotorDriverRating;
   public final statedVoltage:Null<DcVoltage>;
 

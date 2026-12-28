@@ -6,12 +6,12 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Removable stepped toe clamp. Local +X points over the panel; M6 clearance bore is explicit. */
 class TrayClamp extends MachineComponent {
   public static inline final WIDTH = 20.0;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public function new(public final height:Float = TraySeat.TOP) {
     if (!(height > 0) || !Math.isFinite(height)) throw "Clamp needs a finite positive seat height";
     super("TRAY-TOE-CLAMP-M6-" + height, "Stepped laminate tray toe clamp, M6 clearance", "steel");

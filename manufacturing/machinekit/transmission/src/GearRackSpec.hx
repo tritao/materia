@@ -3,29 +3,30 @@ package machinekit.transmission;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
+import std.thread.Once;
 
 typedef GearRackSpec = {
-  var designation:String;
-  var normalModule:Float;
-  var lengthMm:Float;
-  var teeth:Int;
-  var faceWidthMm:Float;
-  var faceWidthPlusToleranceMm:Float;
-  var overallHeightMm:Float;
-  var pitchHeightMm:Float;
-  var holeHeightMm:Float;
-  var holePitchMm:Float;
-  var holeEndMm:Float;
-  var holeCount:Int;
-  var boreMm:Float;
-  var counterboreMm:Float;
-  var counterboreDepthMm:Float;
-  var pinEndMm:Float;
-  var pinPilotMm:Float;
-  var massKg:Float;
-  var force15N:Float;
-  var force20N:Float;
-  var sectionForceFactor:Float;
+  final designation:String;
+  final normalModule:Float;
+  final lengthMm:Float;
+  final teeth:Int;
+  final faceWidthMm:Float;
+  final faceWidthPlusToleranceMm:Float;
+  final overallHeightMm:Float;
+  final pitchHeightMm:Float;
+  final holeHeightMm:Float;
+  final holePitchMm:Float;
+  final holeEndMm:Float;
+  final holeCount:Int;
+  final boreMm:Float;
+  final counterboreMm:Float;
+  final counterboreDepthMm:Float;
+  final pinEndMm:Float;
+  final pinPilotMm:Float;
+  final massKg:Float;
+  final force15N:Float;
+  final force20N:Float;
+  final sectionForceFactor:Float;
 }
 
 /** ATLANTA HPR quality 6, heat-treatable steel; table rows, not interpolated sizes. */
@@ -33,8 +34,7 @@ class GearRackCatalog {
   public static inline final SOURCE =
     "https://www.motiontech.com.au/wp-content/uploads/2026/01/Atlanta-Servo-Drive-Systems.pdf";
   public static inline final PDF_SHA256 = "b0666c07fd2f0d0ec97c4541138a997e31de71a6871fbc53b117fc7b5cbcae4e";
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<GearRackSpec>>();
+  static final table = Once<Catalog<GearRackSpec>>();
   static function row(code:String,
       module:Float, length:Float, teeth:Int, width:Float, pitchHeight:Float, mass:Float):GearRackSpec return {
         designation: code,

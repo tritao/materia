@@ -10,6 +10,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 /** Separate replaceable sleeve envelope; pressure deformation is NOT solved. */
 class MandrelSleeve extends MachineComponent {
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
@@ -17,8 +18,7 @@ class MandrelSleeve extends MachineComponent {
     P.quantity("wall", 1.5, "mm"),
     P.quantity("height", 16, "mm")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.mandrel-sleeve",
       parameters(),

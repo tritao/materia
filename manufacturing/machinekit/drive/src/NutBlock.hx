@@ -12,6 +12,7 @@ import machinekit.component.ManufacturingRoute.GroundStockRow;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /** Optional sizing and base-mounting overrides for a `NutBlock`. */
 typedef NutBlockOptions = {
@@ -214,8 +215,7 @@ class NutBlock extends MachineComponent {
     return out.concat(derivedRouteHoles());
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeCache = Once<ComponentType>();
 
   /** The recipe for a block on a ball nut (SFU1605 flange); a block on another nut is code-only. */
   public static function recipeType():ComponentType {

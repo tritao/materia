@@ -8,14 +8,14 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Steel U stand carries the stationary motor above the upper bearing plate.
  * Open sides allow access to the coupling and spring-applied shaft brake.
  * The caller supplies the selected motor hole pitch and pilot recess.
  */
 class MillZMotorStand extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.flag("anchored", false),
     P.length("registerDiameter", 0),

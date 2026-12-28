@@ -11,16 +11,17 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortKind;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** A maker's stock hose, sold by length: its tube sizes and mass per metre. */
 typedef HoseStockRow = {
-  var maker:String;
-  var designation:String;
-  var label:String;
-  var outerDiameterMm:Float;
-  var innerDiameterMm:Float;
-  var massPerMetreKg:Float;
-  var material:String;
+  final maker:String;
+  final designation:String;
+  final label:String;
+  final outerDiameterMm:Float;
+  final innerDiameterMm:Float;
+  final massPerMetreKg:Float;
+  final material:String;
 }
 
 /** Optional service, material, recipe-visibility and catalogue metadata for `RoutedHose`. */
@@ -35,8 +36,7 @@ typedef RoutedHoseOptions = {
  * (`stock`) or from custom tube sizes. The solid envelope follows the route; mass follows centreline length. */
 class RoutedHose extends MachineComponent {
   public static inline final CUSTOM = "custom";
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<HoseStockRow>>();
+  static final table = Once<Catalog<HoseStockRow>>();
 
   public static function catalog():Catalog<HoseStockRow> {
     return table.get(() -> Catalog("hose stock",
@@ -225,8 +225,7 @@ class RoutedHose extends MachineComponent {
     return result;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.pneumatic.routed-hose", [

@@ -9,6 +9,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** Fabricated Z drive chair for a separate fixed support and servo (`MillSupportedScrewDrive`). Origin on the column's
  * pad plane, centre X, at the bar's lower edge; the plates lie in front of the pads (-Y).
@@ -21,8 +22,7 @@ import machinekit.component.MachineComponent;
 class MillZMotorChair extends MachineComponent {
   public static inline final BAR:Float = 40;
   public static inline final SHELF:Float = 20;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter>
     return [

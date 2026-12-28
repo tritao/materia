@@ -15,11 +15,11 @@ import materia.casting.InsertOrigin;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertSpec.InsertBodyCodec;
 import materia.casting.InsertSpec.InsertRole;
+import std.thread.Once;
 
 /** Cast-in steel design envelope; local +Z is the finished mounting-plane normal. */
 class CastInsert extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   final sourceDesign:machinekit.design.DesignInterfaces;
 
   public static function parameters():Array<ComponentParameter> return [

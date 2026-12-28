@@ -12,11 +12,11 @@ import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 /** Assumed precision needle/roller radial support. No flanges or axial locating
     stiffness: the inner race slides +/- axialFloat on the arbor journal. */
 class FloatingRadialBearing extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
     P.length("outside", 32),
     P.length("bore", 15),

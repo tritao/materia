@@ -13,6 +13,7 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Generic tool-side changer half with bridged air and signal channels. */
 class ToolChangerTool extends MachineComponent {
@@ -41,8 +42,7 @@ class ToolChangerTool extends MachineComponent {
     addFacet(machinekit.component.CouplingFacet('generic:$airChannels:${Dimension.format(diameter)}', "master"));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.tool-changer-tool",

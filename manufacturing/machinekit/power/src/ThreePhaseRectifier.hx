@@ -4,6 +4,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
+import std.thread.Once;
 
 /** Assumed three-phase rectifier with a capacitor bus and integrated regenerative shunt.
  * Line voltage is phase-to-phase RMS. The nominal unloaded bus is its peak;
@@ -23,8 +24,7 @@ class ThreePhaseRectifier extends PowerSupply {
       kind: ElectricalPower, role: Consumer, iface: Plug("three-phase-mains", 4), required: true});
     for (index in 1...outlets + 1) addConversion("mains", 'power$index');
   }
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final rectifierRecipe = machinekit.cache.Once<ComponentType>();
+  static final rectifierRecipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return rectifierRecipe.get(() -> ComponentType("machinekit.power.three-phase-rectifier",
       [

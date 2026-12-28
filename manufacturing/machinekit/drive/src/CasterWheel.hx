@@ -8,6 +8,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Plate-mounted swivel caster: a square top plate, a swivel boss, a fork and a wheel on its axle.
  * It is one rigid part; the swivel is not a joint. CAD frame: the top of the plate is at z=0 with
@@ -57,8 +58,7 @@ class CasterWheel extends MachineComponent {
     get return wheelDiameter / 2;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.caster-wheel",

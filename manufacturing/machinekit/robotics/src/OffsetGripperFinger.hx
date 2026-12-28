@@ -12,13 +12,13 @@ import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingVariant;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** One functional part family; manufacturing variants own geometry and hardware. */
 class OffsetGripperFinger extends MachineComponent {
   public final spec:OffsetFingerSpec;
   public final variant:ManufacturingVariant;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final familyCache = machinekit.cache.Once<ComponentFamily>();
+  static final familyCache = Once<ComponentFamily>();
   public static function variants():Array<ManufacturingVariant> return [
     ManufacturingVariant("cnc-aluminium",
       "cnc-milling",

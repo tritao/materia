@@ -1,17 +1,18 @@
 package machinekit.catalog;
 
+import std.thread.Once;
+
 /** Nominal ISO metric coarse thread geometry shared by fasteners and mounting hole helpers. */
 typedef MetricThreadRow = {
-  var size:String;
-  var diameter:Float;
-  var pitch:Float;
-  var tapDrill:Float;
+  final size:String;
+  final diameter:Float;
+  final pitch:Float;
+  final tapDrill:Float;
 }
 
 /** ISO metric coarse thread lookup table (M3-M20), matching `SocketHeadCapScrew.catalog()`. */
 class MetricThreadCatalog {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<MetricThreadRow>>();
+  static final table = Once<Catalog<MetricThreadRow>>();
 
   public static function catalog():Catalog<MetricThreadRow> {
     return table.get(() -> Catalog("metric thread", row -> row.size, [

@@ -11,6 +11,8 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.structural.FrameAssembly.StructuralProfile;
 import materia.assembly.AssemblyFrames;
+import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** Cut structural stock along local +Z. Hollow sections retain their actual material and mass. */
 class ProfileMember extends MachineComponent {
@@ -18,10 +20,8 @@ class ProfileMember extends MachineComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
     .lengthAlongZ();
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final tslotRecipe = machinekit.cache.Once<ComponentType>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final drawingRecipe = machinekit.cache.Once<ComponentType>();
+  static final tslotRecipe = Once<ComponentType>();
+  static final drawingRecipe = Once<ComponentType>();
 
   public function new(public final profile:StructuralProfile, public final length:Float, material:String = "steel") {
     if (profile == null || !(length > 0)
@@ -42,7 +42,7 @@ class ProfileMember extends MachineComponent {
 
   /** Shared modular T-slot members, optionally carrying a complete measured section variant. */
   public static function tslotRecipeType():ComponentType {
-    return tslotRecipe.get(() -> ProfileMemberRecipeType("machinekit.structural.tslot-member", [
+    return tslotRecipe.get(() -> sectionRecipe("machinekit.structural.tslot-member", [
       ComponentRecipeSupport.choice("system", ["TSLOT-30-SLOT8", "TSLOT-40-SLOT8"], "TSLOT-40-SLOT8"),
       ComponentRecipeSupport.length("width", 40),
       ComponentRecipeSupport.length("height", 40),
@@ -66,7 +66,7 @@ class ProfileMember extends MachineComponent {
 
   /** Section-defined members such as slotted plates; exact lines/arcs/holes travel with the assembly. */
   public static function drawingRecipeType():ComponentType {
-    return drawingRecipe.get(() -> ProfileMemberRecipeType("machinekit.structural.drawing-profile-member",
+    return drawingRecipe.get(() -> sectionRecipe("machinekit.structural.drawing-profile-member",
       [
         ComponentRecipeSupport.text("section", DrawingExtrusionProfile.defaultSectionText()),
         ComponentRecipeSupport.length("length", 100)
@@ -76,6 +76,21 @@ class ProfileMember extends MachineComponent {
         return 'DRAWN-${section.sectionId}-L${Dimension.format(v.number("length"))}' + materialSuffix(v);
       }).procured(_ -> Buy(null, null, null)));
   }
+
+  /**
+   * A recipe whose saved values keep the section's geometry while its identity keys use a compact digest of that payload.
+   */
+  static function sectionRecipe(id:String, inputs:ReadonlyArray<ComponentParameter>,
+      build:(ComponentValues) -> MachineComponent):ComponentType
+    return ComponentType(id, inputs, build, true, {materialInDesignation: true,
+      identityValues: values -> {
+        if (values.get("section") is Token(text)) {
+          final drawing = DrawingExtrusionProfile.fromText(text);
+          values.setToken("section", drawing.sectionId + ":" + drawing.geometryIdentity());
+        }
+        return values;
+      }
+    });
 
   static function materialSuffix(v:ComponentValues):String return v.token("material") == "steel" ? ""
     : "-" + materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase();
@@ -134,21 +149,4 @@ class ProfileMember extends MachineComponent {
     }
     return true;
   }
-}
-
-/** Saved values retain section geometry; identity keys use a compact digest of that payload. */
-private class ProfileMemberRecipeType extends ComponentType {
-  public function new(id:String, inputs:Array<ComponentParameter>, build:(ComponentValues) -> MachineComponent) {
-    super(id, inputs, build, true, {materialInDesignation: true});
-  }
-  function compact(values:ComponentValues):ComponentValues {
-    final result = resolve(values);
-    if (result.get("section") is Token(text)) {
-      final drawing = DrawingExtrusionProfile.fromText(text);
-      result.setToken("section", drawing.sectionId + ":" + drawing.geometryIdentity());
-    }
-    return result;
-  }
-  override public function key(values:ComponentValues):String return super.key(compact(values));
-  override public function bomKey(values:ComponentValues):String return super.bomKey(compact(values));
 }

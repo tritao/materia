@@ -10,6 +10,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Stationary envelope of the purchased RobotDigg D80 BT30 cartridge. The
  * purchase includes its rotor, bearings and drawbar. Only diameter, taper type,
@@ -21,8 +22,7 @@ class SpindleHousing extends MachineComponent {
   ]);
   public static inline final CLAMP_FROM = Bt30SpindleData.CLAMP_FROM;
   public static inline final CLAMP_TO = Bt30SpindleData.CLAMP_TO;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(
       () -> ComponentType("machinekit.hobbing.spindle-housing", parameters(), v -> SpindleHousing(v))

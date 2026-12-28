@@ -11,6 +11,7 @@ import machinekit.component.MachineComponent;
 import machinekit.extrusion.ExtrusionCatalog.ExtrusionSeries;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef ExtrusionAccessoryNominal = {
   var designation:String;
@@ -32,12 +33,9 @@ typedef ExtrusionAccessoryNominal = {
 class ExtrusionAccessory extends MachineComponent {
   public final series:ExtrusionSeries;
   final nominal:Null<ExtrusionAccessoryNominal>;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final nutRecipe = machinekit.cache.Once<ComponentType>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final bracketRecipe = machinekit.cache.Once<ComponentType>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final capRecipe = machinekit.cache.Once<ComponentType>();
+  static final nutRecipe = Once<ComponentType>();
+  static final bracketRecipe = Once<ComponentType>();
+  static final capRecipe = Once<ComponentType>();
 
   function new(public final kind:String,
       seriesId:String,

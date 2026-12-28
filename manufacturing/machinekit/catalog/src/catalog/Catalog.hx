@@ -1,22 +1,27 @@
 package machinekit.catalog;
 
 import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 
 /** Designation-keyed table of standard sizes, kept separate from geometry code. */
 class Catalog<T> implements CatalogIndex {
-  final entries:Map<String, T> = [];
-  final metadataEntries:Map<String, CatalogMetadata> = [];
-  final order:Array<String> = [];
+  final entries:ReadonlyMap<String, T>;
+  final metadataEntries:ReadonlyMap<String, CatalogMetadata>;
+  final order:ReadonlyArray<String>;
 
-  public function new(public final kind:String, designation:(T) -> String, rows:Array<T>,
+  public function new(public final kind:String, designation:(T) -> String, rows:ReadonlyArray<T>,
       metadata:(T) -> CatalogMetadata) {
+    final byDesignation:Map<String, T> = [], provenance:Map<String, CatalogMetadata> = [], listed:Array<String> = [];
     for (row in rows) {
       final key = designation(row);
-      if (entries.exists(key)) throw 'Duplicate $kind "$key"';
-      entries.set(key, row);
-      metadataEntries.set(key, metadata(row));
-      order.push(key);
+      if (byDesignation.exists(key)) throw 'Duplicate $kind "$key"';
+      byDesignation.set(key, row);
+      provenance.set(key, metadata(row));
+      listed.push(key);
     }
+    entries = byDesignation;
+    metadataEntries = provenance;
+    order = listed;
   }
 
   public function get(designation:String):T {

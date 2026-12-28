@@ -9,14 +9,14 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.fluid.PressureSource;
+import std.thread.Once;
 
 /**
  * A precision relieving air regulator: it holds its outlet at `pressurePa` gauge from a higher supply at its inlet and
  * vents what flows back, so a counterbalance's cylinders keep one pressure as the head moves. Body envelope assumed.
  */
 class PressureRegulator extends MachineComponent implements PressureSource {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final pressurePa:Float) {
     if (!(pressurePa > 0) || !Math.isFinite(pressurePa)) throw "Air regulator needs a finite positive setting";

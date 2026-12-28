@@ -13,20 +13,21 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** A maker's ejector: its box envelope (silencer included), mass and published performance. */
 typedef VacuumGeneratorRow = {
-  var maker:String;
-  var designation:String;
-  var label:String;
-  var widthMm:Float;
-  var heightMm:Float;
-  var envelopeLengthMm:Float;
-  var massKg:Float;
-  var degreeOfEvacuationPercent:Float;
-  var optimalAirPressureBar:Float;
-  var suctionRateLMin:Float;
-  var airConsumptionLMin:Float;
+  final maker:String;
+  final designation:String;
+  final label:String;
+  final widthMm:Float;
+  final heightMm:Float;
+  final envelopeLengthMm:Float;
+  final massKg:Float;
+  final degreeOfEvacuationPercent:Float;
+  final optimalAirPressureBar:Float;
+  final suctionRateLMin:Float;
+  final airConsumptionLMin:Float;
 }
 
 /**
@@ -35,8 +36,7 @@ typedef VacuumGeneratorRow = {
  */
 class VacuumGenerator extends MachineComponent {
   public static inline final CUSTOM = "custom";
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<VacuumGeneratorRow>>();
+  static final table = Once<Catalog<VacuumGeneratorRow>>();
 
   public static function catalog():Catalog<VacuumGeneratorRow> {
     return table.get(() -> Catalog("vacuum generator",
@@ -137,8 +137,7 @@ class VacuumGenerator extends MachineComponent {
   /** Its envelope box: width, depth and length along z from the mount. */
   function box():Array<Float> return row == null ? [18.0, 14, 30] : [row.widthMm, row.heightMm, row.envelopeLengthMm];
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType(

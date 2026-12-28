@@ -12,6 +12,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materialkit.ValueBasis;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /**
  * A pulley or idler a belt runs around, in the belt's plane: its pitch-circle centre and radius,
@@ -588,8 +589,7 @@ class TimingBelt extends MachineComponent {
     return sum / 2;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final pairRecipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final pairRecipeTypeCache = Once<ComponentType>();
 
   /** Belt round a driver and an idler, in plain tooth counts and a centre distance. */
   public static function pairRecipeType():ComponentType {

@@ -10,25 +10,24 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Assumed generic roller micro-switch; catalog dimensions are not vendor claims. */
 typedef LimitSwitchSpec = {
-  var designation:String;
-  var width:Float;
-  var height:Float;
-  var depth:Float;
-  var rollerDiameter:Float;
-  var pretravel:Float;
-  var hysteresis:Float;
-  var repeatability:Float;
+  final designation:String;
+  final width:Float;
+  final height:Float;
+  final depth:Float;
+  final rollerDiameter:Float;
+  final pretravel:Float;
+  final hysteresis:Float;
+  final repeatability:Float;
 }
 
 /** Housing, lever and roller envelope. Local +Z is the approaching trigger direction. */
 class LimitSwitch extends MachineComponent implements SwitchPart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<LimitSwitchSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<LimitSwitchSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:LimitSwitchSpec;
 
   public static function catalog():Catalog<LimitSwitchSpec> {

@@ -16,6 +16,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Optional structural and service details for a pedestal. Dimensions are in millimetres. */
 typedef PedestalDetail = {
@@ -267,8 +268,7 @@ class Pedestal extends MachineComponent {
 
   static function optionalFloat(value:Null<Float>):Float return value ?? 0;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.pedestal",

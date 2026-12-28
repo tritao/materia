@@ -4,19 +4,19 @@ package machinekit.standard;
  * Head dimensions follow ISO 4762, clearance holes ISO 273, counterbores DIN 974-1.
  */
 typedef MetricScrewSpec = {
-  var size:String;
-  var diameter:Float;
-  var pitch:Float;
-  var headDiameter:Float;
-  var headHeight:Float;
-  var socketSize:Float;
-  var socketDepth:Float;
+  final size:String;
+  final diameter:Float;
+  final pitch:Float;
+  final headDiameter:Float;
+  final headHeight:Float;
+  final socketSize:Float;
+  final socketDepth:Float;
   /** Reference thread length b; shorter screws are fully threaded. */
-  var threadLength:Float;
-  var tapDrill:Float;
-  var clearanceFine:Float;
-  var clearanceMedium:Float;
-  var clearanceCoarse:Float;
-  var counterboreDiameter:Float;
-  var counterboreDepth:Float;
+  final threadLength:Float;
+  final tapDrill:Float;
+  final clearanceFine:Float;
+  final clearanceMedium:Float;
+  final clearanceCoarse:Float;
+  final counterboreDiameter:Float;
+  final counterboreDepth:Float;
 }

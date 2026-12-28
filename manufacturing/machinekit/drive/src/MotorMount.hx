@@ -13,18 +13,20 @@ import machinekit.component.MachineComponent;
 import machinekit.component.MassProperties;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.JsonText;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
+import std.thread.Once;
 
 /** A bolt hole in a mount's base, foot frame: x across, z along from the motor face; measured top and counterbore where reviewed. */
 typedef MotorMountHole = {
-  var x:Float;
-  var z:Float;
-  var diameter:Float;
-  @:optional var topY:Float;
-  @:optional var counterboreDepth:Float;
-  @:optional var counterboreDiameter:Float;
+  final x:Float;
+  final z:Float;
+  final diameter:Float;
+  @:optional final topY:Float;
+  @:optional final counterboreDepth:Float;
+  @:optional final counterboreDiameter:Float;
 }
 
 /**
@@ -33,50 +35,62 @@ typedef MotorMountHole = {
  * the screw `endProfile` and `shoulderZ` it needs, its `oppositeSupport`), and its base bolts. Values in mm and kg.
  */
 typedef MotorMountSpec = {
-  var model:String;
-  var maker:String;
-  var revision:String;
-  var reference:String;
-  var family:String;
+  final model:String;
+  final maker:String;
+  final revision:String;
+  final reference:String;
+  final family:String;
   /**
    * How it holds the screw: `integrated`, its own fixed bearing pair in its rear block; `seat`, a pocket a separate
    * flange support bolts into (`acceptsSupport`); `module`, the end body of a linear module.
    */
-  var construction:String;
-  var acceptsSupport:Null<String>;
-  var face:Float;
-  var pilot:Float;
-  var pilotDepth:Null<Float>;
-  var pcd:Float;
-  var motorBolts:Array<{x:Float, y:Float}>;
-  var thread:String;
-  var threadDepth:Null<Float>;
+  final construction:String;
+  final acceptsSupport:Null<String>;
+  final face:Float;
+  final pilot:Float;
+  final pilotDepth:Null<Float>;
+  final pcd:Float;
+  final motorBolts:ReadonlyArray<{
+    final x:Float;
+    final y:Float;
+  }>;
+  final thread:String;
+  final threadDepth:Null<Float>;
   /** Root radius of the tapped motor bolt holes, where measured on the CAD. */
-  var threadRootRadius:Null<Float>;
-  var flange:Float;
-  var length:Float;
-  var shaftHeight:Float;
-  var width:Float;
-  var rearStart:Float;
-  var rearEnd:Float;
-  var rearWidth:Float;
-  var rearHeight:Float;
-  var shaftBore:Float;
-  var shoulderZ:Null<Float>;
-  var massKg:Null<Float>;
-  var baseHoles:Array<MotorMountHole>;
-  var auxiliaryHoles:Array<MotorMountHole>;
-  var underhang:Float;
-  var bearing:Null<String>;
-  var bearingArrangement:Null<String>;
-  var maxAxialLoadKgf:Null<Float>;
-  var oppositeSupport:Null<String>;
-  var endProfile:Null<String>;
-  var geometryBasis:String;
+  final threadRootRadius:Null<Float>;
+  final flange:Float;
+  final length:Float;
+  final shaftHeight:Float;
+  final width:Float;
+  final rearStart:Float;
+  final rearEnd:Float;
+  final rearWidth:Float;
+  final rearHeight:Float;
+  final shaftBore:Float;
+  final shoulderZ:Null<Float>;
+  final massKg:Null<Float>;
+  final baseHoles:ReadonlyArray<MotorMountHole>;
+  final auxiliaryHoles:ReadonlyArray<MotorMountHole>;
+  final underhang:Float;
+  final bearing:Null<String>;
+  final bearingArrangement:Null<String>;
+  final maxAxialLoadKgf:Null<Float>;
+  final oppositeSupport:Null<String>;
+  final endProfile:Null<String>;
+  final geometryBasis:String;
   /** Measured on the pinned CAD: the fixed bearing's centre below the motor face and the base bolts' seat. */
-  var bearingCentreZ:Null<Float>;
-  var boltSeatY:Null<Float>;
-  var cadSha256:Null<String>;
+  final bearingCentreZ:Null<Float>;
+  final boltSeatY:Null<Float>;
+  final cadSha256:Null<String>;
+}
+
+/** One RBK bracket from its pinned CAD: its row, and how that CAD sits before it is moved into the mount frame. */
+private typedef RbkInterface = {
+  final spec:MotorMountSpec;
+  /** The CAD's up axis is Y (shaft along X) rather than Z. */
+  final rawYUp:Bool;
+  final rawBaseY:Float;
+  final rawMotorFaceX:Float;
 }
 
 /**
@@ -94,8 +108,7 @@ class MotorMount extends MachineComponent {
   public final pilotDiameter:Float;
   public final underhang:Float;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final rbkCache = machinekit.cache.Once<Array<JsonObject>>();
+  static final rbkCache = Once<ReadonlyArray<RbkInterface>>();
 
   public static function rbkModels():Array<String> return ["RBK12-57", "RBK15-57", "RBK15-86", "RBK17-86"];
 
@@ -119,9 +132,8 @@ class MotorMount extends MachineComponent {
 
   /** The row for `model` at `revision`, with the reviewed CAD's measured interfaces applied where they belong to it. */
   public static function row(model:String,
-      revision:String):MotorMountSpec return rbkModels().contains(model) ? rbkRow(model,
-    revision) : hzmotionRow(model,
-    revision);
+      revision:String):MotorMountSpec return rbkModels().contains(model)
+    ? rbk(model, revision).spec : hzmotionRow(model, revision);
 
   static function hzmotionRow(model:String, revision:String):MotorMountSpec {
     final s = HzMotionCatalog.get(model, revision);
@@ -222,19 +234,18 @@ class MotorMount extends MachineComponent {
     if (v == null) throw message;
     return v;
   }
-  static function rbkData(model:String, revision:String):JsonObject {
+  static function rbk(model:String, revision:String):RbkInterface {
     final interfaces = rbkCache.get(() -> {
       final data = JsonText.parse(RbkMountData.text(), "RBK interface data").asObject();
       if (data == null) throw "Invalid RBK interface data";
-      final rows = requireArray(data, "interfaces", "Invalid RBK interface data");
-      return [for (row in rows) {
+      return [for (row in requireArray(data, "interfaces", "Invalid RBK interface data")) {
         final entry = row.asObject();
         if (entry == null) throw "Invalid RBK interface data";
-        entry;
+        rbkInterface(entry);
       }];
     });
     for (entry in interfaces) {
-      if (entry.string("model") == model && entry.string("revision") == revision) return entry;
+      if (entry.spec.model == model && entry.spec.revision == revision) return entry;
     }
     throw "Unknown pinned RBK interface revision";
   }
@@ -254,8 +265,8 @@ class MotorMount extends MachineComponent {
   };
 
   /** RBK brackets publish their interfaces and CAD, not body dimensions: the nominal body follows the NEMA face. */
-  static function rbkRow(model:String, revision:String):MotorMountSpec {
-    final e = rbkData(model, revision);
+  static function rbkInterface(e:JsonObject):RbkInterface {
+    final model = requireString(e, "model", "Invalid RBK model");
     final face = model.endsWith("-86") ? 86.0 : 57.0;
     final holes = requireArray(e, "base_holes", "Invalid RBK base_holes");
     final aux = requireArray(e, "auxiliary_holes", "Invalid RBK auxiliary_holes");
@@ -290,10 +301,10 @@ class MotorMount extends MachineComponent {
     final flange = requireNumber(e, "motor_flange_thickness_mm", "Invalid RBK flange thickness");
     final bolt0 = bolts[0];
     final pcd = 2 * Math.sqrt(Math.pow(bolt0[0], 2) + Math.pow(bolt0[1] - sh, 2));
-    return {
+    final spec:MotorMountSpec = {
       model: model,
       maker: "Vallder",
-      revision: revision,
+      revision: requireString(e, "revision", "Invalid RBK revision"),
       reference: requireString(e, "drawing_url", "Invalid RBK drawing_url"),
       family: "RBK",
       construction: "integrated",
@@ -331,6 +342,12 @@ class MotorMount extends MachineComponent {
       bearingCentreZ: null,
       boltSeatY: null,
       cadSha256: e.string("asset_sha256")
+    };
+    return {
+      spec: spec,
+      rawYUp: e.string("raw_orientation") == "x_shaft_y_up",
+      rawBaseY: requireNumber(e, "raw_base_y", "Invalid RBK raw_base_y"),
+      rawMotorFaceX: requireNumber(e, "raw_motor_face_x", "Invalid RBK raw_motor_face_x")
     };
   }
 
@@ -540,12 +557,9 @@ class MotorMount extends MachineComponent {
         F.fromRotationMatrix(t[0], t[1], t[2],
         asset.rotation)), "In the mount frame");
     }
-    final e = rbkData(model, spec.revision);
-    final first = e.string("raw_orientation") == "x_shaft_y_up";
-    final rawBaseY = requireNumber(e, "raw_base_y", "Invalid RBK raw_base_y");
-    final rawMotorFaceX = requireNumber(e, "raw_motor_face_x", "Invalid RBK raw_motor_face_x");
-    final frame = Plane(Vector(0, first ? -rawBaseY : 0, -rawMotorFaceX), Vector(0, 0, 1),
-      first ? Vector(-1, 0, 0) : Vector(0, 1, 0));
+    final raw = rbk(model, spec.revision);
+    final frame = Plane(Vector(0, raw.rawYUp ? -raw.rawBaseY : 0, -raw.rawMotorFaceX), Vector(0, 0, 1),
+      raw.rawYUp ? Vector(-1, 0, 0) : Vector(0, 1, 0));
     final sha256 = spec.cadSha256;
     if (sha256 == null) throw 'Missing supplier CAD hash for motor mount "$model"';
     return b.label(b.placeIn(b.label(b.pinnedAsset("vallder", sha256), "Maker's model"), frame),
@@ -614,8 +628,7 @@ class MotorMount extends MachineComponent {
     return HzMotionCatalog.get(support).pilot / 2;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.motor-mount", [

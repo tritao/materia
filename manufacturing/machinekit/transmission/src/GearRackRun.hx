@@ -11,12 +11,12 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Whole sourced sections, never a nominal extrusion with invented drilling.
  * Connectors retain section identity. Joint pitch setting is an assembly task. */
 class GearRackRun extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final section:GearRack;
   public final count:Int;
   public final length:Float;

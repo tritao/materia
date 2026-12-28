@@ -14,6 +14,7 @@ import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.Procurement.ProcurementRequirement;
 import machinekit.cover.WayCoverCatalog.WayCoverRow;
 import machinekit.cover.WayCoverPlan.CoverShape;
+import std.thread.Once;
 
 private typedef SectionRect = {
   final halfWidth:Float;
@@ -260,8 +261,7 @@ class WayCoverSection extends MachineComponent {
     return b.label(b.unionAll(parts), role == Moving ? "Moving flange" : "Fixed flange");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.cover.way-cover-section",

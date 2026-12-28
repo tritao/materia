@@ -12,17 +12,18 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef ExtruderSpec = {
-  var designation:String;
+  final designation:String;
   /** The housing, mm, with the hobbed drive gear's shaft along its depth. */
-  var width:Float;
-  var height:Float;
-  var depth:Float;
+  final width:Float;
+  final height:Float;
+  final depth:Float;
   /** Effective diameter of the hobbed gear where it grips the filament, mm: filament travels `pi * hob` per turn. */
-  var hobDiameter:Float;
+  final hobDiameter:Float;
   /** Nominal grip-path geometry, mm; feedstock volume/calibration belongs to PrintMaterialSpec. */
-  var filamentDiameter:Float;
+  final filamentDiameter:Float;
 }
 
 /**
@@ -32,10 +33,8 @@ typedef ExtruderSpec = {
  * nozzle is on), filament along +Z downwards towards -Z; the drive shaft runs along +Y behind it.
  */
 class Extruder extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<ExtruderSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<ExtruderSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:ExtruderSpec;
 
   public static function catalog():Catalog<ExtruderSpec> {

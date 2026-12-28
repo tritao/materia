@@ -12,13 +12,13 @@ import machinekit.component.IncludedInPurchase;
 import machinekit.component.MachineComponent;
 import machinekit.component.Procurement;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Rotating envelope included in the bought BT30 cartridge. No internal bearing
  * design or separately made shaft is implied. The taper is MAS BT30; rotor,
  * rear stub, drawbar/gripper envelope and mass partition are ASSUMED. */
 class HobSpindlePart extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters()
     .concat([ComponentRecipeSupport.text("role", "rotor")]);
   public static function recipeType():ComponentType {

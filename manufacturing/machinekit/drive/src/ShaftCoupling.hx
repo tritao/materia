@@ -13,6 +13,7 @@ import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 import materia.project.JsonText;
+import std.thread.Once;
 
 /** One radial tapped set-screw hole in a shaft coupling. `z` is the axial location and `angle`
  * is measured in radians from local +X toward +Y. The thread flanks are not modelled. */
@@ -78,8 +79,7 @@ class ShaftCoupling extends MachineComponent {
     }
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.shaft-coupling",

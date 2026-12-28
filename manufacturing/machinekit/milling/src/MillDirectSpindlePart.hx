@@ -8,14 +8,14 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.milling.MillDirectSpindle as D;
+import std.thread.Once;
 
 /** Members of the direct-drive BT30 head (`MillDirectSpindle`), all in the gauge-line frame, Z up the spindle:
  * the motor adapter on the cartridge, the disc coupling, the long drawbar through the hollow motor, the release
  * cylinder and piston on the motor's rear, and the reserved rotary-union envelope above them.
  */
 class MillDirectSpindlePart extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final role:String;
 
   public static function roles():Array<String> return ["adapter", "coupling", "drawbar", "cylinder", "piston", "union"];

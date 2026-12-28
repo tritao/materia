@@ -11,12 +11,12 @@ import machinekit.component.InterfaceLayer;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumbers;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Physical study layer. It cannot supply steel threads, a product selection,
  * thickness/creep qualification or machining accuracy evidence. */
 class LinearMountReplication extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final width:Float;
   public final length:Float;
   public final thickness:Float;

@@ -6,6 +6,7 @@ import machinekit.component.ComponentValue.Integer;
 import machinekit.component.ComponentValue.Number;
 import machinekit.component.ComponentValue.Token;
 import machinekit.component.ComponentValue.Unset;
+import std.collections.ReadonlyMap;
 
 /** Named typed values for one component recipe. */
 class ComponentValues {
@@ -78,6 +79,9 @@ class ComponentValues {
     for (name => value in entries) result.set(name, value);
     return result;
   }
+
+  /** These values as they are now, for a table to keep: setting one here later does not change it. */
+  public function snapshot():ReadonlyMap<String, ComponentValue> return entries.copy();
 
   function required(name:String):ComponentValue {
     final value = entries.get(name);

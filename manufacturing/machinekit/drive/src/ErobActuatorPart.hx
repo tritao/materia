@@ -26,6 +26,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.motion.DcBusConsumer.DcBusRequirement;
 import machinekit.motion.PrecisionErrors.PrecisionError;
+import std.thread.Once;
 
 /**
  * One physical side of an eRob 110 actuator, which is one purchase: the fixed `housing` (stator, amplifier, front
@@ -496,8 +497,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   // Recipe -------------------------------------------------------------------------------------------------
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.erob-actuator-part", parameters(),

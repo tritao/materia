@@ -17,6 +17,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** DIN 471 external retaining ring, sized by the shaft diameter it fits. The installed ring
  * spans `grooveDiameter`..`outerDiameter`; use `grooveSpec()` (diameter d2 and width m) to build the
@@ -28,8 +29,7 @@ import machinekit.component.MachineComponent;
 class RetainingRing extends MachineComponent {
   override public function carriesJournal():Bool return true;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<RetainingRingSpec>>();
+  static final table = Once<Catalog<RetainingRingSpec>>();
   static inline final GAP:Float = Math.PI * 2 / 9;
 
   public var thickness:Float {
@@ -105,8 +105,7 @@ class RetainingRing extends MachineComponent {
     width: spec.grooveWidth
   };
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.retaining-ring",

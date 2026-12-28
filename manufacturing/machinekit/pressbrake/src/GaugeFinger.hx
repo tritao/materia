@@ -8,6 +8,7 @@ import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneContactFilter;
 import materia.project.SceneContactSurface;
+import std.thread.Once;
 
 /**
  * Assumed gravity-return contact finger. Its stock datum is z=0, its hinge is
@@ -17,8 +18,7 @@ import materia.project.SceneContactSurface;
  * assumptions, not material ratings.
  */
 class GaugeFinger extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static inline final WIDTH_MM = 20.0;
   public static inline final DEPTH_MM = 60.0;
   public static inline final HEIGHT_MM = 21.0;

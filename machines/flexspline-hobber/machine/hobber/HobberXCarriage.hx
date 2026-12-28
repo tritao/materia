@@ -11,6 +11,7 @@ import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.structural.GroundStock;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /**
  * GE-X-carriage: the ground steel deck the column stands on, riding four HGH25 blocks. Recorded in its own frame (the deck's
@@ -18,8 +19,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * steps and its interfaces are expressed in that frame. Owns its stock, interfaces and manufacturing route.
  */
 class HobberXCarriage extends HobberMadePart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final carriageRecipe = machinekit.cache.Once<ComponentType>();
+  static final carriageRecipe = Once<ComponentType>();
 
   /**
    * Its own recipe. Every dimension comes from the skeleton or from stock, so its inputs are the machine's layout inputs

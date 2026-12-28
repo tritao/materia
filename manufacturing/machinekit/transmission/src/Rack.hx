@@ -16,6 +16,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materialkit.ValueBasis;
+import std.thread.Once;
 
 /** Involute rack: the straight-flank limit of a spur gear's tooth profile (infinite pitch
  * radius), for meshing with a `SpurGear` of the same module and pressure angle.
@@ -104,8 +105,7 @@ class Rack extends MachineComponent {
     return b.label(b.extrude(b.polygon(points, Plane.YZ()), faceWidth), "Rack");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.transmission.involute-rack",

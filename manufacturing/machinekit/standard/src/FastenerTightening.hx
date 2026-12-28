@@ -5,14 +5,15 @@ import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.standard.PropertyClass.PropertyClasses;
+import std.thread.Once;
 
 /** Published maximum assembly values, not a joint-specific process program. */
 typedef TighteningTableRow = {
-  var size:String;
-  var propertyClass:PropertyClass;
-  var friction:Float;
-  var torqueNm:Float;
-  var preloadN:Float;
+  final size:String;
+  final propertyClass:PropertyClass;
+  final friction:Float;
+  final torqueNm:Float;
+  final preloadN:Float;
 }
 
 private typedef SteelTighteningGrades = {
@@ -27,8 +28,7 @@ class FastenerTightening {
     "https://optimas.com/technical-resources/pre-load-and-tightening-torques-of-metric-thread-steel-fasteners/";
   public static inline final STAINLESS_SOURCE =
     "https://international.optimas.com/technical-resources/stainless-steel-fasteners-pre-load-and-tightening-torques/";
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<TighteningTableRow>>();
+  static final table = Once<Catalog<TighteningTableRow>>();
 
   public static function catalog():Catalog<TighteningTableRow> {
     return table.get(() -> {

@@ -14,14 +14,14 @@ import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** ISO 7089 plain washer.
  * CAD frame: axis along +Z, bottom face at z=0, top face at z=thickness, matching `HexNut`.
  * Connectors: `front`, `back` (faces) and `axis` (mid-thickness), all with +Y along +Z.
  */
 class FlatWasher extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<FlatWasherSpec>>();
+  static final table = Once<Catalog<FlatWasherSpec>>();
 
   public var innerDiameter:Float {
     get return spec.innerDiameter;
@@ -78,8 +78,7 @@ class FlatWasher extends MachineComponent {
     return b.label(b.cutAll(b.label(b.cylinderZ(outerDiameter / 2, 0, thickness), "Body"),
       [b.cylinderZ(innerDiameter / 2, -0.1, thickness + 0.1)], ["Bore"]), "Washer");
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.flat-washer",

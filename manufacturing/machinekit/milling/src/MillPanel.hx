@@ -7,11 +7,11 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Rectangular fabricated panel or block, centred in X/Y with its bottom at Z zero. */
 class MillPanel extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final width:Float, public final depth:Float, public final height:Float,
       material:String = "steel") {

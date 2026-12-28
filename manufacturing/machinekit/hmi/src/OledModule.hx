@@ -14,6 +14,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport as R;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * The Waveshare 2.42 in 128x64 OLED module (SKU 25742, SSD1309), modelled from its vendor drawing and 3D model. Origin at
@@ -29,8 +30,7 @@ import materia.assembly.AssemblyFrames;
  * links moved from the SPI default.
  */
 class OledModule extends HmiPart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   // Vendor drawing 2_42inch_oled_module-sku25742 (millimetres).
   static inline final GLASS_WIDTH:Float = 60.5;

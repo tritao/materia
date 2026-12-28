@@ -8,13 +8,13 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.fluid.PressureSource;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Assumed pressure-regulated hydraulic service, including its tank return.
  * Pressure is gauge Pa. The envelope declares no pump flow or power rating.
  */
 class HydraulicSupply extends MachineComponent implements PressureSource {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public function new(public final pressurePa:Float) {
     if (!Math.isFinite(pressurePa) || pressurePa < 0) throw "Hydraulic supply pressure must be finite and nonnegative";
     super('HYDRAULIC-SUPPLY-$pressurePa', "Assumed regulated hydraulic service", "steel", true);

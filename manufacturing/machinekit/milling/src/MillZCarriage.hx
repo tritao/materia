@@ -11,6 +11,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.motion.BallNut;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Welded steel carriage plate and central nut shelf. Origin: rear plate face,
  * centre X, bottom Z; +Y goes back toward the recessed screw. Nominal holes.
@@ -18,8 +19,7 @@ import materia.assembly.AssemblyFrames;
 class MillZCarriage extends MachineComponent {
   public static inline final GUSSET_HEIGHT:Float = 20;
   public static inline final SHELF_MARGIN:Float = 6;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.choice("nutModel", ["generic1605", "SFU2005"].concat(machinekit.motion.SfsFamilyData.models()), "generic1605"),
     P.length("width", 234),

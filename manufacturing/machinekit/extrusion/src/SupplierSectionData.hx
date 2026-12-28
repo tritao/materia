@@ -1,29 +1,31 @@
 package machinekit.extrusion;
 
-import machinekit.cache.Once;
 import materia.project.JsonText;
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
+import std.thread.Once;
 
 typedef SupplierSectionInfo = {
-  var cadUrl:String;
-  var productUrl:String;
-  var sha256:String;
-  var checkedDate:String;
-  var columns:Int;
-  var rows:Int;
-  var area:Float;
+  final cadUrl:String;
+  final productUrl:String;
+  final sha256:String;
+  final checkedDate:String;
+  final columns:Int;
+  final rows:Int;
+  final area:Float;
 }
 
 private typedef SupplierSectionEntry = {
-  var info:SupplierSectionInfo;
-  var loops:Array<Array<Array<Float>>>;
+  final info:SupplierSectionInfo;
+  final loops:ReadonlyArray<ReadonlyArray<ReadonlyArray<Float>>>;
 }
 
 private typedef SupplierSectionTables = {
-  var ids:Array<String>;
-  var entries:Map<String, SupplierSectionEntry>;
+  final ids:ReadonlyArray<String>;
+  final entries:ReadonlyMap<String, SupplierSectionEntry>;
 }
 
 /** Analytic end-face dimensions extracted from pinned supplier CAD.
@@ -32,7 +34,6 @@ private typedef SupplierSectionTables = {
  * Each segment is [startXY,endXY] or [startXY,midXY,endXY] for a circular arc.
  */
 class SupplierSectionData {
-  @:processWide("lazy thread-safe process-wide cache via Once")
   static final CACHE = Once<SupplierSectionTables>();
 
   static function tables():SupplierSectionTables return CACHE.get(() -> {
@@ -43,7 +44,8 @@ class SupplierSectionData {
     for (field in entriesObj) {
       final item = requireObject(field.value, field.name);
       final infoObj = requireObject(item.field("info"), "info");
-      final loops:Array<Array<Array<Float>>> = [for (loopVal in requireArray(item.field("loops"), "loops"))
+      final loops:ReadonlyArray<ReadonlyArray<ReadonlyArray<Float>>> =
+        [for (loopVal in requireArray(item.field("loops"), "loops"))
         [for (curveVal in requireArray(loopVal, "loop"))
         [for (coordVal in requireArray(curveVal, "curve")) requireNumber(coordVal, "coord")]]];
       entries.set(field.name, {

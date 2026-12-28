@@ -10,22 +10,21 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef ProximitySwitchSpec = {
-  var designation:String;
-  var diameter:Float;
-  var length:Float;
-  var sensingDistance:Float;
-  var hysteresis:Float;
-  var repeatability:Float;
+  final designation:String;
+  final diameter:Float;
+  final length:Float;
+  final sensingDistance:Float;
+  final hysteresis:Float;
+  final repeatability:Float;
 }
 
 /** Assumed generic M8/M12 inductive sensor envelope, with an explicit sensing gap. */
 class ProximitySwitch extends MachineComponent implements SwitchPart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<ProximitySwitchSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<ProximitySwitchSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:ProximitySwitchSpec;
 
   public static function catalog():Catalog<ProximitySwitchSpec> {

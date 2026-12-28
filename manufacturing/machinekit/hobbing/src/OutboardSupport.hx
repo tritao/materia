@@ -13,6 +13,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingRoute;
+import std.thread.Once;
 
 /** Made bearing housing. A 40 mm sliding sleeve carries a matched DB pair;
  * end stops permit +/-1 mm thermal float. Side bolts permit indication/shims,
@@ -51,8 +52,7 @@ class OutboardSupport extends MachineComponent {
     OutboardSupport.housingMountFrame(),
     [for (y in [-22.0, 22.0]) {x: -30.0, y: y, z: 15.0}], 4, 6);
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
     P.quantity("radialRunout", OutboardSupport.RADIAL_BUDGET, "mm"),
     P.quantity("radialStiffness", 100000000, "N/m")

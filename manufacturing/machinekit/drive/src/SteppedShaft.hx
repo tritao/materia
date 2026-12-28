@@ -16,6 +16,7 @@ import materia.assembly.AssemblyFrames;
 import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
+import std.thread.Once;
 
 /** One constant-diameter length of a stepped shaft, in millimetres. */
 typedef ShaftSection = {
@@ -477,8 +478,7 @@ class SteppedShaft extends MachineComponent {
     return SteppedShaft(sections, faces, rebuilt, grooves, detail);
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.stepped-shaft",

@@ -12,12 +12,12 @@ import machinekit.panels.LaminatedPanel;
 import machinekit.panels.PanelCatalogue;
 import materia.assembly.AssemblyFrames;
 import materialkit.MaterialLibrary;
+import std.thread.Once;
 
 /** Rectangular panel: width along X, layer stack along Y, height from Z=0. */
 class EnclosurePanel extends MachineComponent {
   public final construction:LaminatedPanel;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final width:Float, public final height:Float, constructionId:String = "fr-acm-4") {
     if (!(width > 0)

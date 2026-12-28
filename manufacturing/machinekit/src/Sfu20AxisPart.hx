@@ -9,12 +9,12 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingHoles;
 import machinekit.component.PartNumbers;
+import std.thread.Once;
 
 /** Fabricated base, risers, carriage and motor bracket for a standard purchased SFU20 stack. */
 class Sfu20AxisPart extends MachineComponent {
   public final layout:Sfu20AxisLayout;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "carriage", "motorBracket"];
   public function new(public final kind:String = "base", ?layout:Sfu20AxisLayout) {
     if (layout == null) layout = Sfu20AxisLayout();

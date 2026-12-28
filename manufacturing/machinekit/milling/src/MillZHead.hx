@@ -11,14 +11,14 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Ribbed fabricated steel spindle head. Origin on rear mounting face at bottom;
  * projects toward -Y. Plate/rib thicknesses are explicit design assumptions.
  */
 class MillZHead extends MachineComponent {
   public static inline final COUNTERBORE_DEPTH:Float = 6.5;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("spindleDiameter", 70),
     P.flag("bt30Mounts", false),

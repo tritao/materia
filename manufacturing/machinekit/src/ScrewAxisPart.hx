@@ -12,14 +12,14 @@ import machinekit.component.MountingHoles;
 import machinekit.component.PartNumbers;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Saveable fabrication for a checked ScrewAxisLayout. Legacy example recipes remain separate. */
 class ScrewAxisPart extends MachineComponent {
   public static inline final RISER_BOLT_OFFSET:Float = 14;
   public static function riserBoltSeat():Float return 37 - SocketHeadCapScrew.catalog().get("M6").counterboreDepth;
   public final layout:ScrewAxisLayout;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "nutBracket", "carriage"];
   public function new(public final kind:String = "base", public final revision:String = "v2-tapped",
       ?layout:ScrewAxisLayout) {

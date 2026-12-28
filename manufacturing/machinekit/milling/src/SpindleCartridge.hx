@@ -6,6 +6,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** ER20 cartridge, origin at its gauge line and body along +Z. Bearing and nose envelopes are
  * assumed reference dimensions; the gauge line is the controlled point for G43.
@@ -37,8 +38,7 @@ class SpindleCartridge extends MachineComponent {
       "Cartridge");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final spindleRecipe = machinekit.cache.Once<ComponentType>();
+  static final spindleRecipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return spindleRecipe.get(() -> ComponentType("machinekit.milling.spindle-cartridge",
       [],
@@ -93,8 +93,7 @@ class Er20Holder extends MachineComponent {
     return b.label(cadkit.parametric.recording.Outline(BORE_DIAMETER / 2, 0).to("nut-face", DIAMETER / 2,
       0).to("side", DIAMETER / 2, LENGTH).to("top", BORE_DIAMETER / 2, LENGTH)
       .close("bore").turned(b), "Envelope");
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final holderRecipe = machinekit.cache.Once<ComponentType>();
+  static final holderRecipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return holderRecipe.get(() -> ComponentType("machinekit.milling.er20-holder",
       [],

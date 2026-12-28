@@ -8,6 +8,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A purchased adapter plate between a motor flange and a linear module or mount (HZMotion KK86-80EP): a square
@@ -92,8 +93,7 @@ class MotorAdapterPlate extends MachineComponent {
     return b.label(b.holes(body, holes), "Bore, pilot and bolts");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.motor-adapter-plate",

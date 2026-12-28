@@ -8,6 +8,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Direction of a joint axis, in the frame of the link that carries the joint. */
 enum ArmAxis {
@@ -84,8 +85,7 @@ class ArmLink extends MachineComponent {
       throw 'Unknown arm axis "$token"';
   };
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.arm-link",

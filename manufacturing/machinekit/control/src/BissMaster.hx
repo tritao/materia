@@ -8,6 +8,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * The controller's BiSS-C master: a rail module with `channels` encoder inputs, one `ch<n>` port each, for the absolute scales and
@@ -15,8 +16,7 @@ import materia.assembly.AssemblyFrames;
  * channels read in one control cycle are what the module is bought for, and both are assumed here (no product behind them yet).
  */
 class BissMaster extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   /** Highest clock the master drives a channel at, MHz. */
   public final clockMHz:Float;
 

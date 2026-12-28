@@ -7,14 +7,14 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * An aluminium post and bar hold the camera `reachMm` along +Y and `standOffMm` along +Z from the mounting bolt.
  * The post starts at `mount`; the camera bolts to the bar's outer face at Z = standOffMm + thicknessMm.
  */
 class CameraBracket extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final reachMm:Float, public final widthMm:Float = 20, public final thicknessMm:Float = 5,
       public final standOffMm:Float = 60) {

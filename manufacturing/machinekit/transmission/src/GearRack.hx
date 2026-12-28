@@ -16,6 +16,7 @@ import machinekit.component.FrameMath;
 import machinekit.component.MachineComponent;
 import machinekit.transmission.GearRackSpec.GearRackCatalog;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** One catalogue section; the host mount derives its holes from mount1…N.
  * Nominal tooth drawing; supplier mass/holes/ratings. No rack seat is generated.
@@ -23,8 +24,7 @@ import materia.assembly.AssemblyFrames as F;
  */
 class GearRack extends MachineComponent {
   public final spec:GearRackSpec;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [P.choice("designation",
     GearRackCatalog.catalog().designations(),
     "29-15-105")];

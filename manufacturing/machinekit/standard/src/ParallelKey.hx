@@ -17,6 +17,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** DIN 6885-1 Form B parallel key with square ends. Rounded Form A ends are not modelled.
  * CAD frame: width along X (centred), height along Y with the seat floor at y=0, length along Z.
@@ -24,8 +25,7 @@ import machinekit.component.MachineComponent;
  * keyway connector shares this convention, so mating the two with a fixed joint seats the key flush.
  */
 class ParallelKey extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<ParallelKeySpec>>();
+  static final table = Once<Catalog<ParallelKeySpec>>();
 
   static function rows():Array<ParallelKeySpec> return [
     {minShaft: 6, maxShaft: 8, width: 2, height: 2, shaftDepth: 1.2, hubDepth: 1.0},
@@ -99,8 +99,7 @@ class ParallelKey extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.boxBetween(-spec.width / 2, spec.width / 2, 0, spec.height, 0, length), "Key");
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.parallel-key",

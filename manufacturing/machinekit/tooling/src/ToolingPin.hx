@@ -9,11 +9,11 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Nominal locating pins and stepped bore masks; supplier fits need qualification. */
 class ToolingPin extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function parameters():Array<machinekit.component.ComponentParameter> return [
     P.length("diameter", 6),
     P.length("length", 40),

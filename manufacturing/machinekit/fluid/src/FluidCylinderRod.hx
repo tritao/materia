@@ -9,13 +9,13 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortKind;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Cylinder rod mounted at its tip, extending along local -Z. */
 class FluidCylinderRod extends MachineComponent {
   /** The cylinder purchase this rod comes in (its part number), or "" for a rod bought on its own. */
   public final purchasedWith:String;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final kind:PortKind, public final diameter:Float, public final length:Float,
       purchasedWith:String = "") {

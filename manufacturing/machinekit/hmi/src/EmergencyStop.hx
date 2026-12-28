@@ -11,6 +11,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A 22 mm twist-release emergency stop (XB2-ES542 style): a mushroom head on a collar, the stem through the
@@ -20,8 +21,7 @@ import materia.assembly.AssemblyFrames;
  * from photos. A compact maker's part (EAO Series 84, APEM EC Compact) is the same recipe with a thin base.
  */
 class EmergencyStop extends HmiPart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   /** Depth of the counterbore each terminal screw head sits in. */
   static inline final TERMINAL_POCKET:Float = 1.5;

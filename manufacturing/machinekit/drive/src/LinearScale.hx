@@ -9,6 +9,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A linear scale laid along a rail, read by a head on the carriage: `countsPerMillimetre` counts a
@@ -38,8 +39,7 @@ class LinearScale extends MachineComponent implements EncoderPart {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.linear-scale",

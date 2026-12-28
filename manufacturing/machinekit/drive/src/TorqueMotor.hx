@@ -11,6 +11,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Frameless direct-drive torque motor. Reference row is Assumed: its outside, bore and height are not a product's. */
 class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDrive {
@@ -32,8 +33,7 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
     P.quantity("backEmfConstant", 0.6928203230275509, "V/(rad/s)"),
     P.quantity("phaseResistance", 0.3, "ohm")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.torque-motor",
       parameters(),

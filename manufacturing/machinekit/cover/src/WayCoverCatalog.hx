@@ -1,6 +1,7 @@
 package machinekit.cover;
 
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 enum WayCoverKind {
   /** Folded bellows: compressed length per fold, extended up to `ratio` times the compressed length. */
@@ -15,44 +16,43 @@ enum WayCoverKind {
  * design that buys against a maker's row replaces the row.
  */
 typedef WayCoverRow = {
-  var id:String;
+  final id:String;
   /** Compact family code for readable purchase numbers; custom rows may retain their id. */
-  @:optional var purchaseCode:String;
-  var kind:WayCoverKind;
-  var description:String;
+  @:optional final purchaseCode:String;
+  final kind:WayCoverKind;
+  final description:String;
   /** The skin: a `MaterialLibrary` spec. */
-  var material:String;
+  final material:String;
   /** Bellows: compressed length per fold, mm. */
-  var foldCompressed:Float;
+  final foldCompressed:Float;
   /** Bellows: extended length over compressed length, at most. */
-  var ratio:Float;
+  final ratio:Float;
   /** Telescopic: length of one section, mm, and the overlap two neighbours keep when extended. */
-  var sectionLength:Float;
-  var overlap:Float;
+  final sectionLength:Float;
+  final overlap:Float;
   /** Telescopic: how much longer each further section makes the folded stack (its end fold and the stop that holds the next), mm. */
-  var stackStep:Float;
+  final stackStep:Float;
   /** Skin thickness, mm. */
-  var wall:Float;
+  final wall:Float;
   /** Radial clearance between a skin and the next one that moves relative to it, mm. */
-  var gap:Float;
+  final gap:Float;
   /** Width of the mounting lip of the end flanges, mm, and their thickness. */
-  var lip:Float;
-  var flangeThickness:Float;
+  final lip:Float;
+  final flangeThickness:Float;
   /** Mounting screw and the clearance hole of its flange, and the most the flange holes are apart, mm. */
-  var screw:String;
-  var clearance:Float;
-  var holePitch:Float;
+  final screw:String;
+  final clearance:Float;
+  final holePitch:Float;
   /** Thickness of the wiper lip at the moving end, mm. */
-  var wiper:Float;
+  final wiper:Float;
   /** Fastest travel speed the maker allows, mm/s. */
-  var maxSpeed:Float;
-  var basis:String;
+  final maxSpeed:Float;
+  final basis:String;
 }
 
 /** The way covers a design can choose from. */
 class WayCoverCatalog {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final cached = machinekit.cache.Once<ReadonlyArray<WayCoverRow>>();
+  static final cached = Once<ReadonlyArray<WayCoverRow>>();
 
   public static function rows():ReadonlyArray<WayCoverRow> {
     return cached.get(() -> [

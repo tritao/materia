@@ -14,19 +14,20 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.component.Procurement.ProcurementCodec;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef TensionSpringSpec = {
-  var designation:String;
+  final designation:String;
   /** Stiffness, N/mm, and the pull it starts to stretch at (initial tension), N. */
-  var rate:Float;
-  var preload:Float;
+  final rate:Float;
+  final preload:Float;
   /** Stretch it is rated for, mm. */
-  var maxExtension:Float;
-  var outerDiameter:Float;
-  var wireDiameter:Float;
+  final maxExtension:Float;
+  final outerDiameter:Float;
+  final wireDiameter:Float;
   /** Coiled body length and the length of each end loop, mm. */
-  var bodyLength:Float;
-  var loopLength:Float;
+  final bodyLength:Float;
+  final loopLength:Float;
 }
 
 /**
@@ -35,10 +36,8 @@ typedef TensionSpringSpec = {
  * that up; its pull at an extension is `tension(extension)`.
  */
 class TensionSpring extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<TensionSpringSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<TensionSpringSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:TensionSpringSpec;
 
   public static function catalog():Catalog<TensionSpringSpec> {

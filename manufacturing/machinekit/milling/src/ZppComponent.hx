@@ -11,11 +11,11 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Reviewed solid groups from pinned supplier STEP. Coordinates: X closes jaws, Y across jaws, Z up. */
 class ZppComponent extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   /** Supplier STEP imports by model, read once per file. */
   @:processWide("bounded thread-safe process-wide memo cache")
   static final sources = machinekit.cache.Memos.shapes("zpp-step-imports", 8);

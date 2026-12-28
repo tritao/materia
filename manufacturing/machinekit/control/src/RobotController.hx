@@ -4,11 +4,11 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.project.CabinetKind;
+import std.thread.Once;
 
 /** Robot cabinet with one drive reference per axis and separately wired digital I/O. */
 class RobotController extends ControllerCabinet {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(axes:Int = 6,
       inputs:Int = 16,

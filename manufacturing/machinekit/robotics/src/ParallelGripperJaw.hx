@@ -9,12 +9,12 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** One moving carriage. The second jaw uses the same part and the mirrored
  * prismatic coupling; its handed finger seat is derived from `side`. */
 class ParallelGripperJaw extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final spec:ParallelGripperSpec, public final side:Int) {
     if (spec == null || (side != -1 && side != 1)) throw "Gripper jaw needs a size row and side -1 or +1";

@@ -12,6 +12,7 @@ import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.JsonText;
 import materia.project.Patterns;
+import std.thread.Once;
 
 typedef MountNutStation = {
   var connector:String;
@@ -25,8 +26,7 @@ typedef MountNutStation = {
  * Frame: XY stock centred on origin, bottom z=0, washer mouths at z=10.
  */
 class LinearMountNutCassette extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final length:Float;
   public final width:Float;
   public final height:Float;

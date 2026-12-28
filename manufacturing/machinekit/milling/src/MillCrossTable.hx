@@ -10,12 +10,12 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** T-slot table with integral longitudinal ribs and a recessed X nut bracket seat.
  * Origin is the underside of the deck; ribs extend down to the guide blocks. */
 class MillCrossTable extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.cross-table",

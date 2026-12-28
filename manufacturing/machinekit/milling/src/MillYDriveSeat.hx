@@ -7,14 +7,14 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Steel Y-drive risers, mm. Z up, Y toward motor. Separate receiving holes
  * match HZMotion's checked pattern; external anchor bores meet the frame insert.
  * Tap bores are nominal machining requirements, not a joint strength calculation.
  */
 class MillYDriveSeat extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.hzmotion-y-drive-seat",
       [P.flag("floating", false)],

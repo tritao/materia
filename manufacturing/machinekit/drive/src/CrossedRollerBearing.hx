@@ -11,6 +11,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Crossed-roller precision bearing. Reference row is Assumed: its outside, bore and height are not a product's. */
 class CrossedRollerBearing extends MachineComponent {
@@ -23,8 +24,7 @@ class CrossedRollerBearing extends MachineComponent {
     P.quantity("axialRunout", 0.002, "mm"),
     P.quantity("momentStiffness", 1000000, "N m/rad")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.crossed-roller-bearing",
       parameters(),

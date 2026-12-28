@@ -11,6 +11,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingRoute;
+import std.thread.Once;
 
 /** Made coaxial support parts in the housing datum. The sleeve carries both
  * outer races; its gland closes their matched ground faces. The inner spacer
@@ -27,8 +28,7 @@ class OutboardBearingPart extends MachineComponent {
   },
     {x: 0, y: 0, z: into}, {x: 1, y: 0, z: 0});
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [P.choice("role", [
     "sleeve",
     "gland",

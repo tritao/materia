@@ -16,6 +16,7 @@ import machinekit.motion.PillowBlockSpec.PillowBlockSpec;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Base-mounted UCP-style pillow block unit. The housing is a cast base with two mounting
  * holes along the housing length and an insert-bearing envelope above the base. CAD frame: the
@@ -24,8 +25,7 @@ import materia.assembly.AssemblyFrames;
  * `axis` at the shaft centre, `input`/`output` at the housing ends, `base` on the mounting face,
  * and `bolt1`/`bolt2` at the two mounting-hole centres. */
 class PillowBlock extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<PillowBlockSpec>>();
+  static final table = Once<Catalog<PillowBlockSpec>>();
 
   public final bearing:DeepGrooveBearing;
   public final boreDiameter:Float;
@@ -293,8 +293,7 @@ class PillowBlock extends MachineComponent {
     return result;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.pillow-block",

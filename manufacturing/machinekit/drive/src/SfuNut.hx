@@ -7,13 +7,13 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.motion.SfuFamilyData.SfuNutReference;
+import std.thread.Once;
 
 /** Shared SFU flange family; published per-model dimensions, exact hole clearances and flats.
  * Root diameter is an explicit engineering input, not inferred from nominal size/lead.
  */
 class SfuNut extends LeadScrewNut {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final spec:SfuNutReference;
   public function new(model:String = "SFU1605", raceRootDiameter:Float = 0) {
     final s = SfuFamilyData.nut(model);

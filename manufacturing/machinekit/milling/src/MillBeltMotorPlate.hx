@@ -6,13 +6,13 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** X return-drive motor plate, across X, shaft along Y, bottom Z=0.
  * Fits a machined saddle recess; its pilot and bolt holes follow the selected motor's flange.
  */
 class MillBeltMotorPlate extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.belt-motor-plate",
       [ComponentRecipeSupport.choice("motor",

@@ -2,40 +2,40 @@ package machinekit.catalog;
 
 import materia.project.JsonText;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 typedef MotedisDownload = {
-  var url:String;
-  var format:String;
-  var size:String;
+  final url:String;
+  final format:String;
+  final size:String;
 }
 
 typedef MotedisProperty = {
-  var name:String;
-  var value:String;
+  final name:String;
+  final value:String;
 }
 
 typedef MotedisProduct = {
-  var id:String;
-  var supplier:String;
-  var sku:String;
-  var articleNumber:String;
-  var mpn:String;
-  var name:String;
-  var brand:String;
-  var productUrl:String;
-  var sourceSha256:String;
-  var retrievedAt:String;
-  var categories:Array<String>;
-  var properties:Array<MotedisProperty>;
-  var downloads:Array<MotedisDownload>;
+  final id:String;
+  final supplier:String;
+  final sku:String;
+  final articleNumber:String;
+  final mpn:String;
+  final name:String;
+  final brand:String;
+  final productUrl:String;
+  final sourceSha256:String;
+  final retrievedAt:String;
+  final categories:ReadonlyArray<String>;
+  final properties:ReadonlyArray<MotedisProperty>;
+  final downloads:ReadonlyArray<MotedisDownload>;
 }
 
 /** Real supplier identities and official technical downloads; geometry availability is explicit.
  * The snapshot covers the public CAD/technical database, not all shop inventory.
  */
 class MotedisCatalog {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final snapshot = machinekit.cache.Once<MotedisSnapshot>();
+  static final snapshot = Once<MotedisSnapshot>();
 
   static function read():MotedisSnapshot return snapshot.get(() -> {
     final parsed = JsonText.parse(MotedisCatalogData.json(), "Motedis catalog");

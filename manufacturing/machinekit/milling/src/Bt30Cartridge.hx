@@ -8,6 +8,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** BT30 packaging study. Ø90 body and Ø125 flange follow the DAIYA BT30SP
  * envelope; axial interfaces, bearing/shaft internals and mounting holes are
@@ -16,8 +17,7 @@ class Bt30Cartridge extends MachineComponent {
   public static inline final DIAMETER:Float = 90;
   public static inline final SEAT:Float = 60;
   public static inline final REAR:Float = 242;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.bt30-cartridge-study",
       [],

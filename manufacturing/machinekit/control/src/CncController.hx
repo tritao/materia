@@ -4,11 +4,11 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.project.CabinetKind;
+import std.thread.Once;
 
 /** CNC cabinet with drive references, digital inputs, general outputs and valve coils. */
 class CncController extends ControllerCabinet {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(axes:Int = 4,
       inputs:Int = 16,

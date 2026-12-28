@@ -10,6 +10,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /**
  * A length cut from DIN 976-1 threaded bar: a stud, where a grip is longer than the standard screws reach. Nominal
@@ -17,8 +18,7 @@ import materia.assembly.AssemblyFrames as F;
  * screw's shank. The cut length is not a catalogue size, so any positive length is accepted.
  */
 class ThreadedRod extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final thread:ThreadSpec;
   public final length:Float;
 

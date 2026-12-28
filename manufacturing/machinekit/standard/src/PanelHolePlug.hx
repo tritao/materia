@@ -10,6 +10,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
 import machinekit.component.MountingHoles;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Assumed procurement envelope, not a vendor claim. A moulded NBR push-in
  * plug closes a 10 mm tool-access port in 2 mm sheet. Compliant retention
@@ -21,8 +22,7 @@ class PanelHolePlug extends MachineComponent {
   public static inline final FLANGE_THICKNESS = 1.5;
   public static inline final STEM = 9.8;
   public static inline final STEM_LENGTH = 3.0;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.standard.panel-hole-plug", parameters(),

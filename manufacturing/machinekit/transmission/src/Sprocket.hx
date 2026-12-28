@@ -19,6 +19,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** Roller chain sprocket with a simplified tooth outline (straight flanks between root and tip
  * radii, not the true ANSI B29.1 seating-curve profile), extruded along local +Z.
@@ -50,8 +51,7 @@ class Sprocket extends MachineComponent {
     return result;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final chainTable = machinekit.cache.Once<Catalog<RollerChainSpec>>();
+  static final chainTable = Once<Catalog<RollerChainSpec>>();
   public final chain:Null<String>;
 
   public static function chainCatalog():Catalog<RollerChainSpec> {
@@ -158,8 +158,7 @@ class Sprocket extends MachineComponent {
     return result;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final chainRecipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final chainRecipeTypeCache = Once<ComponentType>();
 
   public static function chainRecipeType():ComponentType {
     return chainRecipeTypeCache.get(() -> ComponentType("machinekit.transmission.sprocket",
@@ -174,8 +173,7 @@ class Sprocket extends MachineComponent {
       .procured(_ -> Buy(null, null, "ANSI B29.1")));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final genericRecipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final genericRecipeTypeCache = Once<ComponentType>();
 
   public static function genericRecipeType():ComponentType {
     return genericRecipeTypeCache.get(() -> ComponentType("machinekit.transmission.generic-sprocket",

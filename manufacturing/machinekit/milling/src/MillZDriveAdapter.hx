@@ -8,14 +8,14 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** One flat T plate. Origin at column rail tops, centre X/Y.
  * Rear face +Y supports the pinned M80E STEP base; front M6 blind taps.
  * Stem clears both rails. Plate strength and casting anchors remain unqualified.
  */
 class MillZDriveAdapter extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function parameters():Array<ComponentParameter> return [
     P.length("motorOffset", 60),
     P.length("stemHeight", 60),

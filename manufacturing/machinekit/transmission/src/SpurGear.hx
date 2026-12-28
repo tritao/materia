@@ -15,6 +15,7 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** External involute spur gear, full-depth teeth (addendum and dedendum are adjusted by the
  * profile-shift coefficient), extruded along local +Z from z=0 to z=faceWidth. Backlash is a
@@ -193,8 +194,7 @@ class SpurGear extends MachineComponent {
     return b.label(b.cutAll(body, [bore], ["Bore"]), "Bored gear");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.transmission.spur-gear",

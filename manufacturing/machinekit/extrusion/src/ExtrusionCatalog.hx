@@ -2,49 +2,48 @@ package machinekit.extrusion;
 
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata;
-import machinekit.extrusion.ExtrusionSeriesCatalog.ExtrusionSeriesBlock;
+import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 typedef ExtrusionSeries = {
-  var id:String;
-  var grid:Float;
-  var opening:Float;
-  var undercut:Float;
-  var depth:Float;
-  var lip:Float;
-  var bore:Float;
-  var threads:Array<String>;
-  var bracketThread:String;
+  final id:String;
+  final grid:Float;
+  final opening:Float;
+  final undercut:Float;
+  final depth:Float;
+  final lip:Float;
+  final bore:Float;
+  final threads:ReadonlyArray<String>;
+  final bracketThread:String;
 }
 
 typedef ExtrusionProfileSpec = {
-  var designation:String;
-  var series:String;
-  var columns:Int;
-  var rows:Int;
+  final designation:String;
+  final series:String;
+  final columns:Int;
+  final rows:Int;
   /** Bits +X, +Y, -X, -Y. Closed variants are available on single-cell sections. */
-  var openFaces:Int;
+  final openFaces:Int;
 }
 
 /** Generic functional interfaces plus explicitly identified nominal supplier CAD sections.
  * Verification is per row; generic chambers, mass and stiffness are not vendor accurate.
  */
 class ExtrusionCatalog {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final profiles = machinekit.cache.Once<Catalog<ExtrusionProfileSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final seriesTable = machinekit.cache.Once<Array<ExtrusionSeriesBlock>>();
+  static final profiles = Once<Catalog<ExtrusionProfileSpec>>();
+  static final seriesTable = Once<ReadonlyArray<ExtrusionSeries>>();
 
-  public static function seriesIds():Array<String> return [for (row in seriesRows()) row.header.labels[0]];
+  public static function seriesIds():Array<String> return [for (row in seriesRows()) row.id];
 
   public static function series(id:String):ExtrusionSeries {
     for (row in seriesRows()) {
-      if (row.header.labels[0] == id) return row.definition();
+      if (row.id == id) return row;
     }
     throw 'Unknown extrusion series "$id"';
   }
 
-  static function seriesRows():Array<ExtrusionSeriesBlock> return seriesTable.get(() -> ExtrusionSeriesCatalog.builtIn()
-    .series);
+  static function seriesRows():ReadonlyArray<ExtrusionSeries>
+    return seriesTable.get(() -> [for (row in ExtrusionSeriesCatalog.builtIn().series) row.definition()]);
 
   public static function catalog():Catalog<ExtrusionProfileSpec> {
     return profiles.get(() -> {

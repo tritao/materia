@@ -8,6 +8,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /**
  * GE-coolant; owns its stock, interfaces and manufacturing route.
@@ -16,8 +17,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * choices, so they are its recipe inputs.
  */
 class HobberCoolantPort extends HobberMadePart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final portRecipe = machinekit.cache.Once<ComponentType>();
+  static final portRecipe = Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [
     P.length("width", 24),

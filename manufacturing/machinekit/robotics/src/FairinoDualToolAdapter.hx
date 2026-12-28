@@ -9,6 +9,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Purchased complete adapter: connector bodies and leads are not separate BOM purchases.
     Photo-based layout envelopes, NOT supplier dimensional CAD or verified electrical mating.
@@ -76,8 +77,7 @@ class FairinoDualToolAdapter extends MachineComponent {
       });
     }
   }
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.robotics.fairino-dual-tool-adapter",
       [ComponentRecipeSupport.choice("variant", ["Standard", "Expert"], "Standard")],

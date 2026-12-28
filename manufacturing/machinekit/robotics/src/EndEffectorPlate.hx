@@ -14,6 +14,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
+import std.thread.Once;
 
 /** Adapter plate between a robot's `RobotFlange` and a tool: one face mates to the flange's
  * mounting pattern (a blind recess for its pilot boss, bolt and pin clearance holes), the other
@@ -138,10 +139,8 @@ class EndEffectorPlate extends MachineComponent {
     }
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final toolScrewCatalogCache = machinekit.cache.Once<CatalogIndex>();
+  private static final recipeTypeCache = Once<ComponentType>();
+  private static final toolScrewCatalogCache = Once<CatalogIndex>();
 
   static function toolScrewCatalog():CatalogIndex {
     return toolScrewCatalogCache.get(() -> {

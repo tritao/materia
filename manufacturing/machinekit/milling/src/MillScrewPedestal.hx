@@ -7,11 +7,11 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Bearing riser: Z up, +Y toward motor. Rear base bolts leave room for front motor anchors. */
 class MillScrewPedestal extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 100),

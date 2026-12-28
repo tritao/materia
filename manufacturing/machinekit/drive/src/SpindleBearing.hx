@@ -11,6 +11,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.SpindleBearingData.SpindleBearingRow;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Catalogue angular-contact spindle bearing. Frame: front z0, rear z width.
  * The seal/race envelope and annular inertia distribution are approximations;
@@ -18,8 +19,7 @@ import materia.assembly.AssemblyFrames;
  * Two GA bearings mounted DB form the outboard's preloaded pair. */
 class SpindleBearing extends MachineComponent {
   public final row:SpindleBearingRow;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
     P.choice("model", SpindleBearingData.catalog().designations(), SpindleBearingData.SKF_MODEL),
     P.quantity("radialRunout", 0.0015, "mm"),

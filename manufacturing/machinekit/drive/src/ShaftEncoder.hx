@@ -10,6 +10,7 @@ import machinekit.component.MachineComponent;
 import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A rotary encoder that rides a shaft end, such as a stepper's back shaft: the housing a standard
@@ -48,8 +49,7 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.shaft-encoder",

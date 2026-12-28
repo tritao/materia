@@ -16,14 +16,14 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** Set-screw shaft collar, sized by bore diameter, for an axial stop clamped onto a shaft.
  * CAD frame: axis along +Z, spanning z=0..width, matching `HexNut`/`FlatWasher`. Connectors:
  * `front`, `back` (faces) and `axis` (mid-width), all with +Y along +Z.
  */
 class ShaftCollar extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<ShaftCollarSpec>>();
+  static final table = Once<Catalog<ShaftCollarSpec>>();
 
   public var boreDiameter:Float {
     get return spec.boreDiameter;
@@ -85,8 +85,7 @@ class ShaftCollar extends MachineComponent {
     return b.label(b.cutAll(b.label(b.cylinderZ(spec.outerDiameter / 2, 0, spec.width), "Body"),
       [b.cylinderZ(spec.boreDiameter / 2, -0.1, spec.width + 0.1)], ["Bore"]), "Collar");
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.shaft-collar",

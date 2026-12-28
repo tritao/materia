@@ -6,6 +6,7 @@ import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Passive power/data passage. Two logical services share each physical connector.
     Socket dimensions are planning envelopes; this is not an M8/M12 or DH pinout. */
@@ -144,8 +145,7 @@ class ToolServiceModule extends MachineComponent {
     }
     return current;
   }
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<machinekit.component.ComponentType>();
+  static final recipe = Once<machinekit.component.ComponentType>();
   public static function recipeType():machinekit.component.ComponentType {
     return recipe.get(() -> machinekit.component.ComponentType("machinekit.robotics.tool-service-module",
       [

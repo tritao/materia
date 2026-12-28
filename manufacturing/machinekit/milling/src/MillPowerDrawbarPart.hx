@@ -11,13 +11,13 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** Separately itemised study hardware, in the cartridge gauge frame: the rotor, drawbar, disc springs, gripper and
  * pull stud, the tool holder, and the compact release cylinder (MillDrawbarLayout) on its reaction frame. Spring
  * preload, gripper details and cylinder pressure/force remain selection inputs. */
 class MillPowerDrawbarPart extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static final roles:ReadonlyArray<String> = [
     "drawbar",
     "springs",

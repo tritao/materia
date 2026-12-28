@@ -2,16 +2,24 @@ package machinekit.component;
 
 import std.collections.ReadonlyArray;
 
+/** Hardware a variant needs besides its own part. */
+typedef VariantHardware = {
+  final partNumber:String;
+  final quantity:Int;
+  final description:String;
+  final material:String;
+}
+
 /** Declared manufacturing intent, not a certificate of process or load capability. */
 class ManufacturingVariant {
-  final requiredHardware:Array<{partNumber:String, quantity:Int, description:String, material:String}>;
-  final pending:Array<String>;
+  final requiredHardware:ReadonlyArray<VariantHardware>;
+  final pending:ReadonlyArray<String>;
   public function new(public final id:String,
       public final process:String,
       public final material:String,
       public final status:String,
-      hardware:Array<{partNumber:String, quantity:Int, description:String, material:String}>,
-      pendingChecks:Array<String>) {
+      hardware:ReadonlyArray<VariantHardware>,
+      pendingChecks:ReadonlyArray<String>) {
     if (id == null || id == "" || process == null || process == "" || material == null || material == ""
       || (status != "prototype" && status != "validated")) {
       throw "Invalid manufacturing variant";
@@ -24,14 +32,9 @@ class ManufacturingVariant {
       if (item.partNumber == "" || item.quantity <= 0) throw "Invalid variant hardware";
       materialkit.MaterialLibrary.fromSpec(item.material);
     }
-    requiredHardware = [for (item in hardware) {
-      partNumber: item.partNumber, quantity: item.quantity, description: item.description, material: item.material
-    }];
+    requiredHardware = hardware.copy();
     pending = pendingChecks.copy();
   }
-  public function hardware():Array<{partNumber:String,
-    quantity:Int, description:String, material:String}> return [for (item in requiredHardware) {
-      partNumber: item.partNumber, quantity: item.quantity, description: item.description, material: item.material
-    }];
+  public function hardware():ReadonlyArray<VariantHardware> return requiredHardware;
   public function pendingChecks():ReadonlyArray<String> return pending;
 }

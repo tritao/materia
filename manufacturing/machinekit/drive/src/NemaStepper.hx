@@ -20,17 +20,15 @@ import machinekit.component.MachineComponent;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
+import std.thread.Once;
 
 /** Stepper motor built from a NEMA mounting interface and a named motor variant.
  * CAD frame: mounting face at z=0, body toward -Z, shaft along +Z.
  */
 class NemaStepper extends MachineComponent implements MotorDrive {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final frameTable = machinekit.cache.Once<Catalog<NemaFrameInterface>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final variantTable = machinekit.cache.Once<Catalog<StepperMotorVariant>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final ratingTable = machinekit.cache.Once<Catalog<StepperMotorRating>>();
+  static final frameTable = Once<Catalog<NemaFrameInterface>>();
+  static final variantTable = Once<Catalog<StepperMotorVariant>>();
+  static final ratingTable = Once<Catalog<StepperMotorRating>>();
 
   /** Frame mounting dimensions; kept as `spec` for existing callers. */
   public final spec:NemaFrameInterface;
@@ -442,8 +440,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     return super.buildTool(name, values);
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final namedRecipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final namedRecipeTypeCache = Once<ComponentType>();
 
   public static function namedRecipeType():ComponentType {
     return namedRecipeTypeCache.get(() -> ComponentType("machinekit.motion.nema-stepper",
@@ -473,8 +470,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       }));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final genericRecipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final genericRecipeTypeCache = Once<ComponentType>();
 
   public static function genericRecipeType():ComponentType {
     return genericRecipeTypeCache.get(() -> ComponentType("machinekit.motion.generic-nema-stepper",

@@ -13,12 +13,12 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Assumed catalogue-class ISO30 ER32 tool holder. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class ToolHolder extends AssumedCatalogComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("gaugeDiameter", 31.75),
     P.length("taperLength", 45),

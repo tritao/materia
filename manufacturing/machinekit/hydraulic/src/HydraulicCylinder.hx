@@ -11,13 +11,13 @@ import machinekit.fluid.CylinderControlSpec;
 import machinekit.fluid.CylinderSpec;
 import machinekit.fluid.FluidCylinderRod;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.
  * Dimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.
  */
 class HydraulicCylinder extends MachineComponent implements CylinderSpec {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public var bodyLength:Float {
     get return stroke + 2 * capLength;
   }

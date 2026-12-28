@@ -11,17 +11,18 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.component.Procurement.ProcurementCodec;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef WireSupplySpec = {
-  var designation:String;
+  final designation:String;
   /** Highest output voltage, V, and the current it is rated for, A. */
-  var maxVolts:Float;
-  var ratedCurrent:Float;
+  final maxVolts:Float;
+  final ratedCurrent:Float;
   /** Mains it runs from, V. */
-  var mainsVolts:Float;
-  var width:Float;
-  var depth:Float;
-  var height:Float;
+  final mainsVolts:Float;
+  final width:Float;
+  final depth:Float;
+  final height:Float;
 }
 
 /**
@@ -30,10 +31,8 @@ typedef WireSupplySpec = {
  * its only protection. All wires hang on it in parallel through the comb bars.
  */
 class WireSupply extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<WireSupplySpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<WireSupplySpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:WireSupplySpec;
 
   public static function catalog():Catalog<WireSupplySpec> {

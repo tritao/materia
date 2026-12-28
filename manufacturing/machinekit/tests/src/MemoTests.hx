@@ -1,12 +1,13 @@
 import cadkit.modeling.Part;
 import machinekit.cache.Memo;
 import machinekit.cache.Memos;
-import machinekit.cache.Once;
 import machinekit.cache.Parallel;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.MachineComponent;
+import std.collections.ReadonlyArray;
 import std.thread.Mutex;
+import std.thread.Once;
 import std.thread.Semaphore;
 import std.thread.Thread;
 
@@ -31,7 +32,7 @@ class MemoTests {
   static final nullable = Memo<Null<String>>("test-nullable", 4);
   static final solids = Memos.parts("test-solids", 8);
   static final counted = Memo<Int>("test-counted", 64);
-  static final once = Once<Array<Int>>();
+  static final once = Once<ReadonlyArray<Int>>();
 
   static function bounded():Void {
     var builds = 0;
@@ -213,11 +214,31 @@ class MemoTests {
       "a default part that asks for its own inputs is still refused: " + refused);
   }
 
+  /** Declaring a term answers a new recipe: the one it was declared on keeps its own, and one default part settles both. */
+  static function recipeTerms():Void {
+    var builds = 0;
+    final bare = ComponentType("test.terms", [ComponentRecipeSupport.length("size", 10)], _ -> {
+      builds++;
+      return SettledTestPart();
+    });
+    final numbered = bare.numbered(_ -> "TEST-TERMS").versioned(3);
+    check(bare.generatorVersion == 1 && numbered.generatorVersion == 3, "a declared version leaves the first recipe's");
+    check(numbered != bare && numbered.cacheIdentity == bare.cacheIdentity,
+      "recipes of one generator share its geometry");
+    check(bare.parameters().length == 2 && numbered.parameters().length == 2 && builds == 1,
+      "one default part settles both recipes: " + builds);
+    var refused = "";
+    try _ = numbered.numbered(_ -> "AGAIN") catch (error:Exception) refused = '$error';
+    check(refused.contains("Part number already defined"), "a term is declared once: " + refused);
+    check(bare.numbered(_ -> "OTHER") != numbered, "the first recipe can still be numbered");
+  }
+
   public static function main():Void {
     bounded();
     nativeCopies();
     threaded();
     recipeInputs();
+    recipeTerms();
     println("memo tests: " + passed + " checks passed (" + Parallel.threads() + " threads)");
   }
 }

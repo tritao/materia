@@ -12,14 +12,14 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.power.DcVoltage;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Controller ADC front end: NTC to ground, pull-up to an assumed ideal reference.
  * The envelope is authored, not a verified board layout; ADC quantization and pin
  * assignments belong to a concrete controller. All electrical values are explicit.
  */
 class ThermistorInput extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final pullupOhm:Float, public final reference:DcVoltage, public final channels:Int,
       public final width:Float, public final depth:Float, public final height:Float) {

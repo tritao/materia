@@ -14,24 +14,25 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef HotendSpec = {
-  var designation:String;
+  final designation:String;
   /** Heatsink: diameter and length, mm. The filament enters at its top. */
-  var heatsinkDiameter:Float;
-  var heatsinkLength:Float;
+  final heatsinkDiameter:Float;
+  final heatsinkLength:Float;
   /** Heater block, mm. It carries the cartridge, the thermistor and the nozzle. */
-  var blockWidth:Float;
-  var blockDepth:Float;
-  var blockHeight:Float;
+  final blockWidth:Float;
+  final blockDepth:Float;
+  final blockHeight:Float;
   /** Thermal model (assumed): heat capacity of the block with nozzle and cartridge, J/K; heat lost to still air, W/K;
    * extra loss at full part-cooling fan, W/K. */
-  var heatCapacity:Float;
-  var lossCoefficient:Float;
-  var fanLossCoefficient:Float;
+  final heatCapacity:Float;
+  final lossCoefficient:Float;
+  final fanLossCoefficient:Float;
   /** Nominal melt-zone throughput for this hardware (assumed), mm^3/s. */
-  var maxVolumetricFlow:Float;
-  var maxTemperature:Float;
+  final maxVolumetricFlow:Float;
+  final maxTemperature:Float;
 }
 
 /**
@@ -41,10 +42,8 @@ typedef HotendSpec = {
  * the top of the heatsink and the cartridge and thermistor seats are in the block.
  */
 class Hotend extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<HotendSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<HotendSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:HotendSpec;
 
   public static function catalog():Catalog<HotendSpec> {

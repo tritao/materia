@@ -9,6 +9,7 @@ import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A panel rotary switch with a knob: a threaded bush through the panel with a nut, a round switch body
@@ -18,8 +19,7 @@ import materia.assembly.AssemblyFrames;
  * one input per position: exactly one closed is a valid position.
  */
 class RotarySwitch extends HmiPart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [
     HmiPart.basisParameter("assumed"),

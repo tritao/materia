@@ -12,14 +12,14 @@ import machinekit.component.ComponentRecipeSupport as P;
 import materia.casting.InsertHole;
 import materia.casting.InsertMountHoleRequirement;
 import materia.casting.InsertMountHoleRequirement.InsertMountHoleRequirements;
+import std.thread.Once;
 
 /** A fabricated C45 mounting member, not a cast-in insert. Shared rail/rack/
  * scale receiver and adjustment steel rebuilds from its source drilling.
  * Welded host pads remain separate parts; this member is bolted to them.
  */
 class LinearMountSteel extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final width:Float;
   public final length:Float;
   public final thickness:Float;

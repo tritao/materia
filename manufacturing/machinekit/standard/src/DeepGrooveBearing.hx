@@ -22,14 +22,15 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.standard.BearingFit.BearingHousingFit;
 import machinekit.standard.BearingFit.BearingShaftFit;
+import std.thread.Once;
 
 /** ISO 15 boundary dimensions in millimetres; `chamfer` is the minimum corner radius r_s. */
 typedef DeepGrooveBearingSpec = {
-  var designation:String;
-  var bore:Float;
-  var outside:Float;
-  var width:Float;
-  var chamfer:Float;
+  final designation:String;
+  final bore:Float;
+  final outside:Float;
+  final width:Float;
+  final chamfer:Float;
 }
 
 /** Radial ball bearing with exact boundary dimensions and simplified rings (no balls or cage).
@@ -37,8 +38,7 @@ typedef DeepGrooveBearingSpec = {
  * Connectors: `front`, `back` (faces) and `axis` (mid-width), all with +Y along +Z.
  */
 class DeepGrooveBearing extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<DeepGrooveBearingSpec>>();
+  static final table = Once<Catalog<DeepGrooveBearingSpec>>();
 
   public var bore:Float {
     get return spec.bore;
@@ -188,8 +188,7 @@ class DeepGrooveBearing extends MachineComponent {
     return super.buildTool(name, values);
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.deep-groove-bearing",

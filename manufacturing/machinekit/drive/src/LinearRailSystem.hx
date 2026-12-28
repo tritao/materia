@@ -12,14 +12,14 @@ import machinekit.motion.LinearRailProfile.LinearRailRating;
 import machinekit.motion.MiniatureRailCatalog.MiniatureCarriageBlock;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** Catalog-backed profile-rail guide assembly. This is an alternative to the round-rod
  * `LinearGuideSystem`: the rail is fixed and one or more blocks travel along its axis. Rows are
  * keyed by carriage designation; each names its rail, the tables it comes from, and the load
  * ratings published for it. */
 class LinearRailSystem {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<LinearRailProfileSpec>>();
+  static final table = Once<Catalog<LinearRailProfileSpec>>();
 
   public static inline final HIWIN_MG =
     "https://damencnc.com/userdata/file/3455-3_HIWIN_MGN_and_MGW_Product_Catalog_2023.pdf";

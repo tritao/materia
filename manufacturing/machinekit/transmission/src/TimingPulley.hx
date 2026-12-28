@@ -12,6 +12,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** Timing belt pulley with an explicit belt family and a simplified tooth outline. The
  * groove is a straight-flank preview, not a belt manufacturer's tooth profile. The pitch line
@@ -126,8 +127,7 @@ class TimingPulley extends MachineComponent {
     return result;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final standardRecipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final standardRecipeTypeCache = Once<ComponentType>();
 
   public static function profileFromToken(value:String):TimingBeltProfile return switch value {
     case "GT2":
@@ -164,8 +164,7 @@ class TimingPulley extends MachineComponent {
       .procured(_ -> Buy(null, null, null)));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final customRecipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final customRecipeTypeCache = Once<ComponentType>();
 
   public static function customRecipeType():ComponentType {
     return customRecipeTypeCache.get(() -> ComponentType("machinekit.transmission.custom-timing-pulley",

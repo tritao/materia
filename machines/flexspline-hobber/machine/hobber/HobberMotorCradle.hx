@@ -13,6 +13,7 @@ import machinekit.component.RouteHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** GE-motor-cradle: the B servo's milled cradle on the spindle seat; recorded in the seat's frame (see `record`). */
 class HobberMotorCradle extends HobberMadePart {
@@ -295,8 +296,7 @@ class HobberMotorCradle extends HobberMadePart {
     });
     return list;
   }
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final cradleRecipe = machinekit.cache.Once<ComponentType>();
+  static final cradleRecipe = Once<ComponentType>();
 
   public static function cradleType():ComponentType return cradleRecipe.get(() -> ComponentType("machinekit.hobbing.motor-cradle",
     [],

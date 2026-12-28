@@ -10,13 +10,13 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Parametric reconstruction, not supplier CAD. RKE92 external dimensions are
  * published; internal slides, mounting accessories and recesses are nominal.
  */
 class Rke92VisePart extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function parameters():Array<ComponentParameter> return [
     P.choice("role", ["body", "jaw-back", "slide", "jaw-plate", "drive", "stop", "clamp", "key"], "body"),
     P.length("depth", 39)

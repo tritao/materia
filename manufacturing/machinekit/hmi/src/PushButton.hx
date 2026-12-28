@@ -10,6 +10,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A 16 mm panel push button: a bezel flange and a domed cap in front, a threaded barrel through the panel
@@ -18,8 +19,7 @@ import materia.assembly.AssemblyFrames;
  * terminals) are on the body's rear end, where the wires leave backward.
  */
 class PushButton extends HmiPart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [
     HmiPart.basisParameter("assumed"),

@@ -8,10 +8,11 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** A plate with a window, recorded by overriding `record`: length and width are recipe inputs, thickness is ground stock. */
 class RecordedTestPlate extends MachineComponent {
-  public static final recipe = machinekit.cache.Once<ComponentType>();
+  public static final recipe = Once<ComponentType>();
 
   static function parameters():Array<machinekit.component.ComponentParameter> return [
     P.length("length", 120),

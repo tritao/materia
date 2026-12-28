@@ -13,23 +13,23 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef PushInFittingRow = {
-  var maker:String;
-  var designation:String;
-  var label:String;
-  var envelopeDiameterMm:Float;
-  var envelopeLengthMm:Float;
-  var tubeOdMm:Float;
-  var thread:String;
-  var massKg:Float;
+  final maker:String;
+  final designation:String;
+  final label:String;
+  final envelopeDiameterMm:Float;
+  final envelopeLengthMm:Float;
+  final tubeOdMm:Float;
+  final thread:String;
+  final massKg:Float;
 }
 
 /** A threaded push-in fitting from a maker's catalogue: thread to tube OD. Cylindrical envelope and centre/inertia
  * are approximations; the published weight is retained. */
 class PushInFitting extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<PushInFittingRow>>();
+  static final table = Once<Catalog<PushInFittingRow>>();
   public final spec:PushInFittingRow;
 
   public static function catalog():Catalog<PushInFittingRow> {
@@ -75,8 +75,7 @@ class PushInFitting extends MachineComponent {
     declareMass(m, Vector(0, 0, -h / 2), InertiaTensor(transverse, 0, 0, transverse, 0, m * r * r / 2));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.pneumatic.push-in-fitting",

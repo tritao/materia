@@ -15,13 +15,13 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.structural.LevelingFootSpec;
 import machinekit.structural.LevelingFootSpec.LevelingFootCodec;
 import machinekit.structural.LevelingFootSpec.FootStemEnvelope;
+import std.thread.Once;
 
 /** Shared nominal foot hardware: bought foot, pad, screw, removable plate or nut.
  * Saved dimensions are layout assumptions. Supplier geometry and load qualification remain pending.
  */
 class LevelingFoot extends AssumedCatalogComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   final spec:LevelingFootSpec;
 
   public static function parameters():Array<ComponentParameter> return [P.text("part",

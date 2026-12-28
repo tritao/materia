@@ -16,24 +16,23 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef NozzleSpec = {
-  var designation:String;
+  final designation:String;
   /** Diameter of the orifice, mm. */
-  var orifice:Float;
+  final orifice:Float;
   /** Across the hex flats, and the heights of the hex and the cone below it, mm. */
-  var hexSize:Float;
-  var hexHeight:Float;
-  var coneHeight:Float;
-  var tipDiameter:Float;
+  final hexSize:Float;
+  final hexHeight:Float;
+  final coneHeight:Float;
+  final tipDiameter:Float;
 }
 
 /** A brass M6 nozzle. Origin: the orifice, with the nozzle standing up along +Z; `tip` is there. */
 class Nozzle extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<NozzleSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<NozzleSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:NozzleSpec;
 
   public static function catalog():Catalog<NozzleSpec> {

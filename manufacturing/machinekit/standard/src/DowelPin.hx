@@ -15,6 +15,7 @@ import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /**
  * ISO 8734 type A dowel pin: hardened steel, diameter tolerance m6, driven into holes reamed H7 (a light press fit) in both
@@ -22,8 +23,7 @@ import machinekit.component.MachineComponent;
  * The preferred length series is `standardLengths()`; `standardLengthAtLeast` picks from it like a screw's.
  */
 class DowelPin extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<DowelPinSpec>>();
+  static final table = Once<Catalog<DowelPinSpec>>();
 
   static function rows():Array<DowelPinSpec> return [
     {size: "3", diameter: 3, chamfer: 0.4},
@@ -115,8 +115,7 @@ class DowelPin extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.cylinderZ(spec.diameter / 2, 0, length), "Pin");
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.dowel-pin",

@@ -15,6 +15,7 @@ import machinekit.component.MountingFace;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Explicit flange dimensions, mm, for catalogue nuts with independently specified geometry. */
 typedef ScrewNutDimensions = {
@@ -321,8 +322,7 @@ class LeadScrewNut extends MachineComponent {
     return outline.to("top", bore, top).close("bore");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.lead-screw-nut",

@@ -11,6 +11,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingRoute;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Made BT30 hob arbor. MAS BT30 shank dimensions are catalogued; hob seat,
  * face key, lock-nut thread and outboard journal are project design inputs. */
@@ -30,8 +31,7 @@ class HobArbor extends MachineComponent {
     P.quantity("radialRunout", 0.002, "mm"),
     P.quantity("axialRunout", 0.002, "mm")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.hob-arbor", parameters(), v -> HobArbor(v))
       .numbered(_ -> "HOB-ARBOR-BT30").procured(_ -> Make("turning and grinding")).requiringInputs([

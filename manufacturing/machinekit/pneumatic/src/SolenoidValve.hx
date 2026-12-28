@@ -8,6 +8,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.fluid.ValveSpec;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Reference 5/2 valve. Exhausts are atmospheric; P supplies A or B, never both.
  * A single coil reverses the spring-return state. Double coils select and latch A/B.
@@ -22,8 +23,7 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
   public final bodyHeight:Float = 30;
   /** Outside diameter (mm) of the tube its push-in ports take. */
   static inline final TUBE_DIAMETER = 6;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public function new(public final doubleSolenoid:Bool = false, public final normallyToA:Bool = false,
       pilotChecks:Bool = false) {
     super((doubleSolenoid ? "VALVE-5/2-DOUBLE" : "VALVE-5/2-SINGLE") + (pilotChecks ? "-PILOT-CHECKS" : ""),

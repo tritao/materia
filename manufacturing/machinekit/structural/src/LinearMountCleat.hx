@@ -11,13 +11,13 @@ import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Machined C45 angle cleat, not a welded overlap or virtual connection.
  * Local base spans X=0..28, Y=±32 (end pieces shifted 3 mm inward); web X=0..11. Source dimensions are engineering
  * inputs. Two recessed M6 base clearances and two recessed M6 web clearances have real connectors. */
 class LinearMountCleat extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final height:Float;
   public final bodyShift:Float;
   public static inline final WALL = 11.0;

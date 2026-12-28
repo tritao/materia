@@ -13,6 +13,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import hobber.HobberDrives.HobberDriveAxis;
+import std.thread.Once;
 
 /**
  * GE-X-fixed-drive-bar; owns its stock, interfaces and manufacturing route.
@@ -21,8 +22,7 @@ import hobber.HobberDrives.HobberDriveAxis;
  * bar towards the support.
  */
 class HobberDriveBar extends HobberMadePart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final barRecipe = machinekit.cache.Once<ComponentType>();
+  static final barRecipe = Once<ComponentType>();
 
   /** Its own recipe: which axis and which end; every dimension follows from the drive and its support. */
   public static function barType():ComponentType return barRecipe.get(() -> ComponentType("machinekit.hobbing.drive-bar",

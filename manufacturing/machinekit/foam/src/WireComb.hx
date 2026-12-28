@@ -10,6 +10,7 @@ import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * The toothed copper bar that holds a foam cutter's wires and carries their current. It stands upright with slits a
@@ -29,8 +30,7 @@ class WireComb extends MachineComponent {
   public final height:Float;
   /** Height of a slit, millimetres. */
   public static inline final SLIT:Float = 1.0;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(pitch:Float = 10, public final slots:Int = 26, public final width:Float = 30,
       public final thickness:Float = 12) {

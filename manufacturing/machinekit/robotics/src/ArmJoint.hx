@@ -11,6 +11,7 @@ import machinekit.motion.MotorDrive;
 import machinekit.motion.ServoMotor;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Joint module of a serial arm: a cylindrical housing along local +Z with a fixed `stator` face at
  * z=0 and the rotating output `rotor` face at z=length. The housing belongs to the link before the
@@ -69,8 +70,7 @@ class ArmJoint extends MachineComponent implements MotorDrive {
     }
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.arm-joint",

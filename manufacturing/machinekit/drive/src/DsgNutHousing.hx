@@ -13,14 +13,14 @@ import machinekit.component.MachineComponent;
 import machinekit.component.MountingHoles;
 import machinekit.motion.SfuFamilyData.DsgHousingReference;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** DSG housing: base Y=0, shaft +Z at Y=h, nut flange seats on Z=0.
  * SFU nut must be rotated 90 degrees about Z so its flats match housing height.
  * Published tables omit blind thread depths: caller supplies them for clearance/engagement modelling.
  */
 class DsgNutHousing extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final spec:DsgHousingReference;
   public function new(model:String = "DSG16H", public final baseThreadDepth:Float = 0,
       public final flangeThreadDepth:Float = 0) {

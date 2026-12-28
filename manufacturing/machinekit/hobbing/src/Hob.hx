@@ -22,6 +22,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Physical tool envelope, generated from the same rack/HobDesign as the rake cutter.
     The optional detailed B-rep uses its rake sections, with explicit assumed relief. */
@@ -58,8 +59,7 @@ class Hob extends MachineComponent {
     P.length("axialRunout", 0.002),
     P.length("profileError", 0.001)
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.hob", parameters(), v -> Hob(v))
       .numbered(v -> 'HOB-ASSUMED-M${Dimension.format(v.number("module"))}-D${Dimension.format(v.number("outside"))}-B${Dimension.format(v.number("bore"))}-${v.integer("starts")}S-${v.integer("gashes")}G')

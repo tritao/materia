@@ -8,14 +8,14 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Horizontal direct-drive cage. +Z goes from pedestal toward motor; +Y is up.
  * Low anchor holes run through the legs and meet the pedestal's front tapped holes.
  * Motor receiving pattern follows the 60 mm Leadshine catalog interface.
  */
 class MillServoMount extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 100),

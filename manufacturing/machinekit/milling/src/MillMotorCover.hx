@@ -7,13 +7,13 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Removable three-sided motor hood, open below and toward the coupling (+Y).
  * Mounting screw details depend on the selected motor cage; 2 mm sheet is assumed.
  */
 class MillMotorCover extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 118),
     P.length("depth", 220),

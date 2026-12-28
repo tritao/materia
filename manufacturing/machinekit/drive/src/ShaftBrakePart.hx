@@ -9,6 +9,7 @@ import machinekit.component.Dimension;
 import machinekit.component.IncludedInPurchase;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Assumed 4 N m spring-applied shaft brake. The hub and disc rotate with the motor;
  * front, shell and back sectors attach to its mount. Separate sectors keep their convex
@@ -22,8 +23,7 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   public final hubRadius:Float;
   public final discRadius:Float;
   public final bodyRadius:Float;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final bore:Float, public final role:String, public final sector:Int = 0) {
     if (!(bore > 0) || !Math.isFinite(bore) || (switch role {

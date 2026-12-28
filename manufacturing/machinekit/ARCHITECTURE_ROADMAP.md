@@ -32,7 +32,7 @@ Workspace `[layering]` orders packages strictly bottom-up (dependencies may only
 | 1 | `projectkit`, `gearkit`, `machinekit-actuator`, `machinekit-core` | Pure-data schemas, actuator data, ADR-006 MachineKit blueprints (`ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) |
 | 2 | `manufacturing/*` (`manufacturingkit`), `machinekit-operator` *(1,388 LOC)*, `machinekit-panels`, `collisionkit` | Kernel-free manufacturing/tooling data, operator profiles/wire protocol, panel layouts |
 | 3 | `cadkit`, `collisionkit-native` | OCCT B-Rep modeling, Coal/V-HACD collision |
-| 4 | **`machinekit-catalog`** *(1,792 LOC)* | Shared caches (`Once`/`Memo`/`Memos`), supplier catalogs, `MetricThreadCatalog`, `HzMotionCatalog`/`RbkMountData`, `BomSchema` |
+| 4 | **`machinekit-catalog`** *(1,792 LOC)* | Shared caches (`Memo`/`Memos`), supplier catalogs, `MetricThreadCatalog`, `HzMotionCatalog`/`RbkMountData`, `BomSchema` |
 | 5 | **`machinekit-component`** *(6,515 LOC)* | `MachineComponent`, `ComponentRegistry`, `Bom`, `ManufacturingRoute`, `GroundStock`, `BlockBracket`, `MachinedPlate`, `MountingFace`, `BoltedFace`, `machinekit.contracts` (`Diagnostics`, `AxisDriveBuilder`, …), `sensing` facets |
 | 6 | **`machinekit-standard`** *(2,775 LOC)*, **`machinekit-power`** *(1,434 LOC)*, **`machinekit-fluid`** *(340 LOC)* | ISO/DIN fasteners/bearings/keys, electrical power & supplies, shared fluid bodies/manifolds/rods |
 | 7 | **`machinekit-transmission`** *(3,622 LOC)*, **`machinekit-design`** *(672 LOC)* | Timing belts/pulleys/elasticity/stretch, spur & helical gears/racks/pinions, sprockets; design requirements, interfaces, geometry checks, threaded-hole policies |
@@ -83,7 +83,7 @@ An AST/import scan across all 929 `.hx` files in `manufacturing/machinekit/haxe/
 | `enclosure` | **Extracted (`machinekit-enclosure`)** | 10 | 847 | 0 | 6 | Pure leaf (MK3b) |
 | `control` | **Extracted (`machinekit-control`)** | 12 | 821 | 0 | 1 | Layer 6 controllers & sensors via `ControllerCabinetFacet` / `DigitalSensorFacet` (MK3e) |
 | `electrical` | **Extracted (`machinekit-electrical`), since folded into `machinekit-power` / `machinekit-document`** | 2 | 629 | 0 | 3 | Pure leaf (MK3c) |
-| `cache` | **Extracted (`machinekit-catalog`)** | 4 | 533 | 0 | 0 | Layer 4 shared caches (`Once`, `Memo`, `Memos`, `SoftMemo`; MK3f) |
+| `cache` | **Extracted (`machinekit-catalog`)** | 3 | 486 | 0 | 0 | Layer 4 shared caches (`Memo`, `Memos`, `SoftMemo`; MK3f) |
 | `catalog` | **Extracted (`machinekit-catalog`)** | 11 | 480 | 0 | 0 | Layer 4 catalog metadata, supplier indices, `MetricThreadCatalog` (MK3f) |
 | `foam` | **Extracted (`machinekit-foam`)** | 5 | 486 | 0 | 3 | Pure leaf (MK3b) |
 | `vision` | **Extracted (`machinekit-vision`)** | 5 | 357 | 0 | 1 | Layer 6 vision & calibration (`VisionComponents`; MK3e) |

@@ -9,34 +9,38 @@ import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
 import machinekit.structural.FrameAssembly.StructuralProfile;
+import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** Catalog dimensions for a vendor extrusion profile. Slot dimensions are in the cross-section;
  * the profile is extruded along local +Z from z=0 to z=`length`.
  */
 typedef TSlotProfileSpec = {
-  var designation:String;
-  var family:String;
-  var width:Float;
-  var height:Float;
-  var slotWidth:Float;
-  var slotDepth:Float;
-  var throatDepth:Float;
-  var tWidth:Float;
-  var headDepth:Float;
-  var boreDiameter:Float;
+  final designation:String;
+  final family:String;
+  final width:Float;
+  final height:Float;
+  final slotWidth:Float;
+  final slotDepth:Float;
+  final throatDepth:Float;
+  final tWidth:Float;
+  final headDepth:Float;
+  final boreDiameter:Float;
   /** Optional explicit slot offsets on +X,+Y,-X,-Y; positive follows the rotated face tangent. */
-  @:optional var slots:Array<Array<Float>>;
-  @:optional var bores:Array<{x:Float, y:Float}>;
-  @:optional var systemId:String;
-  @:optional var gridPitch:Float;
+  @:optional final slots:ReadonlyArray<ReadonlyArray<Float>>;
+  @:optional final bores:ReadonlyArray<{
+    final x:Float;
+    final y:Float;
+  }>;
+  @:optional final systemId:String;
+  @:optional final gridPitch:Float;
 }
 
 /** T-slot aluminium extrusion profile. The numeric constructor remains a generic proportional
  * approximation; `forProfile()` selects a catalog-backed profile with vendor dimensions.
  */
 class TSlotExtrusion implements FrameAssembly.RecordedProfile {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<TSlotProfileSpec>>();
+  static final table = Once<Catalog<TSlotProfileSpec>>();
 
   public final designation:String;
   public final description:String;
@@ -149,9 +153,6 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     };
     final xs = centres(width, pitch);
     final ys = centres(height, pitch);
-    final bores = [for (x in xs) for (y in ys) {
-      x: x, y: y
-    }];
     return TSlotExtrusion(width,
       {
         designation: '$system-${Dimension.format(width)}x${Dimension.format(height)}',
@@ -167,7 +168,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
         systemId: system,
         gridPitch: pitch,
         slots: [ys, xs, ys, xs],
-        bores: bores
+        bores: [for (x in xs) for (y in ys) {x: x, y: y}]
       },
       section);
   }

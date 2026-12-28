@@ -9,12 +9,12 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineIo;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Assumed catalogue-class three-phase spindle VFD with STO terminals. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class Vfd extends AssumedCatalogComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.quantity("power", 7500, "W"),
     P.quantity("inputVoltage", 400, "V"),

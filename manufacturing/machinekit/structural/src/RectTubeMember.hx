@@ -7,14 +7,14 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** A cut rectangular tube with end mounting frames; dimensions are in millimetres. */
 class RectTubeMember extends MachineComponent {
   public final profile:RectTube;
   public final drilling:Array<materia.casting.InsertHole>;
   public final partId:String;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(width:Float, depth:Float, wall:Float, public final length:Float,
       ?holes:Array<materia.casting.InsertHole>,

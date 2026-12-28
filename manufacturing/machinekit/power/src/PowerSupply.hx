@@ -12,14 +12,14 @@ import machinekit.component.MachineComponent;
 import machinekit.contracts.ElectricalRatings.ElectricalSource;
 import machinekit.contracts.ElectricalRatings.ElectricalSupplyRating;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** A DC supply with stated output ratings and an assumed rectangular envelope.
  * Current is a DC output rating shared by all outlets. A regenerative rating
  * represents an integrated shunt and braking resistor, with an assumed envelope.
  */
 class PowerSupply extends MachineComponent implements ElectricalSource {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final voltage:DcVoltage,
       public final current:DcCurrent,

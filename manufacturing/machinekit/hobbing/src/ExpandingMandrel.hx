@@ -14,6 +14,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Hydraulic expanding mandrel. Reference row is Assumed; dimensions are simplified envelopes.
     Pressure naming: `oilPressure`/`maxOilPressure` are the pressures of the oil inside the sleeve (MPa range, set
@@ -74,8 +75,7 @@ class ExpandingMandrel extends MachineComponent {
     // Roundness of the clamped sleeve OD; the cup copies it at about 0.95 um/um (fem/README case 2).
     P.quantity("clampedRoundness", 0.0015, "mm")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.expanding-mandrel",
       parameters(),

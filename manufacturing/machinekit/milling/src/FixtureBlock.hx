@@ -8,14 +8,14 @@ import machinekit.component.Dimension;
 import machinekit.component.HoldingContact;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A hardened workholding block, such as a vise jaw, parallel or end stop: centred in X/Y with its bottom at
  * Z zero. It locates and clamps stock, so it meets it with a hard holding contact.
  */
 class FixtureBlock extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final width:Float, public final depth:Float, public final height:Float,
       material:String = "steel") {

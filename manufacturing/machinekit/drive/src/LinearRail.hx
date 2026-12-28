@@ -12,6 +12,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A cut length of profile rail for a catalogue carriage. Its drawing is one of two, chosen explicitly and saved with
@@ -223,8 +224,7 @@ class LinearRail extends MachineComponent {
       cx - ox), clockwise);
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.linear-rail",

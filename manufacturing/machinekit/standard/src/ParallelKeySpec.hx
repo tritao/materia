@@ -5,12 +5,12 @@ package machinekit.standard;
  */
 typedef ParallelKeySpec = {
   /** Inclusive lower bound of the DIN 6885 shaft diameter range for this size. */
-  var minShaft:Float;
-  var maxShaft:Float;
-  var width:Float;
-  var height:Float;
+  final minShaft:Float;
+  final maxShaft:Float;
+  final width:Float;
+  final height:Float;
   /** Depth of the seat cut into the shaft (t1). */
-  var shaftDepth:Float;
+  final shaftDepth:Float;
   /** Depth of the seat cut into the hub or mating part (t2). */
-  var hubDepth:Float;
+  final hubDepth:Float;
 }

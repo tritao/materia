@@ -10,14 +10,14 @@ import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * The guide trough a cable chain's runs lie in: a steel channel `length` long along local +X from its origin, its floor
  * on local z = 0, its walls high enough for the upper run, open on top. Its `base` connector is under its start.
  */
 class CableChainTrough extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final chain:CableChain;
   public static inline final SHEET:Float = 2;
   /** Room either side of the links, millimetres. */

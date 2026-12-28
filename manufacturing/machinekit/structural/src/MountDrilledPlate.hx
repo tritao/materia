@@ -8,12 +8,12 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachinedPlate;
+import std.thread.Once;
 
 /** Machined host plate. Thin pads remain clearance-only; thick-host taps require
  * their explicit material/engagement policy, never a C45 insert assumption. */
 class MountDrilledPlate extends MachinedPlate {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   final drilling:Array<materia.casting.InsertHole>;
   final partId:String;
   static function inputs():Array<ComponentParameter> return [

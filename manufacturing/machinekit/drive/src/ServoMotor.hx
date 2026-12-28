@@ -7,24 +7,26 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyFrames;
+import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** What a servo motor can deliver, in SI units: torques in N m, speeds in rad/s, inertia in kg m². */
 typedef ServoRating = {
-  var designation:String;
-  var ratedTorque:Float;
-  var peakTorque:Float;
-  var ratedSpeed:Float;
-  var maxSpeed:Float;
-  var rotorInertia:Float;
+  final designation:String;
+  final ratedTorque:Float;
+  final peakTorque:Float;
+  final ratedSpeed:Float;
+  final maxSpeed:Float;
+  final rotorInertia:Float;
   /** Encoder counts per revolution. */
-  var encoderCounts:Float;
+  final encoderCounts:Float;
   /** Round body, mm. */
-  var bodyDiameter:Float;
-  var bodyLength:Float;
+  final bodyDiameter:Float;
+  final bodyLength:Float;
   /** Exposed steel shaft dimensions, mm, measured from the mounting face. */
-  var shaftDiameter:Float;
-  var shaftLength:Float;
-  var electrical:ServoElectricalRating;
+  final shaftDiameter:Float;
+  final shaftLength:Float;
+  final electrical:ServoElectricalRating;
 }
 
 /**
@@ -73,10 +75,9 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       mechanicalEfficiency: 0.95
     };
   }
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Array<ServoRating>>();
+  static final table = Once<ReadonlyArray<ServoRating>>();
 
-  public static function ratings():Array<ServoRating> {
+  public static function ratings():ReadonlyArray<ServoRating> {
     return table.get(() -> {
       final rpm = 2.0 * Math.PI / 60.0;
       function generic(name:String,
@@ -150,8 +151,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     });
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final namedRecipe = machinekit.cache.Once<machinekit.component.ComponentType>();
+  static final namedRecipe = Once<machinekit.component.ComponentType>();
   public static function namedRecipeType():machinekit.component.ComponentType {
     return namedRecipe.get(() -> machinekit.component.ComponentType("machinekit.motion.servo-motor",
       [

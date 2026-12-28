@@ -7,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** A rolled SFU ball screw with Vallder's published standard ends (SFU1605, and the SFU20/SFU25 ends shared by
  * their 5/10 mm lead variants): coupling end, lock thread, fixed journal, race, floating journal and ring groove.
@@ -14,8 +15,7 @@ import materia.assembly.AssemblyFrames;
  * Root diameter is an explicit engineering assumption. Catalogue end option, not custom machining.
  */
 class SfuDrawingScrew extends LeadScrew {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function models():Array<String> return [
     "SFU1605",
     "SFU1610",

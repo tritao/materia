@@ -15,6 +15,7 @@ import machinekit.motion.ServoMotor;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Editable drive selection carried by the actual mounting plate recipe.
  * Geometry is a redesign study, not a supplier-qualified mount or enclosure.
@@ -31,10 +32,8 @@ class MillSpindleDrivePart extends MachineComponent {
       251 + motor.rating.shaftLength).setNumber("mountBottom",
       Bt30Cartridge.SEAT + headHeight));
   }
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final guardRecipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
+  static final guardRecipe = Once<ComponentType>();
   public static function parameters(role:String = "carrier"):Array<ComponentParameter> return [
     P.choice("role", [role], role),
     P.choice("motor",

@@ -9,6 +9,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PrintedPattern;
 import machinekit.component.PrintedPattern.PrintedPatterns;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A ChArUco calibration board printed on a rigid plate: `columns` x `rows` squares of `squareMm`, with markers of
@@ -16,8 +17,7 @@ import materia.assembly.AssemblyFrames;
  * right along +X. Origin at the centre of the plate's underside; `mount` there.
  */
 class CalibrationBoard extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final columns:Int,
       public final rows:Int,

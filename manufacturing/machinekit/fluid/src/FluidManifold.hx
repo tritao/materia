@@ -9,11 +9,11 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** One required inlet and N bridged outlets of the same fluid service. */
 class FluidManifold extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final kind:PortKind, public final outlets:Int) {
     requireKind(kind);

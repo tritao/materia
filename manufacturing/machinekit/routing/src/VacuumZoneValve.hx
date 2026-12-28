@@ -14,12 +14,12 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineIo;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Assumed full-bore, spring-return vacuum isolation valve with pneumatic actuator.
  * No pressure/flow or failure behaviour is inferred from this nominal envelope. */
 class VacuumZoneValve extends AssumedCatalogComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("bore", 50),
     P.length("length", 120),

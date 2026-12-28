@@ -15,6 +15,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** ISO 4026 flat-point set screw, nominal dimensions, no helical collision solid.
  * Like the other fasteners its frame is at the drive end: the hex socket opens towards +z and the threaded body
@@ -24,8 +25,7 @@ import std.collections.ReadonlyArray;
  * https://cdn.mscdirect.com/global/images/ProductDataSheet/pds_sku_254996_productbrochure_manual%20data%20sheet.pdf
  */
 class SocketSetScrew extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static final NOMINAL_LENGTHS:ReadonlyArray<Float> = [
     2.0, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80
   ];

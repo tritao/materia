@@ -8,6 +8,7 @@ import machinekit.sensing.CameraFacet;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactCameraModel;
+import std.thread.Once;
 
 /**
  * A compact short-range stereo depth camera with an RGB imager, in the style of an Intel RealSense D405: a
@@ -19,8 +20,7 @@ class DepthCamera extends MachineComponent {
   public static inline final HOUSING_MM:Float = 42;
   public static inline final DEPTH_MM:Float = 23;
   public static inline final MASS_KG:Float = 0.06;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   /** Assumed pinhole model and noise: depth error grows with the square of range, as stereo matching's does. */
   public static function model():SceneArtifactCameraModel return {

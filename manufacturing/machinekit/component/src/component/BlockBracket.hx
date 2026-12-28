@@ -2,6 +2,7 @@ package machinekit.component;
 
 import machinekit.component.ComponentDetail;
 import materia.project.JsonText;
+import std.thread.Once;
 
 /** One block of a `BlockBracket`: its corners in the bracket's own frame, millimetres. */
 typedef BracketBlock = {min:Array<Float>, max:Array<Float>};
@@ -12,8 +13,7 @@ typedef BracketBlock = {min:Array<Float>, max:Array<Float>};
  */
 class BlockBracket extends MachineComponent {
   final label:String;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<machinekit.component.ComponentType>();
+  static final recipe = Once<machinekit.component.ComponentType>();
   public final blocks:Array<BracketBlock>;
 
   public function new(name:String, blocks:Array<BracketBlock>, material:String = "aluminium 6061") {

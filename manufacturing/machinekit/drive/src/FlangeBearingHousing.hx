@@ -15,6 +15,7 @@ import machinekit.standard.BearingFit.BearingHousingFit;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.standard.SocketHeadCapScrew;
+import std.thread.Once;
 
 /** Compact flange-style bearing housing: a square flange with a central bore for `bearing` and
  * four mounting screws around it, all along the bore axis -- the same face/bolt-circle layout as
@@ -93,8 +94,7 @@ class FlangeBearingHousing extends MachineComponent {
     return super.buildTool(name, values);
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.flange-bearing-housing",

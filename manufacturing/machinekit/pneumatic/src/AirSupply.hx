@@ -8,11 +8,11 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.fluid.PressureSource;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Regulated air service. Pressure is gauge pressure in Pa; the FRL envelope is assumed. */
 class AirSupply extends MachineComponent implements PressureSource {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public function new(public final pressurePa:Float = 600000) {
     if (!(pressurePa > 0) || !Math.isFinite(pressurePa)) throw "Air supply needs finite positive pressure";
     super('AIR-FRL-$pressurePa', "Reference regulated air supply", "aluminium 6061", true);

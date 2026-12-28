@@ -35,6 +35,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as C;
 import materia.casting.InsertSpec;
+import std.thread.Once;
 
 private typedef BoxInsertSpec = {
   final id:String;
@@ -128,9 +129,9 @@ typedef HobberHeightStack = {
  */
 class HobberSkeleton {
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final referenceCache = machinekit.cache.Once<HobberSkeleton>();
-  final heightsCache = machinekit.cache.Once<HobberHeightStack>();
+  @:processWide("the reference machine's skeleton, whose derived rails are parts that are only read once made")
+  static final referenceCache = Once<HobberSkeleton>();
+  final heightsCache = Once<HobberHeightStack>();
   /** The reference machine's skeleton. */
   public static function reference():HobberSkeleton return referenceCache.get(() -> HobberSkeleton(ComponentValues()));
 
@@ -307,7 +308,7 @@ class HobberSkeleton {
   public final nativeZScaleHoleX:Float;
   public final xScaleHeadStation:Float;
   public final zScaleHeadOffset:Float;
-  final xAxisCache = machinekit.cache.Once<machinekit.motion.SupportedScrewDrive.ScrewDriveAxis>();
+  final xAxisCache = Once<machinekit.motion.SupportedScrewDrive.ScrewDriveAxis>();
 
   public function xDriveAxis():machinekit.motion.SupportedScrewDrive.ScrewDriveAxis return xAxisCache.get(() -> {
     final source = xNominal();
@@ -896,7 +897,7 @@ class HobberSkeleton {
   // max 20 mm band + 8 mm sleeve + 2 mm cap + 5 mm clearance
   public final frontApproach:Float;
   // robot transfer distance, not X-axis stroke
-  final xCache = machinekit.cache.Once<HobberXDimensions>();
+  final xCache = Once<HobberXDimensions>();
 
   public function xNominal():HobberXDimensions {
     return xCache.get(() -> xDimensions(xRetract));
@@ -984,7 +985,7 @@ class HobberSkeleton {
   public static inline final Y_JOINT = "Ymodule/travel";
 
   // A short plain plate carries the refitted spindle seat and existing outboard arm.
-  final yModuleSpecCache = machinekit.cache.Once<ScrewLinearModuleSpec>();
+  final yModuleSpecCache = Once<ScrewLinearModuleSpec>();
   public function moduleSpec():ScrewLinearModuleSpec return yModuleSpecCache.get(() -> ScrewLinearModuleSpec("HGH15CA",
     30, 140, 64, 5, 140, 290));
 
@@ -1091,7 +1092,7 @@ class HobberSkeleton {
   /** What a surface point's closed-form distance to the envelope may be off by (tolerance and rounding), mm. */
   final zPointMargin:Float;
 
-  final zOffsetCache = machinekit.cache.Once<ZOffsetResult>();
+  final zOffsetCache = Once<ZOffsetResult>();
 
   public function zAxisY():Float return zOffset().y;
 
@@ -1396,13 +1397,13 @@ class HobberSkeleton {
     if (g == null) throw "Missing Z zBellowsGuide";
     return g;
   }
-  final zBellowsRailCache = machinekit.cache.Once<HobberSkeleton.HobberPlacedRail>();
+  final zBellowsRailCache = Once<HobberSkeleton.HobberPlacedRail>();
   function zBellowsRail():HobberSkeleton.HobberPlacedRail return zBellowsRailCache.get(() -> rails("column",
     foundationPlacements("column"))[0]);
   public function zBellowsSurfaceX():Float return zBellowsRail().contact.x;
   public function zBellowsLowerLimit():Float return zTravelMin - overtravel;
   public function zBellowsUpperLimit():Float return zTravelMax + overtravel;
-  final zBellowsPlanCache = machinekit.cache.Once<WayCoverPlan>();
+  final zBellowsPlanCache = Once<WayCoverPlan>();
   public function zBellowsPlan():WayCoverPlan return zBellowsPlanCache.get(() -> deriveZBellowsPlan());
   function deriveZBellowsPlan():WayCoverPlan {
     final row = WayCoverCatalog.get(zBellowsRow);

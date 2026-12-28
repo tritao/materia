@@ -7,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /**
  * GE-Z-scale-arm; owns its stock, interfaces and manufacturing route.
@@ -14,8 +15,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * above its carrier plane, stepping down to a pad under the head. Recorded in its own frame, the head's seat (`frameFor`).
  */
 class HobberZScaleArm extends HobberMadePart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final armRecipe = machinekit.cache.Once<ComponentType>();
+  static final armRecipe = Once<ComponentType>();
 
   /** Its own recipe: the arm follows from the scale layout, so it has no inputs. */
   public static function armType():ComponentType return armRecipe.get(() -> ComponentType("machinekit.hobbing.z-scale-arm",

@@ -13,6 +13,7 @@ import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
+import std.thread.Once;
 
 /** A round hole through a cover mount, in the mount's frame: `x` across, `y` up from the surface the cover stands on, `d` its diameter, mm. */
 typedef MountBore = {x:Float, y:Float, d:Float};
@@ -132,8 +133,7 @@ class WayCoverMount extends MachineComponent {
     }
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<machinekit.component.ComponentType>();
+  static final recipe = Once<machinekit.component.ComponentType>();
   public static function recipeType():machinekit.component.ComponentType {
     return recipe.get(() -> machinekit.component.ComponentType("machinekit.cover.way-cover-mount", [
       machinekit.component.ComponentRecipeSupport.text("drawing", "WAYCOVER-MOUNT"),

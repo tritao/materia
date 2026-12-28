@@ -6,10 +6,13 @@ import std.collections.ReadonlyArray;
  * The recipe must carry the variant in its normal values/BOM key. Geometry-level
  * compliance with interfaceId is established by the family's own checks. */
 class ComponentFamily {
-  final alternatives:Array<ManufacturingVariant>;
+  final alternatives:ReadonlyArray<ManufacturingVariant>;
+  /** The recipe the family was made from, as the family's own (`ComponentType.manufacturingFamily`). */
+  public final recipe:ComponentType;
+
   public function new(public final id:String,
       public final interfaceId:String,
-      public final recipe:ComponentType,
+      recipe:ComponentType,
       variants:Array<ManufacturingVariant>,
       public final variantParameter:String = "variant") {
     if (id == null || id == "" || interfaceId == null
@@ -46,7 +49,7 @@ class ComponentFamily {
       keys.push(key);
     }
     alternatives = variants.copy();
-    recipe.attachFamily(this);
+    this.recipe = recipe.inFamily(this);
   }
   public function variants():ReadonlyArray<ManufacturingVariant> return alternatives;
   public function variant(id:String):ManufacturingVariant {

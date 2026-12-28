@@ -12,12 +12,12 @@ import machinekit.cover.WayCoverSection;
 import machinekit.motion.ScrewLinearModuleSpec;
 import machinekit.cover.WayCoverSection.WayCoverRole;
 import machinekit.component.ComponentRecipeSupport as P;
+import std.thread.Once;
 
 /** Custom RFQ version of the shared bellows: trim the end flanges to the
  * declared host face, never the nested skins. All dimensions remain ASSUMED. */
 class HobberZBellowsPart extends WayCoverSection {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return WayCoverSection.recipeType().parameters()
     .filter(p -> p.name != "material").map(p -> switch p.name {
       case "row": P.choice("row", [HobberSkeleton.reference().zBellowsRow],

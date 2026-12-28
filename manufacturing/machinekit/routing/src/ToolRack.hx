@@ -10,12 +10,12 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineIo;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Assumed catalogue-class linear covered tool rack. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class ToolRack extends AssumedCatalogComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.count("pockets", 8),
     P.length("pitch", 110),

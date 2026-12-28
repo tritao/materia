@@ -26,6 +26,7 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /** ISO 4017 hex bolt, threaded to the head. Threads are semantic (diameter, pitch, length), not modelled.
  * CAD frame: head bearing face at z=0, head toward +Z, shank toward -Z, matching
@@ -33,8 +34,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * with +Y along +Z. Envelope approximates the head as its across-corners cylinder.
  */
 class HexBolt extends MachineComponent implements ScrewFastener {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<HexBoltSpec>>();
+  static final table = Once<Catalog<HexBoltSpec>>();
 
   public final drive:ScrewDrive;
   public final thread:ThreadSpec;
@@ -213,8 +213,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     };
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.hex-bolt",

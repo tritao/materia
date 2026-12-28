@@ -9,6 +9,7 @@ import machinekit.component.ManufacturingRoute;
 import machinekit.motion.ErobActuatorPart;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /** GE-Z-saddle; owns its stock, interfaces and manufacturing route. */
 class HobberZSaddle extends HobberMadePart {
@@ -77,8 +78,7 @@ class HobberZSaddle extends HobberMadePart {
   }
   /** The ring's end screws into the output flange are heads sunk this deep (the head is 4: flush with the plate end, 0.2 over). */
   public static inline final RING_HEAD_RECESS = 4.2;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final saddleRecipe = machinekit.cache.Once<ComponentType>();
+  static final saddleRecipe = Once<ComponentType>();
 
   public static function saddleType():ComponentType return saddleRecipe.get(() -> ComponentType("machinekit.hobbing.z-saddle",
     [],

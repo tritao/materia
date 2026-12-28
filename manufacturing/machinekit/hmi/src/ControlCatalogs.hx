@@ -3,6 +3,7 @@ package machinekit.hmi;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata;
 import machinekit.component.ComponentValues;
+import std.thread.Once;
 
 /**
  * The hand wheels and emergency stops we buy, as catalog rows: a designation, the recipe inputs that
@@ -15,14 +16,12 @@ class ControlCatalogs {
   public static inline final VALLDER:String = "VALLDER-1165001";
   public static inline final XB2:String = "XB2-ES542";
   public static inline final EAO:String = "EAO-84-COMPACT";
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final wheelCatalog = machinekit.cache.Once<Catalog<ControlRow>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final eStopCatalog = machinekit.cache.Once<Catalog<ControlRow>>();
+  static final wheelCatalog = Once<Catalog<ControlRow>>();
+  static final eStopCatalog = Once<Catalog<ControlRow>>();
 
   static function custom():ControlRow return {
     designation: CUSTOM,
-    values: ComponentValues(),
+    values: ComponentValues().snapshot(),
     metadata: {
       source: "Values given by the caller",
       standard: null,
@@ -62,7 +61,7 @@ class ControlCatalogs {
             11).setNumber("terminalDepth",
             5.5).setNumber("maxPanelThickness",
             6).setNumber("massGrams",
-            250),
+            250).snapshot(),
           metadata: {
             source: "YUMO ISM6045 maker drawing and the yumoelectric.com product page",
             standard: null,
@@ -100,7 +99,7 @@ class ControlCatalogs {
             30).setNumber("terminalWidth",
             12).setNumber("maxPanelThickness",
             3).setNumber("massGrams",
-            276),
+            276).snapshot(),
           metadata: {
             source: "vallder.com/product/mpg-hand-wheel (SKU 1165001) dimension drawing",
             standard: null,
@@ -136,7 +135,7 @@ class ControlCatalogs {
             29.1).setNumber("blockThickness",
             15).setNumber("blockLength",
             24).setNumber("massGrams",
-            52.4),
+            52.4).snapshot(),
           metadata: {
             source: "AliExpress item 1005002447999037, a seller's size drawing for the XB2-ES542 family and the CNTD CEE-102 contact block drawing (24 x 29.1 x 15)",
             standard: null,
@@ -157,7 +156,7 @@ class ControlCatalogs {
             30).setNumber("blockWidth",
             22).setNumber("blockThickness",
             12).setNumber("massGrams",
-            40),
+            40).snapshot(),
           metadata: {
             source: "EAO Series 84 and APEM EC Compact product pages (depth behind the panel only)",
             standard: "EN 60947-5-5",
@@ -176,10 +175,7 @@ class ControlCatalogs {
     final result = inputs?.copy() ?? ComponentValues();
     final model = result.get("model") == null ? defaultModel : result.token("model");
     final row = catalog.get(model);
-    for (name in row.values.names()) {
-      final val = row.values.get(name);
-      if (val != null) result.set(name, val);
-    }
+    for (name => value in row.values) result.set(name, value);
     return result.setToken("model", model);
   }
 }

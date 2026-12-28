@@ -4,6 +4,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
+import std.thread.Once;
 
 /** Optional outlet count, envelope dimensions and regenerative rating for a three-phase DC supply. */
 typedef ThreePhaseDcSupplyOptions = {
@@ -37,8 +38,7 @@ class ThreePhaseDcSupply extends PowerSupply {
     for (index in 1...outlets + 1) addConversion("mains", 'power$index');
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final dcRecipe = machinekit.cache.Once<ComponentType>();
+  static final dcRecipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return dcRecipe.get(() -> ComponentType("machinekit.power.three-phase-dc-supply",

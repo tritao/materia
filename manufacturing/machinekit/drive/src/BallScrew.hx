@@ -4,6 +4,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
+import std.thread.Once;
 
 /** Generic SFU1605 screw. Race root and efficiency are assumed reference values.
  * The shaft, support critical speed and transmission use the same screw model as sliding screws.
@@ -98,8 +99,7 @@ class BallScrew extends LeadScrew {
 
   public static function sfu1605(length:Float):BallScrew return BallScrew(length);
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final ballRecipe = machinekit.cache.Once<ComponentType>();
+  static final ballRecipe = Once<ComponentType>();
   public static function ballRecipeType():ComponentType {
     return ballRecipe.get(() -> ComponentType("machinekit.motion.ball-screw",
       [

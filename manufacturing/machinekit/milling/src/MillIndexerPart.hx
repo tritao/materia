@@ -12,6 +12,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** One member of a bought 4th axis (`MillIndexerSpec`): the stationary body, the rotating faceplate, the tailstock or
  * the work chuck. Envelopes only; no worm, brake or bearing construction is invented.
@@ -28,8 +29,7 @@ class MillIndexerPart extends MachineComponent {
   /** Centre point and quill ahead of the tailstock body. */
   public static inline final QUILL_REACH:Float = 40;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final role:String;
   public final spec:MillIndexerSpec;
 

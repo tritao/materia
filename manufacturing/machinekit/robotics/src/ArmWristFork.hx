@@ -7,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Clevis carried by j5, with the hand axis through the wrist centre.
  * The pitch module spans local X from -span/2 to +span/2. Its rotor mates to
@@ -14,8 +15,7 @@ import materia.assembly.AssemblyFrames;
  * face's lateral offset. Dimensions are assumed engineering geometry in mm.
  */
 class ArmWristFork extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final length:Float, public final span:Float, public final wall:Float = 8,
       public final depth:Float = 24) {

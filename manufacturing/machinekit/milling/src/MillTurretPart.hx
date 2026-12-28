@@ -10,6 +10,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** Where the turret's disc sits on its carrier, derived from the pivot-to-spindle vector (`spindleX`, `spindleY`). */
 typedef MillTurretGeometry = {
@@ -38,8 +39,7 @@ class MillTurretPart extends MachineComponent {
   /** The bracket sits above the carrier arm (60–90 above the pocket plane). */
   public static inline final BRACKET_BOTTOM:Float = 100;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final role:String;
 
   public static function parameters():Array<ComponentParameter>

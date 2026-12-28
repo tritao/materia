@@ -44,10 +44,10 @@ interface ElectricalSource {
 
 /** Assumed three-phase winding data. */
 typedef ServoElectricalRating = {
-  var torqueConstant:Float;
-  var backEmfConstant:Float;
-  var phaseResistance:Float;
-  var mechanicalEfficiency:Float;
+  final torqueConstant:Float;
+  final backEmfConstant:Float;
+  final phaseResistance:Float;
+  final mechanicalEfficiency:Float;
 }
 
 /** Mounting flange interface every motor mount and plate receives. */

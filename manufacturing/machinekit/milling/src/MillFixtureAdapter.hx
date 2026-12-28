@@ -8,10 +8,10 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 /** Fabricated plate: four table through holes and four top taps, centred on rectangular patterns. */
 class MillFixtureAdapter extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public function new(public final height:Float = 20, public final pneumatic:Bool = false) {
     if (!Math.isFinite(height) || height < 18) throw "Fixture adapter needs at least 18 mm thickness";
     super("MILL-FIXTURE-ADAPTER-" + (pneumatic ? "200x190-128" : "180x190-82") + "x" + height,

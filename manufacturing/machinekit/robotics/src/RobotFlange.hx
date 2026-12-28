@@ -19,16 +19,17 @@ import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /** ISO 9409-1 mechanical interface size: pitch circle d1, bolt count and thread, centring
  * diameter d2, and locating pin diameter d7, in millimetres.
  */
 typedef RobotFlangeSpec = {
-  var pitchCircle:Float;
-  var boltCount:Int;
-  var screw:String;
-  var pilotDiameter:Float;
-  var pinDiameter:Float;
+  final pitchCircle:Float;
+  final boltCount:Int;
+  final screw:String;
+  final pilotDiameter:Float;
+  final pinDiameter:Float;
 }
 
 /** Robot tool flange using the ISO 9409-1 bolt pattern: a round plate with a centring pilot, a bolt circle, and a
@@ -50,8 +51,7 @@ typedef RobotFlangeSpec = {
  * the face; `mountingCutout` is the matching tool in that part's frame.
  */
 class RobotFlange extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<RobotFlangeSpec>>();
+  static final table = Once<Catalog<RobotFlangeSpec>>();
   static inline final MIN_WEB:Float = 1.0;
 
   public final spec:RobotFlangeSpec;
@@ -262,8 +262,7 @@ class RobotFlange extends MachineComponent {
     return super.buildTool(name, values);
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.robot-flange",

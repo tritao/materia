@@ -9,6 +9,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.motion.Gearbox;
 import machinekit.motion.ServoMotor;
+import std.thread.Once;
 
 /** An assumed strain-wave cobot module: housing, gearhead and
  * an integrated servo. The geometric pocket removes the installed gearhead's
@@ -23,8 +24,7 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
   public final outputPeakTorque:Float;
   /** Assumed amplifier classes, with headroom above each module's phase RMS peak. */
   public final driverCurrent:machinekit.power.PhaseRmsCurrent;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final size:Int,
       speedDegrees:Float = 180,

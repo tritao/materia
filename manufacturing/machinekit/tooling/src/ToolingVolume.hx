@@ -10,11 +10,11 @@ import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
+import std.thread.Once;
 
 /** Rebuildable exact finished tooling volume, in mold coordinates (mm). */
 class ToolingVolume extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   internal final volume:MoldVolume;
 

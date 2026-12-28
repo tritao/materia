@@ -15,6 +15,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import std.thread.Once;
 
 /** Purchased D80 BT30 belt cartridge with a made hob arbor. The servo and its
  * 1:1 HTD5M belt remain on the separate cradle; the spindle encoder measures
@@ -76,8 +77,7 @@ class HobSpindle extends MachineAssembly {
   public final belt:TimingBelt;
   /** Motor turns per spindle turn (the belt's reduction as the transmission solves it). */
   public private(set) var ratio:Float = 0.0;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final centresCache = machinekit.cache.Once<Float>();
+  static final centresCache = Once<Float>();
 
   /** Whole-tooth belt centre distance, nearest the nominal, mm. */
   public static function centres():Float {

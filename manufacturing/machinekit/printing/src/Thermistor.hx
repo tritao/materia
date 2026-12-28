@@ -11,25 +11,24 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Beta-model NTC thermistor: R = R25 * exp(beta * (1/T - 1/T25)), T in kelvin. */
 typedef ThermistorSpec = {
-  var designation:String;
+  final designation:String;
   /** Resistance at 25 degrees C, in ohms. */
-  var ohmsAt25:Float;
-  var beta:Float;
-  var maxTemperature:Float;
+  final ohmsAt25:Float;
+  final beta:Float;
+  final maxTemperature:Float;
   /** Diameter of the glass bead and the length of the lead-in, in mm. */
-  var beadDiameter:Float;
-  var length:Float;
+  final beadDiameter:Float;
+  final length:Float;
 }
 
 /** An NTC temperature sensor. Rows are assumed values for the common 100k, beta 3950 part. */
 class Thermistor extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<ThermistorSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<ThermistorSpec>>();
+  static final recipe = Once<ComponentType>();
   public static inline final KELVIN:Float = 273.15;
   public final spec:ThermistorSpec;
 

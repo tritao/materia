@@ -7,14 +7,14 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** A field switch, presence head, air pressure switch or safety area scanner with one digital output terminal. */
 class DigitalSensor extends MachineComponent {
   public static inline final BODY_WIDTH:Float = 12;
   public static inline final BODY_DEPTH:Float = 8;
   public static inline final BODY_HEIGHT:Float = 20;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final kind:String = "reed") {
     if (kind != "reed" && kind != "presence" && kind != "scanner"

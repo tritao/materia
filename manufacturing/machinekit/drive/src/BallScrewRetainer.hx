@@ -5,13 +5,13 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Generic notched retaining nut and washer, assumed dimensions, not a selected bearing locknut.
  * Local Z=0 is the motor-side face; the washer bears at Z=5. */
 class BallScrewRetainer extends MachineComponent {
   public static inline final STATION:Float = 20;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.ballscrew-retainer",
       [],

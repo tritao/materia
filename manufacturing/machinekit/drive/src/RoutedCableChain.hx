@@ -9,12 +9,12 @@ import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Initial routed chain body. The machine owns the axis coordinate and asks
  * the source chain for posed geometry when updating its preview. */
 class RoutedCableChain extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final endConnector:String;
   public function new(public final chain:CableChain,
       public final fixedHost:String = "fixedHost",

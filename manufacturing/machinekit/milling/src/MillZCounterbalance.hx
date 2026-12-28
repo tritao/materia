@@ -9,6 +9,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** One pneumatic counterbalance cylinder for a Z head (ISO 15552 class, assumed profile): the barrel hangs from the Z
  * drive's fixed mount through a foot bracket, and the rod pulls the carriage up from a lug on its front face. Air on
@@ -23,8 +24,7 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
   public static inline final END_CAPS:Float = 60;
   public static inline final LUG:Float = 30;
   public static inline final PISTON:Float = 10;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final role:String;
 
   public static function parameters():Array<ComponentParameter>

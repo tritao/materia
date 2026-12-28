@@ -13,12 +13,12 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineIo;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Assumed catalogue-class lifting dust shoe. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class DustShoe extends AssumedCatalogComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("diameter", 180),
     P.length("spindleClearance", 130),

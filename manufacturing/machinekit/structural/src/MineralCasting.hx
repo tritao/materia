@@ -17,6 +17,7 @@ import materia.casting.CastingEnvelope;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns;
 import materia.casting.CastingPrism;
+import std.thread.Once;
 
 /** Source design cuts and openings; finished cavities have one neutral derivation. */
 class MineralCasting extends MachineComponent {
@@ -24,8 +25,7 @@ class MineralCasting extends MachineComponent {
     CastingCollisionQualification(CastingCollisionStatus.Unsupported, "");
   final features:Array<CastingFeature>;
   final envelope:Array<CastingPrism>;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 650),

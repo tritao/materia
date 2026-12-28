@@ -11,6 +11,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.panels.PanelCatalogue;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** Geometry of one through opening in a cut panel: rectangular (`width`, `height`) or round (`diameter`), centred at (`x`, `z`), mm. */
 typedef PanelOpening = {
@@ -28,8 +29,7 @@ class EnclosureCutPanel extends EnclosurePanel {
   public final openingX:Float;
   public final openingZ:Float;
   public final diameter:Float;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final cutRecipe = machinekit.cache.Once<ComponentType>();
+  static final cutRecipe = Once<ComponentType>();
   public function new(width:Float,
       height:Float,
       construction:String,

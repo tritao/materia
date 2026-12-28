@@ -5,6 +5,7 @@ import cadkit.parametric.HoleSpec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 
 /**
  * Pure, immutable per-instance hole machining overlay (`instancePath -> ReadonlyArray<HoleSpec>`).
@@ -14,26 +15,22 @@ import std.collections.ReadonlyArray;
  * solids on demand via `component.geometryWithOverlay(overlay.cutsFor(id))` (or `overlay.realize(...)`).
  */
 class MachiningOverlay {
-  @:processWide("immutable empty sentinel array, never mutated")
-  static final EMPTY_CUTS:ReadonlyArray<HoleSpec> = [];
-  @:processWide("immutable empty overlay sentinel, never mutated")
-  static final EMPTY_OVERLAY = MachiningOverlay();
-
-  final byInstance:Map<String, ReadonlyArray<HoleSpec>>;
+  final byInstance:ReadonlyMap<String, ReadonlyArray<HoleSpec>>;
 
   /** Constructs an immutable overlay, defensively copying every input cut array. */
   public function new(?entries:Map<String, ReadonlyArray<HoleSpec>>) {
-    byInstance = Map();
+    final kept:Map<String, ReadonlyArray<HoleSpec>> = [];
     if (entries != null) {
       for (instancePath => cuts in entries) {
         if (cuts.length == 0) continue;
-        byInstance.set(instancePath, [for (cut in cuts) cut]);
+        kept.set(instancePath, cuts.copy());
       }
     }
+    byInstance = kept;
   }
 
-  /** Returns the shared empty overlay. */
-  public static function empty():MachiningOverlay return EMPTY_OVERLAY;
+  /** An overlay without cuts. */
+  public static function empty():MachiningOverlay return MachiningOverlay();
 
   /** Builds an immutable overlay from a mutable map of per-instance cuts, copying all arrays. */
   public static function fromMap(cutsByInstance:Map<String, Array<HoleSpec>>):MachiningOverlay {
@@ -46,10 +43,7 @@ class MachiningOverlay {
   }
 
   /** Derived cuts for `instancePath`, or an empty array when none apply. */
-  public function cutsFor(instancePath:String):ReadonlyArray<HoleSpec> {
-    final cuts = byInstance.get(instancePath);
-    return cuts ?? EMPTY_CUTS;
-  }
+  public function cutsFor(instancePath:String):ReadonlyArray<HoleSpec> return byInstance.get(instancePath) ?? [];
 
   /** Whether `instancePath` has at least one derived hole cut in this overlay. */
   public function hasCuts(instancePath:String):Bool return byInstance.exists(instancePath);

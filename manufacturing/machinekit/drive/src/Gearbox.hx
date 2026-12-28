@@ -9,6 +9,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Optional dynamic properties for a `Gearbox`: input inertia and output torsional stiffness. */
 typedef GearboxDynamics = {
@@ -23,8 +24,7 @@ typedef GearboxDynamics = {
  * Teeth, shaft bearings and backlash are not modelled.
  */
 class Gearbox extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   /** Equivalent rotating inertia at the input shaft, kg m². */
   public final inputInertia:Float;
   public final inertiaAssumed:Bool;

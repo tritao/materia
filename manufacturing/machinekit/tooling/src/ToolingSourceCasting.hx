@@ -9,11 +9,11 @@ import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingToolingInput;
+import std.thread.Once;
 
 /** A detached casting source, with one strict neutral encoding and exact cavities. */
 class ToolingSourceCasting extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   static function parameters():Array<ComponentParameter> return [ComponentParameter("source", Text, Unset)];
 

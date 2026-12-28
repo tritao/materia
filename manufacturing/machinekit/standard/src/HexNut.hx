@@ -19,6 +19,7 @@ import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** ISO 4032 hex nut. Threads are semantic (a plain through bore at the nominal diameter).
  * CAD frame: axis along +Z, bottom bearing face at z=0, top face at z=height, matching
@@ -28,8 +29,7 @@ import machinekit.component.MachineComponent;
 class HexNut extends MachineComponent {
   override public function fastensByForm():Bool return true;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<HexNutSpec>>();
+  static final table = Once<Catalog<HexNutSpec>>();
 
   public final thread:ThreadSpec;
   public var acrossFlats:Float {
@@ -118,8 +118,7 @@ class HexNut extends MachineComponent {
     return super.buildTool(name, values);
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.hex-nut",

@@ -18,6 +18,7 @@ import machinekit.standard.FastenerThreads;
 import machinekit.standard.HexNut;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A manual pulse generator hand wheel: a flange on the panel, a flared body with a knurled grip ring and a
@@ -27,8 +28,7 @@ import materia.assembly.AssemblyFrames;
  * recipe with other values. The body's flare and the dial recess are drawn to look right, not measured.
  */
 class HandWheel extends HmiPart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   /** The black seal round the flange's foot. */
   static inline final GASKET_WIDTH:Float = 1.6;

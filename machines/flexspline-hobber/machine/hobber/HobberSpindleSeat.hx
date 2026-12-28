@@ -13,6 +13,7 @@ import machinekit.component.ManufacturingRoute;
 import machinekit.component.RouteHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /**
  * GE-spindle-seat: the milled split-clamp block that holds the Ø80 spindle cartridge on the Y saddle. Recorded in its own
@@ -20,8 +21,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * head's clearance, its clamp holes, and datums for its back face, its top faces and their dowels.
  */
 class HobberSpindleSeat extends HobberMadePart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final seatRecipe = machinekit.cache.Once<ComponentType>();
+  static final seatRecipe = Once<ComponentType>();
 
   public static function spindleSeatType():ComponentType return seatRecipe.get(() -> ComponentType("machinekit.hobbing.spindle-seat",
     [],

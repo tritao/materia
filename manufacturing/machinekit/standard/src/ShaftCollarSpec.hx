@@ -4,8 +4,8 @@ package machinekit.standard;
  * its hole is not modelled, matching the project's semantic (not geometric) thread convention.
  */
 typedef ShaftCollarSpec = {
-  var boreDiameter:Float;
-  var outerDiameter:Float;
-  var width:Float;
-  var setScrew:String;
+  final boreDiameter:Float;
+  final outerDiameter:Float;
+  final width:Float;
+  final setScrew:String;
 }

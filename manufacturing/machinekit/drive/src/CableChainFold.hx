@@ -12,6 +12,7 @@ import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A cable chain's fold: half a ring of links standing in the plane of its travel and its bend, centred on its origin,
@@ -19,8 +20,7 @@ import materia.assembly.AssemblyFrames;
  * `center` connector is the ring's centre, its +Y (a connector's axis) along the travel, local +X.
  */
 class CableChainFold extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final chain:CableChain;
 
   public function new(?chain:CableChain) {

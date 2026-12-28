@@ -10,6 +10,7 @@ import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyFrames;
 import std.collections.ReadonlyMap;
+import std.thread.Once;
 
 /** 50–7500 W ELM1/ELM2, 220/380 VAC. Face at z=0, housing -Z, separate rotating shaft +Z.
  * Interfaces follow datasheet pp. 3–16; extrusion, rear cover and connector shapes are approximations.
@@ -55,8 +56,7 @@ class LeadshineServo extends ServoMotor {
   ];
   /** Bearing and seal losses outside the copper loss: not published, assumed as for the generic servos. */
   public static inline final ASSUMED_MECHANICAL_EFFICIENCY:Float = 0.95;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<LeadshineServoSpec>>();
+  static final table = Once<Catalog<LeadshineServoSpec>>();
   /** Whether the winding constants are an assumed high-voltage estimate, so a driver and a supply can be wired to it. */
   public final assumedWinding:Bool;
   var massDeclared:Bool = false;

@@ -10,14 +10,14 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MountingHoles;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Servo housing with its declared mounting flange and pilot. Existing generic
  * servo envelopes stay unchanged; this part is selected by the linear-axis builder.
  * The rotating steel shaft is a separate part on the driven joint. */
 class AxisServoMotor extends ServoMotor {
   final source:ServoMotor;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public function new(designation:String) {
     final selected = ServoMotor.model(designation);
     if (selected.mounting() == null) throw 'Axis servo needs a declared flange: ' + designation;

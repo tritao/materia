@@ -11,6 +11,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Angular-contact precision bearing. Reference row is Assumed: its outside, bore and height are not a product's. */
 class AngularContactBearing extends MachineComponent {
@@ -24,8 +25,7 @@ class AngularContactBearing extends MachineComponent {
     P.quantity("axialRunout", 0.002, "mm"),
     P.quantity("momentStiffness", 150000, "N m/rad")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.angular-contact-bearing",
       parameters(),

@@ -1,19 +1,20 @@
 package machinekit.motion;
 
 import machinekit.catalog.Catalog;
+import std.thread.Once;
 
 typedef SpindleBearingRow = {
-  var model:String;
-  var bore:Float;
-  var outside:Float;
-  var width:Float;
-  var contactAngle:Float;
-  var mass:Float;
-  var dynamicLoad:Float;
-  var staticLoad:Float;
-  var preloadClass:String;
-  var pairPreload:Float;
-  var pairAxialStiffness:Float;
+  final model:String;
+  final bore:Float;
+  final outside:Float;
+  final width:Float;
+  final contactAngle:Float;
+  final mass:Float;
+  final dynamicLoad:Float;
+  final staticLoad:Float;
+  final preloadClass:String;
+  final pairPreload:Float;
+  final pairAxialStiffness:Float;
 }
 
 /** Maker facts only. The sheet states 20 N unmounted preload and 17 N/um
@@ -22,8 +23,7 @@ typedef SpindleBearingRow = {
 class SpindleBearingData {
   public static inline final SKF_SOURCE = "https://docs.rs-online.com/4857/A700000013821392.pdf";
   public static inline final SKF_MODEL = "7002 CDGA/P4A";
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<SpindleBearingRow>>();
+  static final table = Once<Catalog<SpindleBearingRow>>();
   public static function catalog():Catalog<SpindleBearingRow> {
     return table.get(() -> Catalog("super-precision spindle bearing", r -> r.model, [{
       model: SKF_MODEL, bore: 15.0, outside: 32.0, width: 9.0,

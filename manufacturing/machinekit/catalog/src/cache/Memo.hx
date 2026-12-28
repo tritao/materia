@@ -61,7 +61,7 @@ private class MemoState<V> {
  * - **Static**: memos are `static final` fields, built during static initialisation (single-threaded, at start-up), which is
  *   when they join the registry (`Memos`) that reports and clears them all.
  *
- * Lazily built single values (a recipe, a catalogue, an axis) use `Once` instead.
+ * Lazily built single values (a recipe, a catalogue, an axis) use `std.thread.Once` instead.
  */
 class Memo<V> implements MemoTable {
   final copyOut:(V) -> V;

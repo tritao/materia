@@ -7,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Drive wheel of a wheeled base: a tread disc on a hub boss, bored to sit straight on a motor or
  * gearbox shaft. CAD frame: the axle runs along +Z, the hub's inner end is at z=0 and the tread
@@ -45,8 +46,7 @@ class DriveWheel extends MachineComponent {
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, hubLength + width / 2));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.drive-wheel",

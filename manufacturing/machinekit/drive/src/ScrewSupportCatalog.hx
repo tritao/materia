@@ -3,6 +3,9 @@ package machinekit.motion;
 import machinekit.catalog.HzMotionCatalog;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
+import std.thread.Once;
 
 /**
  * One maker's evidence for a support row: where its table is, its SKU and weight, its pinned CAD (and the pose that
@@ -10,19 +13,19 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * counterbore above the base and the retaining-ring groove along the shaft (support frame), where reviewed.
  */
 typedef ScrewSupportSource = {
-  var maker:String;
-  var reference:String;
-  @:optional var sku:String;
-  @:optional var massKg:Float;
-  @:optional var cadSha256:String;
+  final maker:String;
+  final reference:String;
+  @:optional final sku:String;
+  @:optional final massKg:Float;
+  @:optional final cadSha256:String;
   /** Which prepared CAD library holds it: `vallder` or `hzmotion`. */
-  @:optional var cadLibrary:String;
-  @:optional var cadPose:AssemblyFrame;
-  var holeDiameter:Float;
-  @:optional var boltSeat:Float;
-  @:optional var ringSeatZ:Float;
+  @:optional final cadLibrary:String;
+  @:optional final cadPose:AssemblyFrame;
+  final holeDiameter:Float;
+  @:optional final boltSeat:Float;
+  @:optional final ringSeatZ:Float;
   /** The CAD's leading solids that are the unit itself, where it also models a loose part (an as-supplied ring). */
-  @:optional var unitSolids:Int;
+  @:optional final unitSolids:Int;
 }
 
 /**
@@ -31,26 +34,25 @@ typedef ScrewSupportSource = {
  * every field here; where one differed it would be its own row.
  */
 typedef ScrewSupportRow = {
-  var model:String;
-  var bore:Float;
+  final model:String;
+  final bore:Float;
   /** Foot-mounted (BK, BF, EF) rather than flange-mounted (FK, FF). */
-  var base:Bool;
-  var shaftHeight:Float;
-  var width:Float;
-  var height:Float;
-  var length:Float;
+  final base:Bool;
+  final shaftHeight:Float;
+  final width:Float;
+  final height:Float;
+  final length:Float;
   /** Bolt spacing across (foot) or pitch-circle diameter (flange), and along the shaft for four-bolt feet. */
-  var pitch:Float;
-  var longitudinalPitch:Float;
-  var counterbore:Float;
-  var bearing:String;
-  var sources:Array<ScrewSupportSource>;
+  final pitch:Float;
+  final longitudinalPitch:Float;
+  final counterbore:Float;
+  final bearing:String;
+  final sources:ReadonlyArray<ScrewSupportSource>;
 }
 
 /** BK/BF/EF/FK/FF supports from the Vallder tables and pinned CAD, with HZMotion's reviewed drawings and STEP files. */
 class ScrewSupportCatalog {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final cache = machinekit.cache.Once<Map<String, ScrewSupportRow>>();
+  static final cache = Once<ReadonlyMap<String, ScrewSupportRow>>();
 
   public static function models():Array<String> return VallderSupportData.models().concat(["EF12"]);
 

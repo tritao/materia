@@ -4,6 +4,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.hmi.PanelSolid;
+import std.thread.Once;
 
 /**
  * The pendant's face plate as an editable recipe. Its inputs are the case's dimensions; the shell and board follow the
@@ -18,8 +19,7 @@ class PendantCasePlate extends PanelSolid {
     });
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> {

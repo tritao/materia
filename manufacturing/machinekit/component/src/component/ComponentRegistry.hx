@@ -59,7 +59,7 @@ class ComponentRegistry {
    * for catalogues and part pickers. MachineKit's built-ins are all classified (`ComponentClassification`).
    */
   public function classify(id:String, category:String, kind:ComponentKind):Void {
-    byId(id);
+    _ = byId(id);
     if (category == null || category == "") throw 'Empty category for "$id"';
     state.withVoid(s -> {
       s.categories.set(id, category);

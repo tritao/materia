@@ -13,6 +13,7 @@ import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** What a `PowerSwitch` does to the power it passes. */
 enum PowerSwitchKind {
@@ -30,8 +31,7 @@ enum PowerSwitchKind {
  * Sizes are typical module widths, assumed.
  */
 class PowerSwitch extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final width:Float;
   public final height:Float;
   public final depth:Float;

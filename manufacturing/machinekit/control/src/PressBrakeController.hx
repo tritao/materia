@@ -4,11 +4,11 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.project.CabinetKind;
+import std.thread.Once;
 
 /** Press cabinet with axis references, measured inputs and simulation valve outputs. */
 class PressBrakeController extends ControllerCabinet {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(axes:Int = 3,
       inputs:Int = 16,

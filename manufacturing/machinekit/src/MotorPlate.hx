@@ -12,6 +12,7 @@ import machinekit.motion.MotorFlange;
 import machinekit.motion.NemaStepper;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef ProfilePlateMount = {
   var systemId:String;
@@ -32,8 +33,7 @@ class MotorPlate extends MachineComponent {
   final axis:AxisMotor;
   public final size:Float;
   final profileMount:Null<ProfilePlateMount>;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final motor:MachineComponent, public final thickness:Float, public final margin:Float = 10,
       ?profileMount:ProfilePlateMount) {

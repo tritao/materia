@@ -12,11 +12,11 @@ import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
+import std.thread.Once;
 
 /** Rebuildable exact panel; material is an explicit CAD/BOM material selection. */
 class ToolingPanel extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   final panelPlan:PanelPlan;
   static function parameters():Array<machinekit.component.ComponentParameter> return [P.text("plan",
     PanelCodec.encode(PanelJoints.blank("panel", 100, 100, PanelJoints.stock())))];

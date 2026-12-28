@@ -7,11 +7,11 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Assumed replaceable contact pad sized for the bearing-block blank. */
 class ParallelGripperFinger extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final spec:ParallelGripperSpec, public final side:Int = -1) {
     if (spec == null || (side != -1 && side != 1)) throw "Gripper finger needs its size row and side";

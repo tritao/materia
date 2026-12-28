@@ -9,6 +9,7 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Generic normally closed valve in a vacuum line, commanded by a signal. */
 class VacuumControlValve extends MachineComponent {
@@ -24,8 +25,7 @@ class VacuumControlValve extends MachineComponent {
     addFacet(VacuumValveFacet("control"));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.pneumatic.vacuum-control-valve",

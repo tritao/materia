@@ -12,6 +12,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** Plain sleeve bushing, sized by bore (shaft) diameter; outer diameter and length are derived
  * proportionally unless given explicitly.
@@ -49,8 +50,7 @@ class Bushing extends MachineComponent {
       [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)], ["Bore"]),
       "Bushing");
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.bushing",

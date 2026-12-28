@@ -4,6 +4,7 @@ import machinekit.component.BomItem;
 import machinekit.component.BomRevision;
 import machinekit.component.Procurement.ProcurementCodec;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** What a wiper does for a guide block. */
 enum WayWiperKind {
@@ -19,20 +20,19 @@ enum WayWiperKind {
  * maker's drawing.
  */
 typedef WayWiperRow = {
-  var id:String;
-  var kind:WayWiperKind;
-  var description:String;
+  final id:String;
+  final kind:WayWiperKind;
+  final description:String;
   /** The carriage designation it fits (`LinearRailBlock` profile). */
-  var profile:String;
+  final profile:String;
   /** Length one wiper adds to the block at its end, mm. */
-  var added:Float;
-  var basis:String;
+  final added:Float;
+  final basis:String;
 }
 
 /** The block wipers a design can choose from, and the BOM line for a set of them. */
 class WayWiperCatalog {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final cached = machinekit.cache.Once<ReadonlyArray<WayWiperRow>>();
+  static final cached = Once<ReadonlyArray<WayWiperRow>>();
 
   public static function rows():ReadonlyArray<WayWiperRow> {
     return cached.get(() -> [

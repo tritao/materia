@@ -10,6 +10,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Rotary table platen. Reference row is Assumed; dimensions are simplified envelopes. */
 class TablePlaten extends MachineComponent {
@@ -22,8 +23,7 @@ class TablePlaten extends MachineComponent {
     P.quantity("stemBore", 0, "mm"),
     P.quantity("stemHeight", 0, "mm")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.table-platen",
       parameters(),

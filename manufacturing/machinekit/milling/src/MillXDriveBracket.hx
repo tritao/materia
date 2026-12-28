@@ -11,6 +11,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumbers;
+import std.thread.Once;
 
 /** Fabricated brackets of the guided cross-slide's X drive (`MillGuidedXDrive`), in a frame on the screw axis with +X
  * along the screw towards the motor and +Z up:
@@ -21,8 +22,7 @@ import machinekit.component.PartNumbers;
  * Holes are nominal; plate strength is not qualified.
  */
 class MillXDriveBracket extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final role:String;
 
   public static function parameters():Array<ComponentParameter>

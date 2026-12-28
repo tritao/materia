@@ -9,6 +9,7 @@ import machinekit.component.MachineComponent;
 import machinekit.fluid.CylinderSpec;
 import machinekit.fluid.FluidCylinderRod;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Double-acting cylinder body. Lengths are mm, pressure is Pa and forces are N.
  * Catalogue bore/rod pairs are reference sizes; envelopes and flow-limited speeds are assumed.
@@ -22,8 +23,7 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
   public final bodyLength:Float;
   public final bodyWidth:Float;
   public final stemLength:Float;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final family:String, public final bore:Float, public final stroke:Float,
       public final ratedSpeed:Float) {

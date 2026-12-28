@@ -7,13 +7,13 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Machined steel crossplate supporting a bearing unit on its rear (+Y) face.
  * Origin at plate centre X/Y and bottom Z. Mounting holes are nominal clearances.
  */
 class MillZBearingPlate extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("bearingTapDepth", 0),
     P.length("bearingPitch", 46),

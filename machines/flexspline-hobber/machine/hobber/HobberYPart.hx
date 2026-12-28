@@ -21,12 +21,12 @@ import machinekit.motion.ScrewLinearModulePart;
 import machinekit.motion.ScrewLinearModuleSpec;
 import machinekit.structural.GroundStock;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Host stock and hole patterns; the mechanism and scale remain library
  * module features. The head face stays on its existing work-frame datum. */
 class HobberYPart extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final role:String;
   public final spec:ScrewLinearModuleSpec;
   /** The layout this part is made for. */

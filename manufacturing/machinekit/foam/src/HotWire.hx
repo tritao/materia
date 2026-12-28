@@ -6,25 +6,26 @@ import machinekit.component.BomRevision;
 import machinekit.component.ComponentNumberKey;
 import machinekit.component.Dimension;
 import machinekit.component.Procurement.ProcurementCodec;
+import std.thread.Once;
 
 typedef HotWireSpec = {
-  var designation:String;
-  var alloy:String;
+  final designation:String;
+  final alloy:String;
   /** Diameter, millimetres. */
-  var diameter:Float;
+  final diameter:Float;
   /** Electrical resistivity at room temperature, ohm metres. */
-  var resistivity:Float;
+  final resistivity:Float;
   /** Relative change of resistance per kelvin, between room and cutting temperature. */
-  var resistanceCoefficient:Float;
+  final resistanceCoefficient:Float;
   /** Density, kg/m³, and specific heat, J/(kg·K). */
-  var density:Float;
-  var specificHeat:Float;
+  final density:Float;
+  final specificHeat:Float;
   /** Linear thermal expansion, 1/K. */
-  var expansion:Float;
+  final expansion:Float;
   /** Tensile strength, MPa (annealed wire). */
-  var tensileStrength:Float;
+  final tensileStrength:Float;
   /** Highest temperature the alloy is used at in air, °C. */
-  var maxTemperature:Float;
+  final maxTemperature:Float;
 }
 
 /**
@@ -34,8 +35,7 @@ typedef HotWireSpec = {
  * wire's line comes from the guides' poses.
  */
 class HotWire {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<HotWireSpec>>();
+  static final table = Once<Catalog<HotWireSpec>>();
   public final spec:HotWireSpec;
   /** Length between the guides with the axes at zero, millimetres. */
   public final length:Float;

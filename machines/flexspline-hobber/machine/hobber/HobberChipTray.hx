@@ -7,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /**
  * GE-chip-tray; owns its stock, interfaces and manufacturing route.
@@ -15,8 +16,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * Recorded in its own frame, the table axis at the table seat (`frameFor`). Its inputs are the table it fits.
  */
 class HobberChipTray extends HobberMadePart {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final trayRecipe = machinekit.cache.Once<ComponentType>();
+  static final trayRecipe = Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [
     P.length("tableFaceDiameter", 200),

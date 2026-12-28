@@ -4,14 +4,14 @@ package machinekit.standard;
  * Bearing diameters delimit the guaranteed flat annulus (Type F); they are
  * distinct from the maximum flange envelope used for collision/occupancy. */
 typedef HexFlangeBoltSpec = {
-  var size:String;
-  var diameter:Float;
-  var pitch:Float;
-  var acrossFlats:Float;
-  var headHeight:Float;
-  var flangeDiameter:Float;
-  var flangeThickness:Float;
-  var bearingInnerDiameter:Float;
-  var bearingOuterDiameter:Float;
-  var threadLength:Float;
+  final size:String;
+  final diameter:Float;
+  final pitch:Float;
+  final acrossFlats:Float;
+  final headHeight:Float;
+  final flangeDiameter:Float;
+  final flangeThickness:Float;
+  final bearingInnerDiameter:Float;
+  final bearingOuterDiameter:Float;
+  final threadLength:Float;
 }

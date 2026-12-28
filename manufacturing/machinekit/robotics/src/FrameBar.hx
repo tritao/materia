@@ -6,6 +6,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Simple rectangular robot tooling bar along local +Z. */
 class FrameBar extends MachineComponent {
@@ -27,8 +28,7 @@ class FrameBar extends MachineComponent {
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.frame-bar",

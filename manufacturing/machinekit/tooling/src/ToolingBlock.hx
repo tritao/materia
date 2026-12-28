@@ -8,6 +8,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import std.thread.Once;
 
 /** Rebuildable block in stock coordinates [0,w] x [0,d] x [0,h].
  * Visual material is explicit; supplier/process evidence remains in CastingMoldCore.
@@ -27,8 +28,7 @@ class ToolingBlock extends MachineComponent {
     return world;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   static function parameters():Array<machinekit.component.ComponentParameter> return [
     P.length("width", 100),

@@ -7,6 +7,7 @@ import machinekit.motion.SupportedScrewDrive;
 import machinekit.motion.SupportedScrewDrive.ScrewDriveAxis;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /** Where one hobber axis's supported screw drive sits (work frame, mm) and what carries its nut. */
 typedef HobberDriveAxis = {
@@ -115,8 +116,8 @@ class HobberDrives {
     axis.drive.floating.footPinned = true;
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final zDriveCache = machinekit.cache.Once<SupportedScrewDrive>();
+  @:processWide("the reference Z drive, its parts finished inside make and only read after")
+  static final zDriveCache = Once<SupportedScrewDrive>();
 
   /** Z with its screw at `y` across the machine (not cached). */
   public static function zAt(skeleton:HobberSkeleton, y:Float):HobberDriveAxis {

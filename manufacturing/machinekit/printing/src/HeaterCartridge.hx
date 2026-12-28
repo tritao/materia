@@ -11,23 +11,22 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef HeaterCartridgeSpec = {
-  var designation:String;
-  var diameter:Float;
-  var length:Float;
+  final designation:String;
+  final diameter:Float;
+  final length:Float;
   /** Rated supply, volts, and the power it draws at that supply, watts. */
-  var volts:Float;
-  var watts:Float;
-  var maxTemperature:Float;
+  final volts:Float;
+  final watts:Float;
+  final maxTemperature:Float;
 }
 
 /** A resistive cartridge heater. Its resistance follows from its rating: R = V^2 / P. */
 class HeaterCartridge extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<HeaterCartridgeSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<HeaterCartridgeSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:HeaterCartridgeSpec;
 
   public static function catalog():Catalog<HeaterCartridgeSpec> {

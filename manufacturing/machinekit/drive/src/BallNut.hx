@@ -6,6 +6,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Generic SFU1605 flanged nut. Dimensions, preload drag and zero reversal clearance are assumed;
  * they describe a preloaded nut, not an accuracy guarantee for an unpreloaded vendor assembly.
@@ -102,8 +103,7 @@ class BallNut extends LeadScrewNut {
     return b.label(b.cutAll(body, tools, labels), "Seal seats, flats and shoulder relief");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final ballRecipe = machinekit.cache.Once<ComponentType>();
+  static final ballRecipe = Once<ComponentType>();
   public static function ballRecipeType():ComponentType {
     return ballRecipe.get(() -> ComponentType("machinekit.motion.ball-nut",
       [ComponentRecipeSupport.flag("preloaded", true)],

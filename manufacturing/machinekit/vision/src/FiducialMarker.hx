@@ -9,6 +9,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PrintedPattern;
 import machinekit.component.PrintedPattern.PrintedPatterns;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /**
  * A fiducial marker label on a thin plate: the marker, `markerMm` square with its black border, centred on the top
@@ -18,8 +19,7 @@ import materia.assembly.AssemblyFrames;
 class FiducialMarker extends MachineComponent {
   /** VisionKit's dictionary codes: 1 ArUco 4x4_50, 2 ArUco 5x5_100, 3 AprilTag 36h11. */
   public final dictionary:Int;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(dictionary:Int, public final markerId:Int, public final markerMm:Float,
       public final thicknessMm:Float = 1.0) {

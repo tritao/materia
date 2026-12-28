@@ -14,16 +14,17 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef FanSpec = {
-  var designation:String;
+  final designation:String;
   /** True for a blower, whose air leaves sideways through the nozzle at the end of its housing. */
-  var blower:Bool;
-  var width:Float;
-  var depth:Float;
-  var height:Float;
-  var volts:Float;
-  var watts:Float;
+  final blower:Bool;
+  final width:Float;
+  final depth:Float;
+  final height:Float;
+  final volts:Float;
+  final watts:Float;
 }
 
 /**
@@ -31,10 +32,8 @@ typedef FanSpec = {
  * blower's outlet is the face on +X; `outlet` is there. Rows are assumed 24 V parts.
  */
 class Fan extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<FanSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<FanSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:FanSpec;
 
   public static function catalog():Catalog<FanSpec> {

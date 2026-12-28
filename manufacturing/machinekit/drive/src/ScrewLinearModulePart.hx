@@ -21,12 +21,12 @@ import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** Ground base, full-length side walls and plain carriage. All fastening bores come from the
  * joints. The carrier meets the nut's outer face: only the screw passes it. */
 class ScrewLinearModulePart extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final spec:ScrewLinearModuleSpec;
   public final role:String;
   public static final ROLES:ReadonlyArray<String> = [

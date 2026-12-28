@@ -1,5 +1,7 @@
 package machinekit.component;
 
+import std.thread.Once;
+
 /**
  * MachineKit's built-in component recipes, registered lazily by higher-layer packages
  * (such as `machinekit-standard`, `machinekit-fluid`, `machinekit-power`,
@@ -15,8 +17,8 @@ class MachineKitComponents {
   @:processWide("registered builtin providers, under providerLock")
   static var providers:Null<Array<(ComponentRegistry) -> Void>>;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final shared = machinekit.cache.Once<ComponentRegistry>();
+  @:processWide("the default registry, which applications add their recipes to, guarded")
+  static final shared = Once<ComponentRegistry>();
 
   static function __init__():Void sharedLock();
 

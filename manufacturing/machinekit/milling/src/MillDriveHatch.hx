@@ -8,13 +8,13 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Y drive service hatch. Origin on its front plane; +Y points out of the machine.
  * Four holes land on dedicated steel anchors rather than the mineral casting.
  */
 class MillDriveHatch extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [P.length("lowerZ",
     74), P.length("upperZ", 170)];
   public static function recipeType():ComponentType {

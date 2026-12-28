@@ -16,6 +16,7 @@ import machinekit.component.MachineComponent;
 import machinekit.standard.BearingFit;
 import machinekit.standard.BearingFit.BearingHousingFit;
 import machinekit.standard.BearingFit.BearingShaftFit;
+import std.thread.Once;
 
 /** LM-series linear ball bearing, for a round rail. Unlike `Bushing`, sizes come from a fixed
  * catalog rather than a proportional formula.
@@ -24,8 +25,7 @@ import machinekit.standard.BearingFit.BearingShaftFit;
  * along +Z.
  */
 class LinearBearing extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<LinearBearingSpec>>();
+  static final table = Once<Catalog<LinearBearingSpec>>();
 
   public var boreDiameter:Float {
     get return spec.boreDiameter;
@@ -124,8 +124,7 @@ class LinearBearing extends MachineComponent {
     return PartRecordings.evaluate(b -> b.cylinderZ(housingSeatDiameter(fit) / 2, 0, seatDepth));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.linear-bearing",

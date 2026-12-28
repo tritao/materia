@@ -10,6 +10,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import spatialkit.Millimetres;
+import std.thread.Once;
 
 /** Nominal cylindrical envelope of a lead screw. The thread is semantic and shared with its nut;
  * the flank profile, reliefs and machined ends are not generated.
@@ -196,8 +197,7 @@ class LeadScrew extends MachineComponent {
       "Race thread");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.motion.lead-screw",

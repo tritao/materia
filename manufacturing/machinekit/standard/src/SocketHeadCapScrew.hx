@@ -24,6 +24,7 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /** ISO 4762 socket head cap screw. Threads are semantic (diameter, pitch, length), not modelled.
  * CAD frame: head bearing face at z=0, head toward +Z, shank toward -Z.
@@ -31,8 +32,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * Hole tools share the convention: the seat surface is z=0 and material lies at z<0.
  */
 class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<MetricScrewSpec>>();
+  static final table = Once<Catalog<MetricScrewSpec>>();
 
   // Private vertex data only. CollisionHullFacet copies every hull into the screw.
   @:processWide("bounded thread-safe process-wide memo cache")
@@ -406,8 +406,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     };
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.standard.socket-head-cap-screw",

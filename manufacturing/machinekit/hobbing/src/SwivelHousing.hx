@@ -10,6 +10,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Swivel-head housing. Reference row is Assumed; dimensions are simplified envelopes. */
 class SwivelHousing extends MachineComponent {
@@ -18,8 +19,7 @@ class SwivelHousing extends MachineComponent {
     P.quantity("bore", 100, "mm"),
     P.quantity("height", 25, "mm")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.swivel-housing",
       parameters(),

@@ -33,6 +33,7 @@ import machinekit.structural.FrameAssembly;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 private typedef CarriageIdentity = {
   var bore:Float;
@@ -117,8 +118,7 @@ class Carriage extends MachineComponent {
     return machinekit.component.PartNumbers.geometry("CARRIAGE", "LEAD-SCREW", key);
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.assembly.carriage",

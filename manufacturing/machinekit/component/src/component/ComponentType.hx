@@ -6,55 +6,160 @@ import machinekit.component.ComponentParameterType.Count;
 import machinekit.component.ComponentParameterType.Length;
 import machinekit.component.ComponentParameterType.Scalar;
 import machinekit.component.ComponentValue.Boolean;
+import machinekit.component.ComponentValue.ComponentValue;
 import machinekit.component.ComponentValue.Integer;
 import machinekit.component.ComponentValue.Number;
 import machinekit.component.ComponentValue.Token;
 import machinekit.component.ComponentValue.Unset;
+import machinekit.component.Procurement.ProcurementRequirement;
 import materialkit.MaterialLibrary;
 import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
+import std.thread.Once;
 import std.thread.ThreadLocal;
 
 /** Optional configuration for a `ComponentType` recipe. */
 typedef ComponentTypeOptions = {
   ?materialInDesignation:Bool,
-  ?bomExcludedInputs:Array<String>,
+  ?bomExcludedInputs:ReadonlyArray<String>,
   ?materialEditable:Bool,
-  ?metadataInputs:ComponentValues
+  ?metadataInputs:ComponentValues,
+  /** The values `key` and `bomKey` name a part by, from its resolved ones: a digest in place of a long payload, say. */
+  ?identityValues:(ComponentValues) -> ComponentValues
 }
 
-/** Stable recipe for one kind of single part. */
-class ComponentType {
+/** What a recipe declares besides its inputs and generator (`ComponentType.numbered` and the like). */
+private struct RecipeTerms {
+  public final generatorVersion:Int = 1;
+  public final numberFor:Null<(ComponentValues) -> String> = null;
+  public final purchaseKeyFor:Null<(ComponentValues) -> String> = null;
+  public final procurementFor:Null<(ComponentValues) -> Procurement> = null;
+  public final requirementsFor:Null<(ComponentValues) -> Array<ProcurementRequirement>> = null;
+  public final family:Null<ComponentFamily> = null;
+}
+
+/** What the part built at a recipe's default inputs decides. */
+private typedef SettledInputs = {
+  /** Every input, the material one included. */
+  final inputs:ReadonlyArray<ComponentParameter>;
+  /** The material the generator gives at the default inputs. */
+  final material:String;
+}
+
+/** The inputs and generator of a recipe, which every recipe made from it by declaring more terms shares. */
+private class RecipeSource {
   @:processWide("lock-free monotonic sequence counter via AtomicInt")
   static final nextToken = std.thread.AtomicInt(1);
-  /** Only for in-memory caches. Different providers can implement the same saved recipe ID. */
-  public final cacheIdentity:Int;
-  public private(set) var manufacturingFamily:Null<ComponentFamily>;
 
+  /** The recipes whose default part the calling thread is building, outermost first; null before its first. */
+  @:threadScoped("per-thread state via ThreadLocal")
+  static final settling = ThreadLocal<Array<RecipeSource>>();
+
+  public final cacheIdentity:Int = nextToken.fetchAdd(1);
+  public final materialEditable:Bool;
+  public final materialInDesignation:Bool;
+  public final bomExcludedInputs:ReadonlyArray<String>;
+  public final identityValues:Null<(ComponentValues) -> ComponentValues>;
+  /** The inputs as declared, without the material input the generator's default material adds. */
+  public final declared:ReadonlyArray<ComponentParameter>;
+  final baseline:ReadonlyMap<String, ComponentValue>;
+  final settled = Once<SettledInputs>();
+
+  public function new(final id:String,
+      inputs:ReadonlyArray<ComponentParameter>,
+      public final naturalBuild:(ComponentValues) -> MachineComponent,
+      ?options:ComponentTypeOptions) {
+    materialEditable = options?.materialEditable ?? true;
+    materialInDesignation = options?.materialInDesignation ?? false;
+    bomExcludedInputs = options?.bomExcludedInputs?.copy() ?? [];
+    identityValues = options?.identityValues;
+    final seen:Map<String, Bool> = [];
+    for (input in inputs) {
+      if (seen.exists(input.name)) throw 'Duplicate component input "${input.name}"';
+      seen.set(input.name, true);
+    }
+    if (!materialEditable && seen.exists("material")) throw 'Derived material on "$id" cannot also be an input';
+    declared = inputs.copy();
+    final metadataInputs = options?.metadataInputs;
+    final samples:Map<String, ComponentValue> = [];
+    // Required inputs can have a representative metadata instance without becoming defaults.
+    for (input in inputs) samples.set(input.name, metadataInputs?.get(input.name) ?? input.defaultValue);
+    baseline = samples;
+  }
+
+  /**
+   * The default material and the full input list, from one part built at the default inputs. Built on first use rather
+   * than with the recipe, so making a recipe never makes a part. Threads that ask first at the same time each build it, and
+   * the first to finish decides; only a build that asks for its own recipe's inputs, on its own thread, is refused.
+   */
+  public function settle():SettledInputs {
+    final known = settled.getOrNull();
+    if (known != null) return known;
+    var building = settling.value;
+    if (building == null) {
+      building = [];
+      settling.value = building;
+    }
+    if (building.contains(this))
+      throw 'Component type "$id": building its default part asked for the full input list, which that part decides';
+    building.push(this);
+    var material:String;
+    {
+      defer building.pop();
+      final values = ComponentValues();
+      for (name => value in baseline) values.set(name, value);
+      material = naturalBuild(values).materialSpec();
+    }
+    final all = declared.copy(), named = all.findIndex(input -> input.name == "material");
+    if (materialEditable
+      && named < 0) {
+      all.push(ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
+    }
+    else if (materialEditable) {
+      final given = switch all[named].defaultValue {
+        case Token(spec):
+          spec;
+        default:
+          "";
+      };
+      if (given != material) throw 'Component type "$id" material default differs from its generator';
+    }
+    // The part is built outside `settled`, whose lock would make a second thread wait for the first one's build.
+    return settled.get(() -> {inputs: all, material: material});
+  }
+}
+
+/** A recipe made from another by declaring one more term. */
+private class RecipeDerivation {
+  public function new(public final source:RecipeSource, public final terms:RecipeTerms) {}
+}
+
+/**
+ * Stable recipe for one kind of single part. A recipe never changes once made, so any number of threads can share one:
+ * `numbered`, `procured` and the like each answer a new recipe with the term added, and leave this one as it was.
+ */
+final class ComponentType implements MustUse {
+  /**
+   * Only for in-memory caches. Different providers can implement the same saved recipe ID. Recipes that differ only in the
+   * terms declared on them build the same parts, and share one.
+   */
+  public final cacheIdentity:Int;
+  /** The family whose manufacturing variants this recipe makes, if any (`inFamily`). */
+  public final manufacturingFamily:Null<ComponentFamily>;
   /** False when a typed mechanical input already determines the material. */
   public final materialEditable:Bool;
+  public final generatorVersion:Int;
 
-  /** The inputs as declared, without the material input the generator's default material adds. */
-  final declared:Array<ComponentParameter>;
-  /** Every input, the material one included; settled on first use (`settle`). */
-  var inputs:Array<ComponentParameter> {
-    get return settle().inputs;
+  final source:RecipeSource;
+  final terms:RecipeTerms;
+  /** Every input, the material one included; settled on first use (`RecipeSource.settle`). */
+  var inputs:ReadonlyArray<ComponentParameter> {
+    get return source.settle().inputs;
   }
-  final build:(ComponentValues) -> MachineComponent;
-  /** The generator before the material input is applied: what material these inputs give by themselves. */
-  final naturalBuild:(ComponentValues) -> MachineComponent;
-  /** The material the generator gives at the default inputs; settled on first use (`settle`). */
+  /** The material the generator gives at the default inputs; settled on first use (`RecipeSource.settle`). */
   var defaultMaterial:String {
-    get return settle().material;
+    get return source.settle().material;
   }
-  final baseline:ComponentValues;
-  var settled:Null<{inputs:Array<ComponentParameter>, material:String}> = null;
-  final materialInDesignation:Bool;
-  final bomExcludedInputs:Array<String>;
-  public private(set) var generatorVersion:Int = 1;
-  var numberFor:Null<(ComponentValues) -> String>;
-  var purchaseKeyFor:Null<(ComponentValues) -> String>;
-  var procurementFor:Null<(ComponentValues) -> Procurement>;
-  var requirementsFor:Null<(ComponentValues) -> Array<machinekit.component.Procurement.ProcurementRequirement>>;
 
   /**
    * Mass properties already computed for a component of a recipe, by its `MachineComponent.geometryKey` (which names the
@@ -66,47 +171,34 @@ class ComponentType {
   public static final masses:machinekit.cache.Memo<MassProperties> =
     machinekit.cache.Memo<MassProperties>("component-masses", 8192);
 
-  /** The recipes whose default part the calling thread is building, outermost first; null before its first. */
-  @:threadScoped("per-thread state via ThreadLocal")
-  static final settling = ThreadLocal<Array<ComponentType>>();
-
   public function new(public final id:String,
       inputs:ReadonlyArray<ComponentParameter>,
       build:(ComponentValues) -> MachineComponent,
       final keepDesignation:Bool = false,
-      ?options:ComponentTypeOptions) {
+      ?options:ComponentTypeOptions,
+      ?derivation:RecipeDerivation) {
     if (id == null || id == "" || inputs == null || build == null) throw "Incomplete component type";
-    cacheIdentity = nextToken.fetchAdd(1);
-    final editable = options?.materialEditable ?? true;
-    this.materialEditable = editable;
-    this.materialInDesignation = options?.materialInDesignation ?? false;
-    final excluded = options?.bomExcludedInputs;
-    this.bomExcludedInputs = excluded == null ? [] : excluded.copy();
-    final seen:Map<String, Bool> = [];
-    for (input in inputs) {
-      if (seen.exists(input.name)) throw 'Duplicate component input "${input.name}"';
-      seen.set(input.name, true);
+    source = derivation?.source ?? RecipeSource(id, inputs, build, options);
+    terms = derivation?.terms ?? RecipeTerms();
+    cacheIdentity = source.cacheIdentity;
+    materialEditable = source.materialEditable;
+    manufacturingFamily = terms.family;
+    generatorVersion = terms.generatorVersion;
+  }
+
+  /** This recipe with `terms` in place of its own; both build the same parts. */
+  function declaring(terms:RecipeTerms):ComponentType
+    return ComponentType(id, source.declared, source.naturalBuild, keepDesignation, null,
+      RecipeDerivation(source, terms));
+
+  function build(values:ComponentValues):MachineComponent {
+    final component = source.naturalBuild(values);
+    // A material left at the recipe's default keeps the model's own: a catalogue row's product material.
+    if (materialEditable
+      && values.token("material") != defaultMaterial) {
+      component.setMaterial(values.token("material"));
     }
-    baseline = ComponentValues();
-    final metadataInputs = options?.metadataInputs;
-    // Required inputs can have a representative metadata instance without becoming defaults.
-    for (input in inputs) {
-      final sample = metadataInputs?.get(input.name);
-      baseline.set(input.name, sample ?? input.defaultValue);
-    }
-    final sourceBuild = build;
-    declared = inputs.copy();
-    if (!editable && seen.exists("material")) throw 'Derived material on "$id" cannot also be an input';
-    naturalBuild = sourceBuild;
-    this.build = values -> {
-      final component = sourceBuild(values);
-      // A material left at the recipe's default keeps the model's own: a catalogue row's product material.
-      if (editable
-        && values.token("material") != defaultMaterial) {
-        component.setMaterial(values.token("material"));
-      }
-      return component;
-    };
+    return component;
   }
 
   /**
@@ -128,83 +220,36 @@ class ComponentType {
    * The inputs as declared, without the material input: what a part's own construction may read. They never build a part,
    * so a part that asks for its recipe while being built (its recording declares these inputs) does not build itself again.
    */
-  public function declaredInputs():ReadonlyArray<ComponentParameter> return declared;
-
-  /**
-   * The default material and the full input list, from one part built at the default inputs. Built on first use rather
-   * than with the recipe, so making a recipe never makes a part. Threads that ask first at the same time each build it, and
-   * the first to finish decides; only a build that asks for its own recipe's inputs, on its own thread, is refused.
-   */
-  function settle():{inputs:Array<ComponentParameter>, material:String} {
-    final known = settled;
-    if (known != null) return known;
-    var building = settling.value;
-    if (building == null) {
-      building = [];
-      settling.value = building;
-    }
-    if (building.contains(this))
-      throw 'Component type "$id": building its default part asked for the full input list, which that part decides';
-    building.push(this);
-    var material:String;
-    {
-      defer building.pop();
-      material = naturalBuild(baseline).materialSpec();
-    }
-    final all = declared.copy(), named = seenIndex(all, "material");
-    if (materialEditable
-      && named < 0) {
-      all.push(ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
-    }
-    else if (materialEditable) {
-      final given = switch all[named].defaultValue {
-        case Token(spec):
-          spec;
-        default:
-          "";
-      };
-      if (given != material) throw 'Component type "$id" material default differs from its generator';
-    }
-    final raced = settled;
-    if (raced != null) return raced;
-    final result = {inputs: all, material: material};
-    settled = result;
-    return result;
-  }
+  public function declaredInputs():ReadonlyArray<ComponentParameter> return source.declared;
 
   /** Declare the catalogue or drawing identity for this recipe. */
   public function numbered(number:(ComponentValues) -> String):ComponentType {
-    if (number == null || numberFor != null) throw 'Part number already defined for "$id"';
-    numberFor = number;
-    return this;
+    if (number == null || terms.numberFor != null) throw 'Part number already defined for "$id"';
+    return declaring(terms.with(numberFor: number));
   }
 
   /** Increment when the generator changes geometry without an input change. */
   public function versioned(version:Int):ComponentType {
     if (version < 1) throw 'Invalid geometry generator version for "$id"';
-    generatorVersion = version;
-    return this;
+    return declaring(terms.with(generatorVersion: version));
   }
 
   /** Declare a purchase configuration when placement inputs differ from the purchased item. */
   public function purchaseKeyed(key:(ComponentValues) -> String):ComponentType {
-    if (key == null || purchaseKeyFor != null) throw 'Purchase key already defined for "$id"';
-    purchaseKeyFor = key;
-    return this;
+    if (key == null || terms.purchaseKeyFor != null) throw 'Purchase key already defined for "$id"';
+    return declaring(terms.with(purchaseKeyFor: key));
   }
 
   /** Declare the procurement decision next to the recipe's identity. */
   public function procured(intent:(ComponentValues) -> Procurement):ComponentType {
-    if (intent == null || procurementFor != null) throw 'Procurement already defined for "$id"';
-    procurementFor = intent;
-    return this;
+    if (intent == null || terms.procurementFor != null) throw 'Procurement already defined for "$id"';
+    return declaring(terms.with(procurementFor: intent));
   }
 
   /** Declare the numeric inputs or ratings used to select an assumed purchase. */
-  public function requiring(terms:(ComponentValues) -> Array<machinekit.component.Procurement.ProcurementRequirement>):ComponentType {
-    if (terms == null || requirementsFor != null) throw 'Requirements already defined for "$id"';
-    requirementsFor = terms;
-    return this;
+  public function requiring(requirements:(ComponentValues) -> Array<ProcurementRequirement>):ComponentType {
+    if (requirements == null || terms.requirementsFor != null) throw 'Requirements already defined for "$id"';
+    return declaring(terms.with(requirementsFor: requirements));
   }
 
   /** Select the recipe's explicit numeric requirements and their bounds. */
@@ -256,11 +301,15 @@ class ComponentType {
     }]);
   }
 
-  public function procurement(values:ComponentValues):Null<Procurement> return procurementFor == null
-    ? null : procurementFor(resolve(values));
-  public function requirements(values:ComponentValues):Array<machinekit.component.Procurement.ProcurementRequirement> return requirementsFor
-    == null
-    ? [] : requirementsFor(resolve(values));
+  public function procurement(values:ComponentValues):Null<Procurement> {
+    final intent = terms.procurementFor;
+    return intent == null ? null : intent(resolve(values));
+  }
+
+  public function requirements(values:ComponentValues):Array<ProcurementRequirement> {
+    final required = terms.requirementsFor;
+    return required == null ? [] : required(resolve(values));
+  }
 
   public function label():String {
     final parts = id.split(".");
@@ -279,9 +328,10 @@ class ComponentType {
     overrides,
     false);
 
-  public function attachFamily(family:ComponentFamily):Void {
-    if (family.recipe != this || manufacturingFamily != null) throw "Recipe already belongs to a manufacturing family";
-    manufacturingFamily = family;
+  /** This recipe as `family`'s own: `create` checks and locks the material of the variant it makes. */
+  internal function inFamily(family:ComponentFamily):ComponentType {
+    if (manufacturingFamily != null) throw "Recipe already belongs to a manufacturing family";
+    return declaring(terms.with(family:));
   }
 
   public function create(?values:ComponentValues):MachineComponent {
@@ -300,16 +350,23 @@ class ComponentType {
     return component.values();
   }
 
-  public function key(values:ComponentValues):String return keyFor(values, false);
+  public function key(values:ComponentValues):String return keyFor(identity(values), false);
 
   /** BOM identity omits recipe inputs that only place or route a physical part. */
-  public function bomKey(values:ComponentValues):String return purchaseKeyFor == null
-    ? keyFor(values, true) : id + "|" + purchaseKeyFor(resolve(values));
+  public function bomKey(values:ComponentValues):String {
+    final named = identity(values), purchased = terms.purchaseKeyFor;
+    return purchased == null ? keyFor(named, true) : id + "|" + purchased(resolve(named));
+  }
+
+  function identity(values:ComponentValues):ComponentValues {
+    final named = source.identityValues;
+    return named == null ? values : named(resolve(values));
+  }
 
   function keyFor(values:ComponentValues, bom:Bool):String {
     final parts:Array<String> = [];
     for (input in inputs) {
-      if (bom && bomExcludedInputs.contains(input.name)) continue;
+      if (bom && source.bomExcludedInputs.contains(input.name)) continue;
       var value = values?.get(input.name);
       if (value == null) value = input.defaultValue;
       if (input.name == "material" && switch value {
@@ -341,13 +398,14 @@ class ComponentType {
 
   /** Keep authored numbers stable and distinguish an independently edited material. */
   public function partNumber(component:MachineComponent):String {
-    if (numberFor != null) {
-      var number = numberFor(resolve(valuesOf(component)));
-      if (!materialInDesignation && component.materialSpec() != naturalMaterial(component))
+    final numbered = terms.numberFor;
+    if (numbered != null) {
+      var number = numbered(resolve(valuesOf(component)));
+      if (!source.materialInDesignation && component.materialSpec() != naturalMaterial(component))
         number += "-" + MaterialLibrary.fromSpec(component.materialSpec()).toUpperCase();
       return number;
     }
-    return (keepDesignation && (materialInDesignation
+    return (keepDesignation && (source.materialInDesignation
       || component.materialSpec() == naturalMaterial(component))) ? component.designation : key(valuesOf(component));
   }
 
@@ -361,13 +419,6 @@ class ComponentType {
         if (val != null) inputs.set(name, val);
       }
     }
-    return naturalBuild(resolve(inputs)).materialSpec();
-  }
-
-  static function seenIndex(inputs:Array<ComponentParameter>, name:String):Int {
-    for (i in 0...inputs.length) {
-      if (inputs[i].name == name) return i;
-    }
-    return -1;
+    return source.naturalBuild(resolve(inputs)).materialSpec();
   }
 }

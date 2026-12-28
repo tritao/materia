@@ -6,6 +6,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ManufacturingRoute;
+import std.thread.Once;
 
 /**
  * The welded electrical panel standing on the floor beside the bed: an upright plate on a floor base, tied by two triangular
@@ -14,8 +15,7 @@ import machinekit.component.ManufacturingRoute;
 class HobberElectricalPanel extends HobberMadePart {
   public static inline final ELECTRICAL_HEIGHT = MineralCastBed.PLINTH_HEIGHT - machinekit.enclosure.TraySeat.DEPTH
     - 6;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final panelRecipe = machinekit.cache.Once<ComponentType>();
+  static final panelRecipe = Once<ComponentType>();
 
   public static function panelType():ComponentType return panelRecipe.get(() -> ComponentType("machinekit.hobbing.electrical-panel",
     [],

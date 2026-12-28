@@ -12,6 +12,7 @@ import machinekit.component.IncludedInPurchase;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingHoles;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** One purchased unit, split into fixed/rotating envelopes solely for kinematics.
     The rotor is included in the unit's BOM; no internal bearing/motor construction is invented. */
@@ -19,8 +20,7 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
   public static inline final PURCHASE_ID = "PURCHASED-DD-200-210";
   public final axis:RotaryAxisSpec;
   public final variant:String;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return RotaryAxisSpec.parameters().concat([
     P.choice("variant", ["body", "rotor", "adapter"], "body"),
     P.length("adapterHeight", 92),

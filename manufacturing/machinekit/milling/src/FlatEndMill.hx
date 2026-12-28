@@ -12,12 +12,12 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Visible flat cutter envelope, origin at tool tip. The buried shank is not
  * represented; stickout is measured from the collet's front face. */
 class FlatEndMill extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("diameter", 6),
     P.length("fluteLength", 22),

@@ -12,6 +12,7 @@ import machinekit.motion.ScrewSupportCatalog.ScrewSupportRow;
 import machinekit.motion.ScrewSupportCatalog.ScrewSupportSource;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /**
  * A ball-screw end support with its bearing and hardware: fixed (BK, FK, a preloaded angular-contact pair) or
@@ -395,8 +396,7 @@ class ScrewSupportUnit extends MachineComponent {
     return b.label(b.cutAll(body, tools, labels), "Bore and bolts");
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final supportRecipe = machinekit.cache.Once<ComponentType>();
+  static final supportRecipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return supportRecipe.get(() -> ComponentType("machinekit.motion.screw-support-unit",

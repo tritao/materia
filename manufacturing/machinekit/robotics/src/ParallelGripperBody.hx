@@ -12,12 +12,12 @@ import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.thread.Once;
 
 /** Fixed housing and design interface for a two-jaw gripper. The complete
  * mechanism, moving jaws and pneumatic drive live in `ParallelGripper`. */
 class ParallelGripperBody extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final spec:ParallelGripperSpec) {
     if (spec == null) throw "Parallel gripper body needs its assumed size row";

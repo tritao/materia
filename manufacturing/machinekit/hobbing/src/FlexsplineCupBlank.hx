@@ -11,6 +11,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** One-piece cup blank, open/toothed end at Z=0, closed end above it.
     Tooth band and bore use the existing work datum; dimensions are assumed.
@@ -41,8 +42,7 @@ class FlexsplineCupBlank extends MachineComponent {
     P.quantity("boreCylindricity", 0.003, "mm"),
     P.quantity("wallVariation", 0.010, "mm")
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.flexspline-cup-blank",
       parameters(),

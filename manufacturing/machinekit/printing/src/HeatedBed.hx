@@ -11,20 +11,21 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef HeatedBedSpec = {
-  var designation:String;
+  final designation:String;
   /** The aluminium plate and the silicone heater pad stuck under it, mm. */
-  var width:Float;
-  var depth:Float;
-  var plateThickness:Float;
-  var padThickness:Float;
-  var volts:Float;
-  var watts:Float;
+  final width:Float;
+  final depth:Float;
+  final plateThickness:Float;
+  final padThickness:Float;
+  final volts:Float;
+  final watts:Float;
   /** Thermal model (assumed): heat capacity of plate and pad, J/K; heat lost to still air at the surface, W/K. */
-  var heatCapacity:Float;
-  var lossCoefficient:Float;
-  var maxTemperature:Float;
+  final heatCapacity:Float;
+  final lossCoefficient:Float;
+  final maxTemperature:Float;
 }
 
 /**
@@ -32,10 +33,8 @@ typedef HeatedBedSpec = {
  * face, whose normal is +Z; `surface` is there. The plate's underside carries `mount`.
  */
 class HeatedBed extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<HeatedBedSpec>>();
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final table = Once<Catalog<HeatedBedSpec>>();
+  static final recipe = Once<ComponentType>();
   public final spec:HeatedBedSpec;
 
   public static function catalog():Catalog<HeatedBedSpec> {

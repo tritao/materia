@@ -10,6 +10,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Assumed steel carriage/support envelope; structural adequacy awaits Phase D. */
 class HobberBracket extends MachineComponent {
@@ -19,8 +20,7 @@ class HobberBracket extends MachineComponent {
     P.length("height", 100),
     P.flag("cantilever", false)
   ]);
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.hobber-bracket",
       parameters(),

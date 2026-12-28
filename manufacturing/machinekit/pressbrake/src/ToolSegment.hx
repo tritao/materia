@@ -13,13 +13,13 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import spatialkit.Vec2;
+import std.thread.Once;
 
 /** One standard-length tooling part. Its CAD frame runs from x=0 to x=length along the bed. */
 class ToolSegment extends MachineComponent {
   public final horn:Null<ToolHorn>;
   final catalogueProfile:Null<String>;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function standardLengths():Array<Float> return [10, 15, 20, 40, 50, 100, 200, 300];
 

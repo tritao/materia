@@ -7,11 +7,11 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import std.thread.Once;
 
 /** A single machined outrigger, clear of the X motor/connector withdrawal corridor. */
 class MillCoverOutrigger extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.cover-outrigger", [
       ComponentRecipeSupport.choice("side", ["Left", "Right"], "Right"),

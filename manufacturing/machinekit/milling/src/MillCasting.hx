@@ -17,6 +17,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** The five cast bodies of the bench mill; origins are centred on their bottom faces. */
 enum MillCastingKind {
@@ -473,8 +474,7 @@ class MillCasting extends MachineComponent {
     default:
       throw 'Unknown mill casting "$value"';
   };
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final castingRecipe = machinekit.cache.Once<ComponentType>();
+  static final castingRecipe = Once<ComponentType>();
   public static function recipeType():ComponentType {
     return castingRecipe.get(() -> ComponentType("machinekit.milling.casting",
       [

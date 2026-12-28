@@ -13,19 +13,20 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** A maker's suction cup: published dimensions, mass, holding force at 60 kPa and vacuum thread. */
 typedef SuctionCupRow = {
-  var maker:String;
-  var designation:String;
-  var label:String;
-  var nominalDiameterMm:Float;
-  var envelopeDiameterMm:Float;
-  var heightMm:Float;
-  var massKg:Float;
-  var theoreticalForceAt60KpaN:Float;
-  var vacuumThread:String;
-  var sourceUrl:String;
+  final maker:String;
+  final designation:String;
+  final label:String;
+  final nominalDiameterMm:Float;
+  final envelopeDiameterMm:Float;
+  final heightMm:Float;
+  final massKg:Float;
+  final theoreticalForceAt60KpaN:Float;
+  final vacuumThread:String;
+  final sourceUrl:String;
 }
 
 /**
@@ -35,8 +36,7 @@ typedef SuctionCupRow = {
  */
 class SuctionCup extends MachineComponent {
   public static inline final CUSTOM = "custom";
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<SuctionCupRow>>();
+  static final table = Once<Catalog<SuctionCupRow>>();
 
   public static function catalog():Catalog<SuctionCupRow> {
     return table.get(() -> Catalog("suction cup",
@@ -186,8 +186,7 @@ class SuctionCup extends MachineComponent {
   /** The cup's outside diameter: a catalogue cup's lip may exceed its nominal diameter. */
   function outside():Float return row?.envelopeDiameterMm ?? diameter;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType(

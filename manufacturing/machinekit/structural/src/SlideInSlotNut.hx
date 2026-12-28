@@ -12,6 +12,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Dimension-driven end-loaded nut. XY is the bearing plane; ridge top Z=0,
  * shoulders Z=-ridgeHeight and bottom Z=-height. X is across the slot.
@@ -19,8 +20,7 @@ import materia.assembly.AssemblyFrames;
  * A series name alone never establishes a fit or a load rating.
  */
 class SlideInSlotNut extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public function new(public final width:Float, public final length:Float, public final height:Float,
       public final ridgeWidth:Float, public final ridgeHeight:Float, public final size:String) {

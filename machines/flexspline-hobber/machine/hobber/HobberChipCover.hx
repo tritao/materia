@@ -23,6 +23,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materialkit.MaterialLibrary;
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 private typedef FlangeTrim = {
   final start:Float;
@@ -47,8 +48,7 @@ class HobberChipCover extends MachineComponent {
     "Xskirt"
   ];
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [machinekit.component.ComponentRecipeSupport
     .choice("role", MADE, "XleftFront")];
   public static function recipeType():ComponentType {

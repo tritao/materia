@@ -1,13 +1,18 @@
 package machinekit.motion;
 
+import std.collections.ReadonlyArray;
+
 /** A face that receives a motor flange: its pilot recess, bolt positions and, if tapped, their thread. */
 typedef MotorReceivingFace = {
-  var pilot:Float;
-  var pilotDepth:Null<Float>;
-  var bolts:Array<{x:Float, y:Float}>;
+  final pilot:Float;
+  final pilotDepth:Null<Float>;
+  final bolts:ReadonlyArray<{
+    final x:Float;
+    final y:Float;
+  }>;
   /** The face's tapped thread, or null when it is drilled for screws into a tapped motor. */
-  var thread:Null<String>;
-  var threadDepth:Null<Float>;
+  final thread:Null<String>;
+  final threadDepth:Null<Float>;
 }
 
 /** Whether a motor's flange fits a face that receives it, as findings; no findings means it fits nominally. */

@@ -15,24 +15,24 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 typedef BayonetChangerToolRow = {
-  var maker:String;
-  var designation:String;
-  var label:String;
-  var nominalPipeDiameterMm:Float;
-  var channels:Int;
-  var envelopeDiameterMm:Float;
-  var lengthMm:Float;
-  var massKg:Float;
-  var outsideThread:String;
+  final maker:String;
+  final designation:String;
+  final label:String;
+  final nominalPipeDiameterMm:Float;
+  final channels:Int;
+  final envelopeDiameterMm:Float;
+  final lengthMm:Float;
+  final massKg:Float;
+  final outsideThread:String;
 }
 
 /** The tool-side half of a manual bayonet tool changer, from a maker's catalogue, with its pneumatic passages.
  * Cylindrical envelope and mass centre are estimates from published bounds. */
 class BayonetChangerTool extends MachineComponent {
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final table = machinekit.cache.Once<Catalog<BayonetChangerToolRow>>();
+  static final table = Once<Catalog<BayonetChangerToolRow>>();
   public final spec:BayonetChangerToolRow;
 
   public static function catalog():Catalog<BayonetChangerToolRow> {
@@ -93,8 +93,7 @@ class BayonetChangerTool extends MachineComponent {
     declareMass(m, Vector(0, 0, z / 2), InertiaTensor(transverse, 0, 0, transverse, 0, m * r * r / 2));
   }
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.bayonet-changer-tool",

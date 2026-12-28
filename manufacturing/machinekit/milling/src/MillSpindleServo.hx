@@ -9,6 +9,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.PartRecordings;
 import machinekit.motion.ServoMotor;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
+import std.thread.Once;
 
 /** Assumed catalogue-class hollow-shaft spindle servo for a direct-drive BT30 head (DRILL_TAP_PLAN.md DT4):
  * 3.7 kW S1 with constant power from its 1,500 rpm base speed to 12,000 rpm, a 180 mm square flange and a through
@@ -24,8 +25,7 @@ class MillSpindleServo extends ServoMotor {
   public static inline final BORE:Float = 14;
   public static inline final HOLE_PITCH:Float = 141.4;
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.milling.spindle-servo-study", [],

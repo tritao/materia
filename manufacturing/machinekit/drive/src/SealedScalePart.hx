@@ -21,6 +21,7 @@ import machinekit.motion.SealedScaleData.SealedScaleSeries;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors.PrecisionError;
+import std.thread.Once;
 
 /**
  * One side of a sealed absolute glass scale (`SealedScaleData`): the `housing`, fixed to the machine frame, or the
@@ -438,8 +439,7 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
 
   // Recipe -------------------------------------------------------------------------------------------------
 
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.sealed-scale-part", parameters(),

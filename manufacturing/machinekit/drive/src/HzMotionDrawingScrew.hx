@@ -6,6 +6,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
+import std.thread.Once;
 
 /** Required SFU1605/BK12 and SFU2005/BK15 machining, HZMotion Motor_Bracket.pdf p10.
  * A procurement/design requirement, not a purchased Vallder screw designation.
@@ -24,8 +25,7 @@ class HzMotionDrawingScrew extends LeadScrew {
   public static inline final BF12_BEARING_WIDTH:Float = 8;
   /** Screw tip to the BF12 support centre on the standard floating end (shoulder at 11 mm, bearing 8 wide: 7 mm). */
   public static inline final BF12_SUPPORT_CENTRE:Float = FLOAT_END - BF12_BEARING_WIDTH / 2;
-  @:processWide("lazy thread-safe process-wide cache via Once")
-  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final recipe = Once<ComponentType>();
   public final fixedEnd:Float;
   public final floatingEnd:Float;
   /** Fixed end, shoulder to the thread run-out, for a profile. */
