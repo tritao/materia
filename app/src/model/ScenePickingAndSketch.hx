@@ -20,8 +20,8 @@ class ScenePickingAndSketch {
   public static function surfaceHitRayWithView(s:EditorScene, view:SceneView,
       ray:PerspectiveRay):Null<Array<Float>> {
     s.refreshPresentationIfStale();
-    final hit = s.spatial.pickRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
-      ray.directionZ);
+    final hit = s.presentation.spatial.pickRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX,
+      ray.directionY, ray.directionZ);
     final x = hit.worldX();
     final y = hit.worldY();
     final z = hit.worldZ();
@@ -82,7 +82,7 @@ class ScenePickingAndSketch {
   static function castPickRayWithView(s:EditorScene, view:SceneView, ray:PerspectiveRay,
       edgeAngularTolerance:Float):PickResult {
     if (edgeAngularTolerance > 0.0) {
-      return s.spatial.pickRayWithViewEdges(view, {
+      return s.presentation.spatial.pickRayWithViewEdges(view, {
         originX: ray.originX,
         originY: ray.originY,
         originZ: ray.originZ,
@@ -91,19 +91,19 @@ class ScenePickingAndSketch {
         directionZ: ray.directionZ
       }, edgeAngularTolerance);
     }
-    return s.spatial.pickRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
-      ray.directionZ);
+    return s.presentation.spatial.pickRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX,
+      ray.directionY, ray.directionZ);
   }
 
   public static function selectAtXY(s:EditorScene, x:Float, y:Float):String {
     s.refreshPresentationIfStale();
-    return selectHit(s, s.spatial.pickRay(x, y, 1000001.0, 0.0, 0.0, -1.0));
+    return selectHit(s, s.presentation.spatial.pickRay(x, y, 1000001.0, 0.0, 0.0, -1.0));
   }
 
   public static function selectAtRay(s:EditorScene, originX:Float, originY:Float, originZ:Float,
       directionX:Float, directionY:Float, directionZ:Float):String {
     s.refreshPresentationIfStale();
-    return selectHit(s, s.spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
+    return selectHit(s, s.presentation.spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
   }
 
   public static function showPartEdges(s:EditorScene, id:String, indices:Array<Int>):Void {
@@ -132,11 +132,7 @@ class ScenePickingAndSketch {
     var subelement = hit.subelement();
     final sourceFace = s.presentation.sourceFaces.face(hit.node());
     if (sourceFace >= 0) subelement = sourceFace;
-    // Stock meshes have no subelement ranges: the hit reports its triangle plus one.
-    if (item != null && s.isStockSimulationKind(item.kind)
-      && subelement > 0 && (subelement & 0x40000000) == 0) {
-      s.stockSimulation(id).pick(subelement - 1);
-    }
+    if (item != null) s.renderContributors.notifyObjectPicked(s, id, subelement);
     if (item != null && (EditorScene.isCadKind(item.kind)
       || ObjectKindRegistry.require(item.kind).hasGeneratedGeometry()) && (subelement & 0x40000000) != 0) {
       s.selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
@@ -176,7 +172,7 @@ class ScenePickingAndSketch {
   static function pickedFaceOf(s:EditorScene, id:String, item:Null<EditorSceneObject>, hit:PickResult,
       subelement:Int):Null<PickedFace> {
     if (item == null || id == "scene" || subelement < 0 || (subelement & 0x40000000) != 0
-      || s.isStockSimulationKind(item.kind)) {
+      || s.renderContributors.suppressesPickedFace(s, id)) {
       return null;
     }
     final index = EditorScene.isCadKind(item.kind) ? s.selectedCadFaceIndex : subelement;
@@ -212,7 +208,7 @@ class ScenePickingAndSketch {
   /** Orthographic world-space picking against the same published geometry. */
   public static function pick(s:EditorScene, x:Float, y:Float):String {
     s.refreshPresentationIfStale();
-    final hit = s.spatial.pickRay(x, y, 1000001.0, 0.0, 0.0, -1.0);
+    final hit = s.presentation.spatial.pickRay(x, y, 1000001.0, 0.0, 0.0, -1.0);
     return idForHit(s, hit);
   }
 
@@ -228,7 +224,8 @@ class ScenePickingAndSketch {
         faceIndex:Int
       } {
     s.refreshPresentationIfStale();
-    return resolveHover(s, s.spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
+    return resolveHover(s, s.presentation.spatial.pickRay(originX, originY, originZ, directionX, directionY,
+      directionZ));
   }
 
   /**
@@ -241,8 +238,8 @@ class ScenePickingAndSketch {
         faceIndex:Int
       } {
     s.refreshPresentationIfStale();
-    return resolveHover(s, s.spatial.pickRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX,
-      ray.directionY, ray.directionZ));
+    return resolveHover(s, s.presentation.spatial.pickRayWithView(view, ray.originX, ray.originY, ray.originZ,
+      ray.directionX, ray.directionY, ray.directionZ));
   }
 
   static function resolveHover(s:EditorScene, hit:PickResult):{id:String, faceIndex:Int} {
@@ -261,7 +258,7 @@ class ScenePickingAndSketch {
   public static function pickRay(s:EditorScene, originX:Float, originY:Float, originZ:Float,
       directionX:Float, directionY:Float, directionZ:Float):String {
     s.refreshPresentationIfStale();
-    final hit = s.spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ);
+    final hit = s.presentation.spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ);
     return idForHit(s, hit);
   }
 }

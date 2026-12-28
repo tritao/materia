@@ -1,7 +1,6 @@
 package app.editor.viewport;
 
 import CadKit;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorSceneCadSupport;
@@ -29,6 +28,7 @@ import nativekit.scene.SceneView;
 import nativekit.scene.SelectionSet;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 
 /** Optional dynamic poses, hover highlight, collision pairs, and thread visibility for `configureRenderView`. */
 typedef RenderViewOptions = {
@@ -279,13 +279,13 @@ class ScenePresentation {
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
       if (owner.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
-      final workerVisual = owner.workerVisual(selected.id);
+      final customHighlight = owner.renderContributors.highlightNodesFor(owner, selected.id);
       final selectedMaterial = selectionMaterial;
-      if (workerVisual == null) {
+      if (customHighlight == null) {
         selection.add(owner.runtimeFor(selected.id).node, selectedMaterial);
         for (node in owner.runtimeNodesForSource(selected.id)) selection.add(node, selectedMaterial);
       } else {
-        for (node in workerVisual.character.model.primitiveNodes) selection.add(node, selectedMaterial);
+        for (node in customHighlight) selection.add(node, selectedMaterial);
       }
     }
     final sourceFaceHost = EditorSourceFaceHost(owner, threads);
@@ -316,9 +316,8 @@ class ScenePresentation {
       view.applyHover(faceHoverNode, highlightMaterial);
     } else {
       final hovered = hoveredId == null ? null : owner.object(hoveredId);
-      // A worker's own node is an invisible pick proxy; highlight the character it stands for.
-      final hoveredWorker = hovered == null ? null : owner.workerVisual(hovered.id);
-      if (hoveredWorker != null) view.applyHoverNodes(hoveredWorker.character.model.primitiveNodes, highlightMaterial);
+      final hoveredCustom = hovered == null ? null : owner.renderContributors.highlightNodesFor(owner, hovered.id);
+      if (hoveredCustom != null) view.applyHoverNodes(hoveredCustom, highlightMaterial);
       else if (hovered == null) view.applyHover(null, highlightMaterial);
       else view.applyHoverNodes([owner.runtimeFor(hovered.id).node].concat(owner.runtimeNodesForSource(hovered.id)),
         highlightMaterial);

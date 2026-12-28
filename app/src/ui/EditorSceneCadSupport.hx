@@ -24,6 +24,16 @@ import projectkit.scene.SceneObjectData;
  * and CAD/assembly editing support backing `EditorScene`.
  */
 internal class EditorSceneCadSupport {
+  public static function publishCadSessionGeometry(owner:EditorScene, id:String, data:GeometryData,
+      dimensions:cadkit.scene.CadModelDimensions):Void {
+    final item = owner.requiredObject(id);
+    owner.setGeometryData(owner.runtimeFor(id).geometry, data);
+    item.width = Math.max(Math.abs(dimensions.width), 0.000001);
+    item.height = Math.max(Math.abs(dimensions.height), 0.000001);
+    item.depth = Math.max(Math.abs(dimensions.depth), 0.000001);
+    owner.publish();
+  }
+
   public static function setGeometryData(owner:EditorScene, geometry:Geometry, data:GeometryData):Void {
     final cad = prepareCadDisplayGeometry(owner, data);
     owner.scene.setGeometryData(geometry, data);

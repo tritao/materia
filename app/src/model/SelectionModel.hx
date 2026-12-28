@@ -23,6 +23,32 @@ class SelectionModel implements Observable {
 
   public function new() {}
 
+  public function clearPartEdgeAndFace():Void {
+    final previousFace = selectedCadFace;
+    previousFace?.close();
+    selectedCadFace = null;
+    selectedCadFaceIndex = -1;
+    selectedCadFaceFingerprint = null;
+    selectedCadFaceX = 0.0;
+    selectedCadFaceY = 0.0;
+  }
+
+  public function setSelectedCadFace(face:Shape, index:Int, x:Float, y:Float,
+      fingerprint:TopologyFingerprint):Void {
+    final previousFace = selectedCadFace;
+    previousFace?.close();
+    selectedCadFace = face;
+    selectedCadFaceIndex = index;
+    selectedCadFaceFingerprint = fingerprint;
+    selectedCadFaceX = x;
+    selectedCadFaceY = y;
+  }
+
+  public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> {
+    final face = pickedFace;
+    return face == null ? null : {index: face.index, pointMm: face.pointMm};
+  }
+
   public function changed(scene:EditorScene):Void {
     revision++;
     scene.markVisualChanged();

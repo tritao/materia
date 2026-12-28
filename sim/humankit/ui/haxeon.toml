@@ -14,6 +14,7 @@ humankit-sim = { workspace = true }
 processkit-session = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.scene" = { workspace = true }
+scenekit = { workspace = true }
 
 [format]
 indent = "spaces"

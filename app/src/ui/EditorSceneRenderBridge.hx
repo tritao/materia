@@ -1,16 +1,14 @@
 package app.ui;
 
 import app.core.editor.ObjectKindRegistry;
+import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.editor.viewport.ScenePresentation;
 import app.model.SceneObjectMutations;
 import app.ui.EditorScene.EditorSceneObject;
-import cadkit.ui.CadSketchPicking;
-import humankit.sim.WorkerVisual;
-import humankit.ui.HumanWorkerKind.WorkerVisualStore;
-import machinekit.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
+import materia.project.LiveDisplay.LiveInputs;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
@@ -24,7 +22,6 @@ import nativekit.scene.SpatialIndex;
 import nativekit.scene.TextureData;
 import nativekit.scene.Transform;
 import projectkit.scene.SceneObjectData;
-import simkit.ui.LiveControls;
 import spatialkit.Transform3;
 import std.collections.ReadonlyMap;
 import std.json.JsonObject;
@@ -86,16 +83,9 @@ internal class EditorSceneRenderBridge {
         });
       } else {
         SceneObjectMutations.addObjects(owner, data);
-        owner.syncWorkerVisuals();
+        owner.renderContributors.syncAll(owner);
         owner.selection.selectedId = data.length == 0 ? "scene" : data[0].id;
-        var savedDraft:Null<SceneObjectData> = null;
-        for (item in data) {
-          if (item.sketchDraft != null) {
-            if (savedDraft != null) throw "scene contains more than one active sketch draft";
-            savedDraft = item;
-          }
-        }
-        if (savedDraft != null) CadSketchPicking.restoreSketchDraft(owner, savedDraft);
+        owner.renderContributors.notifyInitialDataLoaded(owner, data);
       }
       var phaseStarted = profileLoadStart(owner);
       owner.scene.setMaterialData(owner.presentation.translucentViewMaterial,
@@ -123,8 +113,9 @@ internal class EditorSceneRenderBridge {
       previousSpatial.dispose();
       previousSnapshot.dispose();
       profileLoadEnd(owner, "spatialIndex", phaseStarted);
-      if (owner.extrusionPlacement.refresh()) publish(owner);
+      if (owner.renderContributors.runBeforePublish(owner)) publish(owner);
     } catch (error:Exception) {
+      owner.renderContributors.disposeAll(owner);
       owner.extensions.dispose();
       for (session in owner.cadSessions) session.close();
       owner.cadSessions = Map();
@@ -138,6 +129,7 @@ internal class EditorSceneRenderBridge {
   public static function dispose(owner:EditorScene):Void {
     if (owner.disposed) return;
     owner.disposed = true;
+    owner.renderContributors.disposeAll(owner);
     owner.extensions.dispose();
     owner.cadDisplayGeometry.clear();
     owner.histories.clear();
@@ -152,7 +144,6 @@ internal class EditorSceneRenderBridge {
     final changes = owner.presentation.pendingRenderChanges;
     changes?.dispose();
     owner.presentation.pendingRenderChanges = null;
-    CadSketchPicking.closeCadSketch(owner);
     final face = owner.selection.selectedCadFace;
     if (face != null) {
       face.close();
@@ -279,40 +270,11 @@ internal class EditorSceneRenderBridge {
     if (!geometry.isDisposed() && !geometriesInUse(owner).exists(geometryKey(geometry))) geometry.dispose();
   }
 
-  public static function setWorkerVisualsVisible(owner:EditorScene, visible:Bool):Void {
-    final store = owner.extensions.get(WorkerVisualStore.SCENE_KEY);
-    if (store == null || !store.visuals.iterator().hasNext()) return;
-    final transaction = owner.scene.beginTransaction();
-    defer transaction.dispose();
-    for (visual in store.visuals) transaction.setVisibility(visual.character.root, visible);
-    transaction.commit();
-    owner.publishRuntimeNodes([]);
-  }
-
-  /** Keeps each worker's idle mesh attached to its authored scene node. */
-  public static function syncWorkerVisuals(owner:EditorScene):Void {
-    final entries:Array<{id:String, asset:String}> = [];
-    for (item in owner.objects) {
-      final worker = item.worker;
-      if (item.kind == "human-worker" && worker != null) entries.push({id: item.id, asset: worker.asset});
-    }
-    final existingStore = owner.extensions.get(WorkerVisualStore.SCENE_KEY);
-    if (entries.length == 0 && existingStore == null) return;
-    final store = existingStore ?? owner.extensions.getOrCreate(WorkerVisualStore.SCENE_KEY,
-      () -> WorkerVisualStore(visual -> visual.dispose(owner.scene, false)));
-    store.sync(entries, (id, visual) -> {
-      for (node in visual.nodes()) owner.bridge.mapNode(node, id);
-    }, (visual, keepProxy) -> {
-      for (node in visual.nodes()) owner.bridge.unmapNode(node);
-      visual.dispose(owner.scene, keepProxy);
-    }, (id, asset) -> WorkerVisual(owner.scene, owner.runtimeFor(id).node, asset));
-  }
-
   public static function boxGeometry(width:Float, height:Float, depth:Float):GeometryData {
     return GeometryData.box(width, height, depth);
   }
 
-  public static function applyExtrusionPoses(owner:EditorScene, updates:Array<ExtrusionPoseUpdate>):Void {
+  public static function applyObjectPoses(owner:EditorScene, updates:Array<SceneObjectPoseUpdate>):Void {
     final transaction = owner.scene.beginTransaction();
     try {
       for (update in updates) {
@@ -348,7 +310,7 @@ internal class EditorSceneRenderBridge {
     return value;
   }
 
-  public static function advanceLiveDisplays(owner:EditorScene, controls:LiveControls):Bool {
+  public static function advanceLiveDisplays(owner:EditorScene, controls:LiveInputs):Bool {
     final now = std.time.Clock.unixTime();
     if (owner.liveDisplayClock < 0) owner.liveDisplayClock = now;
     return owner.presentation.advanceLiveDisplays(owner, ((now - owner.liveDisplayClock) * 1000).toInt(), controls);
@@ -362,7 +324,7 @@ internal class EditorSceneRenderBridge {
     if (!poseOnly) owner.markContentChanged();
     if (changes == null) owner.presentation.requireRenderRefresh();
     else owner.presentation.queueRenderChanges(changes);
-    if (owner.extrusionPlacement.refresh()) updatedNodes = null;
+    if (owner.renderContributors.runBeforePublish(owner)) updatedNodes = null;
     owner.bumpRevision();
     owner.markVisualChanged();
     if (physicsChanged) owner.bumpEnvironmentRevision();

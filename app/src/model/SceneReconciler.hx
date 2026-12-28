@@ -77,11 +77,12 @@ class SceneReconciler {
       final node = owner.faceHoverNodes.get(id);
       if (node != null) prepared.transaction.destroyNode(node);
     }
-    final previousFace = owner.selectedCadFaceFingerprint;
-    final previousFaceShape = owner.selectedCadFace;
+    final previousFace = owner.selection.selectedCadFaceFingerprint;
+    final previousFaceShape = owner.selection.selectedCadFace;
     final previousFaceX = owner.selectedCadFaceX;
     final previousFaceY = owner.selectedCadFaceY;
     final retained:Map<String, Bool> = Map();
+    final removedIds:Array<String> = [];
     final retiredThreadIds:Array<String> = [];
     final boxes = EditorSceneRenderBridge.sharedBoxGeometry(owner);
     // Newly authored roots inherit a hidden Scene row as part of their creation transaction.
@@ -272,7 +273,7 @@ class SceneReconciler {
             prepared.transaction.destroyNode(part);
             prepared.nodeEntries.remove(SceneBridge.nodeKey(part));
           }
-          for (node in owner.workerVisualNodes(item.id)) {
+          for (node in owner.renderContributors.childNodesFor(owner, item.id)) {
             prepared.transaction.destroyNode(node);
             prepared.nodeEntries.remove(SceneBridge.nodeKey(node));
           }
@@ -280,6 +281,7 @@ class SceneReconciler {
             prepared.transaction.destroyNode(node);
             prepared.nodeEntries.remove(SceneBridge.nodeKey(node));
           }
+          removedIds.push(item.id);
           retiredThreadIds.push(item.id);
           prepared.transaction.destroyNode(runtime.node);
           prepared.bridgeEntries.remove(item.id);
@@ -308,12 +310,17 @@ class SceneReconciler {
       geometry?.dispose();
     }
     for (id in retiredThreadIds) owner.presentation.releaseThread(owner, id);
+    final hadObjects = owner.objects.length > 0;
     owner.objects = prepared.objects;
     owner.cadSessions = prepared.cadSessions;
-    SceneRuntimeGeometry.pruneStockSimulations(owner);
     owner.bridge.replaceEntries(prepared.bridgeEntries, prepared.nodeEntries);
     owner.pruneRuntimeGeometry();
-    owner.syncWorkerVisuals();
+    if (data.length == 0 && hadObjects) {
+      owner.renderContributors.notifySceneCleared(owner);
+    } else {
+      for (id in removedIds) owner.renderContributors.notifyObjectRemoved(owner, id);
+    }
+    owner.renderContributors.syncAll(owner);
     owner.selection.selectedId = selection;
     owner.selection.selectedFeatureKey = null;
     if (prepared.changed) owner.publish(prepared.changedBounds, physicsChanged, committedChanges);

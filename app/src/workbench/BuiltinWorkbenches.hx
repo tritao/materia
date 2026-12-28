@@ -4,16 +4,17 @@ import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
+import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
-import machinekit.recipe.ui.RecipeDocumentDomain;
 import app.ui.EditorScene;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.BimWorkbench;
 import cadkit.ui.CadObjectKinds;
+import cadkit.ui.CadRenderContributor;
 import cadkit.ui.CadWorkbench;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.SketchWorkbench;
@@ -27,6 +28,8 @@ import hobber.ui.HobberWorkbenchExtensions;
 import hobber.ui.HobbingProcessReport;
 import humankit.ui.HumanWorkerCommands;
 import humankit.ui.HumanWorkerKind;
+import humankit.ui.HumanWorkerRenderContributor;
+import machinekit.recipe.ui.RecipeDocumentDomain;
 import machinekit.ui.CadExtrusionModel;
 import machinekit.ui.CncWorkbench;
 import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
@@ -35,8 +38,10 @@ import machinekit.ui.ExtrusionCommands;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import machinekit.ui.ExtrusionObjectKind;
+import machinekit.ui.ExtrusionRenderContributor;
 import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import machinekit.ui.SheetWorkflowPanel;
+import machinekit.ui.StockSimulationRenderContributor;
 import simkit.blueprint.ui.AssemblyWorkbench;
 import simkit.blueprint.ui.FamilyPublishPanel;
 import simkit.ui.SimulationHostService.SimulationHostServices;
@@ -71,6 +76,10 @@ class BuiltinWorkbenches {
     CadObjectKinds.registerStepPropertyContributor((model, prefix,
       result) -> CadExtrusionModel.appendSupplierProperties(model, prefix,
       "User-selected STEP; not independently verified", result));
+    SceneRenderContributors.registerDefault(CadRenderContributor());
+    SceneRenderContributors.registerDefault(HumanWorkerRenderContributor());
+    SceneRenderContributors.registerDefault(StockSimulationRenderContributor());
+    SceneRenderContributors.registerDefault(ExtrusionRenderContributor());
   }
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */

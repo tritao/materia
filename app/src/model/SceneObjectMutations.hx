@@ -491,6 +491,18 @@ class SceneObjectMutations {
     setObjectAppearance(s, item, item.red, item.green, item.blue, finish);
   }
 
+  public static function addSceneRecord(s:EditorScene, label:String, record:SceneObjectData):Bool {
+    final data = s.records();
+    data.push(record);
+    return s.model.changeObjects(s, label, data, record.id);
+  }
+
+  public static function configureComponentFinishes(s:EditorScene, baseline:Array<SceneObjectData>):Void {
+    s.componentFinishes.clear();
+    for (item in baseline) s.componentFinishes.set(item.id, item);
+    s.selection.changed(s);
+  }
+
   public static function resetComponentFinish(s:EditorScene, id:String):Void {
     final source = s.componentFinishes.get(id);
     if (source == null) throw "Object has no component finish: " + id;

@@ -38,6 +38,13 @@ class SceneModel {
 
   public function rename(item:EditorSceneObject, label:String):Void item.label = label;
 
+  public function replaceRecordsWithUndo(owner:EditorScene, label:String, after:Array<SceneObjectData>,
+      selection:String, cost:Int):Bool {
+    final before = records();
+    return owner.document.apply(EditOperation(label, () -> owner.replaceObjects(after, selection),
+      () -> owner.replaceObjects(before, selection), null, null, null, cost));
+  }
+
   public function allocateId(owner:EditorScene, prefix:String = "rectangle"):String {
     var id = prefix + "-" + nextObjectId;
     nextObjectId++;

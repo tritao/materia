@@ -1,5 +1,6 @@
 package machinekit.ui;
 
+import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import cadkit.modeling.AssemblyModel;
@@ -18,13 +19,7 @@ typedef ExtrusionTarget = {
   var pose:AssemblyFrame;
 }
 
-typedef ExtrusionPoseUpdate = {
-  final id:String;
-  final x:Float;
-  final y:Float;
-  final z:Float;
-  final rotation:Array<Float>;
-}
+typedef ExtrusionPoseUpdate = SceneObjectPoseUpdate;
 
 /** Minimal extrusion scene capability implemented directly by `app.ui.EditorScene`. */
 interface ExtrusionSceneSurface extends SceneSurface {
