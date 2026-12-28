@@ -147,7 +147,9 @@ typedef ThreadSpecInput = {
   ?handedness:String,
   cosmetic:Bool,
   startAngleDeg:Float,
-  ?segmentsPerTurn:Float
+  ?segmentsPerTurn:Float,
+  ?starts:Float,
+  ?leadInChamfer:Float
 }
 
 /** Raw inputs for resolving an external geometry `import` feature specification. */
@@ -266,6 +268,8 @@ struct ResolvedThreadSpec {
   public final cosmetic:Bool;
   public final startAngleDeg:Float;
   public final segmentsPerTurn:Int;
+  public final starts:Int;
+  public final leadInChamfer:Float;
 }
 
 /** Complete validated rib feature specification shared by OCCT and FeatureGraph lowering. */
@@ -1319,8 +1323,22 @@ class PartFeatureSemantics {
       return Err('thread radial depth ($radialDepth) is too deep for 60° pitch ($pitch)');
     }
 
+    final startsRaw = input.starts ?? 1.0;
+    if (!Math.isFinite(startsRaw) || Math.floor(startsRaw) != startsRaw || startsRaw < 1.0 || startsRaw > 8.0) {
+      return Err('thread starts must be an integer in [1, 8] (got $startsRaw)');
+    }
+    final starts = Math.round(startsRaw);
+    final leadInChamfer = input.leadInChamfer ?? 0.0;
+    if (!Math.isFinite(leadInChamfer) || leadInChamfer < 0.0) {
+      return Err("thread lead_in_chamfer must be finite and nonnegative");
+    }
+    if (leadInChamfer > 0.0 && (leadInChamfer >= length * 0.5 || leadInChamfer >= resolvedMajor * 0.4)) {
+      return Err('thread lead_in_chamfer ($leadInChamfer) exceeds safe fraction of length/diameter');
+    }
+
     final leftHanded = try resolveHelixLeftHanded(explicitLeftHanded, handedness);
-    final turns = length / pitch;
+    final lead = pitch * starts;
+    final turns = length / lead;
     final requestedSegs = try resolveHelixSegmentsPerTurn(segmentsPerTurn);
     var effectiveSegs = requestedSegs;
     if (!cosmetic) {
@@ -1339,7 +1357,7 @@ class PartFeatureSemantics {
     }
 
     return Ok(ResolvedThreadSpec(resolvedMajor, minor, pitch, length, turns, internal, leftHanded, cosmetic,
-      startAngleDeg, effectiveSegs));
+      startAngleDeg, effectiveSegs, starts, leadInChamfer));
   }
 
   /**
@@ -2073,13 +2091,14 @@ class PartFeatureSemantics {
     };
   }
 
-  /** Parse a `.part.hxon` `sheetFlange.relief` token. */
+  /** Parse a `.part.hxon` `sheetFlange.relief` / `sheetCorner.relief` token. */
   public static function parseSheetReliefKind(raw:String):Result<SheetReliefKind, String> {
     return switch raw.trim().toLowerCase() {
       case "none", "": Ok(SheetReliefNone);
-      case "rectangular", "rect": Ok(SheetReliefRectangular);
-      case "obround", "round": Ok(SheetReliefObround);
-      case other: Err('Unknown sheet bend relief "$other" (expected none, rectangular, or obround)');
+      case "rectangular", "rect", "square": Ok(SheetReliefRectangular);
+      case "circular", "round": Ok(SheetReliefCircular);
+      case "obround": Ok(SheetReliefObround);
+      case other: Err('Unknown sheet bend relief "$other" (expected none, rectangular, circular, or obround)');
     };
   }
 
@@ -2189,6 +2208,75 @@ class PartFeatureSemantics {
     final ossb = try sheetOutsideSetback(thickness, innerRadius, angleRad);
     final ba = try sheetBendAllowance(thickness, innerRadius, angleRad, kFactor);
     return Ok(2.0 * ossb - ba);
+  }
+
+  /** Neutral-axis bend allowance implied by an explicit bend deduction override `BA = 2 · OSSB - BD`. */
+  public static function sheetBendAllowanceFromDeduction(thickness:Float, innerRadius:Float, angleRad:Float,
+      bendDeduction:Float):Result<Float, String> {
+    if (!Math.isFinite(bendDeduction) || bendDeduction < 0.0) {
+      return Err("sheet bend_deduction must be finite and nonnegative");
+    }
+    final ossb = try sheetOutsideSetback(thickness, innerRadius, angleRad);
+    final ba = 2.0 * ossb - bendDeduction;
+    if (!Math.isFinite(ba) || ba <= 0.0) {
+      return Err('sheet bend_deduction ($bendDeduction) leaves non-positive bend allowance ($ba)');
+    }
+    return Ok(ba);
+  }
+
+  /** Resolve bend allowance and bend deduction, honoring an optional explicit `bend_deduction` override. */
+  public static function resolveSheetBendAllowance(thickness:Float, innerRadius:Float, angleRad:Float,
+      kFactor:Float, bendDeductionOpt:Null<Float>):Result<{
+        allowance:Float,
+        outsideSetback:Float,
+        insideSetback:Float,
+        deduction:Float
+      }, String> {
+    final ossb = try sheetOutsideSetback(thickness, innerRadius, angleRad);
+    final issb = try sheetInsideSetback(thickness, innerRadius, angleRad);
+    if (bendDeductionOpt != null) {
+      final ba = try sheetBendAllowanceFromDeduction(thickness, innerRadius, angleRad, bendDeductionOpt);
+      return Ok({
+        allowance: ba,
+        outsideSetback: ossb,
+        insideSetback: issb,
+        deduction: bendDeductionOpt
+      });
+    }
+    final ba = try sheetBendAllowance(thickness, innerRadius, angleRad, kFactor);
+    return Ok({
+      allowance: ba,
+      outsideSetback: ossb,
+      insideSetback: issb,
+      deduction: 2.0 * ossb - ba
+    });
+  }
+
+  /**
+   * Compute Z-stepped double-bend jog geometry (riser straight wall length and flat-pattern delta)
+   * matching two opposite bends of `±angleRad` with inner radius `innerRadius`.
+   */
+  public static function computeSheetJogGeometry(offset:Float, angleRad:Float, innerRadius:Float,
+      thickness:Float, kFactor:Float, bendDeductionOpt:Null<Float> = null):Result<ResolvedSheetJogGeometry, String> {
+    if (!Math.isFinite(offset) || offset <= 1e-6) {
+      return Err("sheet jog offset must be finite and positive");
+    }
+    final absAngle = Math.abs(angleRad);
+    if (!Math.isFinite(absAngle) || absAngle <= 1e-4 || absAngle > Math.PI * 0.5 + 1e-6) {
+      return Err("sheet jog angle must be finite and in (0, 90] degrees");
+    }
+    try validateSheetBendParams(thickness, innerRadius, absAngle);
+    final effRadius = innerRadius + thickness * 0.5;
+    final bendRise = 2.0 * effRadius * (1.0 - Math.cos(absAngle));
+    final sinA = Math.sin(absAngle);
+    final riserLeg = (offset - bendRise) / sinA;
+    if (!Math.isFinite(riserLeg) || riserLeg <= 0.1) {
+      return Err('sheet jog offset ($offset) is too small for thickness ($thickness) and bend radius ($innerRadius)');
+    }
+    final bendMetrics = try resolveSheetBendAllowance(thickness, innerRadius, absAngle, kFactor, bendDeductionOpt);
+    final flatRiserSpan = riserLeg + 2.0 * bendMetrics.allowance;
+    return Ok(ResolvedSheetJogGeometry(offset, absAngle, innerRadius, riserLeg, bendMetrics.allowance,
+      bendMetrics.deduction, flatRiserSpan));
   }
 
   /** Resolve straight flange leg length from drawing dimension and `SheetLengthSpec`. */
@@ -2323,7 +2411,19 @@ enum SheetSideKind {
 enum SheetReliefKind {
   SheetReliefNone;
   SheetReliefRectangular;
+  SheetReliefCircular;
   SheetReliefObround;
+}
+
+/** Validated Z-stepped double-bend jog geometry (riser straight wall and flat-length contribution). */
+struct ResolvedSheetJogGeometry {
+  public final offset:Float;
+  public final angleRad:Float;
+  public final innerRadius:Float;
+  public final riserLeg:Float;
+  public final singleBendAllowance:Float;
+  public final singleBendDeduction:Float;
+  public final flatRiserSpan:Float;
 }
 
 /** Single-source 3D bend-zone kinematics in bend-edge local coordinates `(X=outward, Y=edge, Z=SideA normal)`. */

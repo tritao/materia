@@ -36,6 +36,7 @@ schema "part" {
       "sheetFlange",
       "sheetCut",
       "sheetHem",
+      "sheetJog",
       "sheetRip",
       "sheetCorner",
       "port",
@@ -131,6 +132,7 @@ schema "part" {
       "sheetFlange",
       "sheetCut",
       "sheetHem",
+      "sheetJog",
       "sheetRip",
       "sheetCorner"
     ]
@@ -683,7 +685,7 @@ schema "part" {
     field "side" {
       type = "String"
       default = "midplane"
-      values = ["midplane", "positive", "negative", "left", "right"]
+      values = ["midplane", "both", "symmetric", "positive", "negative", "left", "right"]
     }
     field "reversed" { type = "Bool" default = false }
     field "active" { type = "Bool" default = true }
@@ -709,6 +711,8 @@ schema "part" {
     field "is_internal" { type = "Bool" required = false }
     field "left_handed" { type = "Bool" default = false }
     field "cosmetic" { type = "Bool" default = false }
+    field "starts" { type = "Int" default = 1 }
+    field "lead_in_chamfer" { type = "quantity:length" default = 0mm }
     field "segments_per_turn" { type = "Int" default = 24 }
     field "active" { type = "Bool" default = true }
   }
@@ -742,10 +746,12 @@ schema "part" {
   block "mirror" {
     labels = 1
     field "source" { type = "reference" }
+    field "plane" { type = "String" required = false values = ["XY", "XZ", "YZ"] }
     field "normal" { type = "List<Float>" default = [1, 0, 0] }
     field "offset" { type = "quantity:length" default = 0mm }
     field "datum_plane" { type = "reference" required = false }
     field "mode" { type = "String" default = "both" values = ["copy", "both", "fuse"] }
+    field "merge" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -800,6 +806,7 @@ schema "part" {
     field "thickness" { type = "quantity:length" }
     field "k_factor" { type = "Float" required = false }
     field "bend_radius" { type = "quantity:length" required = false }
+    field "bend_deduction" { type = "quantity:length" required = false }
     field "grain_angle" { type = "quantity:angle" required = false }
     field "side" { type = "String" default = "A" values = ["A", "B"] }
     field "active" { type = "Bool" default = true }
@@ -814,6 +821,7 @@ schema "part" {
     field "angle" { type = "quantity:angle" default = 90deg }
     field "radius" { type = "quantity:length" required = false }
     field "bend_radius" { type = "quantity:length" required = false }
+    field "bend_deduction" { type = "quantity:length" required = false }
     field "length_spec" {
       type = "String"
       default = "leg"
@@ -850,9 +858,27 @@ schema "part" {
     field "wall" { type = "Int" default = 1 }
     field "edge_id" { type = "String" }
     field "type" { type = "String" default = "closed" values = ["closed", "open", "teardrop"] }
+    field "style" { type = "String" required = false values = ["closed", "open", "teardrop"] }
     field "length" { type = "quantity:length" }
     field "gap" { type = "quantity:length" default = 0mm }
     field "radius" { type = "quantity:length" required = false }
+    field "side" { type = "String" default = "A" values = ["A", "B"] }
+    field "flip" { type = "Bool" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sheetJog" {
+    labels = 1
+    field "source" { type = "reference" }
+    field "wall" { type = "Int" default = 1 }
+    field "edge_id" { type = "String" }
+    field "offset" { type = "quantity:length" }
+    field "height" { type = "quantity:length" required = false }
+    field "length" { type = "quantity:length" required = false }
+    field "angle" { type = "quantity:angle" default = 90deg }
+    field "radius" { type = "quantity:length" required = false }
+    field "bend_radius" { type = "quantity:length" required = false }
+    field "bend_deduction" { type = "quantity:length" required = false }
     field "side" { type = "String" default = "A" values = ["A", "B"] }
     field "active" { type = "Bool" default = true }
   }
@@ -878,7 +904,7 @@ schema "part" {
     }
     field "gap" { type = "quantity:length" default = 0mm }
     field "overlap" { type = "quantity:length" default = 0mm }
-    field "relief" { type = "String" default = "round" values = ["round", "square"] }
+    field "relief" { type = "String" default = "round" values = ["round", "circular", "square", "obround", "rectangular"] }
     field "relief_size" { type = "quantity:length" default = 0mm }
     field "active" { type = "Bool" default = true }
   }

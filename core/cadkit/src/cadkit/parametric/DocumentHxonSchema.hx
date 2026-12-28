@@ -597,10 +597,12 @@ struct HxonPartCircularPattern {
 struct HxonPartMirror {
   public final header:BlockHeader;
   public final source:String;
+  public final plane:Null<String>;
   public final normal:Array<Float>;
   public final offset:Millimetres;
   public final datum_plane:Null<String>;
   public final mode:String;
+  public final merge:Null<Bool>;
   public final active:Bool;
 }
 
@@ -704,6 +706,8 @@ struct HxonPartThread {
   public final is_internal:Null<Bool>;
   public final left_handed:Bool;
   public final cosmetic:Bool;
+  public final starts:Int;
+  public final lead_in_chamfer:Millimetres;
   public final segments_per_turn:Int;
   public final active:Bool;
 }
@@ -726,6 +730,7 @@ struct HxonPartSheetBase {
   public final thickness:Millimetres;
   public final k_factor:Null<Float>;
   public final bend_radius:Null<Millimetres>;
+  public final bend_deduction:Null<Millimetres>;
   public final grain_angle:Null<Radians>;
   public final side:String;
   public final active:Bool;
@@ -740,6 +745,7 @@ struct HxonPartSheetFlange {
   public final angle:Radians;
   public final radius:Null<Millimetres>;
   public final bend_radius:Null<Millimetres>;
+  public final bend_deduction:Null<Millimetres>;
   public final length_spec:String;
   public final position:String;
   public final offset:Millimetres;
@@ -768,9 +774,27 @@ struct HxonPartSheetHem {
   public final wall:Int;
   public final edge_id:String;
   public final type:String;
+  public final style:Null<String>;
   public final length:Millimetres;
   public final gap:Millimetres;
   public final radius:Null<Millimetres>;
+  public final side:String;
+  public final flip:Null<Bool>;
+  public final active:Bool;
+}
+
+struct HxonPartSheetJog {
+  public final header:BlockHeader;
+  public final source:String;
+  public final wall:Int;
+  public final edge_id:String;
+  public final offset:Millimetres;
+  public final height:Null<Millimetres>;
+  public final length:Null<Millimetres>;
+  public final angle:Radians;
+  public final radius:Null<Millimetres>;
+  public final bend_radius:Null<Millimetres>;
+  public final bend_deduction:Null<Millimetres>;
   public final side:String;
   public final active:Bool;
 }
@@ -831,6 +855,7 @@ struct HxonPartBody {
   public final sheetFlange:Array<HxonPartSheetFlange>;
   public final sheetCut:Array<HxonPartSheetCut>;
   public final sheetHem:Array<HxonPartSheetHem>;
+  public final sheetJog:Array<HxonPartSheetJog>;
   public final sheetRip:Array<HxonPartSheetRip>;
   public final sheetCorner:Array<HxonPartSheetCorner>;
 }
@@ -892,6 +917,7 @@ struct HxonPart {
   public final sheetFlange:Array<HxonPartSheetFlange>;
   public final sheetCut:Array<HxonPartSheetCut>;
   public final sheetHem:Array<HxonPartSheetHem>;
+  public final sheetJog:Array<HxonPartSheetJog>;
   public final sheetRip:Array<HxonPartSheetRip>;
   public final sheetCorner:Array<HxonPartSheetCorner>;
   public final port:Array<HxonPartPort>;

@@ -117,6 +117,7 @@ class HaxeonSmoke {
       {name: "BlueprintPrototypeTests", run: BlueprintPrototypeTests.run},
       {name: "DrawingAnnotationTests", run: DrawingAnnotationTests.run},
       {name: "FeatureGraphBatchTests", run: FeatureGraphBatchTests.run},
+      {name: "FeatureGraphWave8Smoke", run: FeatureGraphWave8Smoke.run},
       {name: "DocumentCodecResultSmoke", run: DocumentCodecResultSmoke.run},
       {name: "DocumentModelingSmoke", run: DocumentModelingSmoke.run},
       {name: "RecordingBuilderSmoke", run: RecordingBuilderSmoke.run},

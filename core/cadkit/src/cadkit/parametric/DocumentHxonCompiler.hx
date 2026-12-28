@@ -1035,7 +1035,9 @@ class DocumentHxonCompiler {
               explicitLeftHanded: data.left_handed,
               cosmetic: data.cosmetic,
               startAngleDeg: data.start_angle.value * (180.0 / Math.PI),
-              segmentsPerTurn: data.segments_per_turn
+              segmentsPerTurn: data.segments_per_turn,
+              starts: data.starts,
+              leadInChamfer: data.lead_in_chamfer.value / mmPerUnit
             }) {
               case Ok(v): v;
               case Err(reason): throw ParametricError('thread "$label": $reason');
@@ -1095,12 +1097,25 @@ class DocumentHxonCompiler {
             final data = mirrors.get(path) ?? throw ParametricError('Missing mirror at $path');
             final source = solidInput(data.source, path);
             final datum = data.datum_plane == null ? null : datumPlaneByRef(data.datum_plane, "mirror datum_plane");
-            final normal = datum != null ? datum.normal : resolveVector(data.normal, "mirror normal");
+            final planeToken = data.plane;
+            final normal = if (datum != null) {
+              datum.normal;
+            } else if (node.field("normal") == null && planeToken != null) {
+              final preset = switch PartFeatureSemantics.parsePlanePreset(planeToken) {
+                case Ok(p): p;
+                case Err(reason): throw ParametricError('mirror "${labelOf(data.header)}": $reason');
+              };
+              final basis = PartFeatureSemantics.planePresetBasis(preset);
+              preset == PlaneXZ ? Vector(0.0, 1.0, 0.0) : Vector(basis.nx, basis.ny, basis.nz);
+            } else {
+              resolveVector(data.normal, "mirror normal");
+            };
             final origin = datum != null ? datum.origin : normal.scale(data.offset.value / mmPerUnit);
-            final modeToken = switch PartFeatureSemantics.parseMirrorMode(data.mode) {
-              case Ok(m): PartFeatureSemantics.mirrorModeToken(m);
+            final keepOriginal = switch PartFeatureSemantics.resolveMirrorKeepOriginal(data.mode, data.merge) {
+              case Ok(k): k;
               case Err(reason): throw ParametricError('mirror "${labelOf(data.header)}": $reason');
             };
+            final modeToken = keepOriginal ? "both" : "copy";
             final feat = cadDoc.add(MirrorFeature(source, origin, normal, modeToken));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
@@ -1170,7 +1185,8 @@ class DocumentHxonCompiler {
             if (ext != null) {
               ext.compileBlock(node.kind, path, node, part, cadDoc, mmPerUnit, compileByRef);
             } else if (node.kind == "sheetBase" || node.kind == "sheetFlange" || node.kind == "sheetCut"
-              || node.kind == "sheetHem" || node.kind == "sheetRip" || node.kind == "sheetCorner") {
+              || node.kind == "sheetHem" || node.kind == "sheetJog" || node.kind == "sheetRip"
+              || node.kind == "sheetCorner") {
               throw ParametricError('Extension block "${node.kind}" requires a registered PartHxonExtension (use SheetHxon.parse or pass SheetHxon.extensions())');
             } else {
               null;

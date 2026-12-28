@@ -96,6 +96,7 @@ private struct PurePartBodyInput {
   public final sheetFlange:Array<JsonValue>;
   public final sheetCut:Array<JsonValue>;
   public final sheetHem:Array<JsonValue>;
+  public final sheetJog:Array<JsonValue>;
   public final sheetRip:Array<JsonValue>;
   public final sheetCorner:Array<JsonValue>;
 }
@@ -148,6 +149,7 @@ private struct PurePartSchemaInput {
   public final sheetFlange:Array<JsonValue>;
   public final sheetCut:Array<JsonValue>;
   public final sheetHem:Array<JsonValue>;
+  public final sheetJog:Array<JsonValue>;
   public final sheetRip:Array<JsonValue>;
   public final sheetCorner:Array<JsonValue>;
 }
@@ -429,8 +431,8 @@ class PurePartComponent {
       || input.draft.length > 0 || input.sweep.length > 0 || input.loft.length > 0
       || input.helix.length > 0 || input.rib.length > 0 || input.thread.length > 0
       || input.split.length > 0 || input.sheetBase.length > 0 || input.sheetFlange.length > 0
-      || input.sheetCut.length > 0 || input.sheetHem.length > 0 || input.sheetRip.length > 0
-      || input.sheetCorner.length > 0) {
+      || input.sheetCut.length > 0 || input.sheetHem.length > 0 || input.sheetJog.length > 0
+      || input.sheetRip.length > 0 || input.sheetCorner.length > 0) {
       return true;
     }
     for (body in input.body) {
@@ -443,8 +445,8 @@ class PurePartComponent {
         || body.draft.length > 0 || body.sweep.length > 0 || body.loft.length > 0
         || body.helix.length > 0 || body.rib.length > 0 || body.thread.length > 0
         || body.split.length > 0 || body.sheetBase.length > 0 || body.sheetFlange.length > 0
-        || body.sheetCut.length > 0 || body.sheetHem.length > 0 || body.sheetRip.length > 0
-        || body.sheetCorner.length > 0) {
+        || body.sheetCut.length > 0 || body.sheetHem.length > 0 || body.sheetJog.length > 0
+        || body.sheetRip.length > 0 || body.sheetCorner.length > 0) {
         return true;
       }
     }

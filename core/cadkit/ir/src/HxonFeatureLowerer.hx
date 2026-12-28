@@ -115,6 +115,8 @@ class HxonFeatureLowerer {
       case "sheetFlange": HxonSheetLowerer.lowerSheetFlange(state, node, prefix, featId);
       case "sheetCut": HxonSheetLowerer.lowerSheetCut(state, node, prefix, featId);
       case "sheetHem": HxonSheetLowerer.lowerSheetHem(state, node, prefix, featId);
+      case "sheetJog": HxonSheetLowerer.lowerSheetJog(state, node, prefix, featId);
+      case "sheetCorner": HxonSheetLowerer.lowerSheetCorner(state, node, prefix, featId);
       default: false;
     };
   }
@@ -868,16 +870,28 @@ class HxonFeatureLowerer {
     final dpRef = HxonLowererValues.fieldRefId(node, "datum_plane");
     final dp = dpRef != null ? state.resolveDatumPlaneRef(dpRef) : null;
     if (node.field("datum_plane") != null && dp == null) return false;
+    var defaultNormal:Vec3 = {x: 1.0, y: 0.0, z: 0.0};
+    if (node.field("plane") != null) {
+      final preset = switch PartFeatureSemantics.parsePlanePreset(HxonLowererValues.resolveText(eval, '$prefix.plane',
+        "YZ")) {
+          case Ok(p): p;
+          case Err(_): return false;
+        };
+      final basis = PartFeatureSemantics.planePresetBasis(preset);
+      defaultNormal = preset == PlaneXZ ? {x: 0.0, y: 1.0, z: 0.0} : {x: basis.nx, y: basis.ny, z: basis.nz};
+    }
     final normal = dp != null
       ? {x: dp.nx, y: dp.ny, z: dp.nz}
-      : HxonLowererValues.resolveUnitVec3(eval, '$prefix.normal', {x: 1.0, y: 0.0, z: 0.0});
+      : HxonLowererValues.resolveUnitVec3(eval, '$prefix.normal', defaultNormal);
     if (normal == null) return false;
     final offsetVal = HxonLowererValues.resolveNum(eval, '$prefix.offset', 0.0);
     if (!Math.isFinite(offsetVal)) return false;
 
     final origin:Vec3 = dp != null ? {x: dp.ox, y: dp.oy, z: dp.oz} : FeatureGraphCurveOps.scale3(normal, offsetVal);
     final mode = HxonLowererValues.resolveText(eval, '$prefix.mode', "both");
-    final explicitKeep:Null<Bool> = if (node.field("keep_original") != null) {
+    final explicitKeep:Null<Bool> = if (node.field("merge") != null) {
+      HxonLowererValues.resolveBool(eval, '$prefix.merge', false);
+    } else if (node.field("keep_original") != null) {
       HxonLowererValues.resolveBool(eval, '$prefix.keep_original', false);
     } else if (node.field("keepOriginal") != null) {
       HxonLowererValues.resolveBool(eval, '$prefix.keepOriginal', false);

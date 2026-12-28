@@ -32,6 +32,22 @@ typedef LoweredSheetBend = {
   final angleRad:Float;
   final innerRadius:Float;
   final kFactor:Float;
+  final bendDeduction:Null<Float>;
+}
+
+/** Pure-data bend-table row computed from a `LoweredSheetModel` (DIN 6935 / neutral-axis math). */
+typedef SheetBendTableEntry = {
+  final id:Int;
+  final wallA:Int;
+  final wallB:Int;
+  final angleDeg:Float;
+  final innerRadius:Float;
+  final kFactor:Float;
+  final bendAllowance:Float;
+  final outsideSetback:Float;
+  final insideSetback:Float;
+  final bendDeduction:Float;
+  final deductionOverridden:Bool;
 }
 
 /** Recorded 2D cutout applied on a specific wall in folded coordinates. */
@@ -41,13 +57,14 @@ typedef LoweredSheetCutRecord = {
   final holes:Array<Array<LoweredPoint2D>>;
 }
 
-/** Pure-data sheet-metal model tracked across `sheetBase`, `sheetFlange`, `sheetCut`, and `sheetHem`. */
+/** Pure-data sheet-metal model tracked across `sheetBase`, `sheetFlange`, `sheetCut`, `sheetHem`, `sheetJog`, and `sheetCorner`. */
 typedef LoweredSheetModel = {
   final placement:LoweredPlane3D;
   final materialId:String;
   final thickness:Float;
   final explicitKFactor:Null<Float>;
   final baseBendRadius:Null<Float>;
+  final explicitBendDeduction:Null<Float>;
   final walls:Array<LoweredSheetWall>;
   final bends:Array<LoweredSheetBend>;
   final cuts:Array<LoweredSheetCutRecord>;
@@ -55,7 +72,7 @@ typedef LoweredSheetModel = {
   final nextBendId:Int;
 }
 
-/** Cohesive flange/hem attachment inputs passed to `HxonSheetLowerer.appendFlangeToModel`. */
+/** Cohesive flange/hem/jog attachment inputs passed to `HxonSheetLowerer.appendFlangeToModel`. */
 private typedef SheetFlangeAppendSpec = {
   sourceId:String,
   featId:String,
@@ -65,6 +82,7 @@ private typedef SheetFlangeAppendSpec = {
   angleRad:Float,
   innerRadius:Float,
   kFactor:Float,
+  bendDeduction:Null<Float>,
   shift:Float,
   gap1:Float,
   gap2:Float,
@@ -101,6 +119,13 @@ class HxonSheetLowerer {
       : null;
     if (node.field("bend_radius") != null && (baseBendRadOpt == null || !Math.isFinite(baseBendRadOpt)
       || baseBendRadOpt < 0.0)) {
+      return false;
+    }
+    final bendDedOpt = node.field("bend_deduction") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.bend_deduction')
+      : null;
+    if (node.field("bend_deduction") != null && (bendDedOpt == null || !Math.isFinite(bendDedOpt)
+      || bendDedOpt < 0.0)) {
       return false;
     }
 
@@ -145,6 +170,7 @@ class HxonSheetLowerer {
       thickness: thickness,
       explicitKFactor: kFactorOpt,
       baseBendRadius: baseBendRadOpt,
+      explicitBendDeduction: bendDedOpt,
       walls: [wall1],
       bends: [],
       cuts: [],
@@ -244,6 +270,19 @@ class HxonSheetLowerer {
         case Err(_): return false;
       };
 
+    final bendDedOpt = node.field("bend_deduction") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.bend_deduction')
+      : srcModel.explicitBendDeduction;
+    if (node.field("bend_deduction") != null && (bendDedOpt == null || !Math.isFinite(bendDedOpt)
+      || bendDedOpt < 0.0)) {
+      return false;
+    }
+    if (bendDedOpt != null && Math.abs(angleRad) <= 179.0 * Math.PI / 180.0
+      && PartFeatureSemantics.sheetBendAllowanceFromDeduction(srcModel.thickness, innerRadius, angleRad,
+      bendDedOpt).isErr()) {
+      return false;
+    }
+
     return appendFlangeToModel(state, srcModel, {
       sourceId: sourceId,
       featId: featId,
@@ -253,6 +292,7 @@ class HxonSheetLowerer {
       angleRad: angleRad,
       innerRadius: innerRadius,
       kFactor: kFactor,
+      bendDeduction: bendDedOpt,
       shift: shift,
       gap1: gap1,
       gap2: gap2,
@@ -278,7 +318,10 @@ class HxonSheetLowerer {
     final edgeId = HxonLowererValues.resolveText(eval, '$prefix.edge_id', "");
     if (edgeId == "") return false;
 
-    final hemType = HxonLowererValues.resolveText(eval, '$prefix.type', "closed").trim().toLowerCase();
+    final hemTypeRaw = node.field("style") != null
+      ? HxonLowererValues.resolveText(eval, '$prefix.style', "closed")
+      : HxonLowererValues.resolveText(eval, '$prefix.type', "closed");
+    final hemType = hemTypeRaw.trim().toLowerCase();
     final hemLength = HxonLowererValues.resolveOptNum(eval, '$prefix.length');
     final hemGap = HxonLowererValues.resolveNum(eval, '$prefix.gap', 0.0);
     final radiusOpt = node.field("radius") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.radius') : null;
@@ -286,9 +329,16 @@ class HxonSheetLowerer {
       || hemGap < 0.0) {
       return false;
     }
-    final side = switch PartFeatureSemantics.parseSheetSide(HxonLowererValues.resolveText(eval, '$prefix.side', "A")) {
-      case Ok(s): s;
-      case Err(_): return false;
+    final parsedSide = switch PartFeatureSemantics.parseSheetSide(HxonLowererValues.resolveText(eval, '$prefix.side',
+      "A")) {
+        case Ok(s): s;
+        case Err(_): return false;
+      };
+    final flip = node.field("flip") != null && HxonLowererValues.resolveBool(eval, '$prefix.flip', false);
+    final side = if (flip) {
+      parsedSide == SheetSideKind.SheetSideA ? SheetSideKind.SheetSideB : SheetSideKind.SheetSideA;
+    } else {
+      parsedSide;
     };
     final sign = side == SheetSideKind.SheetSideA ? 1.0 : -1.0;
 
@@ -320,6 +370,7 @@ class HxonSheetLowerer {
       angleRad: angleRad,
       innerRadius: innerRadius,
       kFactor: kFactor,
+      bendDeduction: null,
       shift: 0.0,
       gap1: 0.0,
       gap2: 0.0,
@@ -329,6 +380,259 @@ class HxonSheetLowerer {
       reliefWidth: 0.0,
       reliefDepth: 0.0
     });
+  }
+
+  /**
+   * Lower a Z-stepped double-bend `sheetJog` into two opposite bends (`+angle` riser then `-angle` return flange)
+   * with exact vertical step kinematics from `PartFeatureSemantics.computeSheetJogGeometry`.
+   */
+  public static function lowerSheetJog(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    if (sourceId == null) return false;
+    final srcModel = state.sheetMetaById.get(sourceId);
+    if (srcModel == null) return false;
+
+    final wallFloat = HxonLowererValues.resolveNum(eval, '$prefix.wall', 1.0);
+    if (!Math.isFinite(wallFloat) || Math.floor(wallFloat) != wallFloat || wallFloat < 1.0) return false;
+    final wallId = Math.round(wallFloat);
+
+    final edgeId = HxonLowererValues.resolveText(eval, '$prefix.edge_id', "");
+    if (edgeId == "") return false;
+
+    final offset = HxonLowererValues.resolveOptNum(eval, '$prefix.offset');
+    if (offset == null || !Math.isFinite(offset) || offset <= 1e-6) return false;
+
+    final heightOpt = node.field("height") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.height') : null;
+    final lengthOpt = node.field("length") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.length') : null;
+    final returnLeg = heightOpt ?? lengthOpt ?? 0.0;
+    if (!Math.isFinite(returnLeg) || returnLeg <= 1e-6) return false;
+
+    final angleDeg = HxonLowererValues.resolveAngleDeg(eval, '$prefix.angle', 90.0);
+    if (!Math.isFinite(angleDeg) || Math.abs(angleDeg) <= 1e-4 || Math.abs(angleDeg) > 90.0 + 1e-4) return false;
+    final angleRad = angleDeg * (Math.PI / 180.0);
+
+    final radiusOpt = node.field("radius") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.radius') : null;
+    final bendRadiusOpt = node.field("bend_radius") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.bend_radius')
+      : null;
+    final overrideRad = radiusOpt ?? bendRadiusOpt;
+    final innerRadius = switch PartFeatureSemantics.sheetDefaultBendRadius(srcModel.materialId, srcModel.thickness,
+      overrideRad, srcModel.baseBendRadius) {
+        case Ok(r): r;
+        case Err(_): return false;
+      };
+    final kFactor = switch PartFeatureSemantics.sheetMaterialKFactor(srcModel.materialId, innerRadius,
+      srcModel.thickness, srcModel.explicitKFactor) {
+        case Ok(k): k;
+        case Err(_): return false;
+      };
+    final bendDedOpt = node.field("bend_deduction") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.bend_deduction')
+      : srcModel.explicitBendDeduction;
+
+    final side = switch PartFeatureSemantics.parseSheetSide(HxonLowererValues.resolveText(eval, '$prefix.side', "A")) {
+      case Ok(s): s;
+      case Err(_): return false;
+    };
+    final sign = side == SheetSideKind.SheetSideA ? 1.0 : -1.0;
+
+    final jog = switch PartFeatureSemantics.computeSheetJogGeometry(offset, angleRad, innerRadius, srcModel.thickness,
+      kFactor, bendDedOpt) {
+        case Ok(j): j;
+        case Err(_): return false;
+      };
+
+    final step1Id = featId + "__jog1";
+    final ok1 = appendFlangeToModel(state, srcModel, {
+      sourceId: sourceId,
+      featId: step1Id,
+      wallId: wallId,
+      edgeId: edgeId,
+      leg: jog.riserLeg,
+      angleRad: sign * jog.angleRad,
+      innerRadius: innerRadius,
+      kFactor: kFactor,
+      bendDeduction: bendDedOpt,
+      shift: 0.0,
+      gap1: 0.0,
+      gap2: 0.0,
+      extend1: 0.0,
+      extend2: 0.0,
+      relief: SheetReliefKind.SheetReliefNone,
+      reliefWidth: 0.0,
+      reliefDepth: 0.0
+    });
+    if (!ok1) return false;
+    final midModel = state.sheetMetaById.get(step1Id);
+    if (midModel == null) return false;
+    final riserWallId = srcModel.nextWallId;
+    return appendFlangeToModel(state, midModel, {
+      sourceId: step1Id,
+      featId: featId,
+      wallId: riserWallId,
+      edgeId: "flange:tip",
+      leg: returnLeg,
+      angleRad: -sign * jog.angleRad,
+      innerRadius: innerRadius,
+      kFactor: kFactor,
+      bendDeduction: bendDedOpt,
+      shift: 0.0,
+      gap1: 0.0,
+      gap2: 0.0,
+      extend1: 0.0,
+      extend2: 0.0,
+      relief: SheetReliefKind.SheetReliefNone,
+      reliefWidth: 0.0,
+      reliefDepth: 0.0
+    });
+  }
+
+  /**
+   * Lower a `sheetCorner` relief cutout (circular, rectangular, or obround) at the bend/corner
+   * intersection on the specified wall of a `LoweredSheetModel`.
+   */
+  public static function lowerSheetCorner(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    if (sourceId == null) return false;
+    final srcModel = state.sheetMetaById.get(sourceId);
+    if (srcModel == null) return false;
+
+    final wallFloat = HxonLowererValues.resolveNum(eval, '$prefix.first_wall', 1.0);
+    if (!Math.isFinite(wallFloat) || Math.floor(wallFloat) != wallFloat || wallFloat < 1.0) return false;
+    final wallId = Math.round(wallFloat);
+    final edge1 = HxonLowererValues.resolveText(eval, '$prefix.first_edge', "");
+    final edge2 = HxonLowererValues.resolveText(eval, '$prefix.second_edge', "");
+    if (edge1 == "" || edge2 == "") return false;
+
+    final relief = switch PartFeatureSemantics.parseSheetReliefKind(HxonLowererValues.resolveText(eval,
+      '$prefix.relief', "round")) {
+        case Ok(r): r;
+        case Err(_): return false;
+      };
+    final reliefSize = HxonLowererValues.resolveNum(eval, '$prefix.relief_size', 0.0);
+    if (!Math.isFinite(reliefSize) || reliefSize < 0.0) return false;
+
+    final targetWallIdx = findWallIndex(srcModel.walls, wallId);
+    if (targetWallIdx < 0) return false;
+    final wall = srcModel.walls[targetWallIdx];
+    final e1Idx = findEdgeIndex(wall.edgeIds, edge1);
+    final e2Idx = findEdgeIndex(wall.edgeIds, edge2);
+    if (e1Idx < 0) return false;
+
+    final n = wall.outer.length;
+    final cornerPt:LoweredPoint2D = if (e2Idx >= 0 && (e1Idx + 1) % n == e2Idx) {
+      wall.outer[e2Idx];
+    } else if (e2Idx >= 0 && (e2Idx + 1) % n == e1Idx) {
+      wall.outer[e1Idx];
+    } else {
+      wall.outer[(e1Idx + 1) % n];
+    };
+
+    if (relief == SheetReliefKind.SheetReliefNone || reliefSize <= 1e-6) {
+      // No geometric notch needed; pass through cleanly and retain sheet metadata.
+      final frames = evaluateFoldedFrames(srcModel);
+      if (frames == null) return false;
+      if (!emitFullSheetSolid(state, srcModel, frames, featId)) return false;
+      state.consumed.set(sourceId, true);
+      state.sheetMetaById.set(featId, srcModel);
+      registerSheetBoxMeta(state, featId);
+      return true;
+    }
+
+    final cutout = buildCornerReliefLoop(cornerPt, relief, reliefSize);
+    final frames = evaluateFoldedFrames(srcModel);
+    if (frames == null) return false;
+    final wallFrame = frames.wallFrames.get(wallId);
+    if (wallFrame == null) return false;
+
+    final cutRec:LoweredSheetCutRecord = {wallId: wallId, outer: cutout, holes: []};
+    final nextCuts = srcModel.cuts.copy();
+    nextCuts.push(cutRec);
+    final nextModel:LoweredSheetModel = {
+      placement: srcModel.placement,
+      materialId: srcModel.materialId,
+      thickness: srcModel.thickness,
+      explicitKFactor: srcModel.explicitKFactor,
+      baseBendRadius: srcModel.baseBendRadius,
+      explicitBendDeduction: srcModel.explicitBendDeduction,
+      walls: srcModel.walls.copy(),
+      bends: srcModel.bends.copy(),
+      cuts: nextCuts,
+      nextWallId: srcModel.nextWallId,
+      nextBendId: srcModel.nextBendId
+    };
+
+    final toolId = featId + "__relief";
+    emitWallCutTool(state, cutRec, wallFrame, srcModel.thickness, toolId);
+    state.loweredFeatures.push(BlueprintFeature(featId, "cut", [
+      "first" => Text(sourceId),
+      "second" => Text(toolId)
+    ]));
+    state.consumed.set(sourceId, true);
+    state.consumed.set(toolId, true);
+    state.sheetMetaById.set(featId, nextModel);
+    registerSheetBoxMeta(state, featId);
+    return true;
+  }
+
+  /** Compute pure-data DIN 6935 / neutral-axis bend table entries for every bend in `model`. */
+  public static function computeBendTable(model:LoweredSheetModel):Array<SheetBendTableEntry> {
+    final rows:Array<SheetBendTableEntry> = [];
+    for (b in model.bends) {
+      final metrics = switch PartFeatureSemantics.resolveSheetBendAllowance(model.thickness, b.innerRadius,
+        b.angleRad, b.kFactor, b.bendDeduction) {
+          case Ok(m): m;
+          case Err(_): continue;
+        };
+      rows.push({
+        id: b.id,
+        wallA: b.wallA,
+        wallB: b.wallB,
+        angleDeg: b.angleRad * (180.0 / Math.PI),
+        innerRadius: b.innerRadius,
+        kFactor: b.kFactor,
+        bendAllowance: metrics.allowance,
+        outsideSetback: metrics.outsideSetback,
+        insideSetback: metrics.insideSetback,
+        bendDeduction: metrics.deduction,
+        deductionOverridden: b.bendDeduction != null
+      });
+    }
+    return rows;
+  }
+
+  static function buildCornerReliefLoop(center:LoweredPoint2D, kind:SheetReliefKind,
+      size:Float):Array<LoweredPoint2D> {
+    final r = size * 0.5;
+    return switch kind {
+      case SheetReliefRectangular:
+        [
+          {x: center.x - r, y: center.y - r},
+          {x: center.x + r, y: center.y - r},
+          {x: center.x + r, y: center.y + r},
+          {x: center.x - r, y: center.y + r}
+        ];
+      case SheetReliefObround:
+        final segs = 12;
+        final pts:Array<LoweredPoint2D> = [];
+        for (i in 0...segs + 1) {
+          final a = -Math.PI * 0.5 + Math.PI * (i / segs);
+          pts.push({x: center.x + r * 0.5 + Math.cos(a) * r, y: center.y + Math.sin(a) * r});
+        }
+        for (i in 0...segs + 1) {
+          final a = Math.PI * 0.5 + Math.PI * (i / segs);
+          pts.push({x: center.x - r * 0.5 + Math.cos(a) * r, y: center.y + Math.sin(a) * r});
+        }
+        pts;
+      case SheetReliefCircular, SheetReliefNone:
+        final segs = 24;
+        [for (i in 0...segs) {
+          final a = 2.0 * Math.PI * (i / segs);
+          {x: center.x + Math.cos(a) * r, y: center.y + Math.sin(a) * r};
+        }];
+    };
   }
 
   public static function lowerSheetCut(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
@@ -380,6 +684,7 @@ class HxonSheetLowerer {
       thickness: srcModel.thickness,
       explicitKFactor: srcModel.explicitKFactor,
       baseBendRadius: srcModel.baseBendRadius,
+      explicitBendDeduction: srcModel.explicitBendDeduction,
       walls: srcModel.walls.copy(),
       bends: srcModel.bends.copy(),
       cuts: nextCuts,
@@ -410,6 +715,7 @@ class HxonSheetLowerer {
     final angleRad = spec.angleRad;
     final innerRadius = spec.innerRadius;
     final kFactor = spec.kFactor;
+    final bendDeduction = spec.bendDeduction;
     final shift = spec.shift;
     final gap1 = spec.gap1;
     final gap2 = spec.gap2;
@@ -539,7 +845,8 @@ class HxonSheetLowerer {
       edgeBEnd: {x: 0.0, y: 0.0},
       angleRad: angleRad,
       innerRadius: innerRadius,
-      kFactor: kFactor
+      kFactor: kFactor,
+      bendDeduction: bendDeduction
     };
 
     final nextWalls = srcModel.walls.copy();
@@ -559,6 +866,7 @@ class HxonSheetLowerer {
       thickness: srcModel.thickness,
       explicitKFactor: srcModel.explicitKFactor,
       baseBendRadius: srcModel.baseBendRadius,
+      explicitBendDeduction: srcModel.explicitBendDeduction,
       walls: nextWalls,
       bends: nextBends,
       cuts: srcModel.cuts.copy(),

@@ -755,11 +755,19 @@ class HxonProfileFeatureLowerer {
     final segsOpt = eval.hasBinding('$prefix.segments_per_turn')
       ? HxonLowererValues.resolveOptNum(eval, '$prefix.segments_per_turn')
       : null;
+    final startsOpt = eval.hasBinding('$prefix.starts')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.starts')
+      : null;
+    final leadInOpt = eval.hasBinding('$prefix.lead_in_chamfer')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.lead_in_chamfer')
+      : null;
     if ((eval.hasBinding('$prefix.major_diameter') && majorOpt == null)
       || (eval.hasBinding('$prefix.diameter') && diaOpt == null)
       || (eval.hasBinding('$prefix.nominal_diameter') && nomOpt == null)
       || (eval.hasBinding('$prefix.minor_diameter') && minorOpt == null)
-      || (eval.hasBinding('$prefix.segments_per_turn') && segsOpt == null)) {
+      || (eval.hasBinding('$prefix.segments_per_turn') && segsOpt == null)
+      || (eval.hasBinding('$prefix.starts') && startsOpt == null)
+      || (eval.hasBinding('$prefix.lead_in_chamfer') && leadInOpt == null)) {
       return false;
     }
 
@@ -797,7 +805,9 @@ class HxonProfileFeatureLowerer {
       handedness: handedness,
       cosmetic: cosmetic,
       startAngleDeg: HxonLowererValues.resolveAngleDeg(eval, '$prefix.start_angle', 0.0),
-      segmentsPerTurn: segsOpt
+      segmentsPerTurn: segsOpt,
+      starts: startsOpt,
+      leadInChamfer: leadInOpt
     }) {
       case Ok(v): v;
       case Err(_): return false;
@@ -827,6 +837,8 @@ class HxonProfileFeatureLowerer {
       "internal" => Boolean(spec.internal),
       "leftHanded" => Boolean(spec.leftHanded),
       "cosmetic" => Boolean(spec.cosmetic),
+      "starts" => Number(spec.starts, ""),
+      "leadInChamfer" => Number(spec.leadInChamfer, "length"),
       "segmentsPerTurn" => Number(spec.segmentsPerTurn, "")
     ];
     if (node.field("x_axis") != null) {

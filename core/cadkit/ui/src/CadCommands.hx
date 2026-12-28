@@ -139,41 +139,45 @@ class CadCommands {
       return scene != null && host.canEditObjects() && CadFeatureEditing.canCreateSheetFlange(scene);
     }));
     final flatExports = BackgroundExport();
+    function canExportFlat():Bool {
+      final scene = cadScene();
+      if (scene == null || host.files == null || flatExports.running) return false;
+      return scene.activePart()?.isSheetPart == true || CadFeatureEditing.selectedSheetFeature(scene) != null;
+    }
+    function runFlatExport(extension:String):Void {
+      final chooser = host.files;
+      final scene = cadScene();
+      if (chooser == null || scene == null) return;
+      chooser.chooseExport("Export flat pattern", exportName(scene, " flat pattern." + extension),
+        (path, error) -> {
+          if (error != null) {
+            host.reportFailure(error);
+            return;
+          }
+          if (path == null || flatExports.running || !stillOpen(scene)) return;
+          try {
+            // The pattern comes from the live part, so it is read here. The worker gets a drawing of its own.
+            final drawing = CadFeatureEditing.selectedSheetDrawing(scene);
+            flatExports.run(chooser.host.events, "Exporting flat " + extension.toUpperCase() + "…",
+              () -> CadFeatureEditing.saveDrawing(drawing, path, extension == "svg"), result -> switch result {
+                case Ok():
+                  host.clearFailure();
+                  host.log("Exported flat " + extension.toUpperCase() + ": " + path);
+                case Err(reason):
+                  host.reportFailure("Flat export failed: " + reason);
+              });
+          } catch (failure:Exception) {
+            host.reportFailure("Flat export failed: " + '$failure');
+          }
+        });
+    }
     for (format in ["dxf", "svg"]) {
       final extension = format;
       commands.register(Command("scene.export-sheet-" + extension,
-        "Export flat " + extension.toUpperCase(), () -> {
-          final chooser = host.files;
-          final scene = cadScene();
-          if (chooser == null || scene == null) return;
-          chooser.chooseExport("Export flat pattern", exportName(scene, " flat pattern." + extension),
-            (path, error) -> {
-              if (error != null) {
-                host.reportFailure(error);
-                return;
-              }
-              if (path == null || flatExports.running || !stillOpen(scene)) return;
-              try {
-                // The pattern comes from the live part, so it is read here. The worker gets a drawing of its own.
-                final drawing = CadFeatureEditing.selectedSheetDrawing(scene);
-                flatExports.run(chooser.host.events, "Exporting flat " + extension.toUpperCase() + "…",
-                  () -> CadFeatureEditing.saveDrawing(drawing, path, extension == "svg"), result -> switch result {
-                    case Ok():
-                      host.clearFailure();
-                      host.log("Exported flat " + extension.toUpperCase() + ": " + path);
-                    case Err(reason):
-                      host.reportFailure("Flat export failed: " + reason);
-                  });
-              } catch (failure:Exception) {
-                host.reportFailure("Flat export failed: " + '$failure');
-              }
-            });
-        }, null, () -> {
-        final scene = cadScene();
-        return scene != null && host.files != null && !flatExports.running
-          && CadFeatureEditing.selectedSheetFeature(scene) != null;
-      }));
+        "Export flat " + extension.toUpperCase(), () -> runFlatExport(extension), null, canExportFlat));
     }
+    commands.register(Command("cad.export-flat-dxf", "Export Flat Pattern DXF…",
+      () -> runFlatExport("dxf"), null, canExportFlat));
     commands.register(Command("sheet.create-plan", "Create cutting plan", () -> {
       if (createCuttingPlan != null) createCuttingPlan();
     }, null, () -> createCuttingPlan != null && !host.isDocumentBlocked()));

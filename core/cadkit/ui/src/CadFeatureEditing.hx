@@ -430,7 +430,7 @@ class CadFeatureEditing {
 
   /** The selected sheet's flat drawing: plain lines, arcs and text of its own, which no edit of the part changes. */
   public static function selectedSheetDrawing(scene:CadFeatureSceneSurface):Drawing2D
-    return SheetDrawing.of(selectedSheetFlatPattern(scene));
+    return SheetDrawing.of(selectedSheetFlatPattern(scene), true);
 
   /** Encodes and writes a drawing. It reads no scene and calls no CAD kernel, so a worker thread may run it. */
   public static function saveDrawing(drawing:Drawing2D, path:String, svg:Bool):std.Result<Void, String>

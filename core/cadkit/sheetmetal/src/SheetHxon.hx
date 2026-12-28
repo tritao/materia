@@ -12,7 +12,9 @@ import cadkit.parametric.DocumentHxonSchema.HxonPartSheetBase;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetCorner;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetCut;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetFlange;
+import cadkit.ir.PartFeatureSemantics;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetHem;
+import cadkit.parametric.DocumentHxonSchema.HxonPartSheetJog;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetRip;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Feature;
@@ -44,7 +46,7 @@ import std.schema.Schema;
 /** Sheet-metal `.part.hxon` extension and flat-pattern helpers layered above `cadkit`. */
 class SheetHxon implements PartHxonExtension {
   static final instance = SheetHxon();
-  static final KINDS = ["sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetRip", "sheetCorner"];
+  static final KINDS = ["sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetJog", "sheetRip", "sheetCorner"];
 
   function new() {}
 
@@ -174,6 +176,10 @@ class SheetHxon implements PartHxonExtension {
         final data = findByPath(part.sheetHem, part.body, b -> b.sheetHem, item -> item.header, path)
           ?? throw ParametricError('Missing sheetHem at $path');
         compileSheetHem(path, data, doc, mmPerUnit, compileRef);
+      case "sheetJog":
+        final data = findByPath(part.sheetJog, part.body, b -> b.sheetJog, item -> item.header, path)
+          ?? throw ParametricError('Missing sheetJog at $path');
+        compileSheetJog(path, data, doc, mmPerUnit, compileRef);
       case "sheetRip":
         final data = findByPath(part.sheetRip, part.body, b -> b.sheetRip, item -> item.header, path)
           ?? throw ParametricError('Missing sheetRip at $path');
@@ -287,15 +293,57 @@ class SheetHxon implements PartHxonExtension {
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetHem "$path" source');
     final ref = SheetEdgeReference(data.wall, data.edge_id);
-    final hemSpec:HemSpec = switch data.type {
+    final effectiveType = data.style ?? data.type;
+    final hemSpec:HemSpec = switch effectiveType {
       case "closed": HemSpec.Closed;
       case "open": HemSpec.Open(data.gap.value / mmPerUnit);
       case "teardrop": HemSpec.Teardrop(data.gap.value / mmPerUnit,
         data.radius == null ? null : data.radius.value / mmPerUnit);
       case other: throw ParametricError('Unknown hem type "$other"');
     };
-    final side = data.side == "B" ? SheetSide.B : SheetSide.A;
+    final baseSide = data.side == "B" ? SheetSide.B : SheetSide.A;
+    final side = if (data.flip == true) {
+      baseSide == SheetSide.A ? SheetSide.B : SheetSide.A;
+    } else {
+      baseSide;
+    };
     final feat = doc.add(SheetHemFeature(source, [ref], hemSpec, data.length.value / mmPerUnit, side));
+    return {
+      header: data.header,
+      outputFeature: feat,
+      editableFeature: feat,
+      isActive: data.active,
+      isSolid: true
+    };
+  }
+
+  function compileSheetJog(path:String, data:HxonPartSheetJog, doc:Document, mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
+    final source = sheetInput(compileRef, data.source, 'sheetJog "$path" source');
+    final offset = data.offset.value / mmPerUnit;
+    final heightVal = if (data.height != null) {
+      data.height.value / mmPerUnit;
+    } else if (data.length != null) {
+      data.length.value / mmPerUnit;
+    } else {
+      0.0;
+    };
+    if (!Math.isFinite(heightVal) || heightVal <= 1e-6) {
+      throw ParametricError('sheetJog "$path" requires positive height or length');
+    }
+    final radField = data.radius ?? data.bend_radius;
+    final radiusOpt:Null<Float> = radField == null ? null : (radField.value / mmPerUnit);
+    final bendDedOpt:Null<Float> = data.bend_deduction == null ? null : (data.bend_deduction.value / mmPerUnit);
+    final side = data.side == "B" ? SheetSide.B : SheetSide.A;
+    final ref = SheetEdgeReference(data.wall, data.edge_id);
+    final feat = doc.add(SheetJogFeature(source, ref, {
+      offset: offset,
+      height: heightVal,
+      angle: data.angle.value,
+      radius: radiusOpt,
+      side: side,
+      bendDeduction: bendDedOpt
+    }));
     return {
       header: data.header,
       outputFeature: feat,
@@ -345,6 +393,7 @@ class SheetHxon implements PartHxonExtension {
     if (feature is SheetSketchCutFeature) return feature.source;
     if (feature is SheetRipFeature) return feature.source;
     if (feature is SheetCornerFeature) return feature.source;
+    if (feature is SheetJogFeature) return feature.source;
     return null;
   }
 
@@ -355,6 +404,8 @@ class SheetHxon implements PartHxonExtension {
       || fieldName == "extend1" || fieldName == "extend2";
     case "sheetHem": fieldName == "length" || fieldName == "gap" || fieldName == "radius";
     case "sheetCorner": fieldName == "gap" || fieldName == "overlap" || fieldName == "relief_size";
+    case "sheetJog": fieldName == "offset" || fieldName == "height" || fieldName == "length" || fieldName == "angle"
+      || fieldName == "radius" || fieldName == "bend_radius";
     default: false;
   };
 
@@ -394,6 +445,17 @@ class SheetHxon implements PartHxonExtension {
         sc.gap.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".gap", mmPerUnit));
         sc.overlap.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".overlap", mmPerUnit));
         sc.reliefSize.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".relief_size", mmPerUnit));
+      case "sheetJog":
+        final sj = feature as? SheetJogFeature
+          ?? throw ParametricError("expected sheetJog feature: " + prefix);
+        sj.offset.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".offset", mmPerUnit));
+        final hKey = evaluator.hasBinding(prefix + ".height") ? (prefix + ".height") : (prefix + ".length");
+        sj.height.set(DocumentHxonProjection.requireLength(evaluator, hKey, mmPerUnit));
+        sj.angle.set(DocumentHxonProjection.requireAngle(evaluator, prefix + ".angle"));
+        if (!sj.useMaterialRadius) {
+          final radKey = evaluator.hasBinding(prefix + ".radius") ? (prefix + ".radius") : (prefix + ".bend_radius");
+          sj.radius.set(DocumentHxonProjection.requireLength(evaluator, radKey, mmPerUnit));
+        }
       default:
     }
   }

@@ -396,7 +396,7 @@ class FeatureGraphLowerer {
 
         case "block", "cylinder", "import", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread",
           "shell", "mirror", "split", "draft", "hole", "boolean", "linearPattern", "circularPattern", "fillet",
-          "chamfer", "sheetBase", "sheetFlange", "sheetCut", "sheetHem":
+          "chamfer", "sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetJog", "sheetCorner":
           final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);

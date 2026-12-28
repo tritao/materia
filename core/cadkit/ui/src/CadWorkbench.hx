@@ -63,6 +63,7 @@ class CadWorkbench {
         "scene.create-sheet-flange",
         "scene.export-sheet-dxf",
         "scene.export-sheet-svg",
+        "cad.export-flat-dxf",
         "sheet.create-plan",
         "scene.roll-back-to-feature",
         "scene.roll-forward"
