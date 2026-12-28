@@ -1,18 +1,23 @@
+package cadkit.commands;
+
 import cadkit.commands.CadCommandService.CadBounds;
 import cadkit.commands.CadCommandService.CadCommandError;
 import cadkit.commands.CadCommandService.CadPoint;
+import cadkit.commands.CadCommandService.CadTopologySummary;
 import std.rpc.ServiceDispatch;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /** Parameters of `cad.inspect_faces`. */
 @:wire struct InspectFacesRequest {
-  /** `.part.hxon` text to inspect instead of the open part; the session is not changed. */
-  @:minLength(1) public final source:Null<String> = null;
   /** `plane` or `cylinder`; every face when left out. */
   @:pattern("^(plane|cylinder)$") public final kind:Null<String> = null;
   /** A named body of a multi-body part, such as `lid`; every body when left out. */
   @:minLength(1) public final body:Null<String> = null;
   @:min(1) @:max(500) public final limit:Int = 128;
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
 }
 
 /** One face of a part. Vectors are `[x, y, z]` in the part's own frame, lengths in millimetres. */
@@ -55,6 +60,12 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   /** Cut through the wall behind the face. A pocket at least as deep as the wall does so anyway. */
   public final throughAll:Bool = false;
   @:minLength(1) public final body:Null<String> = null;
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Write the edited text back to `path`. */
+  public final write:Bool = false;
 }
 
 @:wire struct PushPullResult {
@@ -78,6 +89,12 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   /** Also pad (positive) or pocket (negative) the offset outline, in the same edit. */
   public final extrudeMm:Null<Float> = null;
   @:minLength(1) public final body:Null<String> = null;
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Write the edited text back to `path`. */
+  public final write:Bool = false;
 }
 
 @:wire struct OffsetFaceResult {
@@ -86,6 +103,7 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   public final offsetMm:Float;
   public final sketchId:String;
   public final extrudeId:Null<String>;
+  public final volumeBeforeMm3:Float;
   /** Volume of the edited solid afterwards. */
   public final volumeMm3:Float;
   public final source:String;
@@ -105,8 +123,14 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   /** With `select` of `hole`, `boss` or `fillet`, only those of this radius. */
   public final radiusMm:Null<Float> = null;
   /** The `#id` of the block whose solid to edit; the part's result when left out. */
-  @:minLength(1) public final source:Null<String> = null;
+  @:minLength(1) public final block:Null<String> = null;
   @:minLength(1) public final body:Null<String> = null;
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Write the edited text back to `path`. */
+  public final write:Bool = false;
 }
 
 @:wire struct DeleteFaceResult {
@@ -127,8 +151,14 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   /** Positive moves the faces out of the solid; negative moves them in. */
   public final distanceMm:Float;
   /** The `#id` of the block whose solid to edit; the part's result when left out. */
-  @:minLength(1) public final source:Null<String> = null;
+  @:minLength(1) public final block:Null<String> = null;
   @:minLength(1) public final body:Null<String> = null;
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Write the edited text back to `path`. */
+  public final write:Bool = false;
 }
 
 /** The radius of a variable fillet part of the way along its edges. */
@@ -152,8 +182,14 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   /** The two faces beside `centerFace`; found when left out. */
   public final sideFaces:Null<Array<String>> = null;
   /** The `#id` of the block whose solid to edit; the part's result when left out. */
-  @:minLength(1) public final source:Null<String> = null;
+  @:minLength(1) public final block:Null<String> = null;
   @:minLength(1) public final body:Null<String> = null;
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Write the edited text back to `path`. */
+  public final write:Bool = false;
 }
 
 /** The outcome of an edit of the solid's own faces or edges. */
@@ -193,6 +229,12 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   @:minLength(1) public final material:String;
   /** The body to change; the part's own material when left out. */
   @:minLength(1) public final body:Null<String> = null;
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Write the edited text back to `path`. */
+  public final write:Bool = false;
 }
 
 @:wire struct SetMaterialResult {
@@ -225,8 +267,126 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   public final featureFaceCounts:Map<String, Int>;
 }
 
-/** Direct modeling on the open `.part.hxon` by naming faces instead of coordinates. */
-interface CadDirectMcpService {
+/** Parameters of `cad.inspect_bodies`. */
+@:wire struct InspectBodiesRequest {
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+}
+
+/** Parameters of `cad.inspect`. */
+@:wire struct InspectRequest {
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** A named body to limit the report to; every body when left out. */
+  @:minLength(1) public final body:Null<String> = null;
+  /** Any of `bounds`, `mass`, `topology`, `faces`, `bodies`, `manifold`; `bounds`, `bodies` and `faces` when left out. */
+  public final include:Null<Array<String>> = null;
+  /** `plane` or `cylinder`, to filter `faces`; every face when left out. */
+  @:pattern("^(plane|cylinder)$") public final faceKind:Null<String> = null;
+  /** How many faces, and topology faces and edges, to list at most. */
+  @:min(1) @:max(500) public final limit:Int = 128;
+}
+
+/** The volume and mass of the exported bodies, or of the body asked for. */
+@:wire struct DirectMass {
+  public final volumeMm3:Float;
+  /** Null when one of the bodies has no known material. */
+  public final massKg:Null<Float>;
+  public final centerOfMassMm:Null<CadPoint>;
+}
+
+/** What `cad.inspect` was asked for; the sections left out are null. */
+@:wire struct PartInspection {
+  public final boundsMm:Null<CadBounds> = null;
+  public final mass:Null<DirectMass> = null;
+  /** As `cad.inspect_topology` reports it, in the part's length unit; the part's result when `body` is left out. */
+  public final topology:Null<CadTopologySummary> = null;
+  public final faces:Null<DirectFaceList> = null;
+  public final bodies:Null<DirectBodyList> = null;
+  public final manifold:Null<ManifoldFeatures> = null;
+}
+
+/**
+ * Parameters of `cad.edit_face`. `push_pull` takes `face` or `faceIndex` and `deltaMm`; `offset_sketch` takes `face`
+ * or `faceIndex` and `offsetMm`; `offset_brep` takes `faces`, `faceIndices` or `select`, and `distanceMm`;
+ * `delete_face` takes `faces`, `faceIndices`, `feature` or `select`.
+ */
+@:wire struct EditFaceRequest {
+  @:pattern("^(push_pull|offset_sketch|offset_brep|delete_face)$") public final mode:String;
+  /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final path:Null<String> = null;
+  /** `.part.hxon` text to work on instead of the open part, which is not changed. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Write the edited text back to `path`. */
+  public final write:Bool = false;
+  @:minLength(1) public final body:Null<String> = null;
+  /** Persistent face name from `cad.inspect`. */
+  @:minLength(1) public final face:Null<String> = null;
+  @:min(0) public final faceIndex:Null<Int> = null;
+  /** `push_pull`: positive pads outward along the face normal; negative pockets inward. */
+  public final deltaMm:Null<Float> = null;
+  /** `push_pull`: cut through the wall behind the face. */
+  public final throughAll:Bool = false;
+  /** `offset_sketch`: negative insets the face's outer boundary; positive outsets it. */
+  public final offsetMm:Null<Float> = null;
+  /** `offset_sketch`: also pad (positive) or pocket (negative) the offset outline. */
+  public final extrudeMm:Null<Float> = null;
+  /** `offset_brep`: positive moves the faces out of the solid; negative moves them in. */
+  public final distanceMm:Null<Float> = null;
+  public final faces:Null<Array<String>> = null;
+  public final faceIndices:Null<Array<Int>> = null;
+  /** `delete_face`: the `#id` of a feature; every face it made. */
+  @:minLength(1) public final feature:Null<String> = null;
+  @:pattern("^(top|bottom|front|back|left|right|hole|boss|fillet)$") public final select:Null<String> = null;
+  /** `delete_face` with `select` of `hole`, `boss` or `fillet`: only those of this radius. */
+  public final radiusMm:Null<Float> = null;
+  /** `offset_brep` and `delete_face`: the `#id` of the block whose solid to edit. */
+  @:minLength(1) public final block:Null<String> = null;
+}
+
+/** The outcome of `cad.edit_face`; fields that the mode does not produce are null. */
+@:wire struct EditFaceResult {
+  public final ok:Bool;
+  public final mode:String;
+  /** The edited `.part.hxon` text. */
+  public final source:String;
+  /** Whether `source` was written to `path`. */
+  public final written:Bool;
+  public final volumeAfterMm3:Float;
+  public final volumeBeforeMm3:Null<Float> = null;
+  /** The `#id` of the block added by `offset_brep` or `delete_face`. */
+  public final id:Null<String> = null;
+  public final faceName:Null<String> = null;
+  /** `push_pull`: `pad`, `pocket` or `through_cut`. */
+  public final operation:Null<String> = null;
+  /** `push_pull`: how far the face moved. */
+  public final deltaMm:Null<Float> = null;
+  public final sketchId:Null<String> = null;
+  public final extrudeId:Null<String> = null;
+  public final faceCountBefore:Null<Int> = null;
+  public final faceCountAfter:Null<Int> = null;
+}
+
+/** Direct modeling of a `.part.hxon` part by naming faces instead of coordinates. */
+interface CadDirectCommandService {
+  /**
+   * Reports bounds, mass, topology, faces, bodies and feature face counts of a part in one call. Give `path` or
+   * `source` to read a part without opening it.
+   */
+  @:readOnly @:name("cad.inspect")
+  function inspect(request:InspectRequest):Result<PartInspection, CadCommandError>;
+
+  /**
+   * Edits faces: pushes or pulls one, sketches its offset outline, stretches faces, or deletes them. Edits the open
+   * part as one undo step, or the part given by `path` or `source`.
+   */
+  @:mutating @:name("cad.edit_face")
+  function editFace(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>;
+
   /** Lists flat and cylindrical faces with persistent names, frames, areas, wall thickness and bore diameters. */
   @:readOnly @:name("cad.inspect_faces")
   function inspectFaces(request:InspectFacesRequest):Result<DirectFaceList, CadCommandError>;
@@ -253,7 +413,7 @@ interface CadDirectMcpService {
 
   /** Lists each named body with its material, volume, mass, centre of mass and bounds. */
   @:readOnly @:name("cad.inspect_bodies")
-  function inspectBodies():Result<DirectBodyList, CadCommandError>;
+  function inspectBodies(request:InspectBodiesRequest):Result<DirectBodyList, CadCommandError>;
 
   /** Sets the material of the part or of one body, validated against the material library. */
   @:mutating @:name("cad.set_material")
@@ -264,5 +424,6 @@ interface CadDirectMcpService {
   function queryManifoldFeatures(request:ManifoldFeaturesRequest):Result<ManifoldFeatures, CadCommandError>;
 }
 
-function cadDirectCommands(service:CadDirectMcpService):Array<ServiceMethodInfo>
-  return ServiceDispatch.of<CadDirectMcpService>(service);
+/** The direct-modeling commands as a table for a registry of commands called by name. */
+function cadDirectCommands(service:CadDirectCommandService):Array<ServiceMethodInfo>
+  return ServiceDispatch.of<CadDirectCommandService>(service);

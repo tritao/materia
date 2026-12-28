@@ -80,7 +80,8 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       ? Err(CadCommandError("no_document", "No .part.hxon document is open; call cad.open_hxon first")) : Ok(active);
   }
 
-  static function resolveHxonInput(request:CadHxonInput):Result<String, CadCommandError> {
+  /** The `.part.hxon` text a request names, by `path` or inline `source`. */
+  public static function resolveHxonInput(request:CadHxonInput):Result<String, CadCommandError> {
     return HxonInput.resolveText(request.path, request.source).mapErr(error -> switch error {
       case MissingInput, AmbiguousInput: CadCommandError("invalid_input", HxonInput.describeError(error));
       case ReadFailed(_, _): CadCommandError("read_failed", HxonInput.describeError(error));
@@ -89,6 +90,28 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
 
   function parseHxon(source:String):Result<DocumentHxon, String>
     return DocumentHxon.parse(source, extensions: partExtensions);
+
+  /**
+   * A handler of its own on `source`, with the same part extensions, for a command that must leave the open part alone.
+   * The caller disposes it.
+   */
+  public function detached(source:String):Result<CadCommandHandler, CadCommandError>
+    return parseHxon(source).map(doc -> CadCommandHandler(null, doc, partExtensions))
+      .mapErr(reason -> CadCommandError("invalid_hxon", reason));
+
+  /**
+   * Compiles `nextSource` once and publishes it as one undoable edit of the open part, closing the document it replaces.
+   * A source that does not compile changes nothing. `label` names the edit in that refusal.
+   */
+  public function commitHxonSourceEdit(nextSource:String, label:String):Result<DocumentHxon, CadCommandError> {
+    final active = try currentHxon();
+    final next = try parseHxon(nextSource)
+      .mapErr(reason -> CadCommandError("recompute_failed", reason, 'While applying $label'));
+    hxonUndo.push(active.source);
+    hxonRedo.truncate(0);
+    openHxonDocument(next, false);
+    return Ok(next);
+  }
 
   public function openHxon(request:CadHxonInput):Result<CadHxonSummary, CadCommandError> {
     final text = try resolveHxonInput(request);
@@ -129,13 +152,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       case Ok(next): next;
       case Err(reason): return Err(CadCommandError("invalid_edit", reason));
     };
-    final compiled = switch parseHxon(staged.source) {
-      case Ok(next): next;
-      case Err(reason): return Err(CadCommandError("recompute_failed", reason));
-    };
-    hxonUndo.push(active.source);
-    hxonRedo.truncate(0);
-    openHxonDocument(compiled, false);
+    final compiled = try commitHxonSourceEdit(staged.source, "a field edit");
     return Ok(summarizeHxon(compiled));
   }
 

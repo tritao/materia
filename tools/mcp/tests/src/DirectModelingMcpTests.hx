@@ -1,7 +1,21 @@
 import McpServerTests.call;
 import McpServerTests.jsonText;
 import McpServerTests.refusal;
+import cadkit.commands.CadCommandHandler;
+import cadkit.commands.CadCommandService.CadHxonInput;
+import cadkit.commands.CadDirectCommandHandler;
+import cadkit.commands.CadDirectCommandService.EditFaceRequest;
+import cadkit.commands.CadDirectCommandService.InspectFacesRequest;
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.DocumentHxonSchema.HxonPart;
+import cadkit.parametric.Feature;
+import cadkit.parametric.PartHxonExtension;
 import haxeon.mcp.McpProtocol;
+import std.document.Block;
+import std.expression.Evaluator;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.json.JsonValue;
 import std.test.Expect;
 
@@ -264,4 +278,150 @@ final RIB = 'part "Rib" #p0 {\n'
     // The top 3 mm of the 6 mm rib become a half round.
     Expect.near(number(done.field("volumeAfterMm3")), 40.0 * (6.0 * 17.0 + Math.PI * 4.5), 1e-3);
   });
+}
+
+/** Counts compiles: the part compiler asks every extension for its block kinds once per compile. */
+private class CompileCounter implements PartHxonExtension {
+  public var compiles = 0;
+
+  public function new() {}
+
+  public function id():String return "test.compile-counter";
+
+  public function blockKinds():Array<String> {
+    compiles++;
+    return [];
+  }
+
+  public function compileBlock(kind:String, path:String, block:Block, part:HxonPart, doc:Document, mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):Null<PartHxonBuildResult> return null;
+
+  public function baseSolid(feature:Feature):Null<Feature> return null;
+
+  public function isEditableField(kind:String, fieldName:String):Bool return false;
+
+  public function applyDirtyParameters(kind:String, prefix:String, feature:Feature, evaluator:Evaluator,
+      mmPerUnit:Float):Void {}
+}
+
+/** The value of a result that has to have succeeded. */
+function ok<T, E>(result:Result<T, E>):T return switch result {
+  case Ok(value): value;
+  case Err(error): throw Exception('Refused: $error');
+}
+
+/** The name of the face of `source` whose outward normal points along `z`, read without opening it. */
+function faceAlongZ(server:McpProtocol, source:String, z:Float):String
+  return text(zFace(call(server, "cad.inspect_faces", '{"source":${jsonText(source)}}'), z).field("name"));
+
+/** The arguments of each `cad.edit_face` mode, and the part each applies to. */
+function faceEdits(server:McpProtocol):Array<{source:String, fields:String, volumeMm3:Float}> {
+  final plainTop = jsonText(faceAlongZ(server, PLAIN_BLOCK, 1.0));
+  final draftedTop = jsonText(faceAlongZ(server, DRAFTED_BLOCK, 1.0));
+  final stretched = 60.0 * 40.0 * 16.0 - 0.5 * 16.0 * 16.0 * Math.tan(8.0 * Math.PI / 180.0) * 40.0;
+  return [
+    {source: PLAIN_BLOCK, fields: '"mode":"push_pull","face":$plainTop,"deltaMm":5', volumeMm3: 30000.0},
+    {
+      source: PLAIN_BLOCK,
+      fields: '"mode":"offset_sketch","face":$plainTop,"offsetMm":-3,"extrudeMm":-10',
+      volumeMm3: 24000.0 - 34.0 * 24.0 * 10.0
+    },
+    {source: DRAFTED_BLOCK, fields: '"mode":"offset_brep","faces":[$draftedTop],"distanceMm":-4', volumeMm3: stretched},
+    {source: BORED_BLOCK, fields: '"mode":"delete_face","select":"hole"', volumeMm3: 12000.0}
+  ];
+}
+
+@:test function inspectReportsAPartByPathOrSourceWithoutOpeningIt():Void {
+  final directory = ok(TempDir.create());
+  defer directory.dispose();
+  final path = '${directory.path}/plain.part.hxon';
+  ok(Files.writeText(path, PLAIN_BLOCK));
+  final every = '"include":["bounds","mass","topology","faces","bodies","manifold"]';
+  withPart(BORED_BLOCK, server -> {
+    for (given in ['"source":${jsonText(PLAIN_BLOCK)}', '"path":${jsonText(path)}']) {
+      final report = call(server, "cad.inspect", '{$given,$every}');
+      Expect.near(number(report.field("boundsMm")?.field("size")?.field("z")), 20.0, 1e-6);
+      Expect.near(number(report.field("mass")?.field("volumeMm3")), 24000.0, 1e-3);
+      Expect.equal(number(report.field("topology")?.field("faceCount")), 6.0);
+      Expect.equal(number(report.field("faces")?.field("total")), 6.0);
+      Expect.equal(items(report.field("bodies")?.field("bodies")).length, 1);
+      Expect.that(report.field("manifold")?.field("watertight")?.asBool() == true);
+    }
+    // Left out, `include` gives bounds, bodies and faces of the open part.
+    final open = call(server, "cad.inspect");
+    Expect.equal(number(open.field("faces")?.field("total")), 7.0);
+    Expect.that(open.field("topology")?.field("faceCount")?.asNumber() == null);
+    Expect.equal(refusal(server, "cad.inspect", '{"include":["colour"]}'), "invalid_input");
+    Expect.equal(refusal(server, "cad.inspect", '{"path":${jsonText(path)},"source":"x"}'), "invalid_input");
+  });
+  // No part has to be open.
+  final session = McpSession();
+  defer session.dispose();
+  final report = call(session.protocol(["cad"]), "cad.inspect", '{"path":${jsonText(path)}}');
+  Expect.equal(number(report.field("faces")?.field("total")), 6.0);
+  Expect.that(session.cad.hxonDocument == null);
+}
+
+@:test function editFaceEditsAGivenPartInEveryModeAndLeavesTheOpenOne():Void {
+  final directory = ok(TempDir.create());
+  defer directory.dispose();
+  final path = '${directory.path}/edited.part.hxon';
+  withPart(RIB, server -> {
+    final openSource = text(call(server, "cad.read_hxon").field("source"));
+    for (edit in faceEdits(server)) {
+      final bySource = call(server, "cad.edit_face", '{"source":${jsonText(edit.source)},${edit.fields}}');
+      Expect.near(number(bySource.field("volumeAfterMm3")), edit.volumeMm3, 1e-3);
+      Expect.that(bySource.field("written")?.asBool() == false);
+      ok(Files.writeText(path, edit.source));
+      final byPath = call(server, "cad.edit_face", '{"path":${jsonText(path)},"write":true,${edit.fields}}');
+      Expect.that(byPath.field("written")?.asBool() == true);
+      Expect.equal(ok(Files.readText(path)), text(byPath.field("source")));
+      Expect.equal(text(byPath.field("source")), text(bySource.field("source")));
+    }
+    Expect.equal(text(call(server, "cad.read_hxon").field("source")), openSource);
+    Expect.equal(refusal(server, "cad.undo"), "nothing_to_undo");
+    final source = jsonText(PLAIN_BLOCK);
+    Expect.equal(refusal(server, "cad.edit_face",
+      '{"mode":"delete_face","source":$source,"select":"top","write":true}'),
+      "invalid_input");
+    Expect.equal(refusal(server, "cad.edit_face", '{"mode":"push_pull","source":$source,"faceIndex":0}'),
+      "invalid_input");
+    Expect.equal(refusal(server, "cad.edit_face", '{"mode":"delete_face","distanceMm":1,"select":"top"}'),
+      "invalid_input");
+  });
+}
+
+@:test function editFaceOnTheOpenPartIsOneUndoStepInEveryMode():Void {
+  final session = McpSession();
+  defer session.dispose();
+  for (edit in faceEdits(session.protocol(["cad"]))) {
+    withPart(edit.source, server -> {
+      final done = call(server, "cad.edit_face", '{${edit.fields}}');
+      Expect.near(volume(server), edit.volumeMm3, 1e-3);
+      Expect.equal(text(call(server, "cad.read_hxon").field("source")), text(done.field("source")));
+      _ = call(server, "cad.undo");
+      Expect.equal(text(call(server, "cad.read_hxon").field("source")), edit.source);
+      Expect.equal(refusal(server, "cad.undo"), "nothing_to_undo");
+    });
+  }
+}
+
+@:test function aDirectEditCompilesThePartOnce():Void {
+  final before = CadKit.resourceCountsGetChecked();
+  {
+    final counter = CompileCounter();
+    final cad = CadCommandHandler(null, null, [counter]);
+    defer cad.dispose();
+    final direct = CadDirectCommandHandler(cad);
+    defer direct.dispose();
+    _ = ok(cad.openHxon(CadHxonInput(null, PLAIN_BLOCK)));
+    final faces = ok(direct.inspectFaces(InspectFacesRequest(null))).faces;
+    final top = faces.find(face -> (face.normal ?? [0.0, 0.0, 0.0])[2] > 0.5)?.name;
+    counter.compiles = 0;
+    _ = ok(direct.editFace(EditFaceRequest("push_pull", face: top, deltaMm: 5.0)));
+    Expect.equal(counter.compiles, 1);
+  }
+  final after = CadKit.resourceCountsGetChecked();
+  Expect.equal(after.get_shapeCount(), before.get_shapeCount());
+  Expect.equal(after.get_operationCount(), before.get_operationCount());
 }

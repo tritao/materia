@@ -1,5 +1,3 @@
-import CadDirectMcpHandlers.CadDirectMcpHandler;
-import CadDirectMcpService.cadDirectCommands;
 import ProjectCliHandlers.ProjectCamCommandHandler;
 import ProjectCliHandlers.projectCamCommands;
 import archkit.Plan;
@@ -8,6 +6,8 @@ import archkit.commands.ArchCommandService.archCommands;
 import buildingkit.commands.AecCommandHandler;
 import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService.cadCommands;
+import cadkit.commands.CadDirectCommandHandler;
+import cadkit.commands.CadDirectCommandService.cadDirectCommands;
 import cadkit.commands.CadDrawingSourceProvider;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
@@ -51,7 +51,7 @@ class McpSession implements std.Disposable {
   /** Owns the open part. */
   public final cad:CadCommandHandler;
   /** Face-level editing and inspection of the open part. */
-  public final direct:CadDirectMcpHandler;
+  public final direct:CadDirectCommandHandler;
   /** Sheet-metal extension commands operating on the open part. */
   public final sheet:SheetCommandHandler;
   public final cnc = CncCommandHandler();
@@ -75,7 +75,7 @@ class McpSession implements std.Disposable {
     blueprint = BlueprintCommandHandler(this.catalog);
     verifier = ProjectVerificationGate(this.catalog);
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
-    direct = CadDirectMcpHandler(cad);
+    direct = CadDirectCommandHandler(cad);
     sheet = SheetCommandHandler(() -> cad.hxonDocument);
     arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
       MateriaExtensions.buildingExtensions(this.catalog));
