@@ -38,6 +38,8 @@ class FeatureGraphOpCode {
   public static inline final RIB = 22;
   public static inline final SPLIT = 23;
   public static inline final IMPORT_MESH = 24;
+  public static inline final DELETE_FACE = 25;
+  public static inline final OFFSET_FACE = 26;
   public static inline final NO_INPUT = -1;
   public static inline final HOLE_FLAG_NONE = 0;
   public static inline final HOLE_FLAG_COUNTERBORE = 1;
@@ -46,6 +48,7 @@ class FeatureGraphOpCode {
   public static inline final SPLIT_FLAG_KEEP_NEGATIVE = 1;
   public static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
   public static inline final FLAG_LOFT_RULED = 1;
+  public static inline final FLAG_LOFT_SPINE = 2;
   public static inline final FLAG_SWEEP_CLOSED = 1;
   public static inline final FLAG_SWEEP_LOCK_AXIS = 2;
   public static inline final FLAG_MIRROR_KEEP_ORIGINAL = 1;
@@ -63,6 +66,8 @@ class FeatureGraphOpCode {
   public static inline final EDGE_SELECT_BOTTOM = 2;
   public static inline final EDGE_SELECT_VERTICAL = 4;
   public static inline final EDGE_SELECT_FEATURE_TAG = 8;
+  public static inline final FILLET_FLAG_VARIABLE = 16;
+  public static inline final FILLET_FLAG_FULL_ROUND = 32;
   public static inline final FACE_SELECT_NONE = 0;
   public static inline final FACE_SELECT_TOP = 1;
   public static inline final FACE_SELECT_BOTTOM = 2;
@@ -72,6 +77,9 @@ class FeatureGraphOpCode {
   public static inline final FACE_SELECT_RIGHT = 32;
   public static inline final FACE_SELECT_FEATURE_TAG = 64;
   public static inline final FLAG_SHELL_OUTWARD = 128;
+  public static inline final FACE_SELECT_HOLE = 256;
+  public static inline final FACE_SELECT_BOSS = 512;
+  public static inline final FACE_SELECT_FILLET = 1024;
   public static inline final MAX_PATTERN_INSTANCES = 256;
   public static inline final MAX_LOFT_SECTIONS = 64;
   public static inline final MAX_SWEEP_PATH_POINTS = 1024;
@@ -102,7 +110,8 @@ struct FeatureGraphOpData {
   public final tag:String;
   /**
    * What follows the tag: for a profile the tag of its sketch, its face, then the curve of each edge; for a finish or
-   * a shell the indices of the edges or faces it picks. Empty for a faceted profile or a selector.
+   * a shell the indices of the edges or faces it picks, for a face edit or a full round also their names. Empty for a
+   * faceted profile or a selector.
    */
   public final tagFields:ReadonlyArray<String> = [];
 }
@@ -191,8 +200,12 @@ class FeatureGraphProgram {
           try FeatureGraphOpBuilders.encodeHole(state, f, tag);
         case "place", "translate":
           try FeatureGraphOpBuilders.encodePlace(state, f, tag);
+        case "fillet" if (f.fields.exists("law") || f.fields.exists("mode")):
+          try FeatureGraphEditOps.encodeFillet(state, f, tag);
         case "fillet", "chamfer":
           try FeatureGraphOpBuilders.encodeFinish(state, kind, f, tag);
+        case "delete_face", "offset_face":
+          try FeatureGraphEditOps.encodeFaceEdit(state, kind, f, tag, tagPrefix);
         case "loft":
           try FeatureGraphProfileOps.encodeLoft(state, f, tag);
         case "sweep":

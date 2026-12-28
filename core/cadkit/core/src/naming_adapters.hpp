@@ -12,6 +12,7 @@
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepOffsetAPI_MakeThickSolid.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
+#include <BRepOffset_MakeOffset.hxx>
 #include <BRepPrimAPI_MakePrism.hxx>
 #include <BRepPrimAPI_MakeRevol.hxx>
 #include <TopExp.hxx>
@@ -204,6 +205,18 @@ inline ElementMapPtr shell_names(const NamedShape& solid, BRepOffsetAPI_MakeThic
         return result;
     };
     return propagate({solid}, &history, shell.Shape());
+}
+
+// Offset faces: OCCT rebuilds every face and reports it as generated from the one it replaces, so each keeps its name.
+inline ElementMapPtr face_offset_names(const NamedShape& solid, BRepOffset_MakeOffset& offset, const TopoDS_Shape& result) {
+    LambdaHistory history;
+    history.on_modified = [&](const TopoDS_Shape& shape) {
+        return shape.ShapeType() == TopAbs_FACE ? shapes_of(offset.Generated(shape)) : std::vector<TopoDS_Shape>{};
+    };
+    history.on_deleted = [&](const TopoDS_Shape& shape) {
+        return shape.ShapeType() == TopAbs_FACE && offset.Generated(shape).IsEmpty();
+    };
+    return propagate({solid}, &history, result);
 }
 
 }  // namespace cadkit_naming

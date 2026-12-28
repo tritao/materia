@@ -100,6 +100,15 @@ class DocumentModelingSmoke {
     }
   }
 
+  static function frustum(bottom:Float, top:Float, height:Float):Float
+    return height / 3.0 * (bottom * bottom + top * top + bottom * top);
+
+  /** A rib whose top is a tangent half cylinder. */
+  static function fullRound(length:Float, width:Float, height:Float):Float {
+    final r = width / 2.0;
+    return width * length * height - width * length * r + Math.PI * r * r / 2.0 * length;
+  }
+
   /** Parts whose every solid comes from the FeatureGraph: a name, the source, and the volume of its last solid in mm. */
   static function checkpointParts():Array<{name:String, source:String, volume:Null<Float>}> {
     return [
@@ -280,6 +289,88 @@ class DocumentModelingSmoke {
 }'
       },
       {
+        name: "deleted boss",
+        volume: 60.0 * 40.0 * 10.0,
+        source: 'part "P" #p {
+  block "Base" #b1 { x = 60mm y = 40mm z = 10mm align = ["centre", "centre", "min"] }
+  sketch "Round" #s1 { profile = "circle" width = 6mm z = 10mm }
+  extrude "Boss" #e1 { source = "s1" target = "b1" operation = "fuse" distance = 8mm }
+  hole "Bore" #h1 { target = "e1" face_axis = [0, 0, -1] diameter = 6mm x = 20mm mode = "through-all" }
+  delete_face "No boss" #d1 { source = "h1" feature = "e1" }
+  delete_face "No bore" #d2 { source = "d1" select = "hole" radius = 3mm }
+}'
+      },
+      {
+        name: "offset of a tapered block",
+        // The walls come in by 5 mm each over 20 mm, so by 6 mm once the top is 4 mm higher.
+        volume: frustum(40.0, 28.0, 24.0),
+        source: 'part "P" #p {
+  sketch "Foot" #s1 { profile = "rectangle" width = 40mm height = 40mm }
+  sketch "Head" #s2 { profile = "rectangle" width = 30mm height = 30mm z = 20mm }
+  loft "Taper" #l1 { sections = ["s1", "s2"] ruled = true }
+  offset_face "Taller" #o1 { source = "l1" select = "top" distance = 4mm }
+}'
+      },
+      {
+        name: "offset of a drafted block",
+        volume: 60.0 * 40.0 * 16.0 - 0.5 * 16.0 * 16.0 * Math.tan(8.0 * Math.PI / 180.0) * 40.0,
+        source: 'part "P" #p {
+  block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }
+  draft "Taper" #d1 { source = "b1" face_axis = [1, 0, 0] face_name = "hxon-b1:box.+x" pull = [0, 0, 1] angle = 8deg }
+  offset_face "Lower" #o1 { source = "d1" faces = ["hxon-b1:box.+z"] distance = -4mm }
+}'
+      },
+      {
+        name: "variable fillet",
+        volume: null,
+        source: 'part "P" #p {
+  block "Blank" #b1 { x = 40mm y = 30mm z = 20mm }
+  fillet "Ease" #f1 {
+    source = "b1" radius_start = 2mm radius_end = 6mm
+    edge_axis = [0, 0, 1] edge_position = "max" edge_parallel = [1, 0, 0] expected_count = 2
+    stop { at = 0.5 radius = 3mm }
+  }
+}'
+      },
+      {
+        name: "full round",
+        volume: fullRound(40.0, 6.0, 20.0),
+        source: 'part "P" #p {
+  block "Rib" #b1 { x = 40mm y = 6mm z = 20mm }
+  fillet "Crown" #f1 { source = "b1" mode = "full_round" center_face = "hxon-b1:box.+z" }
+}'
+      },
+      {
+        name: "spine loft",
+        volume: Math.PI * 36.0 * 60.0,
+        source: 'part "P" #p {
+  sketch "Foot" #a1 { profile = "circle" width = 6mm }
+  sketch "Head" #a2 { profile = "circle" width = 6mm z = 60mm }
+  constrained "Rail" #a3 {
+    plane = "XZ" open_path = true
+    point #20 { x = 0mm y = 0mm }
+    point #21 { x = 12mm y = 20mm }
+    point #22 { x = 12mm y = 40mm }
+    point #23 { x = 0mm y = 60mm }
+    line #30 { start = "20" end = "21" }
+    line #31 { start = "21" end = "22" }
+    line #32 { start = "22" end = "23" }
+  }
+  loft "Duct" #l1 { sections = ["a1", "a2"] spine = "a3" }
+}'
+      },
+      {
+        name: "centimetre edits",
+        volume: 60.0 * 40.0 * 25.0,
+        source: 'part "P" #p {
+  length_unit = "cm"
+  block "Base" #b1 { x = 6cm y = 40mm z = 2cm }
+  hole "Bore" #h1 { target = "b1" face_axis = [0, 0, 1] diameter = 6mm mode = "through-all" }
+  delete_face "No bore" #d1 { feature = "h1" }
+  offset_face "Taller" #o1 { select = "top" distance = 5mm }
+}'
+      },
+      {
         name: "sheet metal",
         // Two walls and a quarter bend from 2 mm to 4 mm, less the bore.
         volume: (80.0 + 25.0) * 50.0 * 2.0 + Math.PI * 0.25 * (16.0 - 4.0) * 50.0 - Math.PI * 9.0 * 2.0,
@@ -370,6 +461,99 @@ class DocumentModelingSmoke {
       null, store);
   }
 
+  static function part(features:String):DocumentHxon
+    return DocumentHxon.parse('part "P" #p {\n$features\n}').unwrap();
+
+  static function volumeOf(features:String):Float {
+    final made = part(features);
+    defer made.close();
+    valid(made.document.result());
+    return made.document.result().volume();
+  }
+
+  static function shapedFillets():Void {
+    function rounded(fields:String):Float return volumeOf('  block "Blank" #b1 { x = 40mm y = 30mm z = 20mm }
+  fillet "Ease" #f1 {
+    source = "b1" $fields
+    edge_axis = [0, 0, 1] edge_position = "max" edge_parallel = [1, 0, 0] expected_count = 2
+  }');
+    final small = rounded("radius = 2mm");
+    final large = rounded("radius = 6mm");
+    final varied = rounded("radius_start = 2mm radius_end = 6mm");
+    check(varied < small - 1.0 && varied > large + 1.0, 'variable fillet $varied is not between $large and $small');
+    near(rounded("radius_start = 4mm radius_end = 4mm"), rounded("radius = 4mm"));
+    near(volumeOf('  block "Rib" #b1 { x = 40mm y = 6mm z = 20mm }
+  fillet "Crown" #f1 {
+    source = "b1" mode = "full_round" center_face = "hxon-b1:box.+z"
+    side_faces = ["hxon-b1:box.-y", "hxon-b1:box.+y"]
+  }'),
+      fullRound(40.0, 6.0, 20.0));
+    for (fields in [
+      "", "radius = 2mm radius_start = 1mm radius_end = 2mm", "radius_start = 2mm",
+      'mode = "full_round" radius = 2mm center_face = "hxon-b1:box.+z"', 'radius = 2mm center_face = "hxon-b1:box.+z"'
+    ]) {
+      check(!DocumentHxon.parse('part "P" #p {
+  block "Blank" #b1 { x = 40mm y = 30mm z = 20mm }
+  fillet "Ease" #f1 { source = "b1" $fields }
+}')
+        .isOk(), 'a fillet with "$fields" is refused');
+    }
+  }
+
+  static function spineLoft():Void {
+    function duct(bend:Float):{volume:Float, x:Float} {
+      final made =
+        part('  sketch "Foot" #a1 { profile = "circle" width = 6mm }
+  sketch "Head" #a2 { profile = "circle" width = 6mm z = 60mm }
+  constrained "Rail" #a3 {
+    plane = "XZ" open_path = true
+    point #20 { x = 0mm y = 0mm }
+    point #21 { x = ${bend}mm y = 30mm }
+    point #22 { x = 0mm y = 60mm }
+    line #30 { start = "20" end = "21" }
+    line #31 { start = "21" end = "22" }
+  }
+  loft "Duct" #l1 { sections = ["a1", "a2"] spine = "a3" }');
+      defer made.close();
+      final solid = made.document.result();
+      valid(solid);
+      check(solid.subshapeCount(CadKit.ShapeKind.Solid) == 1, "a spine loft is one solid");
+      return {volume: solid.volume(), x: solid.massProperties().centerOfMass.x};
+    }
+    final bent = duct(12.0);
+    final straight = duct(0.0);
+    check(Math.abs(straight.volume - Math.PI * 36.0 * 60.0) < 0.01, 'straight spine loft ${straight.volume}');
+    check(Math.abs(straight.x) < 1e-4 && bent.x > 4.0 && bent.x < 12.0,
+      'the spine moves the centroid from ${straight.x} to ${bent.x}');
+    check(Math.abs(bent.volume - straight.volume) < 0.01, 'its cross-sections stay the same: ${bent.volume}');
+  }
+
+  /** An edited document is the same after a save, and evaluates on its own. */
+  static function savedEdits():Void {
+    for (made in checkpointParts()) {
+      switch made.name {
+        case "deleted boss", "offset of a tapered block", "variable fillet", "full round", "spine loft",
+          "loft":
+        default: continue;
+      }
+      final parsed = DocumentHxon.parse(made.source).unwrap();
+      defer parsed.close();
+      final reloaded = DocumentCodec.decode(DocumentCodec.encode(parsed.document));
+      defer reloaded.close();
+      near(reloaded.result().volume(), parsed.document.result().volume());
+    }
+  }
+
+  static function brepEdits():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    shapedFillets();
+    spineLoft();
+    savedEdits();
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(), "B-rep edits leak shapes");
+  }
+
   static function documentCheckpoints():Void {
     final before = CadKit.resourceCountsGetChecked();
     final problems:Array<String> = [];
@@ -388,6 +572,7 @@ class DocumentModelingSmoke {
   public static function run():Void {
     pocketWinding();
     documentCheckpoints();
+    brepEdits();
     final document = Document();
     final disc = document.add(SketchFeature("circle", 2));
     final wire = document.add(WireFeature(disc));

@@ -562,11 +562,22 @@ struct HxonPartEdge {
   public final edge_geometry:String;
 }
 
+struct HxonPartFilletStop {
+  public final header:BlockHeader;
+  public final at:Float;
+  public final radius:Millimetres;
+}
+
 struct HxonPartFillet {
   public final header:BlockHeader;
   /** Absent to work on the current solid of `body`. */
   public final source:Null<String>;
-  public final radius:Millimetres;
+  public final mode:String;
+  public final radius:Null<Millimetres>;
+  public final radius_start:Null<Millimetres>;
+  public final radius_end:Null<Millimetres>;
+  public final center_face:Null<String>;
+  public final side_faces:Null<Array<String>>;
   public final edge_geometry:Null<String>;
   public final edge_name:Null<String>;
   public final edge_parallel:Null<Array<Float>>;
@@ -576,6 +587,36 @@ struct HxonPartFillet {
   public final body:Null<String>;
   public final active:Bool;
   public final edge:Array<HxonPartEdge>;
+  public final stop:Array<HxonPartFilletStop>;
+}
+
+struct HxonPartDeleteFace {
+  public final header:BlockHeader;
+  /** Absent to work on the current solid of `body`. */
+  public final source:Null<String>;
+  public final faces:Null<Array<String>>;
+  public final face_indices:Null<Array<Int>>;
+  /** Every face this feature made. */
+  public final feature:Null<String>;
+  public final select:Null<String>;
+  public final radius:Null<Millimetres>;
+  public final body:Null<String>;
+  public final active:Bool;
+}
+
+struct HxonPartOffsetFace {
+  public final header:BlockHeader;
+  /** Absent to work on the current solid of `body`. */
+  public final source:Null<String>;
+  public final faces:Null<Array<String>>;
+  public final face_indices:Null<Array<Int>>;
+  /** Every face this feature made. */
+  public final feature:Null<String>;
+  public final select:Null<String>;
+  public final radius:Null<Millimetres>;
+  public final distance:Millimetres;
+  public final body:Null<String>;
+  public final active:Bool;
 }
 
 struct HxonPartChamfer {
@@ -696,6 +737,8 @@ struct HxonPartLoft {
   public final header:BlockHeader;
   public final sections:Array<String>;
   public final ruled:Bool;
+  /** An open path the solid follows from the first section to the last. */
+  public final spine:Null<String>;
   public final body:Null<String>;
   public final material:Null<String>;
   public final export:Null<Bool>;
@@ -904,6 +947,10 @@ struct HxonPartBody {
   public final revolve:Array<HxonPartRevolve>;
   public final hole:Array<HxonPartHole>;
   public final fillet:Array<HxonPartFillet>;
+  @:rename("delete_face")
+  public final deleteFace:Array<HxonPartDeleteFace>;
+  @:rename("offset_face")
+  public final offsetFace:Array<HxonPartOffsetFace>;
   public final chamfer:Array<HxonPartChamfer>;
   public final boolean:Array<HxonPartBoolean>;
   public final linearPattern:Array<HxonPartLinearPattern>;
@@ -967,6 +1014,10 @@ struct HxonPart {
   public final revolve:Array<HxonPartRevolve>;
   public final hole:Array<HxonPartHole>;
   public final fillet:Array<HxonPartFillet>;
+  @:rename("delete_face")
+  public final deleteFace:Array<HxonPartDeleteFace>;
+  @:rename("offset_face")
+  public final offsetFace:Array<HxonPartOffsetFace>;
   public final chamfer:Array<HxonPartChamfer>;
   public final boolean:Array<HxonPartBoolean>;
   public final combine:Array<HxonPartCombine>;

@@ -246,6 +246,12 @@ CADKIT_API cad_result cad_loft_operation(
     const cad_shape_ref* wires CADKIT_HXI_IN_ARRAY(wire_count), uint32_t wire_count,
     uint8_t solid, uint8_t ruled,
     cad_operation* out_operation CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+/* A solid of two or more closed wires carried along the smooth curve through `spine`, which starts on the first wire's
+ * plane and ends on the last one's. Wires in parallel planes stay parallel on the way; others turn with the curve. */
+CADKIT_API cad_result cad_loft_along_operation(
+    const cad_shape_ref* wires CADKIT_HXI_IN_ARRAY(wire_count), uint32_t wire_count,
+    const cad_vec3* spine CADKIT_HXI_IN_ARRAY(spine_count), uint32_t spine_count,
+    cad_operation* out_operation CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 /* Profile is a face or wire; spine is a connected wire. */
 CADKIT_API cad_result cad_sweep(cad_shape profile, cad_shape spine,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
@@ -1139,12 +1145,18 @@ typedef enum cad_feature_opcode {
     CAD_FEATURE_OP_TRANSFORM = 8,
     /* Sphere centered at a with radius p0 > 0. */
     CAD_FEATURE_OP_SPHERE = 9,
-    /* Constant-radius fillet of edges of target with radius p0 > 0 (consumes target).
+    /* Fillet of edges of target with radius p0 > 0 (consumes target).
      * When flags == CAD_FEATURE_EDGE_SELECT_ALL (0), fillets every edge.
      * Otherwise flags is a bitmask of CAD_FEATURE_EDGE_SELECT_TOP/BOTTOM/VERTICAL/FEATURE_TAG:
      *   - TOP/BOTTOM/VERTICAL filter geometrically relative to up-axis `a` (default (0,0,1) when zero).
      *   - FEATURE_TAG intersects with edges/adjacent faces whose ElementMap lineage matches the
-     *     feature tag of non-consuming op index `tool` in [0, i). */
+     *     feature tag of non-consuming op index `tool` in [0, i).
+     * With CAD_FEATURE_FILLET_FLAG_VARIABLE, p0 = 0 and the one profile loop holds the radius law: (u, radius) points
+     * with u rising from 0 to 1 by length along each tangent chain of selected edges, from the end with the smaller x
+     * (then y, then z). The radius changes linearly between points.
+     * With CAD_FEATURE_FILLET_FLAG_FULL_ROUND and no other flag, p0 = 0 and the target's planar face named by the op's
+     * first tag field is replaced by the cylinder tangent to it and to a planar face on either side: the ones named by
+     * two more fields, or else the closest parallel-running pair next to it. */
     CAD_FEATURE_OP_FILLET = 10,
     /* Constant-distance chamfer of edges of target with distance p0 > 0 (consumes target).
      * Supports the exact same selective edge flags, up-axis `a`, and tag-lookup `tool` as FILLET. */
@@ -1187,7 +1199,10 @@ typedef enum cad_feature_opcode {
      * (origin `a`, x_dir `b`, z_dir `c`).
      * Station heights along +z_dir are supplied per section in `profile_loops[k].station_z`
      * (strictly monotonic, arbitrary uniform or non-uniform spacing for any 2..64 sections).
-     * Set CAD_FEATURE_OP_FLAG_LOFT_RULED for ruled linear loft between consecutive sections. */
+     * Set CAD_FEATURE_OP_FLAG_LOFT_RULED for ruled linear loft between consecutive sections.
+     * Set CAD_FEATURE_OP_FLAG_LOFT_SPINE (not with RULED) to carry the sections along a smooth curve through the
+     * `path_xyz` points [p0, p0 + p1), p1 in [2, 1024]. The curve crosses the plane of every section, and the solid's
+     * cross-sections stay parallel to them. */
     CAD_FEATURE_OP_LOFT = 17,
     /* Sweep a 2D closed profile (outer CCW loop + optional CW inner hole loops at
      * [profile_loop_offset, profile_loop_offset + profile_loop_count)) along a 3D polyline spine
@@ -1247,13 +1262,27 @@ typedef enum cad_feature_opcode {
      *     `p0` = xyz_offset (integer, divisible by 3), `profile_loop_offset` = vertex_count (>= 4),
      *     `p2` = index_offset (integer), `profile_loop_count` = index_count (>= 12, divisible by 3)
      *     referencing `input_mesh_xyz` / `input_mesh_indices`. */
-    CAD_FEATURE_OP_IMPORT_MESH = 24
+    CAD_FEATURE_OP_IMPORT_MESH = 24,
+    /* Remove faces of `target` (consumed) and extend the faces around them to close the solid. The faces are those the
+     * op's tag fields pick, or else those of the one CAD_FEATURE_FACE_SELECT_* flag, except FEATURE_TAG:
+     *   - TOP..RIGHT: the planar faces furthest along +z, -z, -y, +y, -x or +x that face that way.
+     *   - HOLE: full concave cylinders and cones, with the steps and bottoms between them.
+     *   - BOSS: full convex cylinders and cones, with the ends between them.
+     *   - FILLET: curved faces that run tangent into a neighbour on two or more edges.
+     * Nonzero p0 limits HOLE and BOSS to cylinders, and FILLET to blends, of that radius. Fails when the solid cannot be
+     * closed. */
+    CAD_FEATURE_OP_DELETE_FACE = 25,
+    /* Move faces of `target` (consumed) by nonzero distance p0 along their outward normals (negative cuts into the
+     * solid); the faces around them are extended or trimmed to follow. Faces are chosen as for DELETE_FACE, with p1 as
+     * the radius; HOLE and BOSS take the round walls only. Fails when a face would vanish or the solid turn inside out. */
+    CAD_FEATURE_OP_OFFSET_FACE = 26
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
 #define CAD_FEATURE_GRAPH_FLAG_UNNAMED 1u
 /* Strict mode for mesh/fast-preview backends: fail with CAD_ERROR_UNSUPPORTED when a Fillet,
- * Chamfer, Shell or Draft op needs geometry the mesh backend cannot do, instead of leaving it out. */
+ * Chamfer, Shell, Draft, DeleteFace, OffsetFace or spine Loft op needs geometry the mesh backend cannot do, instead of
+ * leaving it out. */
 #define CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS 2u
 /* Mesh backends, when circular_segments is 0: 20 segments per circle while dragging, or 48 for a
  * finer preview, instead of the default 64. Mutually exclusive; an explicit count wins. */
@@ -1271,6 +1300,8 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT 1u
 /* Per-op flag for CAD_FEATURE_OP_LOFT: ruled linear loft between consecutive sections. */
 #define CAD_FEATURE_OP_FLAG_LOFT_RULED 1u
+/* Per-op flag for CAD_FEATURE_OP_LOFT: carry the sections along a spine curve. */
+#define CAD_FEATURE_OP_FLAG_LOFT_SPINE 2u
 /* Per-op flag for CAD_FEATURE_OP_SWEEP: close the 3D spine path into a seamless loop. */
 #define CAD_FEATURE_OP_FLAG_SWEEP_CLOSED 1u
 /* Per-op flag for CAD_FEATURE_OP_SWEEP: lock cross-section frame to radial/axial meridian plane
@@ -1294,7 +1325,10 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_EDGE_SELECT_BOTTOM 2u
 #define CAD_FEATURE_EDGE_SELECT_VERTICAL 4u
 #define CAD_FEATURE_EDGE_SELECT_FEATURE_TAG 8u
-/* Per-op face selector and direction bitflags for CAD_FEATURE_OP_SHELL. */
+/* Per-op flags for CAD_FEATURE_OP_FILLET, beside the edge selector. */
+#define CAD_FEATURE_FILLET_FLAG_VARIABLE 16u
+#define CAD_FEATURE_FILLET_FLAG_FULL_ROUND 32u
+/* Per-op face selector and direction bitflags for CAD_FEATURE_OP_SHELL, _DELETE_FACE and _OFFSET_FACE. */
 #define CAD_FEATURE_FACE_SELECT_NONE 0u
 #define CAD_FEATURE_FACE_SELECT_TOP 1u
 #define CAD_FEATURE_FACE_SELECT_BOTTOM 2u
@@ -1304,6 +1338,10 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_FACE_SELECT_RIGHT 32u
 #define CAD_FEATURE_FACE_SELECT_FEATURE_TAG 64u
 #define CAD_FEATURE_OP_FLAG_SHELL_OUTWARD 128u
+/* Face selectors for CAD_FEATURE_OP_DELETE_FACE and _OFFSET_FACE only. */
+#define CAD_FEATURE_FACE_SELECT_HOLE 256u
+#define CAD_FEATURE_FACE_SELECT_BOSS 512u
+#define CAD_FEATURE_FACE_SELECT_FILLET 1024u
 #define CAD_FEATURE_OP_NO_INPUT (-1)
 
 /* One 2D profile loop or open polyline descriptor (fixed 16-byte zero-padding POD).
@@ -1341,7 +1379,9 @@ typedef struct cad_feature_op {
  *   its face, then the curve each profile edge lies on, loop after loop. A run of edges on one curve is built as the
  *   exact arc or circle through its points;
  * - for CAD_FEATURE_OP_FILLET, _CHAMFER and _SHELL, the indices of the target's edges to finish or faces to open, in
- *   place of the selector in `flags`.
+ *   place of the selector in `flags`;
+ * - for CAD_FEATURE_OP_DELETE_FACE and _OFFSET_FACE, and for a full-round fillet, faces of the target: each field is the
+ *   index of a face, its persistent name, or a feature tag followed by `:` for every face that feature made.
  * `output_op_index` selects a specific op when >= 0, or auto-selects the single
  * unconsumed solid / compound of unconsumed solids when < 0. */
 CADKIT_API cad_result cad_feature_graph_execute(
@@ -1517,7 +1557,7 @@ typedef struct cad_feature_mesh_summary {
  * follow the sharp edges between faces, as on a mesh of a B-Rep shape.
  * Shell and Draft run on solids whose faces can be offset exactly, Fillet and Chamfer on
  * edges of planar faces. Without CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, an op that cannot
- * be applied in full increments `summary.skipped_brep_ops`: Shell and Draft then leave the
+ * be applied in full increments `summary.skipped_brep_ops`: Shell, Draft, DeleteFace and OffsetFace then leave the
  * solid unchanged, Fillet and Chamfer finish the edges they can. With the flag set it
  * fails with CAD_ERROR_UNSUPPORTED. */
 CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(

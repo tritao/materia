@@ -3,8 +3,10 @@ package cadkit.parametric;
 import cadkit.Geometry;
 import cadkit.Mesh;
 import cadkit.Shape;
+import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
+import componentkit.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
 
 /** A `FeatureGraphProgramData` in the arrays the native backends take. */
@@ -241,6 +243,29 @@ class FeatureGraph {
   public static function executeCheckpointed(program:FeatureGraphProgramData, ownerLabel:String = "FeatureGraph",
       ?importedShapes:Map<String, Shape>):Result<MultiBodyShapes, String>
     return executeMultiBody(program, ownerLabel, [for (id in program.idToOpIndex.keys()) id], importedShapes);
+
+  /** Run `feature`, which works on the feature `INPUT_ID`, on `solid`. Its ID is the tag of the names it makes. */
+  @:owned internal static function executeOn(solid:Shape, feature:BlueprintFeature):Shape {
+    final input = BlueprintFeature(INPUT_ID, "import_mesh", [
+      "meshIndex" => Number(0.0, ""),
+      "keep_names" => Boolean(true)
+    ]);
+    final result = switch runOn(solid, [input, feature]) {
+      case Ok(made): made;
+      case Err(reason): throw ParametricError(reason);
+    };
+    defer result.close();
+    final made = result.feature(feature.id) ?? throw ParametricError('"${feature.id}" made no solid');
+    return made.cloneShape();
+  }
+
+  static function runOn(solid:Shape, features:Array<BlueprintFeature>):Result<MultiBodyShapes, String> {
+    final program = try FeatureGraphProgram.fromFeatures(features, 0, "", null, "Feature",
+      [FeatureGraphImportedMesh(INPUT_ID, [], [])]);
+    return executeCheckpointed(program, "Feature", [INPUT_ID => solid]);
+  }
+
+  internal static inline final INPUT_ID = "input";
 
   /** Mesh each body of `program` on Manifold, running the ops they share once. `circularSegments` of 0 uses 64. */
   public static function executeMultiBodyMesh(program:FeatureGraphProgramData, circularSegments:Int = 0,

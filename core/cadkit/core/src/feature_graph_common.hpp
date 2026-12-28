@@ -38,7 +38,8 @@ struct FeatureGraphRequest {
     // A loft gives these for each section; a sweep adds the tag of its path and the curve each path segment lies on.
     // For an edge finish, a shell or a draft, the indices of the edges or faces of its target to use instead of its
     // selector.
-    // Empty for an op with neither.
+    // For a face edit or a full-round fillet, the faces of its target by index, by name, or by the feature that made them.
+    // Empty for an op with none of these.
     std::vector<std::vector<std::string>> tag_fields;
     std::int32_t output_op_index = -1;
     std::uint32_t flags = 0;
@@ -73,7 +74,9 @@ inline constexpr std::uint32_t kMaxFeatureSweepPathPoints = 1024u;
 inline constexpr std::uint32_t kFeatureHoleValidFlags =
     CAD_FEATURE_HOLE_FLAG_COUNTERBORE |
     CAD_FEATURE_HOLE_FLAG_COUNTERSINK;
-inline constexpr std::uint32_t kFeatureLoftValidFlags = CAD_FEATURE_OP_FLAG_LOFT_RULED;
+inline constexpr std::uint32_t kFeatureLoftValidFlags =
+    CAD_FEATURE_OP_FLAG_LOFT_RULED |
+    CAD_FEATURE_OP_FLAG_LOFT_SPINE;
 inline constexpr std::uint32_t kFeatureSweepValidFlags =
     CAD_FEATURE_OP_FLAG_SWEEP_CLOSED |
     CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS;
@@ -92,6 +95,16 @@ inline constexpr std::uint32_t kFeatureShellFaceSelectMask =
     CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
 inline constexpr std::uint32_t kFeatureShellValidFlags =
     kFeatureShellFaceSelectMask | CAD_FEATURE_OP_FLAG_SHELL_OUTWARD;
+inline constexpr std::uint32_t kFeatureFaceEditValidFlags =
+    CAD_FEATURE_FACE_SELECT_TOP |
+    CAD_FEATURE_FACE_SELECT_BOTTOM |
+    CAD_FEATURE_FACE_SELECT_FRONT |
+    CAD_FEATURE_FACE_SELECT_BACK |
+    CAD_FEATURE_FACE_SELECT_LEFT |
+    CAD_FEATURE_FACE_SELECT_RIGHT |
+    CAD_FEATURE_FACE_SELECT_HOLE |
+    CAD_FEATURE_FACE_SELECT_BOSS |
+    CAD_FEATURE_FACE_SELECT_FILLET;
 inline constexpr std::uint32_t kFeatureMirrorValidFlags =
     CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL;
 inline constexpr std::uint32_t kFeatureDraftValidFlags =
@@ -147,6 +160,12 @@ std::vector<std::vector<cad_vec2>> align_and_resample_loft_sections(
 // Shared pure-data hole meridian profile helper so OCCT native, Manifold native, and
 // browser manifold-preview.wasm revolve identical counterbore and countersink cutters.
 std::vector<cad_vec2> build_hole_meridian_profile(const cad_feature_op& op);
+
+// The (u, radius) points of a variable fillet's law.
+std::vector<cad_vec2> extract_fillet_radius_law(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets);
 
 // Shared pure-data sweep helpers so OCCT and Manifold agree on 3D spine waypoints,
 // parallel-transport (Bishop) frames, axis-locked helical meridian frames, closed-loop

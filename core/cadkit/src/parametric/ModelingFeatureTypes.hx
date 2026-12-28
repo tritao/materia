@@ -1,6 +1,7 @@
 package cadkit.parametric;
 
 import cadkit.modeling.Vector;
+import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.GridFeature;
 import cadkit.parametric.features.HoleFeature;
@@ -102,16 +103,23 @@ private class LoftCodec extends ModelingCodec {
     final value = feature as? LoftFeature
       ?? throw ParametricError('expected loft feature, got ${feature.serializationType()}');
     return JsonObject.of([
-      JsonField("sections", JsonValue.List([for (section in value.dependencyFeatures())
+      JsonField("sections", JsonValue.List([for (section in value.sectionFeatures())
         JsonValue.Integer(Int64.ofInt(context.featureId(section)))])),
-      JsonField("ruled", JsonValue.Bool(value.ruled))
+      JsonField("ruled", JsonValue.Bool(value.ruled)),
+      JsonField("spine",
+        value.spine == null ? JsonValue.Null : JsonValue.Integer(Int64.ofInt(context.featureId(value.spine))))
     ]);
   }
 
-  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
-    return LoftFeature([for (id in context.array(data, "sections"))
-      context.feature(context.integerValue(id, "sections"))],
-      context.boolean(data, "ruled"));
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature {
+    final sections = [for (id in context.array(data, "sections"))
+      context.feature(context.integerValue(id, "sections"))];
+    final id = context.optionalField(data, "spine");
+    final spine = id == null ? null
+      : context.feature(context.integerValue(id, "spine")) as? ConstrainedSketchFeature
+      ?? throw ParametricError("a loft's spine must be an open path");
+    return LoftFeature(sections, context.boolean(data, "ruled"), spine);
+  }
 }
 
 private class SweepCodec extends ModelingCodec {

@@ -202,6 +202,8 @@ const char* feature_graph_opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_RIB: return "rib";
     case CAD_FEATURE_OP_SPLIT: return "split";
     case CAD_FEATURE_OP_IMPORT_MESH: return "import_mesh";
+    case CAD_FEATURE_OP_DELETE_FACE: return "delete_face";
+    case CAD_FEATURE_OP_OFFSET_FACE: return "offset_face";
     default: return "unknown";
     }
 }
@@ -482,6 +484,16 @@ std::vector<std::vector<cad_vec2>> align_and_resample_loft_sections(
         resampled.push_back(std::move(pts));
     }
     return resampled;
+}
+
+std::vector<cad_vec2> extract_fillet_radius_law(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets) {
+    const double* xy = request.profile_xy + loop_offsets[op.profile_loop_offset] * 2u;
+    std::vector<cad_vec2> law(request.profile_loop_counts[op.profile_loop_offset]);
+    for (std::size_t k = 0; k < law.size(); ++k) law[k] = {xy[2u * k], xy[2u * k + 1u]};
+    return law;
 }
 
 std::vector<cad_vec3> extract_sweep_path_points(
@@ -1389,6 +1401,56 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         total_profile_verts += n;
     }
 
+    // The path points [p0, p0 + p1) of a sweep, or of a loft along a spine.
+    auto validate_path_range = [&](std::uint32_t i, const cad_feature_op& op, std::uint32_t min_pts)
+        -> FeatureGraphStatus {
+        const std::string label = op.opcode == CAD_FEATURE_OP_LOFT ? "loft spine" : "sweep path";
+        if (!std::isfinite(op.p0) || std::floor(op.p0) != op.p0 || op.p0 < 0.0 ||
+            !std::isfinite(op.p1) || std::floor(op.p1) != op.p1 ||
+            op.p1 < static_cast<double>(min_pts) ||
+            op.p1 > static_cast<double>(kMaxFeatureSweepPathPoints)) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + label + " requires integer offset >= 0 and point count in [" +
+                    std::to_string(min_pts) + ", " + std::to_string(kMaxFeatureSweepPathPoints) + "]");
+        }
+        const std::uint64_t avail_path_pts = static_cast<std::uint64_t>(request.path_xyz_count) / 3u;
+        if (request.path_xyz == nullptr || op.p0 + op.p1 > static_cast<double>(avail_path_pts)) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + label + " range [" + std::to_string(static_cast<std::uint64_t>(op.p0)) +
+                    ", " + std::to_string(op.p0 + op.p1) + ") exceeds available path_xyz points " +
+                    std::to_string(avail_path_pts));
+        }
+        const auto pts = extract_sweep_path_points(request, op);
+        for (std::size_t k = 0; k < pts.size(); ++k) {
+            if (!vec3_finite(pts[k])) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + label + " point " + std::to_string(k) + " is non-finite");
+            }
+        }
+        return FeatureGraphStatus::success();
+    };
+
+    auto validate_radius_law = [&](std::uint32_t i, const cad_feature_op& op) -> FeatureGraphStatus {
+        const auto fail = [&](const char* message) {
+            return FeatureGraphStatus::error(CAD_ERROR_INVALID_ARGUMENT, op_prefix(i, op.opcode) + message);
+        };
+        if (op.profile_loop_count != 1u || op.profile_loop_offset >= request.profile_loop_count) {
+            return fail("a variable fillet needs one profile loop with its radius law");
+        }
+        const auto law = extract_fillet_radius_law(request, op, loop_offsets);
+        for (std::size_t k = 0; k < law.size(); ++k) {
+            if (!std::isfinite(law[k].y) || !(law[k].y > 0.0)) return fail("fillet radii must be finite and positive");
+            if (!std::isfinite(law[k].x) || (k > 0 && !(law[k].x - law[k - 1u].x > 1e-6))) {
+                return fail("fillet radius positions must rise from 0 to 1");
+            }
+        }
+        if (law.front().x != 0.0 || law.back().x != 1.0) return fail("fillet radius positions must rise from 0 to 1");
+        return FeatureGraphStatus::success();
+    };
+
     auto validate_profile_loops = [&](std::uint32_t i, const cad_feature_op& op, bool require_non_negative_r)
         -> FeatureGraphStatus {
         if (op.profile_loop_count == 0u) {
@@ -1750,7 +1812,18 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         case CAD_FEATURE_OP_CHAMFER: {
             auto st = require_input(i, op.opcode, op.target, "target");
             if (!st.ok()) return st;
-            if (!std::isfinite(op.p0) || op.p0 <= 0.0) {
+            std::uint32_t select_flags = op.flags;
+            const std::uint32_t fillet_mode = op.opcode == CAD_FEATURE_OP_FILLET
+                ? op.flags & (CAD_FEATURE_FILLET_FLAG_VARIABLE | CAD_FEATURE_FILLET_FLAG_FULL_ROUND)
+                : 0u;
+            if (fillet_mode != 0u) {
+                select_flags &= ~fillet_mode;
+                if (op.p0 != 0.0) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "a variable or full-round fillet takes no radius p0");
+                }
+            } else if (!std::isfinite(op.p0) || op.p0 <= 0.0) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "edge finish amount must be finite and positive");
@@ -1760,7 +1833,21 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "edge finish expected_count must be a non-negative integer");
             }
-            if ((op.flags & ~kFeatureEdgeSelectValidFlags) != 0u) {
+            if (fillet_mode == CAD_FEATURE_FILLET_FLAG_VARIABLE) {
+                const auto st_law = validate_radius_law(i, op);
+                if (!st_law.ok()) return st_law;
+            } else if (fillet_mode != 0u) {
+                const std::size_t faces = i < request.tag_fields.size() ? request.tag_fields[i].size() : 0u;
+                // Mesh backends get no tags, so the ops they skip may come without their faces.
+                if (op.flags != CAD_FEATURE_FILLET_FLAG_FULL_ROUND || op.p1 != 0.0 ||
+                    (!request.tag_fields.empty() && faces != 1u && faces != 3u)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "a full-round fillet names its center face, or that and two side faces");
+                }
+                break;
+            }
+            if ((select_flags & ~kFeatureEdgeSelectValidFlags) != 0u) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "unknown edge selector flags " + std::to_string(op.flags));
@@ -2211,6 +2298,24 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "loft station heights must be strictly monotonic");
             }
+            if ((op.flags & CAD_FEATURE_OP_FLAG_LOFT_SPINE) != 0u) {
+                if ((op.flags & CAD_FEATURE_OP_FLAG_LOFT_RULED) != 0u) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT, op_prefix(i, op.opcode) + "a loft along a spine cannot be ruled");
+                }
+                const auto st = validate_path_range(i, op, 2u);
+                if (!st.ok()) return st;
+                const auto pts = extract_sweep_path_points(request, op);
+                for (std::size_t k = 0; k + 1u < pts.size(); ++k) {
+                    const cad_vec3 step{
+                        pts[k + 1u].x - pts[k].x, pts[k + 1u].y - pts[k].y, pts[k + 1u].z - pts[k].z};
+                    if (!(vec3_len_sq(step) > 1e-18)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "loft spine has duplicate consecutive points");
+                    }
+                }
+            }
 
             const auto frame = build_feature_graph_frame(op.c, &op.b);
             for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
@@ -2276,40 +2381,13 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                     op_prefix(i, op.opcode) + "unknown sweep flags " + std::to_string(op.flags));
             }
             const bool closed = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_CLOSED) != 0u;
-            const std::uint32_t min_pts = closed ? 3u : 2u;
-            if (!std::isfinite(op.p0) || std::floor(op.p0) != op.p0 || op.p0 < 0.0 ||
-                !std::isfinite(op.p1) || std::floor(op.p1) != op.p1 ||
-                op.p1 < static_cast<double>(min_pts) ||
-                op.p1 > static_cast<double>(kMaxFeatureSweepPathPoints)) {
-                return FeatureGraphStatus::error(
-                    CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "sweep path requires integer offset >= 0 and point count in [" +
-                        std::to_string(min_pts) + ", " + std::to_string(kMaxFeatureSweepPathPoints) + "]");
-            }
-            const std::uint64_t avail_path_pts = static_cast<std::uint64_t>(request.path_xyz_count) / 3u;
-            const auto path_offset = static_cast<std::uint64_t>(op.p0);
-            const auto path_count = static_cast<std::uint64_t>(op.p1);
-            if (request.path_xyz == nullptr ||
-                path_offset > avail_path_pts ||
-                path_count > avail_path_pts - path_offset) {
-                return FeatureGraphStatus::error(
-                    CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "sweep path range [" + std::to_string(path_offset) + ", " +
-                        std::to_string(path_offset + path_count) + ") exceeds available path_xyz points " +
-                        std::to_string(avail_path_pts));
-            }
+            auto st = validate_path_range(i, op, closed ? 3u : 2u);
+            if (!st.ok()) return st;
 
-            auto st = validate_profile_loops(i, op, false);
+            st = validate_profile_loops(i, op, false);
             if (!st.ok()) return st;
 
             const auto pts = extract_sweep_path_points(request, op);
-            for (std::size_t k = 0; k < pts.size(); ++k) {
-                if (!vec3_finite(pts[k])) {
-                    return FeatureGraphStatus::error(
-                        CAD_ERROR_INVALID_ARGUMENT,
-                        op_prefix(i, op.opcode) + "sweep path point " + std::to_string(k) + " is non-finite");
-                }
-            }
             const std::size_t seg_count = closed ? pts.size() : (pts.size() - 1u);
             std::vector<cad_vec3> tangents;
             tangents.reserve(seg_count);
@@ -2479,6 +2557,35 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                                 " has an empty feature tag");
                     }
                 }
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_DELETE_FACE:
+        case CAD_FEATURE_OP_OFFSET_FACE: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            const auto fail = [&](const char* message) {
+                return FeatureGraphStatus::error(CAD_ERROR_INVALID_ARGUMENT, op_prefix(i, op.opcode) + message);
+            };
+            const bool offset = op.opcode == CAD_FEATURE_OP_OFFSET_FACE;
+            if (offset && (!std::isfinite(op.p0) || std::abs(op.p0) <= 1e-9)) {
+                return fail("offset distance must be finite and nonzero");
+            }
+            const double radius = offset ? op.p1 : op.p0;
+            if (!std::isfinite(radius) || radius < 0.0) return fail("face radius must be finite and not negative");
+            const bool picked = i < request.tag_fields.size() && !request.tag_fields[i].empty();
+            if (picked && op.flags != 0u) return fail("faces are either picked or selected, not both");
+            const bool one_selector = op.flags != 0u && (op.flags & ~kFeatureFaceEditValidFlags) == 0u &&
+                (op.flags & (op.flags - 1u)) == 0u;
+            // Mesh backends get no tags, so the ops they skip may come without their faces.
+            if (!picked && !one_selector && (op.flags != 0u || !request.tag_fields.empty())) {
+                return fail("needs picked faces or exactly one face selector");
+            }
+            constexpr std::uint32_t kRound =
+                CAD_FEATURE_FACE_SELECT_HOLE | CAD_FEATURE_FACE_SELECT_BOSS | CAD_FEATURE_FACE_SELECT_FILLET;
+            if (radius > 0.0 && (op.flags & kRound) == 0u) {
+                return fail("a radius goes with the hole, boss or fillet selector");
             }
             break;
         }

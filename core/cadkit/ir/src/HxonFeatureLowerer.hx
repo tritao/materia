@@ -17,10 +17,14 @@ import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import cadkit.ir.HxonSheetLowerer.LoweredSheetModel;
 import cadkit.ir.PartBodyTable.PartBodyScope;
 import cadkit.ir.PartBodyTable.SplitBodyNames;
+import cadkit.ir.SolidEdit;
+import cadkit.ir.SolidEdit.RadiusStop;
+import cadkit.ir.SolidEdit.SolidEdits;
 import componentkit.Blueprint.BlueprintFeature;
 import std.document.Block;
 import std.expression.Evaluator;
 import std.expression.Value;
+import std.schema.HxonPath;
 
 /** Inputs required to initialize `HxonLowererState`. */
 typedef HxonLowererStateInit = {
@@ -155,12 +159,23 @@ class HxonLowererState {
     consumed.set(toolId, true);
   }
 
+  /** The tag the document gives the faces feature `id` makes: that of the tool it works in, if it has one. */
+  public function faceTag(id:String):String {
+    final tool = loweredFeatures.find(feature -> feature.id == id + "-tool");
+    if (tool == null) return id;
+    return switch tool.fields.get("name_tag") {
+      case Text(name): name.split(":")[0];
+      default: tool.id;
+    };
+  }
+
   /** Estimate tight local-space AABB for an already-lowered solid feature ID via `FeatureGraphBoundsEstimator`. */
   public function estimateTargetBounds(targetId:String):Null<FeatureGraphBounds> {
     if (loweredFeatures.length == 0) return null;
     // Data alone does not say how far these reach.
     if (geometry != null
-      && loweredFeatures.any(f -> f.kind == "import_mesh" || (f.kind == "sweep" && f.fields.exists("curves")))) {
+      && loweredFeatures.any(f -> f.kind == "import_mesh" || f.kind == "delete_face" || f.kind == "offset_face"
+      || (f.kind == "sweep" && f.fields.exists("curves")) || (f.kind == "loft" && f.fields.exists("path")))) {
       return geometry.solidBounds(targetId);
     }
     return switch FeatureGraphProgram.fromFeatures(loweredFeatures, 0, "hxon-", targetId, "HxonBounds",
@@ -203,6 +218,7 @@ class HxonFeatureLowerer {
       case "split": lowerSplit(state, node, prefix, featId);
       case "draft": lowerDraft(state, node, prefix, featId);
       case "fillet", "chamfer": lowerFinish(state, node, prefix, featId);
+      case "delete_face", "offset_face": lowerFaceEdit(state, node, prefix, featId);
       case "boolean": lowerBoolean(state, node, prefix, featId);
       case "combine": lowerCombine(state, prefix, featId);
       case "sheetBase": HxonSheetLowerer.lowerSheetBase(state, node, prefix, featId);
@@ -1344,11 +1360,70 @@ class HxonFeatureLowerer {
     return picks == null ? null : List([for (index in picks) Text('$index')]);
   }
 
+  static function lowerFaceEdit(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final sourceId = state.solidInput(node, "source");
+    if (sourceId == null) return false;
+    var madeBy:Null<String> = null;
+    if (node.field("feature") != null) {
+      final maker = state.resolveRef(HxonLowererValues.fieldRefId(node, "feature"));
+      if (maker == null) return false;
+      madeBy = state.faceTag(maker);
+    }
+    final faces = HxonLowererValues.resolveStringList(eval, '$prefix.faces');
+    final indices = HxonLowererValues.resolveIntList(eval, '$prefix.face_indices');
+    final radius = HxonLowererValues.resolveOptNum(eval, '$prefix.radius');
+    // What does not resolve is for the document to report.
+    if ((node.field("faces") != null && faces == null) || (node.field("face_indices") != null && indices == null)
+      || (node.field("radius") != null && radius == null)) {
+      return false;
+    }
+    final selector = HxonLowererValues.resolveText(eval, '$prefix.select', "");
+    final choice = SolidEdits.resolveFaces({
+      faces: faces,
+      indices: indices,
+      madeBy: madeBy,
+      selector: selector == "" ? null : selector,
+      radius: radius
+    });
+    final edit = switch choice {
+      case Ok(found) if (node.kind == "offset_face"):
+        SolidEdits.resolveOffset(found, HxonLowererValues.resolveOptNum(eval, '$prefix.distance'));
+      case Ok(found): Ok(DeleteFaces(found));
+      case Err(reason): Err(reason);
+    };
+    return pushEdit(state, featId, sourceId, edit);
+  }
+
+  static function pushEdit(state:HxonLowererState, featId:String, sourceId:String,
+      edit:Result<SolidEdit, String>, ?picks:Array<Int>):Bool {
+    return switch edit {
+      case Ok(found):
+        state.loweredFeatures.push(SolidEdits.blueprint(featId, sourceId, found, picks));
+        state.consumed.set(sourceId, true);
+        true;
+      case Err(_): false;
+    };
+  }
+
   static function lowerFinish(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
     final isFillet = node.kind == "fillet";
     final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
+    final shaped = node.field("radius_start") != null || node.field("radius_end") != null
+      || node.children.exists(child -> child.kind == "stop");
+    if (isFillet && (shaped || node.field("mode") != null || node.field("center_face") != null
+      || node.field("side_faces") != null)) {
+      if (HxonLowererValues.resolveText(eval, '$prefix.mode', "constant") == "full_round") {
+        final center = HxonLowererValues.resolveText(eval, '$prefix.center_face', "");
+        final sides = HxonLowererValues.resolveStringList(eval, '$prefix.side_faces');
+        if (shaped || node.field("radius") != null || (node.field("side_faces") != null && sides == null)) return false;
+        return pushEdit(state, featId, sourceId, SolidEdits.resolveFullRound(center, sides));
+      }
+      if (shaped) return lowerVariableFillet(state, node, prefix, featId, sourceId);
+      if (node.field("center_face") != null || node.field("side_faces") != null) return false;
+    }
     final picks = documentPicks(state, node, sourceId);
     if (picks != null) {
       final amountField = isFillet ? "radius" : "distance";
@@ -1367,13 +1442,54 @@ class HxonFeatureLowerer {
       };
     }
     if (state.documentNames()) return false;
+    return lowerSelectedFinish(state, node, prefix, featId, sourceId, isFillet
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.radius')
+      : HxonLowererValues.resolveOptNum(eval, '$prefix.distance'));
+  }
+
+  static function lowerVariableFillet(state:HxonLowererState, node:Block, prefix:String, featId:String,
+      sourceId:String):Bool {
+    final eval = state.eval;
+    if (node.field("radius") != null) return false;
+    final stops:Array<RadiusStop> = [];
+    for (child in node.children) {
+      if (child.kind != "stop") continue;
+      final path = HxonPath.blockPath(child);
+      final u = HxonLowererValues.resolveOptNum(eval, '$path.at');
+      final radius = HxonLowererValues.resolveOptNum(eval, '$path.radius');
+      if (u == null || radius == null) return false;
+      stops.push({u: u, radius: radius});
+    }
+    final edit = SolidEdits.resolveRadiusLaw(HxonLowererValues.resolveOptNum(eval, '$prefix.radius_start'),
+      HxonLowererValues.resolveOptNum(eval, '$prefix.radius_end'), stops);
+    final picks = state.geometry?.pickedElements(node, sourceId);
+    if (picks != null) return pushEdit(state, featId, sourceId, edit, picks);
+    if (state.documentNames()) return false;
+    // The selector is that of a constant fillet, whose radius then makes way for the law.
+    if (!edit.isOk() || !lowerSelectedFinish(state, node, prefix, featId, sourceId, 1.0)) return false;
+    final feature = state.loweredFeatures.pop();
+    if (feature == null) return false;
+    feature.fields.remove("radius");
+    return switch edit {
+      case Ok(found):
+        for (name => value in SolidEdits.blueprint(featId, sourceId, found).fields) feature.fields.set(name, value);
+        state.loweredFeatures.push(feature);
+        true;
+      case Err(_): false;
+    };
+  }
+
+  /** A fillet or chamfer of `size` on the edges its fields select rather than pick. */
+  static function lowerSelectedFinish(state:HxonLowererState, node:Block, prefix:String, featId:String,
+      sourceId:String, size:Null<Float>):Bool {
+    final eval = state.eval;
+    final isFillet = node.kind == "fillet";
     // Preserve clean Ok(null) fallback to DocumentHxon for explicit edge-ID picks,
-    // edge geometry predicates, vertex picks, or variable radius tables.
-    if (node.children.length > 0
+    // edge geometry predicates or vertex picks.
+    if (node.children.exists(child -> child.kind != "stop")
       || node.field("edge_name") != null
       || node.field("vertex") != null
-      || node.field("vertices") != null
-      || node.field("radii") != null) {
+      || node.field("vertices") != null) {
       return false;
     }
     var expectedCount:Null<Int> = null;
@@ -1388,11 +1504,10 @@ class HxonFeatureLowerer {
       final geom = HxonLowererValues.resolveText(eval, '$prefix.edge_geometry', "any");
       if (geom != "any") return false;
     }
-    final amount = switch PartFeatureSemantics.validateFinishAmount(node.kind,
-      HxonLowererValues.resolveOptNum(eval, isFillet ? '$prefix.radius' : '$prefix.distance')) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
+    final amount = switch PartFeatureSemantics.validateFinishAmount(node.kind, size) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
 
     final finishFields:Map<String, Value> = [
       "source" => Text(sourceId),

@@ -50,6 +50,10 @@ add_executable(cadkit-feature-graph-smoke feature_graph_smoke.cpp)
 target_link_libraries(cadkit-feature-graph-smoke PRIVATE cadkit::core)
 add_test(NAME cadkit-feature-graph-smoke COMMAND cadkit-feature-graph-smoke)
 
+add_executable(cadkit-brep-edit-smoke brep_edit_smoke.cpp)
+target_link_libraries(cadkit-brep-edit-smoke PRIVATE cadkit::core)
+add_test(NAME cadkit-brep-edit-smoke COMMAND cadkit-brep-edit-smoke)
+
 add_executable(cadkit-manifold-feature-graph-smoke manifold_feature_graph_smoke.cpp)
 target_link_libraries(cadkit-manifold-feature-graph-smoke PRIVATE cadkit::core)
 add_test(NAME cadkit-manifold-feature-graph-smoke COMMAND cadkit-manifold-feature-graph-smoke)
@@ -73,6 +77,7 @@ foreach(_cadkit_test_target IN ITEMS
         cadkit-naming-benchmark
         cadkit-shape-bytes-smoke
         cadkit-feature-graph-smoke
+        cadkit-brep-edit-smoke
         cadkit-manifold-feature-graph-smoke
         cadkit-manifold-brep-ops-smoke
         cadkit-exit-with-live-handles)

@@ -472,6 +472,9 @@ class HxonProfileFeatureLowerer {
     if (!inc && !dec) return false;
 
     final ruled = HxonLowererValues.resolveBool(state.eval, '$prefix.ruled', false);
+    final spineKey = HxonLowererValues.fieldRefId(node, "spine");
+    final spine = spineKey == null ? null : state.pathOf(spineKey);
+    if (node.field("spine") != null && (spine == null || spine.closed || ruled)) return false;
     final loftFields:Map<String, Value> = [
       "sections" => List(sectionValues),
       "ruled" => Boolean(ruled),
@@ -482,9 +485,14 @@ class HxonProfileFeatureLowerer {
       "axis" => List([Number(baseN.x, ""), Number(baseN.y, ""), Number(baseN.z, "")])
     ];
     if (exact) loftFields.set("curves", List(curves));
+    if (spine != null) loftFields.set("path", encodePath(spine));
     state.loweredFeatures.push(BlueprintFeature(featId, "loft", loftFields));
     return true;
   }
+
+  static function encodePath(path:HxonLoweredPath3D):Value return List([
+    for (pt in path.points) List([Number(pt.x, "length"), Number(pt.y, "length"), Number(pt.z, "length")])
+  ]);
 
   public static function lowerSweep(state:HxonLowererState, node:Block, featId:String):Bool {
     // Preserve clean Ok(null) fallback for edge-picked solid path sweeps.
@@ -514,9 +522,7 @@ class HxonProfileFeatureLowerer {
     }
     if (spine == null || spine.points.length < (spine.closed ? 3 : 2)) return false;
 
-    final pathValue:Value = List([
-      for (pt in spine.points) List([Number(pt.x, "length"), Number(pt.y, "length"), Number(pt.z, "length")])
-    ]);
+    final pathValue = encodePath(spine);
     if (state.documentNames()) {
       final names = prof.names;
       final pathCurves = spine.curves;

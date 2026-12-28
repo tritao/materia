@@ -13,6 +13,8 @@ add_library(cadkit-core ${CADKIT_CORE_LIBRARY_TYPE}
     src/feature_graph_common.cpp
     src/cadkit_feature_graph.cpp
     src/cadkit_feature_graph_ops.cpp
+    src/brep_edit_ops.cpp
+    src/spine_loft.cpp
     src/manifold_feature_graph.cpp
     src/cadkit_booleans.cpp
     src/cadkit_modeling.cpp

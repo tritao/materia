@@ -130,6 +130,24 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   @:id(4) var edges:Null<Array<SolidFingerprintRecord>>;
 }
 
+@:wire typedef RadiusStopRecord = {
+  @:id(1) var u:Float;
+  @:id(2) var radius:Float;
+}
+
+/** A `SolidEdit`: `kind` says which of the fields after it apply. */
+@:wire typedef SolidEditRecord = {
+  @:id(1) var source:Int;
+  @:id(2) var kind:String;
+  @:id(3) var faces:Null<Array<String>>;
+  @:id(4) var madeBy:Null<String>;
+  @:id(5) var selector:Null<String>;
+  @:id(6) var radius:Null<Float>;
+  @:id(7) var distance:Null<Float>;
+  @:id(8) var law:Null<Array<RadiusStopRecord>>;
+  @:id(9) var selection:Null<SolidSelectionRecord>;
+}
+
 @:wire typedef RotationRecord = {
   @:id(1) var source:Int;
   @:id(2) var pivot:AssemblyVector;

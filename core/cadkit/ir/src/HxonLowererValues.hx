@@ -307,6 +307,21 @@ class HxonLowererValues {
     return null;
   }
 
+  public static function resolveIntList(eval:Evaluator, key:String):Null<Array<Int>> {
+    if (!eval.hasBinding(key)) return null;
+    if (eval.resolve(key) is Ok(List(items))) {
+      final out:Array<Int> = [];
+      for (item in items) {
+        switch item {
+          case Number(n, _) if (Math.isFinite(n) && Math.floor(n) == n): out.push(Math.round(n));
+          default: return null;
+        }
+      }
+      return out;
+    }
+    return null;
+  }
+
   public static function resolveRawVec3(eval:Evaluator, key:String):Null<Vec3> {
     if (!eval.hasBinding(key)) return null;
     if (eval.resolve(key) is Ok(List(items))) {

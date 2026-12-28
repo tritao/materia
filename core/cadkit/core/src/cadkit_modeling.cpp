@@ -62,7 +62,10 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "feature_graph_op_support.hpp"
 #include "naming_adapters.hpp"
+#include "spine_loft.hpp"
+#include <memory>
 
 using namespace cadkit_internal;
 
@@ -436,6 +439,33 @@ extern "C" CADKIT_API cad_result cad_loft(const cad_shape_ref* wires, uint32_t c
 }
 extern "C" CADKIT_API cad_result cad_loft_operation(const cad_shape_ref* wires, uint32_t count, uint8_t solid, uint8_t ruled, cad_operation* output) {
     return do_cad_loft(wires, count, solid, ruled, nullptr, output);
+}
+extern "C" CADKIT_API cad_result cad_loft_along_operation(const cad_shape_ref* wires, uint32_t count,
+    const cad_vec3* spine, uint32_t spine_count, cad_operation* output) {
+    naming::ElementMapPtr names;
+    return model_record(nullptr, output, [&](OperationData* record) -> TopoDS_Shape {
+        require_model(wires && count >= 2, "loft requires two or more wires");
+        require_model(spine && spine_count >= 2, "a loft's spine requires two or more points");
+        std::vector<cad_vec3> points;
+        for (uint32_t i = 0; i < spine_count; ++i) {
+            const auto at = model_point(spine[i]);
+            require_model(i == 0 || at.Distance(model_point(spine[i - 1])) > 1e-9, "the spine's points must be distinct");
+            points.push_back(spine[i]);
+        }
+        std::vector<TopoDS_Wire> sections;
+        for (uint32_t i = 0; i < count; ++i) {
+            sections.push_back(model_wire(wires[i].shape));
+            require_model(sections.back().Closed(), "solid loft requires closed wires");
+        }
+        std::unique_ptr<BRepOffsetAPI_MakePipeShell> pipe;
+        const char* reason = build_spine_loft(points, sections, pipe);
+        require_model(reason == nullptr, reason);
+        if (record) for (const auto& section : sections) collect_operation_history(*pipe, section, nullptr, *record);
+        auto result = pipe->Shape();
+        feature_graph_ops::ensure_positive_solid_orientation(result);
+        names = naming::pipe_shell_names(model_named(wires[0].shape), *pipe, result);
+        return result;
+    }, &names);
 }
 static cad_result do_cad_sweep(cad_shape profile, cad_shape spine, cad_shape* output, cad_operation* history) {
     naming::ElementMapPtr names;

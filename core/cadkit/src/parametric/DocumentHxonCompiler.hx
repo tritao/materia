@@ -34,6 +34,7 @@ import cadkit.parametric.features.RibFeature;
 import cadkit.parametric.features.SplitFeature;
 import cadkit.parametric.features.ThreadFeature;
 import cadkit.parametric.features.SketchFeature;
+import cadkit.parametric.features.SolidEditFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
 import cadkit.ir.HxonLowererValues;
 import cadkit.ir.HxonSketchLowerer;
@@ -43,6 +44,8 @@ import cadkit.ir.PartBodyTable.PartBodyMetadata;
 import cadkit.ir.PartBodyTable.PartBodyScope;
 import cadkit.ir.PartBodyTable.SplitBodyNames;
 import cadkit.ir.PartFeatureSemantics;
+import cadkit.ir.SolidEdit;
+import cadkit.ir.SolidEdit.SolidEdits;
 import spatialkit.LengthUnit;
 import spatialkit.Millimetres;
 import std.document.Block;
@@ -93,6 +96,7 @@ class DocumentHxonCompiler {
     if (feature is BooleanFeature) return feature.first;
     if (feature is PocketFeature) return feature.target;
     if (feature is FilletFeature) return feature.source;
+    if (feature is SolidEditFeature) return feature.source;
     if (feature is LinearPatternFeature) return feature.source;
     if (feature is PolarPatternFeature) return feature.source;
     if (feature is ShellFeature) return feature.source;
@@ -146,6 +150,8 @@ class DocumentHxonCompiler {
     final revolves = featureIndex(part.revolve, part.body, body -> body.revolve, item -> item.header);
     final holes = featureIndex(part.hole, part.body, body -> body.hole, item -> item.header);
     final fillets = featureIndex(part.fillet, part.body, body -> body.fillet, item -> item.header);
+    final deletedFaces = featureIndex(part.deleteFace, part.body, body -> body.deleteFace, item -> item.header);
+    final offsetFaces = featureIndex(part.offsetFace, part.body, body -> body.offsetFace, item -> item.header);
     final chamfers = featureIndex(part.chamfer, part.body, body -> body.chamfer, item -> item.header);
     final booleans = featureIndex(part.boolean, part.body, body -> body.boolean, item -> item.header);
     final combines = featureIndex(part.combine, part.body, _ -> [], item -> item.header);
@@ -303,6 +309,14 @@ class DocumentHxonCompiler {
           case Err(reason): throw ParametricError('$owner: $reason');
         };
         return spendSolid(solidByKey.get(key) ?? throw ParametricError('$owner requires a target solid'));
+      }
+
+      /** The tag of the faces the feature `key` makes: those of its tool, if it has one. */
+      function makerTag(key:Null<String>, owner:String):Null<String> {
+        if (key == null) return null;
+        final maker = solidInput(key, owner);
+        final made = entriesByBlockId.get(key);
+        return Document.tagOf(made == null ? maker : made.editableFeature);
       }
 
       function bodyHead(name:String, owner:String):Feature {
@@ -698,10 +712,42 @@ class DocumentHxonCompiler {
           case "fillet":
             final data = bound(fillets, node.kind, path);
             final src = bodySolid(data.source, 'fillet "${labelOf(data.header)}"');
-            final radiusVal = valid(PartFeatureSemantics.validateFinishAmount("fillet",
-              mm(data.radius)), 'fillet "${labelOf(data.header)}" ');
-            final sel = filletSelection(data);
-            step(data.header, data.active, cadDoc.add(FilletFeature(src, radiusVal, null, null, sel)));
+            final owner = 'fillet "${labelOf(data.header)}" ';
+            final shaped = shapedFillet(data, mm);
+            if (shaped == null) {
+              final radiusVal = valid(PartFeatureSemantics.validateFinishAmount("fillet", mmOpt(data.radius)), owner);
+              step(data.header, data.active,
+                cadDoc.add(FilletFeature(src, radiusVal, null, null, filletSelection(data))));
+            } else {
+              final edit = valid(shaped, owner);
+              final selection = edit.match(VariableFillet(_)) ? filletSelection(data) : null;
+              step(data.header, data.active, cadDoc.add(SolidEditFeature(src, edit, selection)));
+            }
+          case "delete_face":
+            final data = bound(deletedFaces, node.kind, path);
+            final owner = 'delete_face "${labelOf(data.header)}"';
+            final src = bodySolid(data.source, owner);
+            final faces = valid(SolidEdits.resolveFaces({
+              faces: data.faces,
+              indices: data.face_indices,
+              madeBy: makerTag(data.feature, owner),
+              selector: data.select,
+              radius: mmOpt(data.radius)
+            }), '$owner: ');
+            step(data.header, data.active, cadDoc.add(SolidEditFeature(src, DeleteFaces(faces))));
+          case "offset_face":
+            final data = bound(offsetFaces, node.kind, path);
+            final owner = 'offset_face "${labelOf(data.header)}"';
+            final src = bodySolid(data.source, owner);
+            final faces = valid(SolidEdits.resolveFaces({
+              faces: data.faces,
+              indices: data.face_indices,
+              madeBy: makerTag(data.feature, owner),
+              selector: data.select,
+              radius: mmOpt(data.radius)
+            }), '$owner: ');
+            step(data.header, data.active,
+              cadDoc.add(SolidEditFeature(src, valid(SolidEdits.resolveOffset(faces, mm(data.distance)), '$owner: '))));
           case "chamfer":
             final data = bound(chamfers, node.kind, path);
             final src = bodySolid(data.source, 'chamfer "${labelOf(data.header)}"');
@@ -753,7 +799,9 @@ class DocumentHxonCompiler {
               if (sections.contains(section)) throw ParametricError("Each loft section must be distinct");
               sections.push(section);
             }
-            step(data.header, data.active, cadDoc.add(LoftFeature(sections, data.ruled)));
+            final spine = data.spine == null ? null : profileInput(data.spine, path, true) as? ConstrainedSketchFeature
+              ?? throw ParametricError("A loft's spine must be an open path");
+            step(data.header, data.active, cadDoc.add(LoftFeature(sections, data.ruled, spine)));
           case "helix":
             final data = bound(helices, node.kind, path);
             final label = labelOf(data.header);
@@ -1237,6 +1285,23 @@ class DocumentHxonCompiler {
           ? "Hole misses the supporting solid" : "The profile must overlap the supporting solid");
       }
     }
+  }
+
+  /** The edit of a fillet that has more than one radius or rounds a face, or null for one of constant radius. */
+  static function shapedFillet(data:HxonPartFillet, length:(Millimetres) -> Float):Null<Result<SolidEdit, String>> {
+    final start = data.radius_start;
+    final end = data.radius_end;
+    final varies = start != null || end != null || data.stop.length > 0;
+    final facing = data.center_face != null || data.side_faces != null;
+    if (data.mode == "full_round") {
+      return varies || data.radius != null ? Err("a full-round fillet has no radius of its own")
+        : SolidEdits.resolveFullRound(data.center_face, data.side_faces);
+    }
+    if (facing) return Err('center_face and side_faces go with mode = "full_round"');
+    if (!varies) return null;
+    if (data.radius != null) return Err("give either radius or radius_start and radius_end");
+    return SolidEdits.resolveRadiusLaw(start == null ? null : length(start), end == null ? null : length(end),
+      [for (stop in data.stop) {u: stop.at, radius: length(stop.radius)}]);
   }
 
   internal static function filletSelection(data:HxonPartFillet):Null<SelectionRecipe> {

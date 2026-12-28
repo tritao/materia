@@ -89,6 +89,10 @@ private struct PurePartBodyInput {
   public final revolve:Array<JsonValue>;
   public final hole:Array<JsonValue>;
   public final fillet:Array<JsonValue>;
+  @:rename("delete_face")
+  public final deleteFace:Array<JsonValue>;
+  @:rename("offset_face")
+  public final offsetFace:Array<JsonValue>;
   public final chamfer:Array<JsonValue>;
   public final boolean:Array<JsonValue>;
   public final linearPattern:Array<JsonValue>;
@@ -143,6 +147,10 @@ private struct PurePartSchemaInput {
   public final revolve:Array<JsonValue>;
   public final hole:Array<JsonValue>;
   public final fillet:Array<JsonValue>;
+  @:rename("delete_face")
+  public final deleteFace:Array<JsonValue>;
+  @:rename("offset_face")
+  public final offsetFace:Array<JsonValue>;
   public final chamfer:Array<JsonValue>;
   public final boolean:Array<JsonValue>;
   public final linearPattern:Array<JsonValue>;
@@ -541,7 +549,8 @@ class PurePartComponent {
       || input.helix.length > 0 || input.rib.length > 0 || input.thread.length > 0
       || input.split.length > 0 || input.sheetBase.length > 0 || input.sheetFlange.length > 0
       || input.sheetCut.length > 0 || input.sheetHem.length > 0 || input.sheetJog.length > 0
-      || input.sheetRip.length > 0 || input.sheetCorner.length > 0) {
+      || input.sheetRip.length > 0 || input.sheetCorner.length > 0 || input.deleteFace.length > 0
+      || input.offsetFace.length > 0) {
       return true;
     }
     for (body in input.body) {
@@ -555,7 +564,8 @@ class PurePartComponent {
         || body.helix.length > 0 || body.rib.length > 0 || body.thread.length > 0
         || body.split.length > 0 || body.sheetBase.length > 0 || body.sheetFlange.length > 0
         || body.sheetCut.length > 0 || body.sheetHem.length > 0 || body.sheetJog.length > 0
-        || body.sheetRip.length > 0 || body.sheetCorner.length > 0) {
+        || body.sheetRip.length > 0 || body.sheetCorner.length > 0 || body.deleteFace.length > 0
+        || body.offsetFace.length > 0) {
         return true;
       }
     }

@@ -608,7 +608,7 @@ class FeatureGraphLowerer {
 
         case "block", "cylinder", "import", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread",
           "shell", "mirror", "split", "draft", "hole", "boolean", "combine", "linearPattern", "circularPattern",
-          "fillet",
+          "fillet", "delete_face", "offset_face",
           "chamfer", "sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetJog", "sheetRip", "sheetCorner":
           final rec:HxonBlockEntry = {
             node: node,

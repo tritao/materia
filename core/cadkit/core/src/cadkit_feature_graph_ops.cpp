@@ -1,6 +1,9 @@
 #include "cadkit_feature_graph_ops.hpp"
 
+#include "brep_edit_ops.hpp"
+#include "feature_graph_op_support.hpp"
 #include "naming_adapters.hpp"
+#include "spine_loft.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
@@ -44,6 +47,7 @@
 #include <Geom_BSplineCurve.hxx>
 #include <Geom_BezierCurve.hxx>
 #include <Geom_Surface.hxx>
+#include <NCollection_Array1.hxx>
 #include <NCollection_IndexedDataMap.hxx>
 #include <NCollection_IndexedMap.hxx>
 #include <NCollection_List.hxx>
@@ -73,32 +77,18 @@
 #include <charconv>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 using namespace cadkit_internal;
+using namespace cadkit_internal::feature_graph_ops;
 
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
-
-double vec3_len_sq(const cad_vec3& v) {
-    return v.x * v.x + v.y * v.y + v.z * v.z;
-}
-
-cad_vec3 vec3_normalize(const cad_vec3& v) {
-    const double len = std::sqrt(vec3_len_sq(v));
-    if (!std::isfinite(len) || len <= 1e-24) {
-        return {0.0, 0.0, 1.0};
-    }
-    return {v.x / len, v.y / len, v.z / len};
-}
-
-std::string op_prefix(std::uint32_t index, std::uint32_t opcode) {
-    return "feature graph op " + std::to_string(index) + " (" +
-           cadkit::feature_graph_opcode_label(opcode) + "): ";
-}
 
 naming::NamedShape apply_rigid_trsf(const naming::NamedShape& input, const gp_Trsf& trsf, bool unnamed) {
     BRepBuilderAPI_Transform op(input.shape, trsf, false);
@@ -249,101 +239,6 @@ naming::NamedShape build_cylinder_solid(
     return apply_rigid_trsf(base, trsf, unnamed);
 }
 
-template <typename Operation>
-cadkit::FeatureGraphStatus run_boolean_op(
-    std::uint32_t op_index,
-    std::uint32_t opcode,
-    const naming::NamedShape& first,
-    const naming::NamedShape& second,
-    bool unnamed,
-    naming::NamedShape& out_result) {
-    Operation operation;
-    NCollection_List<TopoDS_Shape> arguments;
-    arguments.Append(first.shape);
-    NCollection_List<TopoDS_Shape> tools;
-    tools.Append(second.shape);
-    operation.SetArguments(arguments);
-    operation.SetTools(tools);
-    operation.SetNonDestructive(true);
-    operation.SetToFillHistory(!unnamed);
-    operation.SetRunParallel(true);
-    operation.Build();
-
-    if (!operation.IsDone() || operation.HasErrors()) {
-        return cadkit::FeatureGraphStatus::error(
-            CAD_ERROR_OPERATION_FAILED,
-            op_prefix(op_index, opcode) + "OCCT boolean operation failed");
-    }
-    const TopoDS_Shape shape = operation.Shape();
-    if (shape.IsNull() || !BRepCheck_Analyzer(shape).IsValid()) {
-        return cadkit::FeatureGraphStatus::error(
-            CAD_ERROR_OPERATION_FAILED,
-            op_prefix(op_index, opcode) + "OCCT boolean produced invalid topology");
-    }
-
-    out_result.shape = shape;
-    out_result.unnamed = unnamed;
-    if (unnamed) {
-        out_result.names = naming::unnamed_marker();
-    } else {
-        naming::AlgorithmHistory<Operation> history(operation);
-        out_result.names = naming::propagate({first, second}, &history, out_result.shape);
-    }
-    return cadkit::FeatureGraphStatus::success();
-}
-
-bool compute_face_outward_normal(const TopoDS_Face& face, cad_vec3& out_normal) {
-    const BRepAdaptor_Surface adaptor(face);
-    if (adaptor.GetType() == GeomAbs_Plane) {
-        gp_Dir dir = adaptor.Plane().Axis().Direction();
-        if (face.Orientation() == TopAbs_REVERSED) {
-            dir.Reverse();
-        }
-        out_normal = {dir.X(), dir.Y(), dir.Z()};
-        return true;
-    }
-
-    TopLoc_Location location;
-    const auto surface = BRep_Tool::Surface(face, location);
-    if (surface.IsNull()) {
-        return false;
-    }
-    double u_min = 0.0;
-    double u_max = 0.0;
-    double v_min = 0.0;
-    double v_max = 0.0;
-    BRepTools::UVBounds(face, u_min, u_max, v_min, v_max);
-    if (!std::isfinite(u_min) || !std::isfinite(u_max) ||
-        !std::isfinite(v_min) || !std::isfinite(v_max)) {
-        return false;
-    }
-    const double u_mid = u_min + (u_max - u_min) * 0.5;
-    const double v_mid = v_min + (v_max - v_min) * 0.5;
-    gp_Pnt point;
-    gp_Vec du;
-    gp_Vec dv;
-    surface->D1(u_mid, v_mid, point, du, dv);
-    du.Transform(location.Transformation());
-    dv.Transform(location.Transformation());
-    gp_Vec normal = du.Crossed(dv);
-    if (normal.SquareMagnitude() <= 1e-30) {
-        BRepGProp_Face prop_face(face);
-        prop_face.Normal(u_mid, v_mid, point, normal);
-    }
-    if (normal.SquareMagnitude() <= 1e-30) {
-        return false;
-    }
-    normal.Normalize();
-    if (face.Orientation() == TopAbs_REVERSED) {
-        normal.Reverse();
-    }
-    if (!std::isfinite(normal.X()) || !std::isfinite(normal.Y()) || !std::isfinite(normal.Z())) {
-        return false;
-    }
-    out_normal = {normal.X(), normal.Y(), normal.Z()};
-    return true;
-}
-
 bool is_linear_edge_parallel_to_axis(const TopoDS_Edge& edge, const cad_vec3& unit_axis) {
     const BRepAdaptor_Curve curve(edge);
     const auto type = curve.GetType();
@@ -374,45 +269,17 @@ bool is_linear_edge_parallel_to_axis(const TopoDS_Edge& edge, const cad_vec3& un
     return std::isfinite(dot) && std::abs(dot) >= 0.95;
 }
 
-const std::vector<std::string>& tag_fields_of(const cadkit::FeatureGraphRequest& request, std::uint32_t op_index) {
-    static const std::vector<std::string> none;
-    return op_index < request.tag_fields.size() ? request.tag_fields[op_index] : none;
-}
-
-// Resolves the element indices an op picks (FeatureGraphRequest::tag_fields) on `source`.
-cadkit::FeatureGraphStatus read_picks(
-    std::uint32_t op_index,
-    const cad_feature_op& op,
-    const std::vector<std::string>& fields,
-    const TopoDS_Shape& source,
-    TopAbs_ShapeEnum kind,
-    std::vector<TopoDS_Shape>& out_picks) {
-    NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> elements;
-    TopExp::MapShapes(source, kind, elements);
-    for (const auto& field : fields) {
-        int index = -1;
-        const char* end = field.data() + field.size();
-        const auto parsed = std::from_chars(field.data(), end, index);
-        if (parsed.ec != std::errc() || parsed.ptr != end || index < 0 || index >= elements.Extent()) {
-            return cadkit::FeatureGraphStatus::error(
-                CAD_ERROR_INVALID_ARGUMENT,
-                op_prefix(op_index, op.opcode) + "picks an unknown element \"" + field + "\"");
-        }
-        out_picks.push_back(elements(index + 1));
-    }
-    return cadkit::FeatureGraphStatus::success();
-}
-
 template <typename Builder>
 cadkit::FeatureGraphStatus run_edge_finish_op(
     std::uint32_t op_index,
     const cadkit::FeatureGraphRequest& request,
+    const std::vector<std::uint64_t>& loop_offsets,
     const cad_feature_op& op,
     const naming::NamedShape& source,
     bool unnamed,
     naming::NamedShape& out_result) {
     const double amount = op.p0;
-    const std::uint32_t flags = op.flags;
+    const std::uint32_t flags = op.flags & cadkit::kFeatureEdgeSelectValidFlags;
     const std::uint32_t geom_flags = flags & (
         CAD_FEATURE_EDGE_SELECT_TOP |
         CAD_FEATURE_EDGE_SELECT_BOTTOM |
@@ -443,6 +310,17 @@ cadkit::FeatureGraphStatus run_edge_finish_op(
 
     Builder operation(source.shape);
     std::size_t matched_edges = 0u;
+    // A variable fillet takes its radii once every edge is in.
+    const bool variable = op.opcode == CAD_FEATURE_OP_FILLET && (op.flags & CAD_FEATURE_FILLET_FLAG_VARIABLE) != 0u;
+    const auto add_edge = [&](const TopoDS_Edge& edge) {
+        if constexpr (std::is_same_v<Builder, BRepFilletAPI_MakeFillet>) {
+            if (variable) {
+                operation.Add(edge);
+                return;
+            }
+        }
+        operation.Add(amount, edge);
+    };
 
     using ShapeIndexMap = NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher>;
     using ShapeListMap = NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>, TopTools_ShapeMapHasher>;
@@ -452,7 +330,7 @@ cadkit::FeatureGraphStatus run_edge_finish_op(
         std::vector<TopoDS_Shape> edges;
         auto st = read_picks(op_index, op, picked, source.shape, TopAbs_EDGE, edges);
         if (!st.ok()) return st;
-        for (const auto& edge : edges) operation.Add(amount, TopoDS::Edge(edge));
+        for (const auto& edge : edges) add_edge(TopoDS::Edge(edge));
         matched_edges = edges.size();
     } else if (flags == CAD_FEATURE_EDGE_SELECT_ALL) {
         ShapeIndexMap edge_map;
@@ -460,7 +338,7 @@ cadkit::FeatureGraphStatus run_edge_finish_op(
         for (int e = 1; e <= edge_map.Extent(); ++e) {
             const TopoDS_Edge edge = TopoDS::Edge(edge_map(e));
             if (BRep_Tool::Degenerated(edge)) continue;
-            operation.Add(amount, edge);
+            add_edge(edge);
             ++matched_edges;
         }
     } else {
@@ -572,7 +450,7 @@ cadkit::FeatureGraphStatus run_edge_finish_op(
             }
             if (!tag_ok) continue;
 
-            operation.Add(amount, edge);
+            add_edge(edge);
             ++matched_edges;
         }
     }
@@ -589,6 +467,13 @@ cadkit::FeatureGraphStatus run_edge_finish_op(
                 CAD_ERROR_INVALID_ARGUMENT,
                 op_prefix(op_index, op.opcode) + "edge finish selector matched " +
                     std::to_string(matched_edges) + " edge(s), expected " + std::to_string(expected_count));
+        }
+    }
+    if constexpr (std::is_same_v<Builder, BRepFilletAPI_MakeFillet>) {
+        if (variable) {
+            const auto law = cadkit::extract_fillet_radius_law(request, op, loop_offsets);
+            const auto st = apply_radius_law(op_index, op, law, operation);
+            if (!st.ok()) return st;
         }
     }
     operation.Build();
@@ -922,23 +807,8 @@ cadkit::FeatureGraphStatus run_shell_op(
     const naming::NamedShape& source,
     bool unnamed,
     naming::NamedShape& out_result) {
-    TopoDS_Shape solid_shape = source.shape;
-    if (solid_shape.ShapeType() != TopAbs_SOLID) {
-        TopExp_Explorer exp(solid_shape, TopAbs_SOLID);
-        if (!exp.More()) {
-            return cadkit::FeatureGraphStatus::error(
-                CAD_ERROR_INVALID_ARGUMENT,
-                op_prefix(op_index, op.opcode) + "shell target contains no solid");
-        }
-        TopoDS_Shape first_solid = exp.Current();
-        exp.Next();
-        if (exp.More()) {
-            return cadkit::FeatureGraphStatus::error(
-                CAD_ERROR_INVALID_ARGUMENT,
-                op_prefix(op_index, op.opcode) + "shell requires a single solid");
-        }
-        solid_shape = first_solid;
-    }
+    TopoDS_Shape solid_shape;
+    if (auto st = single_solid(op_index, op.opcode, source.shape, solid_shape); !st.ok()) return st;
 
     const std::uint32_t select_flags = op.flags & cadkit::kFeatureShellFaceSelectMask;
     const std::uint32_t dir_flags = select_flags & (
@@ -1103,35 +973,6 @@ cadkit::FeatureGraphStatus run_shell_op(
     return cadkit::FeatureGraphStatus::success();
 }
 
-double ensure_positive_solid_orientation(TopoDS_Shape& shape) {
-    GProp_GProps vol_props;
-    BRepGProp::VolumeProperties(shape, vol_props);
-    if (vol_props.Mass() >= 0.0) {
-        return vol_props.Mass();
-    }
-    if (shape.ShapeType() == TopAbs_SOLID) {
-        TopoDS_Solid solid = TopoDS::Solid(shape);
-        BRepLib::OrientClosedSolid(solid);
-        shape = solid;
-    } else if (shape.ShapeType() == TopAbs_COMPOUND) {
-        BRep_Builder builder;
-        TopoDS_Compound rebuilt;
-        builder.MakeCompound(rebuilt);
-        for (TopExp_Explorer exp(shape, TopAbs_SOLID); exp.More(); exp.Next()) {
-            TopoDS_Solid solid = TopoDS::Solid(exp.Current());
-            GProp_GProps sub_props;
-            BRepGProp::VolumeProperties(solid, sub_props);
-            if (sub_props.Mass() < 0.0) {
-                BRepLib::OrientClosedSolid(solid);
-            }
-            builder.Add(rebuilt, solid);
-        }
-        shape = rebuilt;
-    }
-    BRepGProp::VolumeProperties(shape, vol_props);
-    return vol_props.Mass();
-}
-
 cadkit::FeatureGraphStatus run_draft_op(
     std::uint32_t op_index,
     const cadkit::FeatureGraphRequest& request,
@@ -1139,23 +980,8 @@ cadkit::FeatureGraphStatus run_draft_op(
     const naming::NamedShape& source,
     bool unnamed,
     naming::NamedShape& out_result) {
-    TopoDS_Shape solid_shape = source.shape;
-    if (solid_shape.ShapeType() != TopAbs_SOLID) {
-        TopExp_Explorer exp(solid_shape, TopAbs_SOLID);
-        if (!exp.More()) {
-            return cadkit::FeatureGraphStatus::error(
-                CAD_ERROR_INVALID_ARGUMENT,
-                op_prefix(op_index, op.opcode) + "draft target contains no solid");
-        }
-        TopoDS_Shape first_solid = exp.Current();
-        exp.Next();
-        if (exp.More()) {
-            return cadkit::FeatureGraphStatus::error(
-                CAD_ERROR_INVALID_ARGUMENT,
-                op_prefix(op_index, op.opcode) + "draft requires a single solid");
-        }
-        solid_shape = first_solid;
-    }
+    TopoDS_Shape solid_shape;
+    if (auto st = single_solid(op_index, op.opcode, source.shape, solid_shape); !st.ok()) return st;
 
     const bool has_tag_filter = (op.flags & CAD_FEATURE_FACE_SELECT_FEATURE_TAG) != 0u;
     std::string target_atom_tag;
@@ -1537,20 +1363,40 @@ cadkit::FeatureGraphStatus finish_exact_solid(
     return cadkit::FeatureGraphStatus::success();
 }
 
+// Carries `wires` along the smooth curve through `points`, keeping each where it was drawn.
+cadkit::FeatureGraphStatus run_spine_loft(
+    std::uint32_t op_index,
+    const cad_feature_op& op,
+    const std::vector<cad_vec3>& points,
+    const std::vector<naming::NamedShape>& wires,
+    bool unnamed,
+    naming::NamedShape& out_result) {
+    std::vector<TopoDS_Wire> sections;
+    for (const auto& wire : wires) sections.push_back(TopoDS::Wire(wire.shape));
+    std::unique_ptr<BRepOffsetAPI_MakePipeShell> pipe;
+    if (const char* reason = build_spine_loft(points, sections, pipe)) {
+        return cadkit::FeatureGraphStatus::error(CAD_ERROR_OPERATION_FAILED, op_prefix(op_index, op.opcode) + reason);
+    }
+    out_result.shape = pipe->Shape();
+    ensure_positive_solid_orientation(out_result.shape);
+    if (!unnamed) out_result.names = naming::pipe_shell_names(wires.front(), *pipe, out_result.shape);
+    return finish_exact_solid(op_index, op, unnamed, out_result);
+}
+
 cadkit::FeatureGraphStatus run_exact_loft_op(
     std::uint32_t op_index,
     const cad_feature_op& op,
     const std::vector<double>& stations,
     const std::vector<std::vector<cad_vec2>>& sections,
     const std::vector<std::string>& section_names,
+    const std::vector<cad_vec3>& spine,
     bool unnamed,
     naming::NamedShape& out_result) {
     const auto frame = cadkit::build_feature_graph_frame(op.c, &op.b);
-    BRepOffsetAPI_ThruSections loft(true, (op.flags & CAD_FEATURE_OP_FLAG_LOFT_RULED) != 0u);
     std::vector<naming::NamedShape> wires;
     std::size_t offset = 0;
     for (std::size_t k = 0; k < sections.size(); ++k) {
-        const std::size_t end = offset + sections[k].size() + 2;
+        const std::size_t end = section_names.empty() ? 0 : offset + sections[k].size() + 2;
         if (end > section_names.size()) {
             return cadkit::FeatureGraphStatus::error(
                 CAD_ERROR_INVALID_ARGUMENT,
@@ -1571,9 +1417,13 @@ cadkit::FeatureGraphStatus run_exact_loft_op(
         wire.shape = TopExp_Explorer(face.shape, TopAbs_WIRE).Current();
         wire.unnamed = unnamed;
         wire.names = unnamed ? naming::unnamed_marker() : naming::restrict_to(face.shape, *face.names, wire.shape);
-        loft.AddWire(TopoDS::Wire(wire.shape));
         wires.push_back(std::move(wire));
     }
+    if ((op.flags & CAD_FEATURE_OP_FLAG_LOFT_SPINE) != 0u) {
+        return run_spine_loft(op_index, op, spine, wires, unnamed, out_result);
+    }
+    BRepOffsetAPI_ThruSections loft(true, (op.flags & CAD_FEATURE_OP_FLAG_LOFT_RULED) != 0u);
+    for (const auto& wire : wires) loft.AddWire(TopoDS::Wire(wire.shape));
     loft.Build();
     if (!loft.IsDone()) {
         return cadkit::FeatureGraphStatus::error(
@@ -1927,8 +1777,10 @@ cadkit::FeatureGraphStatus execute_occt_op(
 
     case CAD_FEATURE_OP_FILLET: {
         const auto target_idx = static_cast<std::size_t>(op.target);
-        auto st = run_edge_finish_op<BRepFilletAPI_MakeFillet>(
-            op_index, request, op, results[target_idx], unnamed, out_produced);
+        auto st = (op.flags & CAD_FEATURE_FILLET_FLAG_FULL_ROUND) != 0u
+            ? run_full_round_op(op_index, request, op, results[target_idx], unnamed, out_produced)
+            : run_edge_finish_op<BRepFilletAPI_MakeFillet>(
+                  op_index, request, loop_offsets, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
         stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
@@ -1938,7 +1790,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
     case CAD_FEATURE_OP_CHAMFER: {
         const auto target_idx = static_cast<std::size_t>(op.target);
         auto st = run_edge_finish_op<BRepFilletAPI_MakeChamfer>(
-            op_index, request, op, results[target_idx], unnamed, out_produced);
+            op_index, request, loop_offsets, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
         stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
@@ -2068,9 +1920,12 @@ cadkit::FeatureGraphStatus execute_occt_op(
         std::vector<std::vector<cad_vec2>> raw_sections =
             cadkit::extract_loft_section_loops(request, op, loop_offsets);
         const auto& section_names = tag_fields_of(request, op_index);
-        if (!section_names.empty()) {
+        const bool along_spine = (op.flags & CAD_FEATURE_OP_FLAG_LOFT_SPINE) != 0u;
+        if (along_spine && section_names.empty()) raw_sections = cadkit::align_loft_sections_cyclic(raw_sections);
+        if (along_spine || !section_names.empty()) {
+            const auto spine = along_spine ? cadkit::extract_sweep_path_points(request, op) : std::vector<cad_vec3>{};
             auto exact = run_exact_loft_op(
-                op_index, op, stations, raw_sections, section_names, unnamed, out_produced);
+                op_index, op, stations, raw_sections, section_names, spine, unnamed, out_produced);
             if (!exact.ok()) return exact;
             stamp_op(out_produced, tag, {}, unnamed);
             return cadkit::FeatureGraphStatus::success();
@@ -2174,6 +2029,17 @@ cadkit::FeatureGraphStatus execute_occt_op(
     case CAD_FEATURE_OP_SHELL: {
         const auto target_idx = static_cast<std::size_t>(op.target);
         auto st = run_shell_op(op_index, request, op, results[target_idx], unnamed, out_produced);
+        if (!st.ok()) return st;
+        consumed[target_idx] = true;
+        stamp_op(out_produced, tag, {results[target_idx]}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    case CAD_FEATURE_OP_DELETE_FACE:
+    case CAD_FEATURE_OP_OFFSET_FACE: {
+        const auto target_idx = static_cast<std::size_t>(op.target);
+        const auto run = op.opcode == CAD_FEATURE_OP_DELETE_FACE ? run_delete_face_op : run_offset_face_op;
+        auto st = run(op_index, request, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
         stamp_op(out_produced, tag, {results[target_idx]}, unnamed);

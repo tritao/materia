@@ -1,6 +1,8 @@
+import CadKit;
 import cadkit.Shape;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.text.StringBuilder;
@@ -18,7 +20,45 @@ class PinnedAssetSmoke {
     return hex.toString();
   }
 
+  /** A supplier's STEP block loses its bore and grows by 5 mm on one side. */
+  static function editedImport():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    final path = std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp")
+      .join('cadkit-edited-import-${std.random.Random.fromEntropy().int(1000000000)}.step').toString();
+    final bored =
+      DocumentHxon.parse('part "Vendor" #v {
+  block "Blank" #b1 { x = 40mm y = 30mm z = 20mm }
+  hole "Bore" #h1 { target = "b1" face_axis = [0, 0, 1] diameter = 8mm mode = "through-all" }
+}')
+      .unwrap();
+    final less = bored.document.result().volume();
+    bored.document.result().exportStep(path);
+    bored.close();
+    defer std.fs.Files.delete(path).unwrap();
+    check(Math.abs(less - (24000.0 - Math.PI * 16.0 * 20.0)) < 1e-6, "the vendor's block has a bore");
+    final store = AssetStore.fromResolver((_library, _hash, _format) -> Ok(path), false);
+    final source =
+      'part "Edited" #p {
+  import "Vendor" #i1 { asset = "test" sha256 = "${digest(path)}" }
+  delete_face "No bore" #d1 { source = "i1" select = "hole" }
+  offset_face "Wider" #o1 { source = "d1" select = "right" distance = 5mm }
+}';
+    final edited = DocumentHxon.parse(source, null, null, null, null, store).unwrap();
+    final healed = edited.document.featureByTag("hxon-d1")?.currentShape()?.volume() ?? 0.0;
+    check(Math.abs(healed - 24000.0) < 1e-6, 'deleting the bore restores the block: $healed');
+    final wider = edited.document.result();
+    check(Math.abs(wider.volume() - 45.0 * 30.0 * 20.0) < 1e-6, 'the wall moves by 5 mm: ${wider.volume()}');
+    check(CadKit.shapeValidChecked(wider.borrowHandle()) != 0
+      && wider.subshapeCount(CadKit.ShapeKind.Face) == 6, "the edited import is a whole block");
+    edited.close();
+    // The store keeps the shapes it read until it closes.
+    store.close();
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount(), "editing an import leaks shapes");
+  }
+
   public static function run():Void {
+    editedImport();
     final directory =
       std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp").join("cadkit-pinned-asset-"
       + std.random.Random.fromEntropy().int(1000000000)).toString();

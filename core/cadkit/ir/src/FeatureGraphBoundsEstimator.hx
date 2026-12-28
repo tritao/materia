@@ -57,7 +57,7 @@ class FeatureGraphBoundsEstimator {
           }
 
         case FeatureGraphOpCode.HOLE, FeatureGraphOpCode.CUT, FeatureGraphOpCode.FILLET,
-          FeatureGraphOpCode.CHAMFER:
+          FeatureGraphOpCode.CHAMFER, FeatureGraphOpCode.DELETE_FACE:
           if (op.target >= 0 && op.target < i) b = opBounds[op.target];
 
         case FeatureGraphOpCode.FUSE:
@@ -240,6 +240,8 @@ class FeatureGraphBoundsEstimator {
             final frame = FeatureGraphCurveOps.buildFrame({x: op.cx, y: op.cy, z: op.cz},
               {x: op.bx, y: op.by, z: op.bz});
             var acc:Null<FeatureGraphBounds> = null;
+            // Along a spine the end sections go wherever it does.
+            final ends:Array<{x:Float, y:Float, z:Float, last:Bool}> = [];
             for (l in 0...op.profileLoopCount) {
               final loopIdx = op.profileLoopOffset + l;
               final vertCount = program.profileLoopCounts[loopIdx];
@@ -253,6 +255,19 @@ class FeatureGraphBoundsEstimator {
                 final py = op.ay + frame.dx.y * u + frame.dy.y * w + frame.dz.y * z;
                 final pz = op.az + frame.dx.z * u + frame.dy.z * w + frame.dz.z * z;
                 acc = expandPoint(acc, px, py, pz);
+                if (l == 0 || l == op.profileLoopCount - 1) ends.push({x: px, y: py, z: pz, last: l > 0});
+              }
+            }
+            if ((op.flags & FeatureGraphOpCode.FLAG_LOFT_SPINE) != 0) {
+              final first = Math.round(op.p0);
+              final last = first + Math.round(op.p1) - 1;
+              for (k in first...(last + 1)) {
+                for (corner in ends) {
+                  final from = corner.last ? last : first;
+                  acc = expandPoint(acc, corner.x + program.pathXyz[3 * k] - program.pathXyz[3 * from],
+                    corner.y + program.pathXyz[3 * k + 1] - program.pathXyz[3 * from + 1],
+                    corner.z + program.pathXyz[3 * k + 2] - program.pathXyz[3 * from + 2]);
+                }
               }
             }
             b = acc;
@@ -310,6 +325,16 @@ class FeatureGraphBoundsEstimator {
               } else {
                 b = tb;
               }
+            }
+          }
+
+        case FeatureGraphOpCode.OFFSET_FACE:
+          if (op.target >= 0 && op.target < i) {
+            final tb = opBounds[op.target];
+            final pad = Math.max(0.0, op.p0);
+            if (tb != null) {
+              b = makeFiniteBounds(tb.minX - pad, tb.minY - pad, tb.minZ - pad, tb.maxX + pad, tb.maxY + pad,
+                tb.maxZ + pad);
             }
           }
 

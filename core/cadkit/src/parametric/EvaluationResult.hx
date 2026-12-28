@@ -7,7 +7,11 @@ import cadkit.Shape;
 class EvaluationResult implements std.Disposable {
   private var ownsResources:Bool;
 
-  public function new(public final shape:Shape, public final operation:Null<Operation>) {
+  /** Whether the shape's names are already stamped. */
+  final isNamed:Bool;
+
+  public function new(public final shape:Shape, public final operation:Null<Operation>, isNamed:Bool = false) {
+    this.isNamed = isNamed;
     ownsResources = true;
   }
 
@@ -29,6 +33,7 @@ class EvaluationResult implements std.Disposable {
     the feature created, as opposed to carried through. This result's shape is released; its operation moves over.
    */
   public function stamped(tag:String, inputs:Array<Shape>):EvaluationResult {
+    if (isNamed) return this;
     final tagged = shape.stamped(tag, inputs);
     ownsResources = false;
     shape.close();
@@ -37,6 +42,11 @@ class EvaluationResult implements std.Disposable {
 
   public static function fromShape(shape:Shape):EvaluationResult {
     return EvaluationResult(shape, null);
+  }
+
+  /** A shape whose new names already carry the feature's tag. */
+  public static function named(shape:Shape):EvaluationResult {
+    return EvaluationResult(shape, null, true);
   }
 
   public static function fromOperation(operation:Operation):EvaluationResult {

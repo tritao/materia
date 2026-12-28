@@ -55,6 +55,8 @@ bool op_uses_target(std::uint32_t opcode) {
     case CAD_FEATURE_OP_DRAFT:
     case CAD_FEATURE_OP_RIB:
     case CAD_FEATURE_OP_SPLIT:
+    case CAD_FEATURE_OP_DELETE_FACE:
+    case CAD_FEATURE_OP_OFFSET_FACE:
         return true;
     default:
         return false;
@@ -350,6 +352,11 @@ bool apply_brep_op(
     cadkit::manifold_brep::OpContext& context,
     manifold::Manifold& solid) {
     namespace brep = cadkit::manifold_brep;
+    if (op.opcode == CAD_FEATURE_OP_DELETE_FACE || op.opcode == CAD_FEATURE_OP_OFFSET_FACE ||
+        (op.opcode == CAD_FEATURE_OP_FILLET &&
+         (op.flags & (CAD_FEATURE_FILLET_FLAG_VARIABLE | CAD_FEATURE_FILLET_FLAG_FULL_ROUND)) != 0u)) {
+        return false;
+    }
     const bool edge_op = op.opcode == CAD_FEATURE_OP_FILLET || op.opcode == CAD_FEATURE_OP_CHAMFER;
     const std::uint32_t tag_flag = edge_op
         ? CAD_FEATURE_EDGE_SELECT_FEATURE_TAG
@@ -775,7 +782,9 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::run(
             case CAD_FEATURE_OP_FILLET:
             case CAD_FEATURE_OP_CHAMFER:
             case CAD_FEATURE_OP_SHELL:
-            case CAD_FEATURE_OP_DRAFT: {
+            case CAD_FEATURE_OP_DRAFT:
+            case CAD_FEATURE_OP_DELETE_FACE:
+            case CAD_FEATURE_OP_OFFSET_FACE: {
                 const auto target_idx = static_cast<std::size_t>(op.target);
                 produced.solid = results.solid(target_idx);
                 const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
@@ -786,7 +795,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::run(
                         return FeatureGraphStatus::error(
                             CAD_ERROR_UNSUPPORTED,
                             op_prefix(i, op.opcode) +
-                                "B-Rep finish/shell/draft op is not supported on this geometry in strict Manifold mode");
+                                "B-Rep op is not supported on this geometry in strict Manifold mode");
                     }
                     produced.skipped = true;
                 }
@@ -921,6 +930,15 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::run(
             }
 
             case CAD_FEATURE_OP_LOFT: {
+                // A preview of a loft along a spine is the straight loft through its sections.
+                if ((op.flags & CAD_FEATURE_OP_FLAG_LOFT_SPINE) != 0u) {
+                    if (strict_brep_ops) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_UNSUPPORTED,
+                            op_prefix(i, op.opcode) + "a loft along a spine is not supported in strict Manifold mode");
+                    }
+                    produced.skipped = true;
+                }
                 std::vector<double> stations = resolve_loft_stations(request, op);
                 std::vector<std::vector<cad_vec2>> raw_sections =
                     extract_loft_section_loops(request, op, loop_offsets);

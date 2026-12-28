@@ -19,6 +19,8 @@ schema "part" {
       "revolve",
       "hole",
       "fillet",
+      "delete_face",
+      "offset_face",
       "chamfer",
       "boolean",
       "combine",
@@ -121,6 +123,8 @@ schema "part" {
       "revolve",
       "hole",
       "fillet",
+      "delete_face",
+      "offset_face",
       "chamfer",
       "boolean",
       "linearPattern",
@@ -603,11 +607,24 @@ schema "part" {
     field "edge_geometry" { type = "String" values = ["any", "line", "circle"] }
   }
 
+  // The radius of a variable fillet part of the way along its edges.
+  block "stop" {
+    labels = 0
+    field "at" { type = "Float" }
+    field "radius" { type = "quantity:length" }
+  }
+
+  // One radius; radius_start and radius_end, with stops between them; or a face rounded away.
   block "fillet" {
     labels = 1
-    children = ["edge"]
+    children = ["edge", "stop"]
     field "source" { type = "reference" required = false }
-    field "radius" { type = "quantity:length" }
+    field "mode" { type = "String" default = "constant" values = ["constant", "full_round"] }
+    field "radius" { type = "quantity:length" required = false }
+    field "radius_start" { type = "quantity:length" required = false }
+    field "radius_end" { type = "quantity:length" required = false }
+    field "center_face" { type = "String" required = false }
+    field "side_faces" { type = "List<String>" required = false }
     field "edge_geometry" { type = "String" required = false values = ["any", "line", "circle"] }
     field "edge_name" { type = "String" required = false }
     field "edge_parallel" { type = "List<Float>" required = false }
@@ -618,6 +635,41 @@ schema "part" {
     }
     field "edge_axis" { type = "List<Float>" required = false }
     field "expected_count" { type = "Int" required = false }
+    field "body" { type = "String" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  // Removes faces and closes the solid over them.
+  block "delete_face" {
+    labels = 1
+    field "source" { type = "reference" required = false }
+    field "faces" { type = "List<String>" required = false }
+    field "face_indices" { type = "List<Int>" required = false }
+    field "feature" { type = "reference" required = false }
+    field "select" {
+      type = "String"
+      required = false
+      values = ["top", "bottom", "front", "back", "left", "right", "hole", "boss", "fillet"]
+    }
+    field "radius" { type = "quantity:length" required = false }
+    field "body" { type = "String" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  // Moves faces out, or in for a negative distance, and stretches the faces beside them.
+  block "offset_face" {
+    labels = 1
+    field "source" { type = "reference" required = false }
+    field "faces" { type = "List<String>" required = false }
+    field "face_indices" { type = "List<Int>" required = false }
+    field "feature" { type = "reference" required = false }
+    field "select" {
+      type = "String"
+      required = false
+      values = ["top", "bottom", "front", "back", "left", "right", "hole", "boss", "fillet"]
+    }
+    field "radius" { type = "quantity:length" required = false }
+    field "distance" { type = "quantity:length" }
     field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
@@ -682,6 +734,7 @@ schema "part" {
     labels = 1
     field "sections" { type = "List<reference>" }
     field "ruled" { type = "Bool" default = false }
+    field "spine" { type = "reference" required = false }
     field "body" { type = "String" required = false }
     field "material" { type = "String" required = false }
     field "export" { type = "Bool" required = false }

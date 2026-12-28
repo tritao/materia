@@ -1,5 +1,8 @@
 package cadkit.parametric;
 
+import cadkit.ir.SolidEdit;
+import cadkit.ir.SolidEdit.FaceChoice;
+import cadkit.ir.SolidEdit.SolidEdits;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.SolidFeatureRecord;
@@ -22,6 +25,7 @@ import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.RotationFeature;
 import cadkit.parametric.features.SketchFeature;
+import cadkit.parametric.features.SolidEditFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
@@ -52,6 +56,7 @@ class SolidFeatureTypes {
     PocketCodec(),
     RevolveCodec(),
     FilletCodec(),
+    SolidEditCodec(),
     ChamferCodec(),
     RotationCodec(),
     MirrorCodec(),
@@ -434,6 +439,86 @@ private class FilletCodec extends SolidCodec {
     };
     return FilletFeature(context.feature(data.source), data.size, null,
       SolidFeatureTypes.decodeEdges(data.edges), SolidFeatureTypes.fromSelection(data.selection));
+  }
+}
+
+private class SolidEditCodec extends SolidCodec {
+  public function new() super();
+
+  override public function type():String return "solidEdit";
+
+  static function record(source:Int, kind:String, ?faces:FaceChoice, ?distance:Float,
+      ?law:Array<RadiusStopRecord>, ?selection:SolidSelectionRecord):SolidEditRecord return {source: source,
+    kind: kind,
+    faces: switch faces {
+      case Picked(names): names;
+      default: null;
+    },
+      madeBy: switch faces {
+    case MadeBy(tag): tag;
+    default: null;
+  },
+    selector: switch faces {
+    case Selected(selector, _): selector;
+    default: null;
+  },
+    radius: switch faces {
+    case Selected(_, radius): radius;
+    default: null;
+  },
+    distance: distance,
+    law: law,
+    selection: selection};
+
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
+    final value = feature as? SolidEditFeature
+      ?? throw ParametricError('expected solid edit feature, got ${feature.serializationType()}');
+    final source = context.featureId(value.source);
+    final data = switch value.edit {
+      case DeleteFaces(faces): record(source, "delete_face", faces);
+      case OffsetFaces(faces, distance): record(source, "offset_face", faces, distance);
+      case FullRound(center, sides): record(source, "full_round", Picked([center].concat(sides)));
+      case VariableFillet(law): record(source, "variable_fillet", null, null,
+        [for (stop in law) {u: stop.u, radius: stop.radius}], SolidFeatureTypes.toSelection(value.selection));
+    };
+    return DocumentCodec.parseJsonObject(JsonWire.encode(data));
+  }
+
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    final data:SolidEditRecord = switch JsonWire.decode<SolidEditRecord>(DocumentCodec.wireObjectText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw WireFailure(error);
+    };
+    final edit = switch decodeEdit(data) {
+      case Ok(value): value;
+      case Err(reason): throw ParametricError('solid edit: $reason');
+    };
+    return SolidEditFeature(context.feature(data.source), edit, SolidFeatureTypes.fromSelection(data.selection));
+  }
+
+  static function decodeEdit(data:SolidEditRecord):Result<SolidEdit, String> {
+    final names = data.faces ?? [];
+    switch data.kind {
+      case "full_round": return SolidEdits.resolveFullRound(names[0], names.slice(1));
+      case "variable_fillet":
+        final law = data.law ?? [];
+        if (law.length < 2) return Err("a radius law needs two or more stops");
+        return SolidEdits.resolveRadiusLaw(law[0].radius, law[law.length - 1].radius,
+          [for (stop in law.slice(1, law.length - 1)) {u: stop.u, radius: stop.radius}]);
+      default:
+    }
+    final faces = try SolidEdits.resolveFaces({
+      faces: data.faces,
+      indices: null,
+      madeBy: data.madeBy,
+      selector: data.selector,
+      radius: data.radius
+    });
+    return switch data.kind {
+      case "delete_face": Ok(DeleteFaces(faces));
+      case "offset_face": SolidEdits.resolveOffset(faces, data.distance);
+      default: Err('unknown kind "${data.kind}"');
+    };
   }
 }
 

@@ -98,7 +98,15 @@ class FeatureGraphProfileOps {
       FeatureGraphCurveOps.canonicalPerpendicularX(zDir);
     };
     final ruled = FeatureGraphFieldReader.readBool(fields, ["ruled"], false);
-    final opFlags = ruled ? FeatureGraphOpCode.FLAG_LOFT_RULED : 0;
+    final along = fields.exists("path");
+    if (along && ruled) return Err('FeatureGraph loft "${f.id}" along a spine cannot be ruled');
+    final spine = along
+      ? try FeatureGraphCurveOps.readSweepPath3D(fields, false, loftSegs, 'loft "${f.id}" spine')
+      : [];
+    if (spine.length > FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS)
+      return Err('FeatureGraph loft "${f.id}" spine has more than ${FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS} points');
+    final opFlags = if (along) FeatureGraphOpCode.FLAG_LOFT_SPINE else if (ruled) FeatureGraphOpCode.FLAG_LOFT_RULED
+      else 0;
     final loopOffset = state.profileLoopCounts.length;
     for (k in 0...sectionLoops.length) {
       FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
@@ -108,6 +116,8 @@ class FeatureGraphProfileOps {
       a: {x: ox, y: oy, z: oz},
       b: xDir,
       c: zDir,
+      p0: along ? state.appendPath(spine) : 0.0,
+      p1: spine.length,
       profileLoopOffset: loopOffset,
       profileLoopCount: sectionLoops.length,
       flags: opFlags,

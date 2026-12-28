@@ -116,6 +116,16 @@ import std.test.Expect;
   Expect.equal(bp.assets[0].sha256, sha);
   Expect.equal(bp.assets[0].format, "step");
 
+  // An import whose own faces are edited is no longer the pinned solid.
+  for (edit in [
+    'delete_face "No bore" #d1 { select = "hole" }',
+    'offset_face "Taller" #d1 { select = "top" distance = 2mm }'
+  ]) {
+    final edited = bearingSource.replace("  port", '  $edit\n  port');
+    Expect.equal(PurePartComponent.describe("supplier/bearing-608", edited, "1.0.0").unwrap().sourceKind,
+      ComponentSourceKind.HxonPart);
+  }
+
   // Multi-import + post-machined part flows through the unified HxonPart pipeline with all assets pinned!
   final sha2 = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
   final machinedSource =
