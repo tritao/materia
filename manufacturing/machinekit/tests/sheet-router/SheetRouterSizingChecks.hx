@@ -1,7 +1,7 @@
 import SheetRouterSizing.RouterAxisSizing;
-import machinekit.sizing.LinearDriveSizing;
-import machinekit.sizing.LinearDriveSizing.LinearDriveInput;
-import machinekit.sizing.RackDriveSizing;
+import machinekit.motion.LinearDriveSizing;
+import machinekit.motion.LinearDriveSizing.LinearDriveInput;
+import machinekit.motion.RackDriveSizing;
 import machinekit.motion.PlanetaryReducer;
 import machinekit.motion.ServoMotor;
 import machinekit.transmission.HelicalPinion;

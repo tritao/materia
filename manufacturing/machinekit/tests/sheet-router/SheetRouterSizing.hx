@@ -1,9 +1,9 @@
-import machinekit.sizing.LinearDriveSizing;
-import machinekit.sizing.LinearDriveSizing.LinearDriveDemand;
-import machinekit.sizing.LinearDriveSizing.LinearDriveInput;
-import machinekit.sizing.RackDriveSizing;
-import machinekit.sizing.RackDriveSizing.RackCompliance;
-import machinekit.sizing.RackDriveSizing.RackToothStrength;
+import machinekit.motion.LinearDriveSizing;
+import machinekit.motion.LinearDriveSizing.LinearDriveDemand;
+import machinekit.motion.LinearDriveSizing.LinearDriveInput;
+import machinekit.motion.RackDriveSizing;
+import machinekit.motion.RackDriveSizing.RackCompliance;
+import machinekit.motion.RackDriveSizing.RackToothStrength;
 import machinekit.motion.BrakeServo;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;

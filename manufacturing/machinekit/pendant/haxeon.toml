@@ -9,7 +9,6 @@ name = "machinekit-pendant"
 "projectkit.presentation" = { workspace = true }
 cadkit = { workspace = true }
 machinekit = { workspace = true }
-machinekit-electrical = { workspace = true }
 machinekit-hmi = { workspace = true }
 machinekit-operator = { workspace = true }
 projectkit = { workspace = true }

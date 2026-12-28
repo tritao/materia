@@ -18,7 +18,6 @@ casting-shop = { workspace = true }
 cnckit = { workspace = true }
 flexspline-hobber = { workspace = true }
 machinekit = { workspace = true }
-machinekit-electrical = { workspace = true }
 machinekit-enclosure = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-foam = { workspace = true }

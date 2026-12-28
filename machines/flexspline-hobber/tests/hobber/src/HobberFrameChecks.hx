@@ -1012,7 +1012,7 @@ class HobberFrameChecks {
     final q = 0.005 / (2 * Math.PI);
     final nut = cast(machine.components().filter(m -> m.id == "Znut")[0].component, machinekit.motion.BallNut);
     final motor = cast(machine.components().filter(m -> m.id == "Zmotor")[0].component, machinekit.motion.ServoMotor);
-    final demand = machinekit.sizing.LinearDriveSizing.demand({
+    final demand = machinekit.motion.LinearDriveSizing.demand({
       massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
       acceleration: 0.5, velocity: 0.2, strokeM: 0.2,
       cuttingForceN: 100, dragForceN: 100, gravityForceN: mass * g, rotaryDragNm: 0.1, reserve: 1.5
@@ -1254,7 +1254,7 @@ class HobberFrameChecks {
       final lead = 0.005;
       final q = lead / (2 * Math.PI);
       final mass = entry.movingMassKg;
-      final demand = machinekit.sizing.LinearDriveSizing.demand({
+      final demand = machinekit.motion.LinearDriveSizing.demand({
         massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
         acceleration: 0.5, velocity: 0.2, strokeM: if (id == "Y") 0.03 else if (id == "X") 0.095 else 0.2,
         cuttingForceN: 100, dragForceN: 100,

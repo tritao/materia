@@ -1,10 +1,10 @@
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.PartRecordings;
-import machinekit.electrical.BoardEnvelope;
+import machinekit.document.BoardEnvelope;
 import machinekit.hmi.PanelSolid;
 import machinekit.pendant.ReferencePendant;
 
-/** machinekit.electrical.BoardEnvelope on a small assembly, and the pendant board's record kept current. */
+/** machinekit.document.BoardEnvelope on a small assembly, and the pendant board's record kept current. */
 class BoardEnvelopeTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
 

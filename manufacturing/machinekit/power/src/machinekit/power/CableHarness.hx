@@ -1,4 +1,4 @@
-package machinekit.electrical;
+package machinekit.power;
 
 import cadkit.Shape;
 import cadkit.modeling.Part;

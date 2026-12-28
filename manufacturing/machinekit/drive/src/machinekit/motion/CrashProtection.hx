@@ -1,4 +1,4 @@
-package machinekit.sizing;
+package machinekit.motion;
 
 import machinekit.motion.ServoMotor.ServoRating;
 

@@ -1,6 +1,5 @@
-package machinekit.sizing;
+package machinekit.motion;
 
-import machinekit.motion.PlanetaryReducer;
 import machinekit.transmission.HelicalPinion;
 import machinekit.transmission.HelicalRack;
 import machinekit.transmission.PreloadedPinionMount;

@@ -1,7 +1,7 @@
+import machinekit.motion.LinearDriveSizing;
 import machinekit.motion.PlanetaryReducer;
+import machinekit.motion.RackDriveSizing;
 import machinekit.motion.ServoMotor;
-import machinekit.sizing.LinearDriveSizing;
-import machinekit.sizing.RackDriveSizing;
 import machinekit.transmission.HelicalPinion;
 import machinekit.transmission.HelicalRack;
 import machinekit.transmission.PreloadedPinionMount;

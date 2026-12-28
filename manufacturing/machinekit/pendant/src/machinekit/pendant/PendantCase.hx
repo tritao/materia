@@ -3,10 +3,10 @@ package machinekit.pendant;
 import cadkit.modeling.Footprint;
 import cadkit.modeling.FootprintGeometry;
 import machinekit.component.PanelBoss;
-import machinekit.electrical.BoardEnvelope.EnvelopeHardware;
-import machinekit.electrical.BoardEnvelope.EnvelopeHole;
-import machinekit.electrical.BoardEnvelope.EnvelopeOpening;
-import machinekit.electrical.BoardEnvelope.EnvelopeSource;
+import machinekit.document.BoardEnvelope.EnvelopeHardware;
+import machinekit.document.BoardEnvelope.EnvelopeHole;
+import machinekit.document.BoardEnvelope.EnvelopeOpening;
+import machinekit.document.BoardEnvelope.EnvelopeSource;
 import machinekit.hmi.ButtonHeadScrew;
 import machinekit.hmi.HexStandoff;
 import machinekit.hmi.PanelFacePlate;
@@ -761,14 +761,14 @@ class PendantCase {
   }
 
   /**
-   * What pcbkit's envelope needs from the case beyond the assembly (`machinekit.electrical.BoardEnvelope` reads the rest):
+   * What pcbkit's envelope needs from the case beyond the assembly (`machinekit.document.BoardEnvelope` reads the rest):
    * the board member, its top side (towards the back wall, where its parts stand), the four mounting holes with the screw
    * head under the board and the standoff above it, the fasteners that are the board's mounting, and the receptacle and the
    * enabling switch, which are case openings and not parts yet, as openings with the wires that reach the board there.
    */
-  public function boardEnvelope(revision:String):machinekit.electrical.BoardEnvelope.BoardEnvelopeSpec {
+  public function boardEnvelope(revision:String):machinekit.document.BoardEnvelope.BoardEnvelopeSpec {
     final source = "https://github.com/tritao/materia/blob/main/machinekit/haxe/src/machinekit/";
-    final spec = machinekit.electrical.BoardEnvelope.BoardEnvelopeSpec {
+    final spec = machinekit.document.BoardEnvelope.BoardEnvelopeSpec {
       board = "pendant",
       productName = "jog pendant",
       model = "machinekit.pendant.ReferencePendant",

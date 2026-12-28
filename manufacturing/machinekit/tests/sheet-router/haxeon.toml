@@ -21,6 +21,5 @@ machinekit-control = { workspace = true }
 machinekit-gantry = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-drive = { workspace = true }
-machinekit-sizing = { workspace = true }
 machinekit-structural = { workspace = true }
 

@@ -16,7 +16,6 @@ machinekit-design = { workspace = true }
 machinekit-drive = { workspace = true }
 machinekit-fluid = { workspace = true }
 machinekit-power = { workspace = true }
-machinekit-sizing = { workspace = true }
 machinekit-standard = { workspace = true }
 machinekit-transmission = { workspace = true }
 materialkit = { workspace = true }

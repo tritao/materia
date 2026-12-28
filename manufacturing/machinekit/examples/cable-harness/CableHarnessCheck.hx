@@ -1,5 +1,5 @@
 import cadkit.modeling.Part;
-import machinekit.electrical.CableHarness;
+import machinekit.power.CableHarness;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;

@@ -1,8 +1,8 @@
 import hobber.HobberDrives;
 import machinekit.motion.BallNut;
 import machinekit.motion.ServoMotor;
-import machinekit.sizing.CrashProtection;
-import machinekit.sizing.CrashProtection.CrashLimit;
+import machinekit.motion.CrashProtection;
+import machinekit.motion.CrashProtection.CrashLimit;
 
 /** One linear axis's crash protection (see `CrashProtection`), with the weight the axis carries along its screw. */
 typedef AxisCrash = {id:String, limit:CrashLimit, motorPeakThrust:Float, gravityN:Float, movingKg:Float, note:String};
@@ -34,7 +34,7 @@ class HobberCrashProtection {
     };
     final moving = HobberJointLoads.movingMass(machine, first);
     final gravity = if (id == "Z") moving * g else if (id == "Y") moving * g * Math.sin(Math.PI / 12) else 0.0;
-    final duty = machinekit.sizing.LinearDriveSizing.demand({
+    final duty = machinekit.motion.LinearDriveSizing.demand({
       massKg: moving, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
       acceleration: 0.5, velocity: 0.2,
       strokeM: if (id == "Y") 0.03 else if (id == "X") 0.095 else 0.2, cuttingForceN: HobberJointLoads.CUTTING_FORCE,

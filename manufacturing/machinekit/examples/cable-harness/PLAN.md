@@ -14,7 +14,7 @@ work starts), never the reverse.
 | Interface schema: pins and roles, per-pin voltage and current, connector family and mating pair, keying and polarity, mating face, cable exit, plug clearance | LCSC Cable service capture and catalogue (`tools/suppliers/lcsccable.py`): wire styles, gauges, order options |
 | Connector part data in `parts/<LCSC>.json` (housings, contacts, headers, terminal plugs: pitch, compatible contacts, gauge and insulation ranges, ratings, envelope) | Cable recipes: wire types, colours, cut/strip/tin lengths, end treatments, cavity maps, cable BOM |
 | Mating rules (header ↔ housing ↔ contact, keying, polarity) | Cable-side validation: every cavity assigned, length budgets, end processing |
-| Interface matching function (board connector vs cable end) | Harness geometry and routing through the machine (`machinekit.electrical.CableHarness`, drag chains) |
+| Interface matching function (board connector vs cable end) | Harness geometry and routing through the machine (`machinekit.power.CableHarness`, drag chains) |
 | Board outputs: connector positions and orientation, board STEP | Product-level cross-checks and traceability (below) |
 
 ## Steps

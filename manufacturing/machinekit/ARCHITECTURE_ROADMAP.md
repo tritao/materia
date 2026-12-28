@@ -1,5 +1,7 @@
 # MachineKit Architecture Roadmap (Post-ADR-006)
 
+> For the current package tiers and why each package is separate, see [ARCHITECTURE.md](ARCHITECTURE.md). This file is the extraction history and the plan; `machinekit-sizing` and `machinekit-electrical`, named below, have since been folded into `machinekit-drive` and into `machinekit-power` / `machinekit-document`.
+
 > Grounded in the live import-graph audit of `manufacturing/machinekit/haxe/src/machinekit/` (originally 38 subdirectories, 929 `.hx` files, 111,686 LOC), `RESTRUCTURE_PLAN.md` (MK0–MK10), and ADR-006 (`componentkit`, `machinekit-core`, `projectkit.authoring`, `machinekit.authoring`, `std.units`).
 >
 > **MK3 Milestone (Stage 0):** Extracted `machinekit-milling` (77 files, 8,402 LOC) and `machinekit-pressbrake` (82 files, 4,997 LOC) — **159 files / 13,355 pre-extraction LOC (12.0% of the monolith)** — into standalone Layer 6 packages with zero circular dependencies, decentralized recipe registration, and zero workspace lint findings.
@@ -80,12 +82,12 @@ An AST/import scan across all 929 `.hx` files in `manufacturing/machinekit/haxe/
 | `routing` | **Extracted (`machinekit-routing`)** | 12 | 899 | 0 | 3 | Pure leaf (MK3b) |
 | `enclosure` | **Extracted (`machinekit-enclosure`)** | 10 | 847 | 0 | 6 | Pure leaf (MK3b) |
 | `control` | **Extracted (`machinekit-control`)** | 12 | 821 | 0 | 1 | Layer 6 controllers & sensors via `ControllerCabinetFacet` / `DigitalSensorFacet` (MK3e) |
-| `electrical` | **Extracted (`machinekit-electrical`)** | 2 | 629 | 0 | 3 | Pure leaf (MK3c) |
+| `electrical` | **Extracted (`machinekit-electrical`), since folded into `machinekit-power` / `machinekit-document`** | 2 | 629 | 0 | 3 | Pure leaf (MK3c) |
 | `cache` | **Extracted (`machinekit-catalog`)** | 4 | 533 | 0 | 0 | Layer 4 shared caches (`Once`, `Memo`, `Memos`, `SoftMemo`; MK3f) |
 | `catalog` | **Extracted (`machinekit-catalog`)** | 11 | 480 | 0 | 0 | Layer 4 catalog metadata, supplier indices, `MetricThreadCatalog` (MK3f) |
 | `foam` | **Extracted (`machinekit-foam`)** | 5 | 486 | 0 | 3 | Pure leaf (MK3b) |
 | `vision` | **Extracted (`machinekit-vision`)** | 5 | 357 | 0 | 1 | Layer 6 vision & calibration (`VisionComponents`; MK3e) |
-| `sizing` | **Extracted (`machinekit-sizing`)** | 3 | 291 | 0 | 2 | Layer 9 linear/rack drive sizing & crash protection (MK3g) |
+| `sizing` | **Extracted (`machinekit-sizing`), since folded into `machinekit-drive`** | 3 | 291 | 0 | 2 | Layer 9 linear/rack drive sizing & crash protection (MK3g) |
 | `fluid` | **Extracted (`machinekit-fluid`)** | 12 | 340 | 0 | 2 | Layer 6 shared fluid bodies, manifolds, rods, cylinder phase speeds (MK3f) |
 | `hydraulic` | **Extracted (`machinekit-hydraulic`)** | 4 | 278 | 0 | 5 | Pure leaf (MK3b) |
 | `guarding` | **Extracted (`machinekit-guarding`)** | 2 | 103 | 0 | 0 | Zero-dep pure leaf (MK3b) |

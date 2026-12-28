@@ -1,4 +1,4 @@
-package machinekit.electrical;
+package machinekit.document;
 
 import cadkit.PlanarRegion;
 import cadkit.modeling.Part;

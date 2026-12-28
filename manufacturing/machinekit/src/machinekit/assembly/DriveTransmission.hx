@@ -188,7 +188,7 @@ class DriveTransmission {
           }
           final pinion = flat.member(pinionId) as? machinekit.transmission.HelicalPinion
             ?? throw TransmissionDesignError('Expected HelicalPinion for "$pinionId"');
-          final compliance = machinekit.sizing.RackDriveSizing.compliance(pinion,
+          final compliance = machinekit.motion.RackDriveSizing.compliance(pinion,
             machinekit.transmission.RackGeometry.nominalHelical(flat.member(rackId)),
             reducer,
             preload);

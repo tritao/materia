@@ -5,6 +5,8 @@ MachineKit is a Haxe-only layer of machine components above CadKit. A
 BOM line. `addTo(model, id)` registers an instance and its connectors on a
 CadKit `AssemblyModel`, so components mate through the existing assembly API.
 
+[ARCHITECTURE.md](ARCHITECTURE.md) describes the package tiers and where new code belongs.
+
 Parts a machine designs record their geometry as CadKit documents
 (`MachineComponent.record`): a feature history, named dimensions, datums and
 stable face names, with the joints' holes added as a last step. See
