@@ -2,7 +2,6 @@ package app;
 
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.project.ProjectSessionBuildContext;
 import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
@@ -23,6 +22,7 @@ import processkit.foam.WireFoamThermalModel;
 import processkit.session.AssemblyRobot;
 import processkit.session.SimulationAssemblyParts;
 import robotkit.world.RobotWorld;
+import simkit.runtime.ProjectSessionBuildContext;
 import simkit.runtime.ProjectWireCutSource;
 import std.Int64;
 import std.fs.Files;

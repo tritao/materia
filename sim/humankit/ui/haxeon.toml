@@ -16,6 +16,7 @@ processkit-session = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.scene" = { workspace = true }
 scenekit = { workspace = true }
+simkit-runtime = { workspace = true }
 
 [format]
 indent = "spaces"

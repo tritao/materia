@@ -30,12 +30,11 @@ import machinekit.ui.CncHostService;
 import machinekit.ui.CncHostService.CncHostServices;
 import materialkit.MaterialDef;
 import nativekit.sim.SimulationFidelity;
-import processkit.session.SessionMembers;
-import processkit.session.SessionParticipant;
 import simkit.blueprint.ui.BlueprintAssemblyCommands;
 import simkit.blueprint.ui.BlueprintHostService;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 import simkit.blueprint.ui.ProjectVariantModel;
+import simkit.runtime.SimulationRuntime;
 import simkit.ui.FidelityPanel.GeometryPreviewTransport;
 import simkit.ui.MissionController;
 import simkit.ui.SimulationControlSurface;
@@ -181,9 +180,7 @@ private class SimulationServices implements SimulationHostService implements Sim
   public function openGeometryPreview():Void app.openGeometryPreview();
   public function closeGeometryPreview(?reason:String):Void app.closeGeometryPreview(reason);
 
-  public function members():SessionMembers return app.simulation;
-  public function addParticipant(participant:SessionParticipant):Void app.simulation.addParticipant(participant);
-  public function removeParticipant(participant:SessionParticipant):Void app.simulation.removeParticipant(participant);
+  public function simulationRuntime():SimulationRuntime return app.simulation;
 }
 
 /** Narrow `RecipeViewportSurface` adapter keeping `machinekit.recipe.ui` out of `EditorPerspectiveViewport`. */

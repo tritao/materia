@@ -65,6 +65,7 @@ import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.AssemblyPresentation.Procedure;
 import materia.project.LiveDisplay.LiveJog;
+import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
@@ -76,9 +77,6 @@ import materia.project.SceneArtifactSheet;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materialkit.MaterialDef;
 import nativekit.scene.GeometryData;
-import processkit.session.RobotMotionTrack;
-import processkit.session.SessionBuildContext;
-import processkit.session.SessionProvider;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
@@ -328,8 +326,9 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
 
   // ---- Headless simulation host ----
   public function simulationScene():SimulationSceneHost return scene;
-  public function sessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(this);
-  public function sessionProviders():Array<SessionProvider> return WorkbenchSessionProviders.collect(workbenches());
+  public function assemblyStateAt(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState
+    return ProjectAssemblyController.assemblyStateAt(this, definition, record);
+  public function sessionProviders() return WorkbenchSessionProviders.collect(workbenches());
 
   public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext
     return ProjectSessionLifecycle.workbenchContext(this, files);

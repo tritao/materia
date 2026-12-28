@@ -3,10 +3,10 @@ package app.headless;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.project.PatternTexture;
+import materia.project.RobotMotionTrack;
 import nativekit.scene.GeometryData;
 import processkit.foam.WireCutJob;
-import processkit.session.PrintedPatternTextures.PatternTexture;
-import processkit.session.RobotMotionTrack;
 import projectkit.scene.SceneObjectData;
 import toolpathkit.motion.CncJob;
 

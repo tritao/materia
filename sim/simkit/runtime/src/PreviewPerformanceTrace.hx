@@ -1,6 +1,5 @@
-package app.project;
+package simkit.runtime;
 
-import app.simulation.ApplicationSimulation;
 import processkit.session.MissionPlayer;
 import processkit.session.MissionSessionProvider;
 import std.Int64;
@@ -25,7 +24,7 @@ class PreviewPerformanceTrace {
 
   public function new() {}
 
-  public function rendered(simulation:ApplicationSimulation):Void {
+  public function rendered(simulation:SimulationRuntime):Void {
     if (!simulation.isRunning()) {
       if (started >= 0.0) report(simulation, Clock.unixTime(), "stopped");
       started = -1.0;
@@ -53,7 +52,7 @@ class PreviewPerformanceTrace {
     if (now - windowStarted >= 1.0) report(simulation, now, "running");
   }
 
-  function report(simulation:ApplicationSimulation, now:Float, state:String):Void {
+  function report(simulation:SimulationRuntime, now:Float, state:String):Void {
     final elapsed = now - started;
     final window = now - windowStarted;
     final advanced = lastSimulation - initialSimulation;

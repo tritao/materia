@@ -1,6 +1,5 @@
-package processkit.session;
+package materia.project;
 
-import materia.project.CanonicalJson;
 import std.Int64;
 import std.json.JsonField;
 import std.json.JsonObject;

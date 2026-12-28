@@ -412,7 +412,7 @@ class WorkerDemoTests {
     2));
 
   static function motionCodec():Void {
-    final tracks = processkit.session.RobotMotionTrack.decode([{
+    final tracks = materia.project.RobotMotionTrack.decode([{
       version: 1,
       robotId: "arm",
       joint: 0,
@@ -421,12 +421,12 @@ class WorkerDemoTests {
     }]);
     if (tracks.length != 1 || Math.abs(tracks[0].sample(0.5) - 0.3) > 1e-9
       || Math.abs(tracks[0].sample(2.5) - 0.3) > 1e-9
-      || processkit.session.RobotMotionTrack.decode([tracks[0].record()]).length
+      || materia.project.RobotMotionTrack.decode([tracks[0].record()]).length
       != 1) {
       throw "Robot motion interpolation or codec failed";
     }
     var rejected = false;
-    try processkit.session.RobotMotionTrack.decode([{
+    try materia.project.RobotMotionTrack.decode([{
       version: 1,
       robotId: "arm",
       joint: 0,

@@ -20,7 +20,7 @@ import cadkit.ui.HxonPartProject;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
-import processkit.session.RobotMotionTrack;
+import materia.project.RobotMotionTrack;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
 import projectkit.authoring.ProjectModel.ProjectFamily;
 import projectkit.authoring.ProjectModel.ProjectLink;

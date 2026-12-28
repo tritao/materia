@@ -2,6 +2,7 @@ package processkit.session;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;

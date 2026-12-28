@@ -10,18 +10,15 @@ import humankit.facility.FacilityRouteDemo;
 import humankit.sim.CharacterPreview;
 import humankit.sim.WorkforceSessionProvider;
 import materia.project.CanonicalJson;
-import processkit.session.SessionMembers;
-import processkit.session.SessionParticipant;
 import processkit.session.SessionRuntimeGeometry;
 import projectkit.scene.RepositoryFiles;
+import simkit.runtime.SimulationRuntime;
 import std.Disposable;
 import std.json.Json;
 
 /** Optional simulation-host bridge stored under `HumanLaunchContributor.SIMULATION_KEY`. */
 interface HumanSimulationHost {
-  public function members():SessionMembers;
-  public function addParticipant(participant:SessionParticipant):Void;
-  public function removeParticipant(participant:SessionParticipant):Void;
+  public function simulationRuntime():SimulationRuntime;
 }
 
 /** Owns an active `CharacterPreview` attached to a `WorkbenchHost.extensions` slot. */
@@ -126,7 +123,7 @@ class HumanLaunchContributor implements LaunchContributor {
       options?.display ?? HumanDisplay.Mesh, options?.route, options?.reachTarget, options?.reachClip);
     host.extensions.set(PREVIEW_KEY, CharacterPreviewSlot(preview));
     // A humanoid preview walks through the shared simulation as a person.
-    sim.addParticipant(preview);
+    sim.simulationRuntime().addParticipant(preview);
     host.invalidateView();
   }
 
@@ -135,7 +132,7 @@ class HumanLaunchContributor implements LaunchContributor {
     final slot = host.extensions.get(PREVIEW_KEY);
     if (slot == null) return;
     final sim = host.extensions.get(SIMULATION_KEY);
-    sim?.removeParticipant(slot.preview);
+    sim?.simulationRuntime()?.removeParticipant(slot.preview);
     host.extensions.remove(PREVIEW_KEY);
   }
 
@@ -161,7 +158,7 @@ class HumanLaunchContributor implements LaunchContributor {
     enableWorkerDemo(host, 0, false, WORKER_GALLERY);
     final sim = host.editor().extensions.get(SIMULATION_KEY)
       ?? throw Exception("Worker demo requires a registered HumanSimulationHost");
-    final members = sim.members();
+    final members = sim.simulationRuntime();
     final ids = WorkforceSessionProvider.workerIds(members);
     final finished:Map<String, Int> = Map();
     for (tick in 0...workerDemoSteps(args)) {
@@ -206,7 +203,7 @@ class HumanLaunchContributor implements LaunchContributor {
     enableWorkerDemo(host, trace ? 0 : ticks, false);
     final sim = host.editor().extensions.get(SIMULATION_KEY)
       ?? throw Exception("Worker demo requires a registered HumanSimulationHost");
-    final members = sim.members();
+    final members = sim.simulationRuntime();
     final worker = WorkforceSessionProvider.worker(members, "worker-demo");
     final timeline:Array<{tick:Int, seconds:Float, step:Null<Int>, action:String, crouch:Float, walking:Bool}> = [];
     if (trace && worker != null) {

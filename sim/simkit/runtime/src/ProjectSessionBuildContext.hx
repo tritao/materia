@@ -1,11 +1,15 @@
-package app.project;
+package simkit.runtime;
 
 import cadkit.modeling.AssemblyState;
+import cadkit.parametric.GeometricConnectors;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.RobotMotionTrack;
+import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
+import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
@@ -14,12 +18,11 @@ import processkit.session.SessionAssemblyPlacement;
 import processkit.session.SessionBuildContext;
 import processkit.session.SessionBuildContext.SessionPlanarFace;
 import processkit.session.SessionRuntimeGeometry;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
 
-/** The document session as session members see it. */
+/** A `SimulationProjectHost` as session members see it. */
 class ProjectSessionBuildContext implements SessionBuildContext {
-  final session:ProjectDocumentSession;
-
-  public function new(session:ProjectDocumentSession) this.session = session;
+  public function new(final session:SimulationProjectHost) {}
 
   public function assemblyDefinition():Null<AssemblyDefinition> return session.projectAssemblyDefinition;
 
@@ -27,18 +30,20 @@ class ProjectSessionBuildContext implements SessionBuildContext {
 
   public function placement():Null<SessionAssemblyPlacement> {
     final definition = session.projectAssemblyDefinition;
-    return definition == null ? null : SavedAssemblyPlacement(ProjectAssemblyController.assemblyStateAt(session,
-      definition,
-      session.projectAssemblyState));
+    return definition == null ? null
+      : SavedAssemblyPlacement(session.assemblyStateAt(definition, session.projectAssemblyState));
   }
 
   public function assemblyUnitMetres():Float return session.assemblyUnitMetres();
 
-  public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>> return session.assemblyPreviewCenter(definitionId);
+  public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>
+    return session.assemblyPreviewCenter(definitionId);
 
   public function assemblyPlanarFaces(definitionId:String):Null<Array<SessionPlanarFace>> {
-    final faces = session.assemblyPlanarFacesFor(definitionId);
-    return faces == null ? null : [for (face in faces) {
+    final descriptors = session.assemblyFaceDescriptorsFor(definitionId);
+    if (descriptors == null) return null;
+    final faces = GeometricConnectors.planarFaces(descriptors);
+    return [for (face in faces) {
       origin: {x: face.origin.x, y: face.origin.y, z: face.origin.z},
       normal: {x: face.normal.x, y: face.normal.y, z: face.normal.z}
     }];
@@ -56,31 +61,27 @@ class ProjectSessionBuildContext implements SessionBuildContext {
 
   public function signals():Array<SceneArtifactCellSignal> return session.signals;
 
-  public function robotMotions():Array<processkit.session.RobotMotionTrack> return session.robotMotions;
+  public function robotMotions():Array<RobotMotionTrack> return session.robotMotions;
 
-  public function controllers():Array<materia.project.SceneArtifact.SceneArtifactCellController> return session.controllers;
+  public function controllers():Array<SceneArtifactCellController> return session.controllers;
 
-  public function missions():Null<Array<materia.project.SceneArtifact.SceneArtifactMission>> return session.missions;
+  public function missions():Null<Array<SceneArtifactMission>> return session.missions;
 
   public function hobbingScenario():Null<String> return session.hobbingScenario;
 
-  public function hasSceneObject(id:String):Bool return session.scene.object(id) != null;
+  public function hasSceneObject(id:String):Bool return session.simulationScene().hasObject(id);
 
   public function assemblySceneId(occurrenceId:String):String return session.assemblySceneId(occurrenceId);
 
-  public function sceneObjectRotation(id:String):Null<Array<Float>> {
-    final object = session.scene.object(id);
-    return object?.rotation;
-  }
+  public function sceneObjectRotation(id:String):Null<Array<Float>>
+    return session.simulationScene().objectRotation(id);
 
-  public function runtimeGeometry():SessionRuntimeGeometry return session.scene;
+  public function runtimeGeometry():SessionRuntimeGeometry return session.simulationScene();
 }
 
 /** A saved assembly state, read through `SessionAssemblyPlacement`. */
 private class SavedAssemblyPlacement implements SessionAssemblyPlacement {
-  final state:AssemblyState;
-
-  public function new(state:AssemblyState) this.state = state;
+  public function new(final state:AssemblyState) {}
 
   public function joint(id:String):Float return state.joint(id);
 

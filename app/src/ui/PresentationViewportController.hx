@@ -63,7 +63,6 @@ class PresentationViewportController {
         sim.syncedPerspectiveFrame = frame;
         sim.syncedPerspectiveActive = active;
       }
-      final mission = app.missionController.currentPlayer();
       viewport.setSimulationOverlays(app.simulationOverlaysVisible);
       final inspectedSensor = ViewportAnnotations.panelVisible(app.workspace.root, "sensors")
         ? app.sensors.selected() : null;
@@ -100,8 +99,8 @@ class PresentationViewportController {
       }
       viewport.setCosmeticThreads(app.cosmeticThreadsVisible);
       viewport.setCollisions(editingCollisions(app));
-      viewport.setMissionOverlay((mission == null
-        || !app.simulation.isActive() || !app.simulationOverlaysVisible) ? null : mission.overlay());
+      viewport.syncMissionOverlay(app.missionController,
+        app.simulation.isActive() && app.simulationOverlaysVisible);
       viewport.advanceNavigation(deltaSeconds);
       if (viewport.advancePresentation(deltaSeconds)) app.invalidateView();
       viewport.preparePresentationFrame();

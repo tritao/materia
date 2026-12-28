@@ -47,11 +47,11 @@ import materia.presentation.AssemblyPresentation.SectionPlane;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import processkit.session.MissionPlayer.MissionOverlay;
 import projectkit.presentation.PresentationEvaluator.PresentationCursor;
 import projectkit.presentation.PresentationEvaluator.PresentationFrame;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import simkit.ui.MissionController;
 import simkit.ui.MissionOverlayView;
 import simkit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import std.Observable;
@@ -548,7 +548,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   internal function paintCollisions(canvas:Canvas, width:Float, height:Float):Void
     renderSurface.paintCollisions(this, canvas, width, height);
 
-  public function setMissionOverlay(overlay:Null<MissionOverlay>):Void missionOverlay.set(overlay);
+  public function syncMissionOverlay(controller:MissionController, active:Bool):Void
+    missionOverlay.syncFrom(controller, active);
 
   public function editingEnabled():Bool return !readOnly && !simulationActive;
 

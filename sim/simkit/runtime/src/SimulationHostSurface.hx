@@ -1,5 +1,6 @@
 package simkit.runtime;
 
+import cadkit.modeling.AssemblyState;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.extensions.ExtensionCapability;
 import humankit.sim.WorkerSceneTargets.WorkerTargetBounds;
@@ -7,6 +8,7 @@ import humankit.sim.WorkforceScene;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
@@ -22,7 +24,6 @@ import nativekit.scene.SceneSnapshot;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 import processkit.foam.WireCutJob;
-import processkit.session.RobotMotionTrack;
 import processkit.session.SessionBuildContext;
 import processkit.session.SessionProvider;
 import processkit.session.SessionRuntimeGeometry;
@@ -54,6 +55,8 @@ interface SimulationSceneHost extends SessionRuntimeGeometry, WorkforceScene, Wo
   public private(set) var environmentRevision:Int;
 
   public function records():Array<SceneObjectData>;
+  public function hasObject(id:String):Bool;
+  public function objectRotation(id:String):Null<Array<Float>>;
   public function objectFlags(id:String):Null<{final dynamicBody:Bool, final collisionEnabled:Bool}>;
   public function isCadPart(id:String):Bool;
   /** Whether the object has a body to simulate: a CAD part only once it has a solid. */
@@ -102,9 +105,13 @@ interface SimulationProjectHost {
   public private(set) var controllers:Array<SceneArtifactCellController>;
   public private(set) var sheets:Array<SceneArtifactSheet>;
   public private(set) var signals:Array<SceneArtifactCellSignal>;
+  public var hobbingScenario:Null<String>;
   public function attachedContributorRecords():Array<AttachedDocumentRecord>;
 
   public function simulationScene():SimulationSceneHost;
+  public function assemblyUnitMetres():Float;
+  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String>;
+  public function assemblyStateAt(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState;
   public function assemblySceneId(occurrenceId:String):String;
   /** Preview centre in assembly CAD units. */
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>;
@@ -134,7 +141,7 @@ interface SimulationProjectHost {
   }
 
   /** The project as session members see it. */
-  public function sessionBuildContext():SessionBuildContext;
+  public function sessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(this);
   /** The process providers active for this project. */
   public function sessionProviders():Array<SessionProvider>;
 }

@@ -57,6 +57,7 @@ import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
 import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
+import materia.project.PatternTexture;
 import nativekit.scene.NodeId;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.PickResult;
@@ -65,7 +66,6 @@ import nativekit.scene.SceneNode;
 import nativekit.scene.SceneSnapshot;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import processkit.session.PrintedPatternTextures.PatternTexture;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.WorkerObjectData;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
@@ -503,6 +503,8 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     _ = objectMembershipRevision;
     return objectIndex.get(id);
   }
+  public function hasObject(id:String):Bool return object(id) != null;
+  public function objectRotation(id:String):Null<Array<Float>> return object(id)?.rotation;
   public function sceneObject(id:String):Null<SceneItemView> return object(id);
   internal function runtimeFor(id:String):EditorSceneRuntimeObject
     return EditorSceneRenderBridge.runtimeFor(this, id);

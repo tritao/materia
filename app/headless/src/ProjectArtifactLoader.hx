@@ -1,7 +1,5 @@
 package app.headless;
 
-import processkit.session.PrintedPatternTextures;
-import processkit.session.PrintedPatternTextures.PatternTexture;
 import cadkit.modeling.AssemblyState;
 import cadkit.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyBodies;
@@ -9,6 +7,8 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MeshMassProperties;
+import materia.project.PatternTexture;
+import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
@@ -16,7 +16,7 @@ import materialkit.MaterialLibrary;
 import nativekit.scene.GeometryData;
 import processkit.foam.StockSource;
 import processkit.foam.WireCutJob;
-import processkit.session.RobotMotionTrack;
+import processkit.session.PrintedPatternTextures;
 import projectkit.scene.PreparedProjectCache;
 import projectkit.scene.PreparedSceneCaches;
 import projectkit.scene.PreparedSceneCodec;

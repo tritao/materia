@@ -13,6 +13,7 @@ import cadkit.ui.CadRenderContributor;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.project.Appearance;
+import materia.project.PatternTexture;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
@@ -20,7 +21,6 @@ import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transform;
-import processkit.session.PrintedPatternTextures.PatternTexture;
 import projectkit.scene.ProjectSceneId;
 import projectkit.scene.SceneObjectData;
 

@@ -1,13 +1,11 @@
 package processkit.session;
 
+import materia.project.PatternTexture;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.SceneArtifact.SceneArtifactPrintedPattern;
 import std.bytes.Bytes;
 import visionkit.BoardSpec;
 import visionkit.MarkerDetector;
-
-/** A gray texture, rows top first. */
-typedef PatternTexture = {width:Int, height:Int, pixels:Bytes};
 
 /** One printed face being laid out: its mesh vertices, their face coordinates (mm) and its texture region. */
 private class PrintedFace {

@@ -20,6 +20,7 @@ haxeon-schema = { workspace = true }
 "processkit.modbus" = { workspace = true }
 "processkit.pressbrake" = { workspace = true }
 "processkit.screwdriving" = { workspace = true }
+processkit-session = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }

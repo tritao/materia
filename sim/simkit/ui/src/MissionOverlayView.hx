@@ -46,6 +46,12 @@ class MissionOverlayView {
     }
   }
 
+  /** Updates the overlay directly from a `MissionController`, clearing it when inactive or hidden. */
+  public function syncFrom(controller:MissionController, active:Bool):Void {
+    final mission = active ? controller.currentPlayer() : null;
+    set(mission?.overlay());
+  }
+
   public function paint(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float):Void {
     final drawn = overlay;
     if (drawn == null) return;
