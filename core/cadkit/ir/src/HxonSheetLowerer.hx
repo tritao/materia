@@ -186,7 +186,7 @@ class HxonSheetLowerer {
 
   public static function lowerSheetFlange(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
     final srcModel = state.sheetMetaById.get(sourceId);
     if (srcModel == null) return false;
@@ -306,7 +306,7 @@ class HxonSheetLowerer {
 
   public static function lowerSheetHem(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
     final srcModel = state.sheetMetaById.get(sourceId);
     if (srcModel == null) return false;
@@ -393,7 +393,7 @@ class HxonSheetLowerer {
    */
   public static function lowerSheetJog(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
     final srcModel = state.sheetMetaById.get(sourceId);
     if (srcModel == null) return false;
@@ -499,7 +499,7 @@ class HxonSheetLowerer {
    */
   public static function lowerSheetCorner(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
     final srcModel = state.sheetMetaById.get(sourceId);
     if (srcModel == null) return false;
@@ -642,7 +642,7 @@ class HxonSheetLowerer {
 
   public static function lowerSheetCut(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
     final srcModel = state.sheetMetaById.get(sourceId);
     if (srcModel == null) return false;

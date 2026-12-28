@@ -64,6 +64,9 @@ struct HxonPartImport {
   public final x_axis:Null<Array<Float>>;
   public final scale:Float;
   public final solid:Int;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
@@ -454,6 +457,9 @@ struct HxonPartBlock {
   public final y:Millimetres;
   public final z:Millimetres;
   public final align:Array<String>;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
@@ -467,6 +473,9 @@ struct HxonPartCylinder {
   public final origin_z:Millimetres;
   public final axis:Array<Float>;
   public final datum_axis:Null<String>;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
@@ -483,6 +492,9 @@ struct HxonPartExtrude {
   public final draft:Radians;
   public final reversed:Bool;
   public final symmetric:Bool;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
@@ -495,12 +507,26 @@ struct HxonPartRevolve {
   public final origin_z:Millimetres;
   public final axis:Array<Float>;
   public final datum_axis:Null<String>;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
+}
+
+/** A reference to a feature that a document may leave out. As a `String` it is then empty. */
+abstract HxonFeatureRef(Null<String>) {
+  public var path:Null<String> {
+    inline get return this;
+  }
+
+  @:to
+  public function toString():String return this ?? "";
 }
 
 struct HxonPartHole {
   public final header:BlockHeader;
-  public final target:String;
+  /** Absent to work on the current solid of `body`. */
+  public final target:HxonFeatureRef;
   public final style:String;
   public final mode:String;
   public final through_all:Bool;
@@ -526,6 +552,7 @@ struct HxonPartHole {
   public final face_position:String;
   public final face_name:Null<String>;
   public final cut:Bool;
+  public final body:Null<String>;
   public final active:Bool;
 }
 
@@ -537,7 +564,8 @@ struct HxonPartEdge {
 
 struct HxonPartFillet {
   public final header:BlockHeader;
-  public final source:String;
+  /** Absent to work on the current solid of `body`. */
+  public final source:Null<String>;
   public final radius:Millimetres;
   public final edge_geometry:Null<String>;
   public final edge_name:Null<String>;
@@ -545,13 +573,15 @@ struct HxonPartFillet {
   public final edge_position:Null<String>;
   public final edge_axis:Null<Array<Float>>;
   public final expected_count:Null<Int>;
+  public final body:Null<String>;
   public final active:Bool;
   public final edge:Array<HxonPartEdge>;
 }
 
 struct HxonPartChamfer {
   public final header:BlockHeader;
-  public final source:String;
+  /** Absent to work on the current solid of `body`. */
+  public final source:Null<String>;
   public final distance:Millimetres;
   public final edge_geometry:Null<String>;
   public final edge_name:Null<String>;
@@ -559,6 +589,7 @@ struct HxonPartChamfer {
   public final edge_position:Null<String>;
   public final edge_axis:Null<Array<Float>>;
   public final expected_count:Null<Int>;
+  public final body:Null<String>;
   public final active:Bool;
   public final edge:Array<HxonPartEdge>;
 }
@@ -571,12 +602,22 @@ struct HxonPartBoolean {
   public final active:Bool;
 }
 
+struct HxonPartCombine {
+  public final header:BlockHeader;
+  public final operation:String;
+  public final target:String;
+  public final tools:Array<String>;
+  public final keep_tools:Bool;
+  public final active:Bool;
+}
+
 struct HxonPartLinearPattern {
   public final header:BlockHeader;
   public final source:String;
   public final count:Int;
   public final spacing:Millimetres;
   public final direction:Array<Float>;
+  public final body:Null<String>;
   public final active:Bool;
 }
 
@@ -591,24 +632,28 @@ struct HxonPartCircularPattern {
   public final start:Radians;
   public final span:Radians;
   public final orient:Bool;
+  public final body:Null<String>;
   public final active:Bool;
 }
 
 struct HxonPartMirror {
   public final header:BlockHeader;
-  public final source:String;
+  /** Absent to work on the current solid of `body`. */
+  public final source:Null<String>;
   public final plane:Null<String>;
   public final normal:Array<Float>;
   public final offset:Millimetres;
   public final datum_plane:Null<String>;
   public final mode:String;
   public final merge:Null<Bool>;
+  public final body:Null<String>;
   public final active:Bool;
 }
 
 struct HxonPartShell {
   public final header:BlockHeader;
-  public final source:String;
+  /** Absent to work on the current solid of `body`. */
+  public final source:Null<String>;
   public final face_axis:Array<Float>;
   public final face_name:Null<String>;
   public final open_faces:Null<Array<String>>;
@@ -616,12 +661,14 @@ struct HxonPartShell {
   public final x_axis:Null<Array<Float>>;
   public final feature:Null<String>;
   public final thickness:Millimetres;
+  public final body:Null<String>;
   public final active:Bool;
 }
 
 struct HxonPartDraft {
   public final header:BlockHeader;
-  public final source:String;
+  /** Absent to work on the current solid of `body`. */
+  public final source:Null<String>;
   public final face_axis:Array<Float>;
   public final face_name:Null<String>;
   public final pull:Array<Float>;
@@ -629,6 +676,7 @@ struct HxonPartDraft {
   public final neutral_origin:Null<Array<Float>>;
   public final feature:Null<String>;
   public final angle:Radians;
+  public final body:Null<String>;
   public final active:Bool;
 }
 
@@ -638,6 +686,9 @@ struct HxonPartSweep {
   public final path:String;
   public final edge_name:Null<String>;
   public final edge_geometry:Null<String>;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
@@ -645,6 +696,9 @@ struct HxonPartLoft {
   public final header:BlockHeader;
   public final sections:Array<String>;
   public final ruled:Bool;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
@@ -669,6 +723,9 @@ struct HxonPartHelix {
   public final segments_per_turn:Int;
   public final operation:String;
   public final target:Null<String>;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
@@ -683,12 +740,14 @@ struct HxonPartRib {
   public final draft:Radians;
   public final side:String;
   public final reversed:Bool;
+  public final body:Null<String>;
   public final active:Bool;
 }
 
 struct HxonPartThread {
   public final header:BlockHeader;
-  public final target:String;
+  /** Absent to work on the current solid of `body`. */
+  public final target:HxonFeatureRef;
   public final pitch:Millimetres;
   public final major_diameter:Null<Millimetres>;
   public final diameter:Null<Millimetres>;
@@ -709,6 +768,7 @@ struct HxonPartThread {
   public final starts:Int;
   public final lead_in_chamfer:Millimetres;
   public final segments_per_turn:Int;
+  public final body:Null<String>;
   public final active:Bool;
 }
 
@@ -720,6 +780,8 @@ struct HxonPartSplit {
   public final normal:Array<Float>;
   public final offset:Millimetres;
   public final keep:String;
+  public final body:Null<String>;
+  public final secondary_body:Null<String>;
   public final active:Bool;
 }
 
@@ -733,6 +795,8 @@ struct HxonPartSheetBase {
   public final bend_deduction:Null<Millimetres>;
   public final grain_angle:Null<Radians>;
   public final side:String;
+  public final body:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
@@ -824,6 +888,8 @@ struct HxonPartSheetCorner {
 struct HxonPartBody {
   public final header:BlockHeader;
   public final output:Null<String>;
+  public final material:Null<String>;
+  public final export:Bool;
   public final active:Bool;
   public final datumPlane:Array<HxonPartDatumPlane>;
   public final datumAxis:Array<HxonPartDatumAxis>;
@@ -869,6 +935,7 @@ struct HxonPartPort {
   public final z:Millimetres;
   public final axis:Null<Array<Float>>;
   public final x_axis:Null<Array<Float>>;
+  public final body:Null<String>;
   public final feature:Null<String>;
   public final selector:Null<String>;
 }
@@ -902,6 +969,7 @@ struct HxonPart {
   public final fillet:Array<HxonPartFillet>;
   public final chamfer:Array<HxonPartChamfer>;
   public final boolean:Array<HxonPartBoolean>;
+  public final combine:Array<HxonPartCombine>;
   public final linearPattern:Array<HxonPartLinearPattern>;
   public final circularPattern:Array<HxonPartCircularPattern>;
   public final mirror:Array<HxonPartMirror>;

@@ -13,6 +13,8 @@ import cadkit.ir.HxonLowererValues.HxonDatumAxis;
 import cadkit.ir.HxonLowererValues.HxonExtrudeCapMeta;
 import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import cadkit.ir.HxonSheetLowerer.LoweredSheetModel;
+import cadkit.ir.PartBodyTable.PartBodyScope;
+import cadkit.ir.PartBodyTable.SplitBodyNames;
 import componentkit.Blueprint.BlueprintFeature;
 import std.document.Block;
 import std.expression.Evaluator;
@@ -32,12 +34,18 @@ typedef HxonLowererStateInit = {
   resolveRef:(Null<String>) -> Null<String>,
   resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>,
   resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>,
+  bodies:PartBodyTable,
   ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>
 }
 
 /** Shared lowering state passed across 3D feature lowerer helpers during a document pass. */
 class HxonLowererState {
-  public var lastSolidId:Null<String> = null;
+  /** Where the feature being lowered works, and the solid it takes, if any. */
+  public var scope:PartBodyScope = PartBodyScope();
+  public var inputId:Null<String> = null;
+  /** The feature and names of the negative half, when the feature being lowered keeps both. */
+  public var negativeHalf:Null<{id:String, names:SplitBodyNames}> = null;
+  public final bodies:PartBodyTable;
   public final importedMeshes:Array<FeatureGraphImportedMesh> = [];
   public final importedMeshIndexByKey:Map<String, Int> = Map();
   public final sheetMetaById:Map<String, LoweredSheetModel> = Map();
@@ -70,6 +78,40 @@ class HxonLowererState {
     this.resolveDatumPlaneRef = init.resolveDatumPlaneRef;
     this.resolveDatumAxisRef = init.resolveDatumAxisRef;
     this.importedMeshesBySha = init.importedMeshesBySha;
+    this.bodies = init.bodies;
+  }
+
+  /**
+   * The solid the current operation works on: the one its `field` names, or else the current solid of the body it
+   * works in. Null when the reference or the body is unknown, or they disagree.
+   */
+  public function solidInput(node:Block, field:String):Null<String> {
+    final refId = refInput(node, field);
+    if (refId == null && hasRef(node, field)) return null;
+    return take(bodies.select(scope, refId));
+  }
+
+  /** `solidInput` for a split that keeps both halves, whose `body` may name the positive one. */
+  public function splitInput(node:Block):Null<String> {
+    final refId = refInput(node, "target");
+    if (refId == null && hasRef(node, "target")) return null;
+    return take(bodies.selectForSplit(scope, refId));
+  }
+
+  /** Whether `field` holds a reference; an empty one counts as absent. */
+  public static function hasRef(node:Block, field:String):Bool
+    return node.field(field) != null && HxonLowererValues.fieldRefId(node, field) != "";
+
+  function refInput(node:Block, field:String):Null<String>
+    return hasRef(node, field) ? resolveRef(HxonLowererValues.fieldRefId(node, field)) : null;
+
+  function take(selected:Result<String, String>):Null<String> {
+    return switch selected {
+      case Ok(id):
+        inputId = id;
+        id;
+      case Err(_): null;
+    };
   }
 
   /** Estimate tight local-space AABB for an already-lowered solid feature ID via `FeatureGraphBoundsEstimator`. */
@@ -112,6 +154,7 @@ class HxonFeatureLowerer {
       case "draft": lowerDraft(state, node, prefix, featId);
       case "fillet", "chamfer": lowerFinish(state, node, prefix, featId);
       case "boolean": lowerBoolean(state, node, prefix, featId);
+      case "combine": lowerCombine(state, prefix, featId);
       case "sheetBase": HxonSheetLowerer.lowerSheetBase(state, node, prefix, featId);
       case "sheetFlange": HxonSheetLowerer.lowerSheetFlange(state, node, prefix, featId);
       case "sheetCut": HxonSheetLowerer.lowerSheetCut(state, node, prefix, featId);
@@ -347,7 +390,7 @@ class HxonFeatureLowerer {
       || (facePos != "max" && facePos != "min")) {
       return false;
     }
-    final targetId = state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
+    final targetId = state.solidInput(node, "target");
     if (targetId == null) return false;
     final targetBox = state.boxMetaById.get(targetId);
     final targetCyl = targetBox == null ? state.cylMetaById.get(targetId) : null;
@@ -717,7 +760,7 @@ class HxonFeatureLowerer {
     final centered = HxonLowererValues.resolveBool(eval, '$prefix.centered', true);
     if (spacing == null || dir == null || !Math.isFinite(spacing)) return false;
 
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
 
     final step = FeatureGraphCurveOps.scale3(dir, spacing);
@@ -774,7 +817,7 @@ class HxonFeatureLowerer {
       startDeg = -startDeg;
     }
     final orient = HxonLowererValues.resolveBool(eval, '$prefix.orient', true);
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
 
     state.loweredFeatures.push(BlueprintFeature(featId, "circular_pattern", [
@@ -801,7 +844,7 @@ class HxonFeatureLowerer {
       final fn = HxonLowererValues.resolveText(eval, '$prefix.face_name', "");
       if (fn != "") return false;
     }
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
 
     final hasOpenFacesField = node.field("open_faces") != null || node.field("openFaces") != null
@@ -865,7 +908,7 @@ class HxonFeatureLowerer {
 
   static function lowerMirror(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     if (sourceId == null) return false;
 
     final dpRef = HxonLowererValues.fieldRefId(node, "datum_plane");
@@ -919,11 +962,10 @@ class HxonFeatureLowerer {
 
   static function lowerSplit(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final targetId = if (node.field("target") != null) {
-      state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
-    } else {
-      state.lastSolidId;
-    };
+    final rawKeep = HxonLowererValues.resolveText(eval, '$prefix.keep', "positive");
+    final keepsBoth = PartFeatureSemantics.splitKeepsBoth(rawKeep);
+    if (!keepsBoth && node.field("secondary_body") != null) return false;
+    final targetId = keepsBoth ? state.splitInput(node) : state.solidInput(node, "target");
     if (targetId == null) return false;
 
     final hasPlaneField = node.field("plane") != null;
@@ -941,7 +983,6 @@ class HxonFeatureLowerer {
     if (hasNormal && rawNormal == null) return false;
 
     final offsetVal = HxonLowererValues.resolveNum(eval, '$prefix.offset', 0.0);
-    final rawKeep = HxonLowererValues.resolveText(eval, '$prefix.keep', "positive");
     final resolved = switch PartFeatureSemantics.resolveSplitPlane({
       datum: dp != null ? {ox: dp.ox, oy: dp.oy, oz: dp.oz, nx: dp.nx, ny: dp.ny, nz: dp.nz} : null,
       hasExplicitOrigin: hasOrigin,
@@ -953,12 +994,38 @@ class HxonFeatureLowerer {
       rawNy: rawNormal?.y ?? 0.0,
       rawNz: rawNormal?.z ?? 1.0,
       offset: offsetVal,
-      rawKeep: rawKeep
+      rawKeep: keepsBoth ? "positive" : rawKeep
     }) {
       case Ok(v): v;
       case Err(_): return false;
     };
 
+    pushSplitHalf(state, featId, targetId, resolved, resolved.keepNegative);
+    if (keepsBoth) {
+      final secondary = node.field("secondary_body") == null ? null
+        : HxonLowererValues.resolveText(eval, '$prefix.secondary_body', "");
+      final secondaryName = switch PartBodyTable.parseName(secondary ?? "_") {
+        case Ok(name): secondary == null ? null : name;
+        case Err(_): return false;
+      };
+      final names = switch state.bodies.splitNames(state.scope, targetId, secondaryName) {
+        case Ok(found): found;
+        case Err(_): return false;
+      };
+      final negativeId = featId + SPLIT_NEGATIVE_SUFFIX;
+      pushSplitHalf(state, negativeId, targetId, resolved, true);
+      state.negativeHalf = {id: negativeId, names: names};
+    }
+    state.consumed.set(targetId, true);
+    return true;
+  }
+
+  /** Feature ID of a split's negative half after that of its positive half, when it keeps both. */
+  static inline final SPLIT_NEGATIVE_SUFFIX = "__negative";
+
+  /** One side of a split. Both sides of a two-sided split take the same solid. */
+  static function pushSplitHalf(state:HxonLowererState, featId:String, targetId:String,
+      resolved:PartFeatureSemantics.ResolvedSplitPlane, keepNegative:Bool):Void {
     state.loweredFeatures.push(BlueprintFeature(featId, "split", [
       "target" => Text(targetId),
       "origin" => List([
@@ -967,11 +1034,10 @@ class HxonFeatureLowerer {
         Number(resolved.oz, "length")
       ]),
       "normal" => List([Number(resolved.nx, ""), Number(resolved.ny, ""), Number(resolved.nz, "")]),
-      "keep" => Text(resolved.keepNegative ? "negative" : "positive")
+      "keep" => Text(keepNegative ? "negative" : "positive")
     ]));
-    state.consumed.set(targetId, true);
 
-    final keepN:Vec3 = resolved.keepNegative
+    final keepN:Vec3 = keepNegative
       ? {x: -resolved.nx, y: -resolved.ny, z: -resolved.nz}
       : {x: resolved.nx, y: resolved.ny, z: resolved.nz};
     final targetBox = state.boxMetaById.get(targetId);
@@ -1028,7 +1094,6 @@ class HxonFeatureLowerer {
         }
       }
     }
-    return true;
   }
 
   static function lowerDraft(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
@@ -1036,7 +1101,7 @@ class HxonFeatureLowerer {
     // Preserve clean Ok(null) fallback to DocumentHxon when explicit single-wall face_name
     // or face_axis selection is specified (e.g. examples/drafted-tray.part.hxon).
     if (node.field("face_name") != null || node.field("face_axis") != null) return false;
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     final angleDeg = switch PartFeatureSemantics.validateDraftAngleDeg(HxonLowererValues.resolveAngleDeg(eval,
       '$prefix.angle', 0.0), true) {
         case Ok(v): v;
@@ -1100,7 +1165,7 @@ class HxonFeatureLowerer {
       final geom = HxonLowererValues.resolveText(eval, '$prefix.edge_geometry', "any");
       if (geom != "any") return false;
     }
-    final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
+    final sourceId = state.solidInput(node, "source");
     final amount = switch PartFeatureSemantics.validateFinishAmount(node.kind,
       HxonLowererValues.resolveOptNum(eval, isFillet ? '$prefix.radius' : '$prefix.distance')) {
         case Ok(v): v;
@@ -1249,6 +1314,7 @@ class HxonFeatureLowerer {
     final firstId = state.resolveRef(HxonLowererValues.fieldRefId(node, "first"));
     final secondId = state.resolveRef(HxonLowererValues.fieldRefId(node, "second"));
     if (firstId == null || secondId == null) return false;
+    state.inputId = firstId;
 
     state.loweredFeatures.push(BlueprintFeature(featId, PartFeatureSemantics.booleanOpToken(boolOp), [
       "first" => Text(firstId),
@@ -1256,6 +1322,41 @@ class HxonFeatureLowerer {
     ]));
     state.consumed.set(firstId, true);
     state.consumed.set(secondId, true);
+    return true;
+  }
+
+  /** Combine the current solids of whole bodies, each named rather than referenced. */
+  static function lowerCombine(state:HxonLowererState, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final boolOp = switch PartFeatureSemantics.parseBooleanOp(HxonLowererValues.resolveText(eval,
+      '$prefix.operation', "union"), true) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+    final target = HxonLowererValues.resolveText(eval, '$prefix.target', "").trim();
+    final toolNames = switch PartFeatureSemantics.resolveCombineTools(target,
+      HxonLowererValues.resolveStringList(eval, '$prefix.tools') ?? []) {
+        case Ok(names): names;
+        case Err(_): return false;
+      };
+    final keepTools = HxonLowererValues.resolveBool(eval, '$prefix.keep_tools', false);
+    final targetId = state.bodies.head(target);
+    if (targetId == null) return false;
+
+    var currentId = targetId;
+    for (i in 0...toolNames.length) {
+      final toolId = state.bodies.head(toolNames[i]);
+      if (toolId == null) return false;
+      final stepId = i + 1 == toolNames.length ? featId : '${featId}__step$i';
+      state.loweredFeatures.push(BlueprintFeature(stepId, PartFeatureSemantics.booleanOpToken(boolOp), [
+        "first" => Text(currentId),
+        "second" => Text(toolId)
+      ]));
+      state.consumed.set(currentId, true);
+      if (!keepTools) state.consumed.set(toolId, true);
+      currentId = stepId;
+    }
+    state.inputId = targetId;
     return true;
   }
 }

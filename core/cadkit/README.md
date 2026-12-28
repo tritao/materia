@@ -25,6 +25,14 @@ Supported features across OCCT + Manifold + Web WASM include:
   plane, `merge`), `rib` (stiffener/gusset, `both`/`symmetric`), `linearPattern`
   & `circularPattern`, and first-class `import` (STEP/BREP/STL via `AssetStore`
   with post-machining).
+- **Bodies:** a solid with `body = "<name>"` starts a body of its own (`"main"`
+  otherwise) and a later feature with that `body` works on it. `split` with
+  `keep = "both"` makes two (`body`, `secondary_body`), and `combine` joins,
+  subtracts or intersects bodies by name. `body "<name>" { material = "..."
+  export = false }` sets a body's material or keeps it out of the part. An
+  assembly uses one body with `use "lid" { component = "enclosure.part.hxon#lid" }`;
+  all bodies of a part come from one compile. Set `body` on a port that is on
+  just one of them.
 - **Holes & Threads:** plain, counterbore, countersink, `through_all`, and
   bolt-circle hole patterns; cosmetic and multi-start (`1..8`) chamfered
   geometric swept ISO threads.

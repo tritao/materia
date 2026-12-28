@@ -1,5 +1,7 @@
 package cadkit.ir;
 
+import std.collections.ReadonlyArray;
+
 /**
  * Canonical face-removal selector resolved from `.part.hxon` `shell.open_faces`.
  * Shared between `cadkit.ir.FeatureGraphLowerer` (Manifold / FeatureGraph IR),
@@ -544,6 +546,25 @@ class PartFeatureSemantics {
       case other: Err('Unknown split keep side "$other" (expected positive or negative)');
     };
   }
+
+  /** The trimmed tool bodies of a combine: at least one, each distinct and none the target itself. */
+  public static function resolveCombineTools(target:String,
+      rawTools:ReadonlyArray<String>):Result<Array<String>, String> {
+    if (target.trim() == "") return Err("combine requires a target body");
+    if (rawTools.length == 0) return Err("combine requires at least one tool body");
+    final tools:Array<String> = [];
+    for (raw in rawTools) {
+      final name = raw.trim();
+      if (name == "") return Err("combine tool body names must not be empty");
+      if (name == target.trim()) return Err('combine cannot use body "$name" as both target and tool');
+      if (tools.contains(name)) return Err('combine lists tool body "$name" twice');
+      tools.push(name);
+    }
+    return Ok(tools);
+  }
+
+  /** Whether a split's `keep` token asks for both halves, each as its own body. */
+  public static function splitKeepsBoth(raw:String):Bool return raw.trim().toLowerCase() == "both";
 
   /** Canonical lowercase token for a `SplitKeepSide`. */
   public static function splitKeepSideToken(side:SplitKeepSide):String return switch side {

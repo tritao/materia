@@ -21,6 +21,7 @@ schema "part" {
       "fillet",
       "chamfer",
       "boolean",
+      "combine",
       "linearPattern",
       "circularPattern",
       "mirror",
@@ -75,6 +76,7 @@ schema "part" {
     field "z" { type = "quantity:length" default = 0mm }
     field "axis" { type = "List<Float>" required = false }
     field "x_axis" { type = "List<Float>" required = false }
+    field "body" { type = "String" required = false }
     field "feature" { type = "reference" required = false }
     field "selector" { type = "String" required = false }
   }
@@ -89,6 +91,9 @@ schema "part" {
     field "x_axis" { type = "List<Float>" required = false }
     field "scale" { type = "Float" default = 1.0 }
     field "solid" { type = "Int" default = -1 }
+    field "body" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -100,6 +105,7 @@ schema "part" {
     field "number" { type = "Float" required = false }
   }
 
+  // A named body of the part. Its children belong to it; `body = "<name>"` on a feature does the same without nesting.
   block "body" {
     labels = 1
     children = [
@@ -137,6 +143,16 @@ schema "part" {
       "sheetCorner"
     ]
     field "output" { type = "reference" required = false }
+    field "material" {
+      type = "String"
+      required = false
+      description = "The material ID of this body. The part's material when omitted."
+    }
+    field "export" {
+      type = "Bool"
+      default = true
+      description = "Whether this body is part of the exported part. False for a tool or construction body."
+    }
     field "active" { type = "Bool" default = true }
   }
 
@@ -481,6 +497,9 @@ schema "part" {
       default = ["centre", "centre", "min"]
       values = ["min", "centre", "max"]
     }
+    field "body" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -494,6 +513,9 @@ schema "part" {
     field "origin_z" { type = "quantity:length" default = 0mm }
     field "axis" { type = "List<Float>" default = [0, 0, 1] }
     field "datum_axis" { type = "reference" required = false }
+    field "body" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -518,6 +540,9 @@ schema "part" {
     field "draft" { type = "quantity:angle" default = 0deg }
     field "reversed" { type = "Bool" default = false }
     field "symmetric" { type = "Bool" default = false }
+    field "body" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -530,12 +555,15 @@ schema "part" {
     field "origin_z" { type = "quantity:length" default = 0mm }
     field "axis" { type = "List<Float>" default = [0, 0, 1] }
     field "datum_axis" { type = "reference" required = false }
+    field "body" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
   block "hole" {
     labels = 1
-    field "target" { type = "reference" }
+    field "target" { type = "reference" required = false }
     field "style" {
       type = "String"
       default = "plain"
@@ -565,6 +593,7 @@ schema "part" {
     field "face_position" { type = "String" default = "max" values = ["all", "min", "max", "ends"] }
     field "face_name" { type = "String" required = false }
     field "cut" { type = "Bool" default = true }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -577,7 +606,7 @@ schema "part" {
   block "fillet" {
     labels = 1
     children = ["edge"]
-    field "source" { type = "reference" }
+    field "source" { type = "reference" required = false }
     field "radius" { type = "quantity:length" }
     field "edge_geometry" { type = "String" required = false values = ["any", "line", "circle"] }
     field "edge_name" { type = "String" required = false }
@@ -589,13 +618,14 @@ schema "part" {
     }
     field "edge_axis" { type = "List<Float>" required = false }
     field "expected_count" { type = "Int" required = false }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
   block "chamfer" {
     labels = 1
     children = ["edge"]
-    field "source" { type = "reference" }
+    field "source" { type = "reference" required = false }
     field "distance" { type = "quantity:length" }
     field "edge_geometry" { type = "String" required = false values = ["any", "line", "circle"] }
     field "edge_name" { type = "String" required = false }
@@ -607,6 +637,7 @@ schema "part" {
     }
     field "edge_axis" { type = "List<Float>" required = false }
     field "expected_count" { type = "Int" required = false }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -616,6 +647,7 @@ schema "part" {
     field "count" { type = "Int" }
     field "spacing" { type = "quantity:length" }
     field "direction" { type = "List<Float>" default = [1, 0, 0] }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -630,6 +662,7 @@ schema "part" {
     field "start" { type = "quantity:angle" default = 0deg }
     field "span" { type = "quantity:angle" default = 360deg }
     field "orient" { type = "Bool" default = true }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -639,6 +672,9 @@ schema "part" {
     field "path" { type = "reference" }
     field "edge_name" { type = "String" required = false }
     field "edge_geometry" { type = "String" required = false values = ["any", "line", "circle"] }
+    field "body" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -646,6 +682,9 @@ schema "part" {
     labels = 1
     field "sections" { type = "List<reference>" }
     field "ruled" { type = "Bool" default = false }
+    field "body" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -670,6 +709,9 @@ schema "part" {
     field "segments_per_turn" { type = "Int" default = 24 }
     field "operation" { type = "String" default = "new" values = ["new", "fuse", "cut", "common"] }
     field "target" { type = "reference" required = false }
+    field "body" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -688,12 +730,13 @@ schema "part" {
       values = ["midplane", "both", "symmetric", "positive", "negative", "left", "right"]
     }
     field "reversed" { type = "Bool" default = false }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
   block "thread" {
     labels = 1
-    field "target" { type = "reference" }
+    field "target" { type = "reference" required = false }
     field "pitch" { type = "quantity:length" }
     field "major_diameter" { type = "quantity:length" required = false }
     field "diameter" { type = "quantity:length" required = false }
@@ -714,12 +757,13 @@ schema "part" {
     field "starts" { type = "Int" default = 1 }
     field "lead_in_chamfer" { type = "quantity:length" default = 0mm }
     field "segments_per_turn" { type = "Int" default = 24 }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
   block "shell" {
     labels = 1
-    field "source" { type = "reference" }
+    field "source" { type = "reference" required = false }
     field "face_axis" { type = "List<Float>" default = [0, 0, 1] }
     field "face_name" { type = "String" required = false }
     field "open_faces" { type = "List<String>" required = false }
@@ -727,12 +771,13 @@ schema "part" {
     field "x_axis" { type = "List<Float>" required = false }
     field "feature" { type = "reference" required = false }
     field "thickness" { type = "quantity:length" }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
   block "draft" {
     labels = 1
-    field "source" { type = "reference" }
+    field "source" { type = "reference" required = false }
     field "face_axis" { type = "List<Float>" default = [1, 0, 0] }
     field "face_name" { type = "String" required = false }
     field "pull" { type = "List<Float>" default = [0, 0, 1] }
@@ -740,18 +785,20 @@ schema "part" {
     field "neutral_origin" { type = "List<Float>" required = false }
     field "feature" { type = "reference" required = false }
     field "angle" { type = "quantity:angle" }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
   block "mirror" {
     labels = 1
-    field "source" { type = "reference" }
+    field "source" { type = "reference" required = false }
     field "plane" { type = "String" required = false values = ["XY", "XZ", "YZ"] }
     field "normal" { type = "List<Float>" default = [1, 0, 0] }
     field "offset" { type = "quantity:length" default = 0mm }
     field "datum_plane" { type = "reference" required = false }
     field "mode" { type = "String" default = "both" values = ["copy", "both", "fuse"] }
     field "merge" { type = "Bool" required = false }
+    field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -762,7 +809,9 @@ schema "part" {
     field "origin" { type = "List<Float>" required = false }
     field "normal" { type = "List<Float>" default = [0, 0, 1] }
     field "offset" { type = "quantity:length" default = 0mm }
-    field "keep" { type = "String" default = "positive" values = ["positive", "negative"] }
+    field "keep" { type = "String" default = "positive" values = ["positive", "negative", "both"] }
+    field "body" { type = "String" required = false }
+    field "secondary_body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -809,6 +858,8 @@ schema "part" {
     field "bend_deduction" { type = "quantity:length" required = false }
     field "grain_angle" { type = "quantity:angle" required = false }
     field "side" { type = "String" default = "A" values = ["A", "B"] }
+    field "body" { type = "String" required = false }
+    field "export" { type = "Bool" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -918,6 +969,20 @@ schema "part" {
     field "operation" { type = "String" values = ["fuse", "cut", "common"] }
     field "first" { type = "reference" }
     field "second" { type = "reference" }
+    field "active" { type = "Bool" default = true }
+  }
+
+  // Combines whole bodies by name. `target` keeps its name; each tool is used up unless `keep_tools`.
+  block "combine" {
+    labels = 1
+    field "operation" {
+      type = "String"
+      default = "union"
+      values = ["union", "subtract", "intersect"]
+    }
+    field "target" { type = "String" }
+    field "tools" { type = "List<String>" }
+    field "keep_tools" { type = "Bool" default = false }
     field "active" { type = "Bool" default = true }
   }
 }

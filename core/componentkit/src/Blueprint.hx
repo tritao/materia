@@ -234,10 +234,13 @@ struct PinnedAssetRef {
   public final format:String;
 }
 
-/** Pure-data source describing a single solid part body. */
+/**
+ * Pure-data source describing a single solid part body. `bodyName` selects one named body of a
+ * multi-body `.part.hxon` (`"enclosure.part.hxon#lid"`); null is the whole part.
+ */
 enum PartBodySource {
   Features(features:ReadonlyArray<BlueprintFeature>);
-  HxonSource(documentId:String, source:String, params:Map<String, Value>);
+  HxonSource(documentId:String, source:String, params:Map<String, Value>, ?bodyName:String);
 }
 
 /** How the host materializes a blueprint into a single solid part or nested sub-assembly. */
@@ -261,9 +264,13 @@ struct Blueprint {
   public static function featuresBody(features:ReadonlyArray<BlueprintFeature>):BlueprintBody
     return Part(Features(features));
 
-  /** Construct a `BlueprintBody.Part` backed by a `.part.hxon` document source and parameter map. */
-  public static function hxonBody(documentId:String, source:String, params:Map<String, Value>):BlueprintBody
-    return Part(HxonSource(documentId, source, params));
+  /**
+   * Construct a `BlueprintBody.Part` backed by a `.part.hxon` document source and parameter map, or by
+   * the one body `bodyName` of a multi-body document.
+   */
+  public static function hxonBody(documentId:String, source:String, params:Map<String, Value>,
+      ?bodyName:String):BlueprintBody
+    return Part(HxonSource(documentId, source, params, bodyName));
 
   /** True when this blueprint represents a single solid part (rather than a `SubAssembly`). */
   public function isPart():Bool return body.match(Part(_));
@@ -285,10 +292,15 @@ struct Blueprint {
   }
 
   /** Extract the `.part.hxon` source record when backed by `HxonSource`, or `null`. */
-  public function hxonSource():Null<{documentId:String, source:String, params:Map<String, Value>}> {
+  public function hxonSource():Null<{
+    documentId:String,
+    source:String,
+    params:Map<String, Value>,
+    bodyName:Null<String>
+  }> {
     return switch body {
-      case Part(HxonSource(documentId, source, params)):
-        {documentId: documentId, source: source, params: params};
+      case Part(HxonSource(documentId, source, params, bodyName)):
+        {documentId: documentId, source: source, params: params, bodyName: bodyName};
       case Part(Features(_)), SubAssembly(_):
         null;
     };

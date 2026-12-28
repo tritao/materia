@@ -6,10 +6,10 @@ import cadkit.ir.PartFeatureSemantics.ResolvedThreadSpec;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureGraph;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
 import std.collections.ReadonlyArray;
@@ -57,6 +57,6 @@ class ThreadFeature extends Feature {
         case Ok(p): p;
         case Err(e): throw ParametricError(e);
       };
-    return EvaluationResult.fromShape(BlueprintCompiler.executeSingleProgramShape(program));
+    return EvaluationResult.fromShape(FeatureGraph.executeShape(program));
   }
 }

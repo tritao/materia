@@ -236,13 +236,18 @@ class BlueprintHash {
           out.append("}");
         }
         out.append("]");
-      case HxonSource(documentId, src, params):
+      case HxonSource(documentId, src, params, bodyName):
         out.append("hxonPart{doc=");
         appendText(out, documentId);
         out.append(",src=");
         appendHxonSource(out, src);
         out.append(",p=");
         appendMap(out, params);
+        // Written only for a named body, so the digest of every whole part stays what it was.
+        if (bodyName != null) {
+          out.append(",body=");
+          appendText(out, bodyName);
+        }
         out.append("}");
     }
   }

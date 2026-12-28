@@ -74,6 +74,8 @@ typedef HxonBlockEntry = {
   final node:Block;
   final prefix:String;
   final blockPath:String;
+  /** Name of the `body` block around it, or null at part level. */
+  final ?enclosingBody:String;
 }
 
 /**

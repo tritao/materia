@@ -146,7 +146,7 @@ class CompiledBlueprintCache implements std.Disposable {
     final compiled = if (registry != null) {
       try BlueprintCompiler.compileWithRegistry(blueprint, registry, assetStore, maxDepth, this);
     } else {
-      try BlueprintCompiler.compile(blueprint, assetStore);
+      try BlueprintCompiler.compile(blueprint, assetStore, this);
     };
     final entry = CacheEntry(hash, compiled, false, ++accessCounter);
     entries.set(hash, entry);

@@ -30,6 +30,12 @@ import cadkit.parametric.features.RibFeature;
 import cadkit.parametric.features.SplitFeature;
 import cadkit.parametric.features.ThreadFeature;
 import cadkit.parametric.features.SketchFeature;
+import cadkit.parametric.features.ToolCollectionFeature;
+import cadkit.ir.HxonLowererValues;
+import cadkit.ir.PartBodyTable;
+import cadkit.ir.PartBodyTable.PartBodyMetadata;
+import cadkit.ir.PartBodyTable.PartBodyScope;
+import cadkit.ir.PartBodyTable.SplitBodyNames;
 import cadkit.ir.PartFeatureSemantics;
 import spatialkit.LengthUnit;
 import spatialkit.Millimetres;
@@ -47,6 +53,15 @@ typedef FeatureEntry = {
   final editableFeature:Feature;
   final bodyName:Null<String>;
   final solid:Bool;
+  /** The negative half of a split that keeps both; `outputFeature` is the positive one. */
+  final ?negativeHalf:Feature;
+}
+
+/** One finished body of a part and the feature that produced its solid. */
+typedef BodyOutput = {
+  final name:String;
+  final output:Feature;
+  final metadata:PartBodyMetadata;
 }
 
 typedef DatumAxisData = {
@@ -60,6 +75,7 @@ typedef CompileOutput = {
   final entriesByPath:Map<String, FeatureEntry>;
   final entriesByBlockId:Map<String, FeatureEntry>;
   final elementsByBodyId:Map<String, Element>;
+  final bodies:Array<BodyOutput>;
   final datumPlanes:Map<String, Plane>;
   final datumAxes:Map<String, DatumAxisData>;
   final hasProjections:Bool;
@@ -123,6 +139,7 @@ class DocumentHxonCompiler {
     final fillets = featureIndex(part.fillet, part.body, body -> body.fillet, item -> item.header);
     final chamfers = featureIndex(part.chamfer, part.body, body -> body.chamfer, item -> item.header);
     final booleans = featureIndex(part.boolean, part.body, body -> body.boolean, item -> item.header);
+    final combines = featureIndex(part.combine, part.body, _ -> [], item -> item.header);
     final lines = featureIndex(part.linearPattern, part.body, body -> body.linearPattern, item -> item.header);
     final circles = featureIndex(part.circularPattern, part.body, body -> body.circularPattern, item -> item.header);
     final mirrors = featureIndex(part.mirror, part.body, body -> body.mirror, item -> item.header);
@@ -159,7 +176,11 @@ class DocumentHxonCompiler {
     final datumAxes = Map<String, DatumAxisData>();
     final datumPathsDone = Map<String, Bool>();
     var lastSolidFeature:Null<Feature> = null;
-    final lastSolidByBody = Map<String, Feature>();
+    // Every solid is known to the body table by the path of the block that made it.
+    final bodyTable = PartBodyTable();
+    final solidByKey = Map<String, Feature>();
+    final keyBySolid = Map<Int, String>();
+    final bodyOutputs:Array<BodyOutput> = [];
     final projectedSketches:Array<ConstrainedSketchFeature> = [];
 
     // Collect every authored feature block with its enclosing body label so we can resolve
@@ -177,6 +198,12 @@ class DocumentHxonCompiler {
     }
 
     final rootBlock = binding.document.roots[0];
+    final keyOf = (block:Block) -> binding.key(block) ?? HxonPath.blockPath(block);
+    final declaredBodies = PartBodyTable.declared(rootBlock, keyOf, binding.model);
+    for (name => properties in declaredBodies) {
+      _ = try PartBodyTable.parseName(name);
+      bodyTable.describe(name, properties);
+    }
     for (child in rootBlock.children) {
       if (child.kind == "param" || child.kind == "port" || child.kind == "facet") {
         continue;
@@ -185,7 +212,7 @@ class DocumentHxonCompiler {
         final bodyPath = HxonPath.blockPath(child);
         final bodyData = bodies.get(bodyPath);
         if (bodyData == null) return Err('Missing bound body at $bodyPath');
-        final bodyLabel = labelOf(bodyData.header);
+        final bodyLabel = PartBodyTable.labelOf(child);
         final featurePaths:Array<String> = [];
         for (featNode in child.children) {
           registerNode(featNode, bodyLabel);
@@ -200,6 +227,11 @@ class DocumentHxonCompiler {
     final visiting = Map<String, Bool>();
     final compiledSolids = Map<String, Bool>();
     var building:Null<String> = null;
+    // What the feature being compiled does to the bodies; saved while it compiles one it refers to.
+    var scope = PartBodyScope();
+    var takenKey:Null<String> = null;
+    var spentKeys:Array<String> = [];
+    var splitHalf:Null<{feature:Feature, names:SplitBodyNames}> = null;
 
     try {
       var compileRecord:({node: Block, path: String, bodyName: Null<String>}) -> Void = _ -> {};
@@ -226,6 +258,41 @@ class DocumentHxonCompiler {
         if (source is SketchFeature || source is ConstrainedSketchFeature || source is ProfileFeature)
           throw ParametricError('$owner requires a solid source');
         return source;
+      }
+
+      function addSolid(key:String, feature:Feature):Void {
+        solidByKey.set(key, feature);
+        keyBySolid.set(feature.id.toInt(), key);
+      }
+
+      /** Record that the current feature uses up `solid`, and works on it if it is the first. */
+      function spendSolid(solid:Feature):Feature {
+        final key = keyBySolid.get(solid.id.toInt());
+        if (key != null) {
+          if (takenKey == null) takenKey = key;
+          spentKeys.push(key);
+        }
+        return solid;
+      }
+
+      /** The solid an operation works on: the one `ref` names, or the current one of the body it works in. */
+      function bodySolid(ref:Null<String>, owner:String, splitsBoth:Bool = false):Feature {
+        final named = ref == null || ref == "" ? null : solidInput(ref, owner);
+        final refKey = named == null ? null : keyBySolid.get(named.id.toInt());
+        if (named != null && refKey == null) return named;
+        final key = switch splitsBoth ? bodyTable.selectForSplit(scope, refKey) : bodyTable.select(scope, refKey) {
+          case Ok(found): found;
+          case Err(reason) if (named == null): throw ParametricError('$owner requires a target solid. $reason');
+          case Err(reason): throw ParametricError('$owner: $reason');
+        };
+        return spendSolid(solidByKey.get(key) ?? throw ParametricError('$owner requires a target solid'));
+      }
+
+      function bodyHead(name:String, owner:String):Feature {
+        final key = bodyTable.head(name);
+        final solid = key == null ? null : solidByKey.get(key);
+        return solid
+          ?? throw ParametricError('$owner: no body is named "$name" (bodies: ${bodyTable.names().join(", ")})');
       }
 
       function datumPlaneByRef(key:String, owner:String):Plane {
@@ -261,6 +328,7 @@ class DocumentHxonCompiler {
         final node = rec.node;
         final path = rec.path;
         final bodyName = rec.bodyName;
+        final nodeKey = keyOf(node);
         if (node.kind == "datumPlane") {
           final data = datumPlaneDefs.get(path);
           if (data == null) throw ParametricError('Missing bound datumPlane at $path');
@@ -292,6 +360,16 @@ class DocumentHxonCompiler {
           visiting.remove(rec.path);
           return;
         }
+        final outer = {scope: scope, takenKey: takenKey, spentKeys: spentKeys, splitHalf: splitHalf};
+        final namedBody = node.field("body") == null ? null
+          : switch PartBodyTable.parseName(HxonLowererValues.resolveText(binding.model, nodeKey + ".body", "")) {
+            case Ok(name): name;
+            case Err(reason): throw ParametricError('$path: $reason');
+          };
+        scope = PartBodyScope(namedBody, bodyName);
+        takenKey = null;
+        spentKeys = [];
+        splitHalf = null;
         final built:Null<{
           final header:BlockHeader;
           final outputFeature:Feature;
@@ -561,8 +639,8 @@ class DocumentHxonCompiler {
                 final sketch = src as? ConstrainedSketchFeature
                   ?? throw ParametricError("Choose a sketch on a solid face");
                 final target = data.target != null
-                  ? solidInput(data.target, 'extrude "$extLabel" target')
-                  : (sketch.support ?? throw ParametricError("Pad and pocket require a face sketch"));
+                  ? bodySolid(data.target, 'extrude "$extLabel" target')
+                  : spendSolid(sketch.support ?? throw ParametricError("Pad and pocket require a face sketch"));
                 if (node.field("direction") != null || data.reversed || data.symmetric)
                   throw ParametricError("Pad and pocket use the supporting face normal");
                 if (opMode == ExtrudePad) {
@@ -586,10 +664,7 @@ class DocumentHxonCompiler {
                   };
                 }
               case ExtrudeCut, ExtrudeFuse, ExtrudeCommon:
-                final prevSolid = bodyName != null ? lastSolidByBody.get(bodyName) : lastSolidFeature;
-                final target = data.target != null
-                  ? solidInput(data.target, 'extrude "$extLabel" target')
-                  : (prevSolid ?? throw ParametricError('extrude "$extLabel" requires a target solid'));
+                final target = bodySolid(data.target, 'extrude "$extLabel"');
                 final dir = resolveVector(data.direction, 'extrude "$extLabel" direction');
                 final tool = switch extent {
                   case FixedExtent(d):
@@ -632,7 +707,7 @@ class DocumentHxonCompiler {
             final data = holes.get(path);
             if (data == null) throw ParametricError('Missing bound hole at $path');
             final label = labelOf(data.header);
-            final target = compileByRef(data.target, 'hole "$label" target');
+            final target = bodySolid(data.target.path, 'hole "$label"');
             final faceAxis = resolveVector(data.face_axis, 'hole "$label" face_axis');
             final xDir = DocumentHxon.holeXDirection(faceAxis);
             final faceSel = HxonFaceSupport.recipe(faceAxis, data.face_name, data.face_position,
@@ -779,7 +854,7 @@ class DocumentHxonCompiler {
           case "fillet":
             final data = fillets.get(path);
             if (data == null) throw ParametricError('Missing bound fillet at $path');
-            final src = compileByRef(data.source, 'fillet "${labelOf(data.header)}" source');
+            final src = bodySolid(data.source, 'fillet "${labelOf(data.header)}"');
             final radiusVal = switch PartFeatureSemantics.validateFinishAmount("fillet",
               data.radius.value / mmPerUnit) {
                 case Ok(v): v;
@@ -801,7 +876,7 @@ class DocumentHxonCompiler {
           case "chamfer":
             final data = chamfers.get(path);
             if (data == null) throw ParametricError('Missing bound chamfer at $path');
-            final src = compileByRef(data.source, 'chamfer "${labelOf(data.header)}" source');
+            final src = bodySolid(data.source, 'chamfer "${labelOf(data.header)}"');
             final distVal = switch PartFeatureSemantics.validateFinishAmount("chamfer",
               data.distance.value / mmPerUnit) {
                 case Ok(v): v;
@@ -822,7 +897,7 @@ class DocumentHxonCompiler {
             };
           case "linearPattern":
             final data = lines.get(path) ?? throw ParametricError('Missing linear pattern at $path');
-            final source = solidInput(data.source, path);
+            final source = bodySolid(data.source, path);
             final countVal = switch PartFeatureSemantics.validatePatternCount(data.count, 2) {
               case Ok(v): v;
               case Err(reason): throw ParametricError(reason);
@@ -834,7 +909,7 @@ class DocumentHxonCompiler {
             };
           case "circularPattern":
             final data = circles.get(path) ?? throw ParametricError('Missing circular pattern at $path');
-            final source = solidInput(data.source, path);
+            final source = bodySolid(data.source, path);
             final countVal = switch PartFeatureSemantics.validatePatternCount(data.count, 2) {
               case Ok(v): v;
               case Err(reason): throw ParametricError(reason);
@@ -955,7 +1030,7 @@ class DocumentHxonCompiler {
               case Combine(boolOp):
                 final targetKey = data.target
                   ?? throw ParametricError('helix "$label" operation "${data.operation}" requires target');
-                final targetFeat = solidInput(targetKey, 'helix "$label" target');
+                final targetFeat = bodySolid(targetKey, 'helix "$label"');
                 helixTool.label = label + ".tool";
                 if (bodyName != null) helixTool.group = bodyName;
                 cadDoc.add(BooleanFeature(targetFeat, helixTool, toBooleanOperation(boolOp)));
@@ -986,8 +1061,9 @@ class DocumentHxonCompiler {
             final depth:Null<Float> = data.depth == null ? null : data.depth.value / mmPerUnit;
             final ribTool = cadDoc.add(RibFeature(section, isOpenWeb, data.thickness.value / mmPerUnit, depth,
               data.draft.value * (180.0 / Math.PI), data.side, data.reversed));
-            final outFeat:Feature = if (data.target != null) {
-              final targetFeat = solidInput(data.target, 'rib "$label" target');
+            // Without a target or a body of its own to join, a rib is a separate solid.
+            final outFeat:Feature = if (data.target != null || namedBody != null) {
+              final targetFeat = bodySolid(data.target, 'rib "$label"');
               ribTool.label = label + ".tool";
               if (bodyName != null) ribTool.group = bodyName;
               cadDoc.add(BooleanFeature(targetFeat, ribTool, BooleanOperation.Fuse));
@@ -1001,7 +1077,7 @@ class DocumentHxonCompiler {
           case "thread":
             final data = threads.get(path) ?? throw ParametricError('Missing thread at $path');
             final label = labelOf(data.header);
-            final targetFeat = solidInput(data.target, 'thread "$label" target');
+            final targetFeat = bodySolid(data.target.path, 'thread "$label"');
             final datum = data.datum_axis == null ? null
               : datumAxisByRef(data.datum_axis, 'thread "$label" datum_axis');
             final axis = datum != null ? datum.direction : resolveVector(data.axis, 'thread "$label" axis');
@@ -1062,7 +1138,7 @@ class DocumentHxonCompiler {
             }
           case "shell":
             final data = shells.get(path) ?? throw ParametricError('Missing shell at $path');
-            final source = solidInput(data.source, path);
+            final source = bodySolid(data.source, path);
             final shellAxis = resolveVector(data.face_axis, "opening normal");
             final rawThick = data.thickness.value / mmPerUnit;
             final hasOpenFaces = data.open_faces != null && data.open_faces.length > 0;
@@ -1083,7 +1159,7 @@ class DocumentHxonCompiler {
             };
           case "draft":
             final data = drafts.get(path) ?? throw ParametricError('Missing draft at $path');
-            final source = solidInput(data.source, path);
+            final source = bodySolid(data.source, path);
             final angleRad = switch PartFeatureSemantics.validateDraftAngleRad(data.angle.value, true) {
               case Ok(v): v;
               case Err(reason): throw ParametricError('draft "${labelOf(data.header)}": $reason');
@@ -1098,7 +1174,7 @@ class DocumentHxonCompiler {
             };
           case "mirror":
             final data = mirrors.get(path) ?? throw ParametricError('Missing mirror at $path');
-            final source = solidInput(data.source, path);
+            final source = bodySolid(data.source, path);
             final datum = data.datum_plane == null ? null : datumPlaneByRef(data.datum_plane, "mirror datum_plane");
             final planeToken = data.plane;
             final normal = if (datum != null) {
@@ -1126,10 +1202,11 @@ class DocumentHxonCompiler {
           case "split":
             final data = splits.get(path) ?? throw ParametricError('Missing split at $path');
             final splitLabel = labelOf(data.header);
-            final prevSolid = bodyName != null ? lastSolidByBody.get(bodyName) : lastSolidFeature;
-            final target = data.target != null
-              ? solidInput(data.target, 'split "$splitLabel" target')
-              : (prevSolid ?? throw ParametricError('split "$splitLabel" requires a target solid'));
+            // A suppressed split leaves one body, whatever it would keep.
+            final keepsBoth = PartFeatureSemantics.splitKeepsBoth(data.keep);
+            if (!keepsBoth && data.secondary_body != null)
+              throw ParametricError('split "$splitLabel": secondary_body requires keep = "both"');
+            final target = bodySolid(data.target, 'split "$splitLabel"', keepsBoth);
             final datum = data.plane == null ? null : datumPlaneByRef(data.plane, 'split "$splitLabel" plane');
             final hasExplicitOrigin = data.origin != null;
             final origArr = data.origin;
@@ -1160,13 +1237,29 @@ class DocumentHxonCompiler {
               rawNy: rawNorm[1],
               rawNz: rawNorm[2],
               offset: data.offset.value / mmPerUnit,
-              rawKeep: data.keep
+              rawKeep: keepsBoth ? "positive" : data.keep
             }) {
               case Ok(v): v;
               case Err(reason): throw ParametricError('split "$splitLabel": $reason');
             };
             final feat = cadDoc.add(SplitFeature(target, Vector(resolved.ox, resolved.oy, resolved.oz),
               Vector(resolved.nx, resolved.ny, resolved.nz), resolved.keepNegative));
+            final targetKey = takenKey;
+            if (keepsBoth && data.active && targetKey != null) {
+              final secondary = data.secondary_body == null
+                ? null : switch PartBodyTable.parseName(data.secondary_body) {
+                  case Ok(name): name;
+                  case Err(reason): throw ParametricError('split "$splitLabel": $reason');
+                };
+              final names = switch bodyTable.splitNames(scope, targetKey, secondary) {
+                case Ok(found): found;
+                case Err(reason): throw ParametricError('split "$splitLabel": $reason');
+              };
+              final negative = cadDoc.add(SplitFeature(target, Vector(resolved.ox, resolved.oy, resolved.oz),
+                Vector(resolved.nx, resolved.ny, resolved.nz), true));
+              negative.label = '$splitLabel (${names.secondary})';
+              splitHalf = {feature: negative, names: names};
+            }
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -1179,14 +1272,45 @@ class DocumentHxonCompiler {
               case Ok(parsed): toBooleanOperation(parsed);
               case Err(reason): throw ParametricError('boolean "${labelOf(data.header)}": $reason');
             };
+            _ = spendSolid(first);
+            _ = spendSolid(second);
             final feat = cadDoc.add(BooleanFeature(first, second, op));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
+          case "combine":
+            final data = combines.get(path) ?? throw ParametricError('Missing combine at $path');
+            final owner = 'combine "${labelOf(data.header)}"';
+            final op = switch PartFeatureSemantics.parseBooleanOp(data.operation, true) {
+              case Ok(parsed): toBooleanOperation(parsed);
+              case Err(reason): throw ParametricError('$owner: $reason');
+            };
+            final toolNames = switch PartFeatureSemantics.resolveCombineTools(data.target, data.tools) {
+              case Ok(names): names;
+              case Err(reason): throw ParametricError('$owner: $reason');
+            };
+            var result = spendSolid(bodyHead(data.target.trim(), owner));
+            for (i in 0...toolNames.length) {
+              final tool = bodyHead(toolNames[i], owner);
+              if (!data.keep_tools) _ = spendSolid(tool);
+              final step = cadDoc.add(BooleanFeature(result, tool, op));
+              final combineId = data.header.id;
+              if (i + 1 < toolNames.length) {
+                step.label = '${labelOf(data.header)}.step$i';
+                if (combineId != null) cadDoc.nameFeature(step, 'hxon-${combineId}__step$i');
+              }
+              result = step;
+            }
+            {
+              header: data.header, outputFeature: result, editableFeature: result, isActive: data.active, isSolid: true
+            };
           default:
             final ext = extensionByKind.get(node.kind);
             if (ext != null) {
-              ext.compileBlock(node.kind, path, node, part, cadDoc, mmPerUnit, compileByRef);
+              final compiled = ext.compileBlock(node.kind, path, node, part, cadDoc, mmPerUnit, compileByRef);
+              final base = compiled == null ? null : baseSolid(compiled.outputFeature, extensions);
+              if (base != null) _ = spendSolid(base);
+              compiled;
             } else if (node.kind == "sheetBase" || node.kind == "sheetFlange" || node.kind == "sheetCut"
               || node.kind == "sheetHem" || node.kind == "sheetJog" || node.kind == "sheetRip"
               || node.kind == "sheetCorner") {
@@ -1198,6 +1322,14 @@ class DocumentHxonCompiler {
 
         building = previous;
         visiting.remove(rec.path);
+        final ownScope = scope;
+        final inputKey = takenKey;
+        final spent = spentKeys;
+        final half = splitHalf;
+        scope = outer.scope;
+        takenKey = outer.takenKey;
+        spentKeys = outer.spentKeys;
+        splitHalf = outer.splitHalf;
         if (built == null) return;
         final header = built.header;
         final outputFeature = built.outputFeature;
@@ -1210,6 +1342,7 @@ class DocumentHxonCompiler {
         if (stableId != null) {
           cadDoc.nameFeature(outputFeature, "hxon-" + stableId);
           if (editableFeature != outputFeature) cadDoc.nameFeature(editableFeature, "hxon-" + stableId + "-tool");
+          if (half != null) cadDoc.nameFeature(half.feature, "hxon-" + stableId + "__negative");
         }
         outputFeature.label = label;
         if (bodyName != null) outputFeature.group = bodyName;
@@ -1227,7 +1360,8 @@ class DocumentHxonCompiler {
           outputFeature: outputFeature,
           editableFeature: editableFeature,
           solid: isSolid,
-          bodyName: bodyName
+          bodyName: bodyName,
+          negativeHalf: half?.feature
         };
         entriesByPath.set(path, entry);
         final id = header.id;
@@ -1238,7 +1372,23 @@ class DocumentHxonCompiler {
         if (isSolid) {
           compiledSolids.set(path, true);
           lastSolidFeature = outputFeature;
-          if (bodyName != null) lastSolidByBody.set(bodyName, outputFeature);
+          addSolid(path, outputFeature);
+          for (key in spent) bodyTable.spend(key);
+          if (half != null) {
+            final negativeKey = path + "__negative";
+            addSolid(negativeKey, half.feature);
+            bodyTable.commitSplit(path, negativeKey, half.names);
+          } else {
+            bodyTable.commit(path, ownScope, inputKey);
+            final name = bodyTable.ownerOf(path);
+            // Sheet metal names its stock in `material`.
+            final hasMaterial = node.field("material") != null && node.kind != "sheetBase";
+            if (name != null && inputKey == null && !declaredBodies.exists(name)
+              && (hasMaterial || node.field("export") != null)) {
+              final read = PartBodyTable.readMetadata(node, nodeKey, binding.model);
+              bodyTable.describe(name, PartBodyMetadata(hasMaterial ? read.material : null, read.export));
+            }
+          }
         }
       };
 
@@ -1250,10 +1400,23 @@ class DocumentHxonCompiler {
       }
 
       if (producer == null) {
+        final inconsistent = bodyTable.problem();
+        if (inconsistent != null) throw ParametricError(inconsistent);
+        for (head in bodyTable.finish()) {
+          final solid = solidByKey.get(head.featureId);
+          if (solid != null) {
+            bodyOutputs.push({
+              name: head.name,
+              output: visibleOutput(solid, extensions),
+              metadata: head.metadata
+            });
+          }
+        }
+        final shown = Map<String, Bool>();
         for (bodyInfo in bodyNodes) {
           final bodyData = bodyInfo.body;
           if (!bodyData.active) continue;
-          final bodyLabel = labelOf(bodyData.header);
+          final bodyLabel = PartBodyTable.labelOf(bodyInfo.block);
           var lastBodySolid:Null<Feature> = null;
           for (featPath in bodyInfo.featurePaths) {
             if (compiledSolids.exists(featPath)) {
@@ -1264,11 +1427,17 @@ class DocumentHxonCompiler {
           final bodyOutName = bodyData.output;
           final bodyOut = bodyOutName != null
             ? resolveFeature(featureLookup, bodyOutName, 'body "$bodyLabel" output')
-            : lastBodySolid;
+            : (bodyOutputs.find(item -> item.name == bodyLabel)?.output ?? lastBodySolid);
           if (bodyOut != null) {
+            shown.set(bodyLabel, true);
             final element = cadDoc.createElement(bodyLabel, visibleOutput(bodyOut, extensions));
             final bodyId = bodyData.header.id;
             if (bodyId != null) elementsByBodyId.set(bodyId, element);
+          }
+        }
+        if (bodyOutputs.length > 1) {
+          for (body in bodyOutputs) {
+            if (!shown.exists(body.name)) _ = cadDoc.createElement(body.name, body.output);
           }
         }
       }
@@ -1278,7 +1447,15 @@ class DocumentHxonCompiler {
         cadDoc.setOutput(visibleOutput(resolveFeature(featureLookup, explicitOutput,
           'part "${labelOf(part.header)}" output'), extensions));
       } else if (producer == null && lastSolidFeature != null) {
-        cadDoc.setOutput(visibleOutput(lastSolidFeature, extensions));
+        final exported = [for (body in bodyOutputs) if (body.metadata.export) body];
+        if (exported.length == 0) throw ParametricError("The part exports none of its bodies");
+        cadDoc.setOutput(if (exported.length > 1) {
+          cadDoc.add(ToolCollectionFeature([for (body in exported) body.output], [for (body in exported) body.name]));
+        } else if (bodyOutputs.length > 1) {
+          exported[0].output;
+        } else {
+          visibleOutput(lastSolidFeature, extensions);
+        });
       }
 
       cadDoc.recompute();
@@ -1301,6 +1478,7 @@ class DocumentHxonCompiler {
         entriesByPath: entriesByPath,
         entriesByBlockId: entriesByBlockId,
         elementsByBodyId: elementsByBodyId,
+        bodies: bodyOutputs,
         datumPlanes: datumPlanes,
         datumAxes: datumAxes
       });

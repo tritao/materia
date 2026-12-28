@@ -4,10 +4,10 @@ import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
 import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.PartFeatureSemantics;
 import cadkit.modeling.Plane;
-import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureGraph;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
 import cadkit.sketch.ProfileCurve;
@@ -95,7 +95,7 @@ class RibFeature extends Feature {
         case Ok(p): p;
         case Err(e): throw ParametricError(e);
       };
-    return EvaluationResult.fromShape(BlueprintCompiler.executeSingleProgramShape(program));
+    return EvaluationResult.fromShape(FeatureGraph.executeShape(program));
   }
 
   internal static function extractClosedProfile2D(feature:Feature, context:EvaluationContext):{

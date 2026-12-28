@@ -1,5 +1,8 @@
 package projectkit.authoring;
 
+import cadkit.ir.FeatureGraphLowerer;
+import cadkit.ir.PartBodyTable;
+import cadkit.ir.PartBodyTable.PartBodyMetadata;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintPort;
@@ -10,6 +13,7 @@ import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentDescriptor.InputSpec;
+import componentkit.ComponentRegistry;
 import componentkit.TypeFamily;
 import std.document.Block;
 import std.document.Document;
@@ -45,6 +49,7 @@ private struct PurePartPortInput {
   public final z:Quantity;
   public final axis:Null<Array<Float>>;
   public final x_axis:Null<Array<Float>>;
+  public final body:Null<String>;
   public final feature:Null<String>;
   public final selector:Null<String>;
 }
@@ -59,12 +64,17 @@ private struct PurePartImportInput {
   public final x_axis:Null<Array<Float>>;
   public final scale:Float;
   public final solid:Int;
+  public final body:Null<String>;
+  public final material:Null<String>;
+  public final export:Null<Bool>;
   public final active:Bool;
 }
 
 private struct PurePartBodyInput {
   public final header:BlockHeader;
   public final output:Null<String>;
+  public final material:Null<String>;
+  public final export:Bool;
   public final active:Bool;
   @:rename("import")
   public final imports:Array<PurePartImportInput>;
@@ -123,6 +133,7 @@ private struct PurePartSchemaInput {
   public final datumPlane:Array<JsonValue>;
   public final datumAxis:Array<JsonValue>;
   public final body:Array<PurePartBodyInput>;
+  public final combine:Array<JsonValue>;
   public final sketch:Array<JsonValue>;
   public final constrained:Array<JsonValue>;
   public final profile:Array<JsonValue>;
@@ -276,6 +287,95 @@ class PurePartComponent {
     return Ok(descriptor);
   }
 
+  /** Port metadata key naming the body a port is on, for a port that says so. */
+  static inline final PORT_BODY = "body";
+
+  static inline final PART_SUFFIX = ".part.hxon";
+
+  /**
+   * Resolve a component reference against `registry`. `"<component>#<body>"` is one body of a multi-body part, with
+   * the inputs of the whole part; the component may be given as its file, `"enclosure.part.hxon#lid"`. The result has
+   * `reference` as its ID. A reference without a body resolves as `ComponentRegistry.resolve` does.
+   */
+  public static function resolveReference(registry:ComponentRegistry, reference:String,
+      ?version:String):Result<ComponentDescriptor, String> {
+    final parts = reference.splitOnceLast("#");
+    if (parts == null || registry.has(reference, version)) return registry.resolve(reference, version);
+    final body = try PartBodyTable.parseName(parts.after).mapErr(reason -> 'Component "$reference": $reason');
+    final file = parts.before.trim();
+    final id = file.endsWith(PART_SUFFIX) && !registry.has(file, version)
+      ? file.substring(0, file.length - PART_SUFFIX.length) : file;
+    return Ok(bodyDescriptor(try registry.resolve(id, version), body, reference));
+  }
+
+  /** The component that is body `bodyName` of the multi-body part `master`. */
+  public static function bodyDescriptor(master:ComponentDescriptor, bodyName:String,
+      ?id:String):ComponentDescriptor {
+    return ComponentDescriptor({
+      id: id ?? master.id + "#" + bodyName,
+      label: '${master.label} ($bodyName)',
+      version: master.version,
+      sourceKind: master.sourceKind
+    }, [for (item in master.inputs) item], [for (item in master.hostInputs) item],
+      (inputs, host) -> bodyBlueprint(try master.build(inputs, host), bodyName),
+      (inputs, host) -> master.describe(inputs, host));
+  }
+
+  /**
+   * The blueprint of body `bodyName` of a multi-body part: its solid, material and ports. A port belongs to the body
+   * it names, or else to every body its feature is part of; one without either is on every body. So is a port that
+   * names just a feature when only the B-Rep compiler can follow the part, as with sketch arcs or sheet metal.
+   */
+  public static function bodyBlueprint(master:Blueprint, bodyName:String):Result<Blueprint, String> {
+    final owner = 'Component "${master.componentId}#$bodyName"';
+    final hxon = master.hxonSource();
+    if (hxon == null) return Err('$owner: only a .part.hxon part has named bodies');
+    final all = try FeatureGraphLowerer.tryLowerSource(hxon.source, hxon.params, null, null, null, true)
+      .mapErr(reason -> '$owner: $reason');
+    var metadata:Null<PartBodyMetadata> = null;
+    var features:Null<Map<String, Bool>> = null;
+    if (all != null) {
+      final own = try all.forBody(bodyName).mapErr(reason -> '$owner: $reason');
+      metadata = own.bodies[0].metadata;
+      final ids = Map<String, Bool>();
+      for (feature in own.features) ids.set(feature.id, true);
+      features = ids;
+    } else {
+      // Only the B-Rep compiler can follow this part's history, but its `body` blocks are still readable.
+      metadata = try declaredBody(hxon.source, bodyName).mapErr(reason -> '$owner: $reason');
+    }
+    if (metadata?.export == false) return Err('$owner is a construction body, which the part does not export');
+
+    final ports = [for (port in master.ports) if (isOnBody(port, bodyName, features)) port];
+    final facets = [for (facet in master.facets) facet];
+    final material = metadata?.material;
+    if (material != null) {
+      final at = facets.findIndex(facet -> facet.kind == MATERIAL_FACET);
+      final named = BlueprintFacet(MATERIAL_FACET, ["value" => Text(material)]);
+      if (at < 0) facets.push(named) else facets[at] = named;
+    }
+    return Ok(Blueprint(master.componentId + "#" + bodyName, master.version,
+      Blueprint.hxonBody(hxon.documentId, hxon.source, hxon.params, bodyName), ports, facets, master.findings,
+      master.assets));
+  }
+
+  static inline final MATERIAL_FACET = "materialkit.material";
+
+  static function declaredBody(source:String, bodyName:String):Result<Null<PartBodyMetadata>, String> {
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    final binding = try Hxon.bindDocument<PurePartSchemaInput>(doc, partSchema, Units.metricMm(), HxonPath.blockPath);
+    return Ok(PartBodyTable.declared(doc.roots[0], block -> binding.key(block) ?? HxonPath.blockPath(block),
+      binding.model).get(bodyName));
+  }
+
+  static function isOnBody(port:BlueprintPort, bodyName:String, features:Null<Map<String, Bool>>):Bool {
+    if (port.metadata.get(PORT_BODY) is Text(name)) return name == bodyName;
+    return switch port.anchor {
+      case TopologyAnchor(target) if (features != null && target.feature != ""): features.exists(target.feature);
+      default: true;
+    };
+  }
+
   /** Extract and validate all `port` blocks on a validated `part` root block. */
   public static function extractPorts(root:Block, model:Evaluator):Result<Array<BlueprintPort>, String> {
     final keys = evaluatorKeys(root);
@@ -298,6 +398,7 @@ class PurePartComponent {
         oz: resolveFloatDefault(model, prefix + ".z", 0.0),
         axis: resolveFloatList(model, block, prefix, "axis"),
         xAxis: resolveFloatList(model, block, prefix, "x_axis"),
+        body: resolveOptionalString(model, block, prefix, "body"),
         feature: resolveOptionalString(model, block, prefix, "feature"),
         selector: resolveOptionalString(model, block, prefix, "selector")
       }));
@@ -321,6 +422,7 @@ class PurePartComponent {
         oz: port.z.amount,
         axis: port.axis,
         xAxis: port.x_axis,
+        body: port.body,
         feature: port.feature,
         selector: port.selector
       }));
@@ -329,10 +431,12 @@ class PurePartComponent {
   }
 
   static function buildPort(spec:PortSpec):Result<BlueprintPort, String> {
+    final metadata = Map<String, Value>();
+    if (spec.body != null) metadata.set(PORT_BODY, Text(try PartBodyTable.parseName(spec.body)));
     return switch spec.anchor {
       case "datum":
         final pose = try datumPose(spec.name, spec.ox, spec.oy, spec.oz, spec.axis, spec.xAxis);
-        Ok(BlueprintPort.datum(spec.name, spec.kind, pose));
+        Ok(BlueprintPort.datum(spec.name, spec.kind, pose, metadata));
       case "face", "edge", "axis":
         final selector = spec.selector;
         if (selector == null || selector.trim() == "")
@@ -342,7 +446,7 @@ class PurePartComponent {
           case "edge": TopologyKind.Edge;
           default: TopologyKind.Axis;
         };
-        Ok(BlueprintPort.topology(spec.name, spec.kind, spec.feature ?? "", topoKind, selector.trim()));
+        Ok(BlueprintPort.topology(spec.name, spec.kind, spec.feature ?? "", topoKind, selector.trim(), metadata));
       default:
         Err('Port "${spec.name}" has unsupported anchor "${spec.anchor}"');
     };
@@ -619,6 +723,7 @@ private typedef PortSpec = {
   oz:Float,
   axis:Null<Array<Float>>,
   xAxis:Null<Array<Float>>,
+  body:Null<String>,
   feature:Null<String>,
   selector:Null<String>
 }

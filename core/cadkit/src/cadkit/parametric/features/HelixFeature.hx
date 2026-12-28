@@ -3,10 +3,10 @@ package cadkit.parametric.features;
 import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.PartFeatureSemantics;
 import cadkit.modeling.Vector;
-import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureGraph;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
 import componentkit.Blueprint.BlueprintFeature;
@@ -136,6 +136,6 @@ class HelixFeature extends Feature {
         case Ok(p): p;
         case Err(e): throw ParametricError(e);
       };
-    return EvaluationResult.fromShape(BlueprintCompiler.executeSingleProgramShape(program));
+    return EvaluationResult.fromShape(FeatureGraph.executeShape(program));
   }
 }

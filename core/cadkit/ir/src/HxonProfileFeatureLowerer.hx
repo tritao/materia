@@ -50,14 +50,16 @@ class HxonProfileFeatureLowerer {
     final isCommon = opMode == ExtrudeCommon;
     final combinesTarget = isPad || isPocket || isCut || isFuse || isCommon;
 
-    final explicitTargetId = node.field("target") != null
-      ? state.resolveRef(HxonLowererValues.fieldRefId(node, "target"))
-      : null;
-    if (node.field("target") != null && explicitTargetId == null) return false;
+    final hasTarget = HxonLowererState.hasRef(node, "target");
+    final explicitTargetId = hasTarget ? state.solidInput(node, "target") : null;
+    if (hasTarget && explicitTargetId == null) return false;
     final supportRef = (isPad || isPocket) && srcKey != null ? state.profileSupportLookup.get(srcKey) : null;
     final supportSolidId = explicitTargetId
-      ?? (if (supportRef != null) state.resolveRef(supportRef) else if (combinesTarget) state.lastSolidId else null);
+      ?? (if (supportRef != null) state.resolveRef(supportRef) else if (combinesTarget) state.solidInput(node,
+      "target") else null);
     if (combinesTarget && supportSolidId == null) return false;
+    // A plain extrusion only measures against its target, so it starts a solid of its own.
+    state.inputId = combinesTarget ? supportSolidId : null;
     if (throughAll && supportSolidId == null) return false;
 
     final plane = prof.plane;
@@ -638,7 +640,7 @@ class HxonProfileFeatureLowerer {
     }
 
     if (spec.operation is Combine(boolOp)) {
-      final targetId = state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
+      final targetId = state.solidInput(node, "target");
       if (targetId == null) return false;
       helixFields.set("target", Text(targetId));
       helixFields.set("boolean", Text(PartFeatureSemantics.booleanOpToken(boolOp)));
@@ -651,8 +653,9 @@ class HxonProfileFeatureLowerer {
   public static function lowerRib(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
     var targetId:Null<String> = null;
-    if (node.field("target") != null) {
-      targetId = state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
+    // Without a target or a body of its own to join, a rib is a separate solid.
+    if (HxonLowererState.hasRef(node, "target") || state.scope.named != null) {
+      targetId = state.solidInput(node, "target");
       if (targetId == null) return false;
     }
 
@@ -735,7 +738,7 @@ class HxonProfileFeatureLowerer {
 
   public static function lowerThread(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final targetId = state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
+    final targetId = state.solidInput(node, "target");
     if (targetId == null) return false;
 
     final pitchOpt = HxonLowererValues.resolveOptNum(eval, '$prefix.pitch');

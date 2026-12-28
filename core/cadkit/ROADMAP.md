@@ -52,7 +52,7 @@ first-class `block "import"` + `AssetStore`).
 
 ---
 
-## C-2 — Multi-Body `.part.hxon` & Master-Modeling *(Queued)*
+## C-2 — Multi-Body `.part.hxon` & Master-Modeling *(Implemented)*
 
 ### Problem
 A `.part.hxon` currently evaluates to a single active solid (`split` discards

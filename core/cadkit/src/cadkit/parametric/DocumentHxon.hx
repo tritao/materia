@@ -3,6 +3,7 @@ package cadkit.parametric;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentHxonCompiler.BodyOutput;
 import cadkit.parametric.DocumentHxonCompiler.CompileOutput;
 import cadkit.parametric.DocumentHxonCompiler.DatumAxisData;
 import cadkit.parametric.DocumentHxonCompiler.FeatureEntry;
@@ -69,6 +70,8 @@ class DocumentHxon implements std.Disposable {
   final datumPlanes:Map<String, Plane>;
   final datumAxes:Map<String, DatumAxisData>;
   final hasProjections:Bool;
+  /** Every finished body of the part, exported or not, in the order they were first named. */
+  public final bodies:Array<BodyOutput>;
   public final extensions:Array<PartHxonExtension>;
   public final assetStore:Null<AssetStore>;
 
@@ -88,6 +91,7 @@ class DocumentHxon implements std.Disposable {
     this.entriesByPath = compiled.entriesByPath;
     this.entriesByBlockId = compiled.entriesByBlockId;
     this.elementsByBodyId = compiled.elementsByBodyId;
+    this.bodies = compiled.bodies;
     this.datumPlanes = compiled.datumPlanes;
     this.datumAxes = compiled.datumAxes;
     this.extensions = extensions ?? [];
@@ -602,6 +606,7 @@ class DocumentHxon implements std.Disposable {
         entriesByPath: entriesByPath,
         entriesByBlockId: entriesByBlockId,
         elementsByBodyId: elementsByBodyId,
+        bodies: bodies,
         datumPlanes: datumPlanes,
         datumAxes: datumAxes
       }, {

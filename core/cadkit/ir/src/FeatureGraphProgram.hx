@@ -3,6 +3,8 @@ package cadkit.ir;
 import cadkit.ir.FeatureGraphCurveOps.HelixPathSpec;
 import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphOpBuilders.FeatureGraphBuildState;
+import cadkit.ir.PartBodyTable.PartBodyHead;
+import cadkit.ir.PartBodyTable.PartBodyMetadata;
 import componentkit.Blueprint.BlueprintFeature;
 import std.Int64;
 import std.collections.ReadonlyArray;
@@ -115,7 +117,12 @@ struct FeatureGraphImportedMesh {
   public final indices:ReadonlyArray<Int>;
 }
 
-/** Complete backend-agnostic FeatureGraph IR program (ops, 2D profile & 3D path side-tables, and index metadata). */
+/**
+ * Complete backend-agnostic FeatureGraph IR program (ops, 2D profile & 3D path side-tables, and index metadata).
+ *
+ * `bodyOutputs` gives the op holding the final solid of each named body and `bodyMetadata` its material and
+ * whether it is exported. A single-body program has just `"main"`.
+ */
 struct FeatureGraphProgramData {
   public final ops:ReadonlyArray<FeatureGraphOpData>;
   public final profileXy:ReadonlyArray<Float>;
@@ -127,6 +134,15 @@ struct FeatureGraphProgramData {
   public final idToOpIndex:Map<String, Int>;
   public final consumed:Map<Int, Bool>;
   public final importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [];
+  public final bodyOutputs:Map<String, Int> = Map();
+  public final bodyMetadata:Map<String, PartBodyMetadata> = Map();
+
+  /** Names of the exported bodies in op order. */
+  public function exportedBodies():Array<String> {
+    final names = [for (name in bodyOutputs.keys()) if (bodyMetadata.get(name)?.export ?? true) name];
+    names.sort((a, b) -> (bodyOutputs.get(a) ?? -1) - (bodyOutputs.get(b) ?? -1));
+    return names;
+  }
 }
 
 /**
@@ -142,7 +158,8 @@ class FeatureGraphProgram {
   public static function fromFeatures(features:ReadonlyArray<BlueprintFeature>, circularSegments:Int = 0,
       tagPrefix:String = "bp-", ?explicitOutputId:String,
       ownerLabel:String = "FeatureGraph",
-      ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>):Result<FeatureGraphProgramData, String> {
+      ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>,
+      ?bodies:ReadonlyArray<PartBodyHead>):Result<FeatureGraphProgramData, String> {
     if (features.length == 0) return Err('FeatureGraph for "$ownerLabel" has no features');
 
     final defaultCurveSegs = circularSegments > 0 ? circularSegments : FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS;
@@ -217,9 +234,24 @@ class FeatureGraphProgram {
       outputOpIndex = resolvedOut;
     }
 
+    final bodyOutputs = Map<String, Int>();
+    final bodyMetadata = Map<String, PartBodyMetadata>();
+    if (bodies == null || bodies.length == 0) {
+      bodyOutputs.set(PartBodyTable.MAIN, outputOpIndex >= 0 ? outputOpIndex : state.lastSolidIdx);
+      bodyMetadata.set(PartBodyTable.MAIN, PartBodyMetadata());
+    } else {
+      for (body in bodies) {
+        final opIndex = state.idToOpIndex.get(body.featureId);
+        if (opIndex == null)
+          return Err('FeatureGraph "$ownerLabel" body "${body.name}" has unknown feature "${body.featureId}"');
+        bodyOutputs.set(body.name, opIndex);
+        bodyMetadata.set(body.name, body.metadata);
+      }
+    }
+
     return Ok(FeatureGraphProgramData(state.ops, state.profileXy, state.profileLoopCounts, state.profileLoopZ,
       state.pathXyz, state.pathPointCounts, outputOpIndex, state.idToOpIndex, state.consumed,
-      state.importedMeshes));
+      state.importedMeshes, bodyOutputs, bodyMetadata));
   }
 
   /** Build a single-box fallback program centered at `(cx, cy, cz)` with extents `(sx, sy, sz)`. */
@@ -229,7 +261,8 @@ class FeatureGraphProgram {
       a: {x: cx - sx * 0.5, y: cy - sy * 0.5, z: cz - sz * 0.5},
       b: {x: sx, y: sy, z: sz}
     });
-    return FeatureGraphProgramData([op], [], [], [], [], [], -1, Map(), Map());
+    return FeatureGraphProgramData([op], [], [], [], [], [], -1, Map(), Map(), [], [PartBodyTable.MAIN => 0],
+      [PartBodyTable.MAIN => PartBodyMetadata()]);
   }
 
   /** Serialize a `FeatureGraphProgramData` into canonical JSON wire fields for browser/Wasm/IPC consumers. */
@@ -271,6 +304,20 @@ class FeatureGraphProgram {
         ])));
       }
       fields.push(JsonField("importedMeshes", List(meshesJson)));
+    }
+    // A single-body program keeps its wire format: its one body is what `outputOpIndex` selects.
+    final bodyNames = [for (name in program.bodyOutputs.keys()) name];
+    if (bodyNames.length > 1) {
+      bodyNames.sort((a, b) -> std.Comparison.compare(a, b));
+      fields.push(JsonField("bodies", List([for (name in bodyNames) {
+        final meta = program.bodyMetadata.get(name) ?? PartBodyMetadata();
+        Object(JsonObject.of([
+          JsonField("name", Text(name)),
+          JsonField("opIndex", Integer(Int64.ofInt(program.bodyOutputs.get(name) ?? -1))),
+          JsonField("material", meta.material == null ? Null : Text(meta.material)),
+          JsonField("export", Bool(meta.export))
+        ]));
+      }])));
     }
     return fields;
   }

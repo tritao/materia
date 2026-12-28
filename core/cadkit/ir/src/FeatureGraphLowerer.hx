@@ -9,6 +9,9 @@ import cadkit.ir.HxonLowererValues.HxonBoxTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonCylTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonDatumAxis;
 import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
+import cadkit.ir.PartBodyTable.PartBodyHead;
+import cadkit.ir.PartBodyTable.PartBodyMetadata;
+import cadkit.ir.PartBodyTable.PartBodyScope;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.PartBodySource;
 import std.collections.ReadonlyArray;
@@ -20,12 +23,80 @@ import std.expression.Units;
 import std.expression.Value;
 import std.schema.HxonPath;
 
-/** Pure-data result of lowering a single solid part into unified `FeatureGraph` IR. */
+/**
+ * Pure-data result of lowering a part into unified `FeatureGraph` IR. `outputFeatureId` is null when the result is
+ * every solid no other feature uses, as for a part of several bodies. `bodies` is empty when a caller asked for a
+ * single feature of the history rather than the part.
+ */
 struct LoweredFeatureGraph {
   public final features:ReadonlyArray<BlueprintFeature>;
   public final outputFeatureId:Null<String>;
   public final tagPrefix:String;
   public final importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [];
+  public final bodies:ReadonlyArray<PartBodyHead> = [];
+
+  /** Just the body `name` and the features it is made from, which keep their IDs and so their persistent names. */
+  public function forBody(name:String):Result<LoweredFeatureGraph, String> {
+    final body = bodies.find(item -> item.name == name);
+    if (body == null)
+      return Err('Part has no body "$name" (bodies: ${[for (item in bodies) item.name].join(", ")})');
+    return Ok(LoweredFeatureGraph(featuresOf([body]), body.featureId, tagPrefix, importedMeshes, [body]));
+  }
+
+  /** The part without its tool and construction bodies, or null when it exports none. */
+  public function exportedOnly():Null<LoweredFeatureGraph> {
+    if (bodies.length < 2) return this;
+    final exported = [for (body in bodies) if (body.metadata.export) body];
+    if (exported.length == 0) return null;
+    // An output the document names is the whole result.
+    final output = outputFeatureId;
+    if (output != null) {
+      final chosen = bodies.find(item -> item.featureId == output);
+      return chosen == null ? this : LoweredFeatureGraph(featuresOf([chosen]), output, tagPrefix, importedMeshes,
+        [chosen]);
+    }
+    if (exported.length == 1) {
+      return LoweredFeatureGraph(featuresOf(exported), exported[0].featureId, tagPrefix, importedMeshes, exported);
+    }
+    final kept = featuresOf(exported);
+    final used = Map<String, Bool>();
+    for (feature in kept) {
+      for (id in inputsOf(feature)) used.set(id, true);
+    }
+    // The result is every unused solid, so a body kept as a combine tool goes in as a copy.
+    final heads:Array<PartBodyHead> = [];
+    for (body in exported) {
+      if (!used.exists(body.featureId)) {
+        heads.push(body);
+        continue;
+      }
+      final copyId = body.featureId + "__body";
+      kept.push(BlueprintFeature(copyId, "place", ["source" => Text(body.featureId)]));
+      heads.push(PartBodyHead(body.name, copyId, body.metadata));
+    }
+    return LoweredFeatureGraph(kept, null, tagPrefix, importedMeshes, heads);
+  }
+
+  function featuresOf(heads:Array<PartBodyHead>):Array<BlueprintFeature> {
+    final needed = Map<String, Bool>();
+    for (body in heads) needed.set(body.featureId, true);
+    var index = features.length;
+    while (--index >= 0) {
+      final feature = features[index];
+      if (!needed.exists(feature.id)) continue;
+      for (id in inputsOf(feature)) needed.set(id, true);
+    }
+    return [for (feature in features) if (needed.exists(feature.id)) feature];
+  }
+
+  /** Every feature `feature` names: the solids it takes and the one its edge or face selector is limited to. */
+  static function inputsOf(feature:BlueprintFeature):Array<String> {
+    final ids:Array<String> = [];
+    for (key in ["target", "source", "first", "second", "tool", "feature"]) {
+      if (feature.fields.get(key) is Text(id)) ids.push(id);
+    }
+    return ids;
+  }
 }
 
 /** Optional lowering configuration for `FeatureGraphLowerer.lowerPartBody` and `lowerPartProgram`. */
@@ -34,7 +105,9 @@ typedef PartLowerOptions = {
   ?solvedProfiles:Map<String, SolvedSketchProfile>,
   ?targetOutputId:String,
   ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>,
-  ?componentId:String
+  ?componentId:String,
+  /** Keep tool and construction bodies, and list every body in the output table. */
+  ?allBodies:Bool
 }
 
 /** Kernel-free 2D point in millimetres. */
@@ -142,31 +215,34 @@ class FeatureGraphLowerer {
    * Optional `params` override matching `param` block values directly in the expression evaluator.
    * Optional `solvedProfiles` supply pre-solved constrained sketches for live-drag fast previews.
    * Optional `targetOutputId` selects a mid-history feature instead of the final part output.
+   * The result leaves out bodies the part does not export, unless `allBodies`.
    */
   public static function tryLowerSource(source:String, ?params:Map<String, Value>,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
       ?targetOutputId:String,
-      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Result<Null<LoweredFeatureGraph>, String> {
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>,
+      allBodies:Bool = false):Result<Null<LoweredFeatureGraph>, String> {
     final doc = switch Document.parse(source) {
       case Ok(parsed): parsed;
       case Err(problem): return Err(problem.message);
     };
-    return Ok(tryLowerParsedDocument(doc, params, solvedProfiles, targetOutputId, importedMeshesBySha));
+    return Ok(tryLowerParsedDocument(doc, params, solvedProfiles, targetOutputId, importedMeshesBySha, allBodies));
   }
 
   /**
    * Lower any single-part `PartBodySource` (`Features` or `HxonSource`) into pure-data
    * `LoweredFeatureGraph` IR. Returns `Ok(null)` when an `HxonSource` requires full B-Rep
-   * (`DocumentHxon`) evaluation.
+   * (`DocumentHxon`) evaluation. An `HxonSource` that names a body lowers to that body alone.
    */
   public static function lowerPartBody(source:PartBodySource,
       ?options:PartLowerOptions):Result<Null<LoweredFeatureGraph>, String> {
     return switch source {
       case Features(features):
         Ok(LoweredFeatureGraph(features, options?.targetOutputId, "bp-"));
-      case HxonSource(_, hxonSource, params):
-        tryLowerSource(hxonSource, params, options?.solvedProfiles, options?.targetOutputId,
-          options?.importedMeshesBySha);
+      case HxonSource(_, hxonSource, params, bodyName):
+        final lowered = try tryLowerSource(hxonSource, params, options?.solvedProfiles, options?.targetOutputId,
+          options?.importedMeshesBySha, bodyName != null || (options?.allBodies ?? false));
+        lowered == null || bodyName == null ? Ok(lowered) : Ok(try lowered.forBody(bodyName));
     };
   }
 
@@ -184,7 +260,7 @@ class FeatureGraphLowerer {
       case HxonSource(_, _, _): "HxonPart";
     };
     final program = try FeatureGraphProgram.fromFeatures(lowered.features, options?.circularSegments ?? 0,
-      lowered.tagPrefix, lowered.outputFeatureId, ownerLabel, lowered.importedMeshes);
+      lowered.tagPrefix, lowered.outputFeatureId, ownerLabel, lowered.importedMeshes, lowered.bodies);
     return Ok(program);
   }
 
@@ -204,11 +280,15 @@ class FeatureGraphLowerer {
     });
   }
 
-  /** Attempt to lower an already-parsed `std.document.Document` into `LoweredFeatureGraph`. */
+  /**
+   * Attempt to lower an already-parsed `std.document.Document` into `LoweredFeatureGraph`. The result leaves out
+   * bodies the part does not export, unless `allBodies`.
+   */
   public static function tryLowerParsedDocument(doc:Document, ?params:Map<String, Value>,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
       ?targetOutputId:String,
-      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Null<LoweredFeatureGraph> {
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>,
+      allBodies:Bool = false):Null<LoweredFeatureGraph> {
     if (doc.roots.length != 1 || doc.roots[0].kind != "part") return null;
     final root = doc.roots[0];
 
@@ -347,7 +427,7 @@ class FeatureGraphLowerer {
       return HxonLowererValues.resolveSketchPlane(HxonLowererValues.resolveText(eval, '$prefix.plane', "XY"), x, y, z);
     }
 
-    function registerNode(node:Block):Bool {
+    function registerNode(node:Block, ?enclosingBody:String):Bool {
       if (node.kind == "datumPlane" || node.kind == "datumAxis") return true;
       final prefix = prefixOf.get(node) ?? HxonPath.blockPath(node);
       final blockPath = HxonPath.blockPath(node);
@@ -395,9 +475,15 @@ class FeatureGraphLowerer {
           return true;
 
         case "block", "cylinder", "import", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread",
-          "shell", "mirror", "split", "draft", "hole", "boolean", "linearPattern", "circularPattern", "fillet",
+          "shell", "mirror", "split", "draft", "hole", "boolean", "combine", "linearPattern", "circularPattern",
+          "fillet",
           "chamfer", "sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetJog", "sheetCorner":
-          final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
+          final rec:HxonBlockEntry = {
+            node: node,
+            prefix: prefix,
+            blockPath: blockPath,
+            enclosingBody: enclosingBody
+          };
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);
           nodeLookup.set(blockPath, rec);
@@ -415,7 +501,7 @@ class FeatureGraphLowerer {
         final bodyPrefix = prefixOf.get(child) ?? HxonPath.blockPath(child);
         if (!HxonLowererValues.resolveBool(eval, '$bodyPrefix.active', true)) return null;
         for (featNode in child.children) {
-          if (!registerNode(featNode)) return null;
+          if (!registerNode(featNode, PartBodyTable.labelOf(child))) return null;
         }
         continue;
       }
@@ -431,6 +517,13 @@ class FeatureGraphLowerer {
     final cylMetaById = Map<String, HxonCylTrackMeta>();
     final consumed = Map<String, Bool>();
     final visiting = Map<String, Bool>();
+    final bodies = PartBodyTable();
+    final declaredBodies = PartBodyTable.declared(root, block -> prefixOf.get(block) ?? HxonPath.blockPath(block),
+      eval);
+    for (name => properties in declaredBodies) {
+      if (PartBodyTable.parseName(name).isErr()) return null;
+      bodies.describe(name, properties);
+    }
     var lastSolidId:Null<String> = null;
     var failed = false;
 
@@ -458,8 +551,20 @@ class FeatureGraphLowerer {
       resolveRef: resolveRef,
       resolveDatumPlaneRef: resolveDatumPlaneRef,
       resolveDatumAxisRef: resolveDatumAxisRef,
+      bodies: bodies,
       importedMeshesBySha: importedMeshesBySha
     });
+
+    // A feature that starts a solid can describe its body, unless a `body` block does. Sheet metal names its stock.
+    function describeNewBody(rec:HxonBlockEntry, featId:String, inputId:Null<String>):Void {
+      final node = rec.node;
+      final name = bodies.ownerOf(featId);
+      if (name == null || inputId != null || declaredBodies.exists(name)) return;
+      final hasMaterial = node.field("material") != null && node.kind != "sheetBase";
+      if (!hasMaterial && node.field("export") == null) return;
+      final read = PartBodyTable.readMetadata(node, rec.prefix, eval);
+      bodies.describe(name, PartBodyMetadata(hasMaterial ? read.material : null, read.export));
+    }
 
     lowerRecord = function(rec:HxonBlockEntry):Null<String> {
       if (failed) return null;
@@ -472,9 +577,34 @@ class FeatureGraphLowerer {
       visiting.set(rec.prefix, true);
 
       final featId = rec.node.id ?? rec.blockPath;
-      if (!HxonFeatureLowerer.lowerFeature(state, rec, featId) || failed) {
+      final named = rec.node.field("body") == null ? null
+        : HxonLowererValues.resolveText(eval, '${rec.prefix}.body', "");
+      if (named != null && PartBodyTable.parseName(named).isErr()) {
         failed = true;
         return null;
+      }
+      // Lowering a feature may first lower the ones it refers to.
+      final outer = {scope: state.scope, inputId: state.inputId, negativeHalf: state.negativeHalf};
+      final scope = PartBodyScope(named?.trim(), rec.enclosingBody);
+      state.scope = scope;
+      state.inputId = null;
+      state.negativeHalf = null;
+      final lowered = HxonFeatureLowerer.lowerFeature(state, rec, featId);
+      final inputId = state.inputId;
+      final negativeHalf = state.negativeHalf;
+      state.scope = outer.scope;
+      state.inputId = outer.inputId;
+      state.negativeHalf = outer.negativeHalf;
+      if (!lowered || failed) {
+        failed = true;
+        return null;
+      }
+      for (id in consumed.keys()) bodies.spend(id);
+      if (negativeHalf != null) {
+        bodies.commitSplit(featId, negativeHalf.id, negativeHalf.names);
+      } else {
+        bodies.commit(featId, scope, inputId);
+        describeNewBody(rec, featId, inputId);
       }
 
       visiting.remove(rec.prefix);
@@ -483,7 +613,6 @@ class FeatureGraphLowerer {
       idByRef.set(rec.blockPath, featId);
       if (rec.node.id != null) idByRef.set(rec.node.id, featId);
       lastSolidId = featId;
-      state.lastSolidId = featId;
       return featId;
     };
 
@@ -501,19 +630,22 @@ class FeatureGraphLowerer {
     };
     if (outputId == null || loweredFeatures.length == 0) return null;
 
-    if (targetOutputId == null) {
-      var unconsumedCount = 0;
-      var soleUnconsumed:Null<String> = null;
-      for (feat in loweredFeatures) {
-        if (!consumed.exists(feat.id)) {
-          unconsumedCount++;
-          soleUnconsumed = feat.id;
-        }
-      }
-      if (unconsumedCount != 1 || soleUnconsumed != outputId) return null;
-    }
+    if (targetOutputId != null) return LoweredFeatureGraph(loweredFeatures, outputId, "hxon-", state.importedMeshes);
 
-    return LoweredFeatureGraph(loweredFeatures, outputId, "hxon-", state.importedMeshes);
+    // Every solid left over must be a body. Anything else is a stray that only the B-Rep document can explain.
+    final heads = bodies.finish();
+    if (heads.length == 0 || bodies.problem() != null) return null;
+    for (feat in loweredFeatures) {
+      if (!consumed.exists(feat.id) && !heads.any(head -> head.featureId == feat.id)) return null;
+    }
+    if (heads.length == 1) {
+      if (heads[0].featureId != outputId) return null;
+      return LoweredFeatureGraph(loweredFeatures, outputId, "hxon-", state.importedMeshes, heads);
+    }
+    if (outputRef != null && !heads.any(head -> head.featureId == outputId)) return null;
+    final whole = LoweredFeatureGraph(loweredFeatures, outputRef == null ? null : outputId, "hxon-",
+      state.importedMeshes, heads);
+    return allBodies ? whole : whole.exportedOnly();
   }
 
   /** Validate that a 2D loop has `>= 3` non-degenerate edges and non-zero area. */

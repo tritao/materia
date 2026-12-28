@@ -1,15 +1,15 @@
 package cadkit.parametric;
 
 import cadkit.ElementNames;
-import cadkit.Geometry;
 import cadkit.Mesh;
 import cadkit.Shape;
 import cadkit.ir.FeatureGraphLowerer.LoweredFeatureGraph;
 import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.FeatureGraph.MarshaledFeatureGraph;
+import cadkit.parametric.FeatureGraph.MultiBodyShapes;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFacet;
@@ -25,6 +25,7 @@ import materia.assembly.AssemblyCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.authoring.PurePartComponent;
 import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.expression.Units;
@@ -210,18 +211,56 @@ private typedef CompiledPartOutput = {
   finalFeatureIds:Map<String, Bool>
 }
 
+/** What one compile call shares between the parts it compiles. `prototypes` borrows solids their users own. */
+private class CompilePass {
+  public final prototypes:Map<String, CompiledBlueprint> = Map();
+  final masters:Map<String, CompiledBlueprint> = Map();
+
+  public function new(public final registry:Null<ComponentRegistry>, public final assetStore:Null<AssetStore>,
+      public final cache:Null<CompiledBlueprintCache>) {}
+
+  /** The multi-body part kept under `key`, or else what `compile` makes. The cache or this pass owns it. */
+  public function master(key:String,
+      compile:() -> Result<CompiledBlueprint, String>):Result<CompiledBlueprint, String> {
+    final own = masters.get(key);
+    if (own != null) return Ok(own);
+    final cached = cache?.get(key);
+    if (cached != null && !cached.isClosed()) {
+      cache?.recordHits(1);
+      return Ok(cached.borrowCompiled());
+    }
+    final compiled = try compile();
+    final store = cache;
+    if (store == null) {
+      masters.set(key, compiled);
+    } else {
+      _ = store.absorb(key, compiled, true);
+      // A cache full of pinned entries drops the newest one.
+      if (compiled.part.shape.isClosed()) return Err("CompiledBlueprintCache has no room for a multi-body part");
+    }
+    return Ok(compiled);
+  }
+
+  public function close():Void {
+    for (compiled in masters) compiled.close();
+  }
+}
+
 /**
  * Compiles pure-data ADR-006 `Blueprint`s (`Part` — `Features` or `HxonSource` — or recursive
  * `SubAssembly`) into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame`
  * and `TopologyAnchor`) into concrete 3D frames.
  */
 class BlueprintCompiler {
-  static inline final FLAG_STRICT_BREP_OPS = 2;
-
-  /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
-  public static function compile(blueprint:Blueprint,
-      ?assetStore:AssetStore):Result<CompiledBlueprint, String> {
-    return compileInternal(blueprint, null, assetStore, 16, [], Map(), null);
+  /**
+   * Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. One body of a multi-body
+   * part is taken from the compiled whole, which `cache` keeps for its other bodies.
+   */
+  public static function compile(blueprint:Blueprint, ?assetStore:AssetStore,
+      ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
+    final pass = CompilePass(null, assetStore, cache);
+    defer pass.close();
+    return compileInternal(blueprint, pass, 16, []);
   }
 
   /**
@@ -343,7 +382,7 @@ class BlueprintCompiler {
           if (!child.pose.isValid()) {
             return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" has an invalid pose');
           }
-          final descriptor = switch registry.resolve(child.componentId, child.version) {
+          final descriptor = switch PurePartComponent.resolveReference(registry, child.componentId, child.version) {
             case Ok(d): d;
             case Err(e): return Err('SubAssembly "${blueprint.componentId}" child "${child.id}": $e');
           };
@@ -387,7 +426,7 @@ class BlueprintCompiler {
     return switch partSource {
       case Features(features):
         Ok(LoweredFeatureGraph(features, null, "bp-"));
-      case HxonSource(_documentId, source, params):
+      case HxonSource(_documentId, source, params, bodyName):
         final effectiveSource = switch PartComponent.applyParams(source, params) {
           case Ok(s): s;
           case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
@@ -398,14 +437,15 @@ class BlueprintCompiler {
           null;
         };
         final lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketches(effectiveSource, null, 32,
-          importedBySha, assetStore) {
+          importedBySha, assetStore, bodyName != null) {
             case Ok(l): l;
             case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
           };
         if (lowered == null) {
           return Err('Blueprint "${blueprint.componentId}" HxonPart uses B-Rep operations outside the fast-preview FeatureGraph subset');
         }
-        Ok(lowered);
+        bodyName == null ? Ok(lowered) : lowered.forBody(bodyName)
+          .mapErr(reason -> 'Blueprint "${blueprint.componentId}": $reason');
     };
   }
 
@@ -569,7 +609,7 @@ class BlueprintCompiler {
       circularSegments:Int = 0, strictBrepOps:Bool = false):Result<PreparedManifoldGraph, String> {
     final built = try buildFeatureGraphOps(componentId, lowered.features, lowered.tagPrefix, lowered.outputFeatureId,
       circularSegments, lowered.importedMeshes);
-    final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
+    final flags = strictBrepOps ? FeatureGraph.FLAG_STRICT_BREP_OPS : 0;
     return Ok(PreparedManifoldGraph({
       componentId: componentId,
       version: "preview",
@@ -593,41 +633,10 @@ class BlueprintCompiler {
     final circularSegments = req.circularSegments;
     final built = try buildFeatureGraphOps(componentId, req.features, req.tagPrefix, req.explicitOutputId,
       circularSegments, req.importedMeshes);
-    final flags = req.strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     try {
-      if (built.inputMeshXyz.length > 0 && built.inputMeshIndices.length > 0) {
-        final opts = CadKit.FeatureMeshOptions();
-        opts.set_outputOpIndex(built.outputOpIndex);
-        opts.set_flags(flags);
-        opts.set_circularSegments(circularSegments);
-        opts.set_reserved(0);
-        final out = CadKit.featureGraphExecuteManifoldMeshWithInputsChecked(built.ops, built.profileXy,
-          built.profileLoops, built.pathXyz, built.inputMeshXyz, built.inputMeshIndices, opts);
-        defer out.out_mesh.close();
-        final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
-        final summary = out.out_summary;
-        return Ok(FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
-          summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
-          summary.get_watertight() != 0));
-      }
-      if (built.profileLoops.length == 0 && built.pathXyz.length == 0) {
-        final out = CadKit.featureGraphExecuteManifoldMeshChecked(built.ops, built.outputOpIndex, flags,
-          circularSegments);
-        defer out.out_mesh.close();
-        final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
-        final summary = out.out_summary;
-        return Ok(FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
-          summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
-          summary.get_watertight() != 0));
-      }
-      final out = CadKit.featureGraphExecuteManifoldMeshWithProfilesChecked(built.ops, built.profileXy,
-        built.profileLoops, built.pathXyz, built.outputOpIndex, flags, circularSegments);
-      defer out.out_mesh.close();
-      final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
-      final summary = out.out_summary;
-      return Ok(FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
-        summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
-        summary.get_watertight() != 0));
+      final out = FeatureGraph.executeManifold(built, built.outputOpIndex, circularSegments, req.strictBrepOps);
+      return Ok(FastPreviewMesh(componentId, version, hash, out.mesh, out.bounds, out.volume, out.triangleCount,
+        out.skippedBrepOps, out.watertight));
     } catch (error:Exception) {
       return Err('Blueprint "$componentId" fast-preview mesh failed: ${error.message}');
     }
@@ -640,7 +649,9 @@ class BlueprintCompiler {
   public static function compileWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
       ?assetStore:AssetStore, maxDepth:Int = 16,
       ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
-    return compileInternal(blueprint, registry, assetStore, maxDepth, [], Map(), cache);
+    final pass = CompilePass(registry, assetStore, cache);
+    defer pass.close();
+    return compileInternal(blueprint, pass, maxDepth, []);
   }
 
   /**
@@ -663,7 +674,9 @@ class BlueprintCompiler {
     final externalCache = options?.cache;
 
     final compiledChildren = Map<String, CompiledBlueprint>();
-    final inPassPrototypes = Map<String, CompiledBlueprint>();
+    final pass = CompilePass(registry, assetStore, externalCache);
+    defer pass.close();
+    final inPassPrototypes = pass.prototypes;
     final resolvedLocalPorts = Map<String, Map<String, BlueprintPose>>();
     final transformedShapes:Array<Shape> = [];
 
@@ -694,13 +707,12 @@ class BlueprintCompiler {
           inPassPrototypes.set(childHash, cloned);
           cloned;
         } else {
-          final compiled = switch compileInternal(bp, registry, assetStore, maxDepth, [], inPassPrototypes,
-            externalCache) {
-              case Ok(c): c;
-              case Err(e):
-                closeOwned();
-                return Err('Occurrence "${occ.id}" ("${occ.componentId}"): $e');
-            };
+          final compiled = switch compileInternal(bp, pass, maxDepth, []) {
+            case Ok(c): c;
+            case Err(e):
+              closeOwned();
+              return Err('Occurrence "${occ.id}" ("${occ.componentId}"): $e');
+          };
           inPassPrototypes.set(childHash, compiled);
           compiled;
         };
@@ -761,10 +773,12 @@ class BlueprintCompiler {
     }
   }
 
-  static function compileInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
-      assetStore:Null<AssetStore>, maxDepth:Int,
-      activeStack:Array<String>, inPassPrototypes:Map<String, CompiledBlueprint>,
-      externalCache:Null<CompiledBlueprintCache>):Result<CompiledBlueprint, String> {
+  static function compileInternal(blueprint:Blueprint, pass:CompilePass, maxDepth:Int,
+      activeStack:Array<String>):Result<CompiledBlueprint, String> {
+    final registry = pass.registry;
+    final assetStore = pass.assetStore;
+    final inPassPrototypes = pass.prototypes;
+    final externalCache = pass.cache;
     if (maxDepth < 0)
       return Err('Blueprint "${blueprint.componentId}" exceeded maximum SubAssembly recursion depth');
     final componentKey = blueprint.componentId + "@" + blueprint.version;
@@ -776,6 +790,9 @@ class BlueprintCompiler {
       final messages = [for (f in blueprint.findings) if (f.severity == Error) f.describe()];
       return Err('Blueprint "${blueprint.componentId}" has validation errors: ' + messages.join("; "));
     }
+
+    final bodyName = blueprint.hxonSource()?.bodyName;
+    if (bodyName != null) return compileBody(blueprint, bodyName, pass);
 
     final hash = blueprint.hash();
     var compiledPart:Null<Part> = null;
@@ -846,7 +863,7 @@ class BlueprintCompiler {
               return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" has an invalid pose: ${error.message}');
             }
 
-            final descriptor = switch registry.resolve(child.componentId, child.version) {
+            final descriptor = switch PurePartComponent.resolveReference(registry, child.componentId, child.version) {
               case Ok(d): d;
               case Err(e):
                 closeOwned();
@@ -870,13 +887,12 @@ class BlueprintCompiler {
               inPassPrototypes.set(childHash, cloned);
               cloned;
             } else {
-              final compiled = switch compileInternal(childBp, registry, assetStore, maxDepth - 1, nextStack,
-                inPassPrototypes, externalCache) {
-                  case Ok(c): c;
-                  case Err(e):
-                    closeOwned();
-                    return Err(e);
-                };
+              final compiled = switch compileInternal(childBp, pass, maxDepth - 1, nextStack) {
+                case Ok(c): c;
+                case Err(e):
+                  closeOwned();
+                  return Err(e);
+              };
               inPassPrototypes.set(childHash, compiled);
               compiled;
             };
@@ -930,6 +946,156 @@ class BlueprintCompiler {
       closeOwned();
       return Err('Blueprint "${blueprint.componentId}" compile failed: ${error.message}');
     }
+  }
+
+  /**
+   * One body of a multi-body part. The whole part is compiled once for all its bodies and kept in the cache, or for
+   * this pass without one. A `CompiledBlueprint` of it has a child for each exported body.
+   */
+  static function compileBody(blueprint:Blueprint, bodyName:String,
+      pass:CompilePass):Result<CompiledBlueprint, String> {
+    final owner = 'Blueprint "${blueprint.componentId}"';
+    final source = blueprint.hxonSource();
+    if (source == null) return Err('$owner has no body "$bodyName"');
+    final whole = Blueprint(source.documentId, blueprint.version,
+      Blueprint.hxonBody(source.documentId, source.source, source.params), [], [], [], blueprint.assets);
+    final master = try pass.master(whole.hash() + "#bodies", () -> compileMaster(whole, pass.assetStore))
+      .mapErr(reason -> '$owner: $reason');
+    final body = master.children.get(bodyName);
+    if (body == null) {
+      final names = [for (name in master.children.keys()) name].join(", ");
+      return Err('$owner: the part exports no body "$bodyName" (bodies: $names)');
+    }
+
+    final ports = Map<String, ResolvedPort>();
+    for (port in blueprint.ports) {
+      final known = body.ports.get(port.name);
+      if (known != null) {
+        ports.set(port.name, known);
+        continue;
+      }
+      switch resolvePort(port, body.part.shape, Map(), Map(), Map(), Map(), 1.0) {
+        case Ok(found): ports.set(port.name, found);
+        case Err(reason):
+          return Err('$owner port "${port.name}": $reason. If it is on another body, set `body` on the port');
+      }
+    }
+    return Ok(CompiledBlueprint({
+      componentId: blueprint.componentId,
+      version: blueprint.version,
+      blueprintHash: blueprint.hash(),
+      part: Part(body.part.shape.cloneShape()),
+      document: null,
+      ports: ports,
+      facets: blueprint.facets
+    }));
+  }
+
+  /** Compile every exported body of the part `whole` in one run and resolve the ports on each. */
+  static function compileMaster(whole:Blueprint,
+      assetStore:Null<AssetStore>):Result<CompiledBlueprint, String> {
+    final hxon = whole.hxonSource();
+    if (hxon == null) return Err("only a .part.hxon part has named bodies");
+    final source = try PartComponent.applyParams(hxon.source, hxon.params)
+      .mapErr(reason -> 'failed applying params: $reason');
+    final described = try PurePartComponent.describe(hxon.documentId, source, whole.version);
+    final part = try described.build(Map());
+
+    final bodies = Map<String, CompiledBlueprint>();
+    var document:Null<DocumentHxon> = null;
+    var executed:Null<MultiBodyShapes> = null;
+    var preloaded:Null<PreloadedImportShapes> = null;
+    var committed = false;
+    defer {
+      document?.close();
+      executed?.close();
+      if (preloaded != null) {
+        for (shape in preloaded.ownedShapes) shape.close();
+      }
+      if (!committed) {
+        for (body in bodies) body.close();
+      }
+    }
+    if (whole.assets.length > 0 || source.contains("import"))
+      preloaded = try preloadImportedShapes(source, assetStore);
+
+    // Every body's solid, and the shape and unit its ports are resolved with.
+    final solids = Map<String, Shape>();
+    final featureShapes = Map<String, Shape>();
+    var mmPerUnit = 1.0;
+    final lowered = try FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(source, null,
+      preloaded?.boundsByKey, true);
+    if (lowered != null) {
+      final program = try FeatureGraphProgram.fromFeatures(lowered.features, 0, lowered.tagPrefix,
+        lowered.outputFeatureId, hxon.documentId, lowered.importedMeshes, lowered.bodies);
+      final portFeatures:Array<String> = [];
+      for (port in part.ports) {
+        if (port.anchor is TopologyAnchor(target)) portFeatures.push(target.feature);
+      }
+      final shapes = try FeatureGraph.executeMultiBody(program, hxon.documentId, portFeatures,
+        preloaded?.shapesByKey);
+      executed = shapes;
+      for (name in program.exportedBodies()) {
+        final solid = shapes.body(name);
+        if (solid != null) solids.set(name, solid);
+      }
+      for (id in portFeatures) {
+        final shape = shapes.feature(id);
+        if (shape != null) featureShapes.set(id, shape);
+      }
+    } else {
+      final doc = try DocumentHxon.parse(source, null, null, null, null, assetStore);
+      document = doc;
+      mmPerUnit = LengthUnit.metresPerUnit(doc.part.length_unit) * 1000.0;
+      for (body in doc.bodies) {
+        if (!body.metadata.export) continue;
+        final solid = body.output.currentShape();
+        if (solid == null) return Err('body "${body.name}" produced no shape');
+        solids.set(body.name, solid);
+      }
+      for (step in doc.timeline()) {
+        final shape = doc.featureByBlockId(step.id)?.currentShape();
+        if (shape != null) featureShapes.set(step.id, shape);
+      }
+    }
+
+    for (name => solid in solids) {
+      final blueprint = try PurePartComponent.bodyBlueprint(part, name);
+      final ports = Map<String, ResolvedPort>();
+      for (port in blueprint.ports) {
+        switch resolvePort(port, solid, Map(), featureShapes, Map(), Map(), mmPerUnit) {
+          case Ok(found): ports.set(port.name, found);
+          case Err(reason):
+            // A port that names neither its body nor a feature may be on just one of the bodies.
+            final placed = port.metadata.exists("body") || switch port.anchor {
+              case TopologyAnchor(target): target.feature != "";
+              case DatumFrame(_): true;
+            };
+            if (placed) return Err('body "$name" port "${port.name}": $reason');
+        }
+      }
+      bodies.set(name, CompiledBlueprint({
+        componentId: blueprint.componentId,
+        version: blueprint.version,
+        blueprintHash: blueprint.hash(),
+        part: Part(solid.cloneShape()),
+        document: null,
+        ports: ports,
+        facets: blueprint.facets
+      }));
+    }
+    final compound = Shape.compound([for (body in bodies) body.part.shape]);
+    committed = true;
+    return Ok(CompiledBlueprint({
+      componentId: hxon.documentId,
+      version: whole.version,
+      blueprintHash: whole.hash(),
+      part: Part(compound),
+      document: null,
+      ports: Map(),
+      facets: part.facets,
+      children: bodies
+    }));
   }
 
   /**
@@ -1033,142 +1199,16 @@ class BlueprintCompiler {
     return BlueprintPose.fromTransform3(AssemblyFrames.toTransform(frame));
   }
 
-  static function marshalFeatureGraphOps(program:FeatureGraphProgramData, useImportedShapes:Bool = false):{
-    ops:Array<CadKit.FeatureOp>,
-    profileXy:Array<Float>,
-    profileLoops:Array<CadKit.FeatureProfileLoop>,
-    pathXyz:Array<Float>,
-    inputMeshXyz:Array<Float>,
-    inputMeshIndices:Array<Int>,
-    tags:Array<String>,
-    idToOpIndex:Map<String, Int>,
-    consumed:Map<Int, Bool>,
-    outputOpIndex:Int
-  } {
-    final inputMeshXyz:Array<Float> = [];
-    final inputMeshIndices:Array<Int> = [];
-    final meshSlices:Array<{xyzOffset:Int, vertexCount:Int, indexOffset:Int, indexCount:Int}> = [];
-    if (!useImportedShapes) {
-      for (m in program.importedMeshes) {
-        final xyzOffset = inputMeshXyz.length;
-        final indexOffset = inputMeshIndices.length;
-        final vertCount = Math.floor(m.xyz.length / 3);
-        for (v in m.xyz) inputMeshXyz.push(v);
-        for (idx in m.indices) inputMeshIndices.push(idx);
-        meshSlices.push({
-          xyzOffset: xyzOffset,
-          vertexCount: vertCount,
-          indexOffset: indexOffset,
-          indexCount: m.indices.length
-        });
-      }
-    }
-
-    final ops:Array<CadKit.FeatureOp> = [];
-    final tags:Array<String> = [];
-    for (opData in program.ops) {
-      final op = CadKit.FeatureOp();
-      op.set_opcode(opData.opcode);
-      op.set_flags(opData.flags);
-      op.set_target(opData.target);
-      op.set_tool(opData.tool);
-      op.set_a(Geometry.vec3(opData.ax, opData.ay, opData.az));
-      op.set_b(Geometry.vec3(opData.bx, opData.by, opData.bz));
-      op.set_c(Geometry.vec3(opData.cx, opData.cy, opData.cz));
-      if (opData.opcode == cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode.IMPORT_MESH) {
-        if (useImportedShapes) {
-          op.set_p0(opData.p0);
-          op.set_p1(opData.p1);
-          op.set_p2(0.0);
-          op.set_p3(0.0);
-          op.set_profileLoopOffset(0);
-          op.set_profileLoopCount(0);
-        } else {
-          final meshIdx = Math.round(opData.p0);
-          if (meshIdx >= 0 && meshIdx < meshSlices.length) {
-            final slice = meshSlices[meshIdx];
-            op.set_p0(slice.xyzOffset);
-            op.set_p1(opData.p1);
-            op.set_p2(slice.indexOffset);
-            op.set_p3(0.0);
-            op.set_profileLoopOffset(slice.vertexCount);
-            op.set_profileLoopCount(slice.indexCount);
-          } else {
-            op.set_p0(opData.p0);
-            op.set_p1(opData.p1);
-            op.set_p2(opData.p2);
-            op.set_p3(opData.p3);
-            op.set_profileLoopOffset(opData.profileLoopOffset);
-            op.set_profileLoopCount(opData.profileLoopCount);
-          }
-        }
-      } else {
-        op.set_p0(opData.p0);
-        op.set_p1(opData.p1);
-        op.set_p2(opData.p2);
-        op.set_p3(opData.p3);
-        op.set_profileLoopOffset(opData.profileLoopOffset);
-        op.set_profileLoopCount(opData.profileLoopCount);
-      }
-      ops.push(op);
-      tags.push(opData.tag);
-    }
-    final profileXy = [for (v in program.profileXy) v];
-    final profileLoops:Array<CadKit.FeatureProfileLoop> = [];
-    for (k in 0...program.profileLoopCounts.length) {
-      final loop = CadKit.FeatureProfileLoop();
-      loop.set_vertexCount(program.profileLoopCounts[k]);
-      loop.set_reserved(0);
-      loop.set_stationZ(k < program.profileLoopZ.length ? program.profileLoopZ[k] : 0.0);
-      profileLoops.push(loop);
-    }
-    final pathXyz = [for (v in program.pathXyz) v];
-    return {
-      ops: ops,
-      profileXy: profileXy,
-      profileLoops: profileLoops,
-      pathXyz: pathXyz,
-      inputMeshXyz: inputMeshXyz,
-      inputMeshIndices: inputMeshIndices,
-      tags: tags,
-      idToOpIndex: program.idToOpIndex,
-      consumed: program.consumed,
-      outputOpIndex: program.outputOpIndex
-    };
-  }
-
-  internal static function executeSingleProgramShape(program:FeatureGraphProgramData):Shape {
-    final built = marshalFeatureGraphOps(program);
-    final handle = if (built.profileLoops.length > 0 || built.pathXyz.length > 0) {
-      CadKit.featureGraphExecuteWithProfilesChecked(built.ops, built.profileXy, built.profileLoops,
-        built.pathXyz, "", built.outputOpIndex, 0);
-    } else {
-      CadKit.featureGraphExecuteChecked(built.ops, "", built.outputOpIndex, 0);
-    };
-    return Shape.fromOwnedHandle(handle);
-  }
-
   static function buildFeatureGraphOps(componentId:String,
       features:ReadonlyArray<BlueprintFeature>,
       tagPrefix:String,
       explicitOutputId:Null<String>,
       circularSegments:Int = 0,
       ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>,
-      useImportedShapes:Bool = false):Result<{
-        ops:Array<CadKit.FeatureOp>,
-        profileXy:Array<Float>,
-        profileLoops:Array<CadKit.FeatureProfileLoop>,
-        pathXyz:Array<Float>,
-        inputMeshXyz:Array<Float>,
-        inputMeshIndices:Array<Int>,
-        tags:Array<String>,
-        idToOpIndex:Map<String, Int>,
-        consumed:Map<Int, Bool>,
-        outputOpIndex:Int
-      }, String> {
+      useImportedShapes:Bool = false):Result<MarshaledFeatureGraph, String> {
     final program = try FeatureGraphProgram.fromFeatures(features, circularSegments, tagPrefix, explicitOutputId,
       componentId, importedMeshes);
-    return Ok(marshalFeatureGraphOps(program, useImportedShapes));
+    return Ok(FeatureGraph.marshal(program, useImportedShapes));
   }
 
   static function compileFeatureGraphBatch(req:BatchCompileRequest):Result<{
@@ -1188,18 +1228,11 @@ class BlueprintCompiler {
     final consumed = built.consumed;
     final outputOpIndex = built.outputOpIndex;
 
-    final importShapeRefs:Array<CadKit.ShapeRef> = [];
-    if (useImportedShapes && importedShapesByKey != null && importedMeshes != null) {
-      for (m in importedMeshes) {
-        final importedShape = importedShapesByKey.get(m.sha256);
-        if (importedShape == null) {
-          return Err('FeatureGraph "$componentId" missing imported OCCT shape for "${m.sha256}"');
-        }
-        final ref = CadKit.ShapeRef();
-        ref.set_shape(importedShape.borrowHandle());
-        importShapeRefs.push(ref);
-      }
-    }
+    final importShapeRefs = if (useImportedShapes && importedShapesByKey != null && importedMeshes != null) {
+      try FeatureGraph.importRefs(componentId, importedMeshes, importedShapesByKey);
+    } else {
+      [];
+    };
 
     var soleFinalOpIndex = outputOpIndex;
     if (soleFinalOpIndex < 0) {
@@ -1256,15 +1289,7 @@ class BlueprintCompiler {
         });
       }
 
-      final batch = if (importShapeRefs.length > 0) {
-        CadKit.featureGraphExecuteBatchWithInputsChecked(ops, built.profileXy, built.profileLoops,
-          built.pathXyz, importShapeRefs, featureTags, outputOpIndex, 0, exportIndices);
-      } else if (hasTables) {
-        CadKit.featureGraphExecuteBatchWithProfilesChecked(ops, built.profileXy, built.profileLoops,
-          built.pathXyz, featureTags, outputOpIndex, 0, exportIndices);
-      } else {
-        CadKit.featureGraphExecuteBatchChecked(ops, featureTags, outputOpIndex, 0, exportIndices);
-      };
+      final batch = FeatureGraph.executeBatch(built, importShapeRefs, outputOpIndex, exportIndices);
       defer batch.close();
       final resultShape = Shape.fromOwnedHandle(CadKit.featureBatchResultShapeChecked(batch.borrow()));
       final exportedById = Map<String, Shape>();

@@ -1375,9 +1375,40 @@ class ComponentAssembly {
   /**
    * Parse, schema-validate and evaluate a fixed-grammar assembly against a scoped ComponentRegistry.
    * Missing packages and duplicate `use` aliases produce structured diagnostics rather than failing open().
+   *
+   * A `use` may name one body of a multi-body part, `component = "enclosure.part.hxon#lid"`. Each such body is
+   * registered in `registry` as a component of its own, so everything that later looks up its ID finds it.
    */
   public static function open(source:String, registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
+    registerBodyReferences(source, registry);
     return ComponentAssemblyEval.open(source, registry);
+  }
+
+  /** Register the bodies that `use` blocks of `source` name. One that cannot be found is left for `open` to report. */
+  static function registerBodyReferences(source:String, registry:ComponentRegistry):Void {
+    if (!source.contains("#")) return;
+    final doc = switch Document.parse(source) {
+      case Ok(parsed): parsed;
+      case Err(_): return;
+    };
+    for (root in doc.roots) {
+      for (block in root.children) {
+        if (block.kind != "use") continue;
+        final reference = literalText(block, "component") ?? literalText(block, "package");
+        if (reference == null || !reference.contains("#")) continue;
+        final pin = literalText(block, "version");
+        if (registry.has(reference, pin)) continue;
+        if (PurePartComponent.resolveReference(registry, reference, pin) is Ok(descriptor))
+          _ = registry.register(descriptor);
+      }
+    }
+  }
+
+  static function literalText(block:std.document.Block, field:String):Null<String> {
+    return switch block.field(field)?.expression {
+      case Text(text) if (text.trim() != ""): text;
+      default: null;
+    };
   }
 
   /**
@@ -1400,12 +1431,14 @@ class ComponentAssembly {
    */
   public static function asDescriptor(id:String, version:String, source:String, registry:ComponentRegistry,
       ?label:String):Result<ComponentDescriptor, String> {
+    registerBodyReferences(source, registry);
     return ComponentAssemblyEval.asDescriptor(id, version, source, registry, label);
   }
 
   /** Convenience helper that wraps `.assembly.hxon` via `asDescriptor` and registers it in `registry`. */
   public static function registerSubAssembly(registry:ComponentRegistry, id:String, version:String, source:String,
       ?label:String):Result<ComponentDescriptor, String> {
+    registerBodyReferences(source, registry);
     return ComponentAssemblyEval.registerSubAssembly(registry, id, version, source, label);
   }
 

@@ -512,3 +512,14 @@ part "Mount Plate" #p0 {
   Expect.that(subBp.hxonSource() == null);
   Expect.that(BlueprintHash.canonical(subBp).contains("|body=sub["));
 }
+
+@:test function hxonBodyNameChangesTheHashOnlyWhenSet():Void {
+  final source = 'part "P" { block "B" #b1 { x = 20mm y = 10mm z = 5mm } }';
+  function digest(body:BlueprintBody):String return Blueprint("parts/p", "1.0.0", body, [], [], []).hash();
+  final whole = digest(Blueprint.hxonBody("parts/p", source, Map()));
+  // Pinned before bodies existed: a whole part must keep its digest.
+  Expect.equal(whole, "0a51e7b5d9563eeca395e716236b272031e6ccb680b4ad644bad86b7dc426674");
+  Expect.equal(digest(Part(HxonSource("parts/p", source, Map()))), whole);
+  final lid = digest(Blueprint.hxonBody("parts/p", source, Map(), "lid"));
+  Expect.that(lid != whole && lid != digest(Blueprint.hxonBody("parts/p", source, Map(), "base")));
+}
