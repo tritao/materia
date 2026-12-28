@@ -3,7 +3,7 @@
   "lock": "schema/sensor_wire.lock.json",
   "vectors_module": "robotics.sensorkit.wire_vectors",
   "haxe": {
-    "root": "sensor_io/bindings/src/materia/sensor/wire",
+    "root": "sensor_io/bindings/src",
     "package": "materia.sensor.wire",
     "codec_name": "SensorWireCodec",
     "constants_name": "SensorWireConstants",

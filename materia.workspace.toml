@@ -427,7 +427,7 @@ max-parameters = [
   "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
   "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramCompilerSupport.hx",
   "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncRobotInterfaceBridge.hx",
-  "robotics/motionkit/robot/src/motionkit/robot/ManipulatorMotion.hx",
+  "robotics/motionkit/robot/src/ManipulatorMotion.hx",
 ]
 # Validation evidence records the hashes of the single files listed for these rules.
 import-order = [

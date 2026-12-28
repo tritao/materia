@@ -8,7 +8,7 @@ import re
 from mcap.writer import CompressionType, Writer
 
 ROOT = Path(__file__).resolve().parents[4]
-source = (ROOT / 'robotics/robotkit/recording/src/robotkit/recording/RobotRecordingEntry.hx').read_text()
+source = (ROOT / 'robotics/robotkit/recording/src/RobotRecordingEntry.hx').read_text()
 version = re.search(r'VERSION:Int = (\d+)', source).group(1)
 fixtures = ROOT / 'robotics/robotkit/tests/fixtures'
 for filename, name, encoding, topic, message_encoding, payload in [

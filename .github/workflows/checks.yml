@@ -33,7 +33,7 @@ jobs:
       - name: Check sensorkit wire generated code
         run: python3 -B -m tools.wire check --config robotics/sensorkit/wire.json
       - name: Check RKF1 protocol schema lock
-        run: python3 -B -m tools.wire.rkf1 check --source robotics/robotkit/remote/src/robotkit/protocol --lock robotics/robotkit/schema/rkf1.lock.json
+        run: python3 -B -m tools.wire.rkf1 check --source robotics/robotkit/remote/src/protocol --lock robotics/robotkit/schema/rkf1.lock.json
       - name: Run wire generator unit tests
         run: python3 -B -m unittest discover -s tools/wire/tests
       - name: Run supplier catalogue unit tests

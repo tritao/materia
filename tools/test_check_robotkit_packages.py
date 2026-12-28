@@ -99,7 +99,7 @@ class RobotKitPackageBoundariesTests(unittest.TestCase):
             _manifest_toml('robotkit', {'robotkit-core': {'path': 'core'}, 'robotkit-remote': {'path': 'remote'}}),
             encoding='utf-8',
         )
-        src = root / 'robotics/robotkit/core/src/robotkit/Core.hx'
+        src = root / 'robotics/robotkit/core/src/Core.hx'
         src.parent.mkdir(parents=True, exist_ok=True)
         src.write_text('package robotkit;\nimport spatialkit.Pose;\nclass Core {}\n', encoding='utf-8')
 
@@ -190,7 +190,7 @@ class RobotKitPackageBoundariesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._build_valid_fixture(root)
-            bad = root / 'robotics/robotkit/core/src/robotkit/Leak.hx'
+            bad = root / 'robotics/robotkit/core/src/Leak.hx'
             bad.write_text('package robotkit;\nimport visionkit.Camera;\nclass Leak {}\n', encoding='utf-8')
             with self.assertRaisesRegex(AssertionError, 'forbidden core import import visionkit\\.'):
                 MOD.check_all(root)

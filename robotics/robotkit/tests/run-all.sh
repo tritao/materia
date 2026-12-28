@@ -47,7 +47,7 @@ ensure_mujoco() {
 say "Haxe world tests"
 run python3 "$robotkit_dir/tools/recording/generate_schemas.py" check \
   --lock "$robotkit_dir/schema/rkf1.lock.json" \
-  --output "$robotkit_dir/recording/src/robotkit/recording/RecordingSchemas.hx"
+  --output "$robotkit_dir/recording/src/RecordingSchemas.hx"
 run "$haxeon" run --project "$robotkit_dir/tests/haxeon.toml"
 
 if [[ "${ROBOTKIT_TEST_SENSORKIT_SPIKE:-0}" == "1" ]]; then
@@ -88,7 +88,7 @@ else
 fi
 
 say "World TCP integration"
-run python3 -m tools.wire.rkf1 check --source "$robotkit_dir/remote/src/robotkit/protocol" --lock "$robotkit_dir/schema/rkf1.lock.json"
+run python3 -m tools.wire.rkf1 check --source "$robotkit_dir/remote/src/protocol" --lock "$robotkit_dir/schema/rkf1.lock.json"
 run python3 -m unittest tools.wire.tests.test_rkf1
 run "$haxeon" run --project "$robotkit_dir/tests/integration/haxeon.toml" -- --outbound-scheduler
 run env ROBOTKIT_TEST_AUTHENTICATION=1 "$robotkit_dir/tests/world-tcp.sh"
