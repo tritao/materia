@@ -7,7 +7,7 @@
     {
      "name": "Bounds",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Bounds.hx",
+     "file": "core/scenekit/scene/bindings/src/Bounds.hx",
      "doc": "Read-only axis-aligned bounds captured by a scene snapshot.",
      "fields": [
       {
@@ -57,7 +57,7 @@
     {
      "name": "Camera",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Camera.hx",
+     "file": "core/scenekit/scene/bindings/src/Camera.hx",
      "implements": [
       "Disposable"
      ],
@@ -84,7 +84,7 @@
     {
      "name": "CameraData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/CameraData.hx",
+     "file": "core/scenekit/scene/bindings/src/CameraData.hx",
      "doc": "Value builder for a perspective or orthographic scene camera.",
      "fields": [
       {
@@ -107,7 +107,7 @@
     {
      "name": "ChangeSet",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/ChangeSet.hx",
+     "file": "core/scenekit/scene/bindings/src/ChangeSet.hx",
      "implements": [
       "Disposable"
      ],
@@ -139,7 +139,7 @@
     {
      "name": "ClearColor",
      "kind": "typedef",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneRenderer.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SceneRenderer.hx",
      "fields": [
       {
        "name": "alpha",
@@ -167,7 +167,7 @@
     {
      "name": "DepthPrecision",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/DepthPrecision.hx",
+     "file": "core/scenekit/scene/bindings/src/DepthPrecision.hx",
      "doc": "What sizes a perspective near plane: the depth buffer's resolution, the\nviewport's pixel height, and how deep the surface being looked at lies.",
      "fields": [
       {
@@ -213,7 +213,7 @@
     {
      "name": "Geometry",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Geometry.hx",
+     "file": "core/scenekit/scene/bindings/src/Geometry.hx",
      "implements": [
       "Disposable"
      ],
@@ -240,7 +240,7 @@
     {
      "name": "GeometryData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/GeometryData.hx",
+     "file": "core/scenekit/scene/bindings/src/GeometryData.hx",
      "doc": "Owns the backing arrays used to describe one geometry resource.",
      "fields": [
       {
@@ -349,7 +349,7 @@
     {
      "name": "GeometryStream",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/GeometryData.hx",
+     "file": "core/scenekit/scene/bindings/src/GeometryData.hx",
      "doc": "Borrowed vertex stream; callers must keep its bytes immutable.",
      "fields": [
       {
@@ -387,7 +387,7 @@
     {
      "name": "Image",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Image.hx",
+     "file": "core/scenekit/scene/bindings/src/Image.hx",
      "implements": [
       "Disposable"
      ],
@@ -414,7 +414,7 @@
     {
      "name": "ImageData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/ImageData.hx",
+     "file": "core/scenekit/scene/bindings/src/ImageData.hx",
      "doc": "Value builder for one scene-owned image asset.",
      "fields": [
       {
@@ -437,7 +437,7 @@
     {
      "name": "Light",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Light.hx",
+     "file": "core/scenekit/scene/bindings/src/Light.hx",
      "implements": [
       "Disposable"
      ],
@@ -464,7 +464,7 @@
     {
      "name": "LightData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/LightData.hx",
+     "file": "core/scenekit/scene/bindings/src/LightData.hx",
      "doc": "Value builder for a directional, point, or spot scene light.",
      "fields": [
       {
@@ -502,7 +502,7 @@
     {
      "name": "Material",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Material.hx",
+     "file": "core/scenekit/scene/bindings/src/Material.hx",
      "implements": [
       "Disposable"
      ],
@@ -529,7 +529,7 @@
     {
      "name": "MaterialData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/MaterialData.hx",
+     "file": "core/scenekit/scene/bindings/src/MaterialData.hx",
      "doc": "Fluent value builder for one material resource.",
      "fields": [
       {
@@ -618,7 +618,7 @@
     {
      "name": "NodeId",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/NodeId.hx",
+     "file": "core/scenekit/scene/bindings/src/NodeId.hx",
      "doc": "Stable identity for one positioned item in a scene hierarchy.",
      "fields": [
       {
@@ -637,7 +637,7 @@
     {
      "name": "PerspectiveCamera",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/PerspectiveCamera.hx",
      "doc": "Testable orbit camera state shared by perspective input and rendering.",
      "fields": [
       {
@@ -902,7 +902,7 @@
     {
      "name": "PerspectivePlanePoint",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/PerspectiveCamera.hx",
      "fields": [
       {
        "name": "x",
@@ -932,7 +932,7 @@
     {
      "name": "PerspectiveRay",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/PerspectiveCamera.hx",
      "fields": [
       {
        "name": "originX",
@@ -980,7 +980,7 @@
     {
      "name": "PerspectiveScreenPoint",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/PerspectiveCamera.hx",
      "fields": [
       {
        "name": "x",
@@ -1010,7 +1010,7 @@
     {
      "name": "PickPollResult",
      "kind": "enum",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/PickPollResult.hx",
+     "file": "core/scenekit/scene_render/bindings/src/PickPollResult.hx",
      "doc": "Result of polling an asynchronous GPU pick request.",
      "fields": [
       {
@@ -1038,7 +1038,7 @@
     {
      "name": "PickRequest",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/PickRequest.hx",
+     "file": "core/scenekit/scene_render/bindings/src/PickRequest.hx",
      "implements": [
       "Disposable"
      ],
@@ -1066,7 +1066,7 @@
     {
      "name": "PickResult",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PickResult.hx",
+     "file": "core/scenekit/scene/bindings/src/PickResult.hx",
      "doc": "Typed Haxe result for one renderer picking query.",
      "fields": [
       {
@@ -1117,7 +1117,7 @@
     {
      "name": "RenderedSceneImage",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneRenderer.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SceneRenderer.hx",
      "doc": "What a `SceneRenderer`'s image steps last rendered.",
      "fields": [
       {
@@ -1165,7 +1165,7 @@
     {
      "name": "Sampler",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Sampler.hx",
+     "file": "core/scenekit/scene/bindings/src/Sampler.hx",
      "implements": [
       "Disposable"
      ],
@@ -1192,7 +1192,7 @@
     {
      "name": "SamplerData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SamplerData.hx",
+     "file": "core/scenekit/scene/bindings/src/SamplerData.hx",
      "doc": "Value builder for scene sampler state.",
      "fields": [
       {
@@ -1220,7 +1220,7 @@
     {
      "name": "Scene",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Scene.hx",
+     "file": "core/scenekit/scene/bindings/src/Scene.hx",
      "implements": [
       "Disposable"
      ],
@@ -1345,7 +1345,7 @@
     {
      "name": "SceneFrame",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SceneFrame.hx",
+     "file": "core/scenekit/scene/bindings/src/SceneFrame.hx",
      "implements": [
       "Disposable"
      ],
@@ -1386,7 +1386,7 @@
     {
      "name": "SceneNode",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SceneNode.hx",
+     "file": "core/scenekit/scene/bindings/src/SceneNode.hx",
      "doc": "Immutable node state captured by a scene snapshot.",
      "fields": [
       {
@@ -1454,7 +1454,7 @@
     {
      "name": "SceneRenderer",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneRenderer.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SceneRenderer.hx",
      "implements": [
       "Disposable"
      ],
@@ -1576,7 +1576,7 @@
     {
      "name": "SceneSession",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneSession.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SceneSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -1663,7 +1663,7 @@
     {
      "name": "SceneSnapshot",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SceneSnapshot.hx",
+     "file": "core/scenekit/scene/bindings/src/SceneSnapshot.hx",
      "implements": [
       "Disposable"
      ],
@@ -1739,7 +1739,7 @@
     {
      "name": "SceneView",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneView.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SceneView.hx",
      "doc": "Immutable-at-render-boundary view configuration with typed overrides.",
      "fields": [
       {
@@ -2063,7 +2063,7 @@
     {
      "name": "SceneViewFilter",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneViewFilter.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SceneViewFilter.hx",
      "doc": "Native scene-view presentation filter.\n\nSourceEntityFilter remains available as a compatibility subclass for code\nwritten before this value had its SceneView-oriented name.",
      "fields": [
       {
@@ -2145,7 +2145,7 @@
     {
      "name": "SceneViewPolicy",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneViewPolicy.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SceneViewPolicy.hx",
      "doc": "Reusable base presentation rules for a SceneView.\n\nPolicies are composable: apply them in order and a later rule for the same\nnode replaces an earlier rule in the same layer. ScenePresentation applies\nselection and hover from SceneInteraction into SceneView's transient layers.",
      "fields": [
       {
@@ -2260,7 +2260,7 @@
     {
      "name": "Segment3D",
      "kind": "typedef",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/PerspectiveCamera.hx",
      "fields": [
       {
        "name": "x0",
@@ -2298,7 +2298,7 @@
     {
      "name": "SelectionSet",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SelectionSet.hx",
+     "file": "core/scenekit/scene/bindings/src/SelectionSet.hx",
      "doc": "Reusable set of subtrees to tint without replacing their surface materials.",
      "fields": [
       {
@@ -2336,7 +2336,7 @@
     {
      "name": "SourceEntityFilter",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SourceEntityFilter.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SourceEntityFilter.hx",
      "extends": [
       "SceneViewFilter"
      ],
@@ -2352,7 +2352,7 @@
     {
      "name": "SpatialIndex",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SpatialIndex.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SpatialIndex.hx",
      "implements": [
       "Disposable"
      ],
@@ -2426,7 +2426,7 @@
     {
      "name": "SpatialRay",
      "kind": "typedef",
-     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SpatialIndex.hx",
+     "file": "core/scenekit/scene_render/bindings/src/SpatialIndex.hx",
      "fields": [
       {
        "name": "directionX",
@@ -2464,7 +2464,7 @@
     {
      "name": "StrokeSegmentSpec",
      "kind": "typedef",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/GeometryData.hx",
+     "file": "core/scenekit/scene/bindings/src/GeometryData.hx",
      "fields": [
       {
        "name": "edgeIndex",
@@ -2526,7 +2526,7 @@
     {
      "name": "Texture",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Texture.hx",
+     "file": "core/scenekit/scene/bindings/src/Texture.hx",
      "implements": [
       "Disposable"
      ],
@@ -2553,7 +2553,7 @@
     {
      "name": "TextureData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/TextureData.hx",
+     "file": "core/scenekit/scene/bindings/src/TextureData.hx",
      "doc": "Value builder connecting a scene texture to an image asset.",
      "fields": [
       {
@@ -2566,7 +2566,7 @@
     {
      "name": "Transaction",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Transaction.hx",
+     "file": "core/scenekit/scene/bindings/src/Transaction.hx",
      "implements": [
       "Disposable"
      ],
@@ -2675,7 +2675,7 @@
     {
      "name": "Transform",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Transform.hx",
+     "file": "core/scenekit/scene/bindings/src/Transform.hx",
      "doc": "Small value builder for column-major scene transforms.",
      "fields": [
       {
@@ -2733,7 +2733,7 @@
     {
      "name": "TransformUpdate",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/TransformUpdate.hx",
+     "file": "core/scenekit/scene/bindings/src/TransformUpdate.hx",
      "doc": "One node transform in a bulk transaction update.",
      "fields": [
       {
@@ -2746,7 +2746,7 @@
     {
      "name": "VisibilityFilter",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/src/nativekit/scene/VisibilityFilter.hx",
+     "file": "core/scenekit/scene/bindings/src/VisibilityFilter.hx",
      "doc": "Reusable per-node visibility policy for a SceneView.",
      "fields": [
       {

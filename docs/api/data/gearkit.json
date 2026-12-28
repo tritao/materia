@@ -7,7 +7,7 @@
     {
      "name": "BudgetContribution",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ErrorBudget.hx",
+     "file": "manufacturing/gearkit/src/ErrorBudget.hx",
      "fields": [
       {
        "name": "source",
@@ -37,7 +37,7 @@
     {
      "name": "BudgetSource",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ErrorBudget.hx",
+     "file": "manufacturing/gearkit/src/ErrorBudget.hx",
      "fields": [
       {
        "name": "id",
@@ -67,7 +67,7 @@
     {
      "name": "Cam",
      "kind": "interface",
-     "file": "manufacturing/gearkit/src/gearkit/Cam.hx",
+     "file": "manufacturing/gearkit/src/Cam.hx",
      "doc": "A wave-generator cam seen as the radial displacement `w(phi)` of the flexspline neutral line,\nwith `phi` the angle from the major axis. Two-lobe: even about both axes, period pi, zero mean\n(so the tangential displacement closes), `w(0) = +w0` at the major axis.",
      "fields": [
       {
@@ -103,7 +103,7 @@
     {
      "name": "Cams",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/Cams.hx",
+     "file": "manufacturing/gearkit/src/Cams.hx",
      "doc": "Cam lookup by name: cosine, ellipse, four-roller, resal.",
      "fields": [
       {
@@ -117,7 +117,7 @@
     {
      "name": "CircularSpline",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/CircularSpline.hx",
+     "file": "manufacturing/gearkit/src/CircularSpline.hx",
      "doc": "A concrete circular-spline tooth: one internal tooth, as a `ToothProfile`, plus the signed clearance of any point\nfrom the ring of teeth it makes. This is the part the fixed-circular-spline mesh solver meshes against\n(TOOTH_DESIGN_PLAN.md TD11), and what a later EDM / shaper output and metrology read through `profile`.\nTwo ways to make one:\n- `derived`: from a design state (form, cam, kappa) by the swept-envelope circular spline of that state, as a\n`SampledInternalProfile` with the sweep's deviation bound;\n- `involute`: a nominal involute internal gear (analytic, bound 0), for comparison and for the rigid limit.\nThe clearance works from the profile's outline (`wallSamples` points per segment), so it is the same for any form.\nSign: positive in the open space (distance to the nearest tooth surface), negative inside circular-spline material,\nincluding the rim beyond the root circle.",
      "fields": [
       {
@@ -193,7 +193,7 @@
     {
      "name": "CircularSplineEnvelope",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/CircularSplineEnvelope.hx",
+     "file": "manufacturing/gearkit/src/CircularSplineEnvelope.hx",
      "doc": "Derives the circular-spline tooth space as the swept union of one rigid flexspline tooth\n(TOOTH_DESIGN_PLAN.md TD-D3). `motion(t)` places the tooth in the circular-spline frame at\nparameter t; the space axis is +Y. For each radius the space half-angle is the largest angular\nextent, over all placements, of the tooth boundary crossing that radius (exact chord-circle\ncrossings, so no radial binning error). Placements further than half a circular pitch from the\nspace axis belong to a neighbouring space and are ignored; a space wider than that saturates\nthere, which reads as zero tooth thickness.",
      "fields": [
       {
@@ -215,7 +215,7 @@
     {
      "name": "ConjugateRack",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ConjugateRack.hx",
+     "file": "manufacturing/gearkit/src/ConjugateRack.hx",
      "doc": "Numerically generated conjugate rack in its unshifted normal plane.\nX is the right gear-flank coordinate; Y is height above the gear pitch datum.\nThe cutter tooth is centred at X=pitch/2, so its half-width is pitch/2-X.\nSamples retain the recovered rounded cutter tip as well as the active flank.",
      "fields": [
       {
@@ -282,7 +282,7 @@
     {
      "name": "CosineCam",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/CosineCam.hx",
+     "file": "manufacturing/gearkit/src/CosineCam.hx",
      "implements": [
       "Cam"
      ],
@@ -326,7 +326,7 @@
     {
      "name": "DoubleArcProfile",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/DoubleArcProfile.hx",
+     "file": "manufacturing/gearkit/src/DoubleArcProfile.hx",
      "implements": [
       "ToothProfile"
      ],
@@ -437,7 +437,7 @@
     {
      "name": "DoubleCircularArc",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/DoubleCircularArc.hx",
+     "file": "manufacturing/gearkit/src/DoubleCircularArc.hx",
      "implements": [
       "ToothForm"
      ],
@@ -687,7 +687,7 @@
     {
      "name": "DoubleCircularArcParams",
      "kind": "typedef",
-     "file": "manufacturing/gearkit/src/gearkit/DoubleCircularArc.hx",
+     "file": "manufacturing/gearkit/src/DoubleCircularArc.hx",
      "fields": [
       {
        "name": "c1",
@@ -734,7 +734,7 @@
     {
      "name": "EllipseCam",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/EllipseCam.hx",
+     "file": "manufacturing/gearkit/src/EllipseCam.hx",
      "extends": [
       "ShapedCam"
      ],
@@ -750,7 +750,7 @@
     {
      "name": "EnvelopeSweepDomain",
      "kind": "typedef",
-     "file": "manufacturing/gearkit/src/gearkit/CircularSplineEnvelope.hx",
+     "file": "manufacturing/gearkit/src/CircularSplineEnvelope.hx",
      "fields": [
       {
        "name": "bins",
@@ -792,7 +792,7 @@
     {
      "name": "ErrorBudget",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ErrorBudget.hx",
+     "file": "manufacturing/gearkit/src/ErrorBudget.hx",
      "doc": "Runs the SAME supplied job with no errors, each source, and all sources.\nSigned metric deltas are diagnostic, not additive independent random variances.\nSuperposition is checked on measured traces, not sums of peak-to-peak metrics.",
      "fields": [
       {
@@ -863,7 +863,7 @@
     {
      "name": "FixedMesh",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/FixedMesh.hx",
+     "file": "manufacturing/gearkit/src/FixedMesh.hx",
      "doc": "A flexspline meshing with a fixed circular spline (TOOTH_DESIGN_PLAN.md TD11): unloaded, rigid teeth, planar.\nFor each wave-generator angle theta the flexspline teeth sit where `StrainWaveKinematics` puts them (plus the\n`MeshErrors`), then the whole tooth ring is turned rigidly about the axis by psi, positive in the drive direction\n(the direction the flexspline turns, opposite to the wave generator). The free range of psi is the interval where no\npoint of any tooth is inside circular-spline material; its two ends are the first drive-flank contact (`drive`) and the\nfirst reverse-flank contact (`reverse`), and its length is the backlash.\n*Root finding.** Each end is the root of a minimum signed clearance against psi. Points whose clearance falls as psi grows\nform the drive set (rotation closes their gap), the others the reverse set; each set's minimum clearance is monotone in psi\nover the search window, so the root is bracketed by doubling steps from psi = 0 and then bisected: no optimiser. Points\nthat a rotation cannot move towards or away from the surface (contact normal nearly radial, e.g. tip land on tip land)\nare in neither set; their overlap is reported as `radialOverlap`. Points past the root circle are `rootBottoming`.\nThe search window (a clearance band, mm) starts at 5 um, follows the previous angle's result, triples on a miss and is\ncapped at 0.2 mm, after which an end is `unresolved`.\n*Periodicity.** For errors that are the same for every tooth the ring state repeats, up to relabelling the teeth and a\nturn by one circular-spline pitch, every `2 pi / circularTeeth` of wave-generator angle, so that span is one full period\nand is the default. Errors tied to a tooth (`OffsetFrame.Flexspline` runout) need the span given explicitly.",
      "fields": [
       {
@@ -878,7 +878,7 @@
     {
      "name": "FixedMeshOptions",
      "kind": "typedef",
-     "file": "manufacturing/gearkit/src/gearkit/FixedMesh.hx",
+     "file": "manufacturing/gearkit/src/FixedMesh.hx",
      "fields": [
       {
        "name": "contactOffset",
@@ -921,7 +921,7 @@
     {
      "name": "FixedMeshReport",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/FixedMeshReport.hx",
+     "file": "manufacturing/gearkit/src/FixedMeshReport.hx",
      "doc": "Result of meshing a flexspline against a fixed circular spline (`FixedMesh`), unloaded and rigid. Angles are the\nflexspline's rigid rotation about the axis, radians, positive in the drive direction. Lengths in mm.",
      "fields": [
       {
@@ -1103,7 +1103,7 @@
     {
      "name": "FlexOffset",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/FlexOffset.hx",
+     "file": "manufacturing/gearkit/src/FlexOffset.hx",
      "doc": "A translation of the whole flexspline tooth ring, `magnitude` mm along the direction at angle `phase` (radians,\ncounter-clockwise from +Y) in `frame`. In the `Carrier` and `Flexspline` frames the direction turns with the wave\ngenerator and with the flexspline's mean rotation respectively; `phase` is its value at wave-generator angle 0.",
      "fields": [
       {
@@ -1134,7 +1134,7 @@
     {
      "name": "FourRollerCam",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/FourRollerCam.hx",
+     "file": "manufacturing/gearkit/src/FourRollerCam.hx",
      "extends": [
       "ShapedCam"
      ],
@@ -1187,7 +1187,7 @@
     {
      "name": "GearEvaluationRange",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/GearEvaluationRange.hx",
+     "file": "manufacturing/gearkit/src/GearEvaluationRange.hx",
      "implements": [
       "Hashable"
      ],
@@ -1227,7 +1227,7 @@
     {
      "name": "GearInspection",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/GearInspection.hx",
+     "file": "manufacturing/gearkit/src/GearInspection.hx",
      "doc": "Designer supplies the active profile control radius; a mating gear is needed to infer it.\nDefaults for tip form, 95% roll evaluation and end exclusions follow ISO 1328-1:2013.\nGaussian cutoff lengths are mm; zero selects unfiltered diagnostic measurement.",
      "fields": [
       {
@@ -1318,7 +1318,7 @@
     {
      "name": "GearInspectionOptions",
      "kind": "typedef",
-     "file": "manufacturing/gearkit/src/gearkit/GearInspection.hx",
+     "file": "manufacturing/gearkit/src/GearInspection.hx",
      "fields": [
       {
        "name": "helixCutoff",
@@ -1361,7 +1361,7 @@
     {
      "name": "GearMeasurement",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/GearMeasurement.hx",
+     "file": "manufacturing/gearkit/src/GearMeasurement.hx",
      "doc": "Numerical spur-gear inspection. No datum recentering: eccentricity remains measurable.\nBoth flanks of every tooth are inspected; missing coverage cannot earn a grade.\nAll deviations/traces in micrometres, circular tooth thickness in mm.",
      "fields": [
       {
@@ -1485,7 +1485,7 @@
     {
      "name": "GearRings",
      "kind": "interface",
-     "file": "manufacturing/gearkit/src/gearkit/GearRings.hx",
+     "file": "manufacturing/gearkit/src/GearRings.hx",
      "doc": "Read-only metrology boundary, mm/radians. Keeps GearKit independent of StockKit.\nBoundaries are paired material interval endpoints, sorted in [0,2pi].",
      "fields": [
       {
@@ -1508,7 +1508,7 @@
     {
      "name": "GearSpec",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/GearSpec.hx",
+     "file": "manufacturing/gearkit/src/GearSpec.hx",
      "doc": "Normal-system spur gear of a given tooth form. Lengths in mm, angles in radians.\nPositive shift thickens external teeth and thins internal teeth.\nFillet defaults are design assumptions, not catalogue/standard claims.",
      "fields": [
       {
@@ -1616,7 +1616,7 @@
     {
      "name": "GearSpecOptions",
      "kind": "typedef",
-     "file": "manufacturing/gearkit/src/gearkit/GearSpec.hx",
+     "file": "manufacturing/gearkit/src/GearSpec.hx",
      "fields": [
       {
        "name": "cutterTipRadius",
@@ -1641,7 +1641,7 @@
     {
      "name": "GearTrace",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/GearTrace.hx",
+     "file": "manufacturing/gearkit/src/GearTrace.hx",
      "doc": "Uniformly spaced roll/axial abscissa in mm; material-positive deviations in micrometres.\nGaussian endpoints use linear residual extension; raw values always retained.",
      "fields": [
       {
@@ -1726,7 +1726,7 @@
     {
      "name": "GearTraceWindow",
      "kind": "typedef",
-     "file": "manufacturing/gearkit/src/gearkit/GearTrace.hx",
+     "file": "manufacturing/gearkit/src/GearTrace.hx",
      "fields": [
       {
        "name": "cutoff",
@@ -1753,7 +1753,7 @@
     {
      "name": "HobCheck",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/HobCheck.hx",
+     "file": "manufacturing/gearkit/src/HobCheck.hx",
      "doc": "Whether a flexspline tooth can be cut by a hob (TOOTH_DESIGN_PLAN.md TD-D5): the tooth builds\nwithout undercut, a generating rack is recovered whose root does not fold, and a hob can be\ndesigned from it. Returns null when hobbable, else the reason (the first check to fail).",
      "fields": [
       {
@@ -1767,7 +1767,7 @@
     {
      "name": "HobDesign",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/HobDesign.hx",
+     "file": "manufacturing/gearkit/src/HobDesign.hx",
      "doc": "Right-hand hob from a numerically conjugated normal rack. The outside diameter\nincludes the recovered cutter-tip height. Rake faces are planes parallel to Z;\npositive rake tilts the face at the outside circle. The generating cutter has no\nimplicit sharpening allowance; backing relief is a separate explicit section.",
      "fields": [
       {
@@ -1852,7 +1852,7 @@
     {
      "name": "Involute",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/Involute.hx",
+     "file": "manufacturing/gearkit/src/Involute.hx",
      "implements": [
       "ToothForm"
      ],
@@ -1936,7 +1936,7 @@
     {
      "name": "InvoluteProfile",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/InvoluteProfile.hx",
+     "file": "manufacturing/gearkit/src/InvoluteProfile.hx",
      "implements": [
       "ToothProfile"
      ],
@@ -2053,7 +2053,7 @@
     {
      "name": "InvoluteSplineOptions",
      "kind": "typedef",
-     "file": "manufacturing/gearkit/src/gearkit/CircularSpline.hx",
+     "file": "manufacturing/gearkit/src/CircularSpline.hx",
      "fields": [
       {
        "name": "addendumFactor",
@@ -2084,7 +2084,7 @@
     {
      "name": "Iso1328",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/Iso1328.hx",
+     "file": "manufacturing/gearkit/src/Iso1328.hx",
      "doc": "ISO 1328-1:2013, 5.2/5.3 and Annex E. Inputs mm, tolerances micrometres.\nOutside scope these numbers are engineering extrapolations, never ISO classes.\nSource and qualification requirements: gearkit/METROLOGY.md.",
      "fields": [
       {
@@ -2118,7 +2118,7 @@
     {
      "name": "MeshErrors",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/MeshErrors.hx",
+     "file": "manufacturing/gearkit/src/MeshErrors.hx",
      "doc": "Deliberate departures of the flexspline and wave generator from the design state, for the fixed-circular-spline mesh.\n- `camAmplitude`: mm added to the cam's major-axis amplitude w0 (the cam shape is rebuilt at the new amplitude);\n- `toothRotation`: a uniform rigid rotation of every flexspline tooth about the axis, radians, positive in the\ndrive direction (the direction the flexspline turns under the drive torque);\n- `offsets`: translations of the whole tooth ring (see `FlexOffset`).",
      "fields": [
       {
@@ -2155,7 +2155,7 @@
     {
      "name": "MeshingAnalysis",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/MeshingAnalysis.hx",
+     "file": "manufacturing/gearkit/src/MeshingAnalysis.hx",
      "doc": "Meshing of a flexspline in its derived circular spline (TOOTH_DESIGN_PLAN.md TD-D4), unloaded.\nThe state of the whole ring repeats, up to relabelling teeth, every circular pitch of\nwave-generator angle, so one pitch is scanned with every flexspline tooth.",
      "fields": [
       {
@@ -2170,7 +2170,7 @@
     {
      "name": "MeshingReport",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/MeshingReport.hx",
+     "file": "manufacturing/gearkit/src/MeshingReport.hx",
      "doc": "Unloaded kinematic meshing of a flexspline in its derived circular spline over one wave-generator\nperiod (TOOTH_DESIGN_PLAN.md TD-D4). Lengths in mm, angles in radians.",
      "fields": [
       {
@@ -2320,7 +2320,7 @@
     {
      "name": "OffsetFrame",
      "kind": "enum",
-     "file": "manufacturing/gearkit/src/gearkit/OffsetFrame.hx",
+     "file": "manufacturing/gearkit/src/OffsetFrame.hx",
      "doc": "The frame in which a flexspline centre offset (`FlexOffset`) is fixed.",
      "fields": [
       {
@@ -2346,7 +2346,7 @@
     {
      "name": "Quadrature",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/Quadrature.hx",
+     "file": "manufacturing/gearkit/src/Quadrature.hx",
      "doc": "Fixed-order Gauss-Legendre quadrature; nodes are found by Newton iteration on P_n.",
      "fields": [
       {
@@ -2368,7 +2368,7 @@
     {
      "name": "ResalCam",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ResalCam.hx",
+     "file": "manufacturing/gearkit/src/ResalCam.hx",
      "implements": [
       "Cam"
      ],
@@ -2412,7 +2412,7 @@
     {
      "name": "SampledInternalForm",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/SampledInternalForm.hx",
+     "file": "manufacturing/gearkit/src/SampledInternalForm.hx",
      "implements": [
       "ToothForm"
      ],
@@ -2492,7 +2492,7 @@
     {
      "name": "SampledInternalProfile",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/SampledInternalProfile.hx",
+     "file": "manufacturing/gearkit/src/SampledInternalProfile.hx",
      "implements": [
       "ToothProfile"
      ],
@@ -2611,7 +2611,7 @@
     {
      "name": "ShapedCam",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ShapedCam.hx",
+     "file": "manufacturing/gearkit/src/ShapedCam.hx",
      "implements": [
       "Cam"
      ],
@@ -2656,7 +2656,7 @@
     {
      "name": "StrainWaveInput",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/StrainWaveInput.hx",
+     "file": "manufacturing/gearkit/src/StrainWaveInput.hx",
      "doc": "Inputs of one strain-wave tooth design (TOOTH_DESIGN_PLAN.md, TD-D1): tooth counts, module,\ndeflection coefficient, cam, and the flexspline tooth form by name. The cam name is resolved by `Cams.make` when\na `StrainWavePair` is built. Lengths in mm, angles in\nradians. The deformation is `w0 = kappa * module * (circularTeeth - flexTeeth) / 2`. Validation\nhere covers only the inputs; whether the resulting pair meshes is the meshing analysis's job.",
      "fields": [
       {
@@ -2760,7 +2760,7 @@
     {
      "name": "StrainWaveInputSpec",
      "kind": "typedef",
-     "file": "manufacturing/gearkit/src/gearkit/StrainWaveInput.hx",
+     "file": "manufacturing/gearkit/src/StrainWaveInput.hx",
      "fields": [
       {
        "name": "addendumFactor",
@@ -2826,7 +2826,7 @@
     {
      "name": "StrainWaveKinematics",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/StrainWaveKinematics.hx",
+     "file": "manufacturing/gearkit/src/StrainWaveKinematics.hx",
      "doc": "Where each flexspline tooth is, in the circular-spline frame, as the wave generator turns\n(TOOTH_DESIGN_PLAN.md TD-D1). Angles are counter-clockwise from +Y, the direction a tooth\npoints at rest. The circular spline is fixed. Each tooth is rigid and anchored to its\nneutral-line section: the point (0, rn) of the tooth frame sits on the deformed neutral line.",
      "fields": [
       {
@@ -2880,7 +2880,7 @@
     {
      "name": "StrainWavePair",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/StrainWavePair.hx",
+     "file": "manufacturing/gearkit/src/StrainWavePair.hx",
      "doc": "A flexspline and its wave-generator kinematics built from a `StrainWaveInput`, with the\ncircular-spline tooth space derived from them (TOOTH_DESIGN_PLAN.md TD-D1, TD-D3).\nThe double-circular-arc form is Liu 2025's optimum scaled to the input module (`DoubleCircularArc.liu`).\n*Assumed:** wall under the root `0.01 m Z_f` (so the neutral line is half a wall below the\nroot circle), face width 8 mm (the analysis is planar).",
      "fields": [
       {
@@ -2963,7 +2963,7 @@
     {
      "name": "SweptSpace",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/SweptSpace.hx",
+     "file": "manufacturing/gearkit/src/SweptSpace.hx",
      "doc": "The circular-spline tooth space derived as the envelope of a swept flexspline tooth\n(TOOTH_DESIGN_PLAN.md TD-D3), sampled: for each radius, the half-angle of the space about its\naxis (+Y), valid for `radii[0] .. radii[last]`. The space repeats `teeth` times around the ring.\n`deviationBound` is the largest change of the half-angle (as a length at its radius) when the\nsweep is refined, i.e. the numerical accuracy of this sampling, not a design tolerance.",
      "fields": [
       {
@@ -3040,7 +3040,7 @@
     {
      "name": "TipRelief",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/TipRelief.hx",
+     "file": "manufacturing/gearkit/src/TipRelief.hx",
      "implements": [
       "Hashable"
      ],
@@ -3086,7 +3086,7 @@
     {
      "name": "ToothContact",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ToothContact.hx",
+     "file": "manufacturing/gearkit/src/ToothContact.hx",
      "doc": "One flexspline tooth touching the circular spline at a flank-contact position of the fixed mesh. `region` is the\nregion of the tooth's closest point (`ToothRegion.Flank`: working flank; `Tip`: tip edge contact).",
      "fields": [
       {
@@ -3125,7 +3125,7 @@
     {
      "name": "ToothForm",
      "kind": "interface",
-     "file": "manufacturing/gearkit/src/gearkit/ToothForm.hx",
+     "file": "manufacturing/gearkit/src/ToothForm.hx",
      "doc": "A tooth form: the flank family a gear is cut in. `GearSpec` holds one; everything else\n(rack recovery, hob design, metrology) works from the `ToothProfile` it builds, so no\ncode outside the form assumes a flank shape. Implementations: `Involute`.",
      "fields": [
       {
@@ -3173,7 +3173,7 @@
     {
      "name": "ToothOutline",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ToothOutline.hx",
+     "file": "manufacturing/gearkit/src/ToothOutline.hx",
      "doc": "The closed one-pitch polygon shared by the tooth profiles. `side` is the right-hand boundary in\norder: root circle point, root blend to the flank join, flank, tip blend to the tip circle.",
      "fields": [
       {
@@ -3215,7 +3215,7 @@
     {
      "name": "ToothPose",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/ToothPose.hx",
+     "file": "manufacturing/gearkit/src/ToothPose.hx",
      "implements": [
       "Hashable"
      ],
@@ -3254,7 +3254,7 @@
     {
      "name": "ToothProfile",
      "kind": "interface",
-     "file": "manufacturing/gearkit/src/gearkit/ToothProfile.hx",
+     "file": "manufacturing/gearkit/src/ToothProfile.hx",
      "doc": "One tooth of one gear, centred on +Y with the right flank at positive X, in the gear's own\nframe: flank, root blend, tip blend and outline, whatever the tooth form. The rack, hob and\nmetrology code work only through this interface. Curve parameters run 0..1. The root and tip blend\nderivatives are with respect to that parameter. The flank derivative is **not**: `flankDerivative(t)` is the\nderivative with respect to radius at the flank point of parameter `t`, oriented towards increasing radius for\neither gear kind.\nThe root blend joins the flank at t=0 and the root circle at t=1; the tip blend joins the\nflank's outer end at t=0 and the tip circle at t=1.",
      "fields": [
       {
@@ -3354,7 +3354,7 @@
     {
      "name": "ToothRegion",
      "kind": "enum",
-     "file": "manufacturing/gearkit/src/gearkit/ToothRegion.hx",
+     "file": "manufacturing/gearkit/src/ToothRegion.hx",
      "doc": "Where a point lies on one tooth, by its radius: the root blend (below the flank, inside the root\njoin), the working flank (the involute or arc between the root join and the tip-blend start), or\nthe tip (the tip blend and the land). See `ToothProfile.regionAt`.",
      "fields": [
       {
@@ -3377,7 +3377,7 @@
     {
      "name": "WaveDeformation",
      "kind": "class",
-     "file": "manufacturing/gearkit/src/gearkit/WaveDeformation.hx",
+     "file": "manufacturing/gearkit/src/WaveDeformation.hx",
      "doc": "Inextensible-ring deformation of the flexspline neutral line (TOOTH_DESIGN_PLAN.md TD-D1),\nfor a two-lobe cam. With `delta` the section angle from the major axis:\nradial `w`, tangential `v` with `w + dv/d(delta) = 0`, section tilt `mu = (v - dw/d(delta)) / rn`.\n`v` is the integral of `w` from the major axis, done numerically (Gauss-Legendre on a table),\nso every cam takes the same path; the cosine cam reproduces `v = -(w0/2) sin 2 delta`.",
      "fields": [
       {

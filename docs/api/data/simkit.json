@@ -7,7 +7,7 @@
     {
      "name": "Body",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/Body.hx",
+     "file": "sim/simkit/sim_core/bindings/src/Body.hx",
      "implements": [
       "Disposable"
      ],
@@ -39,7 +39,7 @@
     {
      "name": "BodyState",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/BodyState.hx",
+     "file": "sim/simkit/sim_core/bindings/src/BodyState.hx",
      "doc": "Immutable copy of one simulated body's state.",
      "fields": [
       {
@@ -125,7 +125,7 @@
     {
      "name": "Joint",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/Joint.hx",
+     "file": "sim/simkit/sim_core/bindings/src/Joint.hx",
      "implements": [
       "Disposable"
      ],
@@ -199,7 +199,7 @@
     {
      "name": "JointState",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/JointState.hx",
+     "file": "sim/simkit/sim_core/bindings/src/JointState.hx",
      "doc": "Immutable copy of one simulated joint's state.",
      "fields": [
       {
@@ -243,7 +243,7 @@
     {
      "name": "JointTargetMode",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/JointTargetMode.hx",
+     "file": "sim/simkit/sim_core/bindings/src/JointTargetMode.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -279,7 +279,7 @@
     {
      "name": "JointType",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/JointType.hx",
+     "file": "sim/simkit/sim_core/bindings/src/JointType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -311,7 +311,7 @@
      "params": [
       "T"
      ],
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/KinematicSession.hx",
+     "file": "sim/simkit/sim_core/bindings/src/KinematicSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -366,7 +366,7 @@
     {
      "name": "MotionType",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/MotionType.hx",
+     "file": "sim/simkit/sim_core/bindings/src/MotionType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -395,7 +395,7 @@
     {
      "name": "MujocoSimWorld",
      "kind": "class",
-     "file": "sim/simkit/sim_mujoco/bindings/src/nativekit/sim/MujocoSimWorld.hx",
+     "file": "sim/simkit/sim_mujoco/bindings/src/MujocoSimWorld.hx",
      "implements": [
       "Disposable"
      ],
@@ -511,7 +511,7 @@
     {
      "name": "SceneChanges",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SceneChanges.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SceneChanges.hx",
      "implements": [
       "Disposable"
      ],
@@ -543,7 +543,7 @@
     {
      "name": "Shape",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/Shape.hx",
+     "file": "sim/simkit/sim_core/bindings/src/Shape.hx",
      "implements": [
       "Disposable"
      ],
@@ -570,7 +570,7 @@
     {
      "name": "ShapeType",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/ShapeType.hx",
+     "file": "sim/simkit/sim_core/bindings/src/ShapeType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -627,7 +627,7 @@
     {
      "name": "SimActor",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimActor.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimActor.hx",
      "implements": [
       "Disposable"
      ],
@@ -668,7 +668,7 @@
     {
      "name": "SimBodyOptions",
      "kind": "typedef",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimBodyOptions.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimBodyOptions.hx",
      "fields": [
       {
        "name": "collisionLayer",
@@ -700,7 +700,7 @@
     {
      "name": "SimContact",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimContact.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimContact.hx",
      "doc": "One measured world contact, including object/object and robot/object pairs. SI units.",
      "fields": [
       {
@@ -751,7 +751,7 @@
     {
      "name": "SimContactFilter",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimContactFilter.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimContactFilter.hx",
      "underlying": "Int",
      "doc": "Selects how a shape participates in simulation contacts.",
      "fields": [
@@ -784,7 +784,7 @@
     {
      "name": "SimContactSurface",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimContactSurface.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimContactSurface.hx",
      "doc": "Contact response for an environment shape. Lengths are seconds and friction is dimensionless.",
      "fields": [
       {
@@ -832,7 +832,7 @@
     {
      "name": "SimFixedJoint",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimFixedJoint.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimFixedJoint.hx",
      "implements": [
       "Disposable"
      ],
@@ -849,7 +849,7 @@
     {
      "name": "SimFrame",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimFrame.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimFrame.hx",
      "implements": [
       "Disposable"
      ],
@@ -896,7 +896,7 @@
     {
      "name": "SimInertialProperties",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimInertialProperties.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimInertialProperties.hx",
      "doc": "Local centre in metres and centroidal row-major inertia in kg m².",
      "fields": [
       {
@@ -909,7 +909,7 @@
     {
      "name": "SimJointOptions",
      "kind": "typedef",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimJointOptions.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimJointOptions.hx",
      "fields": [
       {
        "name": "armature",
@@ -959,7 +959,7 @@
     {
      "name": "SimObject",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimObject.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimObject.hx",
      "implements": [
       "Disposable"
      ],
@@ -1047,7 +1047,7 @@
     {
      "name": "SimObjectConfiguration",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimObjectConfiguration.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimObjectConfiguration.hx",
      "doc": "Creation-time physical description, independent of later geometry changes.\nApplying it restores properties, while native pose/twist and reset poses\nremain owned by the object. Contact arrays are copied on capture.",
      "fields": [
       {
@@ -1100,7 +1100,7 @@
     {
      "name": "SimPoseNative",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimPoseNative.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimPoseNative.hx",
      "doc": "Converts between `spatialkit.Transform3` and the native `nksim_pose` FFI struct.",
      "fields": [
       {
@@ -1127,7 +1127,7 @@
     {
      "name": "SimSession",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimSession.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -1394,7 +1394,7 @@
     {
      "name": "SimShape",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimShape.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimShape.hx",
      "doc": "A collision shape for session objects; actors currently use primitives.",
      "fields": [
       {
@@ -1482,7 +1482,7 @@
     {
      "name": "SimSnapshot",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimSnapshot.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimSnapshot.hx",
      "implements": [
       "Disposable"
      ],
@@ -1514,7 +1514,7 @@
     {
      "name": "SimWorld",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimWorld.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimWorld.hx",
      "implements": [
       "Disposable"
      ],
@@ -1629,7 +1629,7 @@
     {
      "name": "SimWorldOptions",
      "kind": "typedef",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimWorldOptions.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimWorldOptions.hx",
      "fields": [
       {
        "name": "arenaMemoryBytes",
@@ -1709,7 +1709,7 @@
     {
      "name": "SimulationAcceptance",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationAcceptance.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimulationAcceptance.hx",
      "doc": "Harness boundary for a declared acceptance case. `Model` means model/data only:\nconstructing a simulation is then an error. Mixed cases may explicitly retain\nTest comparisons, but those observations never satisfy engineering minima.",
      "fields": [
       {
@@ -1736,7 +1736,7 @@
     {
      "name": "SimulationCheck",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationCheck.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimulationCheck.hx",
      "doc": "One acceptance assertion bound to the concrete session that produced its\nevidence. Test is diagnostic and cannot satisfy an engineering requirement.\nNumeric enum values are deliberately not compared as an accuracy ordering.",
      "fields": [
       {
@@ -1789,7 +1789,7 @@
     {
      "name": "SimulationFidelity",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationFidelity.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimulationFidelity.hx",
      "underlying": "Int",
      "doc": "Simulation semantics, independent of the numerical backend. A level that\nthe backend has not implemented is rejected when the world is constructed.",
      "fields": [
@@ -1830,7 +1830,7 @@
     {
      "name": "SimulationModelLayers",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationModelLayers.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimulationModelLayers.hx",
      "doc": "Immutable layer selection read from the session's world. Backend capabilities\nstill govern individual observations; a layer is not a sensor capability.",
      "fields": [
       {
@@ -1863,7 +1863,7 @@
     {
      "name": "SimulationRequirement",
      "kind": "enum",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationRequirement.hx",
+     "file": "sim/simkit/sim_core/bindings/src/SimulationRequirement.hx",
      "doc": "Every acceptance case names its evidence contract. Model is an explicit\nsimulation-free check, never an absent or unclassified fidelity value.",
      "fields": [
       {
@@ -1881,7 +1881,7 @@
     {
      "name": "StepResult",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/StepResult.hx",
+     "file": "sim/simkit/sim_core/bindings/src/StepResult.hx",
      "doc": "Result of one deterministic fixed-timestep simulation tick.",
      "fields": [
       {
@@ -1918,7 +1918,7 @@
     {
      "name": "AssemblyArticulationCompiler",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyArticulationCompiler.hx",
+     "file": "sim/simkit/assembly/src/AssemblyArticulationCompiler.hx",
      "doc": "Pure-data compiler transforming an `EvaluatedAssembly` directly into an SI `AssemblySimModel`\n(rigid body hierarchy, kinematic joints with SI limits & axes, expanded `SubAssembly` trees,\nproxy boxes, and SPD inertia tensors) with zero MachineKit or CAD dependencies.",
      "fields": [
       {
@@ -1933,7 +1933,7 @@
     {
      "name": "AssemblyBackend",
      "kind": "enum",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "Physics backend instantiated by `AssemblySimBridge`.",
      "fields": [
       {
@@ -1951,7 +1951,7 @@
     {
      "name": "AssemblyBodySpec",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "Pure-data description of one rigid body compiled from an `EvaluatedAssembly` occurrence or sub-assembly child.",
      "fields": [
       {
@@ -2037,7 +2037,7 @@
     {
      "name": "AssemblyCollisionMode",
      "kind": "enum",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "Collision policy applied to compiled assembly bodies in SimKit / MuJoCo.",
      "fields": [
       {
@@ -2063,7 +2063,7 @@
     {
      "name": "AssemblyCouplingSpec",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "Pure-data SI linear kinematic coupling compiled from an `AssemblyCoupling` (`block \"couple\"`).",
      "fields": [
       {
@@ -2107,7 +2107,7 @@
     {
      "name": "AssemblyCouplingTermSpec",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "One SI driver term in a compiled linear joint coupling (`q_driven_si = Σ ratioSi_i * q_driver_si_i + offsetSi`).",
      "fields": [
       {
@@ -2133,7 +2133,7 @@
     {
      "name": "AssemblyJointKind",
      "kind": "enum",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "Kinematic joint type extracted from an `AssemblyMate`.",
      "fields": [
       {
@@ -2161,7 +2161,7 @@
     {
      "name": "AssemblyJointSpec",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "Pure-data description of one tree joint compiled from an `AssemblyMate` or sub-assembly weld, strictly in SI.",
      "fields": [
       {
@@ -2360,7 +2360,7 @@
     {
      "name": "AssemblyMjcf",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyMjcf.hx",
+     "file": "sim/simkit/assembly/src/AssemblyMjcf.hx",
      "doc": "Pure-data MuJoCo MJCF 3.x XML emitter and structural validator for `AssemblySimModel`.\n\nProduces deterministic, XML-escaped MJCF with nested tree bodies in local relative frames,\npositive-definite `<inertial>` blocks, unit-axis `<joint>` definitions with SI limits,\ndamping and armature, collision-filtered `<geom>` proxies, `<contact><exclude>` pairs for\nadjacent / rest-overlapping links, and `<actuator><position>` drives for movable joints.",
      "fields": [
       {
@@ -2389,7 +2389,7 @@
     {
      "name": "AssemblyMjcfOptions",
      "kind": "typedef",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyMjcf.hx",
+     "file": "sim/simkit/assembly/src/AssemblyMjcf.hx",
      "fields": [
       {
        "name": "collisionMode",
@@ -2451,7 +2451,7 @@
     {
      "name": "AssemblyMjcfStats",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyMjcf.hx",
+     "file": "sim/simkit/assembly/src/AssemblyMjcf.hx",
      "doc": "Structural summary produced by `AssemblyMjcf.validate(...)`.",
      "fields": [
       {
@@ -2501,7 +2501,7 @@
     {
      "name": "AssemblyPoseMath",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyPoseMath.hx",
+     "file": "sim/simkit/assembly/src/AssemblyPoseMath.hx",
      "doc": "Pure-math conversions between authoring `BlueprintPose` (millimetres + orthonormal 3x3 basis)\nand simulation `Transform3` (SI metres + xyzw unit quaternion), backed by `spatialkit.Transform3`.",
      "fields": [
       {
@@ -2635,7 +2635,7 @@
     {
      "name": "AssemblyProxyBox",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "Local box approximation in SI metres for collision proxy and inertia estimation.",
      "fields": [
       {
@@ -2715,7 +2715,7 @@
     {
      "name": "AssemblySimBridge",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimBridge.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimBridge.hx",
      "implements": [
       "Disposable"
      ],
@@ -2971,7 +2971,7 @@
     {
      "name": "AssemblySimModel",
      "kind": "class",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "doc": "Pure-data compiled SI articulation ready for SimKit / MuJoCo instantiation or inspection.",
      "fields": [
       {
@@ -3037,7 +3037,7 @@
     {
      "name": "AssemblySimOptions",
      "kind": "typedef",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "file": "sim/simkit/assembly/src/AssemblySimModel.hx",
      "fields": [
       {
        "name": "collisionMode",
@@ -3135,7 +3135,7 @@
     {
      "name": "RotationMatrix3",
      "kind": "typedef",
-     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyPoseMath.hx",
+     "file": "sim/simkit/assembly/src/AssemblyPoseMath.hx",
      "fields": [
       {
        "name": "r00",
@@ -3835,6 +3835,20 @@
      "doc": "Blueprint assembly export and project-variant commands owned by `simkit.blueprint.ui`.",
      "fields": [
       {
+       "name": "EDIT_IN_CONTEXT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EXIT_IN_CONTEXT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "register",
        "kind": "method",
        "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
@@ -3853,6 +3867,20 @@
        "signature": "(host:WorkbenchHost):Null<BlueprintAssemblySession>",
        "static": true,
        "doc": "The open blueprint assembly when it can be exported, or null."
+      },
+      {
+       "name": "editInContext",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, blueprint:BlueprintAssemblySession):Void",
+       "static": true,
+       "doc": "Edit the selected occurrence's part in place, reporting why when it cannot be."
+      },
+      {
+       "name": "exitInContext",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, blueprint:BlueprintAssemblySession, commit:Bool):Void",
+       "static": true,
+       "doc": "Commit or drop the in-context edit, reporting a refused commit."
       }
      ]
     },
@@ -4284,6 +4312,12 @@
        "doc": "Interactive 3D kinematic joint-drag gizmo controller for this session."
       },
       {
+       "name": "inContextEdit",
+       "kind": "var",
+       "signature": "(get, never):BlueprintInContextEdit",
+       "doc": "Edits the part behind one occurrence in its place in this assembly."
+      },
+      {
        "name": "integrityOverlay",
        "kind": "var",
        "signature": ":BlueprintIntegrityOverlay",
@@ -4706,6 +4740,24 @@
        "doc": "Atomically commit a new assembly `mate` alongside any synthesized `TopologyAnchor` port\nupdates in `nextRegistry` as ONE undoable edit."
       },
       {
+       "name": "openPartDocument",
+       "kind": "method",
+       "signature": "(partSource:String):Result<HxonDocumentSession, String>",
+       "doc": "Open a part's source with this session's assets, for reading its solid and drafting edits. The caller disposes it."
+      },
+      {
+       "name": "previewInContextPart",
+       "kind": "method",
+       "signature": "(componentId:String, partSource:String):Result<Void, String>",
+       "doc": "Show every occurrence of part `componentId` as `partSource` builds it, without changing the committed revision. An\ninvalid part is refused and leaves the current preview alone."
+      },
+      {
+       "name": "commitInContextPartEdit",
+       "kind": "method",
+       "signature": "(componentId:String, partSource:String, label:String):Result<Bool, String>",
+       "doc": "Replace the source of part `componentId` as ONE undoable edit, rebuilding every shared and patterned occurrence of\nit. False when `partSource` is what the part already is."
+      },
+      {
        "name": "synthesizedPartSource",
        "kind": "method",
        "signature": "(componentId:String):Null<String>",
@@ -4716,6 +4768,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Notify reactive inspector and viewport subscribers that 3D authoring tool state changed."
+      },
+      {
+       "name": "notifyInContextEditChanged",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Have the scene redraw its highlights after an in-context edit started or ended."
       },
       {
        "name": "toggleMateMode",
@@ -5465,7 +5523,7 @@
      "name": "BlueprintContextBar",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintContextBar.hx",
-     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\n- Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |\nPerp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,\nand live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)\n- Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances\n- Live Physical Integrity / Clash Check with 3D highlights\n- Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)\n- 2D Drawing launcher",
+     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\n- Unified Click-to-Mate with 1-click mate-kind pill switcher (`Fixed | Coaxial | Planar | Parallel |\nPerp | Distance | Angle | Revolute | Prismatic`), `Flip`, `90° Roll`, numeric Distance/Angle input,\nand live pre-commit solve preview status (`Valid`, `Implied / Redundant`, or `Conflicting`)\n- Create Pattern on the selected component (`Linear | Circular | Mirror`) with live ghost instances\n- Edit in Context for a component made from a `.part.hxon`, which replaces the bar with its own banner\n- Move-Copy (`Ctrl`-drag, or the Copy toggle) with typed spacing, `*N` repeat and `/N` divide\n- Live Physical Integrity / Clash Check with 3D highlights\n- Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings)\n- 2D Drawing launcher",
      "fields": [
       {
        "name": "describe",
@@ -5494,6 +5552,11 @@
        "signature": ":Bool"
       },
       {
+       "name": "canEditInContext",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
        "name": "checked",
        "kind": "var",
        "signature": ":Bool"
@@ -5505,6 +5568,16 @@
       },
       {
        "name": "constrainedDragActive",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "copyCue",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "copyMode",
        "kind": "var",
        "signature": ":Bool"
       },
@@ -5532,6 +5605,11 @@
        "name": "floatingMateCount",
        "kind": "var",
        "signature": ":Int"
+      },
+      {
+       "name": "inContextBanner",
+       "kind": "var",
+       "signature": ":Null<String>"
       },
       {
        "name": "inferredJointCount",
@@ -5610,6 +5688,43 @@
       }
      ],
      "doc": "Snapshot summary of the interactive 3D assembly quick bar state."
+    },
+    {
+     "name": "BlueprintCopyMode",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMoveCopyController.hx",
+     "doc": "The quick bar's Copy toggle: while it is set, a plain drag copies instead of moving.",
+     "fields": [
+      {
+       "name": "rotate",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rotate:Bool)"
+      },
+      {
+       "name": "active",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Null<BlueprintCopyMode>",
+       "static": true
+      },
+      {
+       "name": "enable",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, rotate:Bool = false):Void",
+       "static": true
+      },
+      {
+       "name": "disable",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Bool",
+       "static": true
+      }
+     ]
     },
     {
      "name": "BlueprintDocumentDomain",
@@ -5904,6 +6019,204 @@
        "signature": ":ExtensionKey<BlueprintHostService>",
        "static": true,
        "final": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintInContextEdit",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintInContextEdit.hx",
+     "doc": "Edits the `.part.hxon` behind one occurrence in its place in the assembly. The edited source is previewed on every\noccurrence of the part, and `exit` writes it into the assembly session as a single undoable revision.\n\nUnits: `worldPose` and every `...Mm` argument are millimetres; viewport rays are world metres.",
+     "fields": [
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "Component reference of the edited occurrence; `box#lid` for one body of a multi-body part."
+      },
+      {
+       "name": "bodyName",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "worldPose",
+       "kind": "var",
+       "signature": "(default, null):Transform3",
+       "doc": "Part frame to assembly frame, translation in millimetres."
+      },
+      {
+       "name": "originalPartSource",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "workingPartSource",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "Why the last action was refused, or `\"\"`."
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "dirty",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "editCount",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "Edits made since entering that `undoInContext` can take back."
+      },
+      {
+       "name": "canRedo",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession)"
+      },
+      {
+       "name": "canEdit",
+       "kind": "method",
+       "signature": "(id:Null<String>):Bool",
+       "doc": "Whether `id` is an occurrence `enter` can be expected to accept."
+      },
+      {
+       "name": "enter",
+       "kind": "method",
+       "signature": "(id:String, ?scene:SceneSurface):Result<Void, String>",
+       "doc": "Start editing the part behind `#id`. Drafts, previews and the exploded view are ended first, so that the part is\nshown where it really is. With `scene`, its drafts are cancelled and the occurrence is selected there."
+      },
+      {
+       "name": "exit",
+       "kind": "method",
+       "signature": "(commit:Bool = true):Result<Bool, String>",
+       "doc": "Stop editing. `commit` writes the part into the assembly as one undoable revision and returns whether there was\nanything to write; otherwise every edit is dropped. A refused commit keeps the edit open."
+      },
+      {
+       "name": "sharedInstanceCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Occurrences of the edited part, this one included."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "applyPartSource",
+       "kind": "method",
+       "signature": "(nextSource:String, label:String):Result<Void, String>",
+       "doc": "Make `nextSource` the edited part, as one in-context undo step. An invalid part is refused and changes nothing."
+      },
+      {
+       "name": "applyPushPull",
+       "kind": "method",
+       "signature": "(faceName:String, deltaMm:Float, throughCut:Bool = false):Result<String, String>",
+       "doc": "Push (`deltaMm < 0`) or pull a flat face, named by its persistent element name or as `index:<n>`. `throughCut` cuts\nthrough the wall behind it instead. Returns the edited part source."
+      },
+      {
+       "name": "undoInContext",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "redoInContext",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isPulling",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "pullInference",
+       "kind": "method",
+       "signature": "():Null<DragInferenceResult>",
+       "doc": "The drag's cue in world metres, ready for `ViewportInferenceOverlay`."
+      },
+      {
+       "name": "pullText",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "beginPull",
+       "kind": "method",
+       "signature": "(ray:MoveCopyRay):Bool",
+       "doc": "Grab the flat face of the edited part under a world ray. The ghosts in front of it do not get in the way."
+      },
+      {
+       "name": "updatePull",
+       "kind": "method",
+       "signature": "(ray:MoveCopyRay, gridMetres:Float = 0.0):Void",
+       "doc": "Follow the cursor, flush to whatever neighbour geometry is under it, and preview the result on every instance."
+      },
+      {
+       "name": "finishPull",
+       "kind": "method",
+       "signature": "(commit:Bool):Result<Bool, String>",
+       "doc": "End the drag, keeping its result as one in-context undo step or going back to the part before it."
+      },
+      {
+       "name": "neighbourSnapTargets",
+       "kind": "method",
+       "signature": "():ReadonlyArray<SnapFeature>",
+       "doc": "Everything around the part that can be snapped to, in the part's own frame (mm)."
+      },
+      {
+       "name": "localRay",
+       "kind": "method",
+       "signature": "(world:MoveCopyRay):MoveCopyRay",
+       "doc": "A world ray and tolerance (metres) in the part's own frame (mm)."
+      },
+      {
+       "name": "worldMetres",
+       "kind": "method",
+       "signature": "(pointMm:Vec3):Vec3",
+       "doc": "A point of the part (mm) in the scene (metres)."
+      },
+      {
+       "name": "resolveInferencePoint",
+       "kind": "method",
+       "signature": "(local:MoveCopyRay, anchorMm:Null<Vec3>, lock:InferenceLock):InferenceResult",
+       "doc": "Resolve a ray in the part's own frame (mm) against the neighbours, as an on-face sketch does."
+      },
+      {
+       "name": "snapFlushHeightMm",
+       "kind": "method",
+       "signature": "(faceOriginMm:Vec3, faceNormalMm:Vec3, cursorPointMm:Vec3, toleranceMm:Float = 2.0):Null<DragInferenceResult>",
+       "doc": "How far to pull a face so that it is flush with the neighbour height nearest to the cursor, or null without one."
+      },
+      {
+       "name": "snapCoaxialAxisMm",
+       "kind": "method",
+       "signature": "(cursorPointMm:Vec3, toleranceMm:Float = 2.0):Null<CoaxialSnap>",
+       "doc": "The neighbour bore or port axis passing nearest to the cursor, or null without one."
       }
      ]
     },
@@ -7037,6 +7350,185 @@
      ]
     },
     {
+     "name": "BlueprintMaterialDropper",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMaterialDropper.hx",
+     "doc": "The paint bucket and eyedropper for the occurrences of a `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "applyToOccurrence",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, occurrenceId:String, materialId:String):Result<Bool, String>",
+       "static": true,
+       "doc": "Sets one occurrence's material as one undoable edit. An occurrence has no material of its own: only a component\nthat declares a `material` input takes one, and any other is refused with the reason."
+      },
+      {
+       "name": "sampleMaterialFromOccurrence",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, occurrenceId:String):Null<String>",
+       "static": true,
+       "doc": "The material of an occurrence: its component's own, its `material` input, or its part's; null when none is set."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMoveCopyController",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMoveCopyController.hx",
+     "doc": "State of one Move-Copy gesture: the dragged distance or angle, the axis it follows, and the VCB entry typed over it.\nIt only computes; `applyTo` hands the result to the `BlueprintPatternDraft` that previews and commits it.",
+     "fields": [
+      {
+       "name": "axisIndex",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "World axis followed or turned about: 0 = red X, 1 = green Y, 2 = blue Z."
+      },
+      {
+       "name": "axisLocked",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "measure",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Signed distance (mm) or angle (degrees) from the source to its first copy, or the span `/N` divides."
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "inference",
+       "kind": "var",
+       "signature": "(default, null):Null<InferenceResult>",
+       "doc": "Cue for the last pointer move; null once a value is typed."
+      },
+      {
+       "name": "rotate",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frame:MoveCopyFrame, rotate:Bool = false, ?rotationAxis:Int)"
+      },
+      {
+       "name": "snapTo",
+       "kind": "method",
+       "signature": "(stepMetres:Float):Void"
+      },
+      {
+       "name": "drag",
+       "kind": "method",
+       "signature": "(ray:MoveCopyRay):Void",
+       "doc": "Follow the pointer. A typed entry holds until it is deleted."
+      },
+      {
+       "name": "type",
+       "kind": "method",
+       "signature": "(key:Key):Bool",
+       "doc": "Handle a key: VCB text, an arrow that locks the red (right), green (left) or blue (up) axis or frees it again, or\n`R` to switch between moving and turning. False for any other key."
+      },
+      {
+       "name": "setRotate",
+       "kind": "method",
+       "signature": "(value:Bool):Void"
+      },
+      {
+       "name": "command",
+       "kind": "method",
+       "signature": "():Null<VcbCommand>"
+      },
+      {
+       "name": "ready",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether there is a copy to show."
+      },
+      {
+       "name": "isCount",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "complete",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the text, if any, is a complete entry for this gesture."
+      },
+      {
+       "name": "settle",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Accept a dragged or typed measure, so that the next entry can repeat or divide it."
+      },
+      {
+       "name": "adopt",
+       "kind": "method",
+       "signature": "(draft:BlueprintPatternDraft):Bool",
+       "doc": "Continue from values edited in the quick bar. False for a mirror, which has nothing to repeat."
+      },
+      {
+       "name": "applyTo",
+       "kind": "method",
+       "signature": "(draft:BlueprintPatternDraft):Bool",
+       "doc": "Show this gesture in `draft`. False when the draft refuses it, which its `message` explains."
+      },
+      {
+       "name": "headline",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "`Copy 40.0 mm`, `5 × 40.0 mm` or `5 over 200.0 mm`."
+      },
+      {
+       "name": "cue",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintNeighbourContext",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintNeighbourContext.hx",
+     "doc": "Read-only snap geometry of every occurrence around the one being edited. All coordinates are millimetres in the\nedited part's own frame, which is the frame `PartPushPullDraft` and face sketches measure in.",
+     "fields": [
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<SnapFeature>",
+       "final": true,
+       "doc": "Everything that can be snapped to. A `FacePlane` here is unbounded: use `targetsUnder` for a cursor ray."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:NeighbourSource)"
+      },
+      {
+       "name": "targetsUnder",
+       "kind": "method",
+       "signature": "(origin:Vec3, dir:Vec3):Array<SnapFeature>",
+       "doc": "The targets a cursor ray may snap to: every point and edge, but only the face plane it actually meets first."
+      },
+      {
+       "name": "flushHeight",
+       "kind": "method",
+       "signature": "(origin:Vec3, normal:Vec3, cursor:Vec3, toleranceMm:Float):Null<DragInferenceResult>",
+       "doc": "The neighbour height nearest to `cursor` along a face's normal, as a flush drag of that face, or null when none lies\nwithin `toleranceMm`. Parallel faces, vertices, midpoints and centres all give a height."
+      },
+      {
+       "name": "coaxialAxis",
+       "kind": "method",
+       "signature": "(cursor:Vec3, toleranceMm:Float):Null<CoaxialSnap>",
+       "doc": "The bore, circular edge or port axis nearest to `cursor`, or null when none passes within `toleranceMm`."
+      }
+     ]
+    },
+    {
      "name": "BlueprintOpenHost",
      "kind": "interface",
      "file": "sim/simkit/blueprint/ui/src/BlueprintDocumentOpeners.hx",
@@ -7161,6 +7653,12 @@
        "signature": "(default, null):Float"
       },
       {
+       "name": "angleStepDeg",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>",
+       "doc": "Turn from one instance to the next; null spreads the instances over `totalAngleDeg`."
+      },
+      {
        "name": "rotateInstances",
        "kind": "var",
        "signature": "(default, null):Bool"
@@ -7197,6 +7695,12 @@
        "signature": "(default, null):String"
       },
       {
+       "name": "cue",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "Prompt of the copy gesture driving this draft; any other edit clears it."
+      },
+      {
        "name": "revision",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -7206,6 +7710,13 @@
        "kind": "var",
        "signature": ":BlueprintAssemblySession",
        "final": true
+      },
+      {
+       "name": "defaultCenter",
+       "kind": "method",
+       "signature": "(blueprint:BlueprintAssemblySession, source:ResolvedOccurrence):Array<Float>",
+       "static": true,
+       "doc": "The centre (mm) a new circular pattern of `source` turns about."
       },
       {
        "name": "active",
@@ -7222,11 +7733,18 @@
        "doc": "The selected occurrence a new pattern would copy, or why there is none."
       },
       {
+       "name": "occurrenceSource",
+       "kind": "method",
+       "signature": "(blueprint:BlueprintAssemblySession, id:Null<String>):Result<ResolvedOccurrence, String>",
+       "static": true,
+       "doc": "The occurrence `id` as the source of a new pattern, or why it cannot be one."
+      },
+      {
        "name": "begin",
        "kind": "method",
-       "signature": "(scene:SceneSurface, blueprint:BlueprintAssemblySession):Result<BlueprintPatternDraft, String>",
+       "signature": "(scene:SceneSurface, blueprint:BlueprintAssemblySession, ?occurrenceId:String):Result<BlueprintPatternDraft, String>",
        "static": true,
-       "doc": "Open a draft on the selected occurrence, leaving click-to-mate if it was on."
+       "doc": "Open a draft on `occurrenceId`, or on the selected occurrence, leaving click-to-mate if it was on."
       },
       {
        "name": "cancel",
@@ -7241,6 +7759,11 @@
        "signature": "(scene:SceneSurface, blueprint:BlueprintAssemblySession):Result<String, String>",
        "static": true,
        "doc": "Write the pattern as one undo step and close the draft; a refused edit keeps it open and says why."
+      },
+      {
+       "name": "setCue",
+       "kind": "method",
+       "signature": "(text:String):Void"
       },
       {
        "name": "kindLabel",
@@ -7306,6 +7829,12 @@
        "name": "setTotalAngle",
        "kind": "method",
        "signature": "(degrees:Float):Bool"
+      },
+      {
+       "name": "setAngleStep",
+       "kind": "method",
+       "signature": "(degrees:Float):Bool",
+       "doc": "Turn each instance by `degrees` from the one before, instead of spreading them over a total angle."
       },
       {
        "name": "setRotateInstances",
@@ -7656,6 +8185,27 @@
        "doc": "Build `SceneObjectData` records and local-frame tessellated `GeometryData` meshes for every compiled\noccurrence, positioned and oriented by each occurrence's `BlueprintPose`."
       },
       {
+       "name": "applySessionHighlights",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, session:BlueprintAssemblySession):Void",
+       "static": true,
+       "doc": "Show what the session highlights now: ghosts around a part edited in context, or else integrity findings."
+      },
+      {
+       "name": "applyInContextGhostHighlights",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, session:BlueprintAssemblySession, activeOccurrenceId:String):Void",
+       "static": true,
+       "doc": "Draw every resolved occurrence but `activeOccurrenceId` as a translucent ghost."
+      },
+      {
+       "name": "clearInContextGhostHighlights",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, session:BlueprintAssemblySession):Void",
+       "static": true,
+       "doc": "Remove the ghosts, bringing back integrity highlights when they are enabled."
+      },
+      {
        "name": "applyIntegrityHighlights",
        "kind": "method",
        "signature": "(scene:SceneSurface, overlay:BlueprintIntegrityOverlay):Void",
@@ -7995,9 +8545,11 @@
      "implements": [
       "ViewportParameters",
       "ViewportDraft",
+      "PrecisionDrag",
+      "InlineNumericEdit",
       "Disposable"
      ],
-     "doc": "Live 3D viewport overlay & pointer adapter bridging `BlueprintMateTool`,\n`BlueprintJointGizmo` (explicit + inferred DOFs), live 60fps constrained assembly drag,\n`BlueprintIntegrityOverlay` (clashes, inferred DOFs, coupling arcs, implied/conflicting mates),\nand 3D parametric dimension drag handles into `EditorPerspectiveViewport`.",
+     "doc": "Live 3D viewport overlay & pointer adapter bridging `BlueprintMateTool`,\n`BlueprintJointGizmo` (explicit + inferred DOFs), live 60fps constrained assembly drag,\n`BlueprintIntegrityOverlay` (clashes, inferred DOFs, coupling arcs, implied/conflicting mates),\n3D parametric dimension drag handles, Move-Copy (`Ctrl`-drag), and in-context part editing (double-click)\ninto `EditorPerspectiveViewport`.",
      "fields": [
       {
        "name": "FAST_PREVIEW_BADGE",
@@ -8009,7 +8561,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(blueprint:BlueprintAssemblySession, scene:SceneSurface, isCurrent:() -> Bool)"
+       "signature": "(blueprint:BlueprintAssemblySession, scene:SceneSurface, isCurrent:() -> Bool, clock:() -> Float = Clock.unixTime)",
+       "doc": "`clock` gives the time in seconds that double-clicks are measured with."
       },
       {
        "name": "key",
@@ -8093,6 +8646,49 @@
        "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool"
       },
       {
+       "name": "inContextKey",
+       "kind": "method",
+       "signature": "(key:Key, modifiers:UiModifier):Bool",
+       "doc": "Keys of the part edited in context: `Esc` keeps the edit and returns to the assembly, `Shift+Esc` drops it, and\n`Ctrl+Z` / `Ctrl+Shift+Z` step through its own history. False leaves the key to the viewport."
+      },
+      {
+       "name": "snapTo",
+       "kind": "method",
+       "signature": "(stepMetres:Float, geometry:Bool = false):Void",
+       "doc": "Adopt the snap step. Ctrl (`geometry`) turns the current drag into a copy, which stays one when it is released."
+      },
+      {
+       "name": "typeValue",
+       "kind": "method",
+       "signature": "(key:Key):Bool"
+      },
+      {
+       "name": "canAccept",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isEditingInline",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "typeInlineKey",
+       "kind": "method",
+       "signature": "(key:Key):Bool"
+      },
+      {
+       "name": "commitInline",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Enter: take a typed distance as the spacing to repeat, or write a counted or untyped copy."
+      },
+      {
+       "name": "cancelInline",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
        "name": "beginConstrainedDragOn",
        "kind": "method",
        "signature": "(occurrenceId:String, camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool",
@@ -8149,7 +8745,7 @@
      "implements": [
       "ViewportInputHandler"
      ],
-     "doc": "Hover routing adapter for `BlueprintViewportHandles` plugged into `EditorPerspectiveViewport`\nvia `ViewportInputHandlers`. Returns `false` from `onHover` so underlying scene object hover\ncontinues alongside handle/port highlight updates.",
+     "doc": "Hover and in-context key routing adapter for `BlueprintViewportHandles` plugged into `EditorPerspectiveViewport`\nvia `ViewportInputHandlers`. Returns `false` from `onHover` so underlying scene object hover\ncontinues alongside handle/port highlight updates.",
      "fields": [
       {
        "name": "ID",
@@ -8185,6 +8781,12 @@
        "kind": "method",
        "signature": "(host:ViewportInputHost, localX:Float, localY:Float, inside:Bool):Bool",
        "doc": "Handles uncaptured hover update (`inside == true`) or clear (`inside == false`). Return `true` to consume."
+      },
+      {
+       "name": "onKeyDown",
+       "kind": "method",
+       "signature": "(host:ViewportInputHost, event:UiEvent):Bool",
+       "doc": "Handles key down after camera navigation keys. Return `true` to consume."
       }
      ]
     },
@@ -8317,6 +8919,52 @@
        "name": "Severe",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "CoaxialSnap",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintNeighbourContext.hx",
+     "doc": "A neighbour's bore or port axis that a point is held on, in the edited part's frame (mm).",
+     "fields": [
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axisOrigin",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "axisDirection",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Zero for a port, which has an axis but no radius."
+      },
+      {
+       "name": "inference",
+       "kind": "var",
+       "signature": ":InferenceResult",
+       "final": true,
+       "doc": "The point on the axis, with its cue."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrenceId:String, axisOrigin:Vec3, axisDirection:Vec3, radiusMm:Float, inference:InferenceResult)",
+       "doc": "A neighbour's bore or port axis that a point is held on, in the edited part's frame (mm)."
       }
      ]
     },
@@ -9781,6 +10429,109 @@
      ]
     },
     {
+     "name": "MoveCopyFrame",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMoveCopyController.hx",
+     "fields": [
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "grab",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "snaps",
+       "kind": "var",
+       "signature": ":Array<SnapFeature>"
+      }
+     ],
+     "doc": "What a copy gesture knows about its source and surroundings when it starts, in world metres."
+    },
+    {
+     "name": "MoveCopyRay",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintMoveCopyController.hx",
+     "doc": "The cursor ray of one pointer move. `direction` is a unit vector; `tolerance` is the snap radius in metres.",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Vec3, direction:Vec3, tolerance:Float)",
+       "doc": "The cursor ray of one pointer move. `direction` is a unit vector; `tolerance` is the snap radius in metres."
+      }
+     ]
+    },
+    {
+     "name": "NeighbourSource",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintNeighbourContext.hx",
+     "fields": [
+      {
+       "name": "bodyOf",
+       "kind": "var",
+       "signature": ":(ResolvedOccurrence) -> Null<SolidBody>"
+      },
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":Map<String, SolidSnapGeometry>"
+      },
+      {
+       "name": "editedId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "editedPose",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":BlueprintAssemblySession"
+      }
+     ],
+     "doc": "What `BlueprintNeighbourContext` reads the other occurrences from."
+    },
+    {
      "name": "OccurrenceHighlightState",
      "kind": "typedef",
      "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
@@ -10600,6 +11351,127 @@
       }
      ],
      "doc": "Optional metadata and alignment settings when snapping a fixed mate between two occurrence ports."
+    },
+    {
+     "name": "SolidBody",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintNeighbourContext.hx",
+     "fields": [
+      {
+       "name": "mmPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":Shape"
+      }
+     ],
+     "doc": "A solid to read geometry from, with the millimetres one of its model units measures."
+    },
+    {
+     "name": "SolidFaceHit",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintNeighbourContext.hx",
+     "doc": "Where a ray first meets a solid, in the solid's own frame (mm).",
+     "fields": [
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "distanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(faceIndex:Int, point:Vec3, distanceMm:Float)",
+       "doc": "Where a ray first meets a solid, in the solid's own frame (mm)."
+      }
+     ]
+    },
+    {
+     "name": "SolidFaceMesh",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintNeighbourContext.hx",
+     "doc": "The triangles of a solid in its own frame (mm), for picking exactly the face under a ray.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(body:SolidBody)"
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(origin:Vec3, dir:Vec3):Null<SolidFaceHit>",
+       "doc": "The nearest face in front of `origin` along the unit direction `dir`, or null."
+      }
+     ]
+    },
+    {
+     "name": "SolidSnapGeometry",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintNeighbourContext.hx",
+     "doc": "Snap features of one solid in its own frame (mm), shared by every occurrence with the same blueprint hash.",
+     "fields": [
+      {
+       "name": "MAX_EXACT_FACES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "A solid with more faces than this offers only its bounding box, so that entering an edit stays immediate."
+      },
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":Array<SnapFeature>",
+       "final": true,
+       "doc": "Bounding corners and box planes, then the exact planes, axes, edges and vertices of the B-Rep."
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(low:Vec3, high:Vec3, body:Null<SolidBody>)"
+      },
+      {
+       "name": "ofBody",
+       "kind": "method",
+       "signature": "(body:SolidBody):SolidSnapGeometry",
+       "static": true
+      },
+      {
+       "name": "planeUnder",
+       "kind": "method",
+       "signature": "(origin:Vec3, dir:Vec3, body:Null<SolidBody>):Null<{distanceMm:Float, plane:Null<SnapFeature>}>",
+       "doc": "The plane of the face a local ray meets first and how far away that is; the box stands in for a missing solid."
+      }
+     ]
     },
     {
      "name": "TopologyPick",

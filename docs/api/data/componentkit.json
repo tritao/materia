@@ -137,9 +137,9 @@
       {
        "name": "hxonBody",
        "kind": "method",
-       "signature": "(documentId:String, source:String, params:Map<String, Value>):BlueprintBody",
+       "signature": "(documentId:String, source:String, params:Map<String, Value>, ?bodyName:String):BlueprintBody",
        "static": true,
-       "doc": "Construct a `BlueprintBody.Part` backed by a `.part.hxon` document source and parameter map."
+       "doc": "Construct a `BlueprintBody.Part` backed by a `.part.hxon` document source and parameter map, or by\nthe one body `bodyName` of a multi-body document."
       },
       {
        "name": "isPart",
@@ -162,7 +162,7 @@
       {
        "name": "hxonSource",
        "kind": "method",
-       "signature": "():Null<{documentId:String, params:Map<String, Value>, source:String}>",
+       "signature": "():Null<{bodyName:Null<String>, documentId:String, params:Map<String, Value>, source:String}>",
        "doc": "Extract the `.part.hxon` source record when backed by `HxonSource`, or `null`."
       },
       {
@@ -1722,7 +1722,7 @@
      "name": "PartBodySource",
      "kind": "enum",
      "file": "core/componentkit/src/Blueprint.hx",
-     "doc": "Pure-data source describing a single solid part body.",
+     "doc": "Pure-data source describing a single solid part body. `bodyName` selects one named body of a\nmulti-body `.part.hxon` (`\"enclosure.part.hxon#lid\"`); null is the whole part.",
      "fields": [
       {
        "name": "Features",
@@ -1732,7 +1732,7 @@
       {
        "name": "HxonSource",
        "kind": "case",
-       "signature": "(documentId:String, source:String, params:Map<String, Value>)"
+       "signature": "(documentId:String, source:String, params:Map<String, Value>, ?bodyName:String)"
       }
      ]
     },

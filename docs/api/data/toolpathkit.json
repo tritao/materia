@@ -7,7 +7,7 @@
     {
      "name": "ToolpathKit",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/ToolpathKit.hx",
+     "file": "manufacturing/toolpathkit/src/ToolpathKit.hx",
      "doc": "Dependency-free toolpath format and geometry."
     }
    ]
@@ -18,7 +18,7 @@
     {
      "name": "HotWireMaterial",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/foam/HotWireMaterial.hx",
+     "file": "manufacturing/toolpathkit/src/foam/HotWireMaterial.hx",
      "doc": "Shared CAM/simulation kerf law, independent of either consumer.\nSI units throughout: k0 in m, k1 in m³/J, power per length in W/m,\nnormal speed in m/s. Width is the full kerf, not a cutter radius.\nBounds apply after tilt correction; stationary powered wire saturates\nat maxKerf. This quasi-steady model does not model dwell duration.",
      "fields": [
       {
@@ -98,7 +98,7 @@
     {
      "name": "KerfMeasurement",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/foam/KerfMeasurement.hx",
+     "file": "manufacturing/toolpathkit/src/foam/KerfMeasurement.hx",
      "doc": "A measured full kerf width. SI units: m/s, W/m, m; tilt in radians.",
      "fields": [
       {
@@ -135,7 +135,7 @@
     {
      "name": "WireKerf",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/foam/WireKerf.hx",
+     "file": "manufacturing/toolpathkit/src/foam/WireKerf.hx",
      "doc": "Shared instantaneous kerf query for planned or simulated motion.\nGuides/velocities are [left XYZ, right XYZ], in metres and m/s.\nStation normal need not be normalized. Power is effective cutting W/m,\nsupplied by calibration/plant, not inferred from total supply power.\nThis quasi-steady query does not model the duration of a dwell.",
      "fields": [
       {
@@ -159,7 +159,7 @@
     {
      "name": "WireKerfRange",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/foam/WireKerf.hx",
+     "file": "manufacturing/toolpathkit/src/foam/WireKerf.hx",
      "fields": [
       {
        "name": "minNormalSpeed",
@@ -195,7 +195,7 @@
     {
      "name": "WireKerfSample",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/foam/WireKerf.hx",
+     "file": "manufacturing/toolpathkit/src/foam/WireKerf.hx",
      "fields": [
       {
        "name": "position",
@@ -248,7 +248,7 @@
     {
      "name": "ArcPlane",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/geometry/ArcPlane.hx",
+     "file": "manufacturing/toolpathkit/src/geometry/ArcPlane.hx",
      "doc": "Arc planes in G-code coordinate order.",
      "fields": [
       {
@@ -271,7 +271,7 @@
     {
      "name": "GeometryOffset",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/geometry/GeometryOffset.hx",
+     "file": "manufacturing/toolpathkit/src/geometry/GeometryOffset.hx",
      "doc": "Translates paths and offsets planar closed contours without CAM dependencies.",
      "fields": [
       {
@@ -299,7 +299,7 @@
     {
      "name": "GeometryTools",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/geometry/GeometryTools.hx",
+     "file": "manufacturing/toolpathkit/src/geometry/GeometryTools.hx",
      "doc": "Preview queries that do not require MotionKit.",
      "fields": [
       {
@@ -333,7 +333,7 @@
     {
      "name": "PathGeometry",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/geometry/PathGeometry.hx",
+     "file": "manufacturing/toolpathkit/src/geometry/PathGeometry.hx",
      "doc": "Authored toolpath primitive. All coordinates and lengths are metres.",
      "fields": [
       {
@@ -4648,7 +4648,7 @@
     {
      "name": "ArcFitting",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/ArcFitting.hx",
+     "file": "manufacturing/toolpathkit/src/path/ArcFitting.hx",
      "doc": "Replaces runs of short cutting lines that lie on one circle with arcs, so a\ncircle that CAM polygonized reaches the machine as G2/G3 again. A run\nbecomes an arc only if the arc stays within `tolerance` of the lines both\nways: every vertex lies on the circle and no chord strays from it by more,\nso a genuine polygon is never rounded.",
      "fields": [
       {
@@ -4662,7 +4662,7 @@
     {
      "name": "BeadSection",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/BeadSection.hx",
+     "file": "manufacturing/toolpathkit/src/path/BeadSection.hx",
      "doc": "Rounded bead geometry shared by slicing, G-code and motion lowering.\nLengths are metres and areas m^2. These arithmetic helpers expect validated\npositive inputs; a stadium's overall width is at least its height. Input\nvalidation stays at each caller's settings/program boundary.",
      "fields": [
       {
@@ -4703,7 +4703,7 @@
     {
      "name": "GearTerm",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/GearTerm.hx",
+     "file": "manufacturing/toolpathkit/src/path/GearTerm.hx",
      "doc": "A master joint by stable machine name, rather than a mechanical transmission.",
      "fields": [
       {
@@ -4728,7 +4728,7 @@
     {
      "name": "HeatSetpoint",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/HeatSetpoint.hx",
+     "file": "manufacturing/toolpathkit/src/path/HeatSetpoint.hx",
      "doc": "The physical quantity a heater is asked to hold or deliver. Zero is off.",
      "fields": [
       {
@@ -4747,7 +4747,7 @@
     {
      "name": "HeatSetpoints",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/HeatSetpoints.hx",
+     "file": "manufacturing/toolpathkit/src/path/HeatSetpoints.hx",
      "fields": [
       {
        "name": "value",
@@ -4772,7 +4772,7 @@
     {
      "name": "LayerVolume",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/LayerVolume.hx",
+     "file": "manufacturing/toolpathkit/src/path/LayerVolume.hx",
      "doc": "Material laid on one layer, in m^3.",
      "fields": [
       {
@@ -4804,7 +4804,7 @@
     {
      "name": "MoveKind",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/MoveKind.hx",
+     "file": "manufacturing/toolpathkit/src/path/MoveKind.hx",
      "doc": "Intended role of a move along the path.",
      "fields": [
       {
@@ -4842,7 +4842,7 @@
     {
      "name": "ObjectVolume",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/ObjectVolume.hx",
+     "file": "manufacturing/toolpathkit/src/path/ObjectVolume.hx",
      "doc": "Material laid for one printed object, in m^3.",
      "fields": [
       {
@@ -4868,7 +4868,7 @@
     {
      "name": "PrintFeature",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/PrintFeature.hx",
+     "file": "manufacturing/toolpathkit/src/path/PrintFeature.hx",
      "doc": "What the moves that follow a `Feature` marker are for, as slicers label them.",
      "fields": [
       {
@@ -4917,7 +4917,7 @@
     {
      "name": "PrinterOps",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/PrinterOps.hx",
+     "file": "manufacturing/toolpathkit/src/path/PrinterOps.hx",
      "doc": "Queries over the printing operations of `ToolpathOp`.",
      "fields": [
       {
@@ -4960,7 +4960,7 @@
     {
      "name": "Provenance",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/Provenance.hx",
+     "file": "manufacturing/toolpathkit/src/path/Provenance.hx",
      "doc": "Origin of a path operation. G-code locations are one-based.",
      "fields": [
       {
@@ -5021,7 +5021,7 @@
     {
      "name": "ProvenanceKind",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/ProvenanceKind.hx",
+     "file": "manufacturing/toolpathkit/src/path/ProvenanceKind.hx",
      "fields": [
       {
        "name": "GCode",
@@ -5038,7 +5038,7 @@
     {
      "name": "RuledGeometry",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/RuledGeometry.hx",
+     "file": "manufacturing/toolpathkit/src/path/RuledGeometry.hx",
      "doc": "Exact queries in the wire frame's local coordinates. A side is a planar\nLine or Arc. A stationary Line permits a pivot; both sides cannot stop.",
      "fields": [
       {
@@ -5090,7 +5090,7 @@
     {
      "name": "SpindleDirection",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/SpindleDirection.hx",
+     "file": "manufacturing/toolpathkit/src/path/SpindleDirection.hx",
      "fields": [
       {
        "name": "Off",
@@ -5112,7 +5112,7 @@
     {
      "name": "StationPoints",
      "kind": "typedef",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/RuledGeometry.hx",
+     "file": "manufacturing/toolpathkit/src/path/RuledGeometry.hx",
      "fields": [
       {
        "name": "a",
@@ -5129,7 +5129,7 @@
     {
      "name": "ToolpathFrame",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/ToolpathFrame.hx",
+     "file": "manufacturing/toolpathkit/src/path/ToolpathFrame.hx",
      "doc": "The coordinate state in effect at each operation of a program.\n\n`Move` geometry holds programmed points: work coordinates of the active\nsetup, as G-code writes them. The machine's controlled point (the spindle\ngauge line) is the programmed point plus the setup's work origin plus the\nactive G43 length in Z. The physical tool tip is that controlled point\nless the loaded tool's own length, so a wrong H number shows up as a\nshifted tip rather than being silently trusted.\n\nCall `advance` with each operation in order, before using its geometry.",
      "fields": [
       {
@@ -5200,7 +5200,7 @@
     {
      "name": "ToolpathOp",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/ToolpathOp.hx",
+     "file": "manufacturing/toolpathkit/src/path/ToolpathOp.hx",
      "doc": "Controller-independent machining operations: milling and turning in LinuxCNC block order, with\nelectronic gearing for lathes and the printing operations below.",
      "fields": [
       {
@@ -5345,7 +5345,7 @@
     {
      "name": "ToolpathProgram",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/ToolpathProgram.hx",
+     "file": "manufacturing/toolpathkit/src/path/ToolpathProgram.hx",
      "doc": "Controller-independent operations and the tools referenced by changes.",
      "fields": [
       {
@@ -5401,7 +5401,7 @@
     {
      "name": "WireFinding",
      "kind": "typedef",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/WireOps.hx",
+     "file": "manufacturing/toolpathkit/src/path/WireOps.hx",
      "fields": [
       {
        "name": "code",
@@ -5428,7 +5428,7 @@
     {
      "name": "WireOps",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/path/WireOps.hx",
+     "file": "manufacturing/toolpathkit/src/path/WireOps.hx",
      "doc": "Wire geometry invariants before planning. Heat/stock/travel process rules\nalso need the compiled trajectory and remain a separate pre-run check.",
      "fields": [
       {
@@ -5447,7 +5447,7 @@
     {
      "name": "RouterBit",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/router/RouterBit.hx",
+     "file": "manufacturing/toolpathkit/src/router/RouterBit.hx",
      "doc": "Router tooling dimensions in metres; the holder envelope includes the collet/nut.\nGauge length is spindle gauge plane to tip, independent of exposed cutting length.",
      "fields": [
       {
@@ -5502,7 +5502,7 @@
     {
      "name": "RouterBitSpec",
      "kind": "typedef",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/router/RouterBit.hx",
+     "file": "manufacturing/toolpathkit/src/router/RouterBit.hx",
      "fields": [
       {
        "name": "collet",
@@ -5564,7 +5564,7 @@
     {
      "name": "RouterCut",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/router/RouterCut.hx",
+     "file": "manufacturing/toolpathkit/src/router/RouterCut.hx",
      "doc": "Explicit planning inputs: chip loads in mm/tooth; energy in J/mm3.\nValues are assumptions until qualified for the actual bit/material lot.",
      "fields": [
       {
@@ -5578,7 +5578,7 @@
     {
      "name": "RouterCutResult",
      "kind": "typedef",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/router/RouterCutResult.hx",
+     "file": "manufacturing/toolpathkit/src/router/RouterCutResult.hx",
      "fields": [
       {
        "name": "aboveChipRange",
@@ -5645,7 +5645,7 @@
     {
      "name": "RouterCutSpec",
      "kind": "typedef",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/router/RouterCut.hx",
+     "file": "manufacturing/toolpathkit/src/router/RouterCut.hx",
      "fields": [
       {
        "name": "bit",
@@ -5712,7 +5712,7 @@
     {
      "name": "Fixture",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/Fixture.hx",
+     "file": "manufacturing/toolpathkit/src/setup/Fixture.hx",
      "doc": "A rectangular clamp or other forbidden volume in work coordinates, metres.",
      "fields": [
       {
@@ -5767,7 +5767,7 @@
     {
      "name": "Setup",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/Setup.hx",
+     "file": "manufacturing/toolpathkit/src/setup/Setup.hx",
      "doc": "Stock, clearance and clamp checks in the same work coordinates as CAM IR.",
      "fields": [
       {
@@ -5817,7 +5817,7 @@
     {
      "name": "SetupStock",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/SetupStock.hx",
+     "file": "manufacturing/toolpathkit/src/setup/SetupStock.hx",
      "doc": "Optional stock and clamp geometry for validating a placed setup.",
      "fields": [
       {
@@ -5891,7 +5891,7 @@
     {
      "name": "SetupStockSpec",
      "kind": "typedef",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/SetupStock.hx",
+     "file": "manufacturing/toolpathkit/src/setup/SetupStock.hx",
      "fields": [
       {
        "name": "bottom",
@@ -5951,7 +5951,7 @@
     {
      "name": "TravelEnvelope",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/TravelEnvelope.hx",
+     "file": "manufacturing/toolpathkit/src/setup/TravelEnvelope.hx",
      "doc": "Checks the controlled point in machine space: setup origin plus G43 length.",
      "fields": [
       {
@@ -5981,7 +5981,7 @@
     {
      "name": "TravelViolation",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/TravelViolation.hx",
+     "file": "manufacturing/toolpathkit/src/setup/TravelViolation.hx",
      "doc": "One toolpath point outside the configured machine travel bounds.",
      "fields": [
       {
@@ -6029,7 +6029,7 @@
     {
      "name": "WireFrame",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/WireFrame.hx",
+     "file": "manufacturing/toolpathkit/src/setup/WireFrame.hx",
      "doc": "Orthonormal wire coordinates in the part frame, in metres. Local XY\ndescribes section profiles; local Z follows direction, from A to B.\nSetup.workOrigin translates these part coordinates into machine space.",
      "fields": [
       {
@@ -6098,7 +6098,7 @@
     {
      "name": "WireSet",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/WireSet.hx",
+     "file": "manufacturing/toolpathkit/src/setup/WireSet.hx",
      "doc": "Installed wires as fixed translations of the commanded base wire, in\nwire-frame metres. The first entry is the base (zero offset).",
      "fields": [
       {
@@ -6127,7 +6127,7 @@
     {
      "name": "WireSweptClearance",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/WireSweptClearance.hx",
+     "file": "manufacturing/toolpathkit/src/setup/WireSweptClearance.hx",
      "doc": "Conservative wire/box clearance, including curved motion and wire radius.\nThe station curves are extrapolated to the box's full axial extent, so a\nfixture outside the material faces is checked too. Each bilinear sweep is\ncontained by its four-point convex hull. Arc chords inflate that hull by\ntheir sag bound; hull/box separating axes prove clearance. A possible\nintersection refuses clearance rather than claiming exact contact.",
      "fields": [
       {
@@ -6152,7 +6152,7 @@
     {
      "name": "CutterProfile",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/tool/CutterProfile.hx",
+     "file": "manufacturing/toolpathkit/src/tool/CutterProfile.hx",
      "doc": "A rotating tool as a surface of revolution about its axis. Segments run\nfrom the tip (r = 0, z = 0) upwards and are continuous; the solid is closed\nby the axis and by a flat top at the last segment's height. Heights never\ndecrease along the profile, so horizontal steps (a flat bottom, a shank or\nholder shoulder) are allowed but overhangs are not. Units are metres.",
      "fields": [
       {
@@ -6294,7 +6294,7 @@
     {
      "name": "CutterSegment",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/tool/CutterSegment.hx",
+     "file": "manufacturing/toolpathkit/src/tool/CutterSegment.hx",
      "doc": "One piece of a tool half-profile. `r` is the distance from the tool axis and\n`z` the height above the tip, both in metres.",
      "fields": [
       {
@@ -6313,7 +6313,7 @@
     {
      "name": "CutterZone",
      "kind": "enum",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/tool/CutterZone.hx",
+     "file": "manufacturing/toolpathkit/src/tool/CutterZone.hx",
      "doc": "What happens when this part of a tool meets stock.",
      "fields": [
       {
@@ -6339,7 +6339,7 @@
     {
      "name": "Tool",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/tool/Tool.hx",
+     "file": "manufacturing/toolpathkit/src/tool/Tool.hx",
      "doc": "Declared cutter dimensions in metres, with an optional exact shape.",
      "fields": [
       {
@@ -6430,7 +6430,7 @@
     {
      "name": "ToolLibrary",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/tool/ToolLibrary.hx",
+     "file": "manufacturing/toolpathkit/src/tool/ToolLibrary.hx",
      "doc": "Tools referenced by controller-independent tool changes.",
      "fields": [
       {
@@ -6453,7 +6453,7 @@
     {
      "name": "ToolOptions",
      "kind": "typedef",
-     "file": "manufacturing/toolpathkit/src/toolpathkit/tool/Tool.hx",
+     "file": "manufacturing/toolpathkit/src/tool/Tool.hx",
      "fields": [
       {
        "name": "flutes",

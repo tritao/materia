@@ -17904,7 +17904,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:String, ?sourcePath:String, ?blueprintCache:CompiledBlueprintCache)"
+       "signature": "(source:String, ?sourcePath:String, ?blueprintCache:CompiledBlueprintCache, ?plugins:EditorPluginBundle)"
       },
       {
        "name": "liveModelCount",

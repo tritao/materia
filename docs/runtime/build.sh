@@ -12,22 +12,27 @@ mkdir -p "$out"
 # The compiler runs as HashLink bytecode, built once per content of its sources.
 compiler=$("$haxeon/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
 hashlink=$("$haxeon/scripts/hashlink-path.sh")
-kits=("$repo/manufacturing/cnckit/src" "$repo/manufacturing/toolpathkit/src")
+scoped_kits=("cnckit=$repo/manufacturing/cnckit/src" "toolpathkit=$repo/manufacturing/toolpathkit/src")
 # RobotKit's model is reached through its imports alone; its runtime needs the native core, which the docs
 # runtime does not link.
-libraries=("$repo/robotics/robotkit/core/src" "$repo/core/projectkit/src" "$repo/robotics/trajectorykit/src")
-scoped_libraries=("spatialkit=$repo/core/spatialkit/src" "collisionkit=$repo/core/collisionkit/src")
+libraries=("$repo/core/projectkit/src" "$repo/robotics/trajectorykit/src")
+scoped_libraries=(
+	"robotkit=$repo/robotics/robotkit/core/src"
+	"spatialkit=$repo/core/spatialkit/src"
+	"collisionkit=$repo/core/collisionkit/src"
+)
 sources=("$here/src/DocsRuntime.hx")
-for kit in "${kits[@]}"; do
+for entry in "${scoped_kits[@]}"; do
+	kit="${entry#*=}"
 	while IFS= read -r file; do sources+=("$file"); done < <(find "$kit" -name '*.hx' | sort)
 done
 roots=(--root="$here/src")
 escaping=()
-for entry in "${scoped_libraries[@]}"; do
+for entry in "${scoped_kits[@]}" "${scoped_libraries[@]}"; do
 	roots+=(--package-root="$entry")
 	escaping+=(--escaping-closures="${entry#*=}")
 done
-for kit in "${kits[@]}" "${libraries[@]}"; do
+for kit in "${libraries[@]}"; do
 	roots+=(--root="$kit")
 	escaping+=(--escaping-closures="$kit")
 done

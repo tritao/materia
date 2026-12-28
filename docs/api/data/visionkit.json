@@ -7,7 +7,7 @@
     {
      "name": "BoardCorner",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/BoardSpec.hx",
+     "file": "robotics/visionkit/src/BoardSpec.hx",
      "doc": "One detected board corner: its row-major inner-corner index and pixel.",
      "fields": [
       {
@@ -39,7 +39,7 @@
     {
      "name": "BoardSpec",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/BoardSpec.hx",
+     "file": "robotics/visionkit/src/BoardSpec.hx",
      "doc": "A calibration board. Chessboard dimensions count inner corners; ChArUco dimensions count squares, with\nmarkers from `dictionary` (`MarkerDetector` dictionary codes). Metres.",
      "fields": [
       {
@@ -131,7 +131,7 @@
     {
      "name": "CameraCalibration",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/CameraCalibration.hx",
+     "file": "robotics/visionkit/src/CameraCalibration.hx",
      "doc": "Deployment calibration data, independent of RobotKit.",
      "fields": [
       {
@@ -192,7 +192,7 @@
     {
      "name": "CameraDistortion",
      "kind": "typedef",
-     "file": "robotics/visionkit/src/visionkit/CameraModel.hx",
+     "file": "robotics/visionkit/src/CameraModel.hx",
      "fields": [
       {
        "name": "k1",
@@ -236,7 +236,7 @@
     {
      "name": "CameraModel",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/CameraModel.hx",
+     "file": "robotics/visionkit/src/CameraModel.hx",
      "doc": "Materia camera convention: +X forward, +Y left, +Z up.",
      "fields": [
       {
@@ -350,7 +350,7 @@
     {
      "name": "HandEye",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/HandEye.hx",
+     "file": "robotics/visionkit/src/HandEye.hx",
      "doc": "Hand-eye calibration (OpenCV, Park and Martin).",
      "fields": [
       {
@@ -372,7 +372,7 @@
     {
      "name": "HandEyeSolution",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/HandEye.hx",
+     "file": "robotics/visionkit/src/HandEye.hx",
      "doc": "An eye-in-hand calibration: the camera's pose on the flange and how well the views agree with it.",
      "fields": [
       {
@@ -406,7 +406,7 @@
     {
      "name": "ImageView",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/ImageView.hx",
+     "file": "robotics/visionkit/src/ImageView.hx",
      "doc": "Caller-owned image bytes with explicit row stride.",
      "fields": [
       {
@@ -454,7 +454,7 @@
     {
      "name": "MarkerDetector",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/MarkerDetector.hx",
+     "file": "robotics/visionkit/src/MarkerDetector.hx",
      "implements": [
       "Disposable"
      ],
@@ -509,7 +509,7 @@
     {
      "name": "MarkerObservation",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/MarkerObservation.hx",
+     "file": "robotics/visionkit/src/MarkerObservation.hx",
      "fields": [
       {
        "name": "corners",
@@ -551,7 +551,7 @@
     {
      "name": "PoseEstimate",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/PoseEstimate.hx",
+     "file": "robotics/visionkit/src/PoseEstimate.hx",
      "fields": [
       {
        "name": "camera_T_object",
@@ -575,7 +575,7 @@
     {
      "name": "UndistortMap",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/UndistortMap.hx",
+     "file": "robotics/visionkit/src/UndistortMap.hx",
      "implements": [
       "Disposable"
      ],
@@ -608,7 +608,7 @@
     {
      "name": "VisionKit",
      "kind": "class",
-     "file": "robotics/visionkit/src/visionkit/VisionKit.hx",
+     "file": "robotics/visionkit/src/VisionKit.hx",
      "fields": [
       {
        "name": "version",

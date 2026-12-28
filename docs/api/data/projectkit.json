@@ -13359,7 +13359,7 @@
        "kind": "method",
        "signature": "(source:String, registry:ComponentRegistry):Result<EvaluatedAssembly, String>",
        "static": true,
-       "doc": "Parse, schema-validate and evaluate a fixed-grammar assembly against a scoped ComponentRegistry.\nMissing packages and duplicate `use` aliases produce structured diagnostics rather than failing open()."
+       "doc": "Parse, schema-validate and evaluate a fixed-grammar assembly against a scoped ComponentRegistry.\nMissing packages and duplicate `use` aliases produce structured diagnostics rather than failing open().\n\nA `use` may name one body of a multi-body part, `component = \"enclosure.part.hxon#lid\"`. Each such body is\nregistered in `registry` as a component of its own, so everything that later looks up its ID finds it."
       },
       {
        "name": "reSolveWithPortFrames",
@@ -15735,6 +15735,27 @@
        "signature": "(documentId:String, source:String, version:String = \"1.0.0\"):Result<ComponentDescriptor, String>",
        "static": true,
        "doc": "Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT."
+      },
+      {
+       "name": "resolveReference",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, reference:String, ?version:String):Result<ComponentDescriptor, String>",
+       "static": true,
+       "doc": "Resolve a component reference against `registry`. `\"<component>#<body>\"` is one body of a multi-body part, with\nthe inputs of the whole part; the component may be given as its file, `\"enclosure.part.hxon#lid\"`. The result has\n`reference` as its ID. A reference without a body resolves as `ComponentRegistry.resolve` does."
+      },
+      {
+       "name": "bodyDescriptor",
+       "kind": "method",
+       "signature": "(master:ComponentDescriptor, bodyName:String, ?id:String):ComponentDescriptor",
+       "static": true,
+       "doc": "The component that is body `bodyName` of the multi-body part `master`."
+      },
+      {
+       "name": "bodyBlueprint",
+       "kind": "method",
+       "signature": "(master:Blueprint, bodyName:String):Result<Blueprint, String>",
+       "static": true,
+       "doc": "The blueprint of body `bodyName` of a multi-body part: its solid, material and ports. A port belongs to the body\nit names, or else to every body its feature is part of; one without either is on every body. So is a port that\nnames just a feature when only the B-Rep compiler can follow the part, as with sketch arcs or sheet metal."
       },
       {
        "name": "extractPorts",

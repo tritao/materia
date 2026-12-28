@@ -7,7 +7,7 @@
     {
      "name": "ChipLoadRecord",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "file": "core/materialkit/src/MaterialCatalog.hx",
      "fields": [
       {
        "name": "minDiameterMm",
@@ -49,7 +49,7 @@
     {
      "name": "KFactorRecord",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "file": "core/materialkit/src/MaterialCatalog.hx",
      "fields": [
       {
        "name": "ratio",
@@ -73,7 +73,7 @@
     {
      "name": "MachiningRecord",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "file": "core/materialkit/src/MaterialCatalog.hx",
      "fields": [
       {
        "name": "specificCuttingForce",
@@ -96,7 +96,7 @@
     {
      "name": "MaterialBlock",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "file": "core/materialkit/src/MaterialCatalog.hx",
      "doc": "One `material \"<id>\"` block.",
      "fields": [
       {
@@ -247,7 +247,7 @@
     {
      "name": "MaterialCatalog",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "file": "core/materialkit/src/MaterialCatalog.hx",
      "doc": "The root of a `materials.hxon`: the built-in catalog, or a project's overlay of it.",
      "fields": [
       {
@@ -273,7 +273,7 @@
     {
      "name": "MaterialCatalogOverlay",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalogOverlay.hx",
+     "file": "core/materialkit/src/MaterialCatalogOverlay.hx",
      "doc": "Reads a project's `materials.hxon` at run time, in the syntax and against the contract of the embedded built-in catalog.",
      "fields": [
       {
@@ -294,7 +294,7 @@
     {
      "name": "MaterialDef",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "id",
@@ -346,7 +346,7 @@
     {
      "name": "MaterialKFactorRow",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "k",
@@ -364,7 +364,7 @@
     {
      "name": "MaterialLibrary",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialLibrary.hx",
+     "file": "core/materialkit/src/MaterialLibrary.hx",
      "doc": "Built-in material definitions shared by generators, the BOM, and the editor. They are written in `materials.hxon`, which is\nchecked and lowered to constants when this file compiles.\n\nEvery definition returned is a new record, so changing one never changes the library.",
      "fields": [
       {
@@ -477,7 +477,7 @@
     {
      "name": "MaterialMachining",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "specificCuttingForce",
@@ -490,7 +490,7 @@
     {
      "name": "MaterialMechanical",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "uts",
@@ -513,7 +513,7 @@
     {
      "name": "MaterialOrigin",
      "kind": "abstract",
-     "file": "core/materialkit/src/materialkit/MaterialRef.hx",
+     "file": "core/materialkit/src/MaterialRef.hx",
      "underlying": "String",
      "fields": [
       {
@@ -535,7 +535,7 @@
     {
      "name": "MaterialPhysical",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "conductive",
@@ -594,7 +594,7 @@
     {
      "name": "MaterialProperties",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialProperties.hx",
+     "file": "core/materialkit/src/MaterialProperties.hx",
      "doc": "Unit and color conversions at the boundary of the portable material record.",
      "fields": [
       {
@@ -621,7 +621,7 @@
     {
      "name": "MaterialRef",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialRef.hx",
+     "file": "core/materialkit/src/MaterialRef.hx",
      "doc": "Identity belongs to the reference, separate from portable material properties.",
      "fields": [
       {
@@ -659,7 +659,7 @@
     {
      "name": "MaterialRouterChipLoad",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "maxChipMm",
@@ -691,7 +691,7 @@
     {
      "name": "MaterialRouterCutting",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "assumed",
@@ -714,7 +714,7 @@
     {
      "name": "MaterialSheet",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "defaultRadiusRatio",
@@ -742,7 +742,7 @@
     {
      "name": "MaterialVisual",
      "kind": "typedef",
-     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/MaterialDef.hx",
      "fields": [
       {
        "name": "alpha",
@@ -776,7 +776,7 @@
     {
      "name": "MechanicalRecord",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "file": "core/materialkit/src/MaterialCatalog.hx",
      "fields": [
       {
        "name": "uts",
@@ -811,7 +811,7 @@
     {
      "name": "RouterRecord",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "file": "core/materialkit/src/MaterialCatalog.hx",
      "fields": [
       {
        "name": "assumed",
@@ -846,7 +846,7 @@
     {
      "name": "SheetRecord",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/MaterialCatalog.hx",
+     "file": "core/materialkit/src/MaterialCatalog.hx",
      "fields": [
       {
        "name": "kFactorTable",
@@ -887,7 +887,7 @@
     {
      "name": "ValueBasis",
      "kind": "enum",
-     "file": "core/materialkit/src/materialkit/ValueBasis.hx",
+     "file": "core/materialkit/src/ValueBasis.hx",
      "doc": "Where an engineering value comes from; the IDs are part of the wire schema.",
      "fields": [
       {
@@ -925,7 +925,7 @@
     {
      "name": "KFactorTable",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/sheetmetal/KFactorTable.hx",
+     "file": "core/materialkit/src/sheetmetal/KFactorTable.hx",
      "doc": "Published or calibrated neutral-axis positions. Values are stored in the ANSI convention.",
      "fields": [
       {
@@ -949,7 +949,7 @@
     {
      "name": "SheetDiagnosis",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/sheetmetal/SheetDiagnosis.hx",
+     "file": "core/materialkit/src/sheetmetal/SheetDiagnosis.hx",
      "extends": [
       "Exception"
      ],
@@ -983,7 +983,7 @@
     {
      "name": "SheetMechanical",
      "kind": "class",
-     "file": "core/materialkit/src/materialkit/sheetmetal/SheetMechanical.hx",
+     "file": "core/materialkit/src/sheetmetal/SheetMechanical.hx",
      "doc": "Validated sheet strengths and elastic modulus, in MPa.",
      "fields": [
       {

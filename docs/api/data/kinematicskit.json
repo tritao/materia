@@ -7,7 +7,7 @@
     {
      "name": "AssemblyConstrainedDrag",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstrainedDrag.hx",
+     "file": "core/kinematicskit/src/AssemblyConstrainedDrag.hx",
      "doc": "Pure-data, kernel-free live constrained viewport drag engine.\n\nStarting from a solved rigid-body assembly state, drags a grabbed world point on a movable\noccurrence toward live cursor targets while strictly honoring all active geometric mates,\nclosed kinematic loops, and joint limits via warm-started two-phase Levenberg-Marquardt:\n1. Hard-weighted constraints + soft pull toward `(targetX, targetY, targetZ)`.\n2. Hard manifold projection back onto exact mate/loop closures (zero drift).",
      "fields": [
       {
@@ -76,7 +76,7 @@
     {
      "name": "AssemblyConstrainedDragOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstrainedDrag.hx",
+     "file": "core/kinematicskit/src/AssemblyConstrainedDrag.hx",
      "fields": [
       {
        "name": "angularTolerance",
@@ -132,7 +132,7 @@
     {
      "name": "AssemblyConstrainedDragResult",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstrainedDrag.hx",
+     "file": "core/kinematicskit/src/AssemblyConstrainedDrag.hx",
      "fields": [
       {
        "name": "converged",
@@ -195,7 +195,7 @@
     {
      "name": "AssemblyConstraintOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "file": "core/kinematicskit/src/AssemblyConstraintSolver.hx",
      "fields": [
       {
        "name": "angularTolerance",
@@ -239,7 +239,7 @@
     {
      "name": "AssemblyConstraintSolveResult",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "file": "core/kinematicskit/src/AssemblyConstraintSolver.hx",
      "doc": "Structured outcome of `AssemblyConstraintSolver.solve`.",
      "fields": [
       {
@@ -348,7 +348,7 @@
     {
      "name": "AssemblyConstraintSolveResultData",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "file": "core/kinematicskit/src/AssemblyConstraintSolver.hx",
      "fields": [
       {
        "name": "conflictingMates",
@@ -437,7 +437,7 @@
     {
      "name": "AssemblyConstraintSolver",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "file": "core/kinematicskit/src/AssemblyConstraintSolver.hx",
      "doc": "Pure-data, kernel-free rigid-body assembly constraint and mate solver.\n\nCompiles grounded and floating occurrences, kinematic spanning trees, geometric mates\n(`coincident`, `coaxial`, `planar`, `parallel`, `perpendicular`, `distance`, `angle`, `spherical`),\nand closed kinematic loops into `KinematicModel` + `ClosureTask` equalities, solves via\n`LevenbergMarquardt`, and runs witness-verified `ConstraintDiagnosis` to distinguish valid\noverlapping mates (`planar` + `coaxial`) from truly implied (0-rank) redundant mates and\nincompatible conflicting mates.",
      "fields": [
       {
@@ -459,7 +459,7 @@
     {
      "name": "AssemblyMateInference",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "file": "core/kinematicskit/src/AssemblyMateInference.hx",
      "doc": "Pure-data, kernel-free mate-to-joint inference engine.\n\nFor any ungrounded free body mated to a single parent body via geometric mates, computes the\n6-DOF rigid-body null space of its active mate Jacobian rows (holding all other bodies still):\n- `nullity == 1` with pure rotation (`|omega| > 0`, `|pitch| ≈ 0`) -> `InferredJointKind.Revolute`\nwith exact world/parent/child pivot and unit axis (e.g. `planar + coaxial -> revolute`).\n- `nullity == 1` with pure translation (`|omega| ≈ 0`, `|v| > 0`) -> `InferredJointKind.Prismatic`\nwith exact unit slide axis (e.g. `2x non-parallel planar -> prismatic`).\n- `nullity == 0` (e.g. `fixed`/`coincident`) or `nullity >= 2` (e.g. `coaxial` alone) -> no\n1-DOF inferred joint; `inferBody` still reports the exact `freeDofs` count and reason.",
      "fields": [
       {
@@ -488,7 +488,7 @@
     {
      "name": "AvoidanceMargins",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AvoidancePair.hx",
+     "file": "core/kinematicskit/src/AvoidancePair.hx",
      "fields": [
       {
        "name": "influence",
@@ -506,7 +506,7 @@
     {
      "name": "AvoidancePair",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/AvoidancePair.hx",
+     "file": "core/kinematicskit/src/AvoidancePair.hx",
      "implements": [
       "Hashable"
      ],
@@ -570,7 +570,7 @@
     {
      "name": "AvoidanceRows",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/AvoidanceRows.hx",
+     "file": "core/kinematicskit/src/AvoidanceRows.hx",
      "doc": "Velocity-damper rows for collision avoidance (COLLISION.md CL5, Lane D's\nD4). The distance of a pair changes at n·(J_b − J_a)·q̇, where n is the\nnormal from `a` toward `b` and J the point Jacobians at the closest\npoints. Over one step Δ of period `dt`, each pair within its influence\ndistance gives the row\n\nn·(J_b − J_a)·Δ ≥ −ξ·(d − ds)/(di − ds)·dt\n\nwith `ξ` a speed: far from the safety margin the pair may close at up to\nξ, at the margin not at all, and inside it the row demands separation. A\nside outside the solved model has a zero Jacobian. Columns are the\nproblem's layout DOFs; a moving root's columns get no row entries.",
      "fields": [
       {
@@ -616,7 +616,7 @@
     {
      "name": "BodyFreedomInference",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "file": "core/kinematicskit/src/AssemblyMateInference.hx",
      "fields": [
       {
        "name": "bodyId",
@@ -654,7 +654,7 @@
     {
      "name": "BodyPair",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/BodyPair.hx",
+     "file": "core/kinematicskit/src/BodyPair.hx",
      "doc": "Two bodies of a model, the lower index first, and how they are related.",
      "fields": [
       {
@@ -685,7 +685,7 @@
     {
      "name": "BodyPairRelation",
      "kind": "abstract",
-     "file": "core/kinematicskit/src/kinematicskit/BodyPairRelation.hx",
+     "file": "core/kinematicskit/src/BodyPairRelation.hx",
      "underlying": "Int",
      "doc": "Why two bodies of one model need no collision check (COLLISION.md CL-D3).",
      "fields": [
@@ -718,7 +718,7 @@
     {
      "name": "ClearanceFrameSpec",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionEnvelope.hx",
+     "file": "core/kinematicskit/src/ClearanceMotionEnvelope.hx",
      "fields": [
       {
        "name": "flangeFrame",
@@ -742,7 +742,7 @@
     {
      "name": "ClearanceHullData",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionEnvelope.hx",
+     "file": "core/kinematicskit/src/ClearanceMotionEnvelope.hx",
      "fields": [
       {
        "name": "bodies",
@@ -760,7 +760,7 @@
     {
      "name": "ClearanceJointBox",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionEnvelope.hx",
+     "file": "core/kinematicskit/src/ClearanceMotionEnvelope.hx",
      "fields": [
       {
        "name": "dofs",
@@ -783,7 +783,7 @@
     {
      "name": "ClearanceMotionBounds",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionBounds.hx",
+     "file": "core/kinematicskit/src/ClearanceMotionBounds.hx",
      "doc": "Triangle-inequality motion bounds on compiled link geometry, including\naffine multi-source followers and joints outside the planning group.",
      "fields": [
       {
@@ -814,7 +814,7 @@
     {
      "name": "ClearanceMotionEnvelope",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionEnvelope.hx",
+     "file": "core/kinematicskit/src/ClearanceMotionEnvelope.hx",
      "doc": "Fixed reach coefficients over a finite joint box. The box must include\nthe entire geometry and lowering neighborhood. All affine follower terms\ncontribute; joints outside the group keep their compiled held values.",
      "fields": [
       {
@@ -848,7 +848,7 @@
     {
      "name": "ClosureKind",
      "kind": "abstract",
-     "file": "core/kinematicskit/src/kinematicskit/ClosureKind.hx",
+     "file": "core/kinematicskit/src/ClosureKind.hx",
      "underlying": "Int",
      "doc": "What a loop-closure constraint holds between its two frames: the whole\npose (Fixed), a shared point and axis (Revolute), a shared axis line\nwith free sliding along it (Prismatic), a shared point only (Spherical),\na shared axis line with free sliding and turning (Cylindrical), or B's\norigin on A's plane with parallel normals (Planar; the axis is A's normal).\nPrismatic is Cylindrical plus a row holding the twist about the axis.\nPlanar's B origin sits `value` along A's normal. Parallel, Perpendicular,\nDistance and Angle exist for assembly mates.",
      "fields": [
@@ -931,7 +931,7 @@
     {
      "name": "ClosureTask",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/ClosureTask.hx",
+     "file": "core/kinematicskit/src/ClosureTask.hx",
      "implements": [
       "KinematicTask"
      ],
@@ -1004,7 +1004,7 @@
     {
      "name": "ConstraintBody",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "file": "core/kinematicskit/src/AssemblyConstraintSolver.hx",
      "fields": [
       {
        "name": "grounded",
@@ -1032,7 +1032,7 @@
     {
      "name": "ConstraintMate",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "file": "core/kinematicskit/src/AssemblyConstraintSolver.hx",
      "fields": [
       {
        "name": "align",
@@ -1142,7 +1142,7 @@
     {
      "name": "ConstraintMateKind",
      "kind": "abstract",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "file": "core/kinematicskit/src/AssemblyConstraintSolver.hx",
      "underlying": "String",
      "doc": "Supported geometric and kinematic mate kinds for `AssemblyConstraintSolver`.",
      "fields": [
@@ -1241,7 +1241,7 @@
     {
      "name": "DampedLeastSquares",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/DampedLeastSquares.hx",
+     "file": "core/kinematicskit/src/DampedLeastSquares.hx",
      "doc": "Fixed-damping least squares: each iteration takes the full step\n`(JᵀJ + λ²I) Δq = Jᵀe` over the active DOFs, then clamps them into their\nlimits. This is RobotKit's original IK iteration: it stops as soon as the\nhard tasks are met (reporting the iteration index). After `maxIterations`\nsteps it checks the final state too, reporting `Converged` if the last\nstep landed inside the tolerances (the original iteration reported\n`IterationLimit` there). With a reused `workspace` it allocates nothing\nper iteration.\n\n`maxStep` (unlimited by default, which is the original iteration) caps\neach step: if any DOF would move more than `maxStep` (radians, or\n`maxStep · translationScale` for a prismatic DOF), the whole step is\nscaled down, keeping its direction. `translationScale` also scales the damping\nof linear columns, so expressing the same mechanism in millimetres or metres\ndoes not change its resistance to motion. Targets far outside the reachable set\notherwise produce linearised steps of several radians.",
      "fields": [
       {
@@ -1262,7 +1262,7 @@
     {
      "name": "DlsOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/DampedLeastSquares.hx",
+     "file": "core/kinematicskit/src/DampedLeastSquares.hx",
      "fields": [
       {
        "name": "damping",
@@ -1306,7 +1306,7 @@
     {
      "name": "DofDampingTask",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/DofDampingTask.hx",
+     "file": "core/kinematicskit/src/DofDampingTask.hx",
      "implements": [
       "KinematicTask"
      ],
@@ -1368,7 +1368,7 @@
     {
      "name": "FrameOrientation",
      "kind": "enum",
-     "file": "core/kinematicskit/src/kinematicskit/FrameOrientation.hx",
+     "file": "core/kinematicskit/src/FrameOrientation.hx",
      "doc": "Which part of a target orientation a `FrameTask` holds.",
      "fields": [
       {
@@ -1394,7 +1394,7 @@
     {
      "name": "FrameTask",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/FrameTask.hx",
+     "file": "core/kinematicskit/src/FrameTask.hx",
      "implements": [
       "KinematicTask"
      ],
@@ -1583,7 +1583,7 @@
     {
      "name": "FrameTaskOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/FrameTask.hx",
+     "file": "core/kinematicskit/src/FrameTask.hx",
      "fields": [
       {
        "name": "extraOffset",
@@ -1615,7 +1615,7 @@
     {
      "name": "FrameVelocityTask",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/FrameVelocityTask.hx",
+     "file": "core/kinematicskit/src/FrameVelocityTask.hx",
      "implements": [
       "KinematicTask"
      ],
@@ -1706,7 +1706,7 @@
     {
      "name": "InferredJointKind",
      "kind": "abstract",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "file": "core/kinematicskit/src/AssemblyMateInference.hx",
      "underlying": "String",
      "doc": "Kinematic joint kind automatically inferred from a free body's 1-DOF geometric mate null space.",
      "fields": [
@@ -1729,7 +1729,7 @@
     {
      "name": "InferredMateJoint",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "file": "core/kinematicskit/src/AssemblyMateInference.hx",
      "doc": "A 1-DOF kinematic joint (`Revolute` or `Prismatic`) inferred purely from the rigid-body\nnull space of geometric mates holding `childBody` to a single `parentBody`.",
      "fields": [
       {
@@ -1815,7 +1815,7 @@
     {
      "name": "InferredMateJointData",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/AssemblyMateInference.hx",
+     "file": "core/kinematicskit/src/AssemblyMateInference.hx",
      "fields": [
       {
        "name": "axis",
@@ -1878,7 +1878,7 @@
     {
      "name": "JacobianLayout",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/JacobianLayout.hx",
+     "file": "core/kinematicskit/src/JacobianLayout.hx",
      "doc": "The columns of a solve: one per active DOF, then one block per moving root\n(`RootMotion`: 3 columns for `Planar` — vx, vy, ωz — or 6 for `Floating` —\nv then ω), all in world coordinates, the twist taken about the root's\norigin. Tasks write Jacobian rows `width` wide; DOFs outside the layout get\nno column, so an assembly with hundreds of joints solving a three-DOF\nlinkage works with three columns.",
      "fields": [
       {
@@ -1949,7 +1949,7 @@
     {
      "name": "JointKind",
      "kind": "abstract",
-     "file": "core/kinematicskit/src/kinematicskit/JointKind.hx",
+     "file": "core/kinematicskit/src/JointKind.hx",
      "underlying": "Int",
      "doc": "How a compiled joint moves its child: not at all, about its axis, or along it.",
      "fields": [
@@ -1979,7 +1979,7 @@
     {
      "name": "JointOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicModelBuilder.hx",
+     "file": "core/kinematicskit/src/KinematicModelBuilder.hx",
      "fields": [
       {
        "name": "axis",
@@ -2017,7 +2017,7 @@
     {
      "name": "JointValue",
      "kind": "enum",
-     "file": "core/kinematicskit/src/kinematicskit/JointValue.hx",
+     "file": "core/kinematicskit/src/JointValue.hx",
      "doc": "A typed joint coordinate paired with its physical dimension: an `Angle` for a\nrevolute joint or a `Length` for a prismatic joint.",
      "fields": [
       {
@@ -2035,7 +2035,7 @@
     {
      "name": "KinematicBodyPairs",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicBodyPairs.hx",
+     "file": "core/kinematicskit/src/KinematicBodyPairs.hx",
      "doc": "The body pairs of a model that a collision world should not check, with\ntheir reasons (COLLISION.md CL-D1, CL-D3): rigid, adjacent and closure\npairs. They follow from the model's structure alone; the caller turns\nthem into its collision world's rules. Overlap at a reference\nconfiguration is the world's to find, since it needs the geometry.",
      "fields": [
       {
@@ -2057,7 +2057,7 @@
     {
      "name": "KinematicDiagnostics",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicSolution.hx",
+     "file": "core/kinematicskit/src/KinematicSolution.hx",
      "fields": [
       {
        "name": "freeDofs",
@@ -2085,7 +2085,7 @@
     {
      "name": "KinematicModel",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicModel.hx",
+     "file": "core/kinematicskit/src/KinematicModel.hx",
      "doc": "An immutable compiled kinematic forest. Bodies are joined by tree joints;\ncoupled joints share their source's degree of freedom (DOF); frames are\nfixed offsets on bodies; closures are extra equality constraints that\nforward kinematics never walks. Build one with `KinematicModelBuilder`.\n\nTransforms are stored flat, seven floats each (x, y, z, qx, qy, qz, qw).\nThe arrays are shared with snapshots and solvers and must not be modified.",
      "fields": [
       {
@@ -2488,7 +2488,7 @@
     {
      "name": "KinematicModelBuilder",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicModelBuilder.hx",
+     "file": "core/kinematicskit/src/KinematicModelBuilder.hx",
      "doc": "Collects bodies, joints, couplings, frames and closures, then compiles\nthem into an immutable `KinematicModel`. Indices returned by the `add*`\nmethods are the compiled indices.",
      "fields": [
       {
@@ -2582,7 +2582,7 @@
     {
      "name": "KinematicPeriods",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicPeriods.hx",
+     "file": "core/kinematicskit/src/KinematicPeriods.hx",
      "doc": "Periodic coordinate changes preserve every mechanical body pose with the same root poses.\nCheck compiled joints rather than only driving DOFs: an affine follower can be a\nfractional geared rotation or a non-periodic translation driven by a rotary coordinate.",
      "fields": [
       {
@@ -2596,7 +2596,7 @@
     {
      "name": "KinematicProblem",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicProblem.hx",
+     "file": "core/kinematicskit/src/KinematicProblem.hx",
      "doc": "Tasks to meet, the DOFs a solver may move (all by default; the others stay\nat the seed), and the DOF limits (the model's by default). Solvers read a\nproblem and never modify it.",
      "fields": [
       {
@@ -2719,7 +2719,7 @@
     {
      "name": "KinematicSnapshot",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicSnapshot.hx",
+     "file": "core/kinematicskit/src/KinematicSnapshot.hx",
      "doc": "World poses of every body and frame, and every movable joint's world\norigin and axis, for one `KinematicState`. `evaluate` reuses its arrays,\nso one snapshot serves any number of states without allocating. Repeated\nevaluations reuse the result when DOF values and immutable root poses match.",
      "fields": [
       {
@@ -2831,7 +2831,7 @@
     {
      "name": "KinematicSolution",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicSolution.hx",
+     "file": "core/kinematicskit/src/KinematicSolution.hx",
      "doc": "What a solver returns; the problem and seed are never modified.",
      "fields": [
       {
@@ -2907,7 +2907,7 @@
     {
      "name": "KinematicState",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicState.hx",
+     "file": "core/kinematicskit/src/KinematicState.hx",
      "doc": "DOF values (in `KinematicModel.dofJoint` order) plus optional root-pose overrides.",
      "fields": [
       {
@@ -2985,7 +2985,7 @@
     {
      "name": "KinematicStatus",
      "kind": "abstract",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicStatus.hx",
+     "file": "core/kinematicskit/src/KinematicStatus.hx",
      "underlying": "String",
      "doc": "Why a solver stopped.",
      "fields": [
@@ -3034,7 +3034,7 @@
     {
      "name": "KinematicTask",
      "kind": "interface",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicTask.hx",
+     "file": "core/kinematicskit/src/KinematicTask.hx",
      "doc": "One term of a `KinematicProblem`. A task contributes `rowCount()` rows:\nresiduals `e = desired − current` and the Jacobian rows `∂current/∂q`\nover all model DOFs, both already multiplied by the task's weights.\nHard tasks decide convergence; soft tasks (posture, preferences) only\nshape the solution.",
      "fields": [
       {
@@ -3081,7 +3081,7 @@
     {
      "name": "LevenbergMarquardt",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/LevenbergMarquardt.hx",
+     "file": "core/kinematicskit/src/LevenbergMarquardt.hx",
      "doc": "Levenberg-Marquardt with trial steps: solve\n`(JᵀJ + μ·diag(max(JᵀJ, 1e-12))) Δ = Jᵀe` over the active DOFs, limit the\nlargest component to 1, clamp into the limits, and keep the step only if\nthe residual norm drops (then μ ← 0.3μ; otherwise roll back and μ ← 10μ).\nPrismatic DOFs are solved in units of `translationScale` so a step of 1\nmeans \"one characteristic length\". This is CadKit's closure-solver\nalgorithm, with analytic instead of finite-difference Jacobians.\n\nStops `LimitBlocked` when an active DOF ends on a limit with the descent\ndirection pushing it further out,\n`Conflicting` when the gradient vanishes (relative to ‖J‖‖e‖, so the\ntest does not depend on units or tolerances; see `STATIONARY_RATIO`) or no step of any size lowers\nthe residual (the damping reached its 1e16 ceiling) without meeting the\ntolerances, and `IterationLimit` otherwise. (CadKit reported an exhausted\ndamping as nonconvergent.)",
      "fields": [
       {
@@ -3103,7 +3103,7 @@
     {
      "name": "LinearAlgebra",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/LinearAlgebra.hx",
+     "file": "core/kinematicskit/src/LinearAlgebra.hx",
      "doc": "Dense helpers on row-major flat matrices, sized for kinematics (tens of\nrows and columns). Summation order is fixed and documented because\nmigrated solvers must reproduce their previous answers.",
      "fields": [
       {
@@ -3167,7 +3167,7 @@
     {
      "name": "LmOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/LevenbergMarquardt.hx",
+     "file": "core/kinematicskit/src/LevenbergMarquardt.hx",
      "fields": [
       {
        "name": "initialDamping",
@@ -3211,7 +3211,7 @@
     {
      "name": "LookAtTask",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/LookAtTask.hx",
+     "file": "core/kinematicskit/src/LookAtTask.hx",
      "implements": [
       "KinematicTask"
      ],
@@ -3293,7 +3293,7 @@
     {
      "name": "MotionReach",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/MotionReach.hx",
+     "file": "core/kinematicskit/src/MotionReach.hx",
      "doc": "A configuration-independent motion bound for a model's bodies\n(COLLISION.md CL-D5, CL7): over any motion in which DOF k travels at most\n`travel[k]`, no point of body b within `radius` of its frame moves further\nthan Σ_k (distance[b][k] + angular[b][k]·radius)·travel[k].\n\nFor a revolute joint j between the root and b, the point's distance from\nj's axis is at most the sum of the offsets from j to b (every joint on the\nway, fixed or movable, with a prismatic joint's largest travel) plus the\npoint's radius about b's frame, whatever the configuration; a prismatic\njoint moves it at most its own travel. Coupled joints weigh each DOF by\nthe absolute scale of its term.",
      "fields": [
       {
@@ -3332,7 +3332,7 @@
     {
      "name": "PostureTask",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/PostureTask.hx",
+     "file": "core/kinematicskit/src/PostureTask.hx",
      "implements": [
       "KinematicTask"
      ],
@@ -3405,7 +3405,7 @@
     {
      "name": "PrioritizedSolveOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/PrioritizedSolver.hx",
+     "file": "core/kinematicskit/src/PrioritizedSolver.hx",
      "fields": [
       {
        "name": "damping",
@@ -3455,7 +3455,7 @@
     {
      "name": "PrioritizedSolver",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/PrioritizedSolver.hx",
+     "file": "core/kinematicskit/src/PrioritizedSolver.hx",
      "doc": "Hard tasks exactly, soft tasks as well as they allow (KINEMATICS.md\nKK-D16). Each iteration takes the step Δ that\n\nminimizes  ½‖J_soft·Δ − e_soft‖² + ½λ²‖Δ‖²\nsubject to J_hard·Δ = e_hard   and   lower − q ≤ Δ ≤ upper − q\n\nover the active columns: an equality-constrained least-squares step,\nsolved through its KKT system (regularized by ε on the constraint block,\nso rank-deficient hard rows, e.g. at a singularity, still solve). Limits\nform an active set: DOFs whose step would leave their range are pinned at\nit and the rest re-solved. Unlike `DampedLeastSquares`, soft tasks do not\npull the hard ones off: a posture preference shapes the configuration\nwhile the tool target is met exactly. Pure Haxe, so it runs wherever the\nkit does.\n\nStops `Converged` once the hard tasks are met and the step has settled\n(below `stepTolerance`), or met at the iteration limit; otherwise\n`IterationLimit`. `maxStep` caps each step as in `DampedLeastSquares`.",
      "fields": [
       {
@@ -3469,7 +3469,7 @@
     {
      "name": "PrismaticJointLimits",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicModelBuilder.hx",
+     "file": "core/kinematicskit/src/KinematicModelBuilder.hx",
      "fields": [
       {
        "name": "defaultValue",
@@ -3495,7 +3495,7 @@
     {
      "name": "RelativeMotionReach",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/RelativeMotionReach.hx",
+     "file": "core/kinematicskit/src/RelativeMotionReach.hx",
      "doc": "Configuration-independent pair motion bounds in the lowest common ancestor's frame.\nA shared ancestor transform preserves Euclidean separation and need not inflate either\nobject. Every joint below that ancestor still contributes, including affine followers\ndriven by a DOF also used above the ancestor. Geometry uncertainty and margins are separate.",
      "fields": [
       {
@@ -3520,7 +3520,7 @@
     {
      "name": "RevoluteJointLimits",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/KinematicModelBuilder.hx",
+     "file": "core/kinematicskit/src/KinematicModelBuilder.hx",
      "fields": [
       {
        "name": "continuous",
@@ -3552,7 +3552,7 @@
     {
      "name": "RootDampingTask",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/RootDampingTask.hx",
+     "file": "core/kinematicskit/src/RootDampingTask.hx",
      "implements": [
       "KinematicTask"
      ],
@@ -3624,7 +3624,7 @@
     {
      "name": "RootMotion",
      "kind": "abstract",
-     "file": "core/kinematicskit/src/kinematicskit/RootMotion.hx",
+     "file": "core/kinematicskit/src/RootMotion.hx",
      "underlying": "Int",
      "doc": "How a solve may move a root body of the model (see `KinematicProblem.setRootMotion`).",
      "fields": [
@@ -3657,7 +3657,7 @@
     {
      "name": "Rotations",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/Rotations.hx",
+     "file": "core/kinematicskit/src/Rotations.hx",
      "doc": "Rotation helpers on raw quaternion components (x, y, z, w), writing into caller arrays.",
      "fields": [
       {
@@ -3693,7 +3693,7 @@
     {
      "name": "SolverSupport",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/SolverSupport.hx",
+     "file": "core/kinematicskit/src/SolverSupport.hx",
      "doc": "Shared bookkeeping for the solver policies.",
      "fields": [
       {
@@ -3728,7 +3728,7 @@
     {
      "name": "SolverWorkspace",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/SolverWorkspace.hx",
+     "file": "core/kinematicskit/src/SolverWorkspace.hx",
      "doc": "Buffers a solver needs, sized for one problem shape and reused across\nsolves (e.g. one per frame while an editor gizmo is dragged). Growing is\nthe only allocation; a solve with an already-fitting workspace allocates\nnothing per iteration.",
      "fields": [
       {
@@ -3817,7 +3817,7 @@
     {
      "name": "StepLimits",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/StepLimits.hx",
+     "file": "core/kinematicskit/src/StepLimits.hx",
      "doc": "Bounds on one differential step Δ over a period `dt` (one per layout\ncolumn: the active DOFs, then any moving roots), for servoing and other\nper-tick solves (KINEMATICS.md KK-D17).\n\n- Configuration: a DOF covers at most `limitGain` (in (0, 1]) of its\nremaining distance to a stop per step; one already outside its range may\nonly move back.\n- Velocity: |Δ| ≤ v·dt with `velocity` per column (unlimited without).\n- Acceleration, with `previousVelocity`: the velocity changes by at most\na·dt per step (`acceleration` per DOF; absent, 0 or positive infinity = unlimited), and a DOF never\napproaches a stop faster than it can brake: one step of travel plus a\nfull brake fits in the distance left, |v|·dt + v²/(2a) ≤ distance. Where\nthe two conflict (a DOF already too fast near a stop), the position and\nbraking bounds win.\n- `ramped`: the velocity ramps linearly from the previous one to the new\none over the step (a streamed plan chunk) instead of switching at once,\nso a DOF travels (before + v)·dt/2, and a ramp that turns back within\nthe step keeps its turning point inside the range.\n\nShould velocity and position bounds exclude each other, the position side\nwins.",
      "fields": [
       {
@@ -3888,7 +3888,7 @@
     {
      "name": "SwivelArmPoints",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/SwivelTask.hx",
+     "file": "core/kinematicskit/src/SwivelTask.hx",
      "fields": [
       {
        "name": "elbow",
@@ -3926,7 +3926,7 @@
     {
      "name": "SwivelTask",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/SwivelTask.hx",
+     "file": "core/kinematicskit/src/SwivelTask.hx",
      "implements": [
       "KinematicTask"
      ],
@@ -4002,7 +4002,7 @@
     {
      "name": "SwivelTaskOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/SwivelTask.hx",
+     "file": "core/kinematicskit/src/SwivelTask.hx",
      "fields": [
       {
        "name": "name",
@@ -4028,7 +4028,7 @@
     {
      "name": "TaskResult",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/TaskResult.hx",
+     "file": "core/kinematicskit/src/TaskResult.hx",
      "doc": "One task's errors in a `KinematicSolution`.",
      "fields": [
       {
@@ -4083,7 +4083,7 @@
     {
      "name": "UnicycleEnvelope",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/UnicycleEnvelope.hx",
+     "file": "core/kinematicskit/src/UnicycleEnvelope.hx",
      "doc": "Wheel-derived bound |v| + |omega| b/2 <= groundSpeed, preserving commanded curvature.",
      "fields": [
       {
@@ -4118,7 +4118,7 @@
     {
      "name": "UnicycleVelocity",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/UnicycleEnvelope.hx",
+     "file": "core/kinematicskit/src/UnicycleEnvelope.hx",
      "doc": "Forward speed (m/s) and yaw rate (rad/s) of a unicycle drive.",
      "fields": [
       {
@@ -4149,7 +4149,7 @@
     {
      "name": "DifferentialIk",
      "kind": "class",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/DifferentialIk.hx",
+     "file": "core/kinematicskit/native/bindings/src/DifferentialIk.hx",
      "doc": "Differential IK in the shape of mink: each step evaluates the problem's\ntasks at `state` (residuals `e`, Jacobians `J`, already weighted), then\nsolves for the joint displacement Δ over one period `dt`:\n\nminimize ½‖J·Δ − gain·e‖² + ½λ²‖Δ‖²   subject to `limits` (`StepLimits`)\n\nand returns Δ / dt. `gain` in (0, 1] closes that fraction of the task error\nper step (1 = all of it; a `FrameVelocityTask` asks for a twist, so 1).\nWithout `limits`, only the configuration limits bound the step. The limits\nhold exactly, so integrating the returned velocities never leaves the\nrange. Should the QP fail, the damped least-squares step clamped into the\nsame bounds is returned, flagged `fallback`.\n\nWith `avoidance` pairs (COLLISION.md CL5), each pair within its influence\ndistance adds the velocity-damper row of `AvoidanceRows` at speed `xi`.\nWhen rows and limits admit no step, the rows are relaxed (heavily\npenalized slack) and the step lists the pairs relaxed; should the QP fail\nwith rows, the step is zero rather than an unchecked damped step.",
      "fields": [
       {
@@ -4163,7 +4163,7 @@
     {
      "name": "DifferentialIkOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/DifferentialIk.hx",
+     "file": "core/kinematicskit/native/bindings/src/DifferentialIk.hx",
      "fields": [
       {
        "name": "avoidance",
@@ -4213,7 +4213,7 @@
     {
      "name": "DifferentialStep",
      "kind": "class",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/DifferentialIk.hx",
+     "file": "core/kinematicskit/native/bindings/src/DifferentialIk.hx",
      "doc": "One differential step: a velocity per layout column (the active DOFs, then\nany moving root's twist, world frame), and why the QP stopped. Integrate\nroots with `SolverSupport.applyStep(problem, state, velocity, dt)`.",
      "fields": [
       {
@@ -4273,7 +4273,7 @@
     {
      "name": "NativeKinematics",
      "kind": "class",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/NativeKinematics.hx",
+     "file": "core/kinematicskit/native/bindings/src/NativeKinematics.hx",
      "implements": [
       "Disposable"
      ],
@@ -4327,7 +4327,7 @@
     {
      "name": "NativeQpStep",
      "kind": "class",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/NativeQpStep.hx",
+     "file": "core/kinematicskit/native/bindings/src/NativeQpStep.hx",
      "implements": [
       "Disposable"
      ],
@@ -4367,7 +4367,7 @@
     {
      "name": "QpLinearRows",
      "kind": "typedef",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/NativeQpStep.hx",
+     "file": "core/kinematicskit/native/bindings/src/NativeQpStep.hx",
      "fields": [
       {
        "name": "constraint",
@@ -4390,7 +4390,7 @@
     {
      "name": "QpSolveError",
      "kind": "enum",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/NativeQpStep.hx",
+     "file": "core/kinematicskit/native/bindings/src/NativeQpStep.hx",
      "doc": "Expected solver-level outcome when `NativeQpStep.solve` or `solveRows` does not converge.",
      "fields": [
       {
@@ -4416,7 +4416,7 @@
     {
      "name": "QpSolveOptions",
      "kind": "typedef",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/NativeQpStep.hx",
+     "file": "core/kinematicskit/native/bindings/src/NativeQpStep.hx",
      "fields": [
       {
        "name": "damping",
@@ -4441,7 +4441,7 @@
     {
      "name": "QpStepResult",
      "kind": "class",
-     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/NativeQpStep.hx",
+     "file": "core/kinematicskit/native/bindings/src/NativeQpStep.hx",
      "doc": "Outcome of one `NativeQpStep.solve`.",
      "fields": [
       {
@@ -4491,7 +4491,7 @@
     {
      "name": "ConstraintDiagnosis",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "file": "core/kinematicskit/src/solve/ConstraintDiagnosis.hx",
      "fields": [
       {
        "name": "DEFAULT_RANK_TOLERANCE",
@@ -4556,7 +4556,7 @@
     {
      "name": "DependencyGroup",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "file": "core/kinematicskit/src/solve/ConstraintDiagnosis.hx",
      "doc": "Constraints that share one linear dependency; see `ConstraintDiagnosis`.",
      "fields": [
       {
@@ -4595,7 +4595,7 @@
     {
      "name": "DiagnosisInput",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "file": "core/kinematicskit/src/solve/ConstraintDiagnosis.hx",
      "fields": [
       {
        "name": "jacobian",
@@ -4635,7 +4635,7 @@
     {
      "name": "DiagnosisReport",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "file": "core/kinematicskit/src/solve/ConstraintDiagnosis.hx",
      "doc": "What `ConstraintDiagnosis.diagnose` found. Every list is sorted, so equal systems give equal reports.",
      "fields": [
       {
@@ -4716,7 +4716,7 @@
     {
      "name": "DiagnosisSubsystem",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "file": "core/kinematicskit/src/solve/ConstraintDiagnosis.hx",
      "doc": "One independent part of the system: owners that share variables, directly or through each other.",
      "fields": [
       {
@@ -4747,7 +4747,7 @@
     {
      "name": "EnvelopeCholesky",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/solve/EnvelopeCholesky.hx",
+     "file": "core/kinematicskit/src/solve/EnvelopeCholesky.hx",
      "doc": "Sparse symmetric positive-definite solves for constraint systems. A\nreverse Cuthill-McKee ordering keeps each row's nonzeros near the diagonal,\nso a matrix is stored by rows within its envelope (`envelope[row][column −\nfirst[row]]` for `first[row] <= column <= row`) and Cholesky fills nothing\noutside it. Chains and grids, the shape of most sketches, keep a narrow band.",
      "fields": [
       {
@@ -4783,7 +4783,7 @@
     {
      "name": "JacobianCheck",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/solve/JacobianCheck.hx",
+     "file": "core/kinematicskit/src/solve/JacobianCheck.hx",
      "doc": "Test oracle for analytic Jacobians: compares one against central\ndifferences. Jacobians are row-major, one row per residual and one column\nper variable. Not solver code: it evaluates the residual 2n times. The\nstep for each variable is 1e-6 of its magnitude (at least 1e-3 of the\nlargest variable's).",
      "fields": [
       {
@@ -4804,7 +4804,7 @@
     {
      "name": "JacobianCheckResult",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/solve/JacobianCheck.hx",
+     "file": "core/kinematicskit/src/solve/JacobianCheck.hx",
      "doc": "The worst disagreement `JacobianCheck.compare` found between an analytic and a numeric Jacobian.",
      "fields": [
       {
@@ -4859,7 +4859,7 @@
     {
      "name": "RowStructure",
      "kind": "typedef",
-     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "file": "core/kinematicskit/src/solve/ConstraintDiagnosis.hx",
      "fields": [
       {
        "name": "first",
@@ -4882,7 +4882,7 @@
     {
      "name": "SparseRow",
      "kind": "class",
-     "file": "core/kinematicskit/src/kinematicskit/solve/SparseRow.hx",
+     "file": "core/kinematicskit/src/solve/SparseRow.hx",
      "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add.",
      "fields": [
       {
