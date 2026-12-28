@@ -29,7 +29,6 @@ import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import bimkit.ui.BimWorkbench;
-import cadkit.ui.CadCommands;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.CadWorkbench;
 import haxeon.ui.Canvas;
@@ -55,6 +54,7 @@ import processkit.session.SimulatedToolsSessionProvider;
 import projectkit.scene.SceneObjectData;
 import robotkit.world.RobotWorld;
 import simkit.blueprint.ui.AssemblyWorkbench;
+import simkit.blueprint.ui.BlueprintAssemblyCommands;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 import simkit.runtime.RuntimeSessionProviders;
 import simkit.ui.SessionProviderCapability.SessionProviderContributor;
@@ -304,8 +304,8 @@ class WorkbenchRegistryTests {
     ]) {
       check(ids(registry.forDomain(domain)) == expected, 'Built-in workbenches for $domain');
     }
-    // The viewport tools of parts are in both the CAD and the assembly workbench.
-    final shared = CadCommands.viewIds();
+    // Paint material is layered by Assembly over CAD so `B` answers for both open parts and assemblies.
+    final shared = [BlueprintAssemblyCommands.PAINT_BUCKET];
     final named = Map<String, String>();
     for (about in registry.descriptors()) {
       for (id in about.commandIds) {
@@ -453,7 +453,13 @@ class WorkbenchRegistryTests {
       && !machine.isGeometryPreviewOpen(), "The simulation service is not the editor's");
 
     // Without contributions a workbench has its own commands and names no others.
-    for (bench in [CadWorkbench.create(), CncWorkbench.create(), SimulationWorkbench.create(), BimWorkbench.create()]) {
+    for (bench in [
+      CadWorkbench.create(),
+      AssemblyWorkbench.create(),
+      CncWorkbench.create(),
+      SimulationWorkbench.create(),
+      BimWorkbench.create()
+    ]) {
       final about = bench.descriptor();
       final own = CommandRegistry();
       bench.registerCommands(own, host);

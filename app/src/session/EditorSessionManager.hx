@@ -361,7 +361,7 @@ class EditorSessionManager {
     result.register(DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
     result.register(DockPanelDescriptor("project", "Project", true, true, IconName.Activity));
     (plugins ?? BuiltinWorkbenches.defaultBundle()).createWorkbenches().registerPanelDescriptors(result);
-    result.setDefaultLayout(EditorWorkspaceLayout.defaultLayout());
+    result.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(result, EditorWorkspaceLayout.defaultLayout()));
     return result;
   }
 
@@ -596,9 +596,10 @@ class EditorSessionManager {
     app.modeSnapshots.set(app.mode.id, layoutSnapshot(app));
     app.setMode(next);
     // The mode's default layout backs "Reset workspace" while it is active.
-    app.workspace.setDefaultLayout(next == EditorMode.Simulate
+    app.workspace.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(app.workspace,
+      next == EditorMode.Simulate
       ? EditorWorkspaceLayout.simulateLayout(app.session.missions != null,
-      MachineControlModel.axes(app.session).length > 0) : next.layout());
+      MachineControlModel.axes(app.session).length > 0) : next.layout()));
     final saved = app.modeSnapshots.get(next.id);
     if (saved != null) app.workspace.restorePersisted(saved);
     if (next != EditorMode.Simulate) app.workspace.close("inspection-camera");

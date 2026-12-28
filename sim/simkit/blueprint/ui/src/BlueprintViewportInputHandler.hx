@@ -33,7 +33,7 @@ class BlueprintViewportInputHandler implements ViewportInputHandler {
   static function painting(host:ViewportInputHost):Bool
     return (host.activeParameters() as? BlueprintViewportHandles)?.painting() == true;
 
-  static function sketch(host:ViewportInputHost):Null<BlueprintInContextSketch>
+  @:borrowed static function sketch(host:ViewportInputHost):Null<BlueprintInContextSketch>
     return (host.activeParameters() as? BlueprintViewportHandles)?.inContextSketch();
 
   /** A face sketch takes drags for its own; an unused press still orbits. */

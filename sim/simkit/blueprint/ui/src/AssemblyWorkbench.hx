@@ -9,7 +9,6 @@ import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
-import cadkit.ui.CadCommands;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.SectionPlaneViewport.SectionPlaneOverlayLayer;
 import cadkit.ui.SectionPlaneViewport.SectionPlaneStrip;
@@ -46,6 +45,7 @@ class AssemblyWorkbench {
         "assembly.mate-coaxial",
         "assembly.mate-parallel",
         "assembly.mate-perpendicular",
+        BlueprintAssemblyCommands.PAINT_BUCKET,
         BlueprintAssemblyCommands.EDIT_IN_CONTEXT,
         BlueprintAssemblyCommands.EXIT_IN_CONTEXT,
         "assembly.export-step",
@@ -59,7 +59,7 @@ class AssemblyWorkbench {
         "assembly.export-bundle",
         "project.switchVariant",
         "view.toggleProjectVariants"
-      ].concat(CadCommands.viewIds())), BlueprintAssemblyCommands.register, {contributed: contributed,
+      ]), BlueprintAssemblyCommands.register, {contributed: contributed,
       capabilities: [DocumentDomainCapability([BlueprintDocumentDomain()])],
       panels: [
         DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube),

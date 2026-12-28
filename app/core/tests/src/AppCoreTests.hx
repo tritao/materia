@@ -1,8 +1,12 @@
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.DraftInput;
 import app.core.ui.DraftInput.VcbCommand;
+import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.PerspectiveCamera;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.docking.DockNode;
+import haxeon.ui.docking.DockNode.DockPanelDescriptor;
+import haxeon.ui.docking.DockWorkspaceModel;
 import spatialkit.SpatialInference3D;
 import spatialkit.SpatialInference3D.InferenceKind;
 import spatialkit.SpatialInference3D.SnapFeature;
@@ -28,6 +32,7 @@ class AppCoreTests {
     testVcbKeys();
     testOverlayProjection();
     testOverlayDashes();
+    testWorkspaceLayoutPruning();
     ActiveViewportToolTests.run(check);
     AngleControlTests.run(check);
     ViewportSectionTests.run(check);
@@ -182,5 +187,35 @@ class AppCoreTests {
     near(runs[4], 10.0, "second dash starts after the gap");
     near(runs[10], 25.0, "last dash is trimmed to the segment end");
     check(ViewportInferenceOverlay.dashes(1.0, 1.0, 1.0, 1.0).length == 0, "degenerate segment has no dashes");
+  }
+
+  static function testWorkspaceLayoutPruning():Void {
+    final ws = DockWorkspaceModel();
+    ws.register(DockPanelDescriptor("hierarchy", "Hierarchy", false, true));
+    ws.register(DockPanelDescriptor("perspective", "3D", false, true));
+    ws.register(DockPanelDescriptor("inspector", "Inspector", false, true));
+    ws.register(DockPanelDescriptor("console", "Console", true, true));
+
+    final prunedDefault = EditorWorkspaceLayout.layoutForWorkspace(ws, EditorWorkspaceLayout.defaultLayout());
+    ws.setDefaultLayout(prunedDefault);
+    final openDefault = ws.panelIds();
+    check(openDefault.join(",") == "hierarchy,perspective,inspector,console",
+      'Pruned default layout panels: ${openDefault.join(",")}');
+
+    final prunedSim = EditorWorkspaceLayout.layoutForWorkspace(ws, EditorWorkspaceLayout.simulateLayout(true, true));
+    ws.setDefaultLayout(prunedSim);
+    final openSim = ws.panelIds();
+    check(openSim.join(",") == "perspective,console,inspector,hierarchy",
+      'Pruned simulate layout panels: ${openSim.join(",")}');
+
+    EditorWorkspaceLayout.showPanel(ws, "bim");
+    check(!ws.isOpen("bim"), "showPanel ignores unregistered extension panels");
+
+    final fallback = EditorWorkspaceLayout.pruneUnregistered(DockNode.Tabs(["missing", "inspector", "hierarchy"],
+      "missing"), id -> ws.get(id) != null);
+    check(switch fallback {
+      case Tabs(ids, active): ids.join(",") == "inspector,hierarchy" && active == "inspector";
+      default: false;
+    }, "pruneUnregistered falls back to first kept tab when active tab is unregistered");
   }
 }

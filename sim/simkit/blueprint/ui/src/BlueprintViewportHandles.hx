@@ -478,7 +478,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   }
 
   /** The face sketch drawn on the part edited in context, or null without one. */
-  public function inContextSketch():Null<BlueprintInContextSketch>
+  @:borrowed public function inContextSketch():Null<BlueprintInContextSketch>
     return isCurrent() && !blueprint.closed ? blueprint.inContextEdit.sketch : null;
 
   /**

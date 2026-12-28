@@ -31,32 +31,32 @@ struct CamPostResult {
   public final operationCount:Int;
 }
 
-private typedef MillingEmitState = {
-  var lines:Array<String>;
-  var cycleSec:Float;
-  var distanceMm:Float;
-  var curX:Float;
-  var curY:Float;
-  var curZ:Float;
-  final safeZ:Float;
+private class MillingEmitState {
+  public final lines:Array<String> = [];
+  public var cycleSec:Float = 0.0;
+  public var distanceMm:Float = 0.0;
+  public var curX:Float = 0.0;
+  public var curY:Float = 0.0;
+  public var curZ:Float;
+
+  public function new(public final safeZ:Float) curZ = safeZ;
 }
 
-private typedef PrintEmitState = {
-  var lines:Array<String>;
-  var cycleSec:Float;
-  var distanceMm:Float;
-  var curX:Float;
-  var curY:Float;
-  final ePerMm:Float;
-  final printFeed:Float;
-  final travelFeed:Float;
+private class PrintEmitState {
+  public final lines:Array<String> = [];
+  public var distanceMm:Float = 0.0;
+  public var curX:Float = 0.0;
+  public var curY:Float = 0.0;
+
+  public function new(public var cycleSec:Float, public final ePerMm:Float, public final printFeed:Float,
+      public final travelFeed:Float) {}
 }
 
-private typedef PrintLayerBounds = {
-  final minX:Float;
-  final maxX:Float;
-  final minY:Float;
-  final maxY:Float;
+private struct PrintLayerBounds {
+  public final minX:Float;
+  public final maxX:Float;
+  public final minY:Float;
+  public final maxY:Float;
 }
 
 /**
@@ -188,15 +188,7 @@ class CamPostProcessor {
       toolNumberById.set(explicit.tools[i].id, i + 1);
     }
 
-    final state:MillingEmitState = {
-      lines: [],
-      cycleSec: 0.0,
-      distanceMm: 0.0,
-      curX: 0.0,
-      curY: 0.0,
-      curZ: DEFAULT_SAFE_Z_MM,
-      safeZ: DEFAULT_SAFE_Z_MM
-    };
+    final state = MillingEmitState(DEFAULT_SAFE_Z_MM);
 
     final lines = state.lines;
     lines.push("%");
@@ -546,16 +538,7 @@ class CamPostProcessor {
     final filRadius = job.filament.diameter * 0.5;
     final filArea = Math.PI * filRadius * filRadius;
     final ePerMm = filArea > 1e-9 ? (job.extruder.lineWidth * job.extruder.layerHeight) / filArea : 0.0;
-    final state:PrintEmitState = {
-      lines: [],
-      cycleSec: 45.0, // bed + hotend heat-up & homing baseline
-      distanceMm: 0.0,
-      curX: 0.0,
-      curY: 0.0,
-      ePerMm: ePerMm,
-      printFeed: job.extruder.printSpeed * 60.0,
-      travelFeed: job.extruder.travelSpeed * 60.0
-    };
+    final state = PrintEmitState(45.0, ePerMm, job.extruder.printSpeed * 60.0, job.extruder.travelSpeed * 60.0);
     final lines = state.lines;
 
     lines.push('; Materia CAM Post-Processor - ${dialect.toUpperCase()}');
@@ -687,12 +670,7 @@ class CamPostProcessor {
 
     final density = Math.min(1.0, Math.max(0.05, effectiveInfill / 100.0));
     final spacing = lineWidth / density;
-    final bounds:PrintLayerBounds = {
-      minX: cx - inHalfX,
-      maxX: cx + inHalfX,
-      minY: cy - inHalfY,
-      maxY: cy + inHalfY
-    };
+    final bounds = PrintLayerBounds(cx - inHalfX, cx + inHalfX, cy - inHalfY, cy + inHalfY);
     final horizontal = (layerIdx % 2) == 1;
     if (region.kind == "cylinder") {
       emitCylinderInfill(state, cx, cy, inHalfX, inHalfY, spacing, horizontal);

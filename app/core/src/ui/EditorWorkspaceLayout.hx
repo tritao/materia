@@ -27,6 +27,7 @@ class EditorWorkspaceLayout {
    * edge of the 3D view it usually sits at when none of those is open; every other panel stays where it is.
    */
   public static function showPanel(workspace:DockWorkspaceModel, id:String):Void {
+    if (workspace.get(id) == null) return;
     if (workspace.isOpen(id)) {
       workspace.activate(id);
       return;
@@ -91,6 +92,35 @@ class EditorWorkspaceLayout {
       default: DockNode.Split(DockSplitAxis.Horizontal, 0.5, drawing, node);
     };
   }
+
+  /**
+   * Removes panel IDs not registered in the current workspace, collapsing empty splits and single-tab groups
+   * so custom extension bundles that omit optional workbenches still produce a valid dock layout.
+   */
+  public static function pruneUnregistered(node:DockNode, hasPanel:(String) -> Bool):DockNode
+    return switch node {
+      case Empty:
+        DockNode.Empty;
+      case Panel(id):
+        hasPanel(id) ? node : DockNode.Empty;
+      case Tabs(ids, active):
+        final kept = ids.filter(hasPanel);
+        if (kept.length == 0) DockNode.Empty else if (kept.length == 1) DockNode.Panel(kept[0])
+        else DockNode.Tabs(kept, kept.contains(active) ? active : kept[0]);
+      case Split(axis, ratio, first, second):
+        final left = pruneUnregistered(first, hasPanel);
+        final right = pruneUnregistered(second, hasPanel);
+        switch [left, right] {
+          case [Empty, Empty]: DockNode.Empty;
+          case [Empty, _]: right;
+          case [_, Empty]: left;
+          default: DockNode.Split(axis, ratio, left, right);
+        }
+    };
+
+  /** Prunes `layout` to only panels registered on `workspace`. */
+  public static function layoutForWorkspace(workspace:DockWorkspaceModel, layout:DockNode):DockNode
+    return pruneUnregistered(layout, id -> workspace.get(id) != null);
 
   public static function defaultLayout():DockNode {
     final upper = DockNode.Split(DockSplitAxis.Horizontal,
