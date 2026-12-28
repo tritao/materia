@@ -1,7 +1,7 @@
 version = 1
 entry = "CartesianConfiguratorTests"
-sourceRoots = ["src/configurator"]
-outputDir = "build/configurator"
+sourceRoots = ["src"]
+outputDir = "build"
 
 [package]
 name = "machines-cartesian-configurator-tests"

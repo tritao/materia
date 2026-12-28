@@ -1,3 +1,14 @@
+/**
+ * SDK compatibility probe fixture suite staged by `core/componentkit/compatibility/check.sh`.
+ *
+ * This file is intentionally outside `core/componentkit/tests/haxeon.toml`'s `sourceRoots` (`["src"]`).
+ * `check.sh` copies it into a disposable `$work/tests/src/Fixtures.hx` alongside the four embedded
+ * fixtures in `$work/tests/`:
+ * - `aec/archkit/examples/window-hosts.hxon`
+ * - `aec/archkit/schemas/building.schema.hxon`
+ * - `manufacturing/machinekit/tests/authoring/motor-mount.hxon`
+ * - `$bt/libs/document-procedural/examples/boxes.bt` (external Beartooth sibling checkout)
+ */
 import componentkit.ComponentContract;
 import componentkit.TypeFamily;
 import std.document.Document;

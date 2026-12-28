@@ -1,7 +1,7 @@
 version = 1
 entry = "MotionMachinesIntegrityTests"
-sourceRoots = ["integrity"]
-outputDir = "build/integrity"
+sourceRoots = ["integrity/src"]
+outputDir = "integrity/build"
 
 [package]
 name = "machines-motion-integrity-tests"

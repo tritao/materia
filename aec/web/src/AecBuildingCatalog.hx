@@ -20,15 +20,15 @@ struct AecBuildingPreset {
  * Zero disk I/O at runtime so host, wasm32, and wasm-gc behave identically.
  */
 class AecBuildingCatalog {
-  static final KIT_CASA_PATIO_LGS = Embed.text("../../../../archkit/examples/kits/casa-patio-lgs.hxon");
-  static final KIT_CASA_PATIO_T2_PLAN = Embed.text("../../../../framingkit/examples/kits/casa-patio-t2-plan.hxon");
+  static final KIT_CASA_PATIO_LGS = Embed.text("../../archkit/examples/kits/casa-patio-lgs.hxon");
+  static final KIT_CASA_PATIO_T2_PLAN = Embed.text("../../framingkit/examples/kits/casa-patio-t2-plan.hxon");
 
-  static final SRC_HOUSING_T1 = Embed.text("../../../../framingkit/examples/housing-t1.hxon");
-  static final SRC_HOUSING_T2 = Embed.text("../../../../framingkit/examples/housing-t2.hxon");
-  static final SRC_HOUSING_T3 = Embed.text("../../../../framingkit/examples/housing-t3.hxon");
-  static final SRC_HOUSING_TWO_STOREY_HIP = Embed.text("../../../../framingkit/examples/housing-two-storey-hip.hxon");
-  static final SRC_WAREHOUSE_500 = Embed.text("../../../../buildingkit/examples/warehouse-500.hxon");
-  static final SRC_SITE_ESTATE = Embed.text("../../../../buildingkit/examples/plot-two-houses-warehouse.hxon");
+  static final SRC_HOUSING_T1 = Embed.text("../../framingkit/examples/housing-t1.hxon");
+  static final SRC_HOUSING_T2 = Embed.text("../../framingkit/examples/housing-t2.hxon");
+  static final SRC_HOUSING_T3 = Embed.text("../../framingkit/examples/housing-t3.hxon");
+  static final SRC_HOUSING_TWO_STOREY_HIP = Embed.text("../../framingkit/examples/housing-two-storey-hip.hxon");
+  static final SRC_WAREHOUSE_500 = Embed.text("../../buildingkit/examples/warehouse-500.hxon");
+  static final SRC_SITE_ESTATE = Embed.text("../../buildingkit/examples/plot-two-houses-warehouse.hxon");
 
   static final PRESETS:Array<AecBuildingPreset> = [
     AecBuildingPreset("housing-t1",

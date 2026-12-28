@@ -16,9 +16,9 @@ class CartesianConfiguratorTests {
     final singleEdit = MachineConfiguratorHarness.singleHashEdit;
     return [{
       name: "xyz-stage",
-      projectSource: Embed.text("../../../../xyz-stage/materia.project.hxon"),
-      assemblySource: Embed.text("../../../../xyz-stage/xyz-stage.assembly.hxon"),
-      lockSource: Embed.text("../../../../xyz-stage/materia.lock.hxon"),
+      projectSource: Embed.text("../../../xyz-stage/materia.project.hxon"),
+      assemblySource: Embed.text("../../../xyz-stage/xyz-stage.assembly.hxon"),
+      lockSource: Embed.text("../../../xyz-stage/materia.lock.hxon"),
       expectedOccurrences: 4,
       expectedMates: 3,
       expectedConnections: 2,
@@ -29,12 +29,12 @@ class CartesianConfiguratorTests {
       liveEdits: [singleEdit("x_stage", "position", Number(150.0, "length"))]
     },
       {name: "gantry-picker",
-      projectSource: Embed.text("../../../../gantry-picker/materia.project.hxon"),
-      assemblySource: Embed.text("../../../../gantry-picker/gantry-picker.assembly.hxon"),
-      lockSource: Embed.text("../../../../gantry-picker/materia.lock.hxon"),
+      projectSource: Embed.text("../../../gantry-picker/materia.project.hxon"),
+      assemblySource: Embed.text("../../../gantry-picker/gantry-picker.assembly.hxon"),
+      lockSource: Embed.text("../../../gantry-picker/materia.lock.hxon"),
       parts: [{
         id: "parts/vacuum-ejector",
-        source: Embed.text("../../../../gantry-picker/parts/vacuum-ejector.part.hxon")
+        source: Embed.text("../../../gantry-picker/parts/vacuum-ejector.part.hxon")
       }],
       expectedOccurrences: 6,
       expectedMates: 5,
@@ -51,13 +51,13 @@ class CartesianConfiguratorTests {
       },
         liveEdits: [singleEdit("vacuum_head", "cupCount", Number(6.0, ""))]},
         {name: "gantry-welder",
-        projectSource: Embed.text("../../../../gantry-welder/materia.project.hxon"),
-        assemblySource: Embed.text("../../../../gantry-welder/gantry-welder.assembly.hxon"),
-        lockSource: Embed.text("../../../../gantry-welder/materia.lock.hxon"),
+        projectSource: Embed.text("../../../gantry-welder/materia.project.hxon"),
+        assemblySource: Embed.text("../../../gantry-welder/gantry-welder.assembly.hxon"),
+        lockSource: Embed.text("../../../gantry-welder/materia.lock.hxon"),
         parts: [
           {id: "parts/mig-power-source",
-            source: Embed.text("../../../../gantry-welder/parts/mig-power-source.part.hxon")},
-          {id: "parts/gas-supply", source: Embed.text("../../../../gantry-welder/parts/gas-supply.part.hxon")}
+            source: Embed.text("../../../gantry-welder/parts/mig-power-source.part.hxon")},
+          {id: "parts/gas-supply", source: Embed.text("../../../gantry-welder/parts/gas-supply.part.hxon")}
         ],
         expectedOccurrences: 4,
         expectedMates: 1,
@@ -74,9 +74,9 @@ class CartesianConfiguratorTests {
       liveEdits: [singleEdit("welder", "spanX", Number(1800.0, "length"))]},
       {
         name: "corexy",
-        projectSource: Embed.text("../../../../corexy/materia.project.hxon"),
-        assemblySource: Embed.text("../../../../corexy/corexy.assembly.hxon"),
-        lockSource: Embed.text("../../../../corexy/materia.lock.hxon"),
+        projectSource: Embed.text("../../../corexy/materia.project.hxon"),
+        assemblySource: Embed.text("../../../corexy/corexy.assembly.hxon"),
+        lockSource: Embed.text("../../../corexy/materia.lock.hxon"),
         expectedOccurrences: 3,
         expectedMates: 2,
         expectedConnections: 2,
@@ -88,12 +88,12 @@ class CartesianConfiguratorTests {
       },
       {
         name: "cnc-router",
-        projectSource: Embed.text("../../../../cnc-router/materia.project.hxon"),
-        assemblySource: Embed.text("../../../../cnc-router/cnc-router.assembly.hxon"),
-        lockSource: Embed.text("../../../../cnc-router/materia.lock.hxon"),
+        projectSource: Embed.text("../../../cnc-router/materia.project.hxon"),
+        assemblySource: Embed.text("../../../cnc-router/cnc-router.assembly.hxon"),
+        lockSource: Embed.text("../../../cnc-router/materia.lock.hxon"),
         parts: [{
           id: "parts/nema-mount-plate",
-          source: Embed.text("../../../../cnc-router/parts/nema-mount-plate.part.hxon")
+          source: Embed.text("../../../cnc-router/parts/nema-mount-plate.part.hxon")
         }],
         expectedOccurrences: 7,
         expectedVariants: 1,

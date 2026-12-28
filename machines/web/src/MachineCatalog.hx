@@ -73,120 +73,120 @@ struct MachineCatalogEntry {
  */
 class MachineCatalog {
   // Batch 1: Cartesian & Gantry (5)
-  static final XYZ_PROJECT = Embed.text("../../../../xyz-stage/materia.project.hxon");
-  static final XYZ_ASSEMBLY = Embed.text("../../../../xyz-stage/xyz-stage.assembly.hxon");
-  static final XYZ_LOCK = Embed.text("../../../../xyz-stage/materia.lock.hxon");
+  static final XYZ_PROJECT = Embed.text("../../xyz-stage/materia.project.hxon");
+  static final XYZ_ASSEMBLY = Embed.text("../../xyz-stage/xyz-stage.assembly.hxon");
+  static final XYZ_LOCK = Embed.text("../../xyz-stage/materia.lock.hxon");
 
-  static final PICKER_PROJECT = Embed.text("../../../../gantry-picker/materia.project.hxon");
-  static final PICKER_ASSEMBLY = Embed.text("../../../../gantry-picker/gantry-picker.assembly.hxon");
-  static final PICKER_LOCK = Embed.text("../../../../gantry-picker/materia.lock.hxon");
-  static final PICKER_EJECTOR_PART = Embed.text("../../../../gantry-picker/parts/vacuum-ejector.part.hxon");
-  static final PICKER_JOB = Embed.text("../../../../gantry-picker/jobs/bin-pick.job.hxon");
+  static final PICKER_PROJECT = Embed.text("../../gantry-picker/materia.project.hxon");
+  static final PICKER_ASSEMBLY = Embed.text("../../gantry-picker/gantry-picker.assembly.hxon");
+  static final PICKER_LOCK = Embed.text("../../gantry-picker/materia.lock.hxon");
+  static final PICKER_EJECTOR_PART = Embed.text("../../gantry-picker/parts/vacuum-ejector.part.hxon");
+  static final PICKER_JOB = Embed.text("../../gantry-picker/jobs/bin-pick.job.hxon");
 
-  static final WELDER_PROJECT = Embed.text("../../../../gantry-welder/materia.project.hxon");
-  static final WELDER_ASSEMBLY = Embed.text("../../../../gantry-welder/gantry-welder.assembly.hxon");
-  static final WELDER_LOCK = Embed.text("../../../../gantry-welder/materia.lock.hxon");
-  static final WELDER_PSU_PART = Embed.text("../../../../gantry-welder/parts/mig-power-source.part.hxon");
-  static final WELDER_GAS_PART = Embed.text("../../../../gantry-welder/parts/gas-supply.part.hxon");
+  static final WELDER_PROJECT = Embed.text("../../gantry-welder/materia.project.hxon");
+  static final WELDER_ASSEMBLY = Embed.text("../../gantry-welder/gantry-welder.assembly.hxon");
+  static final WELDER_LOCK = Embed.text("../../gantry-welder/materia.lock.hxon");
+  static final WELDER_PSU_PART = Embed.text("../../gantry-welder/parts/mig-power-source.part.hxon");
+  static final WELDER_GAS_PART = Embed.text("../../gantry-welder/parts/gas-supply.part.hxon");
 
-  static final COREXY_PROJECT = Embed.text("../../../../corexy/materia.project.hxon");
-  static final COREXY_ASSEMBLY = Embed.text("../../../../corexy/corexy.assembly.hxon");
-  static final COREXY_LOCK = Embed.text("../../../../corexy/materia.lock.hxon");
+  static final COREXY_PROJECT = Embed.text("../../corexy/materia.project.hxon");
+  static final COREXY_ASSEMBLY = Embed.text("../../corexy/corexy.assembly.hxon");
+  static final COREXY_LOCK = Embed.text("../../corexy/materia.lock.hxon");
 
-  static final CNC_PROJECT = Embed.text("../../../../cnc-router/materia.project.hxon");
-  static final CNC_ASSEMBLY = Embed.text("../../../../cnc-router/cnc-router.assembly.hxon");
-  static final CNC_LOCK = Embed.text("../../../../cnc-router/materia.lock.hxon");
-  static final CNC_PLATE_PART = Embed.text("../../../../cnc-router/parts/nema-mount-plate.part.hxon");
-  static final CNC_JOB = Embed.text("../../../../cnc-router/jobs/mount-plate.job.hxon");
+  static final CNC_PROJECT = Embed.text("../../cnc-router/materia.project.hxon");
+  static final CNC_ASSEMBLY = Embed.text("../../cnc-router/cnc-router.assembly.hxon");
+  static final CNC_LOCK = Embed.text("../../cnc-router/materia.lock.hxon");
+  static final CNC_PLATE_PART = Embed.text("../../cnc-router/parts/nema-mount-plate.part.hxon");
+  static final CNC_JOB = Embed.text("../../cnc-router/jobs/mount-plate.job.hxon");
 
   // Batch 2: Motion & Fabrication (4)
-  static final FOAM_PROJECT = Embed.text("../../../../foam-cutter/materia.project.hxon");
-  static final FOAM_ASSEMBLY = Embed.text("../../../../foam-cutter/foam-cutter.assembly.hxon");
-  static final FOAM_LOCK = Embed.text("../../../../foam-cutter/materia.lock.hxon");
-  static final FOAM_JOB = Embed.text("../../../../foam-cutter/jobs/airfoil-cut.job.hxon");
+  static final FOAM_PROJECT = Embed.text("../../foam-cutter/materia.project.hxon");
+  static final FOAM_ASSEMBLY = Embed.text("../../foam-cutter/foam-cutter.assembly.hxon");
+  static final FOAM_LOCK = Embed.text("../../foam-cutter/materia.lock.hxon");
+  static final FOAM_JOB = Embed.text("../../foam-cutter/jobs/airfoil-cut.job.hxon");
 
-  static final PRINTER_PROJECT = Embed.text("../../../../printer/materia.project.hxon");
-  static final PRINTER_ASSEMBLY = Embed.text("../../../../printer/printer.assembly.hxon");
-  static final PRINTER_LOCK = Embed.text("../../../../printer/materia.lock.hxon");
-  static final PRINTER_BED_PART = Embed.text("../../../../printer/parts/print-bed.part.hxon");
-  static final PRINTER_JOB = Embed.text("../../../../printer/jobs/calibration-cube.job.hxon");
+  static final PRINTER_PROJECT = Embed.text("../../printer/materia.project.hxon");
+  static final PRINTER_ASSEMBLY = Embed.text("../../printer/printer.assembly.hxon");
+  static final PRINTER_LOCK = Embed.text("../../printer/materia.lock.hxon");
+  static final PRINTER_BED_PART = Embed.text("../../printer/parts/print-bed.part.hxon");
+  static final PRINTER_JOB = Embed.text("../../printer/jobs/calibration-cube.job.hxon");
 
-  static final MOBILE_PROJECT = Embed.text("../../../../mobile-base/materia.project.hxon");
-  static final MOBILE_ASSEMBLY = Embed.text("../../../../mobile-base/mobile-base.assembly.hxon");
-  static final MOBILE_LOCK = Embed.text("../../../../mobile-base/materia.lock.hxon");
-  static final MOBILE_DECK_PART = Embed.text("../../../../mobile-base/parts/sensor-deck.part.hxon");
-  static final MOBILE_JOB = Embed.text("../../../../mobile-base/jobs/aisle-patrol.job.hxon");
+  static final MOBILE_PROJECT = Embed.text("../../mobile-base/materia.project.hxon");
+  static final MOBILE_ASSEMBLY = Embed.text("../../mobile-base/mobile-base.assembly.hxon");
+  static final MOBILE_LOCK = Embed.text("../../mobile-base/materia.lock.hxon");
+  static final MOBILE_DECK_PART = Embed.text("../../mobile-base/parts/sensor-deck.part.hxon");
+  static final MOBILE_JOB = Embed.text("../../mobile-base/jobs/aisle-patrol.job.hxon");
 
-  static final SHEET_ROUTER_PROJECT = Embed.text("../../../../sheet-router/materia.project.hxon");
-  static final SHEET_ROUTER_ASSEMBLY = Embed.text("../../../../sheet-router/sheet-router.assembly.hxon");
-  static final SHEET_ROUTER_LOCK = Embed.text("../../../../sheet-router/materia.lock.hxon");
-  static final SHEET_ROUTER_PLATE_PART = Embed.text("../../../../sheet-router/parts/spindle-carriage-plate.part.hxon");
+  static final SHEET_ROUTER_PROJECT = Embed.text("../../sheet-router/materia.project.hxon");
+  static final SHEET_ROUTER_ASSEMBLY = Embed.text("../../sheet-router/sheet-router.assembly.hxon");
+  static final SHEET_ROUTER_LOCK = Embed.text("../../sheet-router/materia.lock.hxon");
+  static final SHEET_ROUTER_PLATE_PART = Embed.text("../../sheet-router/parts/spindle-carriage-plate.part.hxon");
 
   // Batch 3: Heavy Industrial (3)
-  static final BENCH_MILL_PROJECT = Embed.text("../../../../bench-mill/materia.project.hxon");
-  static final BENCH_MILL_ASSEMBLY = Embed.text("../../../../bench-mill/bench-mill.assembly.hxon");
-  static final BENCH_MILL_LOCK = Embed.text("../../../../bench-mill/materia.lock.hxon");
-  static final BENCH_MILL_BASE_PART = Embed.text("../../../../bench-mill/parts/mineral-cast-base.part.hxon");
+  static final BENCH_MILL_PROJECT = Embed.text("../../bench-mill/materia.project.hxon");
+  static final BENCH_MILL_ASSEMBLY = Embed.text("../../bench-mill/bench-mill.assembly.hxon");
+  static final BENCH_MILL_LOCK = Embed.text("../../bench-mill/materia.lock.hxon");
+  static final BENCH_MILL_BASE_PART = Embed.text("../../bench-mill/parts/mineral-cast-base.part.hxon");
 
-  static final PRESS_BRAKE_PROJECT = Embed.text("../../../../press-brake/materia.project.hxon");
-  static final PRESS_BRAKE_ASSEMBLY = Embed.text("../../../../press-brake/press-brake.assembly.hxon");
-  static final PRESS_BRAKE_LOCK = Embed.text("../../../../press-brake/materia.lock.hxon");
-  static final PRESS_BRAKE_FINGER_PART = Embed.text("../../../../press-brake/parts/backgauge-finger.part.hxon");
-  static final PRESS_BRAKE_JOB = Embed.text("../../../../press-brake/jobs/u-channel.job.hxon");
+  static final PRESS_BRAKE_PROJECT = Embed.text("../../press-brake/materia.project.hxon");
+  static final PRESS_BRAKE_ASSEMBLY = Embed.text("../../press-brake/press-brake.assembly.hxon");
+  static final PRESS_BRAKE_LOCK = Embed.text("../../press-brake/materia.lock.hxon");
+  static final PRESS_BRAKE_FINGER_PART = Embed.text("../../press-brake/parts/backgauge-finger.part.hxon");
+  static final PRESS_BRAKE_JOB = Embed.text("../../press-brake/jobs/u-channel.job.hxon");
 
-  static final CABINET_PROJECT = Embed.text("../../../../cabinet-assembly/materia.project.hxon");
-  static final CABINET_ASSEMBLY = Embed.text("../../../../cabinet-assembly/cabinet-assembly.assembly.hxon");
-  static final CABINET_LOCK = Embed.text("../../../../cabinet-assembly/materia.lock.hxon");
-  static final CABINET_PANEL_PART = Embed.text("../../../../cabinet-assembly/parts/din-backpanel.part.hxon");
+  static final CABINET_PROJECT = Embed.text("../../cabinet-assembly/materia.project.hxon");
+  static final CABINET_ASSEMBLY = Embed.text("../../cabinet-assembly/cabinet-assembly.assembly.hxon");
+  static final CABINET_LOCK = Embed.text("../../cabinet-assembly/materia.lock.hxon");
+  static final CABINET_PANEL_PART = Embed.text("../../cabinet-assembly/parts/din-backpanel.part.hxon");
 
   // Batch 4: Robotics (4)
-  static final ROBOT_ARM_PROJECT = Embed.text("../../../../robot-arm/materia.project.hxon");
-  static final ROBOT_ARM_ASSEMBLY = Embed.text("../../../../robot-arm/robot-arm.assembly.hxon");
-  static final ROBOT_ARM_LOCK = Embed.text("../../../../robot-arm/materia.lock.hxon");
-  static final ROBOT_ARM_PEDESTAL_PART = Embed.text("../../../../robot-arm/parts/robot-pedestal.part.hxon");
+  static final ROBOT_ARM_PROJECT = Embed.text("../../robot-arm/materia.project.hxon");
+  static final ROBOT_ARM_ASSEMBLY = Embed.text("../../robot-arm/robot-arm.assembly.hxon");
+  static final ROBOT_ARM_LOCK = Embed.text("../../robot-arm/materia.lock.hxon");
+  static final ROBOT_ARM_PEDESTAL_PART = Embed.text("../../robot-arm/parts/robot-pedestal.part.hxon");
 
-  static final COBOT_ARM_PROJECT = Embed.text("../../../../cobot-arm/materia.project.hxon");
-  static final COBOT_ARM_ASSEMBLY = Embed.text("../../../../cobot-arm/cobot-arm.assembly.hxon");
-  static final COBOT_ARM_LOCK = Embed.text("../../../../cobot-arm/materia.lock.hxon");
+  static final COBOT_ARM_PROJECT = Embed.text("../../cobot-arm/materia.project.hxon");
+  static final COBOT_ARM_ASSEMBLY = Embed.text("../../cobot-arm/cobot-arm.assembly.hxon");
+  static final COBOT_ARM_LOCK = Embed.text("../../cobot-arm/materia.lock.hxon");
 
-  static final OVERHEAD_ARM_PROJECT = Embed.text("../../../../overhead-arm/materia.project.hxon");
-  static final OVERHEAD_ARM_ASSEMBLY = Embed.text("../../../../overhead-arm/overhead-arm.assembly.hxon");
-  static final OVERHEAD_ARM_LOCK = Embed.text("../../../../overhead-arm/materia.lock.hxon");
-  static final OVERHEAD_ARM_PLATE_PART = Embed.text("../../../../overhead-arm/parts/overhead-mount-plate.part.hxon");
+  static final OVERHEAD_ARM_PROJECT = Embed.text("../../overhead-arm/materia.project.hxon");
+  static final OVERHEAD_ARM_ASSEMBLY = Embed.text("../../overhead-arm/overhead-arm.assembly.hxon");
+  static final OVERHEAD_ARM_LOCK = Embed.text("../../overhead-arm/materia.lock.hxon");
+  static final OVERHEAD_ARM_PLATE_PART = Embed.text("../../overhead-arm/parts/overhead-mount-plate.part.hxon");
 
-  static final TRACK_ARM_PROJECT = Embed.text("../../../../track-arm/materia.project.hxon");
-  static final TRACK_ARM_ASSEMBLY = Embed.text("../../../../track-arm/track-arm.assembly.hxon");
-  static final TRACK_ARM_LOCK = Embed.text("../../../../track-arm/materia.lock.hxon");
-  static final TRACK_ARM_RISER_PART = Embed.text("../../../../track-arm/parts/track-riser-plate.part.hxon");
+  static final TRACK_ARM_PROJECT = Embed.text("../../track-arm/materia.project.hxon");
+  static final TRACK_ARM_ASSEMBLY = Embed.text("../../track-arm/track-arm.assembly.hxon");
+  static final TRACK_ARM_LOCK = Embed.text("../../track-arm/materia.lock.hxon");
+  static final TRACK_ARM_RISER_PART = Embed.text("../../track-arm/parts/track-riser-plate.part.hxon");
 
   // Batch 5: Workcells (4)
-  static final ROBOT_WELDER_PROJECT = Embed.text("../../../../robot-welder/materia.project.hxon");
-  static final ROBOT_WELDER_ASSEMBLY = Embed.text("../../../../robot-welder/robot-welder.assembly.hxon");
+  static final ROBOT_WELDER_PROJECT = Embed.text("../../robot-welder/materia.project.hxon");
+  static final ROBOT_WELDER_ASSEMBLY = Embed.text("../../robot-welder/robot-welder.assembly.hxon");
   static final ROBOT_WELDER_UNIT_ASSEMBLY =
-    Embed.text("../../../../robot-welder/parts/welding-robot-unit.assembly.hxon");
-  static final ROBOT_WELDER_LOCK = Embed.text("../../../../robot-welder/materia.lock.hxon");
-  static final ROBOT_WELDER_PEDESTAL_PART = Embed.text("../../../../robot-welder/parts/welder-pedestal.part.hxon");
-  static final ROBOT_WELDER_TORCH_PART = Embed.text("../../../../robot-welder/parts/mig-torch-eoat.part.hxon");
-  static final ROBOT_WELDER_JOB = Embed.text("../../../../robot-welder/jobs/seam-weld.job.hxon");
+    Embed.text("../../robot-welder/parts/welding-robot-unit.assembly.hxon");
+  static final ROBOT_WELDER_LOCK = Embed.text("../../robot-welder/materia.lock.hxon");
+  static final ROBOT_WELDER_PEDESTAL_PART = Embed.text("../../robot-welder/parts/welder-pedestal.part.hxon");
+  static final ROBOT_WELDER_TORCH_PART = Embed.text("../../robot-welder/parts/mig-torch-eoat.part.hxon");
+  static final ROBOT_WELDER_JOB = Embed.text("../../robot-welder/jobs/seam-weld.job.hxon");
 
-  static final SCREWDRIVER_PROJECT = Embed.text("../../../../robot-screwdriver/materia.project.hxon");
-  static final SCREWDRIVER_ASSEMBLY = Embed.text("../../../../robot-screwdriver/robot-screwdriver.assembly.hxon");
-  static final SCREWDRIVER_LOCK = Embed.text("../../../../robot-screwdriver/materia.lock.hxon");
-  static final SCREWDRIVER_FEEDER_PART = Embed.text("../../../../robot-screwdriver/parts/screw-feeder-bowl.part.hxon");
-  static final SCREWDRIVER_JOB = Embed.text("../../../../robot-screwdriver/jobs/fastener-grid.job.hxon");
+  static final SCREWDRIVER_PROJECT = Embed.text("../../robot-screwdriver/materia.project.hxon");
+  static final SCREWDRIVER_ASSEMBLY = Embed.text("../../robot-screwdriver/robot-screwdriver.assembly.hxon");
+  static final SCREWDRIVER_LOCK = Embed.text("../../robot-screwdriver/materia.lock.hxon");
+  static final SCREWDRIVER_FEEDER_PART = Embed.text("../../robot-screwdriver/parts/screw-feeder-bowl.part.hxon");
+  static final SCREWDRIVER_JOB = Embed.text("../../robot-screwdriver/jobs/fastener-grid.job.hxon");
 
-  static final PICKING_PROJECT = Embed.text("../../../../picking-station/materia.project.hxon");
-  static final PICKING_ASSEMBLY = Embed.text("../../../../picking-station/picking-station.assembly.hxon");
-  static final PICKING_LOCK = Embed.text("../../../../picking-station/materia.lock.hxon");
-  static final PICKING_TOTE_PART = Embed.text("../../../../picking-station/parts/picking-tote.part.hxon");
-  static final PICKING_JOB = Embed.text("../../../../picking-station/jobs/tray-sort.job.hxon");
+  static final PICKING_PROJECT = Embed.text("../../picking-station/materia.project.hxon");
+  static final PICKING_ASSEMBLY = Embed.text("../../picking-station/picking-station.assembly.hxon");
+  static final PICKING_LOCK = Embed.text("../../picking-station/materia.lock.hxon");
+  static final PICKING_TOTE_PART = Embed.text("../../picking-station/parts/picking-tote.part.hxon");
+  static final PICKING_JOB = Embed.text("../../picking-station/jobs/tray-sort.job.hxon");
 
-  static final TENDING_PROJECT = Embed.text("../../../../machine-tending/materia.project.hxon");
-  static final TENDING_ASSEMBLY = Embed.text("../../../../machine-tending/machine-tending.assembly.hxon");
-  static final TENDING_LOCK = Embed.text("../../../../machine-tending/materia.lock.hxon");
-  static final TENDING_CNC_BASE_PART = Embed.text("../../../../machine-tending/parts/cnc-column-base.part.hxon");
-  static final TENDING_DRAWER_PART = Embed.text("../../../../machine-tending/parts/tending-drawer-tray.part.hxon");
-  static final TENDING_JOB = Embed.text("../../../../machine-tending/jobs/cnc-tend.job.hxon");
+  static final TENDING_PROJECT = Embed.text("../../machine-tending/materia.project.hxon");
+  static final TENDING_ASSEMBLY = Embed.text("../../machine-tending/machine-tending.assembly.hxon");
+  static final TENDING_LOCK = Embed.text("../../machine-tending/materia.lock.hxon");
+  static final TENDING_CNC_BASE_PART = Embed.text("../../machine-tending/parts/cnc-column-base.part.hxon");
+  static final TENDING_DRAWER_PART = Embed.text("../../machine-tending/parts/tending-drawer-tray.part.hxon");
+  static final TENDING_JOB = Embed.text("../../machine-tending/jobs/cnc-tend.job.hxon");
 
   /** All 20 ADR-006 machines in deterministic category order. */
   public static function all():Array<MachineCatalogEntry> {

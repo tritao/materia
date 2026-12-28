@@ -1,7 +1,7 @@
 version = 1
 entry = "CartesianIntegrityTests"
-sourceRoots = ["src/integrity"]
-outputDir = "build/integrity"
+sourceRoots = ["integrity/src"]
+outputDir = "integrity/build"
 
 [package]
 name = "machines-cartesian-integrity-tests"

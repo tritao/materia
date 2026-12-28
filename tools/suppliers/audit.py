@@ -18,8 +18,18 @@ MACHINEKIT = ROOT / "manufacturing/machinekit"
 
 def _family_exists(family):
     rel = f"machinekit/{family}.hx"
+    subpkg, _, cls = family.rpartition("/")
+    pkg_decl = f"package machinekit.{subpkg.replace('/', '.')};" if subpkg else "package machinekit;"
     roots = [MACHINEKIT / "src", *sorted(MACHINEKIT.glob("*/src"))]
-    return any((root / rel).exists() for root in roots)
+    for root in roots:
+        if (root / rel).exists():
+            return True
+        flat = root / f"{cls}.hx"
+        if flat.exists():
+            head = flat.read_text(encoding="utf-8", errors="ignore")[:256]
+            if pkg_decl in head:
+                return True
+    return False
 # Candidate families only: matching a category never qualifies a supplier part.
 FAMILIES = {
     "aluminum-profiles": ["structural/TSlotExtrusion"],

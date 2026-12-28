@@ -12,6 +12,7 @@ cp "$root/core/componentkit/tests/src/"*.hx "$root/core/componentkit/tests/compa
 cp "$root/aec/archkit/examples/window-hosts.hxon" "$root/aec/archkit/schemas/building.schema.hxon" \
    "$root/manufacturing/machinekit/tests/authoring/motor-mount.hxon" "$bt/libs/document-procedural/examples/boxes.bt" "$work/tests/"
 ln -s "$sdk/packages" "$work/packages"
+ln -s "$root/core/spatialkit" "$work/spatialkit"
 cat > "$work/componentkit/haxeon.toml" <<'TOML'
 version = 1
 compat = ["haxe"]
@@ -21,6 +22,7 @@ publish = false
 [package]
 name = "componentkit"
 [dependencies]
+spatialkit = { path = "../spatialkit" }
 haxeon-document = { path = "../packages/document" }
 haxeon-expression = { path = "../packages/expression" }
 haxeon-schema = { path = "../packages/schema" }
@@ -35,6 +37,7 @@ publish = false
 name = "componentkit-compatibility"
 [dependencies]
 componentkit = { path = "../componentkit" }
+spatialkit = { path = "../spatialkit" }
 haxeon-document = { path = "../packages/document" }
 haxeon-expression = { path = "../packages/expression" }
 haxeon-schema = { path = "../packages/schema" }
