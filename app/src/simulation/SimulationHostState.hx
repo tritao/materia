@@ -1,8 +1,8 @@
 package app.simulation;
 
 import app.project.ProjectDocumentSession;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
+import app.viewport.EditorPerspectiveViewport;
 import nativekit.sim.SimulationFidelity;
 import simkit.runtime.ProjectKinematicPreview;
 import simkit.runtime.SceneCollision;

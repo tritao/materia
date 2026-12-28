@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -177,7 +177,7 @@ class DesignProjectTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(manifest);
     final tab = editor.session;
@@ -935,7 +935,7 @@ class DesignProjectTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(path);
     final first = editor.session;
@@ -1136,7 +1136,7 @@ class DesignProjectTests {
     Files.writeText(directory + "/lug.part.hxon",
       Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
     Files.writeText(directory + "/pair.hxon", pair).unwrap();
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(path);
     final session = editor.session;
@@ -1293,7 +1293,7 @@ class DesignProjectTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     final frame = LayoutFrame(1320, 900);
     editor.documents.requestOpenPath(manifest);
@@ -1420,7 +1420,7 @@ class DesignProjectTests {
   }
 
   /** The browser's rows with the unsaved building and the assembly open behind the current part. */
-  static function browserRows(project:app.headless.DesignProject, editor:ReferenceEditorApp):Void {
+  static function browserRows(project:app.headless.DesignProject, editor:EditorApp):Void {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
@@ -1428,7 +1428,7 @@ class DesignProjectTests {
     defer ui.dispose();
     final chosen:Array<String> = [];
     function row(simulating:Bool, label:String):haxeon.ui.core.RenderNode
-      return UiQuery.require(ui.submit(app.editor.chrome.ProjectBrowserPanel.documents(project, editor.session.path,
+      return UiQuery.require(ui.submit(app.chrome.ProjectBrowserPanel.documents(project, editor.session.path,
         link -> chosen.push(link.id), link -> haxeon.ui.widgets.text.Text("Edit " + link.label),
         haxeon.ui.theme.Theme.light().tokens, editor.openTabs, simulating),
         LayoutFrame(320, 600)), label, AccessibilityRole.Button);

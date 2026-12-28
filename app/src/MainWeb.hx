@@ -1,13 +1,12 @@
 package app;
 
+import app.chrome.ExampleCatalog;
 import app.core.project.BrowserFileStorage.BrowserOpenedFile;
 import app.core.project.SceneFileDialogs;
-import app.editor.chrome.ExampleCatalog;
 import app.project.BrowserExamples;
 import app.project.BrowserFiles;
 import projectkit.scene.PreparedSceneCaches;
 
-import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection.FontFamily;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
@@ -31,7 +30,7 @@ class MainWeb {
   @:processWide("whether the page's one editor has started")
   static var started = false;
   @:processWide("the one editor of the page, which runs on one thread")
-  static var editor:Null<ReferenceEditorApp>;
+  static var editor:Null<EditorApp>;
 
   /** Sets the initial canvas size in CSS pixels and the theme (0 = light, 1 = dark) before `main`. */
   @:expose public static function configure(canvasWidth:Int, canvasHeight:Int, theme:Int):Int {
@@ -64,7 +63,7 @@ class MainWeb {
       started = true;
       UiHost.run(context -> {
         final files = SceneFileDialogs(context #if wasm, BrowserFiles.storage() #end);
-        var created = ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), {
+        var created = EditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), {
           hostContext: context,
           files: files
         });
@@ -241,7 +240,7 @@ class MainWeb {
   }
   #end
 
-  static function commandEnabled(app:ReferenceEditorApp, id:String):Bool {
+  static function commandEnabled(app:EditorApp, id:String):Bool {
     final command = app.commands.get(id);
     if (command == null) return false;
     return command.isEnabled();

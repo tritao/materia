@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
@@ -12,7 +12,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
 
 /** Repeated real Add-button input with hit paths, visibility and frame timings. */
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 class SceneAddMenuDiagnostics {
   /** The hierarchy's Add button, by its accessible role and label. */
   static function isAdd(node:RenderNode):Bool
@@ -57,7 +57,7 @@ class SceneAddMenuDiagnostics {
     options.title = "Materia Add menu capture " + std.process.Environment.id();
     options.width = 1000;
     options.height = 650;
-    var app:Null<ReferenceEditorApp> = null;
+    var app:Null<EditorApp> = null;
     var menuFrames = 0;
     var host:Null<haxeon.ui.host.UiHostContext> = null;
     options.onFrameRendered = () -> {
@@ -93,7 +93,7 @@ class SceneAddMenuDiagnostics {
     };
     haxeon.ui.host.UiHost.run(context -> {
       host = context;
-      final editor = ReferenceEditorApp(context.fonts, output + "/workspace.json",
+      final editor = EditorApp(context.fonts, output + "/workspace.json",
         dark ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light(), {hostContext: context, demo: true});
       editor.workspace.close("start");
       editor.workspace.activate("hierarchy");
@@ -118,7 +118,7 @@ class SceneAddMenuDiagnostics {
     std.fs.Files.createDirectory(output).unwrap();
     final rows:Array<std.json.JsonValue> = [];
     for (size in [[1320.0, 900.0], [1000.0, 650.0], [1920.0, 1080.0]]) {
-      final editor = ReferenceEditorApp(fonts, output + '/workspace-${size[0]}.json', null, {demo: true});
+      final editor = EditorApp(fonts, output + '/workspace-${size[0]}.json', null, {demo: true});
       editor.workspace.close("start");
       editor.workspace.activate("hierarchy");
       final frame = LayoutFrame(size[0], size[1]);

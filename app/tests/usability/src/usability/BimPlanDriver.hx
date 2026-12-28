@@ -12,7 +12,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  * ribbon's tools and the Inspector's lists. The plan is one picture without a control for each element, so its camera is
  * read to aim, as `UiDriver.clickSketch` does in the 3D view.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimPlanDriver {
   public static inline final PLAN = "2D floor plan";
   /** The strip below the drawing that holds the plan's caption and scale bar. */

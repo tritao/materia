@@ -1,9 +1,9 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
-import app.editor.chrome.ExampleBrowser;
-import app.editor.chrome.ExampleCatalog;
+import app.chrome.ExampleBrowser;
+import app.chrome.ExampleCatalog;
 import app.project.ExampleLoadController;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -11,7 +11,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
-@:access(app.Main.ReferenceEditorApp) class StartPageTests {
+@:access(app.EditorApp) class StartPageTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
@@ -126,7 +126,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     final font = TestPaths.font();
     check(std.fs.Files.metadata(font).isOk(), "test font exists");
     fonts.add(font);
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     editor.commands.execute("start.show");
     final frame = LayoutFrame(1600, 1200);
     var root = editor.submit(frame);
@@ -256,7 +256,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   }
 
   /** Clicks the button labelled `label` in a fresh submission, and submits again. */
-  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, label:String):Void {
+  static function click(editor:EditorApp, frame:LayoutFrame, label:String):Void {
     final node = UiQuery.find(editor.submit(frame), label, AccessibilityRole.Button);
     check(node != null && UiQuery.visible(node), "control is visible: " + label);
     UiQuery.click(editor.ui, Present.of(node));

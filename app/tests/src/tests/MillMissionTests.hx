@@ -33,7 +33,7 @@ class MillMissionTests {
       session:ProjectDocumentSession,
       fonts:haxeon.ui.FontCollection,
       id:String):Void {
-    final editor = app.Main.ReferenceEditorApp(fonts,
+    final editor = app.EditorApp(fonts,
       RepositoryFiles.resolve("build/mill-speed-ui-" + std.random.Random.fromEntropy().int(100000000) + ".json"),
       null, {demo: true});
     final panel = machinekit.ui.CncPanel();
@@ -146,7 +146,7 @@ class MillMissionTests {
       check(ready.hasWork && ready.machiningPreview
         && ready.mission == null && mission.id == "bearing-block" && ready.machiningStatus == "Ready · Play to start",
         id + " CNC mission ready without a robot mission");
-      final uiEditor = app.Main.ReferenceEditorApp(fonts,
+      final uiEditor = app.EditorApp(fonts,
         RepositoryFiles.resolve("build/mill-mission-ui-" + std.random.Random.fromEntropy().int(100000000) + ".json"),
         null, {demo: true});
       final panel = uiEditor.ui.submit(MissionPanel().build(controller, uiEditor.appearance.theme.tokens),

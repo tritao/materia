@@ -1,8 +1,8 @@
 package tests;
 
 import app.core.ui.AppPreferences;
-import app.editor.viewport.SceneControlsCard;
-import app.editor.viewport.SceneControlsCard.SceneCardModel;
+import app.viewport.SceneControlsCard;
+import app.viewport.SceneControlsCard.SceneCardModel;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;

@@ -1,7 +1,7 @@
 package simkit.blueprint.ui;
 
 import app.core.editor.chrome.StyledBox;
-import app.core.ui.MachineControlSlider;
+import app.core.ui.ControlSlider;
 import componentkit.Blueprint.BlueprintPatternKind;
 import componentkit.MassBudget.AssemblyMassSummary;
 import haxeon.ui.Color;
@@ -63,7 +63,7 @@ class BlueprintInspectorSections {
     final dim = BlueprintQuantityInput.dimensionOfParam(param) ?? "";
     final clamped = Math.max(min, Math.min(max, currentNum));
 
-    return MachineControlSlider(param.spec.name, clamped, {minimum: min, maximum: max, step: step}, {change: next -> {
+    return ControlSlider(param.spec.name, clamped, {minimum: min, maximum: max, step: step}, {change: next -> {
       if (!editable) return;
       final snapped = isInt ? Math.round(next) : next;
       session.clearParameterError(targetId, param.spec.name);

@@ -1,7 +1,7 @@
 package app;
 
 import NativeKitScene.NksceneVertexSemantic;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import machinekit.process.foam.WireCuttingStock.WireStock;
 import machinekit.process.foam.WireStockVisuals;
 import machinekit.process.foam.WireVisuals;

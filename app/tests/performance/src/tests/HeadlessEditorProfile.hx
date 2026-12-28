@@ -1,9 +1,9 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.TextStyle.TextWrap;
@@ -64,11 +64,11 @@ private typedef InputProbe = {
 }
 
 /** Replays real editor input through UiContext without a window or X server. */
-@:access(app.ui.EditorScene)
+@:access(app.scene.EditorScene)
 @:access(app.project.ProjectDocumentSession)
-@:access(app.Main.ReferenceEditorApp)
-@:access(app.editor.viewport.InspectionCameraPanel)
-@:access(app.ui.EditorPerspectiveViewport) class HeadlessEditorProfile {
+@:access(app.EditorApp)
+@:access(app.viewport.InspectionCameraPanel)
+@:access(app.viewport.EditorPerspectiveViewport) class HeadlessEditorProfile {
 
   // Measurement-only: exact second occurrence, stopped before timeline serialization.
   static var actionCensusFilter = std.process.Environment.variable("MATERIA_ACTION_CENSUS");
@@ -77,13 +77,13 @@ private typedef InputProbe = {
   static var actionCensusSeen:Int = 0;
   static var actionCensusRecording:Bool = false;
   static var actionCensusCaptured:Bool = false;
-  static final censusEditors:Array<ReferenceEditorApp> = [];
+  static final censusEditors:Array<EditorApp> = [];
 
-  static function registerCensusEditor(editor:ReferenceEditorApp):Void {
+  static function registerCensusEditor(editor:EditorApp):Void {
     if (actionCensusFilter != null) censusEditors.push(editor);
   }
 
-  static function unregisterCensusEditor(editor:ReferenceEditorApp):Void {
+  static function unregisterCensusEditor(editor:EditorApp):Void {
     if (actionCensusFilter != null) censusEditors.remove(editor);
   }
 
@@ -214,7 +214,7 @@ private typedef InputProbe = {
     final fonts = FontCollection.create();
     fonts.add(fontPath);
     // The scenarios drive the starter objects ("box", "tower"); a plain editor starts with an empty scene.
-    final editor = ReferenceEditorApp(fonts, output + "/workspace.json", null, {demo: true});
+    final editor = EditorApp(fonts, output + "/workspace.json", null, {demo: true});
     registerCensusEditor(editor);
     final frame = LayoutFrame(1320.0, 900.0);
     final frames:Array<String> = [];
@@ -350,7 +350,7 @@ private typedef InputProbe = {
    * Inspector states that change without a scene revision: a sketch edit starting and ending, a part being created. The
    * inspector must show them on the next frame; with HAXEON_UI_VERIFY_RETENTION=1 every frame is also compared with a fresh build.
    */
-  static function runInspectorFlowsScenario(editor:ReferenceEditorApp,
+  static function runInspectorFlowsScenario(editor:EditorApp,
       frame:LayoutFrame,
       cycles:Int,
       frames:Array<String>,
@@ -382,7 +382,7 @@ private typedef InputProbe = {
   }
 
   /** Whether any text in the submitted UI contains `text`. */
-  static function showsText(editor:ReferenceEditorApp, text:String):Bool {
+  static function showsText(editor:EditorApp, text:String):Bool {
     final root = editor.ui.root;
     var found = false;
     if (root != null) {
@@ -394,7 +394,7 @@ private typedef InputProbe = {
   }
 
   /** The first text in the submitted UI that starts with `prefix`, or null. */
-  static function textStarting(editor:ReferenceEditorApp, prefix:String):Null<String> {
+  static function textStarting(editor:EditorApp, prefix:String):Null<String> {
     final root = editor.ui.root;
     var found:Null<String> = null;
     if (root != null) {
@@ -409,7 +409,7 @@ private typedef InputProbe = {
   }
 
   /** Shows the dock panel in the tab group of the inspector, as the editor does when a command opens it. */
-  static function showPanel(editor:ReferenceEditorApp, frame:LayoutFrame, frames:Array<String>, panel:String):Void {
+  static function showPanel(editor:EditorApp, frame:LayoutFrame, frames:Array<String>, panel:String):Void {
     if (!editor.workspace.isOpen(panel)) editor.workspace.open(panel, "inspector");
     editor.workspace.activate(panel);
     editor.invalidateView();
@@ -417,7 +417,7 @@ private typedef InputProbe = {
     if (editor.workspace.activePanelId != panel) throw "Panel did not activate: " + panel;
   }
 
-  static function runBimFlowsScenario(editor:ReferenceEditorApp, frame:LayoutFrame, cycles:Int,
+  static function runBimFlowsScenario(editor:EditorApp, frame:LayoutFrame, cycles:Int,
       frames:Array<String>):Void {
     final previousLayout = editor.workspace.root;
     editor.workspace.setRoot(DockNode.Panel("bim"));
@@ -438,7 +438,7 @@ private typedef InputProbe = {
    * scene: the Start page's loading, failure, search, category and recent files. With HAXEON_UI_VERIFY_RETENTION=1 every frame is
    * also compared with a fresh build, and the checks here require the change to be on screen.
    */
-  static function runPanelFlowsScenario(editor:ReferenceEditorApp,
+  static function runPanelFlowsScenario(editor:EditorApp,
       frame:LayoutFrame,
       output:String,
       cycles:Int,
@@ -452,7 +452,7 @@ private typedef InputProbe = {
         actions, events));
   }
 
-  static function runPanelFlowsScenarioWithEvents(editor:ReferenceEditorApp,
+  static function runPanelFlowsScenarioWithEvents(editor:EditorApp,
       frame:LayoutFrame,
       output:String,
       cycles:Int,
@@ -502,7 +502,7 @@ private typedef InputProbe = {
     editor.session.presentation = originalPresentation;
     // The host services can be exercised without creating a window or submitting GPU work.
     final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
-    final cameraEditor = ReferenceEditorApp(fonts, output + "/camera-workspace.json", null,
+    final cameraEditor = EditorApp(fonts, output + "/camera-workspace.json", null,
       {hostContext: host, demo: true});
     registerCensusEditor(cameraEditor);
     try {
@@ -692,7 +692,7 @@ private typedef InputProbe = {
   }
 
   /** A removed object's inspector must not patch before the root replaces that selection. */
-  static function runUndoPatchOrder(editor:ReferenceEditorApp,
+  static function runUndoPatchOrder(editor:EditorApp,
       frame:LayoutFrame,
       cycles:Int,
       frames:Array<String>,
@@ -725,11 +725,11 @@ private typedef InputProbe = {
   }
 
   /** Telemetry follows the physics and the human workers of a running cell. */
-  static function runTelemetryFlow(editor:ReferenceEditorApp, frame:LayoutFrame, cycles:Int,
+  static function runTelemetryFlow(editor:EditorApp, frame:LayoutFrame, cycles:Int,
       frames:Array<String>):Void {
-    final gallery = app.editor.chrome.ExampleCatalog.find("worker-gallery");
+    final gallery = app.chrome.ExampleCatalog.find("worker-gallery");
     if (gallery == null) throw "The worker gallery example is missing";
-    app.editor.chrome.ExampleCatalog.open(editor, gallery);
+    app.chrome.ExampleCatalog.open(editor, gallery);
     // The example plays in real time; the scenario steps it by hand.
     editor.simulation.stop();
     showPanel(editor, frame, frames, "bim");
@@ -758,7 +758,7 @@ private typedef InputProbe = {
     if (distinct < cycles) throw "Telemetry did not follow the physics step: " + distinct + " distinct values";
   }
 
-  static function runInspectorEditScenario(editor:ReferenceEditorApp,
+  static function runInspectorEditScenario(editor:EditorApp,
       frame:LayoutFrame,
       cycles:Int,
       frames:Array<String>,
@@ -818,7 +818,7 @@ private typedef InputProbe = {
    * Frames driven by pointer and keyboard input that leave the tree structure alone: what a user does most of the time.
    * Each action reports the bytes allocated across the input events and the frame, and whether a frame was needed.
    */
-  static function runInteractionScenario(editor:ReferenceEditorApp,
+  static function runInteractionScenario(editor:EditorApp,
       frame:LayoutFrame,
       output:String,
       cycles:Int,
@@ -933,7 +933,7 @@ private typedef InputProbe = {
   }
 
   /** Drags a tab onto another pane's tab strip and checks the dock model moved it: the drop targets must survive retained panes. */
-  static function runDockDragScenario(editor:ReferenceEditorApp,
+  static function runDockDragScenario(editor:EditorApp,
       frame:LayoutFrame,
       frames:Array<String>,
       actions:Array<String>):Void {
@@ -968,7 +968,7 @@ private typedef InputProbe = {
     println("dock-drag: console docked with " + after.join(","));
   }
 
-  static function targetCenter(editor:ReferenceEditorApp, target:Target):{x:Float, y:Float} {
+  static function targetCenter(editor:EditorApp, target:Target):{x:Float, y:Float} {
     final root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
     final node = target.find(root);
@@ -978,7 +978,7 @@ private typedef InputProbe = {
     return {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2};
   }
 
-  static function runSelectionStressScenario(editor:ReferenceEditorApp,
+  static function runSelectionStressScenario(editor:EditorApp,
       frame:LayoutFrame,
       cycles:Int,
       frames:Array<String>,
@@ -995,7 +995,7 @@ private typedef InputProbe = {
   }
 
   /** Exercises the expensive editor boundaries called out in the architecture plan. */
-  static function runArchitectureScenario(editor:ReferenceEditorApp,
+  static function runArchitectureScenario(editor:EditorApp,
       frame:LayoutFrame,
       output:String,
       cycles:Int,
@@ -1252,7 +1252,7 @@ private typedef InputProbe = {
     return samples[(samples.length / 2).toInt()];
   }
 
-  static function retainedCounts(editor:ReferenceEditorApp, cycle:Int):String {
+  static function retainedCounts(editor:EditorApp, cycle:Int):String {
     return Json.print(CanonicalJson.toJsonValue({
       cycle: cycle,
       workspaceListeners: editor.workspace.listenerCount,
@@ -1264,7 +1264,7 @@ private typedef InputProbe = {
   /** The allocation counter as the last frame ended, before the timeline record for it was serialized. */
   static var lastFrameAllocatedAt = 0.0;
 
-  static function submit(editor:ReferenceEditorApp,
+  static function submit(editor:EditorApp,
       frame:LayoutFrame,
       output:Array<String>,
       actionName:String,
@@ -1363,7 +1363,7 @@ private typedef InputProbe = {
     }
   }
 
-  static function measuredClick(editor:ReferenceEditorApp, target:Target, actionName:String):InputProbe {
+  static function measuredClick(editor:EditorApp, target:Target, actionName:String):InputProbe {
     beginActionCensus(actionName);
     final allocatedBefore = Collector.allocatedBytes().toFloat();
     final collectionsBefore = Collector.collections().toFloat();
@@ -1385,7 +1385,7 @@ private typedef InputProbe = {
     };
   }
 
-  static function click(editor:ReferenceEditorApp, target:Target):ClickPhases {
+  static function click(editor:EditorApp, target:Target):ClickPhases {
     final lookupStarted = std.time.Clock.unixTime();
     final root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
@@ -1475,7 +1475,7 @@ class Target {
   public function beside(text:String):Target return Target(name + " beside \"" + text + "\"", match, text);
 
   /** The tab of dock panel `panelId`, named by its title (and its badge count, when it shows one). */
-  public static function tab(editor:ReferenceEditorApp, panelId:String):Target {
+  public static function tab(editor:EditorApp, panelId:String):Target {
     final descriptor = editor.workspace.get(panelId);
     if (descriptor == null) throw "Unknown dock panel: " + panelId;
     final title = descriptor.title;

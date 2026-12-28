@@ -1,6 +1,6 @@
 package app.project;
 
-import app.editor.chrome.DocumentTabBar.DocumentTab;
+import app.chrome.DocumentTabBar.DocumentTab;
 import std.Observable;
 
 /** Open document tabs, active selection, monotonic tab ID allocation, and pending switch state. */

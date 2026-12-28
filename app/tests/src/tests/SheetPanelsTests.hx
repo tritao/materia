@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;
 import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
@@ -38,31 +38,31 @@ import std.fs.Files;
     }
   }
 
-  static function createEditor(folder:String):ReferenceEditorApp {
+  static function createEditor(folder:String):EditorApp {
     final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
     Files.createDirectory(folder).unwrap();
-    return ReferenceEditorApp(fonts, folder + "/workspace.json", null, {demo: true});
+    return EditorApp(fonts, folder + "/workspace.json", null, {demo: true});
   }
 
-  static function showInspector(editor:ReferenceEditorApp):Void {
+  static function showInspector(editor:EditorApp):Void {
     _ = editor.workspace.open("inspector");
     editor.workspace.activate("inspector");
   }
 
-  static function button(editor:ReferenceEditorApp, label:String):RenderNode
+  static function button(editor:EditorApp, label:String):RenderNode
     return UiQuery.require(editor.submit(frame), label, AccessibilityRole.Button);
 
-  static function press(editor:ReferenceEditorApp, label:String):Void UiQuery.click(editor.ui, button(editor, label));
+  static function press(editor:EditorApp, label:String):Void UiQuery.click(editor.ui, button(editor, label));
 
   /** A button of the drawing sheet form. Other panels have buttons with the same names. */
-  static function formButton(editor:ReferenceEditorApp, label:String):RenderNode {
+  static function formButton(editor:EditorApp, label:String):RenderNode {
     final title = UiQuery.require(editor.submit(frame), "Sheet title", AccessibilityRole.TextField);
     return UiQuery.near(title, AccessibilityRole.Button, label) ?? throw 'No $label button in the sheet form';
   }
 
   /** Fails unless the next frame shows a text that contains `part`. */
-  static function shows(editor:ReferenceEditorApp, part:String):Bool {
+  static function shows(editor:EditorApp, part:String):Bool {
     final labels = UiQuery.labels(editor.submit(frame));
     if (!labels.contains(part)) throw 'No text with "$part" among: $labels';
     return true;

@@ -5,8 +5,8 @@ import BenchMillFrame;
 import FlexsplineHobber;
 import MillFramePreview;
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
-import app.ui.EditorSceneTree;
+import app.scene.EditorScene;
+import app.scene.EditorSceneTree;
 import machinekit.assembly.MachineAssembly;
 import projectkit.scene.SceneObjectData;
 

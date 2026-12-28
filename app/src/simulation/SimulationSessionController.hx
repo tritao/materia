@@ -1,7 +1,7 @@
 package app.simulation;
 
-import app.Main.ReferenceEditorApp;
-import app.ui.EditorSessionManager;
+import app.EditorApp;
+import app.session.EditorSessionManager;
 import humankit.ui.HumanLaunchContributor;
 import machinekit.ui.CncWorkbench;
 import simkit.runtime.SimulationRuntime;
@@ -9,10 +9,10 @@ import simkit.ui.LiveControls;
 import simkit.ui.MachineControlModel;
 import simkit.ui.SimulationWorkbench;
 
-/** Simulation lifecycle, background build/stop jobs, kinematic preview, and runtime polling for `ReferenceEditorApp`. */
+/** Simulation lifecycle, background build/stop jobs, kinematic preview, and runtime polling for `EditorApp`. */
 class SimulationSessionController {
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
-  public static function prepare(app:ReferenceEditorApp, ?after:() -> Void):Void {
+  public static function prepare(app:EditorApp, ?after:() -> Void):Void {
     final state = app.simState;
     SimulationWorkbench.existingMachineControlPanel(app)?.commitGesture();
     app.closeGeometryPreview("the simulation is being built");
@@ -42,12 +42,12 @@ class SimulationSessionController {
     }
   }
 
-  public static function cancelBuild(app:ReferenceEditorApp):Void {
+  public static function cancelBuild(app:EditorApp):Void {
     app.simState.simulationBuild?.control?.cancel();
     app.invalidateView();
   }
 
-  public static function stop(app:ReferenceEditorApp):Void {
+  public static function stop(app:EditorApp):Void {
     final state = app.simState;
     if (state.kinematicPreview != null) {
       app.closeGeometryPreview();
@@ -61,7 +61,7 @@ class SimulationSessionController {
   }
 
   /** Returns to Design as soon as the simulation is detached, and keeps the job until its native resources are released. */
-  public static function pollStop(app:ReferenceEditorApp):Void {
+  public static function pollStop(app:EditorApp):Void {
     final state = app.simState;
     final job = state.simulationStop;
     if (job == null) return;
@@ -94,19 +94,19 @@ class SimulationSessionController {
   }
 
   /** Waits for a stopped simulation's native release, which may still use the document it ran. */
-  public static function finishStop(app:ReferenceEditorApp):Void {
+  public static function finishStop(app:EditorApp):Void {
     while (app.simState.simulationStop != null) {
       pollStop(app);
       if (app.simState.simulationStop != null) std.time.Clock.sleep(0.001);
     }
   }
 
-  public static function clear(app:ReferenceEditorApp):Void {
+  public static function clear(app:EditorApp):Void {
     finishStop(app);
     app.simulation.clear();
   }
 
-  public static function pollBuild(app:ReferenceEditorApp):Void {
+  public static function pollBuild(app:EditorApp):Void {
     final state = app.simState;
     final job = state.simulationBuild;
     if (job == null) return;
@@ -142,7 +142,7 @@ class SimulationSessionController {
   }
 
   /** Polls active simulation playback, kinematic preview, printer link, mission/laser diagnostics, and live controls. */
-  public static function pollRuntime(app:ReferenceEditorApp):Void {
+  public static function pollRuntime(app:EditorApp):Void {
     final state = app.simState;
     final preview = state.kinematicPreview;
     if (preview != null) {

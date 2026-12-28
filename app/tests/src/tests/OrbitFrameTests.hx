@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.host.UiHostContext;
@@ -9,7 +9,7 @@ import haxeon.ui.host.UiHostContext;
  * Orbiting repaints the 3D view and leaves the rest of the window as it is. A window built again for every camera move
  * looks the same, only slower, so this asks the frame. It takes the real editor: what its root is decides the answer.
  */
-@:access(app.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport)
+@:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport)
 class OrbitFrameTests {
   static inline final STEPS:Int = 12;
 
@@ -21,7 +21,7 @@ class OrbitFrameTests {
     final directory = "build/orbit-frame-tests";
     std.fs.Files.createDirectory(directory).unwrap();
     final fonts = TestPaths.hostFonts();
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null,
+    final editor = EditorApp(fonts, directory + "/workspace.json", null,
       {hostContext: UiHostContext.detached(fonts, events)});
     defer editor.dispose();
     editor.workspace.close("start");

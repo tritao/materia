@@ -2,13 +2,13 @@ package tests;
 
 import NativeKitScene;
 
-import app.ui.EditorSceneTree;
+import app.scene.EditorSceneTree;
 import materia.project.SceneArtifact;
 import materia.project.SceneSourceMap;
 import nativekit.scene.GeometryData;
 
 /** A generated pendant part rolls back through its recorded steps, in the frame of its static geometry. */
-@:access(app.ui.EditorScene) class PendantRollbackTests {
+@:access(app.scene.EditorScene) class PendantRollbackTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;

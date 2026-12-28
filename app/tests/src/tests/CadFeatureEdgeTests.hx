@@ -1,6 +1,6 @@
 package tests;
 
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.modeling.Part;
 import cadkit.scene.CadEdgeMode;
 import cadkit.scene.CadGeometryData;
@@ -9,7 +9,7 @@ import cadkit.ui.CadRenderContributor;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
 
-@:access(nativekit.scene.GeometryData) @:access(app.ui.EditorScene) class CadFeatureEdgeTests {
+@:access(nativekit.scene.GeometryData) @:access(app.scene.EditorScene) class CadFeatureEdgeTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;

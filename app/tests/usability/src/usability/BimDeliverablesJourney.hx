@@ -11,7 +11,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  *
  * The CSV and PDF exports are not here: they ask for a file in the system's dialog, which this suite has no window for.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimDeliverablesJourney {
   static inline final VIEW = "Document view";
   static inline final CODE = "HXON source";

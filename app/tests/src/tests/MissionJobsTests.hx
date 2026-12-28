@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectSourceLoader;
@@ -12,7 +12,7 @@ import materia.project.CanonicalJson;
 import projectkit.scene.ProjectVariants;
 import simkit.ui.MissionPanel;
 
-@:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
+@:access(app.EditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
@@ -69,7 +69,7 @@ import simkit.ui.MissionPanel;
       manifestText.replace('manifest = "haxeon.toml"', 'manifest = "missing-haxeon.toml"')).unwrap();
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null, {demo: true});
+    final editor = EditorApp(fonts, directory + "/workspace.json", null, {demo: true});
     final generated = GeneratedAssemblyScene {
       objects = editor.scene.records(),
       geometryBySnapshot = Map(),
@@ -136,7 +136,7 @@ import simkit.ui.MissionPanel;
   }
 
   static function integration(manifest:String, directory:String):Void {
-    final editor = ReferenceEditorApp(null, directory + "/integration-workspace.json");
+    final editor = EditorApp(null, directory + "/integration-workspace.json");
     final first = ProjectSourceLoader.load(manifest, null, null, "single-seam");
     editor.session.openGeneratedProject(first, manifest);
     editor.documentChanged();

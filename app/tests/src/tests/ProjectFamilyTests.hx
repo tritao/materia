@@ -1,17 +1,17 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.project.ProjectDocumentSession;
 import app.project.TabSessionController;
-import machinekit.recipe.ui.RecipeProject;
-import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import cadkit.parametric.PartComponent;
 import machinekit.authoring.ProjectPartFamily;
 import machinekit.authoring.RecipeDocument;
 import machinekit.component.ComponentRegistry;
-import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
 import machinekit.component.ComponentType;
 import machinekit.component.Connector;
+import machinekit.recipe.ui.RecipeHostSurface.RecipeSessionState;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import materia.assembly.AssemblyFrames;
 import projectkit.authoring.ProjectFiles;
 import std.expression.Units;
@@ -93,7 +93,7 @@ class ProjectFamilyTests {
     Files.writeText(directory + "/mixed.assembly.hxon", mixed).unwrap();
     Files.writeText(partRoot, Files.readText(path).unwrap().replace('root = "a1"',
       'root = "b1"\n  document "Mixed" #a2 { kind = "assembly" source = "mixed.assembly.hxon" }')).unwrap();
-    final publisher = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/publish.json", null,
+    final publisher = EditorApp(TestPaths.hostFonts(), directory + "/publish.json", null,
       {projectPath: partRoot});
     defer publisher.dispose();
     final origin = publisher.session;
@@ -150,7 +150,7 @@ class ProjectFamilyTests {
     var refused = false;
     try restricted.openLinked(manifest.read("a1")) catch (_:Exception) refused = true;
     check(refused && restricted.scene.part != null, "Manifest bypassed the host registry");
-    final restart = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/restart.json", null,
+    final restart = EditorApp(TestPaths.hostFonts(), directory + "/restart.json", null,
       {projectPath: partRoot});
     defer restart.dispose();
     final restored = restart.session.designProject ?? throw Exception("Missing restored manifest");
@@ -232,7 +232,7 @@ class ProjectFamilyTests {
     session.save();
     check(Files.readText(directory + "/spacer.part.hxon").unwrap() == publishedPart, "Edited the part template");
     check(Files.readText(directory + "/spacer-pair.assembly.hxon").unwrap() == saved, "Lost assembly edits");
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json", null,
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json", null,
       {projectPath: path, configureSession: s -> RecipeSessionState.setRegistry(s, selection())});
     defer editor.dispose();
     final next = editor.session;

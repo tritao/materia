@@ -1,8 +1,8 @@
 package tests;
 
 import app.Present;
-import app.ui.EditorScene;
-import app.ui.EditorSceneTree;
+import app.scene.EditorScene;
+import app.scene.EditorSceneTree;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;

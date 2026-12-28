@@ -1,6 +1,6 @@
 package usability;
 
-import app.ui.EditorPerspectiveViewport;
+import app.viewport.EditorPerspectiveViewport;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
@@ -20,8 +20,8 @@ import projectkit.presentation.Presentations;
  * procedure. The forms of a wall's layers and of a stock sheet follow, which are filled in from the keyboard. Every step
  * is audited in a desktop window and in two narrow ones, and the main ones again in the dark theme.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
-@:access(app.ui.EditorPerspectiveViewport)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
+@:access(app.viewport.EditorPerspectiveViewport)
 class SheetMetalAndAssemblyJourney {
   /** The first size is the one each step leaves the window at. */
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 720.0], [900.0, 720.0]];

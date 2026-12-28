@@ -2,10 +2,10 @@ package tests;
 
 import app.headless.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorSceneTree;
+import app.scene.EditorSceneTree;
 
 /** Generated names and explicit document overrides have one visible value. */
-@:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorSceneTree) @:access(app.Main.ReferenceEditorApp) class ObjectNameTests {
+@:access(app.project.ProjectDocumentSession) @:access(app.scene.EditorSceneTree) @:access(app.EditorApp) class ObjectNameTests {
   static var assertions = 0;
   static function check(value:Bool, message:String):Void {
     assertions++;
@@ -13,7 +13,7 @@ import app.ui.EditorSceneTree;
   }
 
   public static function main():Void {
-    final editor = app.Main.ReferenceEditorApp();
+    final editor = app.EditorApp();
     final session = editor.session;
     final fixture = "/tmp/materia-object-name-fixture-" + std.random.Random.fromEntropy().int(1000000000) + ".mtrg";
     try {

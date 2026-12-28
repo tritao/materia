@@ -10,8 +10,8 @@ import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.WelderProjectTests.checkWholeWeldment;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
+import app.scene.EditorSceneTree;
 import app.simulation.ApplicationSimulation;
-import app.ui.EditorSceneTree;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import machinekit.robotics.CobotClass;
@@ -36,7 +36,7 @@ import simkit.runtime.AssemblyRobotBuilder;
 @:access(processkit.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(robotkit.control.CellSignalBus)
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 @:access(processkit.session.CellSignals)
 @:access(robotkit.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)

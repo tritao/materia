@@ -448,8 +448,8 @@ part "Mini Block" #c001 {
     check(session.scene.part == null, "normal scene restored");
   }
 
-  static function editorScene(part:HxonPartProject):app.ui.EditorScene
-    return part.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
+  static function editorScene(part:HxonPartProject):app.scene.EditorScene
+    return part.scene as? app.scene.EditorScene ?? throw Exception("Expected EditorScene");
 
   public static function pickTool(part:HxonPartProject, name:String):Void {
     check(part.beginSketch() && editorScene(part).sketchSetTool("tool:" + name), "pick " + name);

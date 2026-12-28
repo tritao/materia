@@ -1,8 +1,8 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.ui.ReadScope;
-import app.editor.InspectorPanel;
+import app.scene.InspectorPanel;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -11,7 +11,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 class InspectorResizeTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
   public static function main():Int return run(std.process.Environment.arguments());
@@ -22,7 +22,7 @@ class InspectorResizeTests {
     fonts.addDefaultFonts();
     check(cliArgs.length == 1, "Pass a hobber artifact path to exercise the Xbridge inspector");
     final path = cliArgs[0];
-    final app = ReferenceEditorApp(fonts, "/tmp/materia-inspector-resize-" + std.process.Environment.id() + ".json",
+    final app = EditorApp(fonts, "/tmp/materia-inspector-resize-" + std.process.Environment.id() + ".json",
       null, {projectPath: path});
     app.treeModel.selectKey("project:machine/Xbridge");
     check(app.scene.selectedId == "project:machine/Xbridge", "Xbridge can be selected");

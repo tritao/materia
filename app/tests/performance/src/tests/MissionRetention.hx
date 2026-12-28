@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
@@ -10,7 +10,7 @@ import simkit.ui.MissionPanel;
 import tests.HeadlessEditorProfile.Target;
 
 /** A grounded box and a digital wire between two controllers exercise real mission execution without CAD or motion planning. */
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 @:access(app.project.ProjectDocumentSession)
 @:access(simkit.ui.MissionPanel)
 @:access(tests.HeadlessEditorProfile) class MissionRetention {
@@ -21,7 +21,7 @@ import tests.HeadlessEditorProfile.Target;
     return {controllerId: controller, steps: steps};
   }
 
-  static function install(editor:ReferenceEditorApp):Void {
+  static function install(editor:EditorApp):Void {
     final model = cadkit.modeling.AssemblyModel("m");
     model.add("base");
     model.ground("base");
@@ -73,7 +73,7 @@ import tests.HeadlessEditorProfile.Target;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    final editor = ReferenceEditorApp(fonts, output + "/mission-workspace.json", null, {demo: true});
+    final editor = EditorApp(fonts, output + "/mission-workspace.json", null, {demo: true});
     final frame = LayoutFrame(900, 620);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();

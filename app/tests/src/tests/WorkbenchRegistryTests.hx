@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
@@ -22,8 +22,8 @@ import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.core.workbench.WorkbenchRegistry;
 import app.project.ProjectDocumentSession;
+import app.scene.EditorScene;
 import app.simulation.ApplicationSimulation;
-import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureSession;
@@ -78,7 +78,7 @@ class WorkbenchRegistryTests {
   public static function run():Void {
     final directory = "build/workbench-registry-tests";
     Files.createDirectory(directory).unwrap();
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     registration();
     domains();
@@ -355,7 +355,7 @@ class WorkbenchRegistryTests {
   }
 
   /** Each built-in workbench brings the commands it names, and the editor has them for as long as the document is open. */
-  static function commands(editor:ReferenceEditorApp):Void {
+  static function commands(editor:EditorApp):Void {
     final registry = BuiltinWorkbenches.standard();
     final owners = Map<String, String>();
     for (bench in registry.all()) {
@@ -420,7 +420,7 @@ class WorkbenchRegistryTests {
   }
 
   /** A new document in the same tab replaces the scene but keeps the commands, which must act on the new one. */
-  static function cadCommandsFollowScene(editor:ReferenceEditorApp):Void {
+  static function cadCommandsFollowScene(editor:EditorApp):Void {
     final own = CommandRegistry();
     CadWorkbench.create().registerCommands(own, editor);
     final old = editor.scene;
@@ -435,7 +435,7 @@ class WorkbenchRegistryTests {
   }
 
   /** The editor offers its services in typed slots, which a workbench made without options reads. */
-  static function hostServices(editor:ReferenceEditorApp):Void {
+  static function hostServices(editor:EditorApp):Void {
     final host:WorkbenchHost = editor;
     final slots = host.extensions;
     check(slots.has(HostServices.PANELS) && slots.has(HostServices.PROJECT_BROWSER)
@@ -598,8 +598,8 @@ class WorkbenchRegistryTests {
     check(sceneExt.disposed == 1 && !scene.extensions.has(resourceKey),
       "EditorScene.dispose() did not dispose extensions");
 
-    // WorkbenchHost.extensions disposes on ReferenceEditorApp.dispose(), and notifyDocumentChanged dispatches.
-    final hostEditor = ReferenceEditorApp(null, "build/workbench-registry-test/host-extensions.json");
+    // WorkbenchHost.extensions disposes on EditorApp.dispose(), and notifyDocumentChanged dispatches.
+    final hostEditor = EditorApp(null, "build/workbench-registry-test/host-extensions.json");
     final hostSurface:WorkbenchHost = hostEditor;
     final hostExt = TrackedDisposableExtension("host-1", log);
     hostSurface.extensions.set(resourceKey, hostExt);
@@ -616,7 +616,7 @@ class WorkbenchRegistryTests {
     check(documentChanges == 1, "WorkbenchRegistry.notifyDocumentChanged did not invoke onDocumentChanged");
     hostEditor.dispose();
     check(hostExt.disposed == 1 && !hostEditor.extensions.has(resourceKey),
-      "ReferenceEditorApp.dispose() did not dispose host extensions");
+      "EditorApp.dispose() did not dispose host extensions");
   }
 }
 

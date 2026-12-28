@@ -1,7 +1,7 @@
 package tests;
 
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import machinekit.process.cnc.StockSimulationSession;

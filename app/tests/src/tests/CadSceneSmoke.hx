@@ -1,9 +1,9 @@
 package tests;
 
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
-import app.ui.EditorScene.EditorSceneObject;
-import app.ui.EditorSceneTree;
+import app.scene.EditorScene;
+import app.scene.EditorScene.EditorSceneObject;
+import app.scene.EditorSceneTree;
 import cadkit.Shape;
 import cadkit.scene.CadPlateModel;
 import cadkit.scene.CadSceneGeometry;

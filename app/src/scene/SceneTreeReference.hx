@@ -1,0 +1,41 @@
+package app.scene;
+
+import haxeon.ui.widgets.overlays.Menu.MenuItem;
+
+/** Snapshot of an occurrence or group, independent of later selection, filtering and renaming. */
+class SceneTreeReference {
+
+  function new(public final name:String, public final key:String, public final scene:String,
+      public final path:Array<String>, public final project:Null<String>, public final variant:Null<String>) {}
+
+  public static function capture(tree:EditorSceneTree, key:String, ?project:String,
+      ?variant:String):SceneTreeReference {
+    var file = project;
+    if (file != null) {
+      file = materia.project.LaunchPaths.normalize(file);
+      var root = materia.project.LaunchPaths.normalize(std.fs.Files.workingDirectory().toString());
+      if (!root.endsWith("/")) root += "/";
+      if (file.startsWith(root)) file = file.removePrefix(root);
+    }
+    return SceneTreeReference(tree.itemName(key), key, tree.itemName(tree.assemblyKey()),
+      [for (ancestor in tree.objectPath(key)) tree.itemName(ancestor)], file, variant);
+  }
+
+  public function text():String {
+    final lines = ["Scene: " + singleLine(scene)];
+    if (project != null) lines.push("Project: " + singleLine(project));
+    if (variant != null) lines.push("Variant: " + singleLine(variant));
+    lines.push("Path: " + [for (name in path) singleLine(name)].join(" / "));
+    lines.push("Key: " + singleLine(key));
+    return lines.join("\n");
+  }
+
+  /** Read-only actions remain available while playback or document edits block mutation. */
+  public static function copyItems(reference:SceneTreeReference, copy:(String) -> Void):Array<MenuItem> return [
+    MenuItem("copy-reference", "Copy reference", () -> copy(reference.text())),
+    MenuItem("copy-name", "Copy name", () -> copy(reference.name))
+  ];
+
+  static function singleLine(value:String):String
+    return value.replace("\r", "\\r").replace("\n", "\\n");
+}

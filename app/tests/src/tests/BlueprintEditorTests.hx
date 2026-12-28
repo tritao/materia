@@ -1,10 +1,10 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.PerspectiveCamera;
-import app.editor.InspectorPanel;
 import app.project.ProjectDocumentSession;
+import app.scene.InspectorPanel;
 import app.simulation.ApplicationSimulation;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
@@ -674,7 +674,7 @@ assembly "Recoverable Cell" {
     session.dispose();
   }
 
-  static function renderInspectorLabels(editor:ReferenceEditorApp):Array<String> {
+  static function renderInspectorLabels(editor:EditorApp):Array<String> {
     final collected:Array<String> = [];
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(420, 1600);
@@ -837,7 +837,7 @@ assembly "Live Workcell" {
     check(onDisk.contains("24mm") && onDisk.contains("300mm") && onDisk.startsWith("// Live ADR-006 assembly"),
       "saved file persisted edits and preserved comments");
 
-    // 6. Reopen through a linked .project.hxon manifest via ReferenceEditorApp & verify InspectorPanel!
+    // 6. Reopen through a linked .project.hxon manifest via EditorApp & verify InspectorPanel!
     final manifestPath = Path.of(dir).join("workcell.project.hxon").toString();
     final manifestSource = 'project "Workcell" {\n  version = 1\n  root = #a1\n'
       + '  document "Live Workcell" #a1 { kind = "assembly" source = "live-workcell.assembly.hxon" }\n'
@@ -845,14 +845,14 @@ assembly "Live Workcell" {
       + '}\n';
     Files.writeText(manifestPath, manifestSource).unwrap();
 
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+    final editor = EditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
       null, {projectPath: manifestPath});
     defer editor.dispose();
 
     final editorBp = editor.session.blueprintAssembly
-      ?? throw Exception("ReferenceEditorApp did not open linked ADR-006 assembly via blueprintAssembly");
+      ?? throw Exception("EditorApp did not open linked ADR-006 assembly via blueprintAssembly");
     check(!editor.session.isDirty() && editor.session.designProject != null,
-      "linked ADR-006 project opened cleanly in ReferenceEditorApp");
+      "linked ADR-006 project opened cleanly in EditorApp");
     near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw Exception("Missing reopened lug")).depth,
       0.024, "reopened live 3D scene preserved saved 24mm lug", 0.0005);
 
@@ -1369,15 +1369,15 @@ assembly "Locked Drive Cell" {
       throw Exception("ADR-006 machine failures:\n  " + failures.join("\n  "));
     }
 
-    // Verify Start Page catalog opening through ReferenceEditorApp for both sub-assembly workcells.
+    // Verify Start Page catalog opening through EditorApp for both sub-assembly workcells.
     scoped var temp = TempDir.create().unwrap();
     final dir = Files.canonical(temp.path).unwrap().toString();
     for (id in ["machine-robot-welder", "machine-machine-tending"]) {
-      final entry = app.editor.chrome.ExampleCatalog.find(id)
+      final entry = app.chrome.ExampleCatalog.find(id)
         ?? throw Exception('Start Page catalog missing "$id"');
-      final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join('$id.json').toString());
+      final editor = EditorApp(TestPaths.hostFonts(), Path.of(dir).join('$id.json').toString());
       defer editor.dispose();
-      app.editor.chrome.ExampleCatalog.open(editor, entry);
+      app.chrome.ExampleCatalog.open(editor, entry);
       final bp = editor.session.blueprintAssembly
         ?? throw Exception('ExampleCatalog.open("$id") did not open live blueprintAssembly');
       final eval = bp.evaluated() ?? throw Exception('ExampleCatalog.open("$id") missing evaluated assembly');
@@ -3800,7 +3800,7 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
-  static function renderDrawingDockLabels(editor:ReferenceEditorApp):Array<String> {
+  static function renderDrawingDockLabels(editor:EditorApp):Array<String> {
     final collected:Array<String> = [];
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(1100, 800);
@@ -3823,12 +3823,12 @@ assembly "Locked Drive Cell" {
     {
       scoped var temp = TempDir.create().unwrap();
       final dir = Files.canonical(temp.path).unwrap().toString();
-      final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+      final editor = EditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
         null, {projectPath: xyzStagePath});
       defer editor.dispose();
 
       final bp = editor.session.blueprintAssembly
-        ?? throw Exception("ReferenceEditorApp did not open xyz-stage as blueprintAssembly");
+        ?? throw Exception("EditorApp did not open xyz-stage as blueprintAssembly");
       final drawing = cadkit.ui.MechanicalDrawingSession.of(editor);
 
       // 1. Lazy skip when the 2D Drawing dock is closed (zero HLR work during hidden frames or live drags!)
@@ -4725,13 +4725,13 @@ assembly "Locked Drive Cell" {
       }
     }
 
-    // 2. Full ReferenceEditorApp round-trip: panel mount, switching mount-plate -> Bare Assembly -> mount-plate,
+    // 2. Full EditorApp round-trip: panel mount, switching mount-plate -> Bare Assembly -> mount-plate,
     //    live MuJoCo Play Mode rebuild/step, CommandRegistry commands, error banner, and standalone empty state.
     {
       scoped var temp = TempDir.create("materia-q3-variant-ui").unwrap();
       final dir = Files.canonical(temp.path).unwrap().toString();
       final cncProjectPath = TestPaths.of("machines/cnc-router/materia.project.hxon");
-      final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+      final editor = EditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
         null, {projectPath: cncProjectPath});
       defer editor.dispose();
 
@@ -4741,7 +4741,7 @@ assembly "Locked Drive Cell" {
       check(model.snapshot().activeVariantId == "mount-plate" && model.snapshot().jobCards.length == 1,
         "editor initialized designVariantModel on mount-plate with 1 machining job card");
 
-      // Render panel inside full ReferenceEditorApp layout pass.
+      // Render panel inside full EditorApp layout pass.
       final initialLabels = renderProjectVariantPanelLabels(model);
       check(hasText(initialLabels, "Desktop CNC Router") && hasText(initialLabels, "Top Face Mill [facing]"),
         "initial desktop panel renders project name and operation list");

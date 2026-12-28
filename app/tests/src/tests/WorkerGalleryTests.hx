@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import humankit.sim.WorkforceSessionProvider;
 
@@ -36,7 +36,7 @@ class WorkerGalleryTests {
   static inline final COST_FRAMES = 40;
   static inline final TICKS_PER_FRAME = 5;
 
-  static function measureCost(editor:ReferenceEditorApp):Void {
+  static function measureCost(editor:EditorApp):Void {
     editor.simulation.start();
     editor.simulation.runTicks(TICKS_PER_FRAME);
     final started = std.time.Clock.processCpuTime();
@@ -51,8 +51,8 @@ class WorkerGalleryTests {
   }
 
   static function run():Void {
-    final editor = ReferenceEditorApp();
-    editor.enableWorkerDemo(0, false, ReferenceEditorApp.WORKER_GALLERY);
+    final editor = EditorApp();
+    editor.enableWorkerDemo(0, false, EditorApp.WORKER_GALLERY);
     measureCost(editor);
     final ids = WorkforceSessionProvider.workerIds(editor.simulation);
     if (ids.length != LANES) throw 'The gallery has ${ids.length} workers, not $LANES';

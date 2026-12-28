@@ -1,13 +1,13 @@
 package tests;
 
 import app.Present;
-import app.editor.chrome.DocumentPathLabel;
+import app.chrome.DocumentPathLabel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) class DocumentPathTests {
+@:access(app.EditorApp) @:access(app.project.ProjectDocumentSession) class DocumentPathTests {
   static var checks = 0;
   static function check(value:Bool, message:String):Void {
     checks++;
@@ -32,7 +32,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     return null;
   }
   static function toolbarLayout(fonts:haxeon.ui.FontCollection):Void {
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
+    final editor = app.EditorApp(fonts, null, null, {demo: true});
     defer editor.dispose();
     final source = "/home/user/work/machines/hobber/no-guards-mechanical-preview.mtrg";
     editor.session.projectReference = source;
@@ -81,7 +81,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       check(fits(root, "More editor actions", width), 'More stays inside a $width px window');
       check(fits(root, "New tab (Ctrl+T)", width), 'New tab stays inside a $width px window');
     }
-    editor.startLoading = app.editor.chrome.ExampleCatalog.launchEntry(source);
+    editor.startLoading = app.chrome.ExampleCatalog.launchEntry(source);
     editor.startLoadingPhase = "Fingerprinting the project and checking cached build dependencies";
     final statusMessage = editor.statusSelectionLabel();
     check(statusMessage.codePointCount() > 48, "loading fixture exceeds the former character limit");

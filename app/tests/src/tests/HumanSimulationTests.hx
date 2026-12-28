@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import haxeon.ui.FontCollection;
 import nativekit.sim.SimSession;
@@ -27,7 +27,7 @@ class HumanSimulationTests {
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     final fonts = FontCollection.create();
     fonts.add(requirePath(TestPaths.font()));
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null,
+    final editor = EditorApp(fonts, directory + "/workspace.json", null,
       {setupScript: TwoRobotSetupScript.REFERENCE});
     editor.enableCharacterPreview(requirePath(TestPaths.of("sim/animkit/assets/quaternius/worker.glb")));
     editor.tick();

@@ -1,8 +1,8 @@
 package simkit.ui;
 
+import app.core.ui.AngleControl;
+import app.core.ui.ControlSlider;
 import app.core.ui.EditorStyles;
-import app.core.ui.MachineAngleControl;
-import app.core.ui.MachineControlSlider;
 import app.core.ui.ReadScope;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
@@ -40,7 +40,7 @@ import spatialkit.Metres;
 import spatialkit.Radians;
 import std.Observable;
 
-/** Host surface implemented directly by `ReferenceEditorApp` for manual machine axis controls. */
+/** Host surface implemented directly by `EditorApp` for manual machine axis controls. */
 interface MachineControlHost extends WorkbenchHost {
   public var machineSession:MachineDocumentSurface {
     get;
@@ -358,8 +358,8 @@ class MachineControlPanel implements Observable {
     if (rotary) {
       final clicks = freeAxes.exists(id) ? [] : axis.detents;
       final angleOptions = {minimum: minimum, maximum: maximum, accepted: accepted, detents: clicks};
-      final dial = MachineAngleControl(title + " dial", axis.value, true, preview, begin, finish, angleOptions);
-      final scrub = MachineAngleControl(title + " scrubber", axis.value, false, preview, begin, finish, angleOptions);
+      final dial = AngleControl(title + " dial", axis.value, true, preview, begin, finish, angleOptions);
+      final scrub = AngleControl(title + " scrubber", axis.value, false, preview, begin, finish, angleOptions);
       dial.enabled = editable;
       scrub.enabled = editable;
       dial.initial = wrapped ? MachineControlModel.wrapDegrees(axis.initial) : axis.initial;
@@ -388,7 +388,7 @@ class MachineControlPanel implements Observable {
       controls.push(Keyed("angle", Row([Keyed("dial", dialColumn), Keyed("strip", strip)],
         angleStyle)));
     } else if (minimum != null && maximum != null && maximum > minimum) {
-      controls.push(Keyed("slider", MachineControlSlider(id + " position (" + axis.unit + ")", axis.value, {
+      controls.push(Keyed("slider", ControlSlider(id + " position (" + axis.unit + ")", axis.value, {
         minimum: minimum,
         maximum: maximum,
         step: Math.min(axis.step, (maximum - minimum) / 1000)

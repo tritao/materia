@@ -1,8 +1,8 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
@@ -27,7 +27,7 @@ class WorkerObjectTests {
 
   public static function main():Int {
     try {
-      final app = ReferenceEditorApp();
+      final app = EditorApp();
       check(app.scene.createRectangle(), "create a target object");
       final targetId = app.scene.selectedId;
       check(app.commands.execute("scene.create-worker"), "create worker through command");

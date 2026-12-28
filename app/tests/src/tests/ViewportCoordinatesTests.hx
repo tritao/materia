@@ -1,8 +1,8 @@
 package tests;
 
 import app.Present;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
+import app.viewport.EditorPerspectiveViewport;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
@@ -19,7 +19,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
 import nativekit.scene.SceneView;
 
 /** Exercise real layout/event coordinates independently of the capped GPU render target. */
-@:access(app.ui.EditorPerspectiveViewport) @:access(tests.SceneEditingTests) class ViewportCoordinatesTests {
+@:access(app.viewport.EditorPerspectiveViewport) @:access(tests.SceneEditingTests) class ViewportCoordinatesTests {
   static var assertions = 0;
   static function check(ok:Bool, message:String):Void {
     assertions++;

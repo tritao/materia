@@ -12,7 +12,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  *
  * Importing a survey is not here: it is offered only with the system's file dialogs, which this suite has no window for.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.Main.ReferenceEditorApp)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimTerrainJourney {
   static inline final EXAMPLES = "aec/archkit/examples/";
   /** A studio whose downpipe runs into a channel, on ground without earthworks. */

@@ -1,7 +1,7 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
-import app.ui.EditorScene;
+import app.EditorApp;
+import app.scene.EditorScene;
 import cadkit.sheetmetal.SheetHxon;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.PartContextPopover;
@@ -391,7 +391,7 @@ $extra}
     final path = directory + "/bracket.part.hxon";
     final source = sheetSource("fl2", RIGHT_FLANGE + TOP_FLANGE);
     check(Files.writeText(path, source).isOk(), "write the bracket");
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     editor.session.open(path);
     editor.documentChanged();

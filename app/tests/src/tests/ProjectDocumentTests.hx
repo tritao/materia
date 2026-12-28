@@ -2,7 +2,7 @@ package tests;
 
 import app.headless.SceneCodec;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.scene.CadPlateModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;

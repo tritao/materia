@@ -9,7 +9,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  * swings into the first and is turned from the list of warnings, and both sizes come from a shared type. Every step is
  * audited at both window sizes.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimOpeningsJourney {
   /** How far from the wall's start a door is centred to stand near the room's south-west corner, in mm. */
   static inline final NEAR_CORNER = 850.0;

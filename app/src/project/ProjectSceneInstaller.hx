@@ -8,7 +8,7 @@ import app.headless.ProjectMaterializer;
 import app.headless.ProjectSceneRecord;
 import app.headless.RecipeDocuments;
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.modeling.AssemblyState;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
 import machinekit.ui.ExtrusionFrameEditing.ResizedFramePayload;

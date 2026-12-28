@@ -4,7 +4,7 @@ import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneGeometrySpec;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import app.core.workbench.EditorPluginBundle;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.ui.CadRenderContributor;
 import humankit.ui.HumanWorkerRenderContributor;
 import machinekit.ui.ExtrusionRenderContributor;

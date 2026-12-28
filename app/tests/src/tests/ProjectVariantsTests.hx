@@ -2,10 +2,10 @@ package tests;
 
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectSourceLoader;
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import projectkit.scene.ProjectVariants;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
-import app.editor.chrome.DocumentTabBar;
+import app.chrome.DocumentTabBar;
 import app.headless.SceneCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.text.Text;
@@ -16,7 +16,7 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.editor.chrome.DocumentTabBar) class ProjectVariantsTests {
+@:access(app.EditorApp) @:access(app.chrome.DocumentTabBar) class ProjectVariantsTests {
   static function check(ok:Bool, label:String):Void {
     if (!ok) throw label;
   }
@@ -36,7 +36,7 @@ import std.json.JsonValue;
     }
   }
   /** The files of a document variant are named wherever the editor names the open document. */
-  static function documentVariant(editor:ReferenceEditorApp, directory:String):Void {
+  static function documentVariant(editor:EditorApp, directory:String):Void {
     final base = directory + "/stack.hxon";
     final wide = directory + "/tall.hxon";
     std.fs.Files.writeText(base,
@@ -128,7 +128,7 @@ import std.json.JsonValue;
       projectkit.scene.RepositoryFiles.resolve("build/project-variants-"
       + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
-    final editor = ReferenceEditorApp(fonts, dir + "/workspace.json", null, {demo: true});
+    final editor = EditorApp(fonts, dir + "/workspace.json", null, {demo: true});
     final small = ProjectSourceLoader.load(source, null, null, "small");
     check(small.projectVariant == "small" && small.missions == null,
       "configuration load invents no missions");
@@ -158,7 +158,7 @@ import std.json.JsonValue;
     check(UiQuery.find(ui, "large: Variant fixture large") != null, "other variants are described before loading");
     editor.projectVariants.comparing = false;
     var stops = 0;
-    ui = editor.ui.submit(ContextView(_ -> app.editor.chrome.ProjectVariantView.build(editor.projectVariants,
+    ui = editor.ui.submit(ContextView(_ -> app.chrome.ProjectVariantView.build(editor.projectVariants,
       editor.appearance.theme.tokens, true, () -> stops++)), frame);
     UiQuery.click(editor.ui, UiQuery.require(ui, "Stop to switch variants"));
     check(stops == 1, "a locked list offers Stop");

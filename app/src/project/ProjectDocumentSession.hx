@@ -27,7 +27,7 @@ import app.project.ProjectDocumentLoader.DesignProjectRecipeAdapter;
 import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.BimDocumentOpeners.BimOpenHost;

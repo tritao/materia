@@ -1,9 +1,7 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.project.ProjectDocumentSession;
-import machinekit.recipe.ui.RecipeProject;
-import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
 import machinekit.authoring.AssemblyRelations;
@@ -12,6 +10,8 @@ import machinekit.authoring.LinkedPartSuppression;
 import machinekit.authoring.PatternEdit;
 import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.RecipeStructureCopy;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.expression.Units;
@@ -546,7 +546,7 @@ class AssemblyViewTests {
   }
 
   /** Continue from a saved, open assembly with its part in the active tab. */
-  public static function sharedPartEdit(editor:ReferenceEditorApp, assembly:ProjectDocumentSession,
+  public static function sharedPartEdit(editor:EditorApp, assembly:ProjectDocumentSession,
       partSession:ProjectDocumentSession, manifest:String):Void {
     final mechanical = assembly.mechanical ?? throw Exception("Missing assembly");
     final expected = ids(mechanical.current);

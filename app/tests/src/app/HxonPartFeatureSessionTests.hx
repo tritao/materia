@@ -66,7 +66,7 @@ class HxonPartFeatureSessionTests {
     part.cancelSketch();
   }
 
-  @:access(app.ui.EditorScene)
+  @:access(app.scene.EditorScene)
   public static function timelineFaces(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
@@ -215,7 +215,7 @@ class HxonPartFeatureSessionTests {
     trace("HXON hole creation and editing passed");
   }
 
-  @:access(app.ui.EditorScene)
+  @:access(app.scene.EditorScene)
   public static function edgeSets():Void {
     final path =
       std.process.Environment.temporaryDirectory().join("sets-" + std.time.Clock.unixTime() + ".part.hxon").toString();
@@ -359,7 +359,7 @@ class HxonPartFeatureSessionTests {
     near(volume(reopened), 48000 + 8000 * Math.tan(4 * Math.PI / 180), "expanded blank");
   }
 
-  @:access(app.ui.EditorScene)
+  @:access(app.scene.EditorScene)
   public static function profileOperations(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
@@ -428,7 +428,7 @@ class HxonPartFeatureSessionTests {
     near(volume(reopened), 56 * Math.PI, "named path rebuild");
   }
 
-  @:access(app.ui.EditorScene)
+  @:access(app.scene.EditorScene)
   @:access(cadkit.ui.HxonPartProject)
   public static function recoverElbow(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("recover-elbow-" + std.time.Clock.unixTime()

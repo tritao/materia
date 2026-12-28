@@ -1,6 +1,5 @@
 package app;
 
-import app.Main.ReferenceEditorApp;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.simulation.ApplicationPresentationSnapshot;
@@ -16,7 +15,7 @@ import nativekit.sim.SimulationFidelity;
 import simkit.runtime.ProjectKinematicPreview;
 
 /** Real generated CAD/model adapter, viewport presentation and Play admission. */
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 class PrinterPreviewAcceptanceTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -45,7 +44,7 @@ class PrinterPreviewAcceptanceTests {
     if (!std.fs.Files.metadata(buildDir).isOk()) std.fs.Files.createDirectory(buildDir).unwrap();
     final tempDir = buildDir + "/sf5";
     if (!std.fs.Files.metadata(tempDir).isOk()) std.fs.Files.createDirectory(tempDir).unwrap();
-    final editor = ReferenceEditorApp(null, tempDir + "/preview-workspace.json");
+    final editor = EditorApp(null, tempDir + "/preview-workspace.json");
     defer editor.dispose();
     editor.session.openGeneratedProject(generated, null);
     editor.documentChanged();
@@ -139,7 +138,7 @@ class PrinterPreviewAcceptanceTests {
     final runtime = Runtime.start();
     final fonts = FontCollection.create();
     fonts.addDefaultFonts();
-    final editor = ReferenceEditorApp(fonts,
+    final editor = EditorApp(fonts,
       "/tmp/materia-printer-panel-" + std.process.Environment.id() + "/workspace.json");
     editor.session.openGeneratedProject(ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer()), null);
     editor.documentChanged();
@@ -177,7 +176,7 @@ class PrinterPreviewAcceptanceTests {
   }
 
   /** The editor registers the printer's commands again for other documents: the new ones end a mirror the old ones began. */
-  static function checkMirrorOutlivesCommands(editor:ReferenceEditorApp):Void {
+  static function checkMirrorOutlivesCommands(editor:EditorApp):Void {
     final job = PrintJobCapability.of(editor.session);
     if (job == null) throw "the printer project has no print to mirror";
     final axis = job.axes[0];

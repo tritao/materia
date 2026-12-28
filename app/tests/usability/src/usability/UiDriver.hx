@@ -1,7 +1,7 @@
 package usability;
 
-import app.Main.ReferenceEditorApp;
-import app.ui.EditorPerspectiveViewport;
+import app.EditorApp;
+import app.viewport.EditorPerspectiveViewport;
 import haxeon.platform.app.PlatformClock;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
@@ -24,7 +24,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
  * a journey written with it fails when a control is missing, disabled, hidden or covered. The one thing it reads from
  * the editor to aim is the 3D view's camera, since a sketch is drawn there and has no controls of its own.
  */
-@:access(app.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class UiDriver implements std.Disposable {
+@:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class UiDriver implements std.Disposable {
   static inline final FRAME_SECONDS = 1.0 / 60.0;
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
   static inline final CLICK_SPACING = 1.0;
@@ -43,7 +43,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   public final frame:LayoutFrame;
   /** The file the editor was opened with, or null when it started empty. */
   public final documentPath:Null<String>;
-  final app:ReferenceEditorApp;
+  final app:EditorApp;
   final ui:UiContext;
   var clock:Float;
 
@@ -57,7 +57,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     documentPath = document;
     frame = LayoutFrame(width, height);
     frame.deltaSeconds = FRAME_SECONDS;
-    app = ReferenceEditorApp(fonts, directory + "/workspace.json", null, {
+    app = EditorApp(fonts, directory + "/workspace.json", null, {
       hostContext: host,
       projectPath: document,
       demo: demo
@@ -284,7 +284,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   public function showsUnsaved():Bool {
     final path = documentPath;
     return path != null
-      && visible(app.editor.chrome.DocumentTabBar.compactPath(path) + " (unsaved)", AccessibilityRole.Button);
+      && visible(app.chrome.DocumentTabBar.compactPath(path) + " (unsaved)", AccessibilityRole.Button);
   }
 
   /** The HXON source of the open part as last accepted, to compare in checks only. */

@@ -1,7 +1,7 @@
 package tests;
 
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.sheetmetal.BendDimensions;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.ui.SheetMetalAuthoring;

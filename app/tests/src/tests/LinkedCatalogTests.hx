@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import haxeon.ui.FontCollection;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.MachineKitComponents;
@@ -55,7 +55,7 @@ class LinkedCatalogTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    function host():ReferenceEditorApp return ReferenceEditorApp(fonts, directory + "/workspace.json", null,
+    function host():EditorApp return EditorApp(fonts, directory + "/workspace.json", null,
       {configureSession: session -> RecipeSessionState.setRegistry(session, registry)});
 
     final editor = host();

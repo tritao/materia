@@ -3,7 +3,7 @@ package tests;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Capture a named presentation through the real editor without saving its session cursor. */
-@:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class PresentationCapture {
+@:access(app.Main) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class PresentationCapture {
   static function mean(values:Array<Float>):Float {
     var sum = 0.0;
     for (value in values) sum += value;
@@ -114,7 +114,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
             }
           }
           viewport.presentationCameraDirty = true;
-          app.editor.viewport.ViewportPresentationDriver.updateCamera(viewport);
+          app.viewport.ViewportPresentationDriver.updateCamera(viewport);
           viewport.camera.setTarget(viewport.camera.targetX,
             viewport.camera.targetY,
             viewport.camera.targetZ,
@@ -133,7 +133,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
           }));
           if (editOffset != null) {
             editor.scene.select("project:" + editOffset);
-            app.ui.PresentationViewportController.editOffset(editor, viewport);
+            app.viewport.PresentationViewportController.editOffset(editor, viewport);
           }
           if (dragFrames > 0) {
             final controller = viewport.presentation;

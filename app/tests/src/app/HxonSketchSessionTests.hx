@@ -838,7 +838,7 @@ class HxonSketchSessionTests {
     final loaded = session.scene.part ?? throw Exception("Missing formula part");
     check(loaded.current.inspectorRow("d1", "x")?.isFormula == true, "fixture has a formula coordinate");
     pickTool(loaded, "move");
-    final loadedScene = loaded.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
+    final loadedScene = loaded.scene as? app.scene.EditorScene ?? throw Exception("Expected EditorScene");
     loadedScene.sketchPointer(0, -35, 0, 0.1, true);
     loadedScene.sketchPointer(2, -32, 4, 0.1);
     check(loaded.applySketch().isErr() && loaded.sketchMessage.contains("expression")

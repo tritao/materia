@@ -5,7 +5,7 @@ import nativekit.scene.PerspectiveCamera;
 import nativekit.scene.SceneRenderer;
 
 /** Off-screen exploded parts must not consume the visible model's depth precision. */
-@:access(app.ui.EditorPerspectiveViewport) class CameraClipRangeTests {
+@:access(app.viewport.EditorPerspectiveViewport) class CameraClipRangeTests {
   static var assertions = 0;
   static function precision(height:Float = 600.0, focus:Float = 0.0):DepthPrecision {
     return DepthPrecision(SceneRenderer.depthBits(), height, () -> focus);
@@ -25,13 +25,13 @@ import nativekit.scene.SceneRenderer;
 
   /** A viewport that keeps its centre pick's view reads the same focus as one configuring it afresh. */
   static function retainedFocusWithEvents(events:haxeon.platform.event.EventPump):Void {
-    final scene = app.ui.EditorScene([]);
+    final scene = app.scene.EditorScene([]);
     defer scene.dispose();
     scene.createRectangle();
     final id = scene.selectedId;
     scene.setDimensions(id, 1, 1, 1);
     final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
-    final viewport = app.ui.EditorPerspectiveViewport("focus-retained", scene, host);
+    final viewport = app.viewport.EditorPerspectiveViewport("focus-retained", scene, host);
     defer viewport.dispose();
     var poses:Array<simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = [];
     var active = false;
@@ -39,7 +39,7 @@ import nativekit.scene.SceneRenderer;
     function focus(label:String):Float {
       viewport.updateClipBounds();
       final read = viewport.centreFocusDepth();
-      final fresh = app.ui.EditorPerspectiveViewport("focus-fresh", scene, host);
+      final fresh = app.viewport.EditorPerspectiveViewport("focus-fresh", scene, host);
       defer fresh.dispose();
       fresh.updateViewportSize(800, 600);
       fresh.setSimulationState(active, poses, revision);
@@ -80,12 +80,12 @@ import nativekit.scene.SceneRenderer;
   }
 
   static function viewportBoundsWithEvents(events:haxeon.platform.event.EventPump):Void {
-    final scene = app.ui.EditorScene([]);
+    final scene = app.scene.EditorScene([]);
     scene.createRectangle();
     final id = scene.selectedId;
     scene.setDimensions(id, 1, 1, 1);
     final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
-    final viewport = app.ui.EditorPerspectiveViewport("clip-bounds-test", scene, host);
+    final viewport = app.viewport.EditorPerspectiveViewport("clip-bounds-test", scene, host);
     defer {
       viewport.dispose();
       scene.dispose();
@@ -132,11 +132,11 @@ import nativekit.scene.SceneRenderer;
       "camera motion refits clipping against the current world bounds");
     // A copied view state replays the same camera and lens in another viewport.
     viewport.setPresentationZoom(1.5);
-    final copied = app.editor.viewport.ViewportState.ViewportStates
-      .decode(app.editor.viewport.ViewportState.ViewportStates.encode(viewport.viewState()));
+    final copied = app.viewport.ViewportState.ViewportStates
+      .decode(app.viewport.ViewportState.ViewportStates.encode(viewport.viewState()));
     check(copied.width == 800 && copied.height == 600 && copied.presentation == null,
       "view state records size, no presentation");
-    final replay = app.ui.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
+    final replay = app.viewport.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
     {
       defer replay.dispose();
       replay.updateViewportSize(copied.width, copied.height);
@@ -153,7 +153,7 @@ import nativekit.scene.SceneRenderer;
         "replayed view fits the same near plane");
     }
     var rejected = false;
-    try app.editor.viewport.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Exception) rejected =
+    try app.viewport.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Exception) rejected =
       true;
     check(rejected, "other formats are rejected");
   }
@@ -170,7 +170,7 @@ import nativekit.scene.SceneRenderer;
       final ndc = d < 0.0 ? 1.0 : ((far + near) * d - 2.0 * far * near) / ((far - near) * d);
       window.setFloat(index * 4, d < 0.0 ? 1.0 : (ndc + 1.0) * 0.5);
     }
-    final image = app.editor.viewport.ViewportDepth(2, 2, window, {
+    final image = app.viewport.ViewportDepth(2, 2, window, {
       near: near,
       far: far,
       fovY: 50.0,

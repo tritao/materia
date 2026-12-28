@@ -18,7 +18,7 @@ import materia.project.CanonicalJson;
       throw "Artifact requires an engineering assembly and presentation";
     }
     final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
-    final viewport = app.ui.EditorPerspectiveViewport("artifact-invariants", session.scene, host);
+    final viewport = app.viewport.EditorPerspectiveViewport("artifact-invariants", session.scene, host);
     viewport.setPresentation(record, definition, session.presentationCenters(), session.assemblyUnitMetres());
     viewport.solvePresentationJoints = session.presentationJointPoses;
     viewport.presentationGeometryFingerprint = session.presentationGeometryFingerprint;

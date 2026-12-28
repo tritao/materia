@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.project.ProjectDocumentSession;
 import app.workbench.EditorHostServices;
 import haxeon.ui.FontCollection;
@@ -71,7 +71,7 @@ class SubassemblyEditorTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     final frame = LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
@@ -173,8 +173,8 @@ class SubassemblyEditorTests {
   }
 
   /** Replace top-level linked parts beside formulas, mates and a pattern. */
-  @:access(app.Main.ReferenceEditorApp)
-  @:access(app.ui.EditorPerspectiveViewport)
+  @:access(app.EditorApp)
+  @:access(app.viewport.EditorPerspectiveViewport)
   static function replacePart(lug:String, host:UiHostContext):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -207,7 +207,7 @@ class SubassemblyEditorTests {
     Files.writeText(directory + "/broken.part.hxon", lug.replace('source = "a1"', 'source = "missing"')).unwrap();
     Files.writeText(directory + "/single.hxon", single("b1")).unwrap();
 
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     final frame = LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
@@ -252,7 +252,7 @@ class SubassemblyEditorTests {
     check(machinekit.authoring.PlacementFreedom.describe(initial, "f9/1") == null, "Pattern copy owns placement");
 
     // Retarget just the top constraint, retaining the ID, gap and all unrelated source.
-    final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    final viewport = app.viewport.EditorPerspectiveViewport("scene-perspective", session.scene, host);
     editor.setPerspectiveViewport(viewport);
     editor.workspace.activate("perspective");
     editor.invalidateView();
@@ -365,8 +365,8 @@ class SubassemblyEditorTests {
   }
 
   /** Insert and remove top-level linked parts beside a pattern, a nested assembly and a suppressed part. */
-  @:access(app.ui.EditorPerspectiveViewport)
-  @:access(app.Main.ReferenceEditorApp) static function insertAndRemove(lug:String, host:UiHostContext):Void {
+  @:access(app.viewport.EditorPerspectiveViewport)
+  @:access(app.EditorApp) static function insertAndRemove(lug:String, host:UiHostContext):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = directory + "/kit.project.hxon";
@@ -394,12 +394,12 @@ class SubassemblyEditorTests {
     Files.writeText(directory + "/thick.part.hxon", lug.replace("amount = 12mm", "amount = 20mm")).unwrap();
     Files.writeText(directory + "/broken.part.hxon", lug.replace('source = "a1"', 'source = "missing"')).unwrap();
 
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     final frame = LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    final viewport = app.viewport.EditorPerspectiveViewport("scene-perspective", session.scene, host);
     _ = EditorHostServices.recipeViewportFor(viewport);
     app.core.workbench.DocumentDomain.WorkbenchDomains.active(session.workbenches(), session)
       ?.attachViewportHandles(session, viewport, session.scene);
@@ -662,7 +662,7 @@ class SubassemblyEditorTests {
       'variant "Wide" { base = "base.part.hxon" set "42" { length = 9mm } }').unwrap();
     Files.writeText(manifest, Files.readText(manifest).unwrap().replace("\n}",
       declaration("b3", "part", "base.part.hxon") + "\n}")).unwrap();
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(manifest);
     final tab = editor.session;

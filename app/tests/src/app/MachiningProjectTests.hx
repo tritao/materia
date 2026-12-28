@@ -1,7 +1,6 @@
 package app;
 
 import RobotKitRuntime;
-import app.Main.ReferenceEditorApp;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
@@ -56,7 +55,7 @@ import toolpathkit.motion.MachiningStock;
 @:access(processkit.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(robotkit.control.CellSignalBus)
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 @:access(processkit.session.CellSignals)
 @:access(robotkit.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
@@ -184,7 +183,7 @@ class MachiningProjectTests {
     if (scene == null) scene = root + "/machines/flexspline-hobber/" + "hobber.scene.json";
     final fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, "/tmp/hobber-interactive-" + std.process.Environment.id() + ".json");
+    final editor = EditorApp(fonts, "/tmp/hobber-interactive-" + std.process.Environment.id() + ".json");
     editor.simulation.backgroundPacing = true;
     defer {
       editor.dispose();

@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import haxeon.ui.LayoutFrame;
 import machinekit.recipe.ui.AssemblyLinkInspector;
 import std.fs.Files;
@@ -46,7 +46,7 @@ class LinkedPartSuppressionTests {
     Files.writeText(directory + "/lug.part.hxon",
       Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
 
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     final frame = LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);

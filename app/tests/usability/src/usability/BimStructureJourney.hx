@@ -8,7 +8,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  * rooms: columns and the beam across them, a copied level under a roof whose form changes, the stair that the copy makes
  * possible, and the foundations. Every step is audited at both window sizes.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.Main.ReferenceEditorApp)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimStructureJourney {
   static inline final BEAM_NEEDS = "Beams span two columns. Place two on this level first.";
   static inline final STAIR_NEEDS = "Stairs need a level above this one.";

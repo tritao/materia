@@ -1,15 +1,15 @@
 package app.workbench;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
+import app.chrome.ProjectBrowserPanel;
 import app.core.workbench.HostServices;
 import app.core.workbench.HostServices.InspectorHostService;
 import app.core.workbench.HostServices.PanelHostService;
 import app.core.workbench.HostServices.PlanToolService;
 import app.core.workbench.HostServices.ProjectBrowserService;
 import app.core.workbench.HostServices.ViewportHostService;
-import app.editor.chrome.ProjectBrowserPanel;
 import app.simulation.SimulationSessionController;
-import app.ui.EditorPerspectiveViewport;
+import app.viewport.EditorPerspectiveViewport;
 import cadkit.ui.CadHostService;
 import cadkit.ui.CadHostService.CadHostServices;
 import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
@@ -50,7 +50,7 @@ import simkit.ui.SimulationHostService.SimulationTransportHost;
  */
 class EditorHostServices {
   /** Called once by the editor's constructor, before any workbench registers its commands and panels. */
-  public static function register(app:ReferenceEditorApp):Void {
+  public static function register(app:EditorApp):Void {
     final slots = app.extensions;
     final shell = ShellServices(app);
     slots.set<PanelHostService>(HostServices.PANELS, shell);
@@ -78,7 +78,7 @@ class EditorHostServices {
 
 /** Panels, project browser, Escape routing, viewport gestures, and inspector state. */
 private class ShellServices implements PanelHostService implements ProjectBrowserService implements PlanToolService implements ViewportHostService implements InspectorHostService {
-  public function new(final app:ReferenceEditorApp) {}
+  public function new(final app:EditorApp) {}
 
   public function openDrawingPanel(id:String):Void app.showDrawingPanel(id);
 
@@ -110,7 +110,7 @@ private class DocumentServices implements CadHostService implements BlueprintHos
     }
   }
 
-  public function new(final app:ReferenceEditorApp) {}
+  public function new(final app:EditorApp) {}
 
   public function selectedGroupLabel():Null<String>
     return app.treeModel.groupInfo(app.treeModel.selectionKey())?.label;
@@ -164,7 +164,7 @@ private class SimulationServices implements SimulationHostService implements Sim
     get return app.previewTransport;
   }
 
-  public function new(final app:ReferenceEditorApp) {}
+  public function new(final app:EditorApp) {}
 
   public function framePresentation():Null<SimulationFrameSummary> return app.currentFramePresentation();
   public function isGeometryPreviewOpen():Bool return app.isKinematicPreviewOpen();

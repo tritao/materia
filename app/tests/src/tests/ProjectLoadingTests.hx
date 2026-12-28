@@ -595,7 +595,7 @@ class ProjectLoadingTests {
       std.fs.Files.write(exported, artifactBytes).unwrap();
       check(app.headless.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
         "artifact requires no source execution");
-      check(app.editor.ProjectUiExtension.open(exported) == null,
+      check(app.project.ProjectUiExtension.open(exported) == null,
         "binary artifacts are never parsed as project UI manifests");
       check(app.headless.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
         "standalone artifact opens without generator");

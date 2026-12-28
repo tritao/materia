@@ -12,7 +12,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  * walls that become a room.
  * Every step is audited at both window sizes.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.Main.ReferenceEditorApp)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimRenovationJourney {
 
   static inline final PARTITION = "Split a room with a partition";

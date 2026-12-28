@@ -1,7 +1,7 @@
 package tests;
 
 import app.core.ui.PerspectiveCamera;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;

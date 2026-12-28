@@ -1,10 +1,10 @@
 package tests;
 
-import app.ui.EditorSceneTree;
+import app.scene.EditorSceneTree;
 import materia.project.SceneArtifact;
 
 /** Every recorded pendant step is a row in the real tree, and selecting it lights exactly the faces it created. */
-@:access(app.ui.EditorScene) class PendantStepLinkTests {
+@:access(app.scene.EditorScene) class PendantStepLinkTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;

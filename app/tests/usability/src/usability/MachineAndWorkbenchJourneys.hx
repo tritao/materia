@@ -620,7 +620,7 @@ class MachineAndWorkbenchJourneys {
       "two files of one name show their folders");
     editor.click("Code", AccessibilityRole.Tab);
     suite.step("second building");
-    editor.click(app.editor.chrome.DocumentTabBar.compactPath(folder + "/north/home.hxon"), AccessibilityRole.Button);
+    editor.click(app.chrome.DocumentTabBar.compactPath(folder + "/north/home.hxon"), AccessibilityRole.Button);
     UsabilitySuite.check(editor.isOn("Code", AccessibilityRole.Tab) && editor.visible(north, AccessibilityRole.Button),
       "the first building is still open");
     suite.step("two tabs");

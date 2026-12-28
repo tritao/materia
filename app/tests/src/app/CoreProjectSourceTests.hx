@@ -1,7 +1,6 @@
 package app;
 
 import RobotKitRuntime;
-import app.Main.ReferenceEditorApp;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.rotateVector;
 import app.headless.MateriaProjectRunner;
@@ -37,7 +36,7 @@ import std.bytes.Bytes;
 @:access(processkit.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(robotkit.control.CellSignalBus)
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 @:access(processkit.session.CellSignals)
 @:access(robotkit.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
@@ -191,7 +190,7 @@ class CoreProjectSourceTests {
     final workspace =
       std.process.Environment.temporaryDirectory().join("materia-background-launch-"
       + std.process.Environment.id()).toString();
-    final editor = ReferenceEditorApp(null, workspace + "-1.json");
+    final editor = EditorApp(null, workspace + "-1.json");
     check(!editor.openingProject() && editor.scene.items().length == 0, "an editor starts with an empty scene");
     editor.openProjectInBackground(manifest);
     check(editor.openingProject() && editor.scene.items().length == 0,
@@ -208,7 +207,7 @@ class CoreProjectSourceTests {
       "tick() opens the launch project once its build ends");
     check(editor.session.missions != null, "the launch project brings its mission");
     editor.dispose();
-    final missing = ReferenceEditorApp(null, workspace + "-2.json");
+    final missing = EditorApp(null, workspace + "-2.json");
     missing.openProjectInBackground(std.fs.Files.canonical(root).unwrap().toString()
       + "/no-such-project/materia.project.hxon");
     final failedBy = std.time.Clock.unixTime() + 60.0;

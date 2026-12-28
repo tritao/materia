@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -23,7 +23,7 @@ class DesignHostTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     final session = editor.session;
     final manifest = directory + "/materia.project.hxon";
@@ -66,7 +66,7 @@ class DesignHostTests {
     editor.openNewTab();
     editor.submit(frame);
     check(editor.session != session && editor.session.architecture == null, "New tab reused building");
-    final reloaded = ReferenceEditorApp(fonts, directory + "/reload.json");
+    final reloaded = EditorApp(fonts, directory + "/reload.json");
     defer reloaded.dispose();
     reloaded.restoreLiveState(editor.liveState());
     check(reloaded.openTabs.length == 2 && reloaded.activeTabIndex == 1, "Reload lost inactive tabs");
@@ -109,7 +109,7 @@ class DesignHostTests {
   }
 
   /** What the Code panel says about valid, restored and wrong text, and how the keyboard and the error lead on. */
-  static function codePanel(editor:ReferenceEditorApp, editing:bimkit.ui.ArchitectureSession, frame:LayoutFrame):Void {
+  static function codePanel(editor:EditorApp, editing:bimkit.ui.ArchitectureSession, frame:LayoutFrame):Void {
     final accepted = editing.accepted;
     function settle():haxeon.ui.core.RenderNode {
       std.time.Clock.sleep(0.45);

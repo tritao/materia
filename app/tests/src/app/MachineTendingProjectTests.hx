@@ -4,7 +4,6 @@ import RobotKitRuntime;
 import TendingCell.TendingMissionChecks;
 import TendingReachCertificate;
 import TendingReachLayout;
-import app.Main.ReferenceEditorApp;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.heldSnapshot;
@@ -44,7 +43,7 @@ import toolpathkit.motion.CncSessionProvider;
 @:access(processkit.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(robotkit.control.CellSignalBus)
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 @:access(processkit.session.CellSignals)
 @:access(robotkit.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
@@ -770,7 +769,7 @@ class MachineTendingProjectTests {
     std.fs.Files.createDirectory(work).unwrap();
     final fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, work + "/workspace.json");
+    final editor = EditorApp(fonts, work + "/workspace.json");
     editor.simulation.backgroundPacing = true;
     var stopGate:Null<std.thread.Semaphore> = null;
     try {

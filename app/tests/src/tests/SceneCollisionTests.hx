@@ -1,10 +1,10 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.ui.AppSettings;
 import app.core.ui.SceneCollisionPair;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
+import app.viewport.EditorPerspectiveViewport;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.properties.PropertyValue;
@@ -13,8 +13,7 @@ import nativekit.scene.Transform;
 import simkit.runtime.SceneCollision;
 
 /** The editor's collision world over plain scene objects (COLLISION.md CL8a) and how it is shown (CL8b). */
-@:access(app.ui.EditorScene) @:access(app.editor
-  .viewport.ScenePresentation) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class SceneCollisionTests {
+@:access(app.scene.EditorScene) @:access(app.scene.ScenePresentation) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class SceneCollisionTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   static function box(id:String, x:Float):projectkit.scene.SceneObjectData return projectkit.scene.SceneObjectData {
@@ -163,7 +162,7 @@ import simkit.runtime.SceneCollision;
   static function editor():Void {
     final directory = "build/collision-ui-test-" + '${std.time.Clock.unixTime()}';
     std.fs.Files.createDirectory(directory).unwrap();
-    final app = ReferenceEditorApp(null, directory + "/workspace.json");
+    final app = EditorApp(null, directory + "/workspace.json");
     final ids:Array<String> = [];
     for (x in [0.0, 0.08]) {
       check(app.scene.createRectangle(), "the editor creates a box");

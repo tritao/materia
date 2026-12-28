@@ -1,9 +1,9 @@
 package tests;
 
 import app.core.ui.EditorWorkspaceLayout;
-import app.editor.viewport.ViewportAnnotations;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
+import app.viewport.EditorPerspectiveViewport;
+import app.viewport.ViewportAnnotations;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.Canvas;
 import haxeon.ui.DisplayList;
@@ -15,7 +15,7 @@ import simkit.ui.ViewportRobotAnnotations;
 import std.Int64;
 
 /** Exercise actual annotation painting, posed occlusion and authored inspection. */
-@:access(app.ui.EditorPerspectiveViewport)
+@:access(app.viewport.EditorPerspectiveViewport)
 class ViewportAnnotationsTests {
   static var assertions = 0;
 

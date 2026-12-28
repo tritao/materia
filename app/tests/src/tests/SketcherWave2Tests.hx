@@ -3,7 +3,7 @@ package tests;
 import CadKit;
 import app.Present;
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.modeling.Plane;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ConstrainedSketch;

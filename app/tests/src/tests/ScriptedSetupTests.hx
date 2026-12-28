@@ -3,7 +3,7 @@ package tests;
 import app.Present;
 import haxeon.ui.ResolvedLayoutItem;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.headless.SceneCodec;
 import app.headless.ScriptOverrides;
 import app.project.ProjectDocumentSession;
@@ -281,7 +281,7 @@ class ScriptedSetupTests {
     check(std.fs.Files.metadata(fontPath).isOk(), "scripted inspector test font is available");
     final fonts = FontCollection.create();
     fonts.add(fontPath);
-    final editor = ReferenceEditorApp(fonts, workspacePath, null, {setupScript: TwoRobotSetupScript.REFERENCE});
+    final editor = EditorApp(fonts, workspacePath, null, {setupScript: TwoRobotSetupScript.REFERENCE});
     editor.workspace.activate("sensors");
     final frame = LayoutFrame(1320.0, 900.0);
     final root = editor.submit(frame);
@@ -343,7 +343,7 @@ class ScriptedSetupTests {
     else if (std.fs.Files.metadata(workspacePath).isOk()) std.fs.Files.delete(workspacePath).unwrap();
   }
 
-  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, key:String):Void {
+  static function click(editor:EditorApp, frame:LayoutFrame, key:String):Void {
     var button:RenderNode = Present.of(sensorAction(editor.submit(frame), key));
     check(button != null && button.resolved != null, "inspector action exists: " + key);
     var bounds = Present.of(button.resolved).clippedViewportBounds();

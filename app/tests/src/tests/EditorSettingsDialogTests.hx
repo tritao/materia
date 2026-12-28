@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import app.core.ui.AppSettings;
 import haxeon.ui.FontCollection;
@@ -16,7 +16,7 @@ import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 import haxeon.ui.theme.Theme;
 
 /** The Editor Settings dialog: opening, editing, resetting and closing it in a laid-out editor. */
-@:access(app.Main.ReferenceEditorApp) class EditorSettingsDialogTests {
+@:access(app.EditorApp) class EditorSettingsDialogTests {
   static final DIRECTORY = "build/editor-settings-dialog-test";
 
   public static function main():Int {
@@ -41,7 +41,7 @@ import haxeon.ui.theme.Theme;
     check(std.fs.Files.metadata(fontPath).isOk(), "a test font is available");
     final fonts = FontCollection.create();
     fonts.add(fontPath);
-    final editor = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final editor = EditorApp(fonts, DIRECTORY + "/workspace.json");
     final frame = LayoutFrame(1320.0, 900.0);
     editor.submit(frame);
     check(editor.settingsPanel == null && closeButton(editor.submit(frame)) == null,
@@ -129,7 +129,7 @@ import haxeon.ui.theme.Theme;
     viewSettings(fonts);
 
     // A restarted editor keeps the new binding.
-    final restarted = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final restarted = EditorApp(fonts, DIRECTORY + "/workspace.json");
     check(!restarted.commands.dispatch(UiKey.Comma, UiModifier.Control) && restarted.commands.dispatch(UiKey.O,
       UiModifier.Control | UiModifier.Shift) && restarted.settingsPanel != null,
       "custom shortcuts survive a restart");
@@ -145,7 +145,7 @@ import haxeon.ui.theme.Theme;
   static inline final SETTINGS = "Editor Settings...";
 
   /** Clicks the control `control` finds in a fresh submission, and submits again. */
-  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, control:(RenderNode) -> Null<RenderNode>,
+  static function click(editor:EditorApp, frame:LayoutFrame, control:(RenderNode) -> Null<RenderNode>,
       what:String):Void {
     final node = control(editor.submit(frame));
     if (node == null || !UiQuery.visible(node)) throw "a control is visible: " + what;
@@ -175,13 +175,13 @@ import haxeon.ui.theme.Theme;
   static function shortcutButton(root:RenderNode, command:String):Null<RenderNode> return shortcutControl(root,
     command);
 
-  static function shortcuts(editor:ReferenceEditorApp):ShortcutsPanelController {
+  static function shortcuts(editor:EditorApp):ShortcutsPanelController {
     final open:Null<ShortcutsPanelController> = editor.shortcutsPanel;
     if (open == null) throw "the shortcuts tab is not open";
     return open;
   }
 
-  static function panel(editor:ReferenceEditorApp):SettingsPanelController {
+  static function panel(editor:EditorApp):SettingsPanelController {
     final open:Null<SettingsPanelController> = editor.settingsPanel;
     if (open == null) throw "the settings dialog is not open";
     return open;
@@ -189,7 +189,7 @@ import haxeon.ui.theme.Theme;
 
   /** The grid, lighting and theme: menu commands save them, the dialog changes them, a restart keeps them. */
   static function viewSettings(fonts:FontCollection):Void {
-    final editor = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final editor = EditorApp(fonts, DIRECTORY + "/workspace.json");
     final store = editor.preferences.store;
     check(editor.gridVisible
       && !editor.gridSnapEnabled && editor.gridSpacing == 0.2 && editor.lightingPreset == 0 && !editor.appearance.dark,
@@ -225,11 +225,11 @@ import haxeon.ui.theme.Theme;
     store.set(AppSettings.COLOR_SCHEME, PropertyValue.Enum("dark"));
     editor.dispose();
 
-    final restarted = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final restarted = EditorApp(fonts, DIRECTORY + "/workspace.json");
     check(restarted.appearance.dark && !restarted.gridVisible
       && restarted.gridSnapEnabled && restarted.gridSpacing == 0.25 && restarted.lightingPreset == 2,
       "a restarted editor starts with the saved view settings");
-    final launchedLight = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json", Theme.light());
+    final launchedLight = EditorApp(fonts, DIRECTORY + "/workspace.json", Theme.light());
     check(!launchedLight.appearance.dark
       && launchedLight.preferences.store.getString(AppSettings.COLOR_SCHEME) == "dark",
       "a theme given at launch wins for that run without changing the saved one");

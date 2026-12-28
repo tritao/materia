@@ -1,0 +1,807 @@
+package app;
+
+import app.core.hxon.HxonCodeFont;
+import app.core.project.DocumentSessionSurface;
+import app.core.project.SceneFileDialogs;
+import app.core.ui.AppPreferences;
+import app.core.ui.EditorAppearance;
+import app.core.ui.EditorMode;
+import app.core.ui.EditorStyles;
+import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
+import app.core.ui.EditorWorkspaceLayout;
+import app.core.ui.SceneCollisionPair;
+import app.core.ui.SceneSurface;
+import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
+import app.core.workbench.WorkbenchRegistry;
+import app.workbench.BuiltinWorkbenches;
+import app.chrome.DocumentTabBar.DocumentTab;
+import app.chrome.EditorChrome;
+import app.chrome.EditorChromeState;
+import app.chrome.EditorToolbar;
+import app.chrome.ExampleCatalog;
+import app.headless.ExampleCatalogData;
+import app.headless.ExampleCatalogData.ExampleEntry;
+import app.scene.InspectorPanel;
+import app.scene.InspectorPanel.RecentInspector;
+import app.project.ProjectUiExtension;
+import app.headless.DesignProject;
+import app.headless.DesignProject.DesignSelection;
+import app.headless.DesignProject.ProjectStart;
+import app.headless.ProjectManifestSnapshot;
+import app.project.ExampleLoadController;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectLoadJob.ExampleLoadJob;
+import app.project.ProjectVariantController;
+import app.project.SceneDocumentController;
+import app.project.TabDeck;
+import app.project.TabSessionController;
+import app.project.WorkspaceSaveWorker;
+import app.simulation.ApplicationPresentationSnapshot;
+import app.simulation.ApplicationSimulation;
+import simkit.runtime.ProjectKinematicPreview;
+import app.core.workbench.DocumentDomain.DocumentDomainHandler;
+import app.core.workbench.DocumentDomain.WorkbenchDomains;
+import app.simulation.SimulationBuildJob;
+import app.simulation.SimulationHostState;
+import app.simulation.SimulationSessionController;
+import app.simulation.SimulationStopJob;
+import app.session.EditorConsoleLog;
+import app.session.EditorHostRuntime;
+import app.session.EditorHostRuntime.EditorAppOptions;
+import app.session.EditorLauncher;
+import app.viewport.EditorPerspectiveViewport;
+import app.scene.EditorScene;
+import app.scene.EditorSceneTree;
+import app.session.EditorSessionManager;
+import app.session.EditorSessionManager.FileDockWorkspacePersistence;
+import app.viewport.PresentationViewportController;
+import app.workbench.EditorHostServices;
+import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutFrame;
+import haxeon.ui.Rect;
+import haxeon.ui.component.TrackedScope;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.UiContext;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.View;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.docking.DockWorkspaceModel;
+import haxeon.ui.docking.DockWorkspaceSnapshot;
+import haxeon.ui.host.UiApplication;
+import haxeon.ui.host.UiApplication.UiDiagnosticsProvider;
+import haxeon.ui.host.UiHostContext;
+import haxeon.ui.icons.IconName;
+import haxeon.ui.lab.ComponentLab;
+import haxeon.ui.properties.PropertyInspector;
+import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
+import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
+import haxeon.ui.settings.ShortcutBindings;
+import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
+import haxeon.ui.style.StyleClass;
+import haxeon.ui.theme.Theme;
+import haxeon.ui.widgets.commands.CommandButton;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.text.Text;
+import humankit.ui.HumanLaunchContributor;
+import machinekit.ui.CncWorkbench;
+import machinekit.ui.ExtrusionBrowser;
+import machinekit.ui.ExtrusionEditing.ExtrusionEditingSurface;
+import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
+import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import projectkit.scene.HxonFileWatcher;
+import projectkit.scene.ProjectLoadControl;
+import simkit.blueprint.ui.AssemblyWorkbench;
+import simkit.blueprint.ui.ProjectVariantModel;
+import simkit.runtime.SimulationRuntime;
+import simkit.ui.FidelityPanel.FidelityPreviewCursorState;
+import simkit.ui.FidelityPanel.GeometryPreviewTransport;
+import simkit.ui.MachineControlPanel.MachineControlHost;
+import simkit.ui.MissionController;
+import simkit.ui.SensorConfiguration;
+import simkit.ui.SensorPanel.ScriptOwnershipSurface;
+import simkit.ui.SensorPanel.SensorPanelHost;
+import simkit.ui.SensorPanel.SensorPresentationSnapshot;
+import simkit.ui.SimulationControlSurface;
+import simkit.ui.SimulationControlSurface.JointEditHandle;
+import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
+import simkit.ui.SimulationWorkbench;
+import std.Observable;
+import std.json.JsonValue;
+
+/** Shared/app integration object passed to a platform frame loop. */
+class EditorApp implements EditorAppHost implements UiApplication implements UiDiagnosticsProvider implements ExtrusionPanelHost implements MachineControlHost implements SensorPanelHost implements Observable implements std.Disposable {
+  public static inline final DEFAULT_WINDOW_WIDTH:Int = 1600;
+  public static inline final DEFAULT_WINDOW_HEIGHT:Int = 1000;
+  public static inline final WORKSPACE_KEY:String = "reference-editor";
+  /** The scope of the Escape that leaves a plan tool, apart from the global one so that both can have the key. */
+  internal static inline final PLAN_SCOPE = "plan";
+  /** The saved worker documents: the rack-to-table demo, and the gallery of every case the worker is built for. */
+  public static inline final WORKER_RACK_TO_TABLE = ExampleCatalogData.WORKER_RACK_TO_TABLE;
+  public static inline final WORKER_GALLERY = ExampleCatalogData.WORKER_GALLERY;
+
+  public function lookAtSketch():Bool return perspectiveViewport?.lookAtSketch() ?? false;
+  public function toggleSketchSlice():Void perspectiveViewport?.toggleSlice();
+  public function isSketchSliced():Bool return perspectiveViewport?.isSliced() == true;
+  public var machineSession:MachineDocumentSurface {
+    get return session;
+  }
+  public var machineSimulation:SimulationControlSurface {
+    get return simulation;
+  }
+  public function isSimulationStopping():Bool return simState.isStopping();
+  public function cancelPointer(pointerId:Int, x:Float, y:Float):Void ui.pointerCancel(pointerId, x, y);
+  public function beginAssemblyJointEdit(jointId:String):JointEditHandle return session.beginAssemblyJointEdit(jointId);
+  public function isSectionActive():Bool {
+    final viewport = perspectiveViewport;
+    return viewport != null && viewport.sectionActive();
+  }
+  public function inspectSection(sceneObjectId:String):Void {
+    final viewport = perspectiveViewport;
+    if (viewport != null) PresentationViewportController.inspectSection(viewport, sceneObjectId);
+  }
+  public function flipSection():Void {
+    final viewport = perspectiveViewport;
+    if (viewport != null) PresentationViewportController.flipSection(viewport);
+  }
+  public function closeSection(fitAll:Bool = false):Void {
+    final viewport = perspectiveViewport;
+    if (viewport != null) PresentationViewportController.closeSection(viewport, fitAll);
+  }
+  public function scriptOwnership():Null<ScriptOwnershipSurface> return session.scriptOwnership;
+  public function isSimulationPending():Bool return simulation.pending(sensors, scene);
+  public function sensorPresentation():Null<SensorPresentationSnapshot> return currentFramePresentation();
+  public function simulatedCameraProblems():Array<String> {
+    final cameras = simulation.simulatedCameras();
+    return cameras == null ? [] : cameras.problems();
+  }
+  public function simulatedCameraStatus(id:String):String {
+    final cameras = simulation.simulatedCameras();
+    return cameras == null ? "Not simulated" : cameras.status(id);
+  }
+  public function reloadScript():Void EditorHostRuntime.reloadScript(this);
+  public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
+  public function isDocumentBlocked():Bool return documents.blocked();
+  public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
+  public function lastFailureMessage():Null<String> return console.lastFailure;
+  public function viewportWidthPx():Float return viewportWidth;
+  public function isSimulationTransitioning():Bool return simState.isTransitioning();
+  public function previewBlockFor(level:nativekit.sim.SimulationFidelity):Null<String>
+    return simulation.previewBlock(level, session);
+  public function activeFidelityLabel():String return simulation.fidelityLabel();
+  public function kinematicPreviewState():Null<FidelityPreviewCursorState>
+    return simState.kinematicPreview?.cursorSummary();
+  public function kinematicPreviewStockTime():Float return simState.kinematicPreview?.stockTime ?? 0.0;
+  public var extrusionScene:ExtrusionEditingSurface {
+    get return session.scene;
+  }
+  public function isKinematicPreviewOpen():Bool return simState.kinematicPreview != null;
+  public function extrusionDocumentLock():Null<String> return EditorHostRuntime.extrusionDocumentLock(this);
+  public function extrusionPendingReason():Null<String> return EditorHostRuntime.extrusionPendingReason(this);
+  public function requestNewSceneTab():Void TabSessionController.requestNewInTab(this);
+  public function isEmptyUntitledTab():Bool return TabSessionController.isEmptyUntitledTab(this);
+  public function hasOpenDocumentPath(path:String):Bool return tabs.hasOpenPath(path);
+  public function extrusionRecipeDocument():Null<cadkit.parametric.Document> return session.recipeDocument;
+  public var extrusionFrameSession:ExtrusionFrameSessionSurface {
+    get return session;
+  }
+  public function openGeneratedFrameArtifact(bytes:std.bytes.Bytes, path:String):Void
+    TabSessionController.openGeneratedFrameArtifact(this, bytes, path);
+  public function hasViewport():Bool return perspectiveViewport != null;
+  public function beginExtrusionPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void
+    perspectiveViewport?.beginExtrusionPick(onPick, onCancel);
+  public function cancelExtrusionPick():Void perspectiveViewport?.cancelExtrusionPick();
+  public function openExternalUrl(url:String):Bool
+    return nativekit.ffi.NativeKitWindow.nk_shell_open_url(url) == nativekit.ffi.NativeKitTypes.Result.Ok;
+
+  /** When the status selection text was last clicked to copy it, `std.time.Clock.unixTime()`. */
+  internal var statusCopiedAt:Float = -100.0;
+  public final ui:UiContext;
+  public final extensions = ExtensionMap();
+  internal var appearance:EditorAppearance;
+  public final commands:CommandRegistry;
+  public final workspace:DockWorkspaceModel;
+  internal var workspacePanelContents:Array<DockPanelContent> = [];
+  public final workspacePath:String;
+  internal final thumbnails:app.chrome.DocumentThumbnails;
+  public final simulation:ApplicationSimulation;
+  internal final simState = SimulationHostState();
+  public var simulationBuild:Null<SimulationBuildJob> {
+    get return simState.simulationBuild;
+  }
+  public var simulationStop:Null<SimulationStopJob> {
+    get return simState.simulationStop;
+  }
+  @:borrowed public var kinematicPreview:Null<ProjectKinematicPreview> {
+    get return simState.kinematicPreview;
+  }
+  /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */
+  public var previewTransport:Null<GeometryPreviewTransport> {
+    get return simState.previewTransport;
+  }
+  public var collisionSummary:Null<String> {
+    get return simState.collisionSummary;
+  }
+  /** The level Preview runs: the user's choice while the open project supports it, else the first level it supports. */
+  public var previewFidelity:nativekit.sim.SimulationFidelity {
+    get return simState.resolvePreviewFidelity(simulation, session);
+    set(level) {
+      simState.chosenPreviewFidelity = level;
+      return level;
+    }
+  }
+  internal final storage:FileDockWorkspacePersistence;
+  internal final workspaceSaves:WorkspaceSaveWorker;
+
+  /** Whether the transport may act: nothing is being built or stopped, and the open document can be simulated. */
+  public function isSimulationActive():Bool return simulation.isActive();
+
+  public function canSimulate():Bool return activeDomain()?.supportsSimulation() != false && !documents.blocked()
+    && !simState.simulationBusy();
+
+  /** Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves. */
+  public function closeGeometryPreview(?reason:String):Void simState.closeGeometryPreview(log, reason);
+
+  public function openGeometryPreview():Void {
+    if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
+    SimulationWorkbench.existingMachineControlPanel(this)?.commitGesture();
+    simState.openGeometryPreview(session, scene, simulation.timestep, log);
+    enterSimulationMode();
+  }
+
+  public function hostUiContext():Null<UiHostContext> return hostContext;
+
+  public function lightingPresetIndex():Int return lightingPreset;
+
+  public function inspectionCameraPanel():app.viewport.InspectionCameraPanel return inspectionCamera;
+
+  public function currentFramePresentation():Null<ApplicationPresentationSnapshot>
+    return simState.currentFramePresentation(simulation.isActive());
+
+  public final plugins:EditorPluginBundle;
+  public private(set) var session:ProjectDocumentSession;
+  final configureSession:Null<(DocumentSessionSurface) -> Void>;
+
+  /** Every tab, including a staged or restored one, uses this editor host's session configuration. */
+  internal function createSession():ProjectDocumentSession {
+    final created = ProjectDocumentSession(false, plugins);
+    if (configureSession != null) configureSession(created);
+    return created;
+  }
+
+  internal final tabs = TabDeck();
+  internal var openTabs:Array<DocumentTab> {
+    get return tabs.openTabs;
+  }
+  internal var activeTabIndex:Int {
+    get return tabs.activeTabIndex;
+  }
+
+  internal function makeTab(tabSession:ProjectDocumentSession):DocumentTab
+    return TabSessionController.makeTab(this, tabSession);
+
+  internal function installTab(tab:DocumentTab):Void {
+    session = tab.session;
+    documents = tab.documents;
+    projectVariants = tab.projectVariants;
+    missionController = tab.missionController;
+  }
+
+  /** The path the active document has in the recent files: its design project's when it is part of one. */
+  internal function recentPath():Null<String> return session.designProject?.path ?? session.path;
+
+  internal function openPathInNewTab(path:String):Void TabSessionController.openPathInNewTab(this, path);
+
+  internal function createProject(destination:std.fs.Path, start:ProjectStart):Void
+    TabSessionController.createProject(this, destination, start);
+
+  internal final projectLinkEditor = app.project.ProjectLinkEditor();
+
+  internal function editProject(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
+      change:projectkit.authoring.ProjectEdit):Void TabSessionController.editProject(this, project, link, change);
+
+  internal function openProjectLink(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
+      ?root:DesignSelection):Void TabSessionController.openProjectLink(this, project, link, root);
+
+  internal function switchTab(index:Int):Void TabSessionController.switchTab(this, index);
+
+  internal function openNewTab():Void TabSessionController.openNewTab(this);
+
+  internal function closeTab(index:Int):Void TabSessionController.closeTab(this, index);
+
+  internal function activeDomain():Null<DocumentDomainHandler>
+    return WorkbenchDomains.active(session.workbenches(), session);
+
+  internal function syncDomainLayout():Void EditorSessionManager.syncDomainLayout(this);
+
+  public function showDrawingPanel(id:String):Void {
+    final domain = activeDomain();
+    if (domain == null) return;
+    if (mode != EditorMode.Design) switchMode(EditorMode.Design);
+    if (domain.showPanel(workspace, session, id)) invalidateView();
+  }
+
+  public private(set) var documents:SceneDocumentController;
+  public var documentSession:DocumentSessionSurface {
+    get return session;
+  }
+  public var sceneSurface:SceneSurface {
+    get return session.scene;
+  }
+  @:borrowed public var scene:EditorScene {
+    get return session.scene;
+  }
+  public final files:Null<SceneFileDialogs>;
+  internal var sceneGeneration:Int = 0;
+  internal var treeModel:EditorSceneTree;
+  public private(set) var missionController:MissionController;
+  public private(set) var projectVariants:ProjectVariantController;
+  public var designVariantModel:ProjectVariantModel {
+    get return AssemblyWorkbench.designVariantModel(this);
+  }
+  internal final inspectionCamera = app.viewport.InspectionCameraPanel();
+  internal final sceneCard = app.viewport.SceneControlsCard();
+  internal var inspectionCameraRequested = false;
+  internal final console = EditorConsoleLog();
+  internal var logLines:Array<String> {
+    get return console.logLines;
+  }
+  internal var gridVisible:Bool = true;
+  internal var cosmeticThreadsVisible:Bool = true;
+  internal var simulationOverlaysVisible:Bool = true;
+  internal var collisionsVisible:Bool = true;
+  internal var collisionNearMillimetres:Float = 10.0;
+  internal var gridSnapEnabled:Bool = false;
+  internal var gridSpacing:Float = 0.25;
+  /** The viewport's lighting preset number, from the saved setting. */
+  internal var lightingPreset:Int = 0;
+  internal final chrome = EditorChromeState();
+  internal var viewportWidth:Float = DEFAULT_WINDOW_WIDTH;
+  internal var viewportHeight:Float = DEFAULT_WINDOW_HEIGHT;
+  internal var toolbarDensity:EditorToolbarDensity = Full;
+  public private(set) var mode:EditorMode = EditorMode.Design;
+  internal function setMode(next:EditorMode):Void mode = next;
+  public private(set) var preferences:AppPreferences;
+  /** The open Editor Settings dialog's state, or null while it is closed. */
+  public private(set) var settingsPanel:Null<SettingsPanelController> = null;
+  public private(set) var shortcutsPanel:Null<ShortcutsPanelController> = null;
+  /** "general" or "shortcuts": the Editor Settings tab shown. */
+  public private(set) var settingsTab:String = "general";
+  internal function setSettingsPanels(settings:Null<SettingsPanelController>,
+      shortcuts:Null<ShortcutsPanelController>):Void {
+    settingsPanel = settings;
+    shortcutsPanel = shortcuts;
+  }
+  internal function setSettingsTab(tab:String):Void settingsTab = tab;
+  /** The user's shortcut choices, applied to `commands` and saved with the settings. */
+  public private(set) var shortcutBindings:ShortcutBindings;
+  internal function setShortcutBindings(bindings:ShortcutBindings):Void shortcutBindings = bindings;
+  /** Samples per pixel the 3D viewport asks for; one is off. Kept when the viewport is replaced. */
+  public private(set) var antialiasing:Int = AppPreferences.DEFAULT_ANTIALIASING;
+  internal function setAntialiasingValue(samples:Int):Void antialiasing = samples;
+  // Start page example that is queued to open; it runs a few frames later so "Opening..." is visible first.
+  internal var startLoading:Null<ExampleEntry> = null;
+  internal var projectOpenStartedAt:Float = 0.0;
+  internal var projectFrameControl:Null<ProjectLoadControl> = null;
+  internal var startLoadDelay:Int = 0;
+  // Whether the queued document gets a tab of its own; the project the editor is launched with uses the first one.
+  internal var startInOwnTab:Bool = false;
+  // The manifest the user reviewed for the queued project, checked again just before its code runs.
+  internal var startManifest:Null<ProjectManifestSnapshot> = null;
+  // The worker-thread build behind startLoading, when the example is a project.
+  internal var startJob:Null<ExampleLoadJob> = null;
+  internal var startFailure:Null<String> = null;
+  internal var startLoadingPhase:String = "Starting";
+  internal var startLoadingElapsedSeconds:Int = 0;
+  internal var startLoadingCancelling:Bool = false;
+  internal final startExamples = app.chrome.ExampleBrowser();
+  internal var lastRecordedPath:Null<String> = null;
+  // Each mode keeps the layout it was left in; the mode set itself is never persisted.
+  internal final modeSnapshots:Map<String, DockWorkspaceSnapshot> = Map();
+  // Mode to return to when the simulation stops after Play switched into Simulate.
+  internal var modeBeforePlay:Null<EditorMode> = null;
+  public final catalogBrowser = app.core.ui.CatalogBrowser();
+  public var extrusionBrowser:ExtrusionBrowser {
+    get return ExtrusionBrowser.of(this);
+  }
+  internal var componentLab:Null<ComponentLab> = null;
+  public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
+  internal function setPerspectiveViewport(viewport:Null<EditorPerspectiveViewport>):Void
+    perspectiveViewport = viewport;
+  internal final hostContext:Null<UiHostContext>;
+  @:unobservable internal final hxonWatcher:HxonFileWatcher;
+  /**
+   * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
+   * which nothing it read changed reuses the submitted tree, and otherwise only what read a change runs again.
+   */
+  @:unobservable internal final root:TrackedScope;
+  @:unobservable internal var sceneInspector:Null<PropertyInspector> = null;
+  @:unobservable internal var inspectorSelectionRevision:Int = -1;
+  /** The selected object's rows, made again when the selection changes (`scenePropertiesKey`). */
+  @:unobservable internal var sceneProperties:Null<Array<haxeon.ui.properties.PropertyDescriptor>> = null;
+  @:unobservable internal var scenePropertiesKey:String = "";
+  /**
+   * The inspector state of the most recently selected objects, newest first, by `scenePropertiesKey`: an object selected
+   * again shows its drafts, errors, open sections and scroll position as they were left.
+   */
+  @:unobservable internal var recentInspectors:Array<RecentInspector> = [];
+
+  internal function inspectorState(key:String):PropertyInspectorController return InspectorPanel.inspectorState(this,
+    key);
+  internal var projectUiExtension:Null<ProjectUiExtension> = null;
+  internal var projectUiReference:Null<String> = null;
+  internal var projectUiError:Null<String> = null;
+  public var projectInitialAction:Null<String> = null;
+  internal var sketchScopeActive:Bool = false;
+  internal var planScopeActive:Bool = false;
+  /** The workbenches whose commands are in `commands`, and the ids of those. */
+  internal var commandWorkbenches:Null<WorkbenchRegistry>;
+  internal var workbenchCommandIds:Array<String> = [];
+  internal var refinementFrameSubmitted:Bool = false;
+  internal final semanticRecordPath:Null<String>;
+  internal var lastRecordedSelection:String = "";
+  internal var lastSemanticAction:Null<{action:String, data:Any}> = null;
+  public var sensors:SensorConfiguration {
+    get return session.sensors;
+  }
+
+  public function new(?fonts:FontCollection, ?workspaceFile:String, ?theme:Theme, ?options:EditorAppOptions) {
+    final hostContext = options?.hostContext;
+    final setupScript = options?.setupScript;
+    final projectPath = options?.projectPath;
+    final recordPath = options?.recordPath;
+    final demo = options?.demo ?? false;
+    final files = options?.files;
+    final projectVariant = options?.projectVariant;
+    final configureSession = options?.configureSession;
+    plugins = options?.plugins ?? BuiltinWorkbenches.defaultBundle();
+    this.configureSession = configureSession;
+    this.hostContext = hostContext;
+    var renderRoot:() -> View = () -> Text("");
+    root = TrackedScope("editor", () -> renderRoot());
+    CncWorkbench.registerHardwareDrivers();
+    hxonWatcher = HxonFileWatcher(() -> {
+      final events = hostContext?.events;
+      if (events != null) events.post(() -> {});
+    });
+    semanticRecordPath = recordPath;
+    workspacePath = workspaceFile == null || workspaceFile == ""
+      ? EditorSessionManager.defaultWorkspacePath() : workspaceFile;
+    preferences = AppPreferences.besideWorkspace(workspacePath, plugins.createSettingsRegistry());
+    thumbnails = app.chrome.DocumentThumbnails(workspacePath);
+    sceneCard.attach(preferences.store);
+    appearance = EditorAppearance(theme ?? EditorSessionManager.savedThemeFor(preferences));
+    if (fonts != null) HxonCodeFont.load(fonts);
+    ui = UiContext(null, fonts, appearance.theme);
+    ui.setStyleSheet(EditorStyles.styles());
+    commands = ui.commands;
+    simulation = ApplicationSimulation(SimulationRuntime.createDefaultWorld(), ApplicationSimulation.MUJOCO,
+      plugins:);
+    simulation.backgroundPacing = hostContext != null;
+    session = ProjectDocumentSession(demo, plugins);
+    if (configureSession != null) configureSession(session);
+    storage = FileDockWorkspacePersistence(workspacePath);
+    workspaceSaves = WorkspaceSaveWorker(storage, WORKSPACE_KEY);
+    antialiasing = preferences.antialiasing;
+    session.beforeReplace = simulation.clear;
+    if (setupScript != null) {
+      final scripted = session.openScript(setupScript);
+      simulation.setBackend(scripted.backend);
+      simulation.setTimestep(scripted.timestep);
+    }
+    // A window must paint its first frame before a project builds, so a hosted editor opens the launch
+    // project on a worker thread once it is up. Without a window there is nothing to keep responsive.
+    final initial = EditorSessionManager.openInitialProject(session, projectPath, projectVariant, hostContext != null);
+    // The initial viewport below already belongs to this generation. Saving must
+    // not replace it or discard the user's framing.
+    sceneGeneration = session.generation;
+    // The launcher gives native file dialogs when its host has a window for them; a headless run opens none.
+    this.files = files;
+    var onDocumentChanged:() -> Void = () -> {};
+    var onCommitDrag:() -> Void = () -> {};
+    var onCancelDrag:() -> Void = () -> {};
+    var onInvalidateView:() -> Void = () -> {};
+    var onVariantApplied:() -> Void = () -> {};
+    var onVariantBlocked:() -> Bool = () -> false;
+    var onMissionSelect:(String) -> Void = _ -> {};
+    documents = SceneDocumentController(session, (save, path, complete) -> {
+      final chooser = files;
+      if (chooser == null) complete(null, "File dialogs require the desktop host");
+      else chooser.choose(save, path, complete);
+    }, () -> onDocumentChanged(), () -> onCommitDrag(), () -> onCancelDrag());
+    #if !wasm
+    if (files != null) documents.confirmUnsaved = files.confirmUnsaved;
+    #end
+    projectVariants = ProjectVariantController(session,
+      simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
+      () -> hostContext?.events);
+    missionController = MissionController(session, simulation, () -> onInvalidateView(),
+      id -> onMissionSelect(id), CncJobCapability.of);
+    treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
+      WorkbenchDomains.active(session.workbenches(), session)?.hierarchyProvider(session));
+    workspace = EditorSessionManager.createWorkspaceModel(plugins);
+    shortcutBindings = ShortcutBindings(commands, preferences.store);
+
+    // Every non-nullable field is now initialized; bind live callbacks and finish setup.
+    renderRoot = view;
+    session.beforeReplace = () -> SimulationSessionController.clear(this);
+    onDocumentChanged = documentChanged;
+    onCommitDrag = commitActiveDrag;
+    onCancelDrag = cancelActiveDrag;
+    onInvalidateView = invalidateView;
+    onVariantApplied = () -> {
+      documentChanged();
+      commands.execute("scene.fit-all");
+    };
+    onVariantBlocked = () -> documents.blocked() || simState.kinematicPreview != null;
+    onMissionSelect = id -> {
+      scene.selectTreeKey(session.assemblySceneId(id));
+      invalidateView();
+    };
+    EditorHostServices.register(this);
+    EditorSessionManager.initializeHost(this, {
+      deferredProject: initial.deferredProject,
+      projectPath: projectPath,
+      projectVariant: projectVariant,
+      designFailure: initial.designFailure,
+      demo: demo
+    });
+  }
+
+  /**
+   * The per-frame update step, run before a build: samples live simulation state into the panels and the inspection
+   * camera and advances viewport animation. Builds only read what it leaves.
+   */
+  public function updatePresentation(deltaSeconds:Float):Void
+    PresentationViewportController.updatePresentation(this, deltaSeconds);
+
+  /** Build the shared view tree for one host frame, after `updatePresentation`. */
+  public function view():View return EditorChrome.buildShellView(this);
+
+  /** Whether a menu, dialog or the palette is open over the workspace. Escape is theirs then. */
+  internal function overlayOpen():Bool
+    return documents.blocked() || settingsPanel != null || chrome.renameId != null || chrome.hasOpenPopover();
+
+  /**
+   * Whether Escape has a domain popover to close or a tool to leave when the canvas does not have the focus, as after
+   * a click on a button that then disappears. A focused text field keeps the key, and so does a drag in the 3D view.
+   */
+  internal function canLeavePlanTool():Bool return EditorHostRuntime.canLeavePlanTool(this);
+
+  /** What Escape does for the active domain: closes its open popover, or leaves the active tool. */
+  internal function leavePlanTool():Void {
+    if (activeDomain()?.handleEscape(session) == true) invalidateView();
+  }
+
+  /** Convenience entry point for a NativeKit host's layout phase. */
+  public function submit(frame:LayoutFrame):RenderNode return EditorHostRuntime.submit(this, frame);
+
+  /** Advance the character preview, then CAD preview refinement after a rendered frame. */
+  public function tick():Void EditorHostRuntime.tick(this);
+
+  /** True from launch until the project named on the command line has opened, failed, or been cancelled. */
+  public function openingProject():Bool return startLoading != null || simState.simulationBuild != null
+    || simState.prepareAfterSimulationStop != null;
+
+  /** Prepare without blocking transport input; install only a complete candidate on this thread. */
+  public function prepareSimulation(?after:() -> Void):Void SimulationSessionController.prepare(this, after);
+
+  public function cancelSimulationBuild():Void SimulationSessionController.cancelBuild(this);
+
+  public function stopSimulation():Void SimulationSessionController.stop(this);
+
+  /**
+   * Queues a project without changing workspace tabs. Shared editor chrome owns loading feedback;
+   * the worker keeps the window responsive and tick() installs the result.
+   */
+  public function openProjectInBackground(path:String, ?variantId:String):Void
+    ExampleLoadController.queueDocument(this, ExampleCatalog.launchEntry(path, variantId), false);
+
+  /** Queues a file the user opened. Its tab comes with the finished project, so Cancel leaves the tabs as they are. */
+  internal function openAcceptedInBackground(path:String, manifest:Null<ProjectManifestSnapshot>):Void
+    ExampleLoadController.queueDocument(this, ExampleCatalog.launchEntry(path), true, manifest);
+
+  /** CPU render completion; this measures frame submission, not monitor scan-out. */
+  public function projectFrameRendered():Void ExampleLoadController.projectFrameRendered(this);
+
+  /** Opens the Start page beside the 3D view. */
+  public function showStartPage():Void ExampleLoadController.showStartPage(this);
+
+  /** Queues the bundled example `id`, as its Start page card does; false when there is no such example. */
+  public function openExampleById(id:String):Bool return ExampleLoadController.openExampleById(this, id);
+
+  internal function projectLoadingFailure():Null<String> return startFailure ?? projectVariants.snapshot().error;
+
+  /** Lists files that came with the one being opened, so that each is one click away on the Start page. */
+  internal function rememberAlso(paths:Array<String>):Void {
+    if (paths.length == 0) return;
+    for (i in 0...paths.length) preferences.addRecent(paths[paths.length - 1 - i]);
+    log("Also loaded, see Recent files on the Start page: " + paths.join(", "));
+  }
+
+  internal function requestOpenPath(path:String):Void {
+    startFailure = null;
+    openPathInNewTab(path);
+  }
+
+  public function invalidateView():Void hostContext?.requestFrame();
+
+  public function context():UiContext return ui;
+
+  public function syncHxonWatcher():Void {
+    if (hostContext != null) _ = hxonWatcher.watch(session.watchedHxonDirectories());
+  }
+
+  public function dispose():Void EditorHostRuntime.dispose(this);
+
+  public function liveState():String return EditorLauncher.liveState(this);
+
+  public function restoreLiveState(source:String):Void EditorLauncher.restoreLiveState(this, source);
+
+  /** Shows an animated glTF character walking around the origin; it is not saved. */
+  public function enableCharacterPreview(path:String, ?clipName:String, ?propPath:String,
+      ?route:Array<Array<Float>>, ?reachTarget:Array<Float>, ?reachClip:String):Void
+    HumanLaunchContributor.enableCharacterPreview(this, path, {
+      clipName: clipName,
+      propPath: propPath,
+      route: route,
+      reachTarget: reachTarget,
+      reachClip: reachClip
+    });
+
+  /** Opens a saved worker example (the rack-to-table demo unless told otherwise) and steps or starts its simulation. */
+  public function enableWorkerDemo(advanceTicks:Int = 0,
+      realtime:Bool = false, document:String = WORKER_RACK_TO_TABLE):Void
+    EditorLauncher.enableWorkerDemo(this, advanceTicks, realtime, document);
+
+  public function hasCharacterPreview():Bool return HumanLaunchContributor.hasCharacterPreview(this);
+
+  public function enableComponentLab(?storyId:String):Void {
+    componentLab = ComponentLab(storyId);
+    invalidateView();
+  }
+
+  /** Machine-readable application state paired with diagnostic frame captures. */
+  public function diagnosticState():JsonValue return EditorLauncher.diagnosticState(this);
+
+  public function resetWorkspace():Void EditorSessionManager.resetWorkspace(this);
+
+  internal function fileBar(context:BuildContext, compact:Bool):View return EditorChrome.fileBar(this, context,
+    compact);
+
+  public function shortcutHint(commandId:String):String return EditorChrome.shortcutHint(this, commandId);
+
+  internal function simulationStateLabel():String return EditorChrome.simulationStateLabel(this);
+
+  internal function statusBar(context:BuildContext):View return EditorChrome.statusBar(this, context);
+
+  internal function statusSelectionLabel():String return EditorChrome.statusSelectionLabel(this);
+
+  internal function statusRuntimeLabel():String return EditorChrome.statusRuntimeLabel(this);
+
+  internal function stopForVariants():Void _ = commands.execute("sim.stop");
+
+  function updateReadOnlyRobots():Void EditorHostRuntime.updateReadOnlyRobots(this);
+
+  internal function sceneAction(commandId:String, label:String, icon:Null<IconName>,
+      ?classes:Array<StyleClass>):CommandButton {
+    final action = CommandButton(commandId, commands, variant: commandId == "scene.apply-sketch"
+      ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon, classes:);
+    return action;
+  }
+
+  internal function startRename(id:String):Void EditorSessionManager.startRename(this, id);
+
+  internal function finishRename():Void EditorSessionManager.finishRename(this);
+
+  public function openSettings():Void EditorSessionManager.openSettings(this);
+
+  public function showSettingsTab(tab:String):Void EditorSessionManager.showSettingsTab(this, tab);
+
+  public function closeSettings():Void EditorSessionManager.closeSettings(this);
+
+  internal function viewportWithControls(context:BuildContext, content:View, availableWidth:Float):View
+    return EditorToolbar.viewportWithControls(this, context, content, availableWidth);
+
+  internal function gridSpacingLabel():String return EditorHostRuntime.gridSpacingLabel(this);
+
+  internal function menuTriggerBounds(event:UiEvent):Rect return EditorHostRuntime.menuTriggerBounds(this, event);
+
+  internal function editingCollisions():Array<SceneCollisionPair>
+    return PresentationViewportController.editingCollisions(this);
+
+  /** Defer launch requests until Simulate; opening a scene never adds a Design camera. */
+  public function requestInspectionCamera():Void {
+    inspectionCameraRequested = true;
+    if (mode == EditorMode.Simulate) openInspectionCamera();
+  }
+  public function openInspectionCamera():Void EditorSessionManager.openInspectionCamera(this);
+
+  internal function perspectivePanel(context:BuildContext, availableWidth:Float):View {
+    return perspectiveViewport
+      == null ? Text("Perspective rendering requires the desktop GPU host.") : viewportWithControls(context,
+      perspectiveViewport.view(),
+      availableWidth);
+  }
+
+  /**
+   * Runs an edit that may fail on its CAD document: a rejected parameter, a feature that does not recompute, or
+   * a kernel error (in the browser, also a kit with no web build), or one the scene refuses. The failure is reported
+   * and the edit dropped.
+   */
+  public function runSceneEdit(label:String, action:() -> Bool):Void
+    EditorHostRuntime.runSceneEdit(this, label, action);
+
+  public function selectedTreeKey():Null<String> return treeModel?.selectionKey();
+
+  public function documentChanged():Void EditorSessionManager.documentChanged(this);
+
+  public function refreshScriptMaterialization(message:String):Void
+    EditorHostRuntime.refreshScriptMaterialization(this, message);
+
+  public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
+    && scene.part == null && session.scriptOwnership
+    == null && !documents.blocked()
+    && !simulation.isActive() && simState.kinematicPreview == null
+    && (perspectiveViewport == null || !perspectiveViewport.dragging());
+
+  internal function commitActiveDrag():Void EditorSessionManager.commitActiveDrag(this);
+
+  /** Follows the current document's scene: its selection, and the objects created in it. */
+  internal function observeScene():Void {
+    scene.onSelectionChanged = updateCommandContext;
+    scene.onSketchRefused = reason -> reportFailure("Could not apply sketch: " + reason);
+    scene.model.onCreated = id -> PresentationViewportController.revealCreated(this, id);
+  }
+
+  /** Abandons the pointer gesture in progress. An open sketch stays open: only Cancel sketch or Discard drops it. */
+  internal function cancelActiveDrag():Void EditorSessionManager.cancelActiveDrag(this);
+
+  internal function updateCommandContext():Void EditorSessionManager.updateCommandContext(this);
+
+  internal function attachSceneRecorder():Void {
+    if (semanticRecordPath != null)
+      scene.onSemanticAction = (action, data) -> EditorSessionManager.recordSemantic(this, action, data);
+  }
+
+  /**
+   * Chooses the viewport's samples per pixel. `remember` keeps the choice for the next launch;
+   * a launch option passes false so it does not overwrite the saved preference.
+   */
+  public function setAntialiasing(samples:Int, remember:Bool = true):Void
+    EditorHostRuntime.setAntialiasing(this, samples, remember);
+
+  /** Switches dock layout and toolbar emphasis; the document, selection, and history are untouched. */
+  public function switchMode(next:EditorMode):Void EditorSessionManager.switchMode(this, next);
+
+  /** Play enters Simulate and remembers where to return; Stop and Design restore it. */
+  public function enterSimulationMode():Void EditorSessionManager.enterSimulationMode(this);
+
+  public function leaveSimulationMode():Void EditorSessionManager.leaveSimulationMode(this);
+
+  public function log(message:String):Void console?.log(message);
+
+  /** Logs a failed edit or command, and shows it in the status bar: the Console may be closed. */
+  public function reportFailure(message:String):Void {
+    console.reportFailure(message, scene.treeSelectionKey());
+    invalidateView();
+  }
+
+  public function clearFailure():Void console.clearFailure();
+
+  /** Opens the Console at a project load failure, which later messages may have pushed out of view. */
+  internal function showLoadFailureInConsole(message:String):Void {
+    console.ensureLogged(message);
+    EditorWorkspaceLayout.showPanel(workspace, "console");
+    invalidateView();
+  }
+
+  internal function showFailureInConsole():Void {
+    console.clearFailure();
+    EditorWorkspaceLayout.showPanel(workspace, "console");
+    invalidateView();
+  }
+}

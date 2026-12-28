@@ -15,7 +15,7 @@ import simkit.ui.MachineControlPanel;
 /** Real assembly, native runtime switches and velocity snapshots; no substituted guard feedback. */
 class EnclosureRuntimeTests {
   static function panelView(panel:MachineControlPanel,
-      editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
+      editor:app.EditorApp):haxeon.ui.core.View {
     panel.update(editor);
     return panel.build(editor, editor.ui.buildContext);
   }
@@ -232,7 +232,7 @@ class EnclosureRuntimeTests {
       "Native E-stop removes cutting permission and keeps the door locked");
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(projectkit.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
-    final editor = app.Main.ReferenceEditorApp(fonts,
+    final editor = app.EditorApp(fonts,
       projectkit.scene.RepositoryFiles.resolve("build/enclosure-ui.json"), null, {demo: true});
     final panel = machinekit.ui.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
     check(panel != null, "Runtime exposes operator guard controls");
@@ -270,7 +270,7 @@ class EnclosureRuntimeTests {
       "Returning to Simulate restores the inspection dock");
     editor.switchMode(app.core.ui.EditorMode.Design);
     final cameraHost = haxeon.ui.host.UiHostContext.detached(fonts, events);
-    final closeup = app.ui.EditorPerspectiveViewport("inspection-test", editor.session.scene, cameraHost);
+    final closeup = app.viewport.EditorPerspectiveViewport("inspection-test", editor.session.scene, cameraHost);
     final editorPresentation = editor.session.presentation;
     if (editorPresentation == null) throw "Missing editor presentation";
     final preset = editorPresentation.views[1];
@@ -415,7 +415,8 @@ class EnclosureRuntimeTests {
     }
     final externalCount = nodeCount(externalIds);
     final enclosureCount = nodeCount(enclosureParts);
-    final mainCamera = app.ui.EditorPerspectiveViewport("main-presentation-test", editor.session.scene, cameraHost);
+    final mainCamera = app.viewport.EditorPerspectiveViewport("main-presentation-test", editor.session.scene,
+      cameraHost);
     mainCamera.setPresentation(editor.session.presentation,
       editor.session.projectAssemblyDefinition,
       editor.session.presentationCenters(),

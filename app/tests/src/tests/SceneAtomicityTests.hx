@@ -1,6 +1,6 @@
 package tests;
 
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 
 /** Failure-injection regressions for the editor's SceneKit publication boundary. */
 class SceneAtomicityTests {

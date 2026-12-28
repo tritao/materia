@@ -5,7 +5,7 @@ import app.core.workbench.EditorPluginBundle;
 import app.headless.SceneCodec;
 import app.headless.ScriptOverrides;
 import app.headless.ScriptOverrides.ScriptSettings;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.project.CanonicalJson;

@@ -2,13 +2,10 @@ package tests;
 
 import CadKit;
 import app.Present;
-import cadkit.ui.CadDocumentSession;
-import cadkit.ui.CadFeatureEditing;
-import cadkit.ui.CadReferenceRepair;
 import app.core.ui.PerspectiveCamera;
 import app.headless.SceneCodec;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.Shape;
 import cadkit.parametric.EvaluationCancelled;
 import cadkit.parametric.ParametricError;
@@ -21,6 +18,9 @@ import cadkit.scene.CadBracketModel;
 import cadkit.scene.CadPlateModel;
 import cadkit.scene.CadPlateModel.CadPlateParameters;
 import cadkit.sketch.SketchConstraint;
+import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadFeatureEditing;
+import cadkit.ui.CadReferenceRepair;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -43,7 +43,7 @@ class CadPlateWorkflowTests {
   }
   static function check(value:Bool, message:String):Void if (!value) throw message;
   static function object(scene:EditorScene,
-      id:String):app.ui.EditorScene.EditorSceneObject return Present.of(scene.object(id));
+      id:String):app.scene.EditorScene.EditorSceneObject return Present.of(scene.object(id));
   static function near(actual:Float,
       expected:Float, message:String):Void nearWithin(actual, expected, 0.00001, message);
 
@@ -930,7 +930,7 @@ class CadPlateWorkflowTests {
     var scene = session.scene;
     check(scene.importStep(sourceFile), "import generic STEP body");
     final id = scene.selectedId;
-    final importedObject:app.ui.EditorScene.EditorSceneObject = Present.of(scene.object(id));
+    final importedObject:app.scene.EditorScene.EditorSceneObject = Present.of(scene.object(id));
     check(importedObject.kind == "cad-step", "imported body has a persistent generic CAD kind");
     final cadSession = scene.cadSession(id);
     final imported = cadSession.copyPublishedShape();
@@ -949,7 +949,7 @@ class CadPlateWorkflowTests {
     session.save(sceneFile);
     session.open(sceneFile);
     scene = session.scene;
-    final reopenedObject:app.ui.EditorScene.EditorSceneObject = Present.of(scene.object(id));
+    final reopenedObject:app.scene.EditorScene.EditorSceneObject = Present.of(scene.object(id));
     check(reopenedObject != null && reopenedObject.kind == "cad-step",
       "scene save and reopen retain a generic imported CAD body");
     scene.select(id);

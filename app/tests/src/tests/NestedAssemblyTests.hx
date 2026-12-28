@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.project.ProjectDocumentSession;
 import haxeon.ui.FontCollection;
 import machinekit.authoring.RecipeDocument;
@@ -200,7 +200,7 @@ class NestedAssemblyTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(manifest);
     final parent = editor.session;

@@ -1,8 +1,8 @@
 package tests;
 
 import app.Present;
-import app.editor.SelectionReference;
-import app.editor.SelectionReference.PickedFace;
+import app.scene.SelectionReference;
+import app.scene.SelectionReference.PickedFace;
 
 /** The status bar's selection text and the text clicking it copies. */
 class SelectionReferenceTests {

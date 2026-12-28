@@ -3,7 +3,7 @@ package tests;
 import app.Present;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorPerspectiveViewport;
+import app.viewport.EditorPerspectiveViewport;
 import haxeon.ui.core.Dependencies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -16,7 +16,7 @@ import std.json.Json;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
 
-@:access(app.ui.EditorPerspectiveViewport) class PresentationRuntimeTests {
+@:access(app.viewport.EditorPerspectiveViewport) class PresentationRuntimeTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -448,7 +448,7 @@ import std.wire.JsonWire;
     fonts.addDefaultFonts();
     final ui = haxeon.ui.core.UiContext(null, fonts);
     final viewport = EditorPerspectiveViewport("offset-selection", session.scene, host);
-    final tree = app.ui.EditorSceneTree(session.scene, definition);
+    final tree = app.scene.EditorSceneTree(session.scene, definition);
     viewport.selectionTree = tree;
     viewport.setPresentation(session.presentation, definition, session.presentationCenters(),
       session.assemblyUnitMetres());
@@ -508,7 +508,7 @@ import std.wire.JsonWire;
   }
 
   static function noPresentationPicking(host:haxeon.ui.host.UiHostContext):Void {
-    final scene = app.ui.EditorScene([projectkit.scene.SceneObjectData {
+    final scene = app.scene.EditorScene([projectkit.scene.SceneObjectData {
       id = "plain",
       label = "Plain",
       type = "rectangle",

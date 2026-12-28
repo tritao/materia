@@ -1,34 +1,31 @@
 package tests;
 
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintViewportHandles;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.PartHandles;
-import cadkit.ui.FastPreviewController;
-import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
-import app.editor.SelectionReference.PickedFace;
-import simkit.blueprint.ui.BlueprintContextBar;
-import cadkit.ui.MechanicalDrawingSession;
-import cadkit.ui.MechanicalDrawingSession.DrawingTool;
-import cadkit.ui.PartContextPopover;
-import app.editor.chrome.SceneAddMenu;
-import cadkit.ui.SketchAnnotationPainter;
-import app.editor.viewport.ViewportClipPlane;
-import app.editor.viewport.ViewportClipPlane.SectionClipState;
+import app.chrome.SceneAddMenu;
 import app.core.editor.viewport.ViewportHandleGizmo;
-import app.editor.viewport.ViewportOrientationCube;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
-import cadkit.ui.ViewportSketchOverlay;
-import cadkit.ui.CadFeatureEditing;
-import app.ui.EditorSessionManager;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.PerspectiveCamera;
+import app.scene.SelectionReference.PickedFace;
+import app.session.EditorSessionManager;
+import app.viewport.ViewportClipPlane;
+import app.viewport.ViewportClipPlane.SectionClipState;
+import app.viewport.ViewportOrientationCube;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import cadkit.ui.CadFeatureEditing;
+import cadkit.ui.FastPreviewController;
+import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
+import cadkit.ui.HxonPartProject;
+import cadkit.ui.MechanicalDrawingSession;
+import cadkit.ui.MechanicalDrawingSession.DrawingTool;
+import cadkit.ui.PartContextPopover;
+import cadkit.ui.PartHandles;
+import cadkit.ui.SketchAnnotationPainter;
+import cadkit.ui.ViewportSketchOverlay;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.Command;
@@ -37,6 +34,9 @@ import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintContextBar;
+import simkit.blueprint.ui.BlueprintViewportHandles;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
 import std.async.Scheduler;
@@ -52,13 +52,13 @@ import std.time.Clock;
  *   3. Datum planes & axes in `.part.hxon` (`addDatumPlane`, `addFaceDatumPlane`, `beginDatumPlaneSketch`)
  *   4. Interactive 3D ViewCube (`ViewportOrientationCube`) hit-testing, hover state, and orientation targets
  */
-@:access(cadkit.ui.PartHandles) @:access(app.ui.EditorScene)
+@:access(cadkit.ui.PartHandles) @:access(app.scene.EditorScene)
 class PartCadParityTests {
-  static function editorScene(part:HxonPartProject):app.ui.EditorScene
-    return part.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
+  static function editorScene(part:HxonPartProject):app.scene.EditorScene
+    return part.scene as? app.scene.EditorScene ?? throw Exception("Expected EditorScene");
 
   static function openPart(source:String, owner:EditorDocument):HxonPartProject
-    return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.ui.EditorScene([item], doc, null,
+    return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.scene.EditorScene([item], doc, null,
       meshes)).part;
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartCadParityTests failed: " + message;
@@ -801,7 +801,7 @@ class PartCadParityTests {
 
     // Multi-sheet assembly pack produces 1 assembly sheet + 2 individual component detail sheets = 3 sheets!
     final asmDrawing = MechanicalDrawingSession();
-    final emptyScene = app.ui.EditorScene();
+    final emptyScene = app.scene.EditorScene();
     defer emptyScene.dispose();
     final packSheets = asmDrawing.composePack(emptyScene, bp).unwrap();
     check(packSheets.length == 3,

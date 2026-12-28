@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.project.BackgroundExport;
 import archkit.OpeningSchedule;
 import archkit.Plan;
@@ -325,7 +325,7 @@ class AsyncExportTests {
       "a changed source is reported");
     final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, folder.join("workspace.json").toString(), null, {demo: true});
+    final editor = EditorApp(fonts, folder.join("workspace.json").toString(), null, {demo: true});
     defer editor.dispose();
     final copy = folder.join("house.hxon").toString();
     Files.writeText(copy, source("aec/archkit/examples/house.hxon")).unwrap();

@@ -1,8 +1,8 @@
 package tests;
 
-import app.editor.SceneTreeReference;
-import app.ui.EditorScene;
-import app.ui.EditorSceneTree;
+import app.scene.EditorScene;
+import app.scene.EditorSceneTree;
+import app.scene.SceneTreeReference;
 import cadkit.modeling.AssemblyModel;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;

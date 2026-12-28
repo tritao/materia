@@ -34,7 +34,7 @@ interface SceneItemView {
 
 /**
  * Minimal domain-free scene contract exposed by `app-core` to workbenches and UI extensions.
- * Implemented directly by `app.ui.EditorScene` without adapter wrappers.
+ * Implemented directly by `app.scene.EditorScene` without adapter wrappers.
  */
 interface SceneSurface {
   public final extensions:ExtensionMap;

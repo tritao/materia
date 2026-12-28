@@ -2,7 +2,7 @@ package tests;
 
 import CadKit;
 import app.core.ui.PerspectiveCamera;
-import app.editor.SelectionReference.PickedFace;
+import app.scene.SelectionReference.PickedFace;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.PartContextPopover;
 import cadkit.ui.PartHandles;
@@ -14,13 +14,13 @@ import haxeon.ui.editing.EditorDocument;
  * (Surface-aware `PartContextPopover`, Wave 5-7 feature drafts, `PartHandles` drags, 60fps
  * `HxonPartFastPreview` Manifold templates, undo/redo round-trips, and zero OCCT handle leaks).
  */
-@:access(cadkit.ui.PartHandles) @:access(app.ui.EditorScene)
+@:access(cadkit.ui.PartHandles) @:access(app.scene.EditorScene)
 class PartDirectModelingWave2Tests {
-  static function editorScene(part:HxonPartProject):app.ui.EditorScene
-    return part.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
+  static function editorScene(part:HxonPartProject):app.scene.EditorScene
+    return part.scene as? app.scene.EditorScene ?? throw Exception("Expected EditorScene");
 
   static function openPart(source:String, owner:EditorDocument):HxonPartProject
-    return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.ui.EditorScene([item], doc, null,
+    return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.scene.EditorScene([item], doc, null,
       meshes)).part;
 
   static function check(condition:Bool, message:String):Void {

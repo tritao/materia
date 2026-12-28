@@ -1,11 +1,11 @@
 package tests;
 
-import app.ui.EditorSceneTree;
+import app.scene.EditorSceneTree;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.SceneArtifact;
 
 /** Source selection is display-only and remains separate from occurrence ownership. */
-@:access(app.ui.EditorScene) class MoldSourceLinkTests {
+@:access(app.scene.EditorScene) class MoldSourceLinkTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;

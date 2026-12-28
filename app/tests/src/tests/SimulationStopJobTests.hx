@@ -1,7 +1,7 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
-import app.editor.chrome.ExampleCatalog;
+import app.EditorApp;
+import app.chrome.ExampleCatalog;
 import app.project.ExampleLoadJob;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SimulationStopJob;
@@ -18,7 +18,7 @@ import std.time.Clock;
  * phases the test holds and fails stands in for the simulation. The last checks cover the host waking for a load's
  * progress, and what the transport bar shows during a stop.
  */
-@:access(app.Main.ReferenceEditorApp) class SimulationStopJobTests {
+@:access(app.EditorApp) class SimulationStopJobTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
@@ -124,7 +124,7 @@ import std.time.Clock;
   static function transportFollowsStop():Void {
     final directory = TestPaths.of("build/simulation-stop-test");
     std.fs.Files.createDirectory(directory).unwrap();
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     final frame = LayoutFrame(1600, 1000);
     check(playEnabled(editor, frame), "Design offers Play");
@@ -156,10 +156,10 @@ import std.time.Clock;
     check(started && playEnabled(editor, frame), "the queued Play runs once the release ends");
   }
 
-  static function shows(editor:ReferenceEditorApp, frame:LayoutFrame,
+  static function shows(editor:EditorApp, frame:LayoutFrame,
       label:String):Bool return UiQuery.find(editor.submit(frame), label) != null;
 
-  static function playEnabled(editor:ReferenceEditorApp,
+  static function playEnabled(editor:EditorApp,
       frame:LayoutFrame):Bool return UiQuery.find(editor.submit(frame), "Play", AccessibilityRole.Button) != null
     && editor.canSimulate();
 

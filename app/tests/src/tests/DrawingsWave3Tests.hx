@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import cadkit.commands.CadExportHelpers;
 import cadkit.parametric.DocumentHxon;
 import cadkit.ui.MechanicalDrawingPanel;
@@ -223,7 +223,7 @@ class DrawingsWave3Tests {
     {
       scoped var temp = TempDir.create().unwrap();
       final dir = Files.canonical(temp.path).unwrap().toString();
-      final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+      final editor = EditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
         null, {projectPath: xyzStagePath});
       defer editor.dispose();
 

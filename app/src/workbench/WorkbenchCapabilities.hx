@@ -3,8 +3,8 @@ package app.workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
+import app.viewport.EditorPerspectiveViewport;
 
 /** App-shell host capability exposing the concrete document session, scene, file operations, and viewport. */
 interface EditorWorkbenchHost extends WorkbenchHost {

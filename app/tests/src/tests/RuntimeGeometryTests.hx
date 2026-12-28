@@ -3,7 +3,7 @@ package tests;
 import NativeKitScene;
 import app.Present;
 
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import nativekit.scene.GeometryData;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneView;
@@ -11,7 +11,7 @@ import nativekit.scene.Transform;
 import std.bytes.Bytes;
 
 /** Runtime geometry shown in parts, such as stock a simulated machine is cutting, and how it ends. */
-@:access(app.ui.EditorScene)
+@:access(app.scene.EditorScene)
 @:access(toolpathkit.motion.StockMeshes)
 class RuntimeGeometryTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
@@ -182,7 +182,7 @@ class RuntimeGeometryTests {
       scene.setRuntimeGeometryParts(id, 2, [1 => triangle(0.03)]);
       check(scene.runtimePartNodes(id).join(",") == parts.join(","), "an update replaces a part's geometry in place");
 
-      final cached:app.ui.EditorSceneRenderBridge.RuntimeGeometryParts = Present.of(scene.runtimeParts.get(id));
+      final cached:app.scene.EditorSceneRenderBridge.RuntimeGeometryParts = Present.of(scene.runtimeParts.get(id));
       final retained = cached.geometries.get(0);
       final transform = Transform.identity().translated(0.15, 0, 0.04);
       final beforeTransform = scene.visualRevision;

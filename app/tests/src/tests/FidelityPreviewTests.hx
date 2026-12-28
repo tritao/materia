@@ -167,7 +167,7 @@ class FidelityPreviewTests {
     check(candidate.fidelity == SimulationFidelity.Ideal, "background preparation carries selected fidelity");
     candidate.dispose();
     final configuration = simkit.ui.SensorConfiguration();
-    final scene = app.ui.EditorScene([]);
+    final scene = app.scene.EditorScene([]);
     check(simulation.rebuild(configuration, scene), "Ideal application build: " + simulation.error);
     final ideal = simulation.activeSession();
     if (ideal == null) throw "Ideal application build installed no session";

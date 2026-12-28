@@ -177,7 +177,7 @@ class UnifiedHobberTests {
 
   /** Inventory the actual editor hierarchy and view choices without invoking PNG/layout capture. */
   static function writeTree(project:ProjectDocumentSession, directory:String):Void {
-    final tree = app.ui.EditorSceneTree(project.scene, project.projectAssemblyDefinition);
+    final tree = app.scene.EditorSceneTree(project.scene, project.projectAssemblyDefinition);
     final rows:Array<{key:String, parent:String, label:String, group:Bool}> = [];
     final groups:Array<{key:String, label:String, path:String, count:Int, shown:Int}> = [];
     function visit(key:String, parent:String):Void {

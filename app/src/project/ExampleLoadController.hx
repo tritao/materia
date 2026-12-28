@@ -1,7 +1,7 @@
 package app.project;
 
-import app.Main.ReferenceEditorApp;
-import app.editor.chrome.ExampleCatalog;
+import app.EditorApp;
+import app.chrome.ExampleCatalog;
 import app.headless.ExampleCatalogData.ExampleEntry;
 import app.headless.ProjectManifestSnapshot;
 import app.project.ProjectLoadJob.ExampleLoadJob;
@@ -11,7 +11,7 @@ import std.json.Json;
 
 /** Queued example/project loading, progress polling, cancellation, and Start page coordination. */
 class ExampleLoadController {
-  public static function queueDocument(app:ReferenceEditorApp, entry:ExampleEntry, inOwnTab:Bool,
+  public static function queueDocument(app:EditorApp, entry:ExampleEntry, inOwnTab:Bool,
       ?manifest:ProjectManifestSnapshot):Void {
     app.startFailure = null;
     app.projectOpenStartedAt = std.time.Clock.unixTime();
@@ -25,7 +25,7 @@ class ExampleLoadController {
   }
 
   /** CPU render completion; this measures frame submission, not monitor scan-out. */
-  public static function projectFrameRendered(app:ReferenceEditorApp):Void {
+  public static function projectFrameRendered(app:EditorApp):Void {
     final control = app.projectFrameControl;
     if (control == null) return;
     app.projectFrameControl = null;
@@ -36,14 +36,14 @@ class ExampleLoadController {
   }
 
   /** Opens the Start page beside the 3D view. */
-  public static function showStartPage(app:ReferenceEditorApp):Void {
+  public static function showStartPage(app:EditorApp):Void {
     if (app.workspace.get("start") == null) return;
     app.workspace.open("start", "perspective");
     app.invalidateView();
   }
 
   /** Queues the bundled example `id`, as its Start page card does; false when there is no such example. */
-  public static function openExampleById(app:ReferenceEditorApp, id:String):Bool {
+  public static function openExampleById(app:EditorApp, id:String):Bool {
     final entry = ExampleCatalog.find(id);
     if (entry == null) {
       app.log('Unknown example "$id"');
@@ -54,14 +54,14 @@ class ExampleLoadController {
   }
 
   /** Queues a bundled example. It gets its tab once it is ready, so cancelling or failing leaves the tabs as they are. */
-  public static function requestExample(app:ReferenceEditorApp, entry:ExampleEntry):Void {
+  public static function requestExample(app:EditorApp, entry:ExampleEntry):Void {
     if (app.documents.blocked()) return;
     app.cancelActiveDrag();
     queueDocument(app, entry, true);
   }
 
   /** Stops a project build that is running for the Start page. */
-  public static function cancelExampleLoad(app:ReferenceEditorApp):Void {
+  public static function cancelExampleLoad(app:EditorApp):Void {
     final job = app.startJob;
     if (job == null) {
       app.startLoading = null;
@@ -76,7 +76,7 @@ class ExampleLoadController {
   }
 
   /** Cancels the running project build without waiting for its worker, which no longer wakes this host. */
-  public static function abandonStartJob(app:ReferenceEditorApp):Void {
+  public static function abandonStartJob(app:EditorApp):Void {
     final job = app.startJob;
     if (job == null) return;
     job.control.cancel();
@@ -84,7 +84,7 @@ class ExampleLoadController {
     app.startJob = null;
   }
 
-  public static function loadingStatus(app:ReferenceEditorApp):Null<ProjectLoadingStatus> {
+  public static function loadingStatus(app:EditorApp):Null<ProjectLoadingStatus> {
     final entry = app.startLoading;
     if (entry == null) return app.projectVariants.loadingStatus();
     return {
@@ -95,7 +95,7 @@ class ExampleLoadController {
     };
   }
 
-  public static function updateProgress(app:ReferenceEditorApp, job:Null<ExampleLoadJob>):Bool {
+  public static function updateProgress(app:EditorApp, job:Null<ExampleLoadJob>):Bool {
     final phase = job == null ? "Starting" : job.control.currentPhase();
     final elapsed = (std.time.Clock.unixTime() - app.projectOpenStartedAt).toInt();
     final cancelling = job != null && job.control.isCancelled();
@@ -109,25 +109,25 @@ class ExampleLoadController {
     return true;
   }
 
-  public static function clearProgress(app:ReferenceEditorApp):Void {
+  public static function clearProgress(app:EditorApp):Void {
     app.startLoadingPhase = "Starting";
     app.startLoadingElapsedSeconds = 0;
     app.startLoadingCancelling = false;
   }
 
-  public static function cancelLoading(app:ReferenceEditorApp):Void {
+  public static function cancelLoading(app:EditorApp):Void {
     if (app.startLoading != null) cancelExampleLoad(app);
     else app.projectVariants.requestCancel();
   }
 
-  public static function dismissFailure(app:ReferenceEditorApp):Void {
+  public static function dismissFailure(app:EditorApp):Void {
     app.startFailure = null;
     app.projectVariants.dismissFailure();
     app.invalidateView();
   }
 
   /** Advances queued example/project loading on each host tick. */
-  public static function poll(app:ReferenceEditorApp):Void {
+  public static function poll(app:EditorApp):Void {
     final queued = app.startLoading;
     if (queued == null) return;
     final entry = queued;

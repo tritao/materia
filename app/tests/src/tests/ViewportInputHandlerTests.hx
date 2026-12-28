@@ -7,7 +7,7 @@ import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface;
 import app.core.ui.ViewportParameters;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import haxeon.ui.core.NodeId;
 import haxeon.ui.core.UiEvent;

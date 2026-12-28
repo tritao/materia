@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import cadkit.modeling.AssemblyModel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -14,11 +14,11 @@ import tests.HeadlessEditorProfile.Target;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 @:access(app.project.ProjectDocumentSession)
 @:access(machinekit.ui.CncPanel)
 @:access(tests.HeadlessEditorProfile) class CncRetention {
-  static function install(editor:ReferenceEditorApp):Void {
+  static function install(editor:EditorApp):Void {
     final model = AssemblyModel("m");
     final ids = ["base", "x", "y", "z"];
     final centers:Map<String, Array<Float>> = [];
@@ -94,7 +94,7 @@ import toolpathkit.motion.CncSessionProvider;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    final editor = ReferenceEditorApp(fonts, output + "/cnc-workspace.json", null, {demo: true});
+    final editor = EditorApp(fonts, output + "/cnc-workspace.json", null, {demo: true});
     HeadlessEditorProfile.registerCensusEditor(editor);
     final frame = LayoutFrame(900, 620);
     function step(action:String, cycle:Int):Void {

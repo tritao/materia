@@ -1,9 +1,9 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -22,7 +22,7 @@ import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.fs.Files;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport)
+@:access(app.EditorApp) @:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport)
 @:access(app.project.ProjectDocumentSession)
 class ExtrusionLibraryTests {
   static var checks = 0;
@@ -297,7 +297,7 @@ class ExtrusionLibraryTests {
   static function editableFrameControls():Void {
     final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, TestPaths.of("build/editable-frame-test/workspace.json"));
+    final editor = EditorApp(fonts, TestPaths.of("build/editable-frame-test/workspace.json"));
     defer {
       editor.dispose();
       fonts.dispose();
@@ -862,7 +862,7 @@ class ExtrusionLibraryTests {
     fonts.add(TestPaths.font());
     final folder = TestPaths.of("build/extrusion-new-frame-" + std.random.Random.fromEntropy().int(100000000));
     Files.createDirectory(folder).unwrap();
-    final editor = ReferenceEditorApp(fonts, folder + "/workspace.json");
+    final editor = EditorApp(fonts, folder + "/workspace.json");
     defer {
       editor.dispose();
       fonts.dispose();
@@ -891,7 +891,7 @@ class ExtrusionLibraryTests {
     final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
     Files.createDirectory(TestPaths.of("build/extrusion-library-test")).unwrap();
-    final editor = ReferenceEditorApp(fonts, TestPaths.of("build/extrusion-library-test/workspace.json"));
+    final editor = EditorApp(fonts, TestPaths.of("build/extrusion-library-test/workspace.json"));
     defer {
       editor.dispose();
       fonts.dispose();
@@ -936,7 +936,7 @@ class ExtrusionLibraryTests {
     clickButton(editor, frame, "Mount to slot…");
     TestEventRuntime.withEvents(events -> {
       final host = UiHostContext.detached(fonts, events, () -> {});
-      final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", editor.scene, host);
+      final viewport = app.viewport.EditorPerspectiveViewport("scene-perspective", editor.scene, host);
       editor.setPerspectiveViewport(viewport);
       editor.workspace.activate("perspective");
       editor.invalidateView();
@@ -1079,7 +1079,7 @@ class ExtrusionLibraryTests {
       "Document replacement keeps the part choice but drops old assembly references");
   }
 
-  public static function clickButton(editor:ReferenceEditorApp, frame:LayoutFrame, label:String):Void {
+  public static function clickButton(editor:EditorApp, frame:LayoutFrame, label:String):Void {
     final node = UiQuery.require(editor.submit(frame), label, AccessibilityRole.Button);
     check(UiQuery.visible(node), 'Control is visible: $label');
     UiQuery.click(editor.ui, node);

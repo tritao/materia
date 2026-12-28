@@ -14,7 +14,7 @@ import app.headless.ProjectSourceLoader;
 import app.headless.SceneCodec;
 import app.headless.ScenePaths;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.ui.HxonPartProject;
 import machinekit.recipe.ui.RecipeHostSurface.RecipeDesignSurface;
 import materia.project.CanonicalJson;

@@ -1,7 +1,7 @@
 package tests;
 
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import cadkit.parametric.DocumentCodec;
 
 /** A recorded pendant plate opens as an editable CAD part whose history rows can be rolled back and forward. */

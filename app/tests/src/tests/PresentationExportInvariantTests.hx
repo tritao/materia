@@ -9,7 +9,7 @@ import machinekit.assembly.PosedParts;
 class PresentationExportInvariantTests {
   public static function run(session:app.project.ProjectDocumentSession,
       assembly:machinekit.assembly.MachineAssembly,
-      viewport:app.ui.EditorPerspectiveViewport,
+      viewport:app.viewport.EditorPerspectiveViewport,
       directory:String):Void {
     final controller = viewport.presentation;
     if (controller == null) throw "Missing export-test presentation";

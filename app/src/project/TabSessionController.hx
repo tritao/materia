@@ -1,17 +1,17 @@
 package app.project;
 
+import app.EditorApp;
+import app.chrome.DocumentTabBar.DocumentTab;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorMode;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
-import app.editor.chrome.DocumentTabBar.DocumentTab;
-import app.headless.ExampleCatalogData.ExampleEntry;
 import app.headless.DesignProject;
 import app.headless.DesignProject.DesignSelection;
 import app.headless.DesignProject.ProjectStart;
+import app.headless.ExampleCatalogData.ExampleEntry;
 import app.headless.ProjectArtifactLoader;
-import app.Main.ReferenceEditorApp;
+import app.session.EditorSessionManager;
 import app.simulation.SimulationSessionController;
-import app.ui.EditorSessionManager;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.AtomicWrite;
 import projectkit.authoring.ProjectEdit;
@@ -20,9 +20,9 @@ import projectkit.authoring.ProjectModel.ProjectLink;
 import simkit.ui.MissionController;
 import std.fs.Path;
 
-/** Multi-tab document/project lifecycle, tab switching, and design-project link management for `ReferenceEditorApp`. */
+/** Multi-tab document/project lifecycle, tab switching, and design-project link management for `EditorApp`. */
 class TabSessionController {
-  public static function makeTab(app:ReferenceEditorApp, tabSession:ProjectDocumentSession):DocumentTab {
+  public static function makeTab(app:EditorApp, tabSession:ProjectDocumentSession):DocumentTab {
     final identity = app.tabs.nextUntitledTab();
     final tabId = identity.id;
     final untitledLabel = identity.untitledLabel;
@@ -60,33 +60,33 @@ class TabSessionController {
     };
   }
 
-  public static function isEmptyUntitledTab(app:ReferenceEditorApp):Bool
+  public static function isEmptyUntitledTab(app:EditorApp):Bool
     return app.session.path == null && app.session.projectReference == null && !app.session.isDirty()
       && !WorkbenchDomains.hasOpenDocument(app.session)
       && app.scene.records().length == 0;
 
   /** New: reuses an empty untitled tab, and otherwise opens another one, so no document is replaced. */
-  public static function requestNewInTab(app:ReferenceEditorApp):Void {
+  public static function requestNewInTab(app:EditorApp):Void {
     if (isEmptyUntitledTab(app)) app.documents.requestNew();
     else openNewTab(app);
   }
 
   /** New part: like New, it never replaces a document. */
-  public static function requestNewPartInTab(app:ReferenceEditorApp):Void {
+  public static function requestNewPartInTab(app:EditorApp):Void {
     if (app.documents.blocked()) return;
     if (!isEmptyUntitledTab(app)) addTab(app);
     app.documents.requestNewPart();
   }
 
   /** Runs an action that installs a document, in the tab New would use. */
-  public static function requestRunInTab(app:ReferenceEditorApp, action:() -> Void):Void {
+  public static function requestRunInTab(app:EditorApp, action:() -> Void):Void {
     if (app.documents.blocked()) return;
     if (!isEmptyUntitledTab(app)) addTab(app);
     app.documents.requestRun(action);
   }
 
   /** Opens a generated frame artifact in the current empty untitled tab or in a new tab. */
-  public static function openGeneratedFrameArtifact(app:ReferenceEditorApp, bytes:std.bytes.Bytes, path:String):Void {
+  public static function openGeneratedFrameArtifact(app:EditorApp, bytes:std.bytes.Bytes, path:String):Void {
     final generated = ProjectArtifactLoader().load(bytes);
     AtomicWrite.bytes(path, bytes);
     if (isEmptyUntitledTab(app)) {
@@ -99,7 +99,7 @@ class TabSessionController {
   }
 
   /** Brings the document that was just opened in front of the Start page, keeping the panel its domain chose. */
-  public static function showDocument(app:ReferenceEditorApp):Void {
+  public static function showDocument(app:EditorApp):Void {
     final chosen = app.activeDomain() == null ? null : app.workspace.activePanelId;
     app.workspace.activate("perspective");
     if (chosen != null && !EditorSessionManager.TRANSIENT_PANELS.contains(chosen)) app.workspace.activate(chosen);
@@ -107,7 +107,7 @@ class TabSessionController {
   }
 
   /** Pictures the active document for its recent-files card. The document is already saved, so a failure is only logged. */
-  public static function captureThumbnail(app:ReferenceEditorApp):Void {
+  public static function captureThumbnail(app:EditorApp):Void {
     final path = app.recentPath();
     if (path == null) return;
     // Saving can refresh the assembly, which disposes the scene that the viewport shows.
@@ -116,7 +116,7 @@ class TabSessionController {
       app.log('No thumbnail for this save: $failure');
   }
 
-  public static function requestOpenInTab(app:ReferenceEditorApp):Void {
+  public static function requestOpenInTab(app:EditorApp):Void {
     final chooser = app.files;
     if (isEmptyUntitledTab(app) || chooser == null) {
       app.documents.requestOpen();
@@ -132,7 +132,7 @@ class TabSessionController {
     });
   }
 
-  public static function openPathInNewTab(app:ReferenceEditorApp, path:String):Void {
+  public static function openPathInNewTab(app:EditorApp, path:String):Void {
     if (app.documents.blocked()) return;
     final existing = app.tabs.indexOfPath(path);
     if (existing >= 0) {
@@ -145,7 +145,7 @@ class TabSessionController {
   }
 
   /** Adds a tab for a document only once it has loaded, so a declined or failed Open leaves the tabs as they were. */
-  public static function installInNewTab(app:ReferenceEditorApp, load:(ProjectDocumentSession) -> Void):Void {
+  public static function installInNewTab(app:EditorApp, load:(ProjectDocumentSession) -> Void):Void {
     final target = app.createSession();
     try load(target) catch (failure:Exception) {
       target.dispose();
@@ -156,7 +156,7 @@ class TabSessionController {
     activateTab(app, app.tabs.openTabs.length - 1);
   }
 
-  public static function requestNewProject(app:ReferenceEditorApp):Void {
+  public static function requestNewProject(app:EditorApp):Void {
     final chooser = app.files;
     if (chooser == null || app.documents.blocked() || app.simulation.isActive()) return;
     final current = app.session;
@@ -180,7 +180,7 @@ class TabSessionController {
     });
   }
 
-  public static function requestProjectTemplate(app:ReferenceEditorApp, kind:DocumentKind, name:String):Void {
+  public static function requestProjectTemplate(app:EditorApp, kind:DocumentKind, name:String):Void {
     final chooser = app.files;
     if (chooser == null || app.documents.blocked() || app.simulation.isActive()) return;
     final current = app.session;
@@ -191,7 +191,7 @@ class TabSessionController {
     });
   }
 
-  public static function createProject(app:ReferenceEditorApp, destination:Path, start:ProjectStart):Void {
+  public static function createProject(app:EditorApp, destination:Path, start:ProjectStart):Void {
     try {
       final selection = DesignProject.create(destination, start);
       openProjectRoot(app, selection);
@@ -202,7 +202,7 @@ class TabSessionController {
     app.invalidateView();
   }
 
-  public static function refreshDependentAssemblies(app:ReferenceEditorApp, saved:String):Void {
+  public static function refreshDependentAssemblies(app:EditorApp, saved:String):Void {
     for (tab in app.tabs.openTabs) {
       final warning = tab.session.refreshSavedPart(saved);
       if (warning != null) app.log(warning);
@@ -211,12 +211,12 @@ class TabSessionController {
   }
 
   /** Undo and redo can return an assembly to its saved state, where a postponed refresh can go ahead. */
-  public static function retryPendingRefresh(app:ReferenceEditorApp):Void {
+  public static function retryPendingRefresh(app:EditorApp):Void {
     _ = app.session.retryRefresh();
     if (app.sceneGeneration != app.session.generation) EditorSessionManager.documentChanged(app);
   }
 
-  public static function openProjectRoot(app:ReferenceEditorApp, selection:DesignSelection):Void {
+  public static function openProjectRoot(app:EditorApp, selection:DesignSelection):Void {
     final project = selection.project;
     openProjectLink(app, project, selection.item.link, selection);
     if (app.session.designProject != project) return;
@@ -227,7 +227,7 @@ class TabSessionController {
     }
   }
 
-  public static function editProject(app:ReferenceEditorApp, project:DesignProject, link:ProjectLink,
+  public static function editProject(app:EditorApp, project:DesignProject, link:ProjectLink,
       change:ProjectEdit):Void {
     if (app.documents.blocked() || app.simulation.isActive() || app.session.designProject != project
       || app.session.path != project.location(link)) {
@@ -247,7 +247,7 @@ class TabSessionController {
     app.invalidateView();
   }
 
-  public static function openProjectLink(app:ReferenceEditorApp, project:DesignProject, link:ProjectLink,
+  public static function openProjectLink(app:EditorApp, project:DesignProject, link:ProjectLink,
       ?root:DesignSelection):Void {
     if (app.documents.blocked() || app.simulation.isActive()) return;
     final path = project.location(link);
@@ -288,7 +288,7 @@ class TabSessionController {
     }
   }
 
-  public static function cycleTab(app:ReferenceEditorApp, delta:Int):Void {
+  public static function cycleTab(app:EditorApp, delta:Int):Void {
     final deck = app.tabs;
     if (deck.openTabs.length <= 1 || app.documents.blocked()) return;
     var next = (deck.activeTabIndex + delta) % deck.openTabs.length;
@@ -297,7 +297,7 @@ class TabSessionController {
   }
 
   /** Switches tabs for the user, who is asked first when that would discard a simulation. */
-  public static function requestTab(app:ReferenceEditorApp, index:Int):Void {
+  public static function requestTab(app:EditorApp, index:Int):Void {
     final deck = app.tabs;
     if (index == deck.activeTabIndex || index < 0 || index >= deck.openTabs.length || app.documents.blocked()) return;
     if (!app.simulation.isActive()) {
@@ -309,7 +309,7 @@ class TabSessionController {
   }
 
   /** Answers the question `requestTab` asked. */
-  public static function resolvePendingTab(app:ReferenceEditorApp, switching:Bool):Void {
+  public static function resolvePendingTab(app:EditorApp, switching:Bool):Void {
     final deck = app.tabs;
     final id = deck.pendingTab;
     deck.pendingTab = null;
@@ -320,7 +320,7 @@ class TabSessionController {
     app.invalidateView();
   }
 
-  public static function activateTab(app:ReferenceEditorApp, index:Int):Void {
+  public static function activateTab(app:EditorApp, index:Int):Void {
     final deck = app.tabs;
     if (index < 0 || index >= deck.openTabs.length) return;
     deck.pendingTab = null;
@@ -342,21 +342,21 @@ class TabSessionController {
     app.invalidateView();
   }
 
-  public static function switchTab(app:ReferenceEditorApp, index:Int):Void {
+  public static function switchTab(app:EditorApp, index:Int):Void {
     final deck = app.tabs;
     if (index == deck.activeTabIndex || index < 0 || index >= deck.openTabs.length) return;
     if (app.documents.blocked()) return;
     activateTab(app, index);
   }
 
-  public static function openNewTab(app:ReferenceEditorApp):Void {
+  public static function openNewTab(app:EditorApp):Void {
     if (app.documents.blocked()) return;
     addTab(app);
     showDocument(app);
   }
 
   /** Adds an empty tab and switches to it, leaving the panels as they are until it has its document. */
-  public static function addTab(app:ReferenceEditorApp):Void {
+  public static function addTab(app:EditorApp):Void {
     final nextSession = app.createSession();
     nextSession.beforeReplace = () -> SimulationSessionController.clear(app);
     final tab = makeTab(app, nextSession);
@@ -364,7 +364,7 @@ class TabSessionController {
     activateTab(app, app.tabs.openTabs.length - 1);
   }
 
-  public static function closeTab(app:ReferenceEditorApp, index:Int):Void {
+  public static function closeTab(app:EditorApp, index:Int):Void {
     final deck = app.tabs;
     if (index < 0 || index >= deck.openTabs.length || app.documents.blocked()) return;
     if (deck.openTabs.length == 1 && isEmptyUntitledTab(app)) {
@@ -380,7 +380,7 @@ class TabSessionController {
     }
   }
 
-  public static function removeTab(app:ReferenceEditorApp, tabId:String):Void {
+  public static function removeTab(app:EditorApp, tabId:String):Void {
     final deck = app.tabs;
     final idx = deck.indexOfId(tabId);
     if (idx < 0) return;
@@ -405,7 +405,7 @@ class TabSessionController {
 
   // Check all dirty documents before closing the window. A cancelled prompt
   // leaves every tab open and keeps the document under review active.
-  public static function confirmCloseTabs(app:ReferenceEditorApp, start:Int, close:() -> Void):Void {
+  public static function confirmCloseTabs(app:EditorApp, start:Int, close:() -> Void):Void {
     final deck = app.tabs;
     for (index in start...deck.openTabs.length) {
       if (deck.openTabs[index].session.isDirty()) {
@@ -433,7 +433,7 @@ class TabSessionController {
    * Installs the queued document once it is ready. One that wants a tab of its own reuses an empty untitled tab, or
    * adds one that goes away again when installing fails.
    */
-  public static function installQueued(app:ReferenceEditorApp, install:() -> Void):Void {
+  public static function installQueued(app:EditorApp, install:() -> Void):Void {
     if (!app.startInOwnTab || isEmptyUntitledTab(app)) {
       install();
       return;

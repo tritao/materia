@@ -1,6 +1,6 @@
 package tests;
 
-import app.editor.chrome.ExampleCatalog;
+import app.chrome.ExampleCatalog;
 import app.headless.ExampleCatalogData.ExampleCategory;
 import app.project.ProjectDocumentSession;
 import archkit.AecComponentRegistry;
@@ -16,8 +16,8 @@ import archkit.QuantityState;
 import archkit.RoomSchedule;
 import archkit.Sheets;
 import archkit.WallDimensions;
-import bimkit.ui.BuildingPanel;
 import bimkit.ui.ArchKitPanel;
+import bimkit.ui.BuildingPanel;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 import bimkit.ui.FloorPlanRenderer;
 import bimkit.ui.SheetInspector;

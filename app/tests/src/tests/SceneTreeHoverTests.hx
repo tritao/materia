@@ -1,6 +1,6 @@
 package tests;
 
-import app.editor.SceneTreeRow;
+import app.scene.SceneTreeRow;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutAxis;
@@ -37,7 +37,7 @@ private class SceneRows implements TreeViewModel {
   });
 }
 
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 class SceneTreeHoverTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
   public static function main():Int {
@@ -51,11 +51,11 @@ class SceneTreeHoverTests {
     final tree = TreeView(SceneRows(), style);
     var frame = LayoutFrame(420, 420);
     var submit = () -> ui.submit(tree, frame);
-    var editor:Null<app.Main.ReferenceEditorApp> = null;
+    var editor:Null<app.EditorApp> = null;
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--artifact=")) {
         final path = arg.removePrefix("--artifact=");
-        final host = app.Main.ReferenceEditorApp(fonts,
+        final host = app.EditorApp(fonts,
           "/tmp/materia-hover-workspace-" + std.random.Random.fromEntropy().int(1000000) + ".json",
           null, {projectPath: path});
         if (!host.workspace.isOpen("hierarchy")) host.workspace.open("hierarchy", "inspector");

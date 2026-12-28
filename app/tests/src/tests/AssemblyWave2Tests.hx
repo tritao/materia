@@ -1,8 +1,8 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.ui.PerspectiveCamera;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintFeature;
@@ -253,7 +253,7 @@ class AssemblyWave2Tests {
   static function mateCommandsLaunchBlueprintMateTool():Void {
     final directory = "build/assembly-wave2-tests";
     Files.createDirectory(directory).unwrap();
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
 
     final reg = ComponentRegistry();

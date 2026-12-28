@@ -1,12 +1,12 @@
 package tests;
 
 import app.Present;
-import app.editor.HierarchyTreeView;
-import app.editor.viewport.SceneVisibility;
 import app.headless.SceneCodec;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorScene;
-import app.ui.EditorSceneTree;
+import app.scene.EditorScene;
+import app.scene.EditorSceneTree;
+import app.scene.HierarchyTreeView;
+import app.scene.SceneVisibility;
 import cadkit.modeling.AssemblyModel;
 import haxeon.ui.core.NodeId;
 import haxeon.ui.core.UiEvent;
@@ -31,7 +31,7 @@ import projectkit.scene.SceneObjectData;
     list.dispose();
     return count;
   }
-  static function item(scene:EditorScene, id:String):app.ui.EditorScene.EditorSceneObject {
+  static function item(scene:EditorScene, id:String):app.scene.EditorScene.EditorSceneObject {
     final result = scene.object(id);
     if (result == null) throw "Missing visibility test object";
     return result;
@@ -532,7 +532,7 @@ import projectkit.scene.SceneObjectData;
     scene.select("project:other");
     tree.setFilter("other");
     final frame = haxeon.ui.LayoutFrame(480, 480);
-    function view():haxeon.ui.core.View return app.editor.chrome.VisibilityPanel.popup(tree,
+    function view():haxeon.ui.core.View return app.chrome.VisibilityPanel.popup(tree,
       450, 450, 480, 480, true, () -> {
         dismissed = true;
       });

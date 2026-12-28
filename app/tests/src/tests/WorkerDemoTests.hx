@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import humankit.sim.HumanWorkerSignals;
 import humankit.sim.WorkforceSessionProvider;
@@ -26,7 +26,7 @@ class WorkerDemoTests {
     bodyClearance();
     linkBounds();
     motionCodec();
-    final editor = ReferenceEditorApp();
+    final editor = EditorApp();
     editor.enableWorkerDemo();
     if (editor.sensors.model.links[1].collisionShapes.length
       != 1) {
@@ -227,7 +227,7 @@ class WorkerDemoTests {
   static function bodyClearance():Void {
     var walkDepth = 0.0;
     var walkName = "";
-    final editor = ReferenceEditorApp();
+    final editor = EditorApp();
     editor.enableWorkerDemo();
     final found = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
     if (found == null) throw "No worker";
@@ -298,7 +298,7 @@ class WorkerDemoTests {
    * part back at the start, and the job then runs to the same end as a fresh one.
    */
   static function resetMidJob():Void {
-    final editor = ReferenceEditorApp();
+    final editor = EditorApp();
     editor.enableWorkerDemo();
     final worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
     final part = editor.simulation.environmentObject("worker-demo-part");
@@ -371,7 +371,7 @@ class WorkerDemoTests {
    * the simulation clock, not per frame.
    */
   static function stalledRealtime():Void {
-    final editor = ReferenceEditorApp();
+    final editor = EditorApp();
     editor.enableWorkerDemo(0, true);
     final worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
     if (worker == null) throw "Realtime demo created no worker";

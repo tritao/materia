@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.viewport.ViewportInputHandler;
@@ -20,7 +20,7 @@ import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
 import cadkit.ui.CadRenderContributor;
@@ -253,17 +253,17 @@ class EditorPluginBundleTests {
     check(contributorA.preparedIds.join(",") == "obj-a" && contributorA.initialCount == 1,
       "Custom bundle render contributor did not receive scene load hooks");
 
-    final app = ReferenceEditorApp(null, null, null, {plugins: bundleA});
+    final app = EditorApp(null, null, null, {plugins: bundleA});
     defer app.dispose();
-    check(app.plugins == bundleA, "ReferenceEditorApp did not retain injected EditorPluginBundle");
+    check(app.plugins == bundleA, "EditorApp did not retain injected EditorPluginBundle");
     check(app.session.workbenches().all().length == 1 && app.session.workbenches().byId("host.wb-a") != null,
-      "ReferenceEditorApp session must use only injected bundle's workbenches");
+      "EditorApp session must use only injected bundle's workbenches");
     check(app.scene.renderContributors.all().length == 1
       && app.scene.renderContributors.find("host.rc-a") != null,
-      "ReferenceEditorApp scene must use only injected bundle's render contributors");
+      "EditorApp scene must use only injected bundle's render contributors");
     app.session.openDesign(null, 'HostKindA "Test" {}');
     check(openerA.opened.join(",") == "HostKindA",
-      "ReferenceEditorApp session.openDesign did not dispatch via injected bundle");
+      "EditorApp session.openDesign did not dispatch via injected bundle");
     check(refused(() -> app.session.openDesign(null, 'Building "ShouldFail" {}')),
       "Custom bundle session must not dispatch to default Building opener");
 

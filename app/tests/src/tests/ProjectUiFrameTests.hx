@@ -1,11 +1,11 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 
 /** Project extension state is prepared by the owner, before tracked Inspector builds. */
-@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession)
+@:access(app.EditorApp) @:access(app.project.ProjectDocumentSession)
 class ProjectUiFrameTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
@@ -20,7 +20,7 @@ class ProjectUiFrameTests {
       .unwrap();
     final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     defer {
       editor.dispose();
       fonts.dispose();

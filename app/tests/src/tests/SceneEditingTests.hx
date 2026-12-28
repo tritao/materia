@@ -5,15 +5,15 @@ import app.Present;
 
 import haxeon.ui.widgets.text.Text;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.core.ui.PerspectiveCamera;
 import app.headless.SceneCodec;
 import app.project.ProjectDocumentSession;
+import app.scene.EditorScene;
+import app.scene.EditorSceneTree;
 import app.simulation.ApplicationSimulation;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
-import app.ui.EditorSceneTree;
-import app.ui.PerspectiveSceneDrag;
+import app.viewport.EditorPerspectiveViewport;
+import app.viewport.PerspectiveSceneDrag;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
@@ -55,7 +55,7 @@ import simkit.ui.SensorConfiguration;
 import std.bytes.Bytes;
 import tests.UiQuery.PaintMark;
 
-@:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(app.Main.ReferenceEditorApp) @:access(haxeon.ui
+@:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(app.EditorApp) @:access(haxeon.ui
   .core.RenderNode) class SceneEditingTests {
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
     for (candidate in properties) {
@@ -498,13 +498,13 @@ import tests.UiQuery.PaintMark;
   static function cadPlateMesh():Void {
     final scene = EditorScene();
     check(scene.createMountingPlate(), "CAD mounting plate creation succeeds");
-    final plate:app.ui.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
+    final plate:app.scene.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
     check(plate != null && plate.kind == "cad-plate", "CAD plate retains its stable document kind");
     near(plate.width, 0.08, "CadKit millimetres convert to scene metres");
     check(scene.pick(0.0, 0.0) == "scene", "mesh picking passes through the CAD hole");
     check(scene.pick(0.03, 0.0) == plate.id, "mesh picking selects CAD material around the hole");
     final restored = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-    final restoredPlate:app.ui.EditorScene.EditorSceneObject = Present.of(restored.object(plate.id));
+    final restoredPlate:app.scene.EditorScene.EditorSceneObject = Present.of(restored.object(plate.id));
     check(restoredPlate != null && restoredPlate.kind == "cad-plate", "CAD object kind survives scene encoding");
     check(restored.pick(0.0, 0.0) == "scene" && restored.pick(0.03, 0.0) == plate.id,
       "reopened CAD geometry retains its through-hole mesh");
@@ -1334,7 +1334,7 @@ import tests.UiQuery.PaintMark;
    * button, the status bar through its runtime text: a bar whose body does not run again keeps the very nodes it
    * showed, and one that shows another state shows it in another node.
    */
-  static function chromeRetention(app:ReferenceEditorApp, frame:LayoutFrame):Void {
+  static function chromeRetention(app:EditorApp, frame:LayoutFrame):Void {
     // Force full submissions, as a live simulation does, rather than testing the outer submit cache.
     function submit():haxeon.ui.core.RenderNode {
       app.updatePresentation(0.0);
@@ -1419,7 +1419,7 @@ import tests.UiQuery.PaintMark;
     fonts.add(TestPaths.font());
     final directory = "build/navigation-input-test-" + '${std.time.Clock.unixTime().toInt()}';
     std.fs.Files.createDirectory(directory).unwrap();
-    final app = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final app = EditorApp(fonts, directory + "/workspace.json");
     var requests = 0;
     final host = UiHostContext.detached(fonts, events, () -> requests++);
     final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, host);
@@ -1555,7 +1555,7 @@ import tests.UiQuery.PaintMark;
       -1) && nearValue(rotatedBounds[5],
       7),
       "clip bounds preserve rotated and scaled box extents");
-    final box:app.ui.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
+    final box:app.scene.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
     if (box == null) throw "missing box fixture";
     viewport.setSimulationState(true, [{id: "box", position: [1.0, 2.0, 3.0], rotation: [0.0, 0.0, 0.0, 1.0]}],
       1);
@@ -1792,7 +1792,7 @@ import tests.UiQuery.PaintMark;
 
   @:allow(tests.AppTests) static function main():Int {
     packedPoseEditing();
-    final emptyApp = ReferenceEditorApp();
+    final emptyApp = EditorApp();
     check(emptyApp.scene.items().length == 0, "default launch starts with an empty scene");
     final commandIds = emptyApp.commands.ids().join(",");
     emptyApp.invalidateView();

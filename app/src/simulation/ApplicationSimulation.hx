@@ -1,7 +1,7 @@
 package app.simulation;
 
 import app.core.workbench.EditorPluginBundle;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import nativekit.sim.SimulationFidelity;
 import projectkit.scene.ProjectLoadControl;

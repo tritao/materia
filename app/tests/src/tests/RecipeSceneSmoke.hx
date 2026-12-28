@@ -1,7 +1,7 @@
 package tests;
 
 import app.project.ProjectDocumentSession;
-import app.ui.EditorSceneTree;
+import app.scene.EditorSceneTree;
 
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 

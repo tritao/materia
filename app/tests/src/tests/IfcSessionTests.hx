@@ -6,7 +6,7 @@ import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.core.workbench.EditorPluginBundle;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorSceneTree;
+import app.scene.EditorSceneTree;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.IfcExporter;
 import bimkit.core.Assembly;

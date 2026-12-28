@@ -129,7 +129,7 @@ class ProjectVariantController implements Observable {
     };
   }
   public function navigation(occurrence:String):Null<materia.project.SceneSourceMap.SceneNavigation> {
-    final id = app.editor.viewport.ViewportPresentation.occurrenceId(occurrence);
+    final id = app.viewport.ViewportPresentation.occurrenceId(occurrence);
     final state = snapshot();
     final links = session.navigation;
     if (links != null) {

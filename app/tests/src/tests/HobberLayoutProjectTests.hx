@@ -3,7 +3,7 @@ package tests;
 import app.Present;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorScene.EditorSceneObject;
+import app.scene.EditorScene.EditorSceneObject;
 import cadkit.parametric.InstanceElement;
 
 /**

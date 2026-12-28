@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.project.TabSessionController;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -29,7 +29,7 @@ class ProviderEditorTests {
 
   static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
-  static function volume(editor:ReferenceEditorApp, expected:Float, when:String):Void {
+  static function volume(editor:EditorApp, expected:Float, when:String):Void {
     final project = editor.session.mechanical ?? throw Exception('$when: assembly is not open');
     final actual = project.current.occurrenceInstance("c1").shape().volume();
     check(Math.abs(actual - expected) < 1e-6, '$when: expected volume $expected, got $actual');
@@ -47,7 +47,7 @@ class ProviderEditorTests {
     defer fonts.dispose();
     fonts.add(TestPaths.font());
     final frame = LayoutFrame(1320, 1400);
-    function host(?startup:String):ReferenceEditorApp return ReferenceEditorApp(fonts, directory + "/workspace.json",
+    function host(?startup:String):EditorApp return EditorApp(fonts, directory + "/workspace.json",
       null,
       {projectPath: startup, configureSession: session -> RecipeSessionState.setRegistry(session, registry)});
 

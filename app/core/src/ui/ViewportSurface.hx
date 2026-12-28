@@ -4,7 +4,7 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 
 /**
  * Minimal domain-free 3D viewport contract exposed by `app-core` to document domains.
- * Implemented directly by `app.ui.EditorPerspectiveViewport` without adapter wrappers.
+ * Implemented directly by `app.viewport.EditorPerspectiveViewport` without adapter wrappers.
  */
 interface ViewportSurface {
   public final extensions:ExtensionMap;

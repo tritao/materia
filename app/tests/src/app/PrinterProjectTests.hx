@@ -1,13 +1,10 @@
 package app;
 
+import app.ProjectSourceTestSupport.check;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.ProjectSourceTestSupport.check;
 import app.simulation.ApplicationSimulation;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import machinekit.ui.PrinterMirror;
-import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
@@ -18,6 +15,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
 import machinekit.printing.KlipperConfig;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
+import machinekit.ui.PrinterMirror;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.PrinterLink;
@@ -33,6 +32,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import std.Int64;
 import toolpathkit.motion.PrintProgramPlayer;
 import toolpathkit.motion.PrintSessionProvider;
@@ -73,7 +73,7 @@ typedef CubeRun = {
 @:access(processkit.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(robotkit.control.CellSignalBus)
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 @:access(processkit.session.CellSignals)
 @:access(robotkit.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)

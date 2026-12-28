@@ -1,7 +1,7 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
-import app.ui.EditorPerspectiveViewport;
+import app.EditorApp;
+import app.viewport.EditorPerspectiveViewport;
 import app.workbench.EditorHostServices;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
@@ -28,7 +28,7 @@ import tests.PrismaticJointTests.load;
 import tests.PrismaticJointTests.rejects;
 
 /** Travel limits, removal and viewport dragging of prismatic and revolute joints. */
-@:access(app.ui.EditorPerspectiveViewport)
+@:access(app.viewport.EditorPerspectiveViewport)
 @:access(simkit.ui.JointHandles) class JointControlTests {
   static function jointed(pair:String, lug:String, prismatic:Bool):RecipeDocument {
     final project = RecipeProject("picks", load(pair, lug));
@@ -277,7 +277,7 @@ import tests.PrismaticJointTests.rejects;
   /** Real pointer and key events through the editor's viewport. */
   static function drag(directory:String, manifest:String, fonts:FontCollection, _prismatic:Bool, patterned:Bool):Void {
     TestEventRuntime.withEvents(events -> {
-      final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+      final editor = EditorApp(fonts, directory + "/workspace.json");
       defer editor.dispose();
       final frame = LayoutFrame(1320, 1800);
       editor.documents.requestOpenPath(manifest);

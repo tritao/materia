@@ -9,9 +9,9 @@ import projectkit.scene.SceneObjectData;
 import simkit.ui.MachineControlModel;
 import simkit.ui.MachineControlPanel;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorScene) class MachineControlTests {
+@:access(app.EditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.scene.EditorScene) class MachineControlTests {
   static function panelView(panel:MachineControlPanel,
-      editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
+      editor:app.EditorApp):haxeon.ui.core.View {
     panel.update(editor);
     return panel.build(editor, editor.ui.buildContext);
   }
@@ -121,9 +121,9 @@ import simkit.ui.MachineControlPanel;
     final session = fixture("mm");
     var edit:Null<app.project.ProjectJointEdit> = null;
     final frame = haxeon.ui.LayoutFrame(256, 100);
-    function slider():app.core.ui.MachineControlSlider {
+    function slider():app.core.ui.ControlSlider {
       final value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
-      return app.core.ui.MachineControlSlider("X", value, {minimum: -100, maximum: 100, step: 0.1},
+      return app.core.ui.ControlSlider("X", value, {minimum: -100, maximum: 100, step: 0.1},
         {change: next -> {
           final current = edit;
           if (current == null) MachineControlModel.set(session, "x", next, true);
@@ -180,9 +180,9 @@ import simkit.ui.MachineControlPanel;
     return semantics;
   }
   static function angleRouting():Void {
-    near(app.core.ui.MachineAngleControl.deltaAngle(350, 10), 20, "dial wraps forward across zero");
-    near(app.core.ui.MachineAngleControl.deltaAngle(10, 350), -20, "dial wraps backward across zero");
-    near(app.core.ui.MachineAngleControl.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
+    near(app.core.ui.AngleControl.deltaAngle(350, 10), 20, "dial wraps forward across zero");
+    near(app.core.ui.AngleControl.deltaAngle(10, 350), -20, "dial wraps backward across zero");
+    near(app.core.ui.AngleControl.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
     check(MachineControlPanel.rotaryTitle("spindle/rotor-turn") == "Spindle rotation",
       "rotor label is readable");
     check(MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
@@ -195,8 +195,8 @@ import simkit.ui.MachineControlPanel;
     final id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session).filter(a -> a.id == id)[0].value;
     function control(dial:Bool, enabled:Bool = true, ?minimum:Float,
-        ?maximum:Float):app.core.ui.MachineAngleControl {
-      final result = app.core.ui.MachineAngleControl("Rotation", value(), dial, next -> {
+        ?maximum:Float):app.core.ui.AngleControl {
+      final result = app.core.ui.AngleControl("Rotation", value(), dial, next -> {
         final current = edit;
         final native = MachineControlModel.nativePosition(session, id, next, true);
         if (current == null) MachineControlModel.set(session, id, next, true);
@@ -322,10 +322,10 @@ import simkit.ui.MachineControlPanel;
         _ -> calls++);
       function view():haxeon.ui.core.View return DecoratedMachineControl(context -> {
         final control:haxeon.ui.core.View = angular
-          ? app.core.ui.MachineAngleControl("Angle", value.value, false,
+          ? app.core.ui.AngleControl("Angle", value.value, false,
           next -> value.value = next,
           _ -> begins++, _ -> finishes++)
-          : app.core.ui.MachineControlSlider("Position", value.value, {minimum: -100, maximum: 100, step: 1}, {
+          : app.core.ui.ControlSlider("Position", value.value, {minimum: -100, maximum: 100, step: 1}, {
             change: next -> value.value = next,
             begin: _ -> begins++,
             finish: _ -> finishes++
@@ -396,7 +396,7 @@ import simkit.ui.MachineControlPanel;
   static function orientationPanel():Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
+    final editor = app.EditorApp(fonts, null, null, {demo: true});
     final session = fixture("mm",
       editor.session);
     final panel = MachineControlPanel();
@@ -445,7 +445,7 @@ import simkit.ui.MachineControlPanel;
   static function simulatedPanel():Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
+    final editor = app.EditorApp(fonts, null, null, {demo: true});
     final session = fixture("mm", editor.session);
     final panel = simkit.ui.SimulationWorkbench.machineControlPanel(editor);
     final frame = haxeon.ui.LayoutFrame(1600, 2400);
@@ -510,7 +510,7 @@ import simkit.ui.MachineControlPanel;
     final generated = app.headless.ProjectSourceLoader.load(path);
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
+    final editor = app.EditorApp(fonts, null, null, {demo: true});
     final session = editor.session;
     final panel = MachineControlPanel();
     final frame = haxeon.ui.LayoutFrame(320,
@@ -584,7 +584,7 @@ import simkit.ui.MachineControlPanel;
     }
     return null;
   }
-  static function nativePose(scene:app.ui.EditorScene, id:String):Array<Float> {
+  static function nativePose(scene:app.scene.EditorScene, id:String):Array<Float> {
     final node = scene.snapshot.findNode(scene.runtimeFor("project:" + id).node);
     if (node == null) throw "Missing native node: " + id;
     final transform = node.worldTransform();
@@ -597,7 +597,7 @@ import simkit.ui.MachineControlPanel;
   static function spindleViewWithEvents(path:String, events:haxeon.platform.event.EventPump):Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
+    final editor = app.EditorApp(fonts, null, null, {demo: true});
     final session = editor.session;
     final panel = MachineControlPanel();
     final frame = haxeon.ui.LayoutFrame(360,
@@ -606,7 +606,7 @@ import simkit.ui.MachineControlPanel;
       session.openGeneratedProject(app.headless.ProjectSourceLoader.load(path), path);
       editor.documentChanged();
       final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
-      final viewport = app.ui.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
+      final viewport = app.viewport.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
       editor.setPerspectiveViewport(viewport);
       final housing = nativePose(session.scene, "spindle/spindle");
       for (test in [

@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import cadkit.modeling.AssemblyModel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -14,9 +14,9 @@ import simkit.ui.MachineControlModel;
 import tests.HeadlessEditorProfile.Target;
 
 /** Small kinematic fixture: no source generator, CAD build or simulation worker. */
-@:access(app.Main.ReferenceEditorApp)
+@:access(app.EditorApp)
 @:access(tests.HeadlessEditorProfile) class MachineControlRetention {
-  static function install(editor:ReferenceEditorApp):Void {
+  static function install(editor:EditorApp):Void {
     final model = AssemblyModel("mm");
     final centers:Map<String, Array<Float>> = [];
     final ids = ["base", "slide", "rotor"];
@@ -46,7 +46,7 @@ import tests.HeadlessEditorProfile.Target;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    final editor = ReferenceEditorApp(fonts, output + "/machine-workspace.json", null, {demo: true});
+    final editor = EditorApp(fonts, output + "/machine-workspace.json", null, {demo: true});
     final frame = LayoutFrame(900, 1100);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();

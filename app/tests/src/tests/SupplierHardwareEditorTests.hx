@@ -1,9 +1,9 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import app.headless.SceneCodec;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import machinekit.catalog.SupplierLibraries;
@@ -14,7 +14,7 @@ import materia.assembly.AssemblyFrames;
 import std.fs.Files;
 
 /** Explicit source-dependent gate; fetch pinned source CAD before running. */
-@:access(app.Main.ReferenceEditorApp) @:access(tests.ExtrusionLibraryTests) class SupplierHardwareEditorTests {
+@:access(app.EditorApp) @:access(tests.ExtrusionLibraryTests) class SupplierHardwareEditorTests {
   static var checks = 0;
 
   static function check(value:Bool, message:String):Void {
@@ -206,7 +206,7 @@ import std.fs.Files;
     final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
     Files.createDirectory(TestPaths.of("build/supplier-hardware-test")).unwrap();
-    final editor = ReferenceEditorApp(fonts, TestPaths.of("build/supplier-hardware-test/workspace.json"));
+    final editor = EditorApp(fonts, TestPaths.of("build/supplier-hardware-test/workspace.json"));
     defer {
       editor.dispose();
       fonts.dispose();

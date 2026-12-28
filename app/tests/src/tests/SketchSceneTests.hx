@@ -1,18 +1,18 @@
 package tests;
 
+import app.Present;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectivePlanePoint;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
-import app.Present;
-import cadkit.ui.SketchViewportInput;
-import cadkit.ui.SketchViewportInput.SketchViewportPoint;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
-import app.ui.EditorScene.EditorSceneObject;
+import app.scene.EditorScene;
+import app.scene.EditorScene.EditorSceneObject;
+import app.viewport.EditorPerspectiveViewport;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.edit.SketchAnnotation;
 import cadkit.sketch.edit.SketchEditor;
 import cadkit.sketch.edit.SketchSpace;
+import cadkit.ui.SketchViewportInput;
+import cadkit.ui.SketchViewportInput.SketchViewportPoint;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 

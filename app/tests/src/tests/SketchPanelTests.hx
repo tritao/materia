@@ -1,6 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
+import app.EditorApp;
 import app.Present;
 import cadkit.sketch.edit.SketchEditor;
 import cadkit.ui.SketchWorkbench.SketchPanelState;
@@ -12,7 +12,7 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
 /** The Sketch dock panel and the sketch command scope, in a laid-out keyless Haxeon UI editor. */
-@:access(app.Main.ReferenceEditorApp) class SketchPanelTests {
+@:access(app.EditorApp) class SketchPanelTests {
   static final DIRECTORY = "build/sketch-panel-test";
 
   static function check(condition:Bool, message:String):Void if (!condition) throw message;
@@ -28,7 +28,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     }
   }
 
-  static function click(editor:ReferenceEditorApp, x:Float, y:Float):Void {
+  static function click(editor:EditorApp, x:Float, y:Float):Void {
     editor.scene.sketchPointer(0, x, y, 0.05);
     editor.scene.sketchPointer(2, x, y, 0.05);
   }
@@ -40,7 +40,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(std.fs.Files.metadata(fontPath).isOk(), "a test font is available");
     final fonts = FontCollection.create();
     fonts.add(fontPath);
-    final editor = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final editor = EditorApp(fonts, DIRECTORY + "/workspace.json");
     final frame = LayoutFrame(1320.0, 900.0);
     var tree = editor.submit(frame);
     check(UiQuery.find(tree, "Fully define", AccessibilityRole.Button) == null, "no sketch panel outside sketch edit");

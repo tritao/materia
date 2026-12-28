@@ -26,7 +26,7 @@ import materia.project.SceneArtifact.SceneArtifactPrinting;
  * print's G-code beside a printer that is not connected, a CNC job slowed and held, and an extrusion frame designed,
  * created and cut from stock.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class PrintingCncExtrusionJourney {
   /** The window sizes every screen is audited at. */
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 768.0], [900.0, 720.0]];

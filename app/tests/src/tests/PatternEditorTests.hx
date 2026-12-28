@@ -1,10 +1,6 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
-import machinekit.recipe.ui.RecipeProject;
-import machinekit.recipe.ui.RecipeProject.RecipeProjection;
-import machinekit.recipe.ui.PatternDraft;
-import machinekit.recipe.ui.PatternDraft.PatternGhosts;
+import app.EditorApp;
 import app.project.ProjectDocumentSession;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -14,6 +10,10 @@ import haxeon.ui.core.UiKey;
 import machinekit.authoring.PatternEdit;
 import machinekit.authoring.PatternEdit.PatternSpec;
 import machinekit.authoring.RecipeDocument;
+import machinekit.recipe.ui.PatternDraft;
+import machinekit.recipe.ui.PatternDraft.PatternGhosts;
+import machinekit.recipe.ui.RecipeProject;
+import machinekit.recipe.ui.RecipeProject.RecipeProjection;
 
 /** The pattern inspector and the source edits behind it. */
 @:access(tests.RevoluteJointTests)
@@ -124,7 +124,7 @@ class PatternEditorTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = EditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     final frame = LayoutFrame(1320, 2000);
     editor.documents.requestOpenPath(manifest);

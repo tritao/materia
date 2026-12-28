@@ -1,9 +1,9 @@
 package tests;
 
 import NativeKitScene;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
 import app.core.ui.PerspectiveCamera;
+import app.scene.EditorScene;
+import app.viewport.EditorPerspectiveViewport;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.scene.CadGeometryData;
@@ -26,7 +26,7 @@ import std.bytes.Bytes;
 import std.reactive.Effect;
 
 /** Thread intervals use the published mesh, and their runtime children follow the owning object. */
-@:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport) @:access(nativekit.scene.GeometryData) class CosmeticThreadTests {
+@:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(nativekit.scene.GeometryData) class CosmeticThreadTests {
   static var checks = 0;
   static function check(value:Bool, message:String):Void {
     checks++;

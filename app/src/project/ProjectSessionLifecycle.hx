@@ -5,7 +5,7 @@ import app.core.workbench.Workbench.WorkbenchContext;
 import app.headless.DesignProject;
 import app.headless.ProjectFamilies;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import app.ui.EditorScene;
+import app.scene.EditorScene;
 import bimkit.ui.BimDocumentOpeners;
 import cadkit.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;

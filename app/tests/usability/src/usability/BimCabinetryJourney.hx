@@ -12,7 +12,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  * The Cabinets tool places a run with a click on a wall. A run has no controls of its own: it is a section of its wall's
  * properties. Its cabinets have one standard size, so their number, place and side are all there is to edit.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimCabinetryJourney {
   static inline final KITCHEN = "aec/cabinetrykit/examples/kitchen.hxon";
   static inline final PROPERTIES = "HXON properties";
