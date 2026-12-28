@@ -1,6 +1,9 @@
 package bimkit.ui;
 
 import archkit.RoomResize;
+import archkit.ServiceLayout.ServicePoint;
+import archkit.ServiceLayout.ServiceRoutes;
+import archkit.ServiceLayout.ServiceSegment;
 import bimkit.core.Boundary.Face;
 import bimkit.core.Space;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
@@ -19,6 +22,93 @@ class PlanHandles {
       }
     }
     return [];
+  }
+
+  /** The wall of the selected cabinet run. Its panels in 3D select the run as the wall itself does. */
+  public static function cabinetHost(level:bimkit.core.Storey, selected:String):Null<bimkit.core.Wall>
+    return level.walls.find(w -> w.cabinetRun != null && (selected == "hxon:" + w.id
+      || selected.startsWith("hxon:" + w.id + ":derived:" + w.cabinetRun.id + "/")));
+
+  /** The grip that slides a run is at its centre, and the one that adds and removes cabinets at its far end. */
+  public static function cabinetGrips(frame:PlanFrame, wall:bimkit.core.Wall):Array<{rect:Rect, resize:Bool}> {
+    final area = archkit.PlanDrawing.cabinets(wall);
+    if (area == null) return [];
+    final cx = frame.x((area.west + area.east) / 2);
+    final cy = frame.y((area.south + area.north) / 2);
+    return if (wall.vertical) [
+      {rect: Rect(cx - 12, frame.y(area.north) - 6, 24, 12), resize: true},
+      {rect: Rect(cx - 12, cy - 6, 24, 12), resize: false}
+    ] else [
+      {rect: Rect(frame.x(area.east) - 6, cy - 12, 12, 24), resize: true},
+      {rect: Rect(cx - 6, cy - 12, 12, 24), resize: false}
+    ];
+  }
+
+  /** The scene draws a run as its segments, so its first one stands for it. */
+  public static function runSceneId(run:String):String return "hxon:" + run + ":derived:segment/1";
+
+  /** The point of the storey under the pointer. Of those at one place, the highest is on top. */
+  public static function pickNode(routes:ServiceRoutes, frame:PlanFrame, x:Float, y:Float):Null<ServicePoint> {
+    var best:Null<ServicePoint> = null;
+    var distance = 49.0;
+    for (p in routes.points) {
+      if (p.level != frame.level.id) continue;
+      final dx = frame.x(p.x) - x;
+      final dy = frame.y(p.y) - y;
+      final away = dx * dx + dy * dy;
+      if (away < distance || (away == distance && best != null && p.z > best.z)) {
+        best = p;
+        distance = away;
+      }
+    }
+    return best;
+  }
+
+  /** The segment of the storey under the pointer. */
+  public static function pickSegment(routes:ServiceRoutes, frame:PlanFrame, x:Float, y:Float):Null<ServiceSegment> {
+    var best:Null<ServiceSegment> = null;
+    var distance = 16.0;
+    for (s in routes.segments) {
+      if (s.a.level != frame.level.id || s.vertical()) continue;
+      final ax = frame.x(s.a.x);
+      final ay = frame.y(s.a.y);
+      final dx = frame.x(s.b.x) - ax;
+      final dy = frame.y(s.b.y) - ay;
+      final t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+      final u = x - ax - t * dx;
+      final v = y - ay - t * dy;
+      if (u * u + v * v < distance) {
+        best = s;
+        distance = u * u + v * v;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Where a selected run can take another point: the middle of each segment that is long enough on screen. A selected
+   * point offers the segments that meet there. Only authored runs have them, not the ones that circuits and pipes derive.
+   */
+  public static function midpoints(plan:archkit.Plan, routes:ServiceRoutes, frame:PlanFrame,
+      selected:String):Array<{
+        rect:Rect,
+        segment:ServiceSegment
+      }> {
+    final id = ArchitectureGeometry.sourceId(selected);
+    final result:Array<{rect:Rect, segment:ServiceSegment}> = [];
+    for (s in routes.segments) {
+      if ((s.id != id && s.a.id != id && s.b.id != id) || s.a.level != frame.level.id || s.vertical()
+        || plan.binding.document.byId(s.id)?.kind != "serviceRun") {
+        continue;
+      }
+      final dx = frame.x(s.b.x) - frame.x(s.a.x);
+      final dy = frame.y(s.b.y) - frame.y(s.a.y);
+      if (dx * dx + dy * dy < 40.0 * 40.0) continue;
+      final cx = frame.x((s.a.x + s.b.x) / 2);
+      final cy = frame.y((s.a.y + s.b.y) / 2);
+      result.push({rect: Rect(cx - 7, cy - 7, 14, 14), segment: s});
+    }
+    return result;
   }
 
   public static function handle(frame:PlanFrame, room:Space, face:Face):Rect {

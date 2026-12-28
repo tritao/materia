@@ -4,8 +4,10 @@ import app.core.ui.DraftInput;
 import archkit.Plan;
 import archkit.PlanDrawing;
 import archkit.RoomResize;
+import archkit.ServiceLayout.ServicePoint;
 import archkit.WallMeasure;
 import bimkit.core.Boundary.Face;
+import bimkit.core.CabinetRun;
 import bimkit.core.Opening;
 import bimkit.core.Space;
 import bimkit.core.Storey;
@@ -137,6 +139,9 @@ enum PlanFeature {
   WallBaseline(wall:Wall, finish:Null<Bool>);
   /** Null slides the whole opening, false and true resize the start and end jambs. */
   Aperture(wall:Wall, opening:Opening, finish:Null<Bool>);
+  /** Slides the cabinets along their wall, or changes their number at the far end. */
+  Cabinets(wall:Wall, run:CabinetRun, resize:Bool);
+  ServiceNode(point:ServicePoint);
 }
 
 /** One pending pointer sample per gesture. The frame clock removes this after one tick. */
@@ -251,6 +256,23 @@ class FloorPlanEdit implements Observable {
       boundary: false
     });
 
+  public static function cabinets(base:Plan, wall:Wall, run:CabinetRun, frame:PlanFrame, resize:Bool,
+      pointer:DragPointer):FloorPlanEdit
+    return FloorPlanEdit(base, frame, Cabinets(wall, run, resize), pointer, {
+      horizontal: !wall.vertical,
+      origin: (wall.vertical ? wall.y : wall.x) + run.along
+        + (resize ? run.count * PlanDrawing.CABINET_WIDTH : 0),
+      boundary: false
+    });
+
+  public static function serviceNode(base:Plan, frame:PlanFrame, point:ServicePoint,
+      pointer:DragPointer):FloorPlanEdit {
+    final edit = FloorPlanEdit(base, frame, ServiceNode(point), pointer,
+      {horizontal: true, origin: Math.round(point.x), boundary: false});
+    edit.targetY = point.y;
+    return edit;
+  }
+
   function new(public final base:Plan, public final frame:PlanFrame, public final feature:PlanFeature,
       pointer:DragPointer, axis:EditAxis) {
     step = pointer.step ?? 100;
@@ -277,7 +299,11 @@ class FloorPlanEdit implements Observable {
       measures = WallMeasure.find(frame.level, wall, finish, origin);
     }
     snaps = step <= 1 ? null : switch feature {
-      case PolygonCorner(_): null;
+      // The end of a run stops at whole cabinets, not at the grid.
+      case PolygonCorner(_), ServiceNode(_), Cabinets(_, _, true): null;
+      case Cabinets(wall, run, false):
+        PlanSnaps.opening(frame.level, wall, run.count * PlanDrawing.CABINET_WIDTH, null, frame.reference,
+          origin, frame.guides);
       case Aperture(wall, cut, finish):
         PlanSnaps.opening(frame.level, wall, finish == null ? cut.width : 0, cut.id, frame.reference, origin,
           frame.guides);
@@ -286,7 +312,34 @@ class FloorPlanEdit implements Observable {
     preview = base;
   }
 
+  /** Moves a point in both directions, from where it was pressed. */
+  function moveNode(point:ServicePoint, x:Float, y:Float):Void {
+    final dx = x - start;
+    final dy = startY - y;
+    // As with a corner, a click must not pull the point onto nearby geometry.
+    final pick = dx * dx + dy * dy < 9 ? null : archkit.PolygonSnap.pick(frame.level,
+      point.x + dx / frame.view.scale, point.y + dy / frame.view.scale, frame.view.scale, step,
+      {guides: frame.guides});
+    polygonTarget = pick;
+    final px = pick?.x ?? Math.round(point.x);
+    final py = pick?.y ?? Math.round(point.y);
+    if (px == target && py == targetY) return;
+    target = px;
+    targetY = py;
+    preview = base;
+    problem = "";
+    if (pick == null) return;
+    switch archkit.ServiceEdit.movePoint(base, point.id, px, py) {
+      case Ok(candidate): preview = candidate;
+      case Err(reason): problem = reason;
+    }
+  }
+
   public function move(x:Float, y:Float):Void {
+    if (feature is ServiceNode(point)) {
+      moveNode(point, x, y);
+      return;
+    }
     if (feature is PolygonCorner(p)) {
       final dx = x - start;
       final dy = startY - y;
@@ -312,7 +365,7 @@ class FloorPlanEdit implements Observable {
     final raw = origin + pixels / frame.view.scale;
     final across = horizontal ? frame.view.worldY(y) : frame.view.worldX(x);
     final radius = switch feature {
-      case Aperture(_, _, _): PlanSnaps.openingRadius(frame.view.scale);
+      case Aperture(_, _, _), Cabinets(_, _, _): PlanSnaps.openingRadius(frame.view.scale);
       default: 8.0;
     };
     pointerSnap = (snaps == null
@@ -334,9 +387,7 @@ class FloorPlanEdit implements Observable {
 
   /** Signed displacement in millimetres. Positive is east or north from the pressed line. */
   public function typeDistance(key:UiKey):Bool {
-    if (feature is PolygonCorner(_)) {
-      return false;
-    }
+    if (feature.match(PolygonCorner(_) | ServiceNode(_))) return false;
     if (key == UiKey.Tab && measures.length > 0) {
       input = "";
       snap = pointerSnap;
@@ -404,7 +455,11 @@ class FloorPlanEdit implements Observable {
     problem = "";
     if (target == origin) return;
     final result = switch feature {
-      case PolygonCorner(_): return;
+      case PolygonCorner(_), ServiceNode(_): return;
+      case Cabinets(_, run, false): archkit.CabinetEdit.move(base, run.id, run.along + target - origin);
+      case Cabinets(_, run, true):
+        final added = Math.round((target - origin) / PlanDrawing.CABINET_WIDTH);
+        archkit.CabinetEdit.resize(base, run.id, (run.count + added).max(1));
       case StairHandle(grip): grip.change(base, delta);
       case RoomEdge(room, face): boundary ? RoomResize.moveBoundary(base, room.id, face, target)
         : RoomResize.move(base, room.id, face, target);

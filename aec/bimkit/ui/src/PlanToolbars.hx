@@ -183,6 +183,11 @@ class PlanToolbars {
         hint: reason == null ? hint : hint + ". " + reason,
         onClick: () -> {
           state.closePopovers();
+          if (id == "Service") {
+            if (state.tool != id) ServiceToolState.shared.clear();
+            // The new route has to show, in the plan and in 3D.
+            if (!state.servicesVisible) state.toggleServices();
+          }
           state.setTool(id);
         }
       };
@@ -206,6 +211,8 @@ class PlanToolbars {
     if (!simple) {
       elements.push(item("Cabinets", "Cabinets", IconName.Grid,
         "Click a standalone wall to place base cabinets, or to change the ones it has"));
+      elements.push(item("Service", "Services", IconName.Activity,
+        "Click to draw pipes, ducts and cables · Enter finishes the route · Backspace removes the last point"));
     }
     final roof = item("Roof", "Roof", IconName.Building, "Add or edit a roof");
     final stair = item("Stair", "Stair", IconName.Hierarchy, "Place a stair");
@@ -307,6 +314,7 @@ class PlanToolbars {
       case "Column": columnControls(state, level, tokens);
       case "Door", "Window": openingControls(state);
       case "Cabinets": cabinetControls(state);
+      case "Service": serviceControls(state);
       case "Promote": promoteControls(state);
       case "Wall": wallControls(state, tokens);
       case "Room", "Extend": roomControls(state, tokens);
@@ -974,6 +982,42 @@ class PlanToolbars {
       SelectOption<String>("negative", "Negative side", "negative")
     ], cabinets.side, value -> cabinets.side = value, selectStyle(130.0),
       accessibilityLabel: "Side of the wall for cabinets")));
+    controls.push(Keyed("cabinetFlip", Button("Flip side", null, () -> flipCabinets(state))));
+    controls.push(finish(state));
+    return controls;
+  }
+
+  /** Flips the run on the selected wall, which is the one just placed, and the side of the next one. */
+  static function flipCabinets(state:ArchitectureSession):Void {
+    final cabinets = CabinetToolState.shared;
+    final level = state.plan.levels[state.floorIndex];
+    final run = PlanHandles.cabinetHost(level, state.currentScene().selectedId)?.cabinetRun;
+    if (run == null) {
+      cabinets.side = cabinets.side == "positive" ? "negative" : "positive";
+    } else if (state.create(archkit.CabinetEdit.flipSide(state.plan, run.id))) {
+      cabinets.side = run.positiveSide ? "negative" : "positive";
+    }
+  }
+
+  static function serviceControls(state:ArchitectureSession):Array<Keyed> {
+    final controls:Array<Keyed> = [];
+    final service = ServiceToolState.shared;
+    final points = service.draft(state).length;
+    controls.push(Keyed("serviceSystem", Select<String>([
+      for (s in ServiceToolState.SYSTEMS) SelectOption<String>(s.id, s.name, s.id)
+    ], service.system, value -> service.choose(value), selectStyle(130.0), accessibilityLabel: "Service system")));
+    controls.push(Keyed("serviceDiameterLabel", Text("Ø mm")));
+    controls.push(Keyed("serviceDiameter", TextField(service.diameterText, value -> service.diameterText = value,
+      selectStyle(56.0), "Diameter in mm")));
+    controls.push(Keyed("serviceElevationLabel", Text("Height mm")));
+    controls.push(Keyed("serviceElevation", TextField(service.elevationText, value -> service.elevationText = value,
+      selectStyle(64.0), "Height above the floor in mm")));
+    controls.push(Keyed("serviceFinish",
+      Button("Finish route", null, () -> service.finish(state), points >= 2, ButtonVariant.Primary)));
+    controls.push(Keyed("serviceClear", Button("Clear", null, () -> {
+      service.clear();
+      state.reportPreviewError("");
+    }, points > 0)));
     controls.push(finish(state));
     return controls;
   }

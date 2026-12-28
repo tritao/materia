@@ -8,6 +8,7 @@ import bimkit.core.Storey;
 import bimkit.ui.FloorPlanEdit.PlanFeature;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 import bimkit.ui.FloorPlanEdit.PlanPreview;
+import bimkit.ui.PlanCreation.CabinetGhost;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutAxis;
@@ -52,6 +53,8 @@ class FloorPlanState implements Observable implements Disposable {
   public var groupDrag:Null<FloorGroupDrag>;
   public var draftPointer:Null<{x:Float, y:Float}>;
   public var hover:Null<PlanCreation>;
+  /** Kept between paints so that the services are audited only when the cabinets under the pointer change. */
+  @:unobservable public var ghost:Null<CabinetGhost>;
   public var placement:Null<PlanOpening>;
   public var placementPlan:Null<archkit.Plan>;
   public var placementLevelId = "";
@@ -124,7 +127,34 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     return null;
   }
 
+  /** The service routes that the plan shows: those of the 3D view, while they matter to the active tool. */
+  function shownRoutes(plan:archkit.Plan):Null<archkit.ServiceLayout.ServiceRoutes>
+    return editor.servicesVisible && (editor.tool == "Select" || editor.tool == "Service" || editor.tool == "Cabinets")
+      ? ServiceToolState.routesOf(plan) : null;
+
+  /** The segment whose `+` is under the pointer. */
+  function pickMidpoint(frame:PlanFrame, x:Float, y:Float):Null<{
+    rect:Rect,
+    segment:archkit.ServiceLayout.ServiceSegment
+  }> {
+    final routes = shownRoutes(editor.plan);
+    if (routes == null) return null;
+    return PlanHandles.midpoints(editor.plan, routes, frame,
+      scene.selectedId).find(grip -> Math.abs(grip.rect.x + 7 - x) <= 8 && Math.abs(grip.rect.y + 7 - y) <= 8);
+  }
+
+  /** Handles of the selection come before the service points, which can be anywhere on the storey. */
   function pickHandle(frame:PlanFrame, room:Null<Space>, x:Float, y:Float):Null<PlanHandleHit> {
+    final own = pickSelectionHandle(frame, room, x, y);
+    if (own != null) return own;
+    final routes = shownRoutes(editor.plan);
+    final node = routes == null ? null : PlanHandles.pickNode(routes, frame, x, y);
+    // A circuit or pipe derives points of its own, which have nothing to edit.
+    if (node == null || editor.plan.binding.document.byId(node.id)?.kind != "servicePoint") return null;
+    return {rect: Rect(frame.x(node.x) - 6, frame.y(node.y) - 6, 12, 12), feature: ServiceNode(node)};
+  }
+
+  function pickSelectionHandle(frame:PlanFrame, room:Null<Space>, x:Float, y:Float):Null<PlanHandleHit> {
     for (p in PlanHandles.polygonCorners(frame.level, planSelection())) {
       final sx = frame.x(p.x);
       final sy = frame.y(p.y);
@@ -155,6 +185,15 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         }
       }
     }
+    final host = PlanHandles.cabinetHost(frame.level, scene.selectedId);
+    final run = host?.cabinetRun;
+    if (host != null && run != null) {
+      for (grip in PlanHandles.cabinetGrips(frame, host)) {
+        final r = grip.rect;
+        if (x >= r.x - 2 && x <= r.x + r.width + 2 && y >= r.y - 2 && y <= r.y + r.height + 2)
+          return {rect: r, feature: Cabinets(host, run, grip.resize)};
+      }
+    }
     if (room == null) return null;
     if (editor.plan.followsWalls(room.id)) {
       for (grip in PlanHandles.wallGrips(editor.plan, editor.floorIndex, frame, room)) {
@@ -169,19 +208,32 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     return null;
   }
 
-  /** Puts the Cabinets tool's run on the wall under the pointer and selects that wall. The tool stays for the next one. */
+  /** Puts the Cabinets tool's run at the pointer and selects its wall. The tool stays for the next one. */
   function placeCabinets(frame:PlanFrame, x:Float, y:Float):Void {
-    final hit = PlanDrawing.element(frame.level, frame.view.worldX(x), frame.view.worldY(y), 5 / frame.view.scale);
-    final wall = frame.level.walls.find(w -> w.id == hit || w.openings.exists(o -> o.id == hit));
-    if (wall == null) {
-      editor.reportPreviewError("Click a standalone wall to place cabinets");
-      return;
-    }
-    final next = CabinetToolState.shared;
-    if (editor.create(archkit.CabinetEdit.place(editor.plan, wall.id, next.count(), next.side))) {
+    final wall = CabinetGhost.spot(editor, frame, x, y)?.wall;
+    if (editor.create(PlanCreation.click(editor, frame, x, y)) && wall != null) {
       editor.code.localRoom = "";
       _ = scene.select("hxon:" + wall.id);
     }
+  }
+
+  /** Adds a corner to the open route. The second click of a double-click lands on the last corner and finishes it. */
+  function routeService(frame:PlanFrame, x:Float, y:Float):Void {
+    if (y >= frame.height) return;
+    final service = ServiceToolState.shared;
+    final points = service.draft(editor);
+    final last = points.length == 0 ? null : points[points.length - 1];
+    if (last != null && Math.abs(frame.x(last.x) - x) <= 5 && Math.abs(frame.y(last.y) - y) <= 5) {
+      if (points.length > 1) service.finish(editor);
+      return;
+    }
+    final pick = service.target(editor, frame, x, y);
+    if (last != null && last.x == pick.x && last.y == pick.y) {
+      if (points.length > 1) service.finish(editor);
+      return;
+    }
+    service.add(editor, pick.x, pick.y);
+    editor.reportPreviewError("");
   }
 
   static function resizeCursor(horizontal:Bool):CursorShape
@@ -238,12 +290,20 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       return;
     }
     final editable = editor.draft == editor.accepted;
+    final middle = editable ? pickMidpoint(frame, x, y) : null;
+    if (middle != null) {
+      state.clearHover();
+      state.hotHandle = middle.rect;
+      state.cursor = CursorShape.Hand;
+      return;
+    }
     final handle = editable ? pickHandle(frame, selected(level), x, y) : null;
     state.hotHandle = handle?.rect;
     if (handle != null) {
       state.hotId = null;
       state.cursor = switch handle.feature {
-        case PolygonCorner(_): CursorShape.Move;
+        case PolygonCorner(_), ServiceNode(_): CursorShape.Move;
+        case Cabinets(w, _, _): resizeCursor(!w.vertical);
         case WallBaseline(w, finish): resizeCursor(w.vertical == (finish == null));
         case RoomEdge(_, face): resizeCursor(face == East || face == West);
         case Aperture(w, _, _): resizeCursor(!w.vertical);
@@ -275,7 +335,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     final gesture = state.drag;
     node.cursor = if (gesture == null)(if (editor.tool == "Select") state.cursor else null)
       else switch gesture.feature {
-        case PolygonCorner(_): CursorShape.Move;
+        case PolygonCorner(_), ServiceNode(_): CursorShape.Move;
         default: resizeCursor(gesture.horizontal);
       };
     node.on(UiEventKind.HoverLeave, _ -> {
@@ -611,6 +671,8 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           }
         } else if (editor.tool == "Cabinets") {
           placeCabinets(frame, x, y);
+        } else if (editor.tool == "Service") {
+          routeService(frame, x, y);
         } else if (editor.create(PlanCreation.click(editor, frame, x, y)) && editor.tool == "Promote") {
           editor.roomName = "";
           editor.setTool("Select");
@@ -651,6 +713,13 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         return;
       }
       final editable = editor.draft == editor.accepted;
+      final middle = editable ? pickMidpoint(frame, x, y) : null;
+      if (middle != null) {
+        final s = middle.segment;
+        editor.create(archkit.ServiceEdit.insertWaypoint(editor.plan, s.id, s.index - 1,
+          Math.round((s.a.x + s.b.x) / 2), Math.round((s.a.y + s.b.y) / 2)).map(bent -> bent.plan));
+        return;
+      }
       final handle = editable ? pickHandle(frame, room, x, y) : null;
       final step = camera.snap ? 100 : 1;
       if (handle != null) {
@@ -668,11 +737,27 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
               event.modifiers.contains(UiModifier.Shift));
           case Aperture(wall, cut, finish):
             state.drag = FloorPlanEdit.aperture(editor.plan, wall, cut, frame, finish, {x: x, y: y, step: step});
+          case Cabinets(wall, run, resize):
+            state.drag = FloorPlanEdit.cabinets(editor.plan, wall, run, frame, resize, {x: x, y: y, step: step});
+          case ServiceNode(point):
+            editor.code.localRoom = "";
+            _ = scene.select(ServiceRouteGeometry.pointId(point));
+            state.drag = FloorPlanEdit.serviceNode(editor.plan, frame, point, {x: x, y: y, step: step});
         }
         event.capturePointer();
       } else {
         final hit = frame.hit(level, x, y);
         final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
+        // Walls keep their own clicks where a pipe runs inside them. Its points still pick the pipe there.
+        final onFloor = target == null || level.slabs.exists(panel -> panel.id == target)
+          || level.polygons.exists(polygon -> polygon.id == target);
+        final routes = onFloor ? shownRoutes(editor.plan) : null;
+        final pipe = routes == null ? null : PlanHandles.pickSegment(routes, frame, x, y);
+        if (pipe != null) {
+          editor.code.localRoom = "";
+          _ = scene.select(ServiceRouteGeometry.segmentId(pipe));
+          return;
+        }
         if (target != null && editable) {
           for (wall in level.walls) {
             for (cut in wall.openings) {
@@ -808,7 +893,8 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           return;
         }
         if (editor.tool == "Guides" || editor.tool == "Polygon" || (editor.tool == "Wall" && editor.wallStart == null)
-          || editor.tool == "Room" || editor.tool == "Column") {
+          || editor.tool == "Room" || editor.tool == "Column" || editor.tool == "Cabinets"
+          || editor.tool == "Service") {
           final point = bounds.viewportToLayout(event.x, event.y);
           state.draftPointer = point.y - bounds.y < bounds.height - 30 ? {
             x: point.x - bounds.x,
@@ -1024,6 +1110,29 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         event.preventDefault();
         return;
       }
+      if (editor.tool == "Service" && !command) {
+        final service = ServiceToolState.shared;
+        final open = service.draft(editor).length > 0;
+        final handled = switch event.key {
+          case UiKey.Enter, UiKey.KpEnter:
+            service.finish(editor);
+            true;
+          case UiKey.Backspace:
+            service.back(editor);
+            true;
+          case UiKey.Escape if (open):
+            service.clear();
+            editor.reportPreviewError("");
+            true;
+          default: false;
+        };
+        if (handled) {
+          event.preventDefault();
+          event.stopPropagation();
+          event.markHandled();
+          return;
+        }
+      }
       final drain = editor.drainEdit;
       if (drain != null && (event.key == UiKey.Escape || event.key == UiKey.Enter || event.key == UiKey.KpEnter
         || event.key == UiKey.Backspace)) {
@@ -1129,9 +1238,13 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     final hover = state.hover;
     final creation = state.creation ?? (if (hover != null && hover.matchesWall(editor, frame)) hover else null);
     final pointer = state.draftPointer;
-    final polygonTarget = pointer != null && editor.tool == "Polygon"
-      ? archkit.PolygonSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
-      frame.view.scale, editor.camera.snap ? 100 : 1, {draft: editor.polygonDraft, guides: frame.guides}) : null;
+    final polygonTarget = if (pointer != null && editor.tool == "Service")
+      ServiceToolState.shared.target(editor, frame, pointer.x, pointer.y) else if (pointer != null
+      && editor.tool == "Polygon") archkit.PolygonSnap.pick(level, frame.view.worldX(pointer.x),
+      frame.view.worldY(pointer.y),
+      frame.view.scale, editor.camera.snap ? 100 : 1, {draft: editor.polygonDraft, guides: frame.guides}) else null;
+    state.ghost = pointer != null && editor.tool == "Cabinets"
+      ? CabinetGhost.at(editor, frame, pointer.x, pointer.y, state.ghost) : null;
     final objectTarget = (pointer != null && editor.camera.snap && creation == null
       && (editor.tool == "Room" || editor.tool == "Column" || (editor.tool == "Wall" && editor.wallStart == null)))
       ? archkit.ObjectSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
@@ -1169,7 +1282,9 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       roofPlacement: editor.roofPlacement, polygonDraft: editor.polygonDraft, polygonTarget: polygonTarget,
       objectTarget: objectTarget,
       wallStart: editor.wallStart, beamStart: editor.beamStart,
-      creation: creation, message: state.creation == null ? editor.message : ""
+      creation: creation, services: shownRoutes(plan),
+      serviceDraft: editor.tool == "Service" ? ServiceToolState.shared.draft(editor) : [],
+      cabinetGhost: state.ghost, message: state.creation == null ? editor.message : ""
     });
     renderer.paint(width, height);
     if ((editor.tool == "Select" || editor.tool == "Section") && drag == null) {

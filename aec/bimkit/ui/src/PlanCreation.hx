@@ -1,14 +1,76 @@
 package bimkit.ui;
 
-import bimkit.ui.FloorPlanEdit.PlanFrame;
 import app.core.ui.DraftInput;
 import archkit.Authoring;
 import archkit.Plan;
 import archkit.PlanDrawing;
+import bimkit.ui.FloorPlanEdit.PlanFrame;
 import haxeon.ui.Rect;
 import projectkit.drawing.DrawingSnap;
 import projectkit.drawing.DrawingSnap.SnapTarget;
 import std.Observable;
+
+/** The run that the Cabinets tool places at the pointer, with its clearance from the services of the building. */
+class CabinetGhost {
+  /** The wall with the run where it will be. */
+  public final placed:bimkit.core.Wall;
+  public final problem:String;
+  public final issues:Array<cabinetrykit.CabinetMepAudit.CabinetMepIssue>;
+  final count:Int;
+  final side:String;
+
+  /** `asked` is where the pointer wants the run to start. */
+  function new(public final plan:Plan, level:bimkit.core.Storey, public final wall:bimkit.core.Wall,
+      public final asked:Int) {
+    final tool = CabinetToolState.shared;
+    count = tool.count();
+    side = tool.side;
+    final spot:Result<Int, String> = if (!wall.independent())
+      Err("Cabinets need a standalone wall. This one belongs to a room.")
+      else if (count < 1) Err("Enter one cabinet or more")
+      else archkit.CabinetEdit.nearest(level, wall, count, asked);
+    final along = switch spot {
+      case Ok(at): at;
+      case Err(_): asked;
+    };
+    problem = switch spot {
+      case Ok(_): "";
+      case Err(reason): reason;
+    };
+    placed = wall.with(cabinetRun: bimkit.core.CabinetRun("preview", "Cabinets", along, count.max(1),
+      side == "positive"));
+    issues = problem == "" ? tool.auditWall(plan, level, wall, along) : [];
+  }
+
+  /** The wall under the pointer and the place along it, on the grid when it is on. */
+  public static function spot(editor:ArchitectureSession, frame:PlanFrame, px:Float,
+      py:Float):Null<{
+        wall:bimkit.core.Wall,
+        along:Int
+      }> {
+    final x = frame.view.worldX(px);
+    final y = frame.view.worldY(py);
+    final hit = PlanDrawing.element(frame.level, x, y, 5 / frame.view.scale);
+    if (hit == null) return null;
+    final wall = frame.level.walls.find(w -> w.id == hit || w.openings.exists(o -> o.id == hit));
+    if (wall == null) return null;
+    final step = editor.camera.snap ? 100 : 1;
+    return {wall: wall, along: Math.round((wall.vertical ? y - wall.y : x - wall.x) / step) * step};
+  }
+
+  /** Audits the services again only when `last` was for another place, plan or setting. */
+  public static function at(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float,
+      last:Null<CabinetGhost>):Null<CabinetGhost> {
+    final spot = spot(editor, frame, px, py);
+    if (spot == null) return null;
+    final tool = CabinetToolState.shared;
+    if (last != null && last.plan == editor.plan && last.wall.id == spot.wall.id && last.asked == spot.along
+      && last.count == tool.count() && last.side == tool.side) {
+      return last;
+    }
+    return CabinetGhost(editor.plan, frame.level, spot.wall, spot.along);
+  }
+}
 
 /** Capture the input and camera at press time. Resolve the HXON edit only on release. */
 class PlanCreation implements Observable {
@@ -295,6 +357,12 @@ class PlanCreation implements Observable {
         }
       }
       return Err("Click a straight exterior room wall or its door");
+    }
+    if (editor.tool == "Cabinets") {
+      final spot = CabinetGhost.spot(editor, frame, px, py);
+      if (spot == null) return Err("Click a standalone wall to place cabinets");
+      final next = CabinetToolState.shared;
+      return archkit.CabinetEdit.placeAt(editor.plan, spot.wall.id, spot.along, next.count(), next.side);
     }
     if (editor.tool == "Column") {
       final width = dimension(editor.columnWidth);

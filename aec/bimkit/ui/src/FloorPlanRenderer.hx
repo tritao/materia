@@ -11,6 +11,7 @@ import bimkit.core.Space;
 import bimkit.core.Storey;
 import bimkit.ui.FloorPlanAnnotations.FloorPlanRenderContext;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
+import bimkit.ui.PlanCreation.CabinetGhost;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -101,6 +102,10 @@ typedef PlanPresentation = {
   transformSnap:Null<archkit.TransformSnap.TransformOffset>,
   wallStart:Null<{x:Int, y:Int}>,
   creation:Null<PlanCreation>,
+  /** The routes to draw over the plan, or null when they are hidden. */
+  services:Null<archkit.ServiceLayout.ServiceRoutes>,
+  serviceDraft:Array<{x:Int, y:Int}>,
+  cabinetGhost:Null<CabinetGhost>,
   message:String
 }
 
@@ -208,6 +213,20 @@ class FloorPlanRenderer {
         canvas.fillRoundedRect(Rect(sx - 5, sy - 5, 10, 10), 2, t.accent);
       }
     }
+    final services = view.services;
+    if (services != null) geometry.drawServices(services, width, height - 30);
+    if (tool == "Service") geometry.drawServiceDraft(view.serviceDraft, view.polygonTarget);
+    final ghost = tool == "Cabinets" ? view.cabinetGhost : null;
+    if (ghost != null) {
+      final tone = annotations.clearanceInk(ghost);
+      geometry.drawCabinetGhost(ghost, tone);
+      annotations.drawClearance(ghost, tone);
+    }
+    final cabinetHost = tool == "Select" && view.editable && entry == null
+      ? PlanHandles.cabinetHost(level, view.selectedId) : null;
+    if (cabinetHost != null) {
+      for (grip in PlanHandles.cabinetGrips(frame, cabinetHost)) geometry.drawGrip(grip.rect, !grip.resize);
+    }
     if (tool == "Join") {
       for (seam in archkit.WallEdit.seams(level)) {
         final sx = frame.x(seam.x);
@@ -265,6 +284,7 @@ class FloorPlanRenderer {
     if (tool == "Bearing" && view.floorIndex == 0) overlays.drawBearingLines();
     var caption = plan.dimensions.unit + "   ·   Scroll to zoom   ·   Middle drag to pan";
     if (pickedWall != null) caption = pickedWall.length + " mm  ·  Drag wall or end handles";
+    if (cabinetHost != null) caption = "Drag the green handle to slide the cabinets, the blue one to add or remove";
     var ink = t.textPrimary;
     if (active != null) {
       caption = active.width + " × " + active.depth + " mm  ·  "
@@ -334,8 +354,21 @@ class FloorPlanRenderer {
           + (wall.length + (if (finish) 1.0 else -1.0) * (drag.target - drag.origin)) + " mm";
         case RoomEdge(_, _): drag.boundary ? "Move boundary" : "Resize room";
         case Aperture(_, _, finish): finish == null ? "Move opening" : "Resize opening";
+        case Cabinets(_, _, resize): resize ? "Resize cabinets" : "Slide cabinets";
+        case ServiceNode(_): "Move service point";
       }
       caption = action + "  ·  " + distance + " mm  ·  Enter to apply";
+      if (drag.feature is ServiceNode(point)) {
+        polygonPick = drag.polygonTarget;
+        caption = point.label + "  ·  X " + drag.target + " mm  ·  Y " + drag.targetY + " mm  ·  Esc cancels";
+      }
+      if (drag.feature is Cabinets(host, _, true)) {
+        final run = level.walls.find(w -> w.id == host.id)?.cabinetRun;
+        if (run != null) {
+          caption = run.count + (if (run.count == 1) " cabinet" else " cabinets") + "  ·  "
+            + run.count * archkit.PlanDrawing.CABINET_WIDTH + " mm  ·  Enter to apply";
+        }
+      }
       if (drag.feature is PolygonCorner(point)) {
         polygonPick = drag.polygonTarget;
         for (p in corners) {
@@ -364,9 +397,9 @@ class FloorPlanRenderer {
       if (drag.problem != "") {
         ink = t.danger;
         caption = drag.problem;
-        if (corners.length > 0) {
+        if (corners.length > 0 || drag.feature.match(ServiceNode(_))) {
           canvas.fillRoundedRect(Rect(frame.x(drag.target) - 5, frame.y(drag.targetY) - 5, 10, 10), 5, ink);
-        } else if (opening == null) {
+        } else if (opening == null && !drag.feature.match(Cabinets(_, _, _))) {
           final guide = drag.horizontal
             ? Rect(frame.x(drag.target) - 2, frame.y(north), 4, (north - south) * scale)
             : Rect(frame.x(west), frame.y(drag.target) - 2, (eastEdge - west) * scale, 4);
@@ -376,6 +409,7 @@ class FloorPlanRenderer {
     }
     if (tool != "Select" && entry == null) {
       caption = toolCaption(tool, site, roof, view);
+      if (ghost != null && ghost.problem != "") ink = t.danger;
       final anchor = view.wallStart;
       final creation = view.creation;
       if (anchor != null) {
@@ -769,6 +803,13 @@ class FloorPlanRenderer {
     if (best > 0) StairPreview.paint(stair, canvas, t, box);
   }
 
+  static function cabinetCaption(ghost:Null<CabinetGhost>):String {
+    if (ghost == null) return "Click a standalone wall to place cabinets";
+    if (ghost.problem != "") return ghost.problem;
+    final issue = ghost.issues.find(i -> i.severity == Error) ?? ghost.issues[0];
+    return issue?.message ?? ("Starts at " + (ghost.placed.cabinetRun?.along ?? 0) + " mm  ·  Click to place");
+  }
+
   static function toolCaption(tool:String, site:Null<terrainkit.Terrain>, roof:Null<bimkit.core.Roof>,
       view:PlanPresentation):String return switch tool {
         case "Place": "Click to place the origin · Edit rotation and floor elevation in Inspector";
@@ -788,6 +829,11 @@ class FloorPlanRenderer {
         case "Transform": "Shift-drag to select · Drag to offset · R rotates · Enter applies · Esc cancels";
         case "Polygon": view.level.polygons.length > 0 ? "Snap to walls or corners · Enter to close · Backspace to undo"
           : "Click corners · First point or Enter to close · Backspace to undo";
+        case "Service": if (view.serviceDraft.length == 0) ServiceToolState.shared.startHint(view.plan)
+          else view.serviceDraft.length
+          + (if (view.serviceDraft.length == 1) " point" else " points")
+          + "  ·  Enter or double-click to finish  ·  Backspace to undo  ·  Esc clears";
+        case "Cabinets": cabinetCaption(view.cabinetGhost);
         case "Room": "Drag a rectangle, or click to place the entered size";
         case "Extend": "Drag out from a room edge to add floor area";
         case "Partition": "Drag inside a room along the new wall";

@@ -7,6 +7,7 @@ import archkit.WallDimensions;
 import bimkit.core.Storey;
 import bimkit.ui.DimensionEdit.DimensionLayout;
 import bimkit.ui.FloorPlanRenderer.PlanPresentation;
+import bimkit.ui.PlanCreation.CabinetGhost;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -351,6 +352,33 @@ class FloorPlanAnnotations {
         size: textSize
       });
     }
+  }
+
+  /** The clearance of the cabinets at the pointer from sockets, pipes and boxes, beside their ghost. */
+  public function drawClearance(ghost:CabinetGhost, ink:Color):Void {
+    final area = archkit.PlanDrawing.cabinets(ghost.placed);
+    if (area == null || ghost.problem != "") return;
+    final frame = ctx.view.frame;
+    final text = CabinetToolState.clearance(ghost.issues).label;
+    final width = 16.0 + 7 * text.codePointCount();
+    final cx = frame.x((area.west + area.east) / 2).clamp(width / 2 + 2, Math.max(width / 2 + 2,
+      frame.width - width / 2 - 2));
+    final above = frame.y(area.north) - 16;
+    final cy = above > 12 ? above : frame.y(area.south) + 16;
+    final box = Rect(cx - width / 2, cy - 10, width, 20);
+    ctx.canvas.fillRoundedRect(box, 5, ctx.t.surfaceRaised);
+    ctx.canvas.drawRectBorder(box, 1.5, ink);
+    ctx.surface.label(ctx.canvas, ctx.fonts, text, {cx: cx, cy: cy, max: width - 6, color: ink, size: 11});
+  }
+
+  /** Green when clear, amber when tight, and red on a clash or where the cabinets do not fit. */
+  public function clearanceInk(ghost:CabinetGhost):Color {
+    if (ghost.problem != "") return ctx.t.danger;
+    return switch CabinetToolState.clearance(ghost.issues).level {
+      case Clear: ctx.t.success;
+      case Tight: ctx.t.warning;
+      case Clash: ctx.t.danger;
+    };
   }
 
   public function drawNorthArrow(width:Float, height:Float, placing:Bool):Void {

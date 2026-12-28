@@ -20,6 +20,12 @@ import cabinetrykit.PanelNesting;
 import cabinetrykit.PanelNesting.SheetBoardSpec;
 import std.Observable;
 
+enum ClearanceLevel implements Equatable {
+  Clear;
+  Tight;
+  Clash;
+}
+
 /** What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Every open building shares it. */
 class CabinetToolState implements Observable {
   public static final shared = CabinetToolState();
@@ -72,6 +78,15 @@ class CabinetToolState implements Observable {
       case Ok(res): res.sheetCount;
       case Err(_): 0;
     };
+  }
+
+  /** The worst of some findings with how many there are, for a badge beside the cabinets. */
+  public static function clearance(issues:Array<CabinetMepIssue>):{label:String, level:ClearanceLevel} {
+    final clashes = issues.count(i -> i.severity == Error);
+    if (clashes > 0) return {label: clashes == 1 ? "MEP clash" : '$clashes MEP clashes', level: Clash};
+    if (issues.length > 0)
+      return {label: issues.length == 1 ? "Tight clearance" : '${issues.length} tight clearances', level: Tight};
+    return {label: "MEP clear", level: Clear};
   }
 
   /** Live `CabinetMepAudit` clearance check for placing the current run along `wall`. */

@@ -4,6 +4,7 @@ import archkit.FloorMeasure.FloorSpan;
 import archkit.PlanDrawing;
 import bimkit.ui.FloorPlanAnnotations.FloorPlanRenderContext;
 import bimkit.ui.FloorPlanRenderer.RoomLabel;
+import bimkit.ui.PlanCreation.CabinetGhost;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
@@ -494,6 +495,89 @@ class FloorPlanGeometryRenderer {
       });
     }
     ctx.canvas.restore();
+  }
+
+  /** The pipes, ducts and cables of the storey in the colours of their systems, with a node at each point. */
+  public function drawServices(routes:archkit.ServiceLayout.ServiceRoutes, width:Float, height:Float):Void {
+    final view = ctx.view;
+    final frame = view.frame;
+    final t = ctx.t;
+    final picked = ArchitectureGeometry.sourceId(view.selectedId);
+    final editable = view.tool == "Select" && view.editable && view.entry == null;
+    for (s in routes.segments) {
+      if (s.a.level != frame.level.id || s.vertical()) continue;
+      final ax = frame.x(s.a.x);
+      final ay = frame.y(s.a.y);
+      final bx = frame.x(s.b.x);
+      final by = frame.y(s.b.y);
+      if (Math.max(ax, bx) < 0 || Math.min(ax, bx) > width || Math.max(ay, by) < 0 || Math.min(ay, by) > height)
+        continue;
+      final path = PathBuilder();
+      path.moveTo(ax, ay);
+      path.lineTo(bx, by);
+      final active = s.id == picked;
+      final line = path.build();
+      if (active) ctx.canvas.strokeTransient(line, t.accent, 6);
+      ctx.canvas.strokeTransient(line, systemInk(s.color(), active ? 1.0 : 0.8), active ? 3 : 2);
+    }
+    for (p in routes.points) {
+      if (p.level != frame.level.id) continue;
+      final x = frame.x(p.x);
+      final y = frame.y(p.y);
+      if (x < -8 || x > width + 8 || y < -8 || y > height + 8) continue;
+      final segment = routes.at(p);
+      final ink = segment == null ? t.textSecondary : systemInk(segment.color(), 1);
+      final active = p.id == picked;
+      final r = if (active) 6.0 else if (segment != null && segment.id == picked) 5.0 else 3.5;
+      if (active) ctx.canvas.fillRoundedRect(Rect(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4), r + 2, t.accent);
+      ctx.canvas.fillRoundedRect(Rect(x - r, y - r, 2 * r, 2 * r), r, ink);
+      if (editable) {
+        ctx.canvas.fillRoundedRect(Rect(x - r + 1.5, y - r + 1.5, 2 * r - 3, 2 * r - 3), r - 1.5,
+          t.surfaceRaised);
+      }
+    }
+    if (!editable || view.drag != null) return;
+    for (grip in PlanHandles.midpoints(view.plan, routes, frame, view.selectedId)) {
+      final r = grip.rect;
+      ctx.canvas.fillRoundedRect(r, 7, t.accent);
+      ctx.canvas.fillRect(Rect(r.x + 3, r.y + 6, 8, 2), t.textOnAccent);
+      ctx.canvas.fillRect(Rect(r.x + 6, r.y + 3, 2, 8), t.textOnAccent);
+    }
+  }
+
+  static function systemInk(rgb:Int, alpha:Float):Color
+    return Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, alpha);
+
+  /** The open route of the Services tool, up to the pointer. */
+  public function drawServiceDraft(points:Array<{x:Int, y:Int}>, target:Null<archkit.PolygonSnap>):Void {
+    if (points.length == 0) return;
+    final frame = ctx.view.frame;
+    final path = PathBuilder();
+    path.moveTo(frame.x(points[0].x), frame.y(points[0].y));
+    for (i in 1...points.length) path.lineTo(frame.x(points[i].x), frame.y(points[i].y));
+    if (target != null) path.lineTo(frame.x(target.x), frame.y(target.y));
+    if (points.length > 1 || target != null) ctx.canvas.strokeTransient(path.build(), ctx.t.accent, 2.5);
+    for (p in points)
+      ctx.canvas.fillRoundedRect(Rect(frame.x(p.x) - 4, frame.y(p.y) - 4, 8, 8), 4, ctx.t.accent);
+  }
+
+  /** The cabinets that a click places, in the colour of their clearance. */
+  public function drawCabinetGhost(ghost:CabinetGhost, ink:Color):Void {
+    final area = PlanDrawing.cabinets(ghost.placed);
+    final run = ghost.placed.cabinetRun;
+    if (area == null || run == null) return;
+    final frame = ctx.view.frame;
+    final box = Rect(frame.x(area.west), frame.y(area.north), frame.x(area.east) - frame.x(area.west),
+      frame.y(area.south) - frame.y(area.north));
+    ctx.canvas.fillRect(box, Color.rgba(ink.red, ink.green, ink.blue, 0.28));
+    final step = PlanDrawing.CABINET_WIDTH * frame.view.scale;
+    if (step >= 4) {
+      for (i in 1...run.count) {
+        ctx.canvas.fillRect(ghost.placed.vertical ? Rect(box.x, box.y + box.height - i * step - 0.5, box.width, 1)
+          : Rect(box.x + i * step - 0.5, box.y, 1, box.height), ink);
+      }
+    }
+    ctx.canvas.drawRectBorder(box, 2, ink);
   }
 
   public function drawGrip(r:Rect, linked:Bool):Void {
