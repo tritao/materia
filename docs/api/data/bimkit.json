@@ -13260,6 +13260,13 @@
        "static": true
       },
       {
+       "name": "buildingTemplate",
+       "kind": "method",
+       "signature": "(name:String):String",
+       "static": true,
+       "doc": "The source of the building template `name`."
+      },
+      {
        "name": "openBuilding",
        "kind": "method",
        "signature": "(host:BimOpenHost, absolute:Null<String>, source:String, ?importBase:String):Void",

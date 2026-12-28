@@ -18018,9 +18018,16 @@
        "final": true
       },
       {
+       "name": "faceOpMap",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "The op that made each face of `mesh`, when a `ManifoldPreviewSession` made it."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(componentId:String, version:String, blueprintHash:String, mesh:Mesh, bounds:Bounds, volume:Float, triangleCount:Int, skippedBrepOps:Int, watertight:Bool)",
+       "signature": "(componentId:String, version:String, blueprintHash:String, mesh:Mesh, bounds:Bounds, volume:Float, triangleCount:Int, skippedBrepOps:Int, watertight:Bool, faceOpMap:Array<Int> = [])",
        "doc": "Fast-preview watertight triangle mesh and summary produced by the Manifold\nFeatureGraph backend in one native call with zero OCCT shape allocations."
       }
      ]
@@ -18541,6 +18548,37 @@
      "doc": "Runs `FeatureGraph` programs on the native OCCT and Manifold backends.",
      "fields": [
       {
+       "name": "STRICT_BREP_OPS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Fail on a fillet, chamfer, shell or draft the mesh backend cannot do, instead of leaving it out."
+      },
+      {
+       "name": "LOD_PREVIEW",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "20 segments per circle, for a mesh that is replaced while dragging."
+      },
+      {
+       "name": "LOD_QUALITY",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "48 segments per circle."
+      },
+      {
+       "name": "featureIdForOp",
+       "kind": "method",
+       "signature": "(idToOpIndex:Map<String, Int>, opIndex:Int):Null<String>",
+       "static": true,
+       "doc": "The id of the feature that op `opIndex` belongs to, given the last op of each feature. A feature's ops are\nin a row, so it is the first one to end at the op or after it."
+      },
+      {
        "name": "executeMultiBody",
        "kind": "method",
        "signature": "(program:FeatureGraphProgramData, ownerLabel:String = \"FeatureGraph\", ?featureIds:ReadonlyArray<String>, ?importedShapes:Map<String, Shape>):Result<MultiBodyShapes, String>",
@@ -18552,7 +18590,7 @@
        "kind": "method",
        "signature": "(program:FeatureGraphProgramData, circularSegments:Int = 0, strictBrepOps:Bool = false):Result<Map<String, ManifoldSolid>, String>",
        "static": true,
-       "doc": "Mesh each body of `program` on Manifold. `circularSegments` of 0 uses the default 64."
+       "doc": "Mesh each body of `program` on Manifold, running the ops they share once. `circularSegments` of 0 uses 64."
       }
      ]
     },
@@ -25377,6 +25415,196 @@
      ]
     },
     {
+     "name": "ManifoldGraphBuffers",
+     "kind": "typedef",
+     "file": "core/cadkit/src/parametric/FeatureGraph.hx",
+     "fields": [
+      {
+       "name": "inputMeshIndices",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "inputMeshXyz",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "ops",
+       "kind": "var",
+       "signature": ":Array<FeatureOp>"
+      },
+      {
+       "name": "pathXyz",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "profileLoops",
+       "kind": "var",
+       "signature": ":Array<FeatureProfileLoop>"
+      },
+      {
+       "name": "profileXy",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "The part of a `MarshaledFeatureGraph` that a Manifold run reads."
+    },
+    {
+     "name": "ManifoldPreview",
+     "kind": "class",
+     "file": "core/cadkit/src/parametric/FeatureGraph.hx",
+     "doc": "A Manifold mesh that knows which op made each of its faces, and how much of its run was reused.",
+     "fields": [
+      {
+       "name": "mesh",
+       "kind": "var",
+       "signature": ":Mesh",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Bounds",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "skippedBrepOps",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "watertight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "reusedOps",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "executedOps",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "faceOpMap",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "The op that made each face, by the position of the face in `mesh.faceRanges`."
+      },
+      {
+       "name": "faceOpIndexForFace",
+       "kind": "method",
+       "signature": "(faceIndex:Int):Int",
+       "doc": "The op that made face `faceIndex`, or -1 when there is no such face."
+      },
+      {
+       "name": "featureIdForFace",
+       "kind": "method",
+       "signature": "(program:FeatureGraphProgramData, faceIndex:Int):Null<String>",
+       "doc": "The id of the feature of `program` that made face `faceIndex`."
+      },
+      {
+       "name": "faceForTriangle",
+       "kind": "method",
+       "signature": "(triangle:Int):Int",
+       "doc": "The face that triangle `triangle` of the mesh belongs to, or -1."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mesh:Mesh, bounds:Bounds, volume:Float, triangleCount:Int, skippedBrepOps:Int, watertight:Bool, reusedOps:Int, executedOps:Int, faceOpMap:Array<Int>)",
+       "doc": "A Manifold mesh that knows which op made each of its faces, and how much of its run was reused."
+      }
+     ]
+    },
+    {
+     "name": "ManifoldPreviewOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/src/parametric/FeatureGraph.hx",
+     "fields": [
+      {
+       "name": "circularSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "flags",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "outputOpIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "How a `ManifoldPreviewSession` runs a program."
+    },
+    {
+     "name": "ManifoldPreviewSession",
+     "kind": "class",
+     "file": "core/cadkit/src/parametric/FeatureGraph.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Meshes a program on Manifold over and over while it is edited. Each run executes only the ops from the first\nchanged one on, and gives exactly the mesh a run from scratch would. Runs may come from any thread.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "execute",
+       "kind": "method",
+       "signature": "(program:FeatureGraphProgramData, ?options:ManifoldPreviewOptions):Result<ManifoldPreview, String>",
+       "doc": "Mesh `program`, reusing what the last run that succeeded has in common with it."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Free what is held for the next run. The session can still be used."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
      "name": "ManifoldSolid",
      "kind": "class",
      "file": "core/cadkit/src/parametric/FeatureGraph.hx",
@@ -26633,20 +26861,12 @@
        "final": true
       },
       {
-       "name": "LOD_PREVIEW",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "`CAD_FEATURE_GRAPH_FLAG_LOD_PREVIEW`: 20 segments per circle, for a mesh that is replaced while dragging."
-      },
-      {
        "name": "LOD_PREVIEW_SEGMENTS",
        "kind": "var",
        "signature": ":Int",
        "static": true,
        "final": true,
-       "doc": "The segments `LOD_PREVIEW` stands for, for profiles that are sampled before the graph runs."
+       "doc": "The segments `FeatureGraph.LOD_PREVIEW` stands for, for profiles that are sampled before the graph runs."
       },
       {
        "name": "componentId",
@@ -26740,8 +26960,8 @@
       {
        "name": "executePreview",
        "kind": "method",
-       "signature": "():Result<FastPreviewMesh, String>",
-       "doc": "Execute at the coarse level of detail used while a handle moves."
+       "signature": "(?session:ManifoldPreviewSession):Result<FastPreviewMesh, String>",
+       "doc": "Execute at the coarse level of detail used while a handle moves, only the ops that changed since `session` last ran."
       },
       {
        "name": "execute",

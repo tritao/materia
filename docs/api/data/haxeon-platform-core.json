@@ -476,47 +476,26 @@
    "name": "haxeon.platform.async",
    "types": [
     {
+     "name": "AsyncRuntime",
+     "kind": "class",
+     "file": "haxeon/packages/platform-core/src/async/AsyncRuntime.hx",
+     "doc": "Runs asynchronous work over an event pump, so that a program without windows writes no polling loop:\n\n```haxe\nfinal runtime = Runtime.startHeadless();\ndefer runtime.dispose();\nAsyncRuntime.run(runtime.events, async () -> {\nprintln((await Dns.resolve(\"example.com\")).unwrap());\n});\n```",
+     "fields": [
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "<T>(events:EventPump, work:() -> Future<T>):T",
+       "static": true,
+       "doc": "Calls `work` and polls `events`, waiting while nothing happens, until the future it answers settles, and answers\nits value, if it has one. Throws when it was cancelled or stopped, and what the work or any handler of the pump\nthrows. Everything else that uses the pump goes on meanwhile. On the web, whose events come only after the program\nreturned, work that has to wait throws."
+      }
+     ]
+    },
+    {
      "name": "Requests",
      "kind": "class",
      "file": "haxeon/packages/platform-core/src/async/Requests.hx",
-     "doc": "One registry owns completion, cancellation, and detachment for every request and task.",
+     "doc": "One registry owns completion, cancellation, and detachment for every request and task. What asks a desktop, such as the\nclipboard or a dialog, is `DesktopRequests` of `haxeon-platform`.",
      "fields": [
-      {
-       "name": "readClipboardText",
-       "kind": "method",
-       "signature": "():Future<Result<String, NativeKitError>>",
-       "doc": "Reads the clipboard's text."
-      },
-      {
-       "name": "readClipboardFiles",
-       "kind": "method",
-       "signature": "():Future<Result<Array<String>, NativeKitError>>",
-       "doc": "Reads the clipboard's file paths."
-      },
-      {
-       "name": "readClipboardResources",
-       "kind": "method",
-       "signature": "():Future<Result<Array<Resource>, NativeKitError>>",
-       "doc": "Reads the clipboard's resources."
-      },
-      {
-       "name": "openResource",
-       "kind": "method",
-       "signature": "(parent:WindowOwner, options:FileDialogOptions):Future<Result<Array<Resource>, NativeKitError>>",
-       "doc": "Asks the user to pick resources to open."
-      },
-      {
-       "name": "saveResource",
-       "kind": "method",
-       "signature": "(parent:WindowOwner, options:FileDialogOptions):Future<Result<Array<Resource>, NativeKitError>>",
-       "doc": "Asks the user where to save."
-      },
-      {
-       "name": "selectResourceDirectory",
-       "kind": "method",
-       "signature": "(parent:WindowOwner, options:FileDialogOptions):Future<Result<Array<Resource>, NativeKitError>>",
-       "doc": "Asks the user to pick a directory."
-      },
       {
        "name": "loadResource",
        "kind": "method",
@@ -528,18 +507,6 @@
        "kind": "method",
        "signature": "(stream:ResourceStreamHandle):Future<Result<Bool, NativeKitError>>",
        "doc": "Commits a raw writable stream; `Ok(true)` means a download was initiated."
-      },
-      {
-       "name": "messageDialog",
-       "kind": "method",
-       "signature": "(parent:WindowOwner, options:MessageDialogOptions):Future<Result<MessageAnswer, NativeKitError>>",
-       "doc": "Shows a message dialog and resolves with the button chosen, and its checkbox's state."
-      },
-      {
-       "name": "evaluateWebView",
-       "kind": "method",
-       "signature": "(webview:ScriptHost, script:String):Future<Result<String, NativeKitError>>",
-       "doc": "Runs `script` in a web view and resolves with its result as JSON."
       },
       {
        "name": "trackNative",
@@ -671,88 +638,6 @@
    "name": "haxeon.platform.dialog",
    "types": [
     {
-     "name": "FileDialogFilter",
-     "kind": "class",
-     "file": "haxeon/packages/platform-core/src/dialog/FileDialogFilter.hx",
-     "doc": "One named group of file patterns accepted by a resource dialog.",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "doc": "What the filter shows, such as \"Images\"."
-      },
-      {
-       "name": "patterns",
-       "kind": "var",
-       "signature": ":String",
-       "doc": "Its patterns, such as `*.png;*.jpg`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, patterns:String)",
-       "doc": "A filter `name` of `patterns`."
-      },
-      {
-       "name": "nativeValue",
-       "kind": "method",
-       "signature": "():DialogFilter",
-       "doc": "The generated ABI record for it."
-      }
-     ]
-    },
-    {
-     "name": "FileDialogOptions",
-     "kind": "class",
-     "file": "haxeon/packages/platform-core/src/dialog/FileDialogOptions.hx",
-     "doc": "Title, initial resource location, suggested name, flags, and chooser filters.",
-     "fields": [
-      {
-       "name": "title",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "The dialog's title, or null."
-      },
-      {
-       "name": "initialPath",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "Where it opens, or null."
-      },
-      {
-       "name": "suggestedName",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "The name a save dialog suggests, or null."
-      },
-      {
-       "name": "flags",
-       "kind": "var",
-       "signature": ":DialogFlags",
-       "doc": "Its behaviour, such as allowing several files."
-      },
-      {
-       "name": "filters",
-       "kind": "var",
-       "signature": ":Array<FileDialogFilter>",
-       "doc": "The file types it offers."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()",
-       "doc": "The default options."
-      },
-      {
-       "name": "nativeValue",
-       "kind": "method",
-       "signature": "():FileDialogOptions",
-       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
-      }
-     ]
-    },
-    {
      "name": "MessageAnswer",
      "kind": "class",
      "file": "haxeon/packages/platform-core/src/dialog/MessageAnswer.hx",
@@ -779,62 +664,6 @@
        "doc": "An answer of `button`, with the checkbox `checkboxChecked`."
       }
      ]
-    },
-    {
-     "name": "MessageDialogOptions",
-     "kind": "class",
-     "file": "haxeon/packages/platform-core/src/dialog/MessageDialogOptions.hx",
-     "doc": "Message text, presentation kind, and buttons for a native dialog.",
-     "fields": [
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "doc": "What the dialog says."
-      },
-      {
-       "name": "title",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "Its title, or null."
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":MessageKind",
-       "doc": "Its icon and tone: information, warning or error."
-      },
-      {
-       "name": "buttons",
-       "kind": "var",
-       "signature": ":MessageButtons",
-       "doc": "Which buttons it offers."
-      },
-      {
-       "name": "yesLabel",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "The affirmative (Yes) button's label, or null for the platform's."
-      },
-      {
-       "name": "checkboxLabel",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "A checkbox's label, such as \"Don't ask again\", or null for none; the answer says whether it was ticked."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(message:String)",
-       "doc": "A dialog saying `message`."
-      },
-      {
-       "name": "nativeValue",
-       "kind": "method",
-       "signature": "():MessageDialogOptions",
-       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
-      }
-     ]
     }
    ]
   },
@@ -845,7 +674,10 @@
      "name": "EventPump",
      "kind": "class",
      "file": "haxeon/packages/platform-core/src/event/EventPump.hx",
-     "doc": "The managed owner of NativeKit's native event queue.",
+     "implements": [
+      "EventDriver"
+     ],
+     "doc": "The managed owner of NativeKit's native event queue. It is the event loop of the thread that made it for `std.async`\n(`AsyncLoop`): timers settle in its `poll`, and `AsyncRuntime.run` polls it while asynchronous work goes on.",
      "fields": [
       {
        "name": "requests",
@@ -853,6 +685,13 @@
        "signature": ":Requests",
        "final": true,
        "doc": "The asynchronous requests answered through this pump."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Null<EventPump>",
+       "static": true,
+       "doc": "The pump that is this thread's event loop: its runtime's, or the one `AsyncRuntime.run` was given. Null without one."
       },
       {
        "name": "forExternalRuntime",
@@ -872,6 +711,18 @@
        "kind": "method",
        "signature": "(action:() -> Void):Void",
        "doc": "From any thread: runs `action` on the thread that polls, at its next poll, waking a `wait` in progress. A file\nwatch delivers its changes this way."
+      },
+      {
+       "name": "schedule",
+       "kind": "method",
+       "signature": "(task:() -> Void):Void",
+       "doc": "`post`, as a `Scheduler`."
+      },
+      {
+       "name": "pumpOnce",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "`poll`, as an `EventDriver`."
       },
       {
        "name": "wait",
@@ -1725,39 +1576,6 @@
        "kind": "case",
        "signature": "(error:FileError)",
        "doc": "The watch could not register a directory again and has disposed itself; changes are no longer reported."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "haxeon.platform.window",
-   "types": [
-    {
-     "name": "ScriptHost",
-     "kind": "interface",
-     "file": "haxeon/packages/platform-core/src/window/ScriptHost.hx",
-     "doc": "What runs a page's scripts: a `WebView` of `haxeon-platform`. A program without that package has none to give.",
-     "fields": [
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():WebViewHandle",
-       "doc": "The native web view."
-      }
-     ]
-    },
-    {
-     "name": "WindowOwner",
-     "kind": "interface",
-     "file": "haxeon/packages/platform-core/src/window/WindowOwner.hx",
-     "doc": "What a dialog opens over: a `Window` of `haxeon-platform`. A program without that package has none to give.",
-     "fields": [
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():WindowHandle",
-       "doc": "The native window."
       }
      ]
     }

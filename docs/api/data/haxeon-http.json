@@ -11,7 +11,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "NativeKit's HTTP client. Each request it sends answers through its `HttpExchange`, which the event pump settles as\nNativeKit reports; nothing blocks. Disposing it ends the exchanges in flight as cancelled.",
+     "doc": "NativeKit's HTTP client. `send` answers a future of the whole response, and `exchange` the request in flight, both of\nwhich the event pump settles as NativeKit reports; nothing blocks. Disposing it ends the requests in flight as cancelled.",
      "fields": [
       {
        "name": "create",
@@ -23,8 +23,14 @@
       {
        "name": "send",
        "kind": "method",
+       "signature": "(request:HttpRequest):Future<Result<HttpResponse, NativeKitError>>",
+       "doc": "Sends `request` and answers its finished response. Cancelling the future stops the request. Throws a `BindingError` for\na request NativeKit refuses, such as one with no valid URL, and for a streaming one, whose body only `exchange` gives."
+      },
+      {
+       "name": "exchange",
+       "kind": "method",
        "signature": "(request:HttpRequest):HttpExchange",
-       "doc": "Sends `request`. Throws a `BindingError` for a request NativeKit refuses, such as one with no valid URL."
+       "doc": "Sends `request` and answers the exchange in flight, for its headers before its body, its progress, and the pieces of a\nstreaming request's body. Throws as `send` does for a request NativeKit refuses."
       },
       {
        "name": "dispose",
@@ -44,7 +50,7 @@
      "name": "HttpExchange",
      "kind": "class",
      "file": "haxeon/packages/http/src/HttpExchange.hx",
-     "doc": "One HTTP request in flight (`HttpClient.send`). `response` settles when the status and headers arrive, and\n`complete` when the request ends: with the whole body, or, for a streaming request, after the last of it reached\n`onData`. A failure settles both with its `NativeKitError`; a cancelled request settles them `Cancelled`.",
+     "doc": "One HTTP request in flight (`HttpClient.exchange`). `response` settles when the status and headers arrive, and\n`complete` when the request ends: with the whole body, or, for a streaming request, after the last of it reached\n`onData`. A failure settles both with its `NativeKitError`; a cancelled request settles them `Cancelled`.",
      "fields": [
       {
        "name": "response",
@@ -160,7 +166,7 @@
      "name": "HttpRequest",
      "kind": "class",
      "file": "haxeon/packages/http/src/HttpRequest.hx",
-     "doc": "An HTTP request to send with `HttpClient.send`.",
+     "doc": "An HTTP request to send with `HttpClient.send` or `HttpClient.exchange`.",
      "fields": [
       {
        "name": "method",
@@ -193,7 +199,7 @@
        "name": "streaming",
        "kind": "var",
        "signature": ":Bool",
-       "doc": "Whether the response body arrives in pieces as it is received (`HttpExchange.onData`) rather than whole in the\ncompleted response."
+       "doc": "Whether the response body arrives in pieces as it is received (`HttpExchange.onData`) rather than whole in the\ncompleted response. Such a request is for `HttpClient.exchange`."
       },
       {
        "name": "timeoutSeconds",
@@ -277,7 +283,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "NativeKit's HTTP/1.1 server built on a private libuv I/O loop and llhttp (ADR 0020).\nIncoming requests are delivered through `events.poll()` to the registered `onRequest` handler.",
+     "doc": "NativeKit's HTTP/1.1 server built on a private libuv I/O loop and llhttp (ADR 0020).\nIncoming requests are delivered through `events.poll()` to the registered `onRequest` handler, or with `await` to the\n`onRequestAsync` and `onWebSocket` ones.",
      "fields": [
       {
        "name": "port",
@@ -297,7 +303,25 @@
        "name": "onRequest",
        "kind": "method",
        "signature": "(handler:(HttpServerRequest) -> Void):Void",
-       "doc": "Sets the callback invoked for each incoming HTTP request."
+       "doc": "Sets the callback for each incoming HTTP request, which it answers before it returns or gives to what will. This is the\nfast path: nothing is made for a request but the request, and what `handler` throws comes out of `EventPump.poll`. An\n`async` function belongs to `onRequestAsync`: here nothing would answer the request when it fails."
+      },
+      {
+       "name": "onRequestAsync",
+       "kind": "method",
+       "signature": "(handler:(HttpServerRequest) -> Future<Void>):Void",
+       "doc": "Sets the callback for each incoming HTTP request, in place of `onRequest`, to one that can `await` before it answers.\nOther requests are served meanwhile, so many calls of `handler` can be in progress.\n\nA handler that throws, or whose future is cancelled or stopped, ends its own request only: with a `500` if it had not\nanswered. What it threw goes to `onError`. One that returns without an answer leaves the request open, for whatever it\ngave it to. A client that leaves does not end the handler: `HttpServerRequest.onClose` tells of it."
+      },
+      {
+       "name": "onWebSocket",
+       "kind": "method",
+       "signature": "(path:String, handler:(HttpWebSocket) -> Future<Void>, ?options:HttpWebSocketOptions):Void",
+       "doc": "Accepts WebSockets at `path`, which is compared with the whole of `HttpServerRequest.path`, and gives each to\n`handler`, with `options` for all of them. Other requests for the path go to the request handler, as do all those for\npaths without a handler, or get a `404` when there is none.\n\nThe connection is closed when `handler` ends: with `1000`, or with `1011` when it threw, was cancelled or stopped. What\nit threw goes to `onError`. A client that does not offer the `options`' protocol gets a `400`.\n\nA page of any site can open a WebSocket with the user's cookies. A server that trusts those has to check the `Origin`\nheader first: do that in `onRequestAsync`, and call `HttpServerRequest.upgradeWebSocket` there."
+      },
+      {
+       "name": "onError",
+       "kind": "method",
+       "signature": "(handler:(HttpServerRequest, Exception) -> Void):Void",
+       "doc": "Sets the callback for what the handlers of `onRequestAsync` and `onWebSocket` throw, called once the request was\nended. Without one, it is logged as an error (`std.log`)."
       },
       {
        "name": "activeConnections",
@@ -427,7 +451,7 @@
      "name": "HttpServerRequest",
      "kind": "class",
      "file": "haxeon/packages/http/src/HttpServerRequest.hx",
-     "doc": "One incoming HTTP/1.1 request received by `HttpServer`. Inspect metadata, pull request body chunks with backpressure,\nand answer with a whole response, a streamed/SSE response, a zero-copy ranged file response, or a WebSocket.",
+     "doc": "One incoming HTTP/1.1 request received by `HttpServer`. Inspect metadata, pull request body chunks with backpressure,\nand answer with a whole response, a streamed/SSE response, a zero-copy ranged file response, or a WebSocket.\n\nIt holds copies of what the client sent, so it can be kept and answered at any later time, from any thread. Answering is\n`Err(Network(Closed))` once the client has gone, or the request was answered and is over.",
      "fields": [
       {
        "name": "method",
@@ -599,7 +623,7 @@
      "name": "HttpWebSocket",
      "kind": "class",
      "file": "haxeon/packages/http/src/HttpWebSocket.hx",
-     "doc": "A client's WebSocket (RFC 6455), from `HttpServerRequest.upgradeWebSocket`. Its handlers run in `EventPump.poll`, as the\nrequest's do; set `onMessage` before the handler that upgraded the request returns, for messages without a handler are\ndropped. Sending works from any thread. NativeKit answers Pings and the client's Close by itself.",
+     "doc": "A client's WebSocket (RFC 6455), from `HttpServer.onWebSocket` or `HttpServerRequest.upgradeWebSocket`. `receive`,\n`sendText` and `sendBinary` answer futures, which settle as the event pump polls; use them on the thread that does.\nNativeKit answers Pings and the client's Close by itself.\n\nMessages wait until they are received. NativeKit stops reading the client when\n`HttpWebSocketOptions.receiveHighWaterBytes` of them do, so a program that receives slowly slows its client instead of\nfilling memory; it also hears of the client's Close only once it received what came before.\n\nA program that would rather be called gives `onMessage` a handler in place of `receive`. After `HttpServer.onRequest`, set\nit, or call `receive`, before the handler that upgraded the request returns: messages for neither are dropped.",
      "fields": [
       {
        "name": "closed",
@@ -608,34 +632,53 @@
        "doc": "Whether the connection ended."
       },
       {
+       "name": "closeCode",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "The code the connection ended with, as `onClose` tells it, or `0` before that."
+      },
+      {
+       "name": "closeReason",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "The reason that came with `closeCode`, or an empty string."
+      },
+      {
+       "name": "request",
+       "kind": "var",
+       "signature": ":HttpServerRequest",
+       "final": true,
+       "doc": "The request that was upgraded, for its headers and query."
+      },
+      {
        "name": "onMessage",
        "kind": "method",
        "signature": "(handler:(Bytes, Bool) -> Void):Void",
-       "doc": "Registers `handler(bytes, isText)` for each whole message. A text's bytes are valid UTF-8."
+       "doc": "Registers `handler(bytes, isText)` for each whole message, starting with those that wait for `receive`. A text's bytes\nare valid UTF-8."
       },
       {
-       "name": "onWriteDrain",
+       "name": "receive",
        "kind": "method",
-       "signature": "(handler:() -> Void):Void",
-       "doc": "Registers `handler` to fire when sending is possible again after it answered `Err(Busy)`."
+       "signature": "():Future<Result<Null<HttpWebSocketMessage>, NativeKitError>>",
+       "doc": "The client's next message, in the order they came. Null says that the connection was closed in order, by either side:\n`closeCode` and `closeReason` say how. One that was lost or broke the protocol is an `Err`.\n\nMessages that come between two calls wait. Those that come before the first one do too when `HttpServer.onRequestAsync`\nor `onWebSocket` gave the request; after `onRequest`, call this before the handler returns. One call at a time, and\nnot beside `onMessage`. Cancelling it loses no message."
+      },
+      {
+       "name": "sendText",
+       "kind": "method",
+       "signature": "(text:String):Future<Result<Void, NativeKitError>>",
+       "doc": "Sends a text message, at once if there is room: the future is then complete already. Else, with\n`HttpWebSocketOptions.writeHighWaterBytes` still to be sent, it waits for the client to read. It settles when the message\nwas taken to be sent, not when it arrived, so awaiting each call slows a program down to its client. Await it before\n`close`.\n\nCalls in progress send in order, and hold their messages in memory. To drop a message rather than wait, cancel a future\nthat is not complete: nothing of it is sent."
+      },
+      {
+       "name": "sendBinary",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Future<Result<Void, NativeKitError>>",
+       "doc": "Sends a binary message; otherwise as `sendText`."
       },
       {
        "name": "onClose",
        "kind": "method",
        "signature": "(handler:(Int, String) -> Void):Void",
        "doc": "Registers `handler(code, reason)` for the end of the connection. The code is the client's, `1005` when it gave none,\n`1006` when the connection was lost without a Close, or the one NativeKit failed the connection with: `1002` for a\nprotocol error, `1007` for text that is not UTF-8, `1009` for a message over the limit."
-      },
-      {
-       "name": "sendText",
-       "kind": "method",
-       "signature": "(text:String):Result<Void, NativeKitError>",
-       "doc": "Sends a text message. `Err(Busy)` says it was not queued because the client reads too slowly: see `onWriteDrain`."
-      },
-      {
-       "name": "sendBinary",
-       "kind": "method",
-       "signature": "(bytes:Bytes):Result<Void, NativeKitError>",
-       "doc": "Sends a binary message; otherwise as `sendText`."
       },
       {
        "name": "ping",
@@ -648,6 +691,26 @@
        "kind": "method",
        "signature": "(code:Int = 1000, reason:String = \"\"):Result<Void, NativeKitError>",
        "doc": "Starts the closing handshake, after what was sent already. `onClose` follows once the client answered, or after five\nseconds. `code` is `1000` to `1003`, `1007` to `1014` or `3000` to `4999`, and `reason` has up to 123 bytes;\nothers throw."
+      }
+     ]
+    },
+    {
+     "name": "HttpWebSocketMessage",
+     "kind": "enum",
+     "file": "haxeon/packages/http/src/HttpWebSocketMessage.hx",
+     "doc": "One whole message of a WebSocket's client, from `HttpWebSocket.receive`.",
+     "fields": [
+      {
+       "name": "Text",
+       "kind": "case",
+       "signature": "(text:String)",
+       "doc": "A text message."
+      },
+      {
+       "name": "Binary",
+       "kind": "case",
+       "signature": "(bytes:Bytes)",
+       "doc": "A binary message."
       }
      ]
     },
@@ -679,7 +742,7 @@
        "name": "writeHighWaterBytes",
        "kind": "var",
        "signature": ":std.Int64",
-       "doc": "Pending bytes at which sending answers `Err(Busy)` (`0` uses the server's `responseHighWaterBytes`)."
+       "doc": "Bytes still to be sent at which sending waits for the client to read (`0` uses the server's `responseHighWaterBytes`)."
       },
       {
        "name": "receiveHighWaterBytes",

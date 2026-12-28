@@ -77017,6 +77017,28 @@
      "doc": "The CNC workbench's commands: stock to cut, and a printer running Klipper behind Moonraker, to connect to, send the\nproject's print or a Klipper config, and steer. What starts heaters, restarts the firmware or ends a print is only asked\nfor by its command (`PrinterLink.confirmation`), and done when the user agrees.",
      "fields": [
       {
+       "name": "PRINTER_ENDPOINT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Where a Klipper printer's Moonraker listens, `host` or `host:port`; empty until one is set."
+      },
+      {
+       "name": "PRINTER_CONFIG",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "The Klipper `printer.cfg` that Install Klipper config sends (the printer example exports one); empty until one is set."
+      },
+      {
+       "name": "defineSettings",
+       "kind": "method",
+       "signature": "(registry:SettingsRegistry):Void",
+       "static": true
+      },
+      {
        "name": "register",
        "kind": "method",
        "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",

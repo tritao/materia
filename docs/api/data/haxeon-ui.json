@@ -3561,7 +3561,7 @@
        "name": "value",
        "kind": "var",
        "signature": "(get, never):Null<T>",
-       "doc": "The latest `Ready` value, or `null` when idle, loading, cancelled, or stopped. Reading tracks `state`."
+       "doc": "The latest `Ready` value, or `null` when idle, loading, failed, cancelled, or stopped. Reading tracks `state`."
       },
       {
        "name": "disposed",
@@ -3633,6 +3633,12 @@
        "doc": "The latest operation completed with `value`."
       },
       {
+       "name": "Failed",
+       "kind": "case",
+       "signature": "(error:Exception)",
+       "doc": "The latest operation threw `error`, which is reported too unless something observes its future."
+      },
+      {
        "name": "Cancelled",
        "kind": "case",
        "signature": "",
@@ -3687,7 +3693,7 @@
        "name": "value",
        "kind": "var",
        "signature": "(get, never):Null<T>",
-       "doc": "The latest `Ready` value, or `null` when idle, loading, cancelled, or stopped. Reading tracks `state`."
+       "doc": "The latest `Ready` value, or `null` when idle, loading, failed, cancelled, or stopped. Reading tracks `state`."
       },
       {
        "name": "new",
@@ -10552,7 +10558,7 @@
        "kind": "var",
        "signature": ":Window",
        "final": true,
-       "doc": "The host's window, for the requests that take one, such as `events.requests.messageDialog` and `openResource`."
+       "doc": "The host's window, for the `DesktopRequests` that take one, such as `messageDialog` and `openResource`."
       },
       {
        "name": "surface",
