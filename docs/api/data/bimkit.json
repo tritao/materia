@@ -5559,6 +5559,13 @@
        "static": true
       },
       {
+       "name": "ccwOutline",
+       "kind": "method",
+       "signature": "(path:Array<Corner>):Array<Corner>",
+       "static": true,
+       "doc": "The same outline in counterclockwise order. `path` is unchanged."
+      },
+      {
        "name": "contains",
        "kind": "method",
        "signature": "(path:Array<Corner>, x:Float, y:Float):Bool",
@@ -6243,6 +6250,12 @@
        "name": "end",
        "kind": "method",
        "signature": "():Float"
+      },
+      {
+       "name": "originY",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Y of the placement origin; X and Z are `west` and `low`. The profile sweep of a roof\nwith its ridge along Y starts at the north edge and travels south."
       },
       {
        "name": "endHeight",
@@ -10618,7 +10631,7 @@
      "name": "FastPreviewModel",
      "kind": "class",
      "file": "aec/bimkit/geometry/src/FastPreviewModel.hx",
-     "doc": "Opt-in Manifold fast-preview mesh model for `bimkit.core.Building`.\n\nUses CadKit's Manifold FeatureGraph C ABI to build watertight preview meshes for walls\n(with rectangular opening cutouts and roof heads), slabs (with threshold pockets), roofs,\nroof trim, beams, columns, foundations, stairs, polygon parts, and eligible ADR-006\nopening/cabinet blueprints — falling back cleanly to exact OCCT tessellation or analytic\nbounding boxes for shapes Manifold cannot lower yet.\n\nExact OCCT `LiveModel` remains the authoritative path for commit, IFC4 export, and\n`SolidClashReview`.",
+     "doc": "Opt-in Manifold fast-preview mesh model for `bimkit.core.Building`.\n\nRealizes the shared `archkit.BuildingSceneMesh` element solids through CadKit's Manifold\nFeatureGraph C ABI, adding the booleans a pure-data scene omits: watertight meshes for walls\n(with rectangular opening cutouts and roof heads), slabs (with threshold pockets), roofs,\nroof trim, beams, columns, foundations, stairs, polygon parts, and eligible ADR-006\nopening/cabinet blueprints — falling back cleanly to exact OCCT tessellation or analytic\nbounding boxes for shapes Manifold cannot lower yet.\n\nExact OCCT `LiveModel` remains the authoritative path for commit, IFC4 export, and\n`SolidClashReview`.",
      "fields": [
       {
        "name": "PART_INFILL",
@@ -11568,7 +11581,7 @@
       {
        "name": "removePart",
        "kind": "method",
-       "signature": "(session:ArchitectureSession, part:RemovablePart):Void",
+       "signature": "(session:ArchitectureSession, part:RemovablePart):Bool",
        "static": true,
        "doc": "Removes the part as one undoable edit and selects what is left of it. A refusal is reported in the plan."
       },
@@ -12789,7 +12802,13 @@
        "name": "deleteSelected",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Deletes the selected element as one undoable edit. A refusal is reported in the plan and Inspector. Every way of\ndeleting a selection comes here, so they all behave alike."
+       "doc": "Deletes the selection of the Select tool. A selection that cannot go by itself is reported instead."
+      },
+      {
+       "name": "deleteById",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Deletes the element with this ID as one undoable edit, whatever tool is active. A refusal is reported in the plan\nand Inspector. Every way of deleting an element comes here, so they all behave alike."
       },
       {
        "name": "settleDimension",

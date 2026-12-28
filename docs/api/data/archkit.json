@@ -1838,7 +1838,7 @@
      "name": "BuildingSceneMesh",
      "kind": "class",
      "file": "aec/archkit/src/BuildingSceneMesh.hx",
-     "doc": "Pure-data, Wasm-safe (`host` + `wasm32` + `wasm-gc`) 3D mesh triangulation primitives shared by\nboth the desktop SceneKit renderer and the browser WebGL scene builder.",
+     "doc": "Pure-data, Wasm-safe (`host` + `wasm32` + `wasm-gc`) element decomposition and 3D mesh\ntriangulation primitives shared by the desktop renderers and the browser WebGL scene builder.",
      "fields": [
       {
        "name": "TUBE_SIDES",
@@ -1882,6 +1882,80 @@
        "static": true
       },
       {
+       "name": "slabSolid",
+       "kind": "method",
+       "signature": "(slab:Slab, elevation:Int):BuildingSolid",
+       "static": true,
+       "doc": "Rectangular floor panel below its storey datum, before threshold pockets are cut."
+      },
+      {
+       "name": "columnSolid",
+       "kind": "method",
+       "signature": "(c:Column):BuildingSolid",
+       "static": true
+      },
+      {
+       "name": "beamSolid",
+       "kind": "method",
+       "signature": "(b:Beam):BuildingSolid",
+       "static": true
+      },
+      {
+       "name": "concreteSolids",
+       "kind": "method",
+       "signature": "(parts:Array<ConcreteBox>, ?strip:StripFoundation):Array<BuildingSolidPart>",
+       "static": true,
+       "doc": "Non-empty concrete prisms of a pad, raft or strip, followed by any polygonal strip pours."
+      },
+      {
+       "name": "wallPanel",
+       "kind": "method",
+       "signature": "(wall:Wall, u0:Float, u1:Float, z0:Float, z1:Float, grow:Float = 0.0):BuildingSolid",
+       "static": true,
+       "doc": "Elevation rectangle of a straight wall as a full-depth box. `u` runs along the untrimmed\nbaseline (the same datum as `Opening.along`), `z` is absolute, and `grow` extends both faces."
+      },
+      {
+       "name": "wallHeadPrism",
+       "kind": "method",
+       "signature": "(wall:Wall, path:Array<ProfilePoint>, lengthwise:Bool, base:Float, floor:Float):BuildingSolid",
+       "static": true,
+       "doc": "Wall head under a roof profile, swept through the wall depth (`lengthwise`, profile along the\nwall) or along its span (profile across the wall). The section closes at `floor`; the profile\nnever dips below `base`."
+      },
+      {
+       "name": "polygonPartSolid",
+       "kind": "method",
+       "signature": "(part:PolygonPart):BuildingSolid",
+       "static": true,
+       "doc": "Mitred wall or (possibly sloping) floor of a polygon room or deck, before openings are cut."
+      },
+      {
+       "name": "stairPieceSolid",
+       "kind": "method",
+       "signature": "(stair:Stair, piece:StairPiece):BuildingSolid",
+       "static": true
+      },
+      {
+       "name": "roofSolids",
+       "kind": "method",
+       "signature": "(roof:Roof, depth:Float):Array<BuildingSolid>",
+       "static": true,
+       "doc": "One panel per roof facet with vertical thickness `depth`, before roof openings are cut."
+      },
+      {
+       "name": "roofTrimSolids",
+       "kind": "method",
+       "signature": "(trim:RoofTrim):Array<BuildingSolidPart>",
+       "static": true,
+       "doc": "Every panel, board, tapering cheek and sleeve of one roof trim element."
+      },
+      {
+       "name": "triangulate",
+       "kind": "method",
+       "signature": "(solid:BuildingSolid):Null<IndexedTriangleMesh>",
+       "static": true,
+       "doc": "Triangulate any shared solid, or `null` when it is degenerate."
+      },
+      {
        "name": "verticalExtrusion",
        "kind": "method",
        "signature": "(bottomPoly:Array<RoofVertex>, height:Float):Null<IndexedTriangleMesh>",
@@ -1903,11 +1977,18 @@
        "doc": "Connect two matching 3D polygon rings (`bot`, `top`) into a closed indexed wedge mesh."
       },
       {
+       "name": "sleevePlate",
+       "kind": "method",
+       "signature": "(s:RoofSleeve, width:Float, depth:Float, base:Float):Array<RoofVertex>",
+       "static": true,
+       "doc": "Sloped rectangle centred on a sleeve in the plane parallel to its base through `base`."
+      },
+      {
        "name": "sleeve",
        "kind": "method",
        "signature": "(sl:RoofSleeve, sides:Int = 12):Null<IndexedTriangleMesh>",
        "static": true,
-       "doc": "Triangulate a round or rectangular sloped-base roof penetration sleeve."
+       "doc": "Triangulate the outside of a round or rectangular sloped-base roof penetration sleeve."
       },
       {
        "name": "terrain",
@@ -2311,6 +2392,68 @@
        "signature": "(role:String, label:String):BuildingFurnitureStyle",
        "static": true,
        "doc": "Pure-data interior furniture/fixture height, color, opacity, and kitchen worktop cap rule."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSolid",
+     "kind": "enum",
+     "file": "aec/archkit/src/BuildingSceneMesh.hx",
+     "doc": "Pure-data solid primitive in world millimetres (Z-up).\n\nBuilding elements decompose into these once (`BuildingSceneMesh.*Solid(s)`); each renderer then\nchooses how to realize them: `BuildingSceneMesh.triangulate` for pure-data scenes, or boolean\noperations in a solid kernel for watertight desktop previews.",
+     "fields": [
+      {
+       "name": "Box",
+       "kind": "case",
+       "signature": "(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float)"
+      },
+      {
+       "name": "VerticalPanel",
+       "kind": "case",
+       "signature": "(path:Array<RoofVertex>, height:Float)",
+       "doc": "Level or sloped planar polygon swept straight up by `height`."
+      },
+      {
+       "name": "ProfilePrism",
+       "kind": "case",
+       "signature": "(vertical:Bool, low:Float, high:Float, path:Array<ProfilePoint>)",
+       "doc": "YZ (`vertical`) or XZ cross-section swept along the other plan axis over `[low, high]`."
+      },
+      {
+       "name": "Wedge",
+       "kind": "case",
+       "signature": "(bottom:Array<RoofVertex>, top:Array<RoofVertex>)",
+       "doc": "Matching bottom and top rings, which may meet along an edge."
+      },
+      {
+       "name": "Sleeve",
+       "kind": "case",
+       "signature": "(sleeve:RoofSleeve)"
+      }
+     ]
+    },
+    {
+     "name": "BuildingSolidPart",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneMesh.hx",
+     "doc": "One solid of a composite element with a suffix that is unique and stable within that element.",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "solid",
+       "kind": "var",
+       "signature": ":BuildingSolid",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, solid:BuildingSolid)",
+       "doc": "One solid of a composite element with a suffix that is unique and stable within that element."
       }
      ]
     },
