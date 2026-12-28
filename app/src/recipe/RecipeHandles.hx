@@ -8,7 +8,7 @@ import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import app.project.ProjectDocumentSession;
 import app.recipe.PlacementMotion.PlacementPreview;
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import app.ui.EditorScene;
 import cadkit.scene.CadSceneGeometry;
 import haxeon.platform.app.PlatformClock;

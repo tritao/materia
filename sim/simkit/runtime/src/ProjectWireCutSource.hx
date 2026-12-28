@@ -1,7 +1,6 @@
-package app.simulation;
+package simkit.runtime;
 
-import app.project.ProjectDocumentSession;
-import app.project.ProjectSessionBuildContext;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
 import machinekit.process.foam.WireCutProjectSource;
 import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import materia.assembly.AssemblyDefinition;
@@ -11,11 +10,11 @@ import processkit.session.SessionBuildContext;
 import processkit.session.SessionRuntimeGeometry;
 
 /**
- * Lightweight adapter exposing `ProjectDocumentSession` as a `WireCutProjectSource` for hot-wire
- * cutting providers and preflight without coupling `ProjectDocumentSession` to foam-cutting types.
+ * Lightweight adapter exposing a `SimulationProjectHost` as a `WireCutProjectSource` for hot-wire
+ * cutting providers and preflight without coupling the host to foam-cutting types.
  */
 final class ProjectWireCutSource implements WireCutProjectSource {
-  public function new(final session:ProjectDocumentSession) {}
+  public function new(final session:SimulationProjectHost) {}
 
   public var projectAssemblyDefinition:Null<AssemblyDefinition> {
     get return session.projectAssemblyDefinition;
@@ -32,11 +31,10 @@ final class ProjectWireCutSource implements WireCutProjectSource {
   public function assemblySceneId(occurrenceId:String):String return session.assemblySceneId(occurrenceId);
 
   public function wireSceneObjectFlags(sceneId:String):Null<WireCutSceneObjectFlags> {
-    final item = session.scene.object(sceneId);
-    return item == null ? null : {dynamicBody: item.dynamicBody, collisionEnabled: item.collisionEnabled};
+    return session.simulationScene().objectFlags(sceneId);
   }
 
-  public function wireRuntimeGeometry():SessionRuntimeGeometry return session.scene;
+  public function wireRuntimeGeometry():SessionRuntimeGeometry return session.simulationScene();
 
-  public function wireSessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(session);
+  public function wireSessionBuildContext():SessionBuildContext return session.sessionBuildContext();
 }

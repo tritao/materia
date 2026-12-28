@@ -34,7 +34,7 @@ class PlacementMotion {
 
   /** The viewport overrides the mesh centre in metres and rotates the already placed mesh. */
   public static function preview(id:String, center:Array<Float>,
-      motion:Transform3):app.simulation.ApplicationSimulation.SimulationPoseVisual {
+      motion:Transform3):simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual {
     final visual = motion.scaled(CadSceneGeometry.METRES_PER_MILLIMETRE);
     return {
       id: RecipeScene.objectId(id),

@@ -81,7 +81,7 @@ class ViewportAnnotationsTests {
       ],
       mountRotation: [0.0, 0.0, 0.0, 1.0]
     });
-    final robots:Array<app.simulation.ApplicationSimulation.SimulationRobotVisual> = [
+    final robots:Array<simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual> = [
       {
         id: "robot",
         position: [0.0, 0.0, 0.0],

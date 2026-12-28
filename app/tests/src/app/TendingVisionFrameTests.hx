@@ -1,6 +1,6 @@
 package app;
 
-import app.simulation.SimulatedCameras;
+import simkit.runtime.SimulatedCameras;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import processkit.session.MissionPerception;

@@ -1,8 +1,5 @@
-package app.simulation;
+package simkit.runtime;
 
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import app.simulation.ApplicationSimulation.SimulationRobotVisual;
-import app.simulation.SimulationEnvironmentBuilder.AssemblyVisual;
 import machinekit.process.assembly.BeltVisuals;
 import machinekit.process.assembly.CableChainVisuals;
 import machinekit.process.foam.WireCutSessionProvider;
@@ -22,6 +19,10 @@ import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationPresentationSnapshot;
 import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
+import simkit.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import simkit.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
 
 /** Live simulation state sampled when assembling a single UI presentation snapshot. */
 internal typedef PresentationCaptureInput = {
@@ -41,15 +42,18 @@ internal typedef PresentationCaptureInput = {
   var backend:Int;
   var fidelity:SimulationFidelity;
   var presentationEpoch:Int;
+  /** Constructs the host's snapshot from the captured physics, robots, environment and fidelity. */
+  var createSnapshot:(Null<SimulationPresentationSnapshot>, Array<SimulationRobotVisual>, Array<SimulationPoseVisual>,
+    SimulationFidelity, PresentationSnapshotOptions) -> RuntimePresentationSnapshot;
 }
 
 /**
  * Samples physics poses, robot links, sensor frames, assembly part transforms, belt/cable-chain visuals,
- * and sheet stock overlays into `ApplicationPresentationSnapshot` values.
+ * and sheet stock overlays into `RuntimePresentationSnapshot` values.
  */
 internal class SimulationPresentationCollector {
   /** Captures one coherent physics and sensor presentation frame on the simulation owner thread. */
-  public static function capture(input:PresentationCaptureInput):ApplicationPresentationSnapshot {
+  public static function capture(input:PresentationCaptureInput):RuntimePresentationSnapshot {
     final active = input.space;
     final robotsInSession = input.simulation;
     final wire = WireCutSessionProvider.player(input.members);
@@ -92,7 +96,7 @@ internal class SimulationPresentationCollector {
       throw error;
     }
     final actualFidelity = resolveFidelity(active, input.backend, input.fidelity);
-    return ApplicationPresentationSnapshot(physics,
+    return input.createSnapshot(physics,
       robots,
       orderedEnvironment,
       actualFidelity,
@@ -151,7 +155,7 @@ internal class SimulationPresentationCollector {
 
   /** Publishes every member's current state to the scene, once per presented frame. */
   public static function presentMembers(members:Array<SessionMember>, presentAssemblyPhysics:Bool,
-      ?frame:ApplicationPresentationSnapshot):Void {
+      ?frame:RuntimePresentationSnapshot):Void {
     for (member in members) {
       if (frame != null && (member is SimulatedSheetStock)) {
         final snapshots = [for (sheet in frame.sheets) if (sheet.id == member.id) sheet];
@@ -267,6 +271,6 @@ internal class SimulationPresentationCollector {
   static function resolveFidelity(active:Null<SimulationSpace>, backend:Int,
       fidelity:SimulationFidelity):SimulationFidelity {
     if (active != null) return active.session.fidelity;
-    return backend == ApplicationSimulation.DETERMINISTIC ? SimulationFidelity.Test : fidelity;
+    return backend == SimulationRuntime.DETERMINISTIC ? SimulationFidelity.Test : fidelity;
   }
 }

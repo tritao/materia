@@ -1,8 +1,8 @@
-package app.simulation;
+package simkit.runtime;
 
-import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import app.ui.EditorScene;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import humankit.sim.HumanWorkforce.WorkforceWorker;
 import humankit.sim.WorkerSceneTargets;
@@ -26,16 +26,17 @@ private final class AttachedContributorsSlot {
   public static function wrap(value:Array<AttachedDocumentRecord>):Any return AttachedContributorsSlot(value);
 }
 
-/** Populates typed domain `SessionKey`s from the editor scene and document before providers run. */
-class AppSessionProviders {
+/** Populates typed domain `SessionKey`s from the host scene and project before providers run. */
+class RuntimeSessionProviders {
   /** Typed overlay document attachments active on the open project session (e.g. `.job.hxon`). */
-  public static final ATTACHED_CONTRIBUTORS = SessionKey<Array<AttachedDocumentRecord>>("app.attachedContributors",
+  public static final ATTACHED_CONTRIBUTORS =
+    SessionKey<Array<AttachedDocumentRecord>>("simkit.runtime.attachedContributors",
     raw -> (raw as? AttachedContributorsSlot)?.value, AttachedContributorsSlot.wrap);
 
-  /** Shares what the application supplies to its domain session providers before they are asked. */
+  /** Shares what the host supplies to its domain session providers before they are asked. */
   public static function prepare(build:SessionBuild,
-      scene:EditorScene,
-      document:Null<ProjectDocumentSession>,
+      scene:SimulationSceneHost,
+      document:Null<SimulationProjectHost>,
       escaping ?laserRendererFactory:() -> SceneRenderer,
       escaping ?plantPoses:() -> Array<SimulationPoseVisual>):Void {
     final environmentRecords = scene.records();
@@ -67,7 +68,7 @@ class AppSessionProviders {
       build.put(LaserProfileSessionProvider.CAPTURE, (source, now, renderer, cameraWorld, context) -> {
         final plant = readPlantPoses();
         scene.prepareFrame();
-        final view = scene.configureRenderView(SceneView(), source.sensor.viewProjection(cameraWorld), plant);
+        final view = scene.configurePosedView(SceneView(), source.sensor.viewProjection(cameraWorld), plant);
         source.capture(now, renderer, scene.renderSnapshot(), cameraWorld, view, context);
       });
     }

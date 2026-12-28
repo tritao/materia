@@ -1,10 +1,9 @@
-package app.simulation;
+package simkit.runtime;
 
-import app.project.ProjectDocumentSession;
-import app.project.ProjectSessionBuildContext;
-import app.ui.EditorScene;
-import app.workbench.BuiltinWorkbenches;
-import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
+import simkit.runtime.SimulationHostSurface.PreparedRobotModel;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
+import simkit.runtime.SimulationHostSurface.SimulationRobotSource;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
 import collisionkit.native.NativeCollisionWorld;
 import humankit.sim.WorkforceSessionProvider;
 import machinekit.process.AssemblyToolRuntimes;
@@ -13,9 +12,6 @@ import machinekit.process.assembly.BeltVisuals;
 import machinekit.process.assembly.CableChainVisuals;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
 import machinekit.process.pressbrake.SimulatedSheetStock;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
-import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
-import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionFlattener;
@@ -42,6 +38,7 @@ import processkit.session.CellSignals.CellSignalInputOverride;
 import processkit.session.MissionPlayer.FloorObstacle;
 import processkit.session.ServoGravityFeedforward;
 import processkit.session.SessionBuild;
+import processkit.session.SessionBuildContext;
 import processkit.session.SessionBuild.SessionEntry;
 import processkit.session.SessionCapabilities.SessionTimestep;
 import processkit.session.SessionController;
@@ -58,7 +55,6 @@ import robotkit.autonomy.mobile.MobileBase;
 import robotkit.collision.CollisionClearance;
 import robotkit.execution.ProcessEventValue;
 import robotkit.model.RobotModel;
-import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
@@ -69,8 +65,6 @@ import robotkit.simulation.SimulatedRobotZoneAdapter;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
-import simkit.ui.MachineControlModel;
-import simkit.ui.SensorConfiguration;
 import spatialkit.Transform3;
 import std.Int64;
 
@@ -82,21 +76,12 @@ internal typedef AssemblyVisual = {
   var offset:AssemblyFrame;
 }
 
-/** Pre-resolved robot configuration passed into a simulation rebuild. */
-typedef PreparedRobotModel = {
-  var id:String;
-  var model:RobotModel;
-  var profile:RobotProfile;
-  var position:Array<Float>;
-  var rotation:Array<Float>;
-}
-
 /** Inputs required to compile a candidate simulation before swapping it onto the live world. */
 internal typedef SimulationBuildInput = {
-  var host:ApplicationSimulation;
-  var configuration:SensorConfiguration;
-  var scene:EditorScene;
-  var session:Null<ProjectDocumentSession>;
+  var host:SimulationRuntime;
+  var robots:SimulationRobotSource;
+  var scene:SimulationSceneHost;
+  var session:Null<SimulationProjectHost>;
   var control:Null<ProjectLoadControl>;
   var preparedModels:Null<Array<PreparedRobotModel>>;
   var world:RobotWorld;
@@ -110,9 +95,11 @@ internal typedef SimulationBuildInput = {
   var virtualNutrunner:Bool;
   var welderSupplyFactory:Null<(SimulatedWelder) -> SimulationWelderSupply>;
   var laserRendererFactory:Null<() -> SceneRenderer>;
+  /** Process providers for a scene simulated without a project. */
+  var defaultProviders:() -> Array<SessionProvider>;
 }
 
-/** Complete, self-contained simulation candidate ready for atomic installation into `ApplicationSimulation`. */
+/** Complete, self-contained simulation candidate ready for atomic installation into `SimulationRuntime`. */
 internal class BuiltSimulationCandidate {
   public final space:SimulationSpace;
   public final simulation:Simulation;
@@ -222,7 +209,7 @@ private class CandidateBuildState {
 
 /**
  * Compiles a candidate physics environment, scene collision bodies, assembly robots, tool changers,
- * auxiliary observers, and fidelity preview-block diagnostics for `ApplicationSimulation`.
+ * auxiliary observers, and fidelity preview-block diagnostics for `SimulationRuntime`.
  */
 internal class SimulationEnvironmentBuilder {
   /**
@@ -234,7 +221,7 @@ internal class SimulationEnvironmentBuilder {
   public static inline final TOOL_RUNTIMES_ID = "tool-runtimes";
 
   /** Whether the scene and project session can be compiled on a background worker thread. */
-  public static function supportsBackgroundBuild(scene:EditorScene, ?session:ProjectDocumentSession):Bool {
+  public static function supportsBackgroundBuild(scene:SimulationSceneHost, ?session:SimulationProjectHost):Bool {
     for (record in scene.records()) {
       if (record.type == "human-worker") return false;
     }
@@ -248,19 +235,19 @@ internal class SimulationEnvironmentBuilder {
 
   /** Why the open project cannot be previewed at `level`, or null when it can. */
   public static function previewBlock(backend:Int, level:SimulationFidelity,
-      session:ProjectDocumentSession):Null<String> {
+      session:SimulationProjectHost, jointTitle:(String) -> String):Null<String> {
     if (level != SimulationFidelity.Kinematic) {
-      return backend == ApplicationSimulation.MUJOCO ? null
+      return backend == SimulationRuntime.MUJOCO ? null
         : "it needs the MuJoCo backend; the Test backend is only diagnostic";
     }
     // The conditions `ProjectKinematicPreview` refuses, cheapest first because the interface asks on every build.
     final definition = session.projectAssemblyDefinition;
-    if (definition == null || session.projectPhysical == null || PrintJobCapability.of(session) == null)
+    if (definition == null || session.projectPhysical == null || session.printJob() == null)
       return "it needs a project with a generated print job";
     final missions = session.missions;
     final machine = session.machineMotion;
     if (session.controllers.length > 1 || (missions != null && missions.length > 0) || session.mobileBase != null
-      || CncJobCapability.of(session) != null || session.sheets.length > 0 || session.robotMotions.length > 0
+      || session.cncJob() != null || session.sheets.length > 0 || session.robotMotions.length > 0
       || (machine != null && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
       || machine.hobbing != null))) {
       return "it cannot replay coordinated, sheet or non-print programs";
@@ -268,7 +255,7 @@ internal class SimulationEnvironmentBuilder {
     if (hasMovingClosure(definition)) return "it cannot solve assembly closures";
     final joint = undrivenJoint(session);
     if (joint == null) return null;
-    final name = joint.type == Prismatic ? joint.id : MachineControlModel.rotaryTitle(joint.id);
+    final name = joint.type == Prismatic ? joint.id : jointTitle(joint.id);
     return 'the print job does not drive "$name"';
   }
 
@@ -276,9 +263,9 @@ internal class SimulationEnvironmentBuilder {
    * The first moving joint that is neither an axis of the print job, nor its extruder, nor coupled to those alone. The
    * geometry preview follows the job, and refuses a machine with a joint the job says nothing about.
    */
-  static function undrivenJoint(session:ProjectDocumentSession):Null<KinematicJoint> {
+  static function undrivenJoint(session:SimulationProjectHost):Null<KinematicJoint> {
     final definition = session.projectAssemblyDefinition;
-    final job = PrintJobCapability.of(session);
+    final job = session.printJob();
     if (definition == null || job == null) return null;
     final driven = Map<String, Bool>();
     for (id in job.axes) driven.set(id, true);
@@ -299,7 +286,7 @@ internal class SimulationEnvironmentBuilder {
       && !driven.exists(joint.id));
     if (undriven.length == 0) return null;
     // A part simulated as a free object is not on the machine, and neither is its joint.
-    final free = AssemblyRobotBuilder.freeOccurrences(session.scene, definition);
+    final free = AssemblyRobotBuilder.freeOccurrences(session.simulationScene(), definition);
     for (joint in undriven) {
       if (!free.exists(joint.child) && !free.exists(joint.parent)) return joint;
     }
@@ -378,15 +365,14 @@ internal class SimulationEnvironmentBuilder {
   public static function buildCandidate(input:SimulationBuildInput):BuiltSimulationCandidate {
     final session = input.session;
     final control = input.control;
-    final workbenches = session?.workbenches() ?? BuiltinWorkbenches.standard();
-    final providers = WorkbenchSessionProviders.collect(workbenches);
+    final providers = session == null ? input.defaultProviders() : session.sessionProviders();
     final state = CandidateBuildState(input.timestep);
     try {
       if (control != null) {
         control.throwIfCancelled();
         control.phase("Building controllers");
       }
-      final models = input.preparedModels ?? input.configuration.robotModels();
+      final models = input.preparedModels ?? input.robots.robotModels();
       var hasWorkers = false;
       for (record in input.scene.records()) {
         if (record.type == "human-worker") {
@@ -400,7 +386,7 @@ internal class SimulationEnvironmentBuilder {
         && [for (program in missions) if (program.toolChanger != null) program].length > 0) {
         state.toolRuntimes = AssemblyToolRuntimes(assembly, session.projectAssemblyState, missions);
       }
-      final buildContext = session == null ? null : ProjectSessionBuildContext(session);
+      final buildContext = session?.sessionBuildContext();
       final restContactGroup = Int64.ofInt(1); // This session contains one generated assembly.
       if (models.length == 0 && assembly == null && input.participants.length == 0 && !hasWorkers) {
         throw "Nothing to simulate";
@@ -421,8 +407,8 @@ internal class SimulationEnvironmentBuilder {
       state.space = createdSpace;
       final candidate = Simulation.inSpace(createdSpace);
       state.simulation = candidate;
-      if (input.session != null && input.session.signals.length > 0) {
-        state.signals = createSignalBus(input.session, createdSpace.session, state);
+      if (session != null && session.signals.length > 0) {
+        state.signals = createSignalBus(session, createdSpace.session, state);
       }
       final build = SessionBuild(buildContext,
         input.world,
@@ -442,7 +428,7 @@ internal class SimulationEnvironmentBuilder {
       final plant = candidate;
       final plantPoses = () -> SimulationPresentationCollector.capturePlantPoses(plant, state.assemblyParts,
         state.objects);
-      AppSessionProviders.prepare(build, input.scene, input.session, input.laserRendererFactory, plantPoses);
+      RuntimeSessionProviders.prepare(build, input.scene, input.session, input.laserRendererFactory, plantPoses);
       // The robots, the environment and the programs' contact exclusions all join this batch.
       createdSpace.session.beginTopologyUpdate();
       state.openTopology = createdSpace.session;
@@ -469,14 +455,14 @@ internal class SimulationEnvironmentBuilder {
   }
 
   static function solverOptions(backend:Int, fidelity:SimulationFidelity,
-      session:Null<ProjectDocumentSession>):Null<SimWorldOptions> {
-    if (backend != ApplicationSimulation.MUJOCO) return null;
+      session:Null<SimulationProjectHost>):Null<SimWorldOptions> {
+    if (backend != SimulationRuntime.MUJOCO) return null;
     // Compound wire-cut surfaces can legitimately generate thousands of
     // contacts on curved/twisted offcuts; the dual no-slip pass allocates an
     // O(nefc^2) dense AR matrix, whereas primal Newton stays O(nefc) within
     // WIRE_SOLVER_WORKSPACE_BYTES and hot-wire cutting applies no lateral
     // mechanical cutting load.
-    final cutsWire = session != null && WireCutJobCapability.of(session) != null;
+    final cutsWire = session != null && session.wireCutJob() != null;
     if (cutsWire) {
       return {
         fidelity: fidelity,
@@ -487,7 +473,7 @@ internal class SimulationEnvironmentBuilder {
     return {fidelity: fidelity};
   }
 
-  static function createSignalBus(session:ProjectDocumentSession, simSession:SimSession,
+  static function createSignalBus(session:SimulationProjectHost, simSession:SimSession,
       state:CandidateBuildState):CellSignals {
     var measuredChangerInput:Null<(String, String) -> Null<CellSignalInputOverride>> = null;
     final toolRuntimes = state.toolRuntimes;
@@ -557,7 +543,7 @@ internal class SimulationEnvironmentBuilder {
   }
 
   static function addAssemblyRobots(input:SimulationBuildInput, state:CandidateBuildState, build:SessionBuild,
-      buildContext:Null<ProjectSessionBuildContext>, restContactGroup:Int64,
+      buildContext:Null<SessionBuildContext>, restContactGroup:Int64,
       providers:Array<SessionProvider>):Void {
     final session = input.session;
     final assembly = session?.projectAssemblyDefinition;
@@ -578,7 +564,7 @@ internal class SimulationEnvironmentBuilder {
         input.scene,
         session,
         state.toolRuntimes?.partition?.armDefinition ?? assembly, {
-          supportsClosures: input.backend == ApplicationSimulation.MUJOCO,
+          supportsClosures: input.backend == SimulationRuntime.MUJOCO,
           revision: input.appliedRevision + 1,
           robotIndex: robotIndex,
           channels: processChannels,
@@ -610,8 +596,8 @@ internal class SimulationEnvironmentBuilder {
     }
   }
 
-  static function appendMachineVisuals(session:ProjectDocumentSession,
-      buildContext:Null<ProjectSessionBuildContext>, candidate:Simulation, built:AssemblyRobot,
+  static function appendMachineVisuals(session:SimulationProjectHost,
+      buildContext:Null<SessionBuildContext>, candidate:Simulation, built:AssemblyRobot,
       state:CandidateBuildState):Void {
     final machine = session.machineMotion;
     if (machine == null || buildContext == null) return;
@@ -642,7 +628,7 @@ internal class SimulationEnvironmentBuilder {
         input.scene,
         session,
         entry.source.definition, {
-          supportsClosures: input.backend == ApplicationSimulation.MUJOCO,
+          supportsClosures: input.backend == SimulationRuntime.MUJOCO,
           revision: input.appliedRevision + 1,
           robotIndex: robotIndex,
           virtualWelder: input.virtualWelder,
@@ -715,15 +701,15 @@ internal class SimulationEnvironmentBuilder {
     var shape = SimShape.box(halfX, halfY, halfZ);
     var inertial:Null<SimInertialProperties> = null;
     if (input.scene.isCadPart(object.id)) {
-      final bounds = input.scene.cadSession(object.id).collisionBounds;
+      final bounds = input.scene.partCollisionBounds(object.id);
       if (bounds == null) throw "CAD collision bounds are unavailable for: " + object.id;
-      final offset = rotateOffset(bounds.center.x, bounds.center.y, bounds.center.z, object.rotation);
+      final offset = rotateOffset(bounds.center[0], bounds.center[1], bounds.center[2], object.rotation);
       centerX += offset[0];
       centerY += offset[1];
       centerZ += offset[2];
-      halfX = bounds.halfExtents.x;
-      halfY = bounds.halfExtents.y;
-      halfZ = bounds.halfExtents.z;
+      halfX = bounds.halfExtents[0];
+      halfY = bounds.halfExtents[1];
+      halfZ = bounds.halfExtents[2];
       shape = SimShape.convex(resolveCadCollisionHull(input.scene, session, object.id, state.warnings));
     }
     // Generated previews are already centred and have no editable CAD
@@ -764,7 +750,7 @@ internal class SimulationEnvironmentBuilder {
     }
   }
 
-  static function resolveCadCollisionHull(scene:EditorScene, session:Null<ProjectDocumentSession>, id:String,
+  static function resolveCadCollisionHull(scene:SimulationSceneHost, session:Null<SimulationProjectHost>, id:String,
       warnings:Array<String>):Array<Float> {
     final definition = session?.projectAssemblyDefinition;
     final physical = session?.projectPhysical;
@@ -783,13 +769,13 @@ internal class SimulationEnvironmentBuilder {
         }
       }
     }
-    final derived = scene.cadSession(id).collisionHull();
+    final derived = scene.cadCollisionHull(id);
     if (derived.warning != null) warnings.push(id + ": " + derived.warning);
     return derived.vertices;
   }
 
   static function attachSheetStockAndTools(input:SimulationBuildInput, state:CandidateBuildState, build:SessionBuild,
-      buildContext:Null<ProjectSessionBuildContext>, providers:Array<SessionProvider>):Void {
+      buildContext:Null<SessionBuildContext>, providers:Array<SessionProvider>):Void {
     final createdSpace = state.space;
     final candidate = state.simulation;
     if (createdSpace == null || candidate == null) return;
@@ -912,7 +898,7 @@ internal class SimulationEnvironmentBuilder {
   }
 
   /** Authored CAD pieces use the same source as robot links, centred on the scene body. */
-  static function projectEnvironmentShape(project:Null<ProjectDocumentSession>, id:String):Null<SimShape> {
+  static function projectEnvironmentShape(project:Null<SimulationProjectHost>, id:String):Null<SimShape> {
     if (project == null) return null;
     final definition = project.projectAssemblyDefinition;
     if (definition == null) return null;
@@ -939,7 +925,7 @@ internal class SimulationEnvironmentBuilder {
    * hull is built around. The tensor is centroidal, from the resolved kg m^2 inertia or the unit-density one, scaled
    * to the body's mass.
    */
-  static function projectInertial(session:Null<ProjectDocumentSession>, id:String,
+  static function projectInertial(session:Null<SimulationProjectHost>, id:String,
       mass:Float):Null<SimInertialProperties> {
     final definition = session?.projectAssemblyDefinition;
     final physical = session?.projectPhysical;

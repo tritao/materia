@@ -1,7 +1,7 @@
 package app.editor.viewport;
 
 import CadKit;
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorSceneCadSupport;

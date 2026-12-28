@@ -323,7 +323,7 @@ class DesignProjectTests {
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
-    var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
+    var preview:Null<simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = null;
     final handles = app.recipe.RecipeHandles(session, project,
       value -> preview = value == null ? null : value[0]);
     defer handles.dispose();
@@ -496,7 +496,7 @@ class DesignProjectTests {
     final camera = app.core.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
-    var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
+    var preview:Null<simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = null;
     final handles = app.recipe.RecipeHandles(session, first, pose -> preview = pose == null ? null : pose[0]);
     session.scene.select("recipe:c1");
     camera.setTarget(0, 0, 0, 0.3);
@@ -662,7 +662,7 @@ class DesignProjectTests {
     final coax = first.current.source;
     // Both bores coincide. Moving the parent alone would falsely report clearance.
     session.scene.select("recipe:c2");
-    var shown:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
+    var shown:Array<simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = [];
     final groupHandles = app.recipe.RecipeHandles(session, first, poses -> shown = poses ?? []);
     final parentGrip = screen(0.05 + 90 * camera.pixelSizeAt(camera.distance, 600), 0, 0);
     check(groupHandles.begin(camera, 800, 600, parentGrip.x, parentGrip.y), "Missing parent handle");
@@ -1149,7 +1149,7 @@ class DesignProjectTests {
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
-    var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
+    var preview:Null<simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = null;
     final handles = app.recipe.RecipeHandles(session, project,
       value -> preview = value == null ? null : value[0]);
     defer handles.dispose();
@@ -1172,7 +1172,7 @@ class DesignProjectTests {
     }
     final grip = screen(90 * scale, 0);
     final pulled = screen(90 * scale + 0.01, 0);
-    function shown():app.simulation.ApplicationSimulation.SimulationPoseVisual return preview
+    function shown():simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual return preview
       ?? throw Exception("Missing mounted preview");
     function slid(change:Float):Void {
       final pose = shown();

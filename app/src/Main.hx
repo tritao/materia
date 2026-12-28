@@ -36,7 +36,7 @@ import app.project.TabSessionController;
 import app.project.WorkspaceSaveWorker;
 import app.simulation.ApplicationPresentationSnapshot;
 import app.simulation.ApplicationSimulation;
-import app.simulation.ProjectKinematicPreview;
+import simkit.runtime.ProjectKinematicPreview;
 import app.simulation.SimulationBuildJob;
 import app.simulation.SimulationHostState;
 import app.simulation.SimulationSessionController;

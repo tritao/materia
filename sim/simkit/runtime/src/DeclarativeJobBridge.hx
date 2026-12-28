@@ -1,6 +1,6 @@
-package app.simulation;
+package simkit.runtime;
 
-import app.project.ProjectDocumentSession;
+import componentkit.extensions.ExtensionCapability;
 import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
 import componentkit.extensions.MissionJobExtension.MissionJobAttachment;
 import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
@@ -19,9 +19,6 @@ import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePres
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeSheet;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
-import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
-import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJoint;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJointTarget;
@@ -29,6 +26,7 @@ import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionStep;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionTool;
 import processkit.session.MissionSessionProvider;
 import processkit.session.SessionBuild;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
 import toolpathkit.motion.CncSessionProvider;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncAxis;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncJob;
@@ -47,51 +45,62 @@ import toolpathkit.motion.PrintSessionProvider;
 /** Translates attached runtime capabilities (declarative `.job.hxon` and programmatic jobs) into Play Mode session keys. */
 class DeclarativeJobBridge {
   /** Populate domain Play Mode session inputs solely from `document.attachedContributors` capabilities. */
-  public static function populate(build:SessionBuild, document:ProjectDocumentSession):Void {
-    final cncJob = CncJobCapability.of(document);
+  public static function populate(build:SessionBuild, document:SimulationProjectHost):Void {
+    final cncJob = document.cncJob();
     if (cncJob != null) {
       build.put(CncSessionProvider.JOB, cncJob);
       build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
     } else {
-      final machining = document.findAttachedPayload(cap -> cap as? MachiningJobAttachment);
+      final machining = attachment(document, cap -> cap as? MachiningJobAttachment);
       if (machining != null) {
         build.put(CncSessionProvider.DECLARATIVE_JOB, toCncJob(machining));
         build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
       }
     }
 
-    final printJob = PrintJobCapability.of(document);
+    final printJob = document.printJob();
     if (printJob != null) {
       build.put(PrintSessionProvider.JOB, printJob);
     } else {
-      final printAtt = document.findAttachedPayload(cap -> cap as? PrintJobAttachment);
+      final printAtt = attachment(document, cap -> cap as? PrintJobAttachment);
       if (printAtt != null) {
         build.put(PrintSessionProvider.DECLARATIVE_JOB, toPrintJob(printAtt));
       }
     }
 
-    final wireJob = WireCutJobCapability.of(document);
+    final wireJob = document.wireCutJob();
     if (wireJob != null) {
       build.put(WireCutSessionProvider.JOB, wireJob);
       build.put(WireCutSessionProvider.PROJECT, (ProjectWireCutSource(document):WireCutProjectSource));
     } else {
-      final wireAtt = document.findAttachedPayload(cap -> cap as? WireCutJobAttachment);
+      final wireAtt = attachment(document, cap -> cap as? WireCutJobAttachment);
       if (wireAtt != null) {
         build.put(WireCutSessionProvider.DECLARATIVE_JOB, toWireCutJob(wireAtt));
         build.put(WireCutSessionProvider.PROJECT, (ProjectWireCutSource(document):WireCutProjectSource));
       }
     }
 
-    final missionAtt = document.findAttachedPayload(cap -> cap as? MissionJobAttachment);
+    final missionAtt = attachment(document, cap -> cap as? MissionJobAttachment);
     if (missionAtt != null) {
       build.put(MissionSessionProvider.DECLARATIVE_JOB, toMissionJob(missionAtt));
     }
 
-    final pressAtt = document.findAttachedPayload(cap -> cap as? PressBrakeJobAttachment);
+    final pressAtt = attachment(document, cap -> cap as? PressBrakeJobAttachment);
     if (pressAtt != null) {
       build.put(PressBrakeSessionProvider.DECLARATIVE_JOB, toPressBrakeJob(pressAtt));
     }
   }
+
+  /** The first runtime capability attached to `document` that `extract` accepts. */
+  static function attachment<T>(document:SimulationProjectHost, extract:(ExtensionCapability) -> Null<T>):Null<T> {
+    for (record in document.attachedContributors) {
+      final payload = record.payload;
+      final matched = payload == null ? null : extract(payload);
+      if (matched != null) return matched;
+    }
+    return null;
+  }
+
   public static function toCncJob(attachment:MachiningJobAttachment):DeclarativeCncJob {
     return DeclarativeCncJob(attachment.label, attachment.machine?.spindleOccurrence, [
       for (a in attachment.axes) DeclarativeCncAxis(a.name, a.joint, a.stage)

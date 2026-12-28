@@ -1,16 +1,15 @@
-package app.simulation;
+package simkit.runtime;
 
-import app.project.ProjectDocumentSession;
-import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
 import machinekit.process.KinematicPreview;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
-import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.assembly.AssemblyFrames;
 import processkit.session.AssemblyRobot;
 import robotkit.device.DeviceBinding;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.KinematicGeometry;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
 import spatialkit.Vec3;
 import std.Int64;
 import std.Observable;
@@ -42,12 +41,13 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     return cursor.playing || meshing || (material != null && material.hasChanged());
   }
 
-  public function new(project:ProjectDocumentSession, final scene:EditorScene, timestep:Float, ?stockSpacing:Float) {
+  public function new(project:SimulationProjectHost, final scene:SimulationSceneHost, timestep:Float,
+      ?stockSpacing:Float) {
     final spacing = stockSpacing ?? PrintProgramGeometry.STOCK_SPACING;
     if (!Math.isFinite(spacing) || spacing <= 0) throw "Preview stock spacing must be positive";
     final definition = project.projectAssemblyDefinition;
     final physical = project.projectPhysical;
-    final job = PrintJobCapability.of(project);
+    final job = project.printJob();
     if (definition == null || physical == null || job == null)
       throw "Kinematic preview currently needs a generated print job";
     final machine = project.machineMotion;
@@ -55,8 +55,9 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     final independentProgram = machine != null
       && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
       || machine.hobbing != null);
-    if (project.controllers.length > 1 || (project.missions != null && project.missions.length > 0)
-      || project.mobileBase != null || CncJobCapability.of(project) != null || project.sheets.length > 0
+    final missions = project.missions;
+    if (project.controllers.length > 1 || (missions != null && missions.length > 0)
+      || project.mobileBase != null || project.cncJob() != null || project.sheets.length > 0
       || independentProgram
       || project.robotMotions.length > 0) {
       throw "Coordinated, sheet, or non-print programs need their own explicit geometry preview adapter";
@@ -173,7 +174,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     this.cursor = builtCursor;
   }
 
-  public function poses():Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> return [for (part in parts) {
+  public function poses():Array<SimulationPoseVisual> return [for (part in parts) {
     final pose = AssemblyRobot.compose(geometry.linkPose(part.link), part.offset);
     {
       id: part.id, position: pose.position, rotation: pose.rotation

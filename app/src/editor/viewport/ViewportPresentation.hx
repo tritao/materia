@@ -1,7 +1,6 @@
 package app.editor.viewport;
 
 import app.core.ui.PerspectiveCamera;
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import materia.assembly.AssemblyDefinition;
@@ -13,6 +12,7 @@ import materia.presentation.PresentationCodec;
 import nativekit.scene.SceneView;
 import projectkit.presentation.PresentationEvaluator.PresentationFrame;
 import projectkit.scene.PresentationCopies;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import std.collections.ReadonlyMap;
 
 /** Where a presentation view points the camera: a scene point, the size to fit around it, and the angle. */

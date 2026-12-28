@@ -50,11 +50,12 @@ import robotkit.recording.ReplayRobot;
 import robotkit.recording.RobotRecording;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.world.RobotWorld;
+import simkit.runtime.SimulationRuntime;
 import simkit.ui.SensorConfiguration;
 import std.bytes.Bytes;
 import tests.UiQuery.PaintMark;
 
-@:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(app.Main.ReferenceEditorApp) @:access(haxeon.ui
+@:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(app.Main.ReferenceEditorApp) @:access(haxeon.ui
   .core.RenderNode) class SceneEditingTests {
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
     for (candidate in properties) {
@@ -532,7 +533,7 @@ import tests.UiQuery.PaintMark;
         near(actual[axis], expected[axis], "composed part rotation follows parent then offset");
       }
       final center = [0.3, -0.7, 0.2 * index];
-      final visual = ApplicationSimulation.prepareAssemblyVisual({
+      final visual = SimulationRuntime.prepareAssemblyVisual({
         id: "part",
         robotIndex: 2,
         linkIndex: 3,
@@ -540,7 +541,7 @@ import tests.UiQuery.PaintMark;
         center: center
       });
       final centred = processkit.session.AssemblyRobot.composeComponents(pose.position, pose.rotation, visual.offset);
-      final rotatedCenter = ApplicationSimulation.rotateOffset(center[0], center[1], center[2], composed.rotation);
+      final rotatedCenter = SimulationRuntime.rotateOffset(center[0], center[1], center[2], composed.rotation);
       for (axis in 0...3) {
         near(centred.position[axis],
           composed.position[axis] + rotatedCenter[axis],

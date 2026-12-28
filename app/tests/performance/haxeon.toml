@@ -12,4 +12,5 @@ app = { workspace = true }
 app-tests = { path = ".." }
 humankit-ui = { workspace = true }
 machinekit-ui = { workspace = true }
+simkit-runtime = { workspace = true }
 simkit-ui = { workspace = true }

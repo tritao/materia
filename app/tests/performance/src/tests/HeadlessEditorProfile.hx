@@ -1111,7 +1111,7 @@ private typedef InputProbe = {
     final emptyViewSamples:Array<Float> = [];
     final viewBuildSamples:Array<Float> = [];
     final viewPickSamples:Array<Float> = [];
-    final movingPoses:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
+    final movingPoses:Array<simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = [];
     for (index in 1...501) {
       final id = "stress-" + index;
       final item = candidate.object(id);

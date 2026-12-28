@@ -68,7 +68,7 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
 @:access(processkit.TrackedWeldingRunner)
 @:access(processkit.perception.LaserSeamTracker)
 @:access(machinekit.process.perception.SimulatedLaserProfiles)
-@:access(app.simulation.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(sensorkit.render.SceneLaserSource)
 class LaserSourceTests {
   /** Preserve the actual rejected capture, rather than replaying synthetic

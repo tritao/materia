@@ -1,0 +1,105 @@
+package simkit.runtime;
+
+import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import humankit.sim.WorkerSceneTargets.WorkerTargetBounds;
+import humankit.sim.WorkforceScene;
+import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.project.SceneArtifact.SceneArtifactCellController;
+import materia.project.SceneArtifact.SceneArtifactCellSignal;
+import materia.project.SceneArtifact.SceneArtifactMachineMotion;
+import materia.project.SceneArtifact.SceneArtifactMission;
+import materia.project.SceneArtifact.SceneArtifactMobileBase;
+import materia.project.SceneArtifact.SceneArtifactPrinting;
+import materia.project.SceneArtifact.SceneArtifactRobotSensor;
+import materia.project.SceneArtifact.SceneArtifactRobotTool;
+import materia.project.SceneArtifactSheet;
+import materialkit.MaterialDef;
+import nativekit.scene.PerspectiveCamera.PerspectiveRay;
+import nativekit.scene.SceneSnapshot;
+import nativekit.scene.SceneView;
+import nativekit.scene.Transform;
+import processkit.foam.WireCutJob;
+import processkit.session.RobotMotionTrack;
+import processkit.session.SessionBuildContext;
+import processkit.session.SessionProvider;
+import processkit.session.SessionRuntimeGeometry;
+import projectkit.scene.SceneObjectData;
+import robotkit.model.RobotModel;
+import robotkit.profile.RobotProfile;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import spatialkit.ConvexHullVertices.CollisionHullResult;
+import toolpathkit.motion.CncJob;
+
+/** Pre-resolved robot configuration passed into a simulation rebuild. */
+typedef PreparedRobotModel = {
+  var id:String;
+  var model:RobotModel;
+  var profile:RobotProfile;
+  var position:Array<Float>;
+  var rotation:Array<Float>;
+}
+
+/** The robots configured beside the project's own assembly, and the document revision they were read at. */
+interface SimulationRobotSource {
+  public function robotModels():Array<PreparedRobotModel>;
+  public function documentRevision():Int;
+}
+
+/** The scene a simulation is built from, images through its sensors and publishes runtime geometry to. */
+interface SimulationSceneHost extends SessionRuntimeGeometry, WorkforceScene, WorkerTargetBounds {
+  /** Changes only when simulation-consumed scene content changes. */
+  public private(set) var environmentRevision:Int;
+
+  public function records():Array<SceneObjectData>;
+  public function objectFlags(id:String):Null<WireCutSceneObjectFlags>;
+  public function isCadPart(id:String):Bool;
+  /** Whether the object has a body to simulate: a CAD part only once it has a solid. */
+  public function hasCollisionBody(id:String):Bool;
+  /** Convex hull of CAD part `id`, in metres. */
+  public function cadCollisionHull(id:String):CollisionHullResult;
+  public function setWorkerVisualsVisible(visible:Bool):Void;
+
+  public function prepareFrame(cosmeticThreads:Bool = true):Void;
+  public function renderSnapshot():SceneSnapshot;
+  /** A view of the scene through `viewProjection` with `poses` in place of the authored ones. */
+  public function configurePosedView(view:SceneView, viewProjection:Transform,
+      poses:Array<SimulationPoseVisual>):SceneView;
+  /** A view of the scene as it physically is for a sensor, without any presentation highlights. */
+  public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView;
+  public function pickRayWithView(view:SceneView, ray:PerspectiveRay, edgeAngularTolerance:Float = 0.0):String;
+}
+
+/** The project a simulation runs: its assembly, machine data, jobs and process providers. */
+interface SimulationProjectHost {
+  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
+  public private(set) var projectAssemblyState:Null<AssemblyStateRecord>;
+  public private(set) var projectPhysical:Null<AssemblyPhysicalData>;
+  public private(set) var customMaterials:Array<MaterialDef>;
+  public private(set) var robotMotions:Array<RobotMotionTrack>;
+  public private(set) var mobileBase:Null<SceneArtifactMobileBase>;
+  public private(set) var missions:Null<Array<SceneArtifactMission>>;
+  public private(set) var robotTools:Array<SceneArtifactRobotTool>;
+  public private(set) var robotSensors:Array<SceneArtifactRobotSensor>;
+  public private(set) var machineMotion:Null<SceneArtifactMachineMotion>;
+  public private(set) var controllers:Array<SceneArtifactCellController>;
+  public private(set) var sheets:Array<SceneArtifactSheet>;
+  public private(set) var signals:Array<SceneArtifactCellSignal>;
+  public private(set) var attachedContributors:Array<AttachedDocumentRecord>;
+
+  public function simulationScene():SimulationSceneHost;
+  public function assemblySceneId(occurrenceId:String):String;
+  /** Preview centre in assembly CAD units. */
+  public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>;
+
+  public function cncJob():Null<CncJob>;
+  public function printJob():Null<SceneArtifactPrinting>;
+  public function wireCutJob():Null<WireCutJob>;
+
+  /** The project as session members see it. */
+  public function sessionBuildContext():SessionBuildContext;
+  /** The process providers active for this project. */
+  public function sessionProviders():Array<SessionProvider>;
+}

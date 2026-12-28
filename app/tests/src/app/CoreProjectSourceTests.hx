@@ -35,7 +35,7 @@ import std.bytes.Bytes;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)

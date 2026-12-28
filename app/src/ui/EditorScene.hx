@@ -13,7 +13,7 @@ import app.model.SceneReconciler;
 import app.model.SceneRuntimeGeometry;
 import app.model.SelectionModel;
 import app.project.SceneAssemblyDrag;
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import app.ui.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import app.ui.EditorSceneRenderBridge.RuntimeGeometryParts;
 import app.ui.EditorSceneRenderBridge.SceneBridge;
@@ -37,6 +37,7 @@ import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
 import humankit.ui.HumanWorkerKind.WorkerVisualStore;
 import machinekit.process.cnc.StockSimulationSession;
+import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import machinekit.ui.ExtrusionPlacement;
 import machinekit.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
@@ -60,12 +61,14 @@ import nativekit.scene.Transform;
 import processkit.session.PrintedPatternTextures.PatternTexture;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.WorkerObjectData;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
+import spatialkit.ConvexHullVertices.CollisionHullResult;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements SimulationSceneHost implements std.Disposable {
   // ---- Capability surface adapters ----
   public function attachPart(value:HxonPartProject):Void extensions.set(HxonPartProject.SCENE_KEY, value);
   public function activePart():Null<HxonPartProject> return part;
@@ -532,6 +535,8 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
       cosmeticThreads: cosmeticThreads
     });
   /** A sensor's view: the presentation's live poses, without any editor highlight. */
+  public function configurePosedView(view:SceneView, viewProjection:Transform,
+      poses:Array<SimulationPoseVisual>):SceneView return configureRenderView(view, viewProjection, poses);
   public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView
     return presentation.configureSensorView(view, poses);
   internal static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform
@@ -782,6 +787,11 @@ class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSur
     savedSketchDraftRevision = sketchController.sketchDraftRevision;
   }
   public function cadSession(id:String):CadDocumentSession return requireCadSession(id);
+  public function cadCollisionHull(id:String):CollisionHullResult return requireCadSession(id).collisionHull();
+  public function objectFlags(id:String):Null<WireCutSceneObjectFlags> {
+    final item = object(id);
+    return item == null ? null : {dynamicBody: item.dynamicBody, collisionEnabled: item.collisionEnabled};
+  }
   public function diagnosticState():JsonValue return EditorSceneRenderBridge.diagnosticState(this);
   public function dispose():Void EditorSceneRenderBridge.dispose(this);
   internal static function isCadKind(kind:String):Bool return EditorSceneCadSupport.isCadKind(kind);

@@ -25,6 +25,7 @@ import app.recipe.RecipeInspector;
 import app.recipe.RecipeProject;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
+import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.SiteSession;
 import cadkit.modeling.AssemblyState;
@@ -43,6 +44,9 @@ import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.RecipeDocument;
 import machinekit.extrusion.ExtrusionFrameBuilder;
 import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
@@ -57,12 +61,16 @@ import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
+import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materialkit.MaterialDef;
+import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
+import processkit.session.SessionBuildContext;
+import processkit.session.SessionProvider;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
@@ -75,6 +83,8 @@ import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintScene;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
 import simkit.ui.JointHandles.JointHandlesHost;
 import simkit.ui.SensorConfiguration;
 import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
@@ -82,6 +92,7 @@ import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
+import toolpathkit.motion.CncJob;
 
 /** Which source owns assembly edits. */
 enum AssemblyAuthority {
@@ -93,7 +104,7 @@ enum AssemblyAuthority {
 }
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements JointHandlesHost implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements JointHandlesHost implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -342,6 +353,14 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
 
   /** The open document's workbenches. A building brings its own, so opening one changes the registry. */
   public function workbenches():WorkbenchRegistry return architecture?.workbenches ?? standardWorkbenches;
+
+  // ---- Headless simulation host ----
+  public function simulationScene():SimulationSceneHost return scene;
+  public function cncJob():Null<CncJob> return CncJobCapability.of(this);
+  public function printJob():Null<SceneArtifactPrinting> return PrintJobCapability.of(this);
+  public function wireCutJob():Null<WireCutJob> return WireCutJobCapability.of(this);
+  public function sessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(this);
+  public function sessionProviders():Array<SessionProvider> return WorkbenchSessionProviders.collect(workbenches());
 
   public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext
     return ProjectSessionLifecycle.workbenchContext(this, files);

@@ -3,7 +3,6 @@ package tests;
 import app.project.ProjectDocumentSession;
 import app.recipe.GeneratedAssemblyScene;
 import app.simulation.ApplicationSimulation;
-import app.simulation.AssemblyRobotBuilder;
 import cadbridge.AssemblyToolPartition;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -15,10 +14,11 @@ import processkit.session.MissionSessionProvider;
 import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
+import simkit.runtime.AssemblyRobotBuilder;
 import std.Int64;
 
 /** Physical runtime ownership before the mission exchange state machine is enabled. */
-@:access(app.simulation.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(processkit.session.MissionPlayer)
 class ToolRuntimeTests {
   static function check(ok:Bool, message:String):Void {

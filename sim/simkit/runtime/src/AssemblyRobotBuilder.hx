@@ -1,14 +1,11 @@
-package app.simulation;
+package simkit.runtime;
 
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
 import RobotKitRuntime;
-import simkit.blueprint.ui.BlueprintScene;
-import app.project.ProjectDocumentSession;
-import app.ui.EditorScene;
 import cadbridge.AssemblySimulationBridge;
+import simkit.blueprint.BlueprintSimulationBridge;
 import machinekit.process.SimulationContactSurfaces;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
-import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
-import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -49,10 +46,11 @@ class AssemblyRobotBuilder {
   static inline final PROGRAM_LINK_BAUD = 2000000;
 
   /** The program of `control` (or of the one implicit controller), or null when it runs none. */
-  static function programOf(session:ProjectDocumentSession,
+  static function programOf(session:SimulationProjectHost,
       control:Null<SceneArtifactCellController>):Null<materia.project.SceneArtifact.SceneArtifactMission> {
-    if (session.missions == null) return null;
-    for (program in session.missions) {
+    final missions = session.missions;
+    if (missions == null) return null;
+    for (program in missions) {
       if (control == null || program.controllerId == control.id) return program;
     }
     return null;
@@ -63,7 +61,7 @@ class AssemblyRobotBuilder {
    * and a mobile robot's surroundings, which simulate as objects of their own, moving or held where
    * they stand; the assembly robot has no link for them.
    */
-  static function unownedOccurrences(session:ProjectDocumentSession,
+  static function unownedOccurrences(session:SimulationProjectHost,
       assembly:AssemblyDefinition,
       free:Map<String, Bool>):Map<String, Bool> {
     final result = Map<String, Bool>();
@@ -83,15 +81,16 @@ class AssemblyRobotBuilder {
 
   /** Resolve the scene record for an assembly occurrence (`project:<id>` or `blueprint:<id>`). */
   static function sceneRecord(sceneParts:Map<String, SceneObjectData>, occurrenceId:String):Null<SceneObjectData>
-    return sceneParts.get(ProjectSceneId.of(occurrenceId)) ?? sceneParts.get(BlueprintScene.objectId(occurrenceId));
+    return sceneParts.get(ProjectSceneId.of(occurrenceId))
+      ?? sceneParts.get(BlueprintSimulationBridge.objectId(occurrenceId));
 
   /** Resolve the scene ID for an assembly occurrence present in `sceneParts`. */
   static function sceneIdFor(sceneParts:Map<String, SceneObjectData>, occurrenceId:String):String
-    return sceneParts.exists(BlueprintScene.objectId(occurrenceId))
-      ? BlueprintScene.objectId(occurrenceId) : ProjectSceneId.of(occurrenceId);
+    return sceneParts.exists(BlueprintSimulationBridge.objectId(occurrenceId))
+      ? BlueprintSimulationBridge.objectId(occurrenceId) : ProjectSceneId.of(occurrenceId);
 
   /** The occurrences flagged dynamic, which simulate as free objects. */
-  public static function freeOccurrences(scene:EditorScene, assembly:AssemblyDefinition):Map<String, Bool> {
+  public static function freeOccurrences(scene:SimulationSceneHost, assembly:AssemblyDefinition):Map<String, Bool> {
     final sceneParts = Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
     final free = Map<String, Bool>();
@@ -148,8 +147,8 @@ class AssemblyRobotBuilder {
   }
 
   /** Canonical data conversion shared by physical execution and geometry preview. */
-  public static function modelData(scene:EditorScene,
-      session:ProjectDocumentSession,
+  public static function modelData(scene:SimulationSceneHost,
+      session:SimulationProjectHost,
       assembly:AssemblyDefinition,
       ?control:SceneArtifactCellController,
       ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
@@ -168,7 +167,7 @@ class AssemblyRobotBuilder {
     // Process stock must retain its own body: baking it into the machine's
     // fixed root would leave the original full-solid collider after a cut.
     // Its authored motion remains the environment object's reset description.
-    final cuttingJob = WireCutJobCapability.of(session);
+    final cuttingJob = session.wireCutJob();
     if (cuttingJob != null) {
       for (source in cuttingJob.stockSources) free.set(source.occurrence, true);
     }
@@ -236,8 +235,8 @@ class AssemblyRobotBuilder {
   }
 
   public static function add(candidate:Simulation,
-    scene:EditorScene,
-    session:ProjectDocumentSession,
+    scene:SimulationSceneHost,
+    session:SimulationProjectHost,
     assembly:AssemblyDefinition,
     options:{final supportsClosures:Bool;
   final revision:Int;
@@ -312,8 +311,7 @@ class AssemblyRobotBuilder {
         for (member in gripper.padMembers) fingerPadSurfaces.set(member, surface);
       }
     }
-    final hobbingStock = (session.machineMotion == null
-      || session.machineMotion.hobbing == null) ? null : session.machineMotion.hobbing.stock;
+    final hobbingStock = motion?.hobbing?.stock;
     for (hull in AssemblySimulationBridge.shapes(converted.model)) {
       // RingStock owns removal for this workpiece. Its uncut convex envelope
       // would otherwise resist the cutter as an indestructible solid. Keep mass/inertia.
@@ -392,7 +390,7 @@ class AssemblyRobotBuilder {
     }
     // A print job's heaters report on sensors of their own, mounted on the parts that carry the thermistors. In a cell
     // of several controllers, the job runs on the one whose robot drives the extruder.
-    var printJob = floating == null ? PrintJobCapability.of(session) : null;
+    var printJob = floating == null ? session.printJob() : null;
     if (printJob != null && control != null
       && [for (joint in converted.model.joints) if (joint.id == printJob.extruder) joint].length == 0) {
       printJob = null;
@@ -414,7 +412,7 @@ class AssemblyRobotBuilder {
         sensor.frame = mount;
       }
     }
-    final loadedWire = floating == null ? WireCutJobCapability.of(session) : null;
+    final loadedWire = floating == null ? session.wireCutJob() : null;
     var wireJob = loadedWire?.specification;
     if (wireJob != null && control != null && wireJob.program.controllerId != control.id) wireJob = null;
     final wireConfig = wireJob == null ? null : WireCutConfiguration(wireJob);
@@ -732,7 +730,7 @@ class AssemblyRobotBuilder {
         processkit.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE);
     }
     // A mobile robot stands at its origin on the floor; its root link is framed there.
-    final origin = session.mobileBase == null || floating != null ? null : session.mobileBase.origin;
+    final origin = floating != null ? null : session.mobileBase?.origin;
     final position = if (floating != null) [
       floating.rootPose.x * physical.metresPerUnit,
       floating.rootPose.y * physical.metresPerUnit,
@@ -778,7 +776,7 @@ class AssemblyRobotBuilder {
       final switches = robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
       runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
     }
-    var offsetJob = CncJobCapability.of(session);
+    var offsetJob = session.cncJob();
     if (floating != null || (offsetJob != null && control != null && offsetJob.controllerId != control.id))
       offsetJob = null;
     var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = offsetJob != null

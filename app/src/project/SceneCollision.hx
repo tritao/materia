@@ -1,8 +1,6 @@
 package app.project;
 
 import app.core.ui.SceneCollisionPair;
-import app.simulation.ApplicationSimulation;
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.modeling.AssemblyState;
@@ -16,6 +14,8 @@ import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import simkit.runtime.SimulationRuntime;
 import spatialkit.Transform3;
 
 /**
@@ -312,7 +312,7 @@ class SceneCollision implements std.Disposable {
   static function placed(position:Array<Float>, rotation:Null<Array<Float>>, centre:Null<Array<Float>>):Transform3 {
     final r = rotation ?? [0.0, 0.0, 0.0, 1.0];
     if (centre == null) return Transform3(position[0], position[1], position[2], r[0], r[1], r[2], r[3]);
-    final offset = ApplicationSimulation.rotateOffset(centre[0], centre[1], centre[2], rotation);
+    final offset = SimulationRuntime.rotateOffset(centre[0], centre[1], centre[2], rotation);
     return Transform3(position[0] - offset[0],
       position[1] - offset[1],
       position[2] - offset[2],

@@ -8,6 +8,7 @@ import app.simulation.SimulationBuildJob;
 import machinekit.process.pressbrake.SheetStockPresentation;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
 import projectkit.scene.PreparedSceneCaches;
+import simkit.runtime.SimulationRuntime;
 import std.fs.Files;
 import std.process.Environment;
 import std.time.Clock;
@@ -26,7 +27,7 @@ class BendingPreparedStockTests {
   public static function run(_root:String, generated:GeneratedAssemblyScene):Void {
     final project = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(robotkit.world.RobotWorld());
-    var prepared:Null<ApplicationSimulation> = null;
+    var prepared:Null<SimulationRuntime> = null;
     try {
       project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);

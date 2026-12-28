@@ -235,6 +235,7 @@ simkit-assembly = { path = "sim/simkit/assembly" }
 simkit-blueprint = { path = "sim/simkit/blueprint" }
 simkit-blueprint-ui = { path = "sim/simkit/blueprint/ui" }
 "simkit.commands" = { path = "sim/simkit/commands" }
+simkit-runtime = { path = "sim/simkit/runtime" }
 simkit-ui = { path = "sim/simkit/ui" }
 spatialkit = { path = "core/spatialkit" }
 stockkit = { path = "manufacturing/stockkit" }
@@ -275,7 +276,7 @@ layers = [
   # L8: Session, CAD & framing UI bridges
   ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion", "framingkit.ui"],
   # L9: Cell/motion/human simulation integration
-  ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process"],
+  ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "simkit-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI & examples (above all libraries and bridges)
   ["machines/**", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "simkit-ui", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses

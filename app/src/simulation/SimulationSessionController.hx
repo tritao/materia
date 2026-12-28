@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.ui.EditorSessionManager;
 import machinekit.process.perception.LaserProfileSessionProvider;
 import machinekit.ui.CncWorkbench;
+import simkit.runtime.SimulationRuntime;
 import simkit.ui.LiveControls;
 import simkit.ui.MachineControlModel;
 import simkit.ui.SimulationWorkbench;
@@ -122,7 +123,7 @@ class SimulationSessionController {
     final resume = state.resumeAfterSimulationBuild;
     state.simulationBuild = null;
     state.afterSimulationBuild = null;
-    var prepared:Null<ApplicationSimulation> = null;
+    var prepared:Null<SimulationRuntime> = null;
     try {
       prepared = job.take();
       app.simulation.installPrepared(prepared, app.scene);

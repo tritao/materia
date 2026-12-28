@@ -56,6 +56,7 @@ processkit-testing = { workspace = true }
 robotkit-autonomy = { workspace = true }
 simkit-assembly = { workspace = true }
 simkit-blueprint-ui = { workspace = true }
+simkit-runtime = { workspace = true }
 simkit-ui = { workspace = true }
 machinekit-control = { workspace = true }
 machinekit-document = { workspace = true }

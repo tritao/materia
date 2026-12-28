@@ -14,7 +14,7 @@ import robotkit.world.RobotWorld;
 import std.collections.ReadonlyArray;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
-@:access(app.simulation.ApplicationSimulation) @:access(processkit.session.MissionPlayer) @:access(processkit.session.MissionWelding) @:access(processkit.session.MissionEnergyTransfer) @:access(processkit.skill.FindContactWork) @:access(processkit.ProbePosePlanner) @:access(processkit.ContactProbeRunner) @:access(processkit.perception.ContactRegistrationSequence) @:access(processkit.simulation.SimulatedWelder) @:access(machinekit.power.BatterySimulator) class MobileWelderTests {
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(processkit.session.MissionPlayer) @:access(processkit.session.MissionWelding) @:access(processkit.session.MissionEnergyTransfer) @:access(processkit.skill.FindContactWork) @:access(processkit.ProbePosePlanner) @:access(processkit.ContactProbeRunner) @:access(processkit.perception.ContactRegistrationSequence) @:access(processkit.simulation.SimulatedWelder) @:access(machinekit.power.BatterySimulator) class MobileWelderTests {
   static function torch(mission:MissionPlayer):MissionWelding {
     final welding = mission.welding;
     if (welding == null) throw "The mobile welding mission has no torch";

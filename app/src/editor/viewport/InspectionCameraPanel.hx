@@ -2,7 +2,6 @@ package app.editor.viewport;
 
 import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorStyles;
-import app.simulation.ProjectKinematicPreview;
 import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -27,6 +26,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
+import simkit.runtime.ProjectKinematicPreview;
 import std.Disposable;
 import std.Observable;
 

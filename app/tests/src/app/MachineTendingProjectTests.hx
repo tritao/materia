@@ -13,7 +13,6 @@ import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.SimulatedCameras;
 import cnckit.controller.RobotCellAlarm;
 import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
@@ -32,6 +31,7 @@ import processkit.session.MissionPlayer;
 import projectkit.scene.ProjectLoadControl;
 import robotkit.execution.ProcessEventValue;
 import robotkit.world.RobotWorld;
+import simkit.runtime.SimulatedCameras;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
@@ -42,7 +42,7 @@ import toolpathkit.motion.CncSessionProvider;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)
@@ -807,7 +807,7 @@ class MachineTendingProjectTests {
       final simulation = editor.simulation;
       final installedCameras:SimulatedCameras = Present.of(simulation.cameras);
       check(installedCameras != null, "Background installation transfers the live cameras");
-      check(@:privateAccess installedCameras.application == simulation,
+      check(@:privateAccess installedCameras.host == simulation,
         "Installed cameras read live poses from the receiving application");
       check(@:privateAccess installedCameras.scene == editor.scene,
         "Installed cameras render the receiving editor scene");

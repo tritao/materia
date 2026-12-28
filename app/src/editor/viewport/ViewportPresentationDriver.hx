@@ -1,6 +1,6 @@
 package app.editor.viewport;
 
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;

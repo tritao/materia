@@ -38,7 +38,7 @@ import std.fs.TempDir;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(app.ui.EditorScene)
 @:access(processkit.session.SimulatedTools)
 @:access(robotkit.control.CellSignalBus)

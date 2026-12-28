@@ -8,7 +8,10 @@ The source is split into:
 
 - `sim_core`: clocks, worlds, bodies, joints, snapshots, host integration, and
   scene synchronization;
-- `sim_mujoco`: the MuJoCo physics backend.
+- `sim_mujoco`: the MuJoCo physics backend;
+- `runtime`: the headless project simulation (robots, CNC, stock and workers) that
+  the desktop editor runs and other hosts can, through `SimulationSceneHost` and
+  `SimulationProjectHost`.
 
 Configure, build, and test from this directory:
 

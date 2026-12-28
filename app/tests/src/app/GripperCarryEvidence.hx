@@ -15,7 +15,7 @@ import std.Int64;
  * pickup itself is not counted.
  */
 @:access(processkit.session.MissionPlayer)
-@:access(app.simulation.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 class GripperCarryEvidence implements SimulationStepObserver {
   public static inline final SLIP_LIMIT_METRES:Float = 0.0005;
   public private(set) var carries = 0;

@@ -5,7 +5,7 @@ import app.project.MateriaProjectRunner;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import machinekit.ui.PrinterMirror;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import cadbridge.AssemblySimulationBridge;
@@ -71,7 +71,7 @@ typedef CubeRun = {
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)

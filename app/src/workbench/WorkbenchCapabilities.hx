@@ -8,7 +8,7 @@ import app.core.workbench.WorkbenchRegistry;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.simulation.ApplicationSimulation;
-import app.simulation.ProjectKinematicPreview;
+import simkit.runtime.ProjectKinematicPreview;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import nativekit.sim.SimulationFidelity;

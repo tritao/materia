@@ -5,7 +5,6 @@ import app.project.MateriaProjectRunner;
 import app.project.ProjectArtifactLoader;
 import app.simulation.ApplicationPresentationSnapshot;
 import app.simulation.ApplicationSimulation;
-import app.simulation.ProjectKinematicPreview;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -14,6 +13,7 @@ import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.CanonicalJson;
 import nativekit.sim.SimulationFidelity;
+import simkit.runtime.ProjectKinematicPreview;
 
 /** Real generated CAD/model adapter, viewport presentation and Play admission. */
 @:access(app.Main.ReferenceEditorApp)

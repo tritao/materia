@@ -1,10 +1,13 @@
 package app.simulation;
 
-import app.project.ProjectDocumentSession;
 import app.project.ProjectLoadJob.WakingLoadControl;
-import app.ui.EditorScene;
+import app.simulation.ApplicationSimulation.SensorRobotSource;
 import haxeon.platform.event.EventPump;
 import projectkit.scene.ProjectLoadControl;
+import simkit.runtime.SimulationHostSurface.PreparedRobotModel;
+import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
+import simkit.runtime.SimulationRuntime;
 import simkit.ui.SensorConfiguration;
 import std.thread.Guarded;
 #if !wasm
@@ -13,7 +16,7 @@ import std.thread.Thread;
 
 private class SimulationBuildState {
   public var finished = false;
-  public var result:Null<ApplicationSimulation> = null;
+  public var result:Null<SimulationRuntime> = null;
   public var failure:Null<String> = null;
 
   public function new() {}
@@ -26,24 +29,19 @@ class SimulationBuildJob {
   public final startedAt:Float = std.time.Clock.unixTime();
   final state = Guarded(SimulationBuildState());
 
-  public function new(source:ApplicationSimulation,
+  public function new(source:SimulationRuntime,
       configuration:SensorConfiguration,
-      scene:EditorScene,
-      session:ProjectDocumentSession,
+      scene:SimulationSceneHost,
+      session:SimulationProjectHost,
       ?events:EventPump) {
     control = WakingLoadControl(events);
     final self = this;
     // Collect editable models on the owner thread: robotModels updates the configuration's
     // current selection and caches while resolving the complete set of robots.
-    var models:Null<Array<{
-      id:String,
-      model:robotkit.model.RobotModel,
-      profile:robotkit.profile.RobotProfile,
-      position:Array<Float>,
-      rotation:Array<Float>
-    }>> = null;
+    final robots = SensorRobotSource(configuration);
+    var models:Null<Array<PreparedRobotModel>> = null;
     var captureFailure:Null<String> = null;
-    try models = configuration.robotModels() catch (error:Exception) captureFailure = '$error';
+    try models = robots.robotModels() catch (error:Exception) captureFailure = '$error';
     final initialFailure = captureFailure;
     function prepare():Void {
       final target = source.preparationTarget();
@@ -51,7 +49,7 @@ class SimulationBuildJob {
       try {
         final failure = initialFailure;
         if (failure != null) throw failure;
-        if (!target.rebuild(configuration, scene, session, false, self.control, models)) {
+        if (!target.build(robots, scene, session, false, self.control, models)) {
           throw target.error ?? "Simulation rebuild failed";
         }
         self.control.throwIfCancelled();
@@ -77,7 +75,7 @@ class SimulationBuildJob {
 
   public function isFinished():Bool return state.with(s -> s.finished);
 
-  public function take():ApplicationSimulation {
+  public function take():SimulationRuntime {
     final outcome = state.with(s -> {
       final out = {target: s.result, problem: s.failure};
       s.result = null;

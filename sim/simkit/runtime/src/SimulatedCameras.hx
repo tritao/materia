@@ -1,6 +1,5 @@
-package app.simulation;
+package simkit.runtime;
 
-import app.ui.EditorScene;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneView;
@@ -12,6 +11,7 @@ import robotkit.runtime.RobotRuntimeSensorBlueprint;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
 import robotkit.streams.CameraImage;
+import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -57,21 +57,21 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
   /** Assumed exposure and USB transfer of one colour and depth frame pair, seconds. */
   public static inline final LATENCY_SECONDS:Float = 0.05;
 
-  var application:ApplicationSimulation;
-  var scene:EditorScene;
+  var host:SimulationRuntime;
+  var scene:SimulationSceneHost;
   final simulation:Simulation;
   final cameras:Array<CellCamera> = [];
   final pending:Array<PendingFrame> = [];
   /** Declared cameras that no robot has a colour stream for, so nothing can trigger them. */
   final unattached:Array<String> = [];
 
-  public function new(application:ApplicationSimulation,
-      scene:EditorScene,
+  public function new(host:SimulationRuntime,
+      scene:SimulationSceneHost,
       simulation:Simulation,
       runtimes:Array<RobotRuntime>,
       blueprints:Array<RobotRuntimeBlueprint>,
       declared:Array<SceneArtifactRobotSensor>) {
-    this.application = application;
+    this.host = host;
     this.scene = scene;
     this.simulation = simulation;
     for (sensor in declared) {
@@ -109,9 +109,9 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
   /** Whether any robot carries a simulated camera. */
   public function empty():Bool return cameras.length == 0;
 
-  /** Prepared cameras move with their native world, but expose the receiving editor's live scene. */
-  public function install(application:ApplicationSimulation, scene:EditorScene):Void {
-    this.application = application;
+  /** Prepared cameras move with their native world, but expose the receiving host's live scene. */
+  public function install(host:SimulationRuntime, scene:SimulationSceneHost):Void {
+    this.host = host;
     this.scene = scene;
   }
 
@@ -179,7 +179,7 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
     final id = camera.id;
     final at = pose(id);
     final view = SceneView();
-    scene.configureSensorView(view, application.livePoses());
+    scene.configureSensorView(view, host.livePoses());
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CAMERA_DUMP") #end) != null) {
       final forward = Quat(at.qx, at.qy, at.qz, at.qw).rotate(Vec3(1, 0, 0));
       println('camera exposure ${camera.sequence}: pose=${[at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw]}, '

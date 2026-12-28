@@ -1,10 +1,10 @@
 package app;
 
 import app.simulation.ApplicationSimulation;
-import app.simulation.SimulatedCameras;
 import processkit.session.MissionPerception;
 import processkit.session.MissionPlayer;
 import robotkit.simulation.SimulationStepObserver;
+import simkit.runtime.SimulatedCameras;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 import std.Int64;

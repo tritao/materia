@@ -3,10 +3,10 @@ package app;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.simulation.ProjectKinematicPreview;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.CanonicalJson;
+import simkit.runtime.ProjectKinematicPreview;
 import std.Int64;
 
 /** Full-size geometry through the same editor adapter and the unchanged physical

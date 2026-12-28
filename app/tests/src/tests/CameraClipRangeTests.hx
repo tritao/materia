@@ -33,7 +33,7 @@ import nativekit.scene.SceneRenderer;
     final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     final viewport = app.ui.EditorPerspectiveViewport("focus-retained", scene, host);
     defer viewport.dispose();
-    var poses:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
+    var poses:Array<simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = [];
     var active = false;
     var revision = 0;
     function focus(label:String):Float {
