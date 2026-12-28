@@ -304,29 +304,29 @@ Building "Link House" #1 {
     session.open(housePath);
     final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for delivery-links");
 
-    editor.delivery.refreshFromPlan(editor.plan, housePath);
+    editor.buildingState.refreshFromPlan(editor.plan, housePath);
 
     // Capture a kit lockfile, then introduce a drift on #d_entry to test drifted kit-lock jump buttons too.
-    final captured = editor.delivery.captureKitLockfile(editor.plan).unwrap();
+    final captured = editor.buildingState.captureKitLockfile(editor.plan).unwrap();
     final driftedLock = captured.replace('blueprintSha256 = "', 'blueprintSha256 = "0000');
-    final report = editor.delivery.verifyKitLockfile(editor.plan, driftedLock).unwrap();
+    final report = editor.buildingState.verifyKitLockfile(editor.plan, driftedLock).unwrap();
     check(!report.clean, "modified lockfile reports drift");
 
     // Verify DeliveryPanel link resolvers for clashes, steel findings, failed PT rules, and drifted kit pins.
-    check(editor.delivery.serviceClashes.length > 0, "fixture produces a service clash on #sr_clash");
-    check(BuildingPanel.resolveClashBlockId(editor, editor.delivery.serviceClashes[0]) == "sr_clash",
+    check(editor.buildingState.serviceClashes.length > 0, "fixture produces a service clash on #sr_clash");
+    check(BuildingPanel.resolveClashBlockId(editor, editor.buildingState.serviceClashes[0]) == "sr_clash",
       "service clash resolves to #sr_clash");
     final syntheticSteel = AuditFinding("error", "MISSING_FASTENER", "w_south", "stud/1", "f1", "Test steel error");
     check(BuildingPanel.resolveSteelBlockId(editor, syntheticSteel) == "w_south",
       "steel finding resolves host #w_south");
-    final failedNarrowDoor = editor.delivery.ruleResults.find(r -> r.subject == "Utility"
+    final failedNarrowDoor = editor.buildingState.ruleResults.find(r -> r.subject == "Utility"
       && r.status == RuleStatus.Fail);
     check(failedNarrowDoor != null, "fixture produces a failed PT rule on narrow door #d_narrow");
     if (failedNarrowDoor != null) {
       check(BuildingPanel.resolveRuleBlockId(editor, failedNarrowDoor) == "d_narrow",
         "failed PT door rule resolves to #d_narrow");
     }
-    final links = BuildingPanel.sourceLinks(editor.delivery, editor);
+    final links = BuildingPanel.sourceLinks(editor.buildingState, editor);
     check(links.exists(l -> l.category == "clash" && l.blockId == "sr_clash"), "sourceLinks includes clash #sr_clash");
     check(links.exists(l -> l.category == "rule" && l.blockId == "d_narrow"), "sourceLinks includes PT rule #d_narrow");
     check(links.exists(l -> l.category == "kit-lock" && l.blockId == "d_entry"),
@@ -343,7 +343,7 @@ Building "Link House" #1 {
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(720, 1800);
     final tokens = Theme.light().tokens;
-    final deliveryTree = ui.submit(BuildingPanel.build(editor.delivery, editor, tokens, housePath), frame);
+    final deliveryTree = ui.submit(BuildingPanel.build(editor.buildingState, editor, tokens, housePath), frame);
 
     // Click #d_narrow jump button from failed PT rule
     final ruleBtn = UiQuery.find(deliveryTree, "#d_narrow");

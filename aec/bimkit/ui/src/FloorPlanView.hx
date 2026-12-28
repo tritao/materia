@@ -1229,10 +1229,9 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           || state.tagDrag != null || state.groupBox != null || state.panButton >= 0) {
           return;
         }
-        final part = ArchitectureDocumentOps.removablePart(editor.plan, scene.selectedId);
-        // A selected wall is deleted itself, with its cabinets.
-        if (part == null || part.next == scene.selectedId) return;
-        ArchitectureDocumentOps.removePart(editor, part);
+        // An empty selection is left for the panel around the plan.
+        if (scene.selectedId == "scene" && editor.code.localRoom == "") return;
+        editor.deleteSelected();
         event.preventDefault();
         event.stopPropagation();
         event.markHandled();

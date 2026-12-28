@@ -14,6 +14,13 @@ private typedef Shift = {
   final delta:Float;
 }
 
+/** Where the items and the commas of a path are in its text, as byte offsets. Comma `i` follows item `i`. */
+private typedef PathLayout = {
+  final starts:Array<Int>;
+  final ends:Array<Int>;
+  final commas:Array<Int>;
+}
+
 /** A corner of a new route: a point that is already in the plan, or a new one at a height above the storey. */
 private typedef Corner = {
   final x:Int;
@@ -309,39 +316,152 @@ class ServiceEdit {
   static function distance(p:ServicePoint, x:Int, y:Int):Float
     return Math.sqrt((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y));
 
-  /** The text of a path with `id` after an item, so that the other items keep their layout and comments. */
-  static function splice(field:std.document.Field, afterIndex:Int, id:String):Result<String, String> {
-    final linked = switch field.expression {
+  /** Whether the items of a path are written one by one, each the ID of a point or a reference to it. */
+  static function pathItems(field:std.document.Field):Result<Array<std.expression.Expression>, String> {
+    return switch field.expression {
       case Items(values):
         for (value in values) {
           if (!value.match(Text(_) | Reference(_))) return Err("Edit the formula in Source");
         }
-        values[afterIndex].match(Reference(_));
-      default: return Err("Edit the formula in Source");
+        Ok(values);
+      default: Err("Edit the formula in Source");
     };
-    final bytes = std.bytes.Bytes.ofString(field.text());
-    var commas = 0;
-    var quoted = false;
+  }
+
+  /** Finds the items and commas of a path that `pathItems` accepts, past its strings and comments. */
+  static function pathLayout(bytes:std.bytes.Bytes):PathLayout {
+    final starts:Array<Int> = [];
+    final ends:Array<Int> = [];
+    final commas:Array<Int> = [];
     var at = 0;
     while (at < bytes.length) {
+      final from = at;
       final c = bytes.get(at++);
       final following = at < bytes.length ? bytes.get(at) : -1;
-      if (quoted) {
-        if (c == "\\".code) at++;
-        else if (c == '"'.code) quoted = false;
-      } else if (c == '"'.code) quoted = true;
-      else if (c == "/".code && following == "/".code) {
+      if (c == '"'.code) {
+        while (at < bytes.length && bytes.get(at) != '"'.code) at += bytes.get(at) == "\\".code ? 2 : 1;
+        starts.push(from);
+        ends.push(++at);
+      } else if (c == "#".code) {
+        while (at < bytes.length && !endsReference(bytes.get(at))) at++;
+        starts.push(from);
+        ends.push(at);
+      } else if (c == "/".code && following == "/".code) {
         while (at < bytes.length && bytes.get(at) != "\n".code) at++;
       } else if (c == "/".code && following == "*".code) {
         at++;
         while (at + 1 < bytes.length && (bytes.get(at) != "*".code || bytes.get(at + 1) != "/".code)) at++;
         at += 2;
-      } else if (c == ",".code && commas++ == afterIndex) {
-        final item = linked ? "#" + id : quote(id);
-        return Ok(bytes.getString(0, at) + ' $item,' + bytes.getString(at, bytes.length - at));
-      }
+      } else if (c == ",".code) commas.push(from);
     }
-    return Err("Edit the path in Source");
+    return {starts: starts, ends: ends, commas: commas};
+  }
+
+  static function endsReference(c:Int):Bool
+    return blank(c) || c == "\n".code || c == ",".code || c == "]".code || c == "/".code;
+
+  static function blank(c:Int):Bool return c == " ".code || c == "\t".code || c == "\r".code;
+
+  /** The text of a path with `id` after an item, so that the other items keep their layout and comments. */
+  static function splice(field:std.document.Field, afterIndex:Int, id:String):Result<String, String> {
+    final values = try pathItems(field);
+    final bytes = std.bytes.Bytes.ofString(field.text());
+    final commas = pathLayout(bytes).commas;
+    if (afterIndex >= commas.length) return Err("Edit the path in Source");
+    final at = commas[afterIndex] + 1;
+    final item = values[afterIndex].match(Reference(_)) ? "#" + id : quote(id);
+    return Ok(bytes.getString(0, at) + ' $item,' + bytes.getString(at, bytes.length - at));
+  }
+
+  /**
+   * The text of a path without one item and its comma, so that the other items keep their layout and comments. A line
+   * that held only the item goes with it.
+   */
+  static function cut(text:String, index:Int):Result<String, String> {
+    final bytes = std.bytes.Bytes.ofString(text);
+    final layout = pathLayout(bytes);
+    if (index >= layout.starts.length) return Err("Edit the path in Source");
+    var from = layout.starts[index];
+    var to = layout.ends[index];
+    // The comma after the item goes with it. The last item takes the comma before it.
+    final after = index < layout.commas.length;
+    final comma = layout.commas[after ? index : index - 1];
+    var commaEnd = comma + 1;
+    if (after) {
+      while (commaEnd < bytes.length && blank(bytes.get(commaEnd))) commaEnd++;
+      if (comma == to) to = commaEnd;
+    } else {
+      while (from > commaEnd && blank(bytes.get(from - 1))) from--;
+      if (from == commaEnd) from = comma;
+    }
+    var first = from;
+    while (first > 0 && blank(bytes.get(first - 1))) first--;
+    var last = to;
+    while (last < bytes.length && blank(bytes.get(last))) last++;
+    if (first > 0 && bytes.get(first - 1) == "\n".code && last < bytes.length && bytes.get(last) == "\n".code) {
+      from = first;
+      to = last + 1;
+    }
+    var kept = "";
+    var start = 0;
+    // The comma is a separate piece only when a comment or a line break parts it from the item.
+    final separate = comma < from || comma >= to;
+    final pieces = [{from: from, to: to}];
+    if (separate) pieces.insert(after ? 1 : 0, {from: comma, to: commaEnd});
+    for (piece in pieces) {
+      kept += bytes.getString(start, piece.from - start);
+      start = piece.to;
+    }
+    return Ok(kept + bytes.getString(start, bytes.length - start));
+  }
+
+  /**
+   * Takes a point out of the path of a run, which keeps at least two points. The point itself goes in the same edit
+   * when no other run, circuit, pipe or point uses it.
+   */
+  public static function removeWaypoint(plan:Plan, runId:String, pointId:String):Result<Plan, String> {
+    final input = plan.binding.value;
+    final run = input.serviceRun.find(r -> r.header.id == runId);
+    if (run == null) return Err("Select a service run");
+    if (!run.path.contains(pointId)) return Err("Select a point of this run");
+    if (run.path.count(id -> id != pointId) < 2)
+      return Err("A service run needs at least two points; delete the run instead");
+    final block = try blockOf(plan.binding, runId);
+    final field = block.field("path");
+    if (field == null) return Err("Edit the path in Source");
+    _ = try pathItems(field);
+    var path = field.text();
+    // A closed route can pass through the point twice. Later items go first, so earlier ones keep their places.
+    var index = run.path.length;
+    while (index-- > 0) {
+      if (run.path[index] == pointId) path = try cut(path, index);
+    }
+    var binding = try setText(plan.binding, block, "path", path);
+    final shared = input.serviceRun.exists(r -> r.header.id != runId && r.path.contains(pointId));
+    if (!shared && dependent(input, pointId) == null) {
+      binding = try binding.restructure([Delete(try blockOf(binding, pointId))]);
+    }
+    return plan.resolveBinding(binding, plan.idHighWater);
+  }
+
+  /**
+   * Deletes a point. One that a single run passes through leaves its path as with `removeWaypoint`; one that anything
+   * else needs stays, with the reason.
+   */
+  public static function removePointOrWaypoint(plan:Plan, pointId:String):Result<Plan, String> {
+    final input = plan.binding.value;
+    final runs = input.serviceRun.filter(r -> r.path.contains(pointId));
+    if (runs.length == 0) return removePoint(plan, pointId);
+    if (runs.length > 1) {
+      final names = runs.map(r -> r.header.labels[0]).join(", ");
+      return Err('The runs $names pass through this point. Remove all but one of them first');
+    }
+    final run = runs[0];
+    if (run.path.count(id -> id != pointId) < 2)
+      return Err('The run ${run.header.labels[0]} needs this point. Remove the run first');
+    final reason = dependent(input, pointId);
+    if (reason != null) return Err(reason);
+    return removeWaypoint(plan, try Plan.identity(run.header), pointId);
   }
 
   /** Removes a run and leaves its points, which can hold devices and other runs. */
@@ -355,23 +475,30 @@ class ServiceEdit {
       if (run.path.contains(pointId))
         return Err('The run ${run.header.labels[0]} passes through this point. Remove the run first');
     }
+    final reason = dependent(input, pointId);
+    if (reason != null) return Err(reason);
+    return remove(plan, pointId, "servicePoint", "Select a service point");
+  }
+
+  /** Why a circuit, pipe or other point needs this point, or null when none does. */
+  static function dependent(input:BuildingInput, pointId:String):Null<String> {
     final circuits = input.mepCircuit.concat([for (l in input.level) for (c in l.mepCircuit) c]);
     for (c in circuits) {
       if (c.source == pointId || c.targets.contains(pointId))
-        return Err('The circuit ${c.header.labels[0]} uses this point. Remove the circuit first');
+        return 'The circuit ${c.header.labels[0]} uses this point. Remove the circuit first';
     }
     final pipes = input.mepPipe.concat([for (l in input.level) for (p in l.mepPipe) p]);
     for (p in pipes) {
       if (p.from == pointId || p.to == pointId)
-        return Err('The pipe ${p.header.labels[0]} uses this point. Remove the pipe first');
+        return 'The pipe ${p.header.labels[0]} uses this point. Remove the pipe first';
     }
     final points = input.servicePoint.concat([for (w in input.wall) for (p in w.servicePoint) p])
       .concat([for (l in input.level) for (s in l.space) for (p in s.servicePoint) p]);
     for (p in points) {
       if (p.from == pointId || p.joint == pointId)
-        return Err('The point ${p.header.labels[0]} follows this point. Remove it first');
+        return 'The point ${p.header.labels[0]} follows this point. Remove it first';
     }
-    return remove(plan, pointId, "servicePoint", "Select a service point");
+    return null;
   }
 
   static function remove(plan:Plan, id:String, kind:String, missing:String):Result<Plan, String> {

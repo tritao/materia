@@ -115,7 +115,7 @@ class BimDocumentDomain implements DocumentDomainHandler {
       openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> {
     final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing == null) return null;
-    final inPlan = editing.tool != "Sheet" && editing.tool != "Quantities" && editing.tool != "Delivery"
+    final inPlan = editing.tool != "Sheet" && editing.tool != "Quantities" && editing.tool != "Verify"
       && editing.tool != "Section" && editing.tool != "Elevation";
     final activeLevel = editing.plan.levels[editing.floorIndex].id;
 
@@ -188,12 +188,12 @@ class BimDocumentDomain implements DocumentDomainHandler {
         openPanel("floor-plan");
       }
     });
-    docItems.push({id: "delivery",
-      label: "Delivery & Check",
+    docItems.push({id: "verify",
+      label: "Building & Checks",
       icon: IconName.Check,
-      active: editing.tool == "Delivery",
+      active: editing.tool == "Verify",
       onSelect: () -> {
-        editing.setTool("Delivery");
+        editing.setTool("Verify");
         openPanel("floor-plan");
       }
     });

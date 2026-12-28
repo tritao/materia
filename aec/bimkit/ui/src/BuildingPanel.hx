@@ -42,7 +42,7 @@ struct BuildingSourceLink {
 }
 
 /**
- * Live Building verification & delivery panel rendering `BuildingState` using Materia's `haxeon.ui`
+ * Live Building verification panel rendering `BuildingState` using Materia's `haxeon.ui`
  * component style: overall engineering verification verdict, BuildingCheck (clashes, steel audit,
  * Portuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (`BuildingMillwork` +
  * `CabinetMepAudit`), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,
@@ -63,7 +63,7 @@ class BuildingPanel {
     };
 
     final rows:Array<Keyed> = [];
-    final title = state.buildingLabel == "" ? "Building Verification & Delivery" : state.buildingLabel;
+    final title = state.buildingLabel == "" ? "Building Verification" : state.buildingLabel;
     final statusBadge = if (state.hasSiteReport) {
       final problems = state.problemCount;
       badge(if (state.siteError != null) "Error" else if (problems == 0) "Site OK" else '$problems issue(s)',
@@ -365,7 +365,7 @@ class BuildingPanel {
     return null;
   }
 
-  /** Collect all resolvable diagnostic and kit-pin HXON source links from the current delivery state. */
+  /** Collect all resolvable diagnostic and kit-pin HXON source links from the current building state. */
   public static function sourceLinks(state:BuildingState, editor:ArchitectureSession):Array<BuildingSourceLink> {
     final links:Array<BuildingSourceLink> = [];
     for (c in state.serviceClashes) {

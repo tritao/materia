@@ -143,7 +143,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   public final section = SectionSettings();
   public final elevation = ElevationSettings();
   public final quantities = QuantityPanel();
-  public final delivery = BuildingState();
+  public final buildingState = BuildingState();
   public final sheets = SheetSettings();
   public final sheetCamera = projectkit.drawing.DrawingCamera();
   public final camera = projectkit.drawing.DrawingCamera();
@@ -416,7 +416,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     wallTools.clear();
     tool = name;
     if (name == "Quantities") quantities.refresh(plan, session.sceneSurface);
-    if (name == "Delivery") delivery.refreshFromPlan(plan, session.path);
+    if (name == "Verify") buildingState.refreshFromPlan(plan, session.path);
     if (name == "Section") section.picking = true;
     if (name == "Sheet") sheets.open(plan, sheets.active);
     beamStart = null;
@@ -453,14 +453,23 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     return false;
   }
 
-  /** Deletes the selected element as one undoable edit. A refusal is reported in the plan and Inspector. */
+  /**
+   * Deletes the selected element as one undoable edit. A refusal is reported in the plan and Inspector. Every way of
+   * deleting a selection comes here, so they all behave alike.
+   */
   public function deleteSelected():Void {
     if (tool != "Select") {
       status = "Choose Select to delete the selected element";
       return;
     }
-    switch ArchitectureDocumentOps.deletable(plan, session.sceneSurface.treeSelectionKey(), code.localRoom,
-      simpleMode) {
+    final key = session.sceneSurface.treeSelectionKey();
+    final part = ArchitectureDocumentOps.removablePart(plan, key);
+    // A selected wall is deleted itself, with its cabinets.
+    if (part != null && part.next != key) {
+      ArchitectureDocumentOps.removePart(this, part);
+      return;
+    }
+    switch ArchitectureDocumentOps.deletable(plan, key, code.localRoom, simpleMode) {
       case Err(problem): status = problem;
       case Ok(id):
         final roof = plan.binding.document.byId(id)?.kind == "roof";
@@ -710,7 +719,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     pending = false;
     restored = false;
     deadline = 0;
-    if (tool != "Delivery") delivery.refreshFromPlan(plan, session.path);
+    if (tool != "Verify") buildingState.refreshFromPlan(plan, session.path);
     return Ok(plan);
   }
 
@@ -883,7 +892,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     }
     if (drainEdit != null || lineIndex != -2 || ringIndex >= 0) beginSurveyPath(-2);
     if (tool == "Quantities") quantities.refresh(plan, session.sceneSurface);
-    if (tool == "Delivery") delivery.refreshFromPlan(plan, session.path);
+    if (tool == "Verify") buildingState.refreshFromPlan(plan, session.path);
     chooseAssembly();
     floorIndex = 0;
     for (i in 0...plan.levels.length) {

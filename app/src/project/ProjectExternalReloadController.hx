@@ -278,8 +278,8 @@ class ProjectExternalReloadController {
         }
       }
       if (!relevant) {
-        if (lockChanged && editing.delivery.hasBuildingReport) {
-          editing.delivery.refreshFromPlan(editing.plan, currentPath);
+        if (lockChanged && editing.buildingState.hasBuildingReport) {
+          editing.buildingState.refreshFromPlan(editing.plan, currentPath);
           return true;
         }
         return false;
@@ -296,8 +296,8 @@ class ProjectExternalReloadController {
       final sourceChanged = nextSource != editing.accepted;
       final importsChanged = editing.hasExternalImportChanges();
       if (!sourceChanged && !importsChanged) {
-        if (lockChanged && editing.delivery.hasBuildingReport) {
-          editing.delivery.refreshFromPlan(editing.plan, currentPath);
+        if (lockChanged && editing.buildingState.hasBuildingReport) {
+          editing.buildingState.refreshFromPlan(editing.plan, currentPath);
           return true;
         }
         return false;

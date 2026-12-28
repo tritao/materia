@@ -79,7 +79,7 @@ class BimWorkbench {
       }
       final openSite = session.extensions.get(SiteSession.DOC_KEY);
       if (openSite != null) {
-        return BuildingPanel.build(openSite.delivery, null, context.theme.tokens, session.path);
+        return BuildingPanel.build(openSite.buildingState, null, context.theme.tokens, session.path);
       }
       final ifc = session.extensions.get(IfcSession.DOC_KEY);
       if (ifc != null) return IfcInspectorPanel.build(ifc, context.theme.tokens, session.sceneSurface);

@@ -91,7 +91,8 @@ class ArchitectureDocumentOps {
     final kind = plan.binding.document.byId(id)?.kind ?? "";
     if (kind == "serviceRun" || kind == "servicePoint") return {id: id, kind: kind, next: "scene"};
     for (level in plan.levels) {
-      final wall = PlanHandles.cabinetHost(level, key);
+      final wall = PlanHandles.cabinetHost(level, key)
+        ?? level.walls.find(w -> w.cabinetRun != null && w.cabinetRun.id == id);
       final run = wall?.cabinetRun;
       if (wall != null && run != null) return {id: run.id, kind: "baseRun", next: "hxon:" + wall.id};
     }
@@ -103,7 +104,7 @@ class ArchitectureDocumentOps {
     final plan = session.plan;
     if (!session.create(switch part.kind {
       case "serviceRun": archkit.ServiceEdit.removeRun(plan, part.id);
-      case "servicePoint": archkit.ServiceEdit.removePoint(plan, part.id);
+      case "servicePoint": archkit.ServiceEdit.removePointOrWaypoint(plan, part.id);
       default: archkit.CabinetEdit.remove(plan, part.id);
     })) {
       return;
@@ -112,16 +113,16 @@ class ArchitectureDocumentOps {
     _ = session.currentScene().select(part.next);
   }
 
-  /** The authored element behind the selection, or why that selection cannot be deleted by itself. */
+  /**
+   * The authored element behind a selection that is no `removablePart` of its own, or why that selection cannot be
+   * deleted by itself.
+   */
   public static function deletable(plan:Plan, key:String, localRoom:String, simpleMode:Bool):Result<String, String> {
     if (key.startsWith("arch:space:")) return Ok(key.splitOnceLast(":")?.after ?? key);
     if (key.startsWith("arch:storey:"))
       return Err("Use " + (simpleMode ? "Structure" : "Modify") + ", Remove, Remove level to delete a level");
     if (key == "scene" && localRoom != "") return Ok(localRoom);
     if (!key.startsWith("hxon:")) return Err("Select an element to delete");
-    final owned = removablePart(plan, key);
-    if (owned != null && owned.kind != "servicePoint" && owned.next != key)
-      return Err("Press Delete on the floor plan, or use Remove above it, to delete this run");
     final id = ArchitectureGeometry.sourceId(key);
     final part = key.removePrefix("hxon:").removePrefix(id);
     if (part != "" && (switch part {

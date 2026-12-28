@@ -69,7 +69,7 @@ class SiteSession implements Observable implements std.Disposable {
   public private(set) var check:SiteCheck;
   public private(set) var budget:Null<SiteBudget> = null;
   public private(set) var budgetError:Null<String> = null;
-  public final delivery = BuildingState();
+  public final buildingState = BuildingState();
   public private(set) var revision:Int = 0;
   public private(set) var closed:Bool = false;
   public private(set) var referencedBuildingPaths:Array<String> = [];
@@ -100,10 +100,10 @@ class SiteSession implements Observable implements std.Disposable {
     document = loaded.document;
     referencedBuildingPaths = loaded.referencedPaths;
     buildingFileSnapshots = loaded.snapshots;
-    _ = delivery.installSiteDocument(document, sourcePath);
-    check = delivery.siteCheck ?? SiteCheck.forDocument(document);
-    budget = delivery.siteBudget;
-    budgetError = delivery.siteBudgetError;
+    _ = buildingState.installSiteDocument(document, sourcePath);
+    check = buildingState.siteCheck ?? SiteCheck.forDocument(document);
+    budget = buildingState.siteBudget;
+    budgetError = buildingState.siteBudgetError;
   }
 
   /** Number of lazily compiled exact OCCT `LiveModel` handles currently owned by this session. */
@@ -232,10 +232,10 @@ class SiteSession implements Observable implements std.Disposable {
     buildingFileSnapshots = loaded.snapshots;
     revision++;
     prunePreviewCaches(composed.activeKeys);
-    syncDelivery();
-    check = delivery.siteCheck ?? nextCheck;
-    budget = delivery.siteBudget;
-    budgetError = delivery.siteBudgetError;
+    syncBuildingState();
+    check = buildingState.siteCheck ?? nextCheck;
+    budget = buildingState.siteBudget;
+    budgetError = buildingState.siteBudgetError;
     disposeModels(oldModels);
     pruneBlueprintCache(liveModels);
     return Ok(composed.scene);
@@ -292,8 +292,8 @@ class SiteSession implements Observable implements std.Disposable {
     _ = blueprintCache.retainHashes(retained);
   }
 
-  function syncDelivery():Void {
-    _ = delivery.installSiteDocument(document, sourcePath);
+  function syncBuildingState():Void {
+    _ = buildingState.installSiteDocument(document, sourcePath);
   }
 
   static function loadState(source:String, sourcePath:Null<String>):Result<{

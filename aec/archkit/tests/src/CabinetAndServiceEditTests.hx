@@ -322,3 +322,92 @@ function pathOf(plan:Plan, run:String):Array<String>
   final plan = Plan.load(formula.plan.binding.document.source.replace("x = 1000mm", "x = 2 * 500mm")).unwrap();
   Expect.equal(refusal(ServiceEdit.movePoint(plan, formula.id, 0, 0)), "Edit the formula in Source");
 }
+
+/** A cold water route through three points, with a bend in the middle. */
+function threePoints():{plan:Plan, runId:String, pointIds:Array<String>} return ServiceEdit.addPolylineRun(emptyPlan(),
+  "10", "cold", 20, 550,
+  [{x: 0, y: 0}, {x: 4000, y: 0}, {x: 4000, y: 2000}], "Kitchen cold").unwrap();
+
+@:test function waypointLeavesThePathWithItsPoint():Void {
+  final drawn = threePoints();
+  final ids = drawn.pointIds;
+  final less = ServiceEdit.removeWaypoint(drawn.plan, drawn.runId, ids[1]).unwrap();
+  final again = reloaded(less);
+  Expect.equal(pathOf(again, drawn.runId).join(","), [ids[0], ids[2]].join(","));
+  Expect.that(again.binding.document.byId(ids[1]) == null);
+  Expect.equal(ServiceLayout.routes(again).unwrap().segments.length, 1);
+  Expect.equal(ServiceLayout.routes(again).unwrap().points.length, 2);
+  Expect.equal(refusal(ServiceEdit.removeWaypoint(less, drawn.runId, ids[0])),
+    "A service run needs at least two points; delete the run instead");
+  Expect.equal(refusal(ServiceEdit.removeWaypoint(drawn.plan, "none", ids[1])), "Select a service run");
+  Expect.equal(refusal(ServiceEdit.removeWaypoint(drawn.plan, drawn.runId, "none")), "Select a point of this run");
+}
+
+@:test function removedWaypointKeepsTheLayoutOfThePath():Void {
+  final drawn = threePoints();
+  final ids = drawn.pointIds;
+  final path = '["${ids[0]}", "${ids[1]}", "${ids[2]}"]';
+  final written = '[\n      #${ids[0]}, // inlet, main\n      #${ids[1]}, /* sink, [1] */ #${ids[2]}\n    ]';
+  final source = drawn.plan.binding.document.source;
+  final plan = Plan.load(source.replace(path, written)).unwrap();
+  final results = [
+    '[\n      // inlet, main\n      #${ids[1]}, /* sink, [1] */ #${ids[2]}\n    ]',
+    '[\n      #${ids[0]}, // inlet, main\n      /* sink, [1] */ #${ids[2]}\n    ]',
+    '[\n      #${ids[0]}, // inlet, main\n      #${ids[1]} /* sink, [1] */\n    ]'
+  ];
+  for (i in 0...3) {
+    final less = ServiceEdit.removeWaypoint(plan, drawn.runId, ids[i]).unwrap();
+    Expect.that(less.binding.document.source.contains(results[i]));
+    Expect.equal(pathOf(reloaded(less), drawn.runId).join(","), ids.filter(id -> id != ids[i]).join(","));
+  }
+  // A line that held only the item goes with it.
+  final lines = '[\n      "${ids[0]}",\n      "${ids[1]}",\n      "${ids[2]}"\n    ]';
+  final stacked = Plan.load(source.replace(path, lines)).unwrap();
+  for (i in 0...3) {
+    final left = ids.filter(id -> id != ids[i]);
+    final less = ServiceEdit.removeWaypoint(stacked, drawn.runId, ids[i]).unwrap();
+    Expect.that(less.binding.document.source.contains('[\n      "${left[0]}",\n      "${left[1]}"'));
+    Expect.equal(pathOf(reloaded(less), drawn.runId).join(","), left.join(","));
+  }
+  for (i in 0...3) {
+    final less = ServiceEdit.removeWaypoint(drawn.plan, drawn.runId, ids[i]).unwrap();
+    final left = ids.filter(id -> id != ids[i]);
+    Expect.that(less.binding.document.source.contains('["${left[0]}", "${left[1]}"]'));
+  }
+}
+
+@:test function waypointThatOthersUseStaysInThePlan():Void {
+  final drawn = threePoints();
+  final joint = drawn.pointIds[1];
+  final branch = ServiceEdit.addPolylineRun(drawn.plan, "10", "cold", 20, 550,
+    [{x: 4000, y: 0}, {x: 6000, y: 0}], "Branch").unwrap();
+  final less = ServiceEdit.removeWaypoint(branch.plan, drawn.runId, joint).unwrap();
+  Expect.that(reloaded(less).binding.document.byId(joint) != null);
+  Expect.equal(pathOf(less, branch.runId)[0], joint);
+  final source = drawn.plan.binding.document.source;
+  final close = source.lastIndexOf("}");
+  final followed = Plan.load(source.substring(0, close)
+    + '  servicePoint "Follower" #w1 { from = "$joint" dx = 0.2m }\n}\n').unwrap();
+  final kept = ServiceEdit.removeWaypoint(followed, drawn.runId, joint).unwrap();
+  Expect.that(reloaded(kept).binding.document.byId(joint) != null);
+  Expect.equal(pathOf(kept, drawn.runId).length, 2);
+  Expect.equal(refusal(ServiceEdit.removePointOrWaypoint(followed, joint)),
+    "The point Follower follows this point. Remove it first");
+}
+
+@:test function pointOrWaypointGoesOnlyWhenTheRoutesAllowIt():Void {
+  final drawn = threePoints();
+  final ids = drawn.pointIds;
+  final less = ServiceEdit.removePointOrWaypoint(drawn.plan, ids[1]).unwrap();
+  Expect.equal(pathOf(reloaded(less), drawn.runId).join(","), [ids[0], ids[2]].join(","));
+  Expect.that(less.binding.document.byId(ids[1]) == null);
+  Expect.equal(refusal(ServiceEdit.removePointOrWaypoint(less, ids[0])),
+    "The run Kitchen cold needs this point. Remove the run first");
+  final loose = ServiceEdit.removeRun(less, drawn.runId).unwrap();
+  Expect.that(ServiceEdit.removePointOrWaypoint(loose, ids[0]).unwrap().binding.document.byId(ids[0]) == null);
+  final branch = ServiceEdit.addPolylineRun(drawn.plan, "10", "cold", 20, 550,
+    [{x: 4000, y: 0}, {x: 6000, y: 0}], "Branch").unwrap();
+  Expect.equal(refusal(ServiceEdit.removePointOrWaypoint(branch.plan, ids[1])),
+    "The runs Kitchen cold, Branch pass through this point. Remove all but one of them first");
+  Expect.equal(refusal(ServiceEdit.removePointOrWaypoint(drawn.plan, drawn.runId)), "Select a service point");
+}

@@ -278,7 +278,7 @@ class AecProductizationTests {
     final updatedSpanY = sceneSpanY();
     check(Math.abs((updatedSpanY - initialSpanY) - 0.8) < 0.1,
       'EditorScene expanded Y span by +0.8m (${initialSpanY}m -> ${updatedSpanY}m)');
-    check(editing.delivery.hasBuildingReport, "BuildingState refreshed automatically on external reload");
+    check(editing.buildingState.hasBuildingReport, "BuildingState refreshed automatically on external reload");
     check(!session.isDirty() && session.externalChangeNotice == null,
       "clean building hot-reload leaves session clean without conflict notice");
 
@@ -446,14 +446,14 @@ class AecProductizationTests {
       "EditorScene includes building footprint guide strips");
 
     // Verify BuildingState & BuildingPanel live population for the opened Site.
-    final delivery = siteSession.delivery;
+    final delivery = siteSession.buildingState;
     check(delivery.hasSiteReport, "SiteSession auto-populated BuildingState");
-    final sc = delivery.siteCheck ?? throw Exception("Missing SiteCheck on SiteSession.delivery");
+    final sc = delivery.siteCheck ?? throw Exception("Missing SiteCheck on SiteSession.buildingState");
     check(sc.buildingCount == 3 && sc.problems.length == 0,
       'SiteCheck reports 3 buildings and 0 problems (problems=${sc.problems.length})');
     check(sc.accessChecks.length == 1 && sc.accessChecks[0].compliant(),
       "SiteCheck evaluated truck access corridor as compliant");
-    final sb = delivery.siteBudget ?? throw Exception("Missing SiteBudget on SiteSession.delivery");
+    final sb = delivery.siteBudget ?? throw Exception("Missing SiteBudget on SiteSession.buildingState");
     check(sb.buildings.length == 3 && sb.totalSelfEur > 0 && sb.totalHiredEur > 0,
       'SiteBudget populated combined totals (self=${sb.totalSelfEur}, hired=${sb.totalHiredEur})');
     check(sb.account.items.length > 0 && sb.account.unresolved().length == 0,
@@ -788,8 +788,8 @@ class AecProductizationTests {
     }
 
     // 3. Live BuildingState + BuildingPanel render BuildingBudget, reconciled accounting, and lockfile cleanly.
-    editor.setTool("Delivery");
-    final delivery = editor.delivery;
+    editor.setTool("Verify");
+    final delivery = editor.buildingState;
     check(delivery.hasBuildingReport && !delivery.hasSiteReport,
       "BuildingState active for housing-two-storey-hip");
     check(delivery.houseCheck != null && delivery.houseCheckError == null && delivery.problemCount == 0,

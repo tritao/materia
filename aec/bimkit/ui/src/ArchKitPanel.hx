@@ -60,11 +60,11 @@ class ArchKitPanel {
     {id: "Elevation", label: "Elevation"},
     {id: "Sheet", label: "Sheet"},
     {id: "Quantities", label: "Quantities"},
-    {id: "Delivery", label: "Delivery"}
+    {id: "Verify", label: "Verify"}
   ];
 
   public static function isDocumentView(tool:String):Bool {
-    return tool == "Section" || tool == "Elevation" || tool == "Sheet" || tool == "Quantities" || tool == "Delivery";
+    return tool == "Section" || tool == "Elevation" || tool == "Sheet" || tool == "Quantities" || tool == "Verify";
   }
 
   static function growStyle():LayoutStyle {
@@ -565,11 +565,11 @@ class ArchKitPanel {
           LayoutAxis.grow()))
       ], growStyle());
     }
-    if (state.tool == "Delivery") {
+    if (state.tool == "Verify") {
       return Column([
         Keyed("toolbar", Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
         Keyed("divider", PlanToolbars.dividerH(tokens)),
-        Keyed("delivery", SizedBox(BuildingPanel.build(state.delivery, state, tokens,
+        Keyed("verify", SizedBox(BuildingPanel.build(state.buildingState, state, tokens,
           session.path), LayoutAxis.grow(), LayoutAxis.grow()))
       ], growStyle());
     }
