@@ -10,7 +10,7 @@ import cadkit.commands.CadCommandService.CadTopologyRequest;
 import cadkit.commands.CadCommandService.ExportStepRequest;
 import cadkit.commands.CadCommandService.ExportStlRequest;
 import cadkit.commands.CadCommandService.RenderViewsRequest;
-import cadkit.sheetmetal.SheetCommandService.ExportSheetFlatRequest;
+import cadkit.sheetmetal.commands.SheetCommandService.ExportSheetFlatRequest;
 import componentkit.commands.BlueprintAssemblyExport;
 import componentkit.extensions.CamPostProcessor;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;

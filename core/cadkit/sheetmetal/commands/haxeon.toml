@@ -1,0 +1,12 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "cadkit.sheetmetal.commands"
+
+[package]
+name = "cadkit.sheetmetal.commands"
+
+[dependencies]
+cadkit = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
+haxeon-mcp = { workspace = true }
+spatialkit = { workspace = true }

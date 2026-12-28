@@ -11,7 +11,7 @@ haxeon-mcp = { workspace = true }
 archkit = { workspace = true }
 "archkit.commands" = { workspace = true }
 cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
+"cadkit.sheetmetal.commands" = { workspace = true }
 "cadkit.commands" = { workspace = true }
 "cnckit.commands" = { workspace = true }
 "componentkit.commands" = { workspace = true }

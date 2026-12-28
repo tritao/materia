@@ -81,10 +81,10 @@ internal typedef BuiltConstraintSystem = {
  */
 internal class ComponentAssemblyEval {
   static inline final MAX_SUBASSEMBLY_DEPTH = 16;
-  @:processWide("recursion stack for sub-assembly cycle detection during single-threaded evaluation, popped via defer before returning")
-  static final activeSubAssemblies:Array<String> = [];
 
-  internal static function open(source:String, registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
+  internal static function open(source:String, registry:ComponentRegistry,
+      ?activeSubAssemblies:ReadonlyArray<String>):Result<EvaluatedAssembly, String> {
+    final subAssemblyStack:ReadonlyArray<String> = activeSubAssemblies ?? [];
     final doc = try Document.parse(source).mapErr(e -> e.describe(source));
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
       return Err("Expected one assembly root block");
@@ -331,10 +331,13 @@ internal class ComponentAssemblyEval {
         diagnostics.push(d);
       }
 
-      final buildHost = buildHostWithFlexibility(resolvedHost, isFlexible, jointOverrides,
-        descriptor.sourceKind == ComponentSourceKind.Assembly);
+      final isAssembly = descriptor.sourceKind == ComponentSourceKind.Assembly;
+      final describeHost = withActiveSubAssembliesHost(resolvedHost, subAssemblyStack, isAssembly);
+      final buildHost = withActiveSubAssembliesHost(buildHostWithFlexibility(resolvedHost, isFlexible, jointOverrides,
+        isAssembly),
+        subAssemblyStack, isAssembly);
 
-      final interfaceState = descriptor.describe(explicitInputs, resolvedHost);
+      final interfaceState = descriptor.describe(explicitInputs, describeHost);
       final resolvedInputs = Map<String, Value>();
       for (spec in descriptor.inputs) {
         final chosen:Null<Value> = explicitInputs.get(spec.name) ?? interfaceState.controls.get(spec.name)?.defaultValue
@@ -937,10 +940,11 @@ internal class ComponentAssemblyEval {
       else if (root.labels.length > 0 && root.labels[0].trim() != "") root.labels[0].trim() else trimmedId;
     final stackKey = trimmedId + "@" + trimmedVersion;
 
-    function describeFn(inputs:Map<String, Value>, _host:Map<String, Value>):InterfaceState {
+    function describeFn(inputs:Map<String, Value>, host:Map<String, Value>):InterfaceState {
       final controls = Map<String, FieldControl>();
       for (spec in inputSpecs) controls.set(spec.name, FieldControl(spec.hints, true, true, spec.defaultValue));
 
+      final activeSubAssemblies = readActiveSubAssemblies(host);
       if (activeSubAssemblies.contains(stackKey)) {
         final cyclePath = activeSubAssemblies.concat([stackKey]).join(" -> ");
         return InterfaceState(controls, [
@@ -955,8 +959,7 @@ internal class ComponentAssemblyEval {
         ]);
       }
 
-      activeSubAssemblies.push(stackKey);
-      defer activeSubAssemblies.pop();
+      final nextStack = activeSubAssemblies.concat([stackKey]);
 
       final effectiveSource = switch ComponentAssemblyEdits.applyParamsWithDimensions(source, inputs,
         dimensionsByParam) {
@@ -966,7 +969,7 @@ internal class ComponentAssemblyEval {
               ComponentDiagnostic("assembly.invalidSubAssemblyParams", trimmedId, reason, Error)
             ]);
         };
-      return switch open(effectiveSource, registry) {
+      return switch open(effectiveSource, registry, nextStack) {
         case Ok(evaluated):
           InterfaceState(controls, [for (d in evaluated.diagnostics) d]);
         case Err(reason):
@@ -977,6 +980,7 @@ internal class ComponentAssemblyEval {
     }
 
     function buildFn(inputs:Map<String, Value>, host:Map<String, Value>):Result<Blueprint, String> {
+      final activeSubAssemblies = readActiveSubAssemblies(host);
       if (activeSubAssemblies.contains(stackKey)) {
         final cyclePath = activeSubAssemblies.concat([stackKey]).join(" -> ");
         return Err('Circular sub-assembly reference detected: $cyclePath');
@@ -985,11 +989,10 @@ internal class ComponentAssemblyEval {
         return Err('Circular sub-assembly depth limit ($MAX_SUBASSEMBLY_DEPTH) exceeded at $stackKey');
       }
 
-      activeSubAssemblies.push(stackKey);
-      defer activeSubAssemblies.pop();
+      final nextStack = activeSubAssemblies.concat([stackKey]);
 
       final effectiveSource = try ComponentAssemblyEdits.applyParamsWithDimensions(source, inputs, dimensionsByParam);
-      var evaluated = try open(effectiveSource, registry);
+      var evaluated = try open(effectiveSource, registry, nextStack);
       for (diag in evaluated.diagnostics) {
         if (diag.code == "assembly.circularReference" || diag.message.contains("Circular sub-assembly")) {
           return Err(diag.message);
@@ -2415,6 +2418,29 @@ internal class ComponentAssemblyEval {
 
   static inline final FLEXIBLE_HOST_KEY = "__flexible_subassembly";
   static inline final JOINT_OVERRIDES_HOST_KEY = "__joint_overrides";
+  static inline final ACTIVE_SUBASSEMBLIES_HOST_KEY = "__active_subassemblies";
+
+  static function readActiveSubAssemblies(host:Map<String, Value>):Array<String> {
+    final out:Array<String> = [];
+    final raw = host.get(ACTIVE_SUBASSEMBLIES_HOST_KEY);
+    if (raw != null) {
+      if (raw is Value.List(items)) {
+        for (item in items) {
+          if (item is Value.Text(key)) out.push(key);
+        }
+      }
+    }
+    return out;
+  }
+
+  static function withActiveSubAssembliesHost(baseHost:Map<String, Value>,
+      activeSubAssemblies:ReadonlyArray<String>, isAssembly:Bool):Map<String, Value> {
+    if (!isAssembly || activeSubAssemblies.length == 0) return baseHost;
+    final cloned = Map<String, Value>();
+    for (k => v in baseHost) cloned.set(k, v);
+    cloned.set(ACTIVE_SUBASSEMBLIES_HOST_KEY, Value.List([for (key in activeSubAssemblies) Value.Text(key)]));
+    return cloned;
+  }
 
   static function buildHostWithFlexibility(resolvedHost:Map<String, Value>, isFlexible:Bool,
       jointOverrides:Map<String, Float>, isAssembly:Bool):Map<String, Value> {

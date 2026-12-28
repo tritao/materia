@@ -1,7 +1,9 @@
-package cadkit.sheetmetal;
+package cadkit.sheetmetal.commands;
 
 import cadkit.parametric.DocumentHxon;
-import cadkit.sheetmetal.SheetCommandService;
+import cadkit.sheetmetal.FlatPattern;
+import cadkit.sheetmetal.SheetHxon;
+import cadkit.sheetmetal.commands.SheetCommandService;
 import haxeon.mcp.CommandError;
 import spatialkit.Radians;
 import std.bytes.Bytes;

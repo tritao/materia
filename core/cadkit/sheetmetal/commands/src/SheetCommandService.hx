@@ -1,4 +1,4 @@
-package cadkit.sheetmetal;
+package cadkit.sheetmetal.commands;
 
 import haxeon.mcp.CommandError;
 import std.rpc.ServiceDispatch;
@@ -30,7 +30,7 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   public final path:String;
 }
 
-/** Headless sheet-metal command surface layered cleanly in `cadkit.sheetmetal`. */
+/** Headless sheet-metal command surface layered cleanly in `cadkit.sheetmetal.commands`. */
 interface SheetCommandService {
   /** Inspects whether the open `.part.hxon` part is sheet metal, plus material and bend table. */
   @:readOnly @:name("cad.inspect_sheet_flat")

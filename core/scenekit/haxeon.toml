@@ -1,5 +1,5 @@
 version = 1
-sourceRoots = ["scene/bindings/src", "scene_render/bindings/src", "scene_interaction/gizmo/src"]
+sourceRoots = ["scene/bindings/src", "scene_render/bindings/src"]
 rootPackage = "nativekit.scene"
 [package]
 name = "scenekit"

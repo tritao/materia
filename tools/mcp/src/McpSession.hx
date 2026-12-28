@@ -9,7 +9,7 @@ import cadkit.commands.CadCommandService.cadCommands;
 import cadkit.commands.CadDrawingSourceProvider;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
-import cadkit.sheetmetal.SheetCommandHandler;
+import cadkit.sheetmetal.commands.SheetCommandHandler;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService.cncCommands;
 import componentkit.commands.BlueprintCommandHandler;

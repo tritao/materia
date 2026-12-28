@@ -59,7 +59,7 @@ def main():
     project = args.preview_project.resolve()
     base = project.parent
     fixture = Path(__file__).resolve().parent
-    package = fixture.parents[1] / 'gizmo/src'
+    package = fixture.parents[1] / 'gizmo'
     adapter = fixture.parents[1] / 'gizmo/uikit/src'
     manifest = tomllib.loads(project.read_text('utf-8')) if project.suffix == '.toml' else json.loads(project.read_text('utf-8'))
     if manifest['package']['name'] != 'beartooth-scene-preview':
@@ -73,10 +73,11 @@ def main():
         manifest['dependencies'].pop('scenekit.gizmo', None)
         manifest['dependencies'].pop('beartooth-document-world', None)
         manifest['dependencies'].pop('beartooth-document-assets', None)
-        manifest['sourceRoots'] = [str(package), str(adapter), str(temporary)]
+        manifest['sourceRoots'] = [str(adapter), str(temporary)]
         manifest['outputDir'] = 'build'
         for dependency in manifest['dependencies'].values():
             dependency['path'] = str((base / dependency['path']).resolve())
+        manifest['dependencies']['scenekit.gizmo'] = {'path': str(package)}
         cmake = manifest['native']['cmake']
         cmake['source'] = os.path.relpath((base / cmake['source']).resolve(), temporary)
         cmake['inputs'] = [str((base / source).resolve()) for source in cmake['inputs']]

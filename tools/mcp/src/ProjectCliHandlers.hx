@@ -3,7 +3,7 @@ import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import MateriaMcpMain.openProject;
 import cadkit.commands.CadCommandService.CadHxonInput;
-import cadkit.sheetmetal.SheetCommandService.ExportSheetFlatRequest;
+import cadkit.sheetmetal.commands.SheetCommandService.ExportSheetFlatRequest;
 import componentkit.commands.BlueprintAssemblyExport;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.BlueprintCheckRequest;

@@ -59,7 +59,7 @@ def main():
     project = args.preview_project.resolve()
     base = project.parent
     fixture = Path(__file__).resolve().parent
-    package = fixture.parents[1] / 'gizmo/src'
+    package = fixture.parents[1] / 'gizmo'
     manifest = tomllib.loads(project.read_text('utf-8')) if project.suffix == '.toml' else json.loads(project.read_text('utf-8'))
     if manifest['package']['name'] != 'beartooth-scene-preview':
         raise ValueError('Expected the Beartooth scene preview manifest')
@@ -70,10 +70,11 @@ def main():
         manifest['entry'] = 'CameraCompatibilityTests'
         # Test this checkout's core even after the consumer adopts a prepared package.
         manifest['dependencies'].pop('scenekit.gizmo', None)
-        manifest['sourceRoots'] = [str((base / root).resolve()) for root in manifest['sourceRoots'] if root != 'src'] + [str(package), str(temporary)]
+        manifest['sourceRoots'] = [str((base / root).resolve()) for root in manifest['sourceRoots'] if root != 'src'] + [str(temporary)]
         manifest['outputDir'] = 'build'
         for dependency in manifest['dependencies'].values():
             dependency['path'] = str((base / dependency['path']).resolve())
+        manifest['dependencies']['scenekit.gizmo'] = {'path': str(package)}
         cmake = manifest['native']['cmake']
         cmake['source'] = os.path.relpath((base / cmake['source']).resolve(), temporary)
         cmake['inputs'] = [str((base / source).resolve()) for source in cmake['inputs']]
