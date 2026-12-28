@@ -7,6 +7,7 @@ name = "cadkit.commands"
 
 [dependencies]
 cadkit = { workspace = true }
+haxeon-schema = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.commands" = { workspace = true }
 "projectkit.drawing" = { workspace = true }

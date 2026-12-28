@@ -25,7 +25,9 @@ cadkit = { workspace = true }
 "cadkit.ui" = { workspace = true }
 flexspline-hobber-ui = { workspace = true }
 haxeon-document = { workspace = true }
+haxeon-editor = { workspace = true }
 haxeon-platform = { workspace = true }
+haxeon-platform-core = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit-ui = { workspace = true }
 machinekit-recipe-ui = { workspace = true }
@@ -33,6 +35,7 @@ machinekit-ui = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 scenekit = { workspace = true }
+simkit = { workspace = true }
 simkit-blueprint-ui = { workspace = true }
 simkit-runtime = { workspace = true }
 simkit-ui = { workspace = true }

@@ -4,5 +4,6 @@ rootPackage = "framingkit.geometry"
 name = "framingkit.geometry"
 
 [dependencies]
+"bimkit.core" = { workspace = true }
 "framingkit" = { workspace = true }
 "cadkit" = { workspace = true }

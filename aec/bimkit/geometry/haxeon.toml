@@ -11,3 +11,4 @@ name = "bimkit.geometry"
 "bimkit" = { workspace = true }
 "cadkit" = { workspace = true }
 "componentkit" = { workspace = true }
+haxeon-expression = { workspace = true }

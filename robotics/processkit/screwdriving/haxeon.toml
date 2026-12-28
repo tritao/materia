@@ -7,7 +7,7 @@ name = "processkit.screwdriving"
 
 [dependencies]
 collisionkit = { workspace = true }
-haxeon-platform = { workspace = true }
+haxeon-platform-core = { workspace = true }
 kinematicskit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }

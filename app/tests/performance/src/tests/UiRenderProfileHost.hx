@@ -10,12 +10,12 @@ import haxeon.ui.Renderer;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiFrameMetrics;
 import materia.project.CanonicalJson;
-import nativekit.ffi.NativeKit;
-import nativekit.ffi.NativeKitTypes.GraphicsApi;
 import nativekit.ffi.NativeKitTypes.Result;
-import nativekit.ffi.NativeKitTypes.SurfaceFlags;
-import nativekit.ffi.NativeKitTypes.SurfaceFrameMode;
-import nativekit.ffi.NativeKitTypes.WindowFlags;
+import nativekit.ffi.NativeKitWindow;
+import nativekit.ffi.NativeKitWindowTypes.GraphicsApi;
+import nativekit.ffi.NativeKitWindowTypes.SurfaceFlags;
+import nativekit.ffi.NativeKitWindowTypes.SurfaceFrameMode;
+import nativekit.ffi.NativeKitWindowTypes.WindowFlags;
 import std.json.Json;
 
 /** Optional real GPU submission for the otherwise headless editor scenarios. */
@@ -31,7 +31,7 @@ class UiRenderProfileHost implements std.Disposable {
 
   function new(final runtime:Runtime, final surface:Surface, final renderer:Renderer,
       final frameInfo:FrameInfo) {
-    NativeKit.nk_surface_set_frame_mode_checked(surface.nativeHandle(), SurfaceFrameMode.OnDemand);
+    NativeKitWindow.nk_surface_set_frame_mode_checked(surface.nativeHandle(), SurfaceFrameMode.OnDemand);
     surface.onFrame(onFrame);
   }
 
@@ -51,17 +51,17 @@ class UiRenderProfileHost implements std.Disposable {
         minorVersion = 3
       };
       final surface = window.createSurface(surfaceOptions);
-      if (NativeKit.nk_window_activate(window.nativeHandle()) != Result.Ok)
+      if (NativeKitWindow.nk_window_activate(window.nativeHandle()) != Result.Ok)
         throw "GPU profiling requires an activated window";
-      final scale = NativeKit.nk_window_get_scale(window.nativeHandle());
+      final scale = NativeKitWindow.nk_window_get_scale(window.nativeHandle());
       if (scale.status != Result.Ok || scale.out_scale <= 0.0) throw "GPU profiling requires a window scale";
-      var size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
+      var size = NativeKitWindow.nk_surface_get_framebuffer_size(surface.nativeHandle());
       final deadline = std.time.Clock.unixTime() + 5.0;
       while (size.status == Result.Ok && (size.out_width != (width * scale.out_scale).toInt()
         || size.out_height != (height * scale.out_scale).toInt()) && std.time.Clock.unixTime() < deadline) {
         while (runtime.events.poll()) {}
         runtime.events.wait(0.001);
-        size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
+        size = NativeKitWindow.nk_surface_get_framebuffer_size(surface.nativeHandle());
       }
       if (size.status != Result.Ok || size.out_width != (width * scale.out_scale).toInt() || size.out_height
         != (height * scale.out_scale).toInt()) {
@@ -90,7 +90,7 @@ class UiRenderProfileHost implements std.Disposable {
     completed = false;
     failure = null;
     final requested = std.time.Clock.unixTime();
-    NativeKit.nk_surface_request_frame_checked(surface.nativeHandle());
+    NativeKitWindow.nk_surface_request_frame_checked(surface.nativeHandle());
     while (!completed && std.time.Clock.unixTime() - requested < 30.0) {
       while (runtime.events.poll()) {}
       if (!completed) runtime.events.wait(0.001);

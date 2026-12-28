@@ -5,9 +5,9 @@ import NativeKitSceneRender;
 import NativeKitSceneRenderConstants;
 import haxeon.platform.interop.GraphicsImageRef;
 import haxeon.platform.window.SurfaceFrameStep;
-import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitGpu;
-import nativekit.ffi.NativeKitTypes.GraphicsImage;
+import nativekit.ffi.NativeKitWindow;
+import nativekit.ffi.NativeKitWindowTypes.GraphicsImage;
 import std.bytes.Bytes;
 
 /** RGBA clear color for offscreen scene capture and image rendering. */
@@ -213,7 +213,7 @@ class SceneRenderer implements std.Disposable {
     if (id != 0) {
       // The status holds a reference for its caller: this one takes it over.
       image = GraphicsImageRef.fromBorrowedId(id, value.get_width(), value.get_height());
-      NativeKit.nk_graphics_image_release_checked(GraphicsImage(id));
+      NativeKitWindow.nk_graphics_image_release_checked(GraphicsImage(id));
     }
     final exhausted = value.get_result() == GpuStatus.ErrorOutOfMemory;
     if (!exhausted) checkGpu(value.get_result(), "sceneRenderer.renderedImage");

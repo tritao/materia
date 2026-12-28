@@ -38,6 +38,7 @@ class BackgroundExport implements Observable {
       done(switch outcome {
         case Success(Ok(result)): result;
         case Success(Err(error)): Err(error.message);
+        case Failed(error): Err(error.message);
         case Cancelled | Stopped: Err("Export cancelled");
       });
     });

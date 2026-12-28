@@ -4,7 +4,8 @@
     "NativeKitGpu": "nativekit.ffi.NativeKitGpu"
   },
   "dependencyTypeModules": {
-    "NativeKit": "nativekit.ffi.NativeKitTypes"
+    "NativeKit": "nativekit.ffi.NativeKitTypes",
+    "NativeKitWindow": "nativekit.ffi.NativeKitWindowTypes"
   },
   "typeNames": {
     "nkscene_bounds": "NativeKitScene.nkscene_bounds",
@@ -14,7 +15,7 @@
     "nkscene_node_id": "NativeKitScene.nkscene_node_id",
     "nkscene_snapshot": "NativeKitScene.nkscene_snapshot",
     "nkscene_transform": "NativeKitScene.nkscene_transform",
-    "nk_surface_frame_step": "NativeKitTypes.SurfaceFrameStepHandle",
+    "nk_surface_frame_step": "NativeKitWindowTypes.SurfaceFrameStepHandle",
     "nkgpu_renderer": "NativeKitGpu.nkgpu_renderer",
     "nkgpu_result": "NativeKitGpu.GpuStatus"
   }

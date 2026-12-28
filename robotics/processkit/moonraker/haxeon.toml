@@ -7,7 +7,7 @@ name = "processkit.moonraker"
 
 [dependencies]
 haxeon-http = { workspace = true }
-haxeon-platform = { workspace = true }
+haxeon-platform-core = { workspace = true }
 projectkit = { workspace = true }
 
 [format]

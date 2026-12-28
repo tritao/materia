@@ -271,7 +271,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     perspectiveViewport?.beginExtrusionPick(onPick, onCancel);
   public function cancelExtrusionPick():Void perspectiveViewport?.cancelExtrusionPick();
   public function openExternalUrl(url:String):Bool
-    return nativekit.ffi.NativeKit.nk_shell_open_url(url) == nativekit.ffi.NativeKitTypes.Result.Ok;
+    return nativekit.ffi.NativeKitWindow.nk_shell_open_url(url) == nativekit.ffi.NativeKitTypes.Result.Ok;
 
   /** When the status selection text was last clicked to copy it, `std.time.Clock.unixTime()`. */
   internal var statusCopiedAt:Float = -100.0;

@@ -12,7 +12,7 @@ cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
 "componentkit.extensions" = { workspace = true }
-haxeon-platform = { workspace = true }
+haxeon-platform-core = { workspace = true }
 haxeon-ui = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }

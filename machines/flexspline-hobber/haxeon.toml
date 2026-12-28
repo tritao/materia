@@ -60,8 +60,12 @@ camkit = { workspace = true }
 flexspline-hobber-parts = { workspace = true }
 gearkit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-component = { workspace = true }
 machinekit-enclosure = { workspace = true }
 machinekit-hobbing = { workspace = true }
+machinekit-panels = { workspace = true }
+machinekit-power = { workspace = true }
+machinekit-standard = { workspace = true }
 machinekit-tooling = { workspace = true }
 manufacturingkit = { workspace = true }
 materia-sourcing = { workspace = true }

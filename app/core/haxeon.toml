@@ -8,10 +8,12 @@ name = "app-core"
 [dependencies]
 componentkit = { workspace = true }
 drawingkit = { workspace = true }
+haxeon-canvas = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-editor = { workspace = true }
 haxeon-expression = { workspace = true }
 haxeon-platform = { workspace = true }
+haxeon-platform-core = { workspace = true }
 haxeon-schema = { workspace = true }
 haxeon-ui = { workspace = true }
 projectkit = { workspace = true }

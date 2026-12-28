@@ -1,12 +1,15 @@
 package app.core.project;
 
 import haxeon.platform.resource.Resource;
-import std.async.Outcome;
-
 import haxeon.ui.host.UiHostContext;
-import nativekit.ffi.NativeKit;
-import nativekit.ffi.NativeKitTypes;
+import nativekit.ffi.NativeKitTypes.MessageResult;
+import nativekit.ffi.NativeKitWindowTypes.DialogFlags;
+import nativekit.ffi.NativeKitWindowTypes.MessageButtons;
+import nativekit.ffi.NativeKitWindowTypes.MessageKind;
+import std.async.Outcome;
 import std.bytes.Bytes;
+
+using haxeon.platform.async.DesktopRequests;
 
 /**
  * The native file chooser. Documents are files the editor reads and writes by path: a desktop chooser gives a local
@@ -45,6 +48,7 @@ class SceneFileDialogs implements std.Disposable {
           complete(if (answer.button == MessageResult.Yes) "save" else if (answer.button == MessageResult.No) "discard"
             else "cancel");
         case Success(Err(_)): complete(null);
+        case Failed(_): complete(null);
         case Cancelled | Stopped: complete("cancel");
       }
     });
@@ -112,6 +116,8 @@ class SceneFileDialogs implements std.Disposable {
       switch (outcome) {
         case Success(Err(error)):
           complete(null, "The file chooser failed: " + error.describe());
+        case Failed(error):
+          complete(null, "The file chooser failed: " + error.message);
         case Success(Ok(items)):
           if (items.length == 0) {
             complete(null, null);
@@ -188,6 +194,8 @@ class SceneFileDialogs implements std.Disposable {
       switch (outcome) {
         case Success(Err(error)):
           complete(null, 'Could not read ${item.displayName ?? "the chosen file"}: ${error.describe()}');
+        case Failed(error):
+          complete(null, 'Could not read ${item.displayName ?? "the chosen file"}: ${error.message}');
         case Success(Ok(data)):
           final name = std.fs.Path.of(storage.pathFor(item.displayName)).name();
           readPicked(items, read.concat([BrowserFileStorage.BrowserOpenedFile(name, data)]), complete);

@@ -16,6 +16,7 @@ cadkit = { workspace = true }
 drawingkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
+haxeon-platform-core = { workspace = true }
 haxeon-schema = { workspace = true }
 haxeon-ui = { workspace = true }
 materialkit = { workspace = true }

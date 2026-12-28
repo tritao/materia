@@ -116,6 +116,7 @@ framingkit = { path = "aec/framingkit" }
 gearkit = { path = "manufacturing/gearkit" }
 gearkit-tests = { path = "manufacturing/gearkit/tests" }
 haxeon-animation = { path = "haxeon/packages/animation" }
+haxeon-canvas = { path = "haxeon/packages/canvas" }
 haxeon-document = { path = "haxeon/packages/document" }
 haxeon-editor = { path = "haxeon/packages/editor" }
 haxeon-expression = { path = "haxeon/packages/expression" }
@@ -123,6 +124,7 @@ haxeon-gpu = { path = "haxeon/packages/gpu" }
 haxeon-http = { path = "haxeon/packages/http" }
 haxeon-mcp = { path = "haxeon/packages/mcp" }
 haxeon-platform = { path = "haxeon/packages/platform" }
+haxeon-platform-core = { path = "haxeon/packages/platform-core" }
 haxeon-schema = { path = "haxeon/packages/schema" }
 haxeon-ui = { path = "haxeon/packages/ui" }
 humankit = { path = "sim/humankit" }
@@ -347,6 +349,19 @@ robotkit-autonomy = ["simkit*"]
 robotkit-inference = ["simkit*"]
 robotkit-policy = ["simkit*", "visionkit*"]
 
+[layering.forbid-transitive]
+# Core & app-core must never transitively pull upper-layer domains.
+"core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"cadkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"collisionkit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"componentkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"kinematicskit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"projectkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"scenekit.gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+# RobotKit core stays transitively free of sim, vision, and ONNX stacks.
+robotkit-core = ["simkit*", "visionkit*", "robotkit-inference", "robotkit-policy"]
+
 [lint]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
 exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
@@ -368,7 +383,27 @@ unscoped-source-roots = true
 lint-disable = ["no-dynamic", "no-unsafe-cast", "no-untyped"]
 missing-root-package = true
 cross-package-source-roots = true
+overlapping-source-roots = true
+redundant-package-dirs = true
 redundant-defaults = true
+
+[lint.allow]
+# Hash-pinned validation evidence and intentionally mixed-layout packages.
+redundant-package-dirs = [
+  "core/projectkit",
+  "manufacturing/camkit",
+  "manufacturing/toolpathkit/motion",
+  "robotics/trajectorykit",
+  "sim/humankit/sim",
+]
+
+[lint.allowUndeclaredDependencies]
+# Test and example harnesses exercise transitive types across workspace kits.
+"**/tests" = ["*"]
+"**/tests/**" = ["*"]
+"**/examples" = ["*"]
+"**/examples/**" = ["*"]
+humanoid-tests = ["*"]
 
 [lint.excludeFilesByRule]
 no-private-access = [

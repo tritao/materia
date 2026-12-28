@@ -5,8 +5,10 @@ sourceRoots = ["src"]
 name = "materia-docs-components"
 
 [dependencies]
+cadkit = { workspace = true }
 materialkit = { workspace = true }
 haxeon-editor = { workspace = true }
+machinekit-component = { workspace = true }
 machinekit-enclosure = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-foam = { workspace = true }
@@ -26,6 +28,7 @@ machinekit-robotics = { workspace = true }
 machinekit-vision = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-structural = { workspace = true }
+projectkit = { workspace = true }
 
 [format]
 indent = "spaces"

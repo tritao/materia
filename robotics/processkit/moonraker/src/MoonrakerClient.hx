@@ -496,7 +496,7 @@ class MoonrakerClient implements std.Disposable {
     request.body = next.body;
     request.timeoutSeconds = next.timeout;
     request.maxResponseBytes = 64 * 1024 * 1024;
-    final sent = client.send(request);
+    final sent = client.exchange(request);
     next.exchange = sent;
     sent.onProgress(progress -> next.setUploadedBytes(progress.uploaded.toInt()));
     sent.complete.onComplete(outcome -> {
@@ -511,6 +511,8 @@ class MoonrakerClient implements std.Disposable {
           next.failure = Timeout;
         case Success(Err(error)):
           next.failure = Transport('Moonraker HTTP transport failed: ${error.describe()}');
+        case Failed(error):
+          next.failure = Transport('Moonraker HTTP transport failed: ${error.message}');
         case Cancelled | Stopped:
           next.failure = Transport("Moonraker request was cancelled");
       }

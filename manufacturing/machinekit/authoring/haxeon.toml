@@ -6,6 +6,9 @@ rootPackage = "machinekit.authoring"
 name = "machinekit.authoring"
 
 [dependencies]
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-schema = { workspace = true }
 materialkit = { workspace = true }
 "machinekit" = { workspace = true }
 "componentkit" = { workspace = true }

@@ -97,6 +97,8 @@ class LatestWinsAsyncWorker<T> {
           }
         case Success(Err(error)):
           if (isLatest && onError != null) onError(error.message);
+        case Failed(error):
+          if (isLatest && onError != null) onError(error.message);
         case Cancelled | Stopped:
           droppedStaleCount++;
       }

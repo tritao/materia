@@ -30,10 +30,11 @@ output = "scene_render/bindings/nativekit-scene-render.hxi"
 library = "nativekit_scene_render"
 interface = "NativeKitSceneRender"
 profile = "portable"
-depends = ["NativeKit", "NativeKitScene", "NativeKitGpu"]
+depends = ["NativeKit", "NativeKitWindow", "NativeKitScene", "NativeKitGpu"]
 dependencyHxi = [
   "scene/bindings/nativekit-scene.hxi",
   "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
+  "${workspace}/haxeon/packages/platform/bindings/nativekit-window.hxi",
   "${workspace}/haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
 ]
 includes = [
@@ -60,6 +61,7 @@ depends = ["NativeKitSceneRender", "NativeKitScene", "NativeKitGpu"]
 dependencyHxi = [
   "scene/bindings/nativekit-scene.hxi",
   "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
+  "${workspace}/haxeon/packages/platform/bindings/nativekit-window.hxi",
   "${workspace}/haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
   "scene_render/bindings/nativekit-scene-render.hxi",
 ]
