@@ -165,7 +165,10 @@ class BimCabinetryJourney {
     checkRunShown("3", "800", "positive", " after undoing the turn");
   }
 
-  /** The Cabinets tool on a wall that has a run changes that run, and one Undo takes the whole change back. */
+  /**
+   * The Cabinets tool on a wall that has a run changes that run, which then starts where the wall was clicked. One Undo
+   * takes the whole change back.
+   */
   function changeRunWithTool():Void {
     final before = bim.building().accepted;
     bim.chooseTool("Model", CABINETS_TOOL);
@@ -187,14 +190,14 @@ class BimCabinetryJourney {
     bim.pick(TOOL_SIDE, "Negative side");
     bim.clickPlan(1000.0, 0.0);
     bim.checkAccepted("two cabinets on the other side");
-    checkRun(2, 800, false, "after a click with the tool");
-    bim.eachSize("run changed with the tool", at -> checkRunShown("2", "800", "negative", at));
+    checkRun(2, 1000, false, "after a click with the tool");
+    bim.eachSize("run changed with the tool", at -> checkRunShown("2", "1000", "negative", at));
 
     editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(bim.building().accepted == before, "one Undo takes back the number and the side");
+    UsabilitySuite.check(bim.building().accepted == before, "one Undo takes back the place, the number and the side");
     checkRun(3, 800, true, "after undoing the tool's change");
     editor.click("Redo", AccessibilityRole.Button);
-    checkRun(2, 800, false, "after redoing the tool's change");
+    checkRun(2, 1000, false, "after redoing the tool's change");
     editor.click("Undo", AccessibilityRole.Button);
     editor.click("Done", AccessibilityRole.Button);
     UsabilitySuite.check(bim.building().tool == "Select", "Done puts the tool away");

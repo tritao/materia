@@ -1,13 +1,27 @@
 package materia.bim.ui.tests;
 
+import app.core.editor.ObjectKindRegistry;
+import app.core.project.DocumentSessionSurface;
+import app.core.testing.TestFonts;
+import app.core.ui.SceneSurface;
+import app.core.ui.SceneSurface.SceneItemView;
+import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
+import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import app.core.workbench.WorkbenchRegistry;
+import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
 import haxeon.ui.core.RenderNode.CursorShape;
+import haxeon.ui.core.UiContext;
+import haxeon.ui.editing.EditorDocument;
+import haxeon.ui.properties.PropertyDescriptor;
 import materia.arch.Authoring;
 import materia.arch.DraftVector;
 import materia.arch.OpeningTag;
 import materia.arch.Plan;
 import materia.arch.ServiceEdit;
 import materia.arch.TransformSnap;
+import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.FloorPlanEdit;
 import materia.bim.ui.FloorPlanEdit.PlanFeature;
 import materia.bim.ui.FloorPlanEdit.PlanFrame;
@@ -15,10 +29,14 @@ import materia.bim.ui.FloorPlanGestures;
 import materia.bim.ui.FloorPlanGestures.FloorGroupDrag;
 import materia.bim.ui.FloorPlanHitTest;
 import materia.bim.ui.FloorPlanHitTest.PlanProbe;
+import materia.bim.ui.FloorPlanView;
 import materia.bim.ui.FloorPlanView.FloorPlanState;
 import materia.bim.ui.PlanHandles;
 import materia.bim.ui.TransformSelection;
 import materia.project.scene.RepositoryFiles;
+import materia.project.scene.SceneObjectData;
+import materia.scene.GeometryData;
+import std.document.DocumentVariant;
 import std.fs.Files;
 import std.test.Expect;
 
@@ -161,6 +179,39 @@ class FloorPlanInteractionTests {
     Expect.equal(FloorPlanHitTest.cabinetsAt(kLevel, kWall.id, cabWx, cabWy)?.id ?? "", kWall.id);
     Expect.equal(FloorPlanHitTest.removalTarget(kitchen, null, kFrame, kFrame.x(cabWx), kFrame.y(cabWy)) ?? "",
       kRun.id);
+  }
+
+  /** A press with the Cabinets tool goes through the view: the run starts where it was clicked, not where it was. */
+  public static function cabinetToolClickStartsRunAtPointer():Void {
+    final scene = PlanScene();
+    final session = PlanSession(scene);
+    final editor = ArchitectureSession(session,
+      Files.readText(RepositoryFiles.resolve("aec/cabinetry/examples/kitchen.hxon")).unwrap());
+    defer editor.dispose();
+    editor.setTool("Cabinets");
+    editor.cabinetTool.countText = "2";
+    editor.cabinetTool.side = "negative";
+
+    final ui = UiContext(null, TestFonts.host());
+    final view = FloorPlanView(editor, scene);
+    final layout = LayoutFrame(800, 600);
+    // Along the 3200 mm wall: the click is the start of the run, until two cabinets no longer fit after it.
+    for (click in [{x: 1000.0, along: 1000}, {x: 3000.0, along: 2000}]) {
+      _ = ui.submit(view, layout);
+      final frame = FloorPlanGestures.frameFor(editor, editor.plan.levels[0], 800, 600);
+      final x = frame.x(click.x);
+      final y = frame.y(0);
+      ui.pointerDown(x, y, 0);
+      ui.pointerUp(x, y, 0);
+
+      Expect.equal(editor.message, "");
+      final run = editor.plan.levels[0].walls[0].cabinetRun ?? throw Exception("Missing cabinet run");
+      Expect.equal(run.id, "c1");
+      Expect.equal(run.along, click.along);
+      Expect.equal(run.count, 2);
+      Expect.that(!run.positiveSide);
+      Expect.equal(scene.selectedId, "hxon:a1");
+    }
   }
 
   public static function openingTagPickingAndHover():Void {
@@ -332,3 +383,70 @@ class FloorPlanInteractionTests {
 
 @:test function floorPlanGestureTransformBoxAndGroupDrag():Void
   FloorPlanInteractionTests.gesturesTransformBoxAndGroupDrag();
+
+@:test function floorPlanCabinetToolClick():Void
+  FloorPlanInteractionTests.cabinetToolClickStartsRunAtPointer();
+
+/** A session with a document to edit, and nothing else. */
+private class PlanSession implements DocumentSessionSurface {
+  public final extensions = ExtensionMap();
+  public final plugins = EditorPluginBundle.empty();
+  public final objectKinds:ObjectKindRegistry = ObjectKindRegistry();
+  public var sceneSurface:SceneSurface {
+    get return scene;
+  }
+  public var documentOwner:Null<WorkbenchDocumentOwner> {
+    get return null;
+  }
+  public private(set) var document:EditorDocument = EditorDocument("plan");
+  public private(set) var path:Null<String> = null;
+  public private(set) var projectReference:Null<String> = null;
+  public private(set) var generation:Int = 0;
+  public private(set) var variant:Null<DocumentVariant> = null;
+  public private(set) var externalChangeNotice:Null<String> = null;
+
+  public function new(final scene:SceneSurface) {}
+
+  public function label():String return "plan";
+  public function workbenches():WorkbenchRegistry throw Exception("No workbenches");
+  public function variantProblem(_source:String):Null<String> return null;
+  public function dismissExternalChangeNotice():Void {}
+  public function pollFileWatch():Bool return false;
+  public function reloadFromDisk():Bool return false;
+  public function save(?_file:String):Void {}
+}
+
+/** A scene that only remembers what is selected, which is all the floor plan asks of one here. */
+private class PlanScene implements SceneSurface {
+  public final extensions = ExtensionMap();
+  public final objectKinds:ObjectKindRegistry = ObjectKindRegistry();
+  public var selectedId:String {
+    get return picked;
+  }
+  public var highlightedObjects:Null<Array<String>> {
+    get return null;
+  }
+  public var diagnosticHighlights:Null<Map<String, String>> {
+    get return null;
+  }
+  var picked = "scene";
+
+  public function new() {}
+
+  public function select(id:String):Bool {
+    picked = id;
+    return true;
+  }
+
+  public function treeSelectionKey():String return selectedId;
+  public function isVisible(_id:String):Bool return true;
+  public function sceneObject(_id:String):Null<SceneItemView> return null;
+  public function sceneItems():Array<SceneItemView> return [];
+  public function records():Array<SceneObjectData> return [];
+  public function highlightObjects(_ids:Null<Array<String>>):Void {}
+  public function setDiagnosticHighlights(_highlights:Null<Map<String, String>>):Void {}
+  public function replaceGeneratedGeometry(_data:Array<SceneObjectData>, _geometry:Map<String, GeometryData>):Void {}
+  public function commonProperties(_id:String, _prefix:String,
+      kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
+    return kindProperties;
+}
