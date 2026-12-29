@@ -28,8 +28,7 @@ class SceneObjectData {
   public var cadGraph:Null<String> = null;
   public var meshSnapshot:Null<String> = null;
   public var sketchDraft:Null<String> = null;
-  public var worker:Null<WorkerObjectData> = null;
-  /** Domain-owned string metadata keyed by namespaced ID (e.g. `"materia.stock.source"`). */
+  /** Domain-owned string metadata keyed by namespaced ID (e.g. `"materia.stock.source"`, `"materia.human.worker"`). */
   public var extensions:Null<Map<String, String>> = null;
 
   public function new() {}

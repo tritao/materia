@@ -6,9 +6,10 @@ import app.scene.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import materia.human.sim.WorkerObjectData;
+import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.ui.HumanWorkerKind;
 import materia.human.ui.HumanWorkerRenderContributor;
-import materia.project.scene.WorkerObjectData;
 
 /** Document worker creation, inspection, persistence and undo. */
 class WorkerObjectTests {
@@ -23,8 +24,9 @@ class WorkerObjectTests {
 
   static function worker(scene:EditorScene, id:String):WorkerObjectData {
     final item = scene.object(id);
-    if (item == null || item.worker == null) throw 'Missing worker "$id"';
-    return item.worker;
+    final data = item == null ? null : WorkerObjectDataCodec.fromExtensions(item.extensions);
+    if (data == null) throw 'Missing worker "$id"';
+    return data;
   }
 
   public static function main():Int {
@@ -35,8 +37,8 @@ class WorkerObjectTests {
       check(app.commands.execute("scene.create-worker"), "create worker through command");
       final workerId = app.scene.selectedId;
       final created = app.scene.object(workerId);
-      if (created == null || created.worker == null) throw "worker scene object is missing authored data";
-      final createdWorker = created.worker;
+      final createdWorker = created == null ? null : WorkerObjectDataCodec.fromExtensions(created.extensions);
+      if (created == null || createdWorker == null) throw "worker scene object is missing authored data";
       check(created.kind == "human-worker", "worker has the new scene object kind");
       check(created.z == 0.0 && created.depth > 1.5, "worker stands at floor origin with measured height");
       check(HumanWorkerRenderContributor.hasVisual(app.scene, workerId), "worker has an idle character preview");
@@ -128,8 +130,8 @@ class WorkerObjectTests {
       final encoded = SceneCodec.encode(app.scene);
       final reopened = EditorScene(SceneCodec.decode(encoded));
       final loaded = reopened.object(workerId);
-      if (loaded == null || loaded.worker == null) throw "reopened worker is missing";
-      final loadedWorker = loaded.worker;
+      final loadedWorker = loaded == null ? null : WorkerObjectDataCodec.fromExtensions(loaded.extensions);
+      if (loaded == null || loadedWorker == null) throw "reopened worker is missing";
       check(loadedWorker.zones[0] == targetId && loadedWorker.job.contains('"action":"pick"'),
         "worker survives document round trip");
       check(HumanWorkerRenderContributor.hasVisual(reopened, workerId),

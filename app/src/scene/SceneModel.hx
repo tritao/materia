@@ -138,7 +138,6 @@ class SceneModel {
       cadGraph,
       meshSnapshot = source.meshSnapshot,
       rotation = source.rotation,
-      worker = source.worker,
       extensions = SceneObjectData.copyExtensions(source.extensions)
     });
     return changeObjects(owner, "Duplicate object", data, id);
@@ -225,8 +224,8 @@ class SceneModel {
         if (old.kind != record.type
           || old.x != record.x || old.y != record.y || old.z != record.z
           || !EditorSceneRenderBridge.sameRotation(old.rotation,
-          record.rotation) || !sameWorkerData(old.worker,
-          record.worker)) {
+          record.rotation) || !SceneObjectData.sameExtensions(old.extensions,
+          record.extensions)) {
           return true;
         }
         continue;
@@ -255,16 +254,6 @@ class SceneModel {
     return false;
   }
 
-  static function sameWorkerData(a:Null<materia.project.scene.WorkerObjectData>,
-      b:Null<materia.project.scene.WorkerObjectData>):Bool {
-    if (a == null || b == null) return a == null && b == null;
-    if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
-    for (index in 0...a.zones.length) {
-      if (a.zones[index] != b.zones[index]) return false;
-    }
-    return true;
-  }
-
   public static function copyEditorSceneObject(item:EditorSceneObject):EditorSceneObject {
     return EditorSceneObject(SceneObjectData {
       id = item.id,
@@ -289,7 +278,6 @@ class SceneModel {
       appearance = item.appearance,
       materialId = item.materialId,
       hiddenBy = item.hiddenBy,
-      worker = item.worker,
       extensions = SceneObjectData.copyExtensions(item.extensions)
     });
   }
@@ -320,7 +308,6 @@ class SceneModel {
       cadGraph = item.cadGraph,
       meshSnapshot = item.meshSnapshot,
       rotation = item.rotation,
-      worker = item.worker,
       extensions = SceneObjectData.copyExtensions(item.extensions)
     };
 
@@ -417,7 +404,6 @@ class SceneModel {
       cadGraph = item.cadGraph,
       meshSnapshot = item.meshSnapshot,
       rotation = item.rotation,
-      worker = item.worker,
       extensions = SceneObjectData.copyExtensions(item.extensions)
     };
   }
@@ -433,12 +419,10 @@ class SceneModel {
 
   static function estimateSceneRecord(record:Null<SceneObjectData>):Int {
     if (record == null) return 0;
-    final worker = record.worker;
     return 384 + estimatedStringBytes(record.id) + estimatedStringBytes(record.label)
       + estimatedStringBytes(record.type) + estimatedStringBytes(record.cadGraph)
       + estimatedStringBytes(record.sketchDraft) + estimatedExtensionBytes(record.extensions)
-      + estimatedMaskBytes(record.hiddenBy) + (worker == null ? 0 : estimatedStringBytes(worker.asset)
-      + estimatedStringBytes(worker.job) + worker.zones.length * 32);
+      + estimatedMaskBytes(record.hiddenBy);
   }
 
   static function estimatedExtensionBytes(extensions:Null<Map<String, String>>):Int {

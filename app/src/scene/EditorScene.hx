@@ -4,7 +4,6 @@ import app.workbench.SceneCadAdapter;
 import app.workbench.SceneAdapters.SceneSurfaceSlots;
 import app.workbench.SceneAdapters.SceneExtrusionAdapter;
 import app.workbench.SceneAdapters.SceneSimulationAdapter;
-import materia.project.scene.WorkerObjectData;
 import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.SceneDetailSurface;
@@ -578,7 +577,6 @@ class EditorSceneObject implements SceneItemView implements Observable {
   public var materialId:Null<String>;
   public var cadGraph:Null<String>;
   public var meshSnapshot:Null<String>;
-  public var worker:Null<WorkerObjectData>;
   public var extensions:Null<Map<String, String>>;
   public var rotation:Null<Array<Float>>;
   public var hiddenBy:Array<String>;
@@ -606,7 +604,6 @@ class EditorSceneObject implements SceneItemView implements Observable {
     appearance = data.appearance;
     materialId = data.materialId;
     hiddenBy = app.scene.SceneVisibility.masks(data.hiddenBy);
-    worker = data.worker;
     extensions = SceneObjectData.copyExtensions(data.extensions);
   }
 }

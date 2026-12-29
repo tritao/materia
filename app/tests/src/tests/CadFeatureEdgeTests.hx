@@ -136,7 +136,7 @@ import std.bytes.Bytes;
       cadGraph = first.cadGraph,
       meshSnapshot = "later",
       sketchDraft = first.sketchDraft,
-      worker = first.worker
+      extensions = materia.project.scene.SceneObjectData.copyExtensions(first.extensions)
     };
     loaded.addObjects([next]);
     check(later.strokeSegments.length == 0, "A later batch inherits the active Shaded mode");

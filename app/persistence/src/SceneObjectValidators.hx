@@ -3,6 +3,7 @@ package app.persistence;
 import materia.cad.scene.SketchDraftCodec;
 import materia.project.scene.SceneObjectValidator;
 import std.collections.ReadonlyArray;
+import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -17,6 +18,7 @@ class SceneObjectValidators {
   public static inline final STOCK_SIMULATION_KIND:String = "stock-simulation";
   public static inline final STOCK_SOURCE_EXTENSION_KEY:String = "materia.stock.source";
   public static inline final HUMAN_WORKER_KIND:String = "human-worker";
+  public static inline final HUMAN_WORKER_EXTENSION_KEY:String = "materia.human.worker";
   public static inline final CAD_PREVIEW_KIND:String = "cad-preview";
   public static inline final EXTRUSION_LIBRARY_KIND:String = "cad-extrusion-library";
 
@@ -137,46 +139,53 @@ class SceneObjectValidators {
   }
   };
 
-  /** Authored human worker object: validates `"worker"` payload and normalizes floor/yaw/physics constraints. */
+  /** Authored human worker object: migrates legacy `"worker"` JSON into `extensions["materia.human.worker"]`, validates payload, and normalizes floor/yaw/physics constraints. */
   public static function humanWorker():SceneObjectValidator return {kinds: [HUMAN_WORKER_KIND],
     decode: (raw, record, _context) -> {
-      final source = SceneCodec.field(raw, "worker").asObject();
-      if (source == null) throw "Worker data must be an object";
-      final zonesRaw = SceneCodec.field(source, "zones").asList();
-      if (zonesRaw == null) throw "Worker zones must be an array";
-      final zones:Array<String> = [];
-      for (zoneValue in zonesRaw) {
-        final zone = zoneValue.asText();
-        if (zone == null || zone == "") throw "Worker zone needs an object ID";
-        zones.push(zone);
+      final legacyField = raw.field("worker");
+      if (legacyField != null && !legacyField.match(JsonValue.Null)) {
+        final encodedLegacy = encodeValidatedWorker(legacyField.asObject());
+        if (record.extension(HUMAN_WORKER_EXTENSION_KEY) == null) {
+          record.setExtension(HUMAN_WORKER_EXTENSION_KEY, encodedLegacy);
+        }
       }
-      record.worker = {
-        asset: SceneCodec.stringField(source, "asset"),
-        job: SceneCodec.stringField(source, "job"),
-        zones: zones
+      final workerExt = record.extension(HUMAN_WORKER_EXTENSION_KEY);
+      if (workerExt == null) throw "Missing scene field: worker";
+      final parsed = switch Json.parse(workerExt) {
+        case Ok(value): value;
+        case Err(error): throw 'Invalid worker data JSON: $error';
       };
+      encodeValidatedWorker(parsed.asObject());
       record.z = 0.0;
       record.collisionEnabled = false;
       record.dynamicBody = false;
       record.rotation = workerYawRotation(record.rotation);
     },
-      rejectForeign: (raw, _record, _context) -> {
+      rejectForeign: (raw, record, _context) -> {
     final workerField = raw.field("worker");
-    if (workerField != null && !workerField.match(JsonValue.Null)) {
+    if ((workerField != null && !workerField.match(JsonValue.Null))
+      || record.extension(HUMAN_WORKER_EXTENSION_KEY) != null) {
       throw "Worker data belongs only to human-worker objects";
-    }
-  },
-    encode: (record, fields) -> {
-    final worker = record.worker;
-    if (worker != null) {
-      fields.push(JsonField("worker", JsonValue.Object(JsonObject.of([
-        JsonField("asset", JsonValue.Text(worker.asset)),
-        JsonField("job", JsonValue.Text(worker.job)),
-        JsonField("zones", JsonValue.List([for (zone in worker.zones) JsonValue.Text(zone)]))
-      ]))));
     }
   }
   };
+
+  static function encodeValidatedWorker(source:Null<JsonObject>):String {
+    if (source == null) throw "Worker data must be an object";
+    final zonesRaw = SceneCodec.field(source, "zones").asList();
+    if (zonesRaw == null) throw "Worker zones must be an array";
+    final zones:Array<JsonValue> = [];
+    for (zoneValue in zonesRaw) {
+      final zone = zoneValue.asText();
+      if (zone == null || zone == "") throw "Worker zone needs an object ID";
+      zones.push(JsonValue.Text(zone));
+    }
+    return Json.print(JsonValue.Object(JsonObject.of([
+      JsonField("asset", JsonValue.Text(SceneCodec.stringField(source, "asset"))),
+      JsonField("job", JsonValue.Text(SceneCodec.stringField(source, "job"))),
+      JsonField("zones", JsonValue.List(zones))
+    ])));
+  }
 
   static function workerYawRotation(rotation:Null<Array<Float>>):Null<Array<Float>> {
     if (rotation == null) return null;

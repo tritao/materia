@@ -411,12 +411,6 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
     copy.cadGraph = source.cadGraph;
     copy.meshSnapshot = source.meshSnapshot;
     copy.sketchDraft = source.sketchDraft;
-    final worker = source.worker;
-    copy.worker = worker == null ? null : {
-      asset: worker.asset,
-      job: worker.job,
-      zones: worker.zones.copy()
-    };
     copy.extensions = SceneObjectData.copyExtensions(source.extensions);
     return copy;
   }

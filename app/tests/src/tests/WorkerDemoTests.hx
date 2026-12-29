@@ -3,6 +3,7 @@ package tests;
 import app.EditorApp;
 import app.Present;
 import materia.human.sim.HumanWorkerSignals;
+import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.human.ui.HumanWorkerKind;
 import materia.sim.ui.SensorConfiguration;
@@ -48,7 +49,8 @@ class WorkerDemoTests {
     final motion = example?.array("robotMotions");
     if (motion == null || motion.length != 1) throw "Example has no document-owned robot motion";
     final authored = [for (record in editor.scene.records()) if (record.id == "worker-demo") record][0];
-    if (authored.worker == null || !authored.worker.job.contains('"offset":[0.1,-0.05]'))
+    final authoredWorker = WorkerObjectDataCodec.read(authored);
+    if (authoredWorker == null || !authoredWorker.job.contains('"offset":[0.1,-0.05]'))
       throw "Acceptance example does not exercise a placement offset";
     var sawRack = false;
     var sawTable = false;
@@ -151,7 +153,7 @@ class WorkerDemoTests {
     final nodeCount = snapshot.nodeCount();
     snapshot.dispose();
     final bad = [for (item in editor.scene.records()) if (item.id == "worker-demo") item][0];
-    final original = bad.worker;
+    final original = WorkerObjectDataCodec.read(bad);
     if (original == null) throw "Worker data missing";
     HumanWorkerKind.setWorkerData(editor.scene, "worker-demo", {
       asset: original.asset,
@@ -208,7 +210,7 @@ class WorkerDemoTests {
       case Applied, Unchanged:
     }
     final cleaned = editor.scene.object("worker-demo");
-    final cleanedWorker = cleaned?.worker;
+    final cleanedWorker = cleaned == null ? null : WorkerObjectDataCodec.fromExtensions(cleaned.extensions);
     if (cleanedWorker == null
       || cleanedWorker.zones.contains("missing-zone")) {
       throw "Dangling zone remained selected";

@@ -5,6 +5,7 @@ import materia.machine.process.MissionCellAdapters;
 import materia.machine.process.SimulatedMobilePower;
 import materia.machine.process.perception.LaserProfileSessionProvider;
 import materia.human.sim.HumanWorkforce.WorkforceWorker;
+import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.sim.WorkerSceneTargets;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.human.sim.WorkforceSessionProvider.WorkforceSessionInput;
@@ -42,7 +43,7 @@ class RuntimeSessionProviders {
     final environmentRecords = scene.records();
     environmentRecords.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     final workers:Array<WorkforceWorker> = [for (record in scene.records()) if (record.type == "human-worker") {
-      final data = record.worker;
+      final data = WorkerObjectDataCodec.read(record);
       if (data == null) throw 'Worker "${record.id}" has no worker data';
       {
         id: record.id,

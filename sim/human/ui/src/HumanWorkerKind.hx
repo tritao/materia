@@ -16,13 +16,14 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import materia.human.HumanBody;
 import materia.human.job.HumanJobSpec;
 import materia.human.job.HumanJobSpec.HumanJobStep;
+import materia.human.sim.WorkerObjectData;
+import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.sim.WorkerSceneTargets;
 import materia.human.sim.WorkerSceneTargets.WorkerTargetBounds;
 import materia.human.sim.WorkerVisual;
 import materia.project.JsonText;
 import materia.project.scene.RepositoryFiles;
 import materia.project.scene.SceneObjectData;
-import materia.project.scene.WorkerObjectData;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -151,7 +152,13 @@ class HumanWorkerKind implements ObjectKindProvider {
       green = 0.7,
       blue = 0.7,
       visible = true,
-      worker = {asset: DEFAULT_ASSET, job: '{"version":1,"loop":false,"steps":[]}', zones: []}
+      extensions = [
+        WorkerObjectDataCodec.EXTENSION_KEY => WorkerObjectDataCodec.encode({
+          asset: DEFAULT_ASSET,
+          job: '{"version":1,"loop":false,"steps":[]}',
+          zones: []
+        })
+      ]
     };
   }
 
@@ -161,7 +168,7 @@ class HumanWorkerKind implements ObjectKindProvider {
     final bounds:Null<Array<Float>> = previousAsset == worker.asset ? null : boundsFor(worker.asset);
     for (record in records) {
       if (record.id == id) {
-        record.worker = worker;
+        WorkerObjectDataCodec.write(record, worker);
         if (bounds != null) {
           record.width = bounds[3] - bounds[0];
           record.height = bounds[4] - bounds[1];
@@ -201,14 +208,15 @@ class HumanWorkerKind implements ObjectKindProvider {
 
   public static function workerData(scene:SceneEditSurface, id:String):Null<WorkerObjectData> {
     final item = scene.sceneObject(id);
-    return item != null && item.kind == KIND ? scene.objectRecord(id)?.worker : null;
+    final record = item != null && item.kind == KIND ? scene.objectRecord(id) : null;
+    return record == null ? null : WorkerObjectDataCodec.read(record);
   }
 
   /** Replaces the authored worker payload in one undoable scene edit. */
   public static function setWorkerData(scene:SceneEditSurface, id:String, worker:WorkerObjectData):Bool {
     final item = requiredWorker(scene, id);
     final after = scene.records();
-    final cost = applyWorkerData(after, id, worker, item.worker?.asset);
+    final cost = applyWorkerData(after, id, worker, WorkerObjectDataCodec.read(item)?.asset);
     return scene.replaceRecordsWithUndo("Edit worker", after, id, cost);
   }
 

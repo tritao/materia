@@ -17,6 +17,7 @@ import materia.cad.modeling.Vector;
 import materia.cad.scene.SketchDraftCodec;
 import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SolverSettings;
+import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.project.scene.SceneObjectData;
 import materia.project.scene.SceneObjectValidator;
 import materia.sim.ui.SensorConfiguration;
@@ -467,22 +468,53 @@ class SceneDocumentTests {
     final qz = Math.cos(halfPitch) * Math.sin(halfYaw);
     final qw = Math.cos(halfPitch) * Math.cos(halfYaw);
     workerRecord.rotation = [qx, qy, qz, qw];
-    workerRecord.worker = {
+    WorkerObjectDataCodec.write(workerRecord, {
       asset: "sim/anim/assets/quaternius/worker-ual.glb",
       job: '{"version":1,"loop":false,"steps":[]}',
       zones: ["zone-a"]
-    };
+    });
     final encodedWorker = SceneCodec.encode({recordsForSave: () -> [workerRecord]});
+    final encodedWorkerRoot = Json.parse(encodedWorker).unwrap().asObject();
+    final encodedWorkerObjs = encodedWorkerRoot?.array("objects");
+    final encodedWorkerObj = encodedWorkerObjs == null ? null : encodedWorkerObjs[0].asObject();
+    check(encodedWorkerObj != null && !encodedWorkerObj.has("worker")
+      && encodedWorkerObj.field("extensions")?.asObject()?.field(SceneObjectValidators.HUMAN_WORKER_EXTENSION_KEY)
+      != null,
+      "human-worker encodes under extensions[materia.human.worker] without top-level worker field");
     final decodedWorker = SceneCodec.decode(encodedWorker);
     final restoredWorker = decodedWorker[0];
     final restoredRot = restoredWorker.rotation;
-    final restoredWorkerData = restoredWorker.worker;
+    final restoredWorkerData = WorkerObjectDataCodec.read(restoredWorker);
     check(restoredWorker.z == 0.0 && !restoredWorker.collisionEnabled && !restoredWorker.dynamicBody
       && restoredWorkerData != null && restoredWorkerData.zones.length == 1
       && restoredRot != null && restoredRot[0] == 0.0 && restoredRot[1] == 0.0,
       "human-worker validator normalizes floor height, physics flags, and yaw-only rotation");
 
-    // Injecting "worker" field onto a rectangle is rejected by humanWorker().rejectForeign.
+    // Legacy top-level "worker" JSON migrates into extensions["materia.human.worker"] on decode.
+    if (encodedWorkerRoot == null || encodedWorkerObj == null) throw "Expected worker JSON object";
+    final legacyWorkerFields = [for (f in encodedWorkerObj) if (f.name != "extensions") f];
+    legacyWorkerFields.push(JsonField("worker", JsonValue.Object(JsonObject.of([
+      JsonField("asset", JsonValue.Text("sim/anim/assets/quaternius/worker-ual.glb")),
+      JsonField("job", JsonValue.Text('{"version":1,"loop":false,"steps":[]}')),
+      JsonField("zones", JsonValue.List([JsonValue.Text("zone-legacy")]))
+    ]))));
+    final legacyWorkerRoot = [for (f in encodedWorkerRoot) if (f.name != "objects") f];
+    legacyWorkerRoot.push(JsonField("objects", JsonValue.List([JsonValue.Object(JsonObject.of(legacyWorkerFields))])));
+    final legacyWorkerDecoded = SceneCodec.decode(Json.print(JsonValue.Object(JsonObject.of(legacyWorkerRoot))));
+    final legacyWorkerData = WorkerObjectDataCodec.read(legacyWorkerDecoded[0]);
+    check(legacyWorkerData != null && legacyWorkerData.zones.length == 1
+      && legacyWorkerData.zones[0] == "zone-legacy"
+      && legacyWorkerDecoded[0].extension(SceneObjectValidators.HUMAN_WORKER_EXTENSION_KEY) != null,
+      "legacy top-level worker JSON maps into extensions[materia.human.worker]");
+    final reencodedLegacy = SceneCodec.encode({recordsForSave: () -> legacyWorkerDecoded});
+    final reencodedLegacyObjs = Json.parse(reencodedLegacy).unwrap().asObject()?.array("objects");
+    final reencodedLegacyObj = reencodedLegacyObjs == null ? null : reencodedLegacyObjs[0].asObject();
+    check(reencodedLegacyObj != null && !reencodedLegacyObj.has("worker")
+      && reencodedLegacyObj.field("extensions")?.asObject()?.field(SceneObjectValidators.HUMAN_WORKER_EXTENSION_KEY)
+      != null,
+      "re-encoding migrated worker writes extensions[materia.human.worker] only");
+
+    // Injecting "worker" field or extensions["materia.human.worker"] onto a rectangle is rejected.
     final rectBase = makeRecord("rect-with-worker", "rectangle");
     final rectRoot = Json.parse(SceneCodec.encode({recordsForSave: () -> [rectBase]})).unwrap().asObject();
     if (rectRoot == null) throw "Expected rectangle JSON root";
@@ -500,6 +532,15 @@ class SceneDocumentTests {
     rejectsWith(() -> SceneCodec.decode(Json.print(JsonValue.Object(JsonObject.of(rootWithBadWorker)))),
       "Worker data belongs only to human-worker objects",
       "worker field rejected on non-worker object");
+    final rectWithWorkerExt = makeRecord("rect-with-worker-ext", "rectangle");
+    WorkerObjectDataCodec.write(rectWithWorkerExt, {asset: "a.glb", job: "{}", zones: []});
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectWithWorkerExt]})),
+      "Worker data belongs only to human-worker objects",
+      "worker extension rejected on non-worker object");
+    final emptyWorker = makeRecord("worker-missing-ext", "human-worker");
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [emptyWorker]})),
+      "Missing scene field: worker",
+      "human-worker without worker extension rejected");
 
     // Built-in cad-preview, cad-extrusion-library, and cad-* sketchDraft validators.
     final preview = makeRecord("preview-1", "cad-preview");

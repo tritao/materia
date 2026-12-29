@@ -14,16 +14,6 @@ import materia.scene.Transaction;
 
 /** Stages record reconciliation and commits scene, CAD, and selection changes atomically. */
 class SceneReconciler {
-  static function sameWorker(a:Null<materia.project.scene.WorkerObjectData>,
-      b:Null<materia.project.scene.WorkerObjectData>):Bool {
-    if (a == null || b == null) return a == null && b == null;
-    if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
-    for (index in 0...a.zones.length) {
-      if (a.zones[index] != b.zones[index]) return false;
-    }
-    return true;
-  }
-
   public static function replace(owner:EditorScene, data:Array<SceneObjectData>, selection:String):Void {
     owner.fullReconciliationCount = owner.fullReconciliationCount + 1;
     var physicsChanged = owner.model.physicsRecordsChanged(data);
@@ -161,8 +151,7 @@ class SceneReconciler {
             || item.mass != record.mass || item.materialId != record.materialId || item.red != record.red
             || item.green != record.green || item.blue != record.blue
             || !EditorSceneRenderBridge.sameFinish(item.appearance,
-            record.appearance) || !sameWorker(item.worker,
-            record.worker) || !SceneObjectData.sameExtensions(item.extensions, record.extensions);
+            record.appearance) || !SceneObjectData.sameExtensions(item.extensions, record.extensions);
           if (objectChanged) candidate = SceneModel.copyEditorSceneObject(item);
           if (item.label != record.label) prepared.transaction.setName(runtime.node, record.label);
           if (item.visible != record.visible || !SceneVisibility.same(item.hiddenBy,
@@ -257,7 +246,6 @@ class SceneReconciler {
           candidate.z = record.z;
           candidate.meshSnapshot = record.meshSnapshot;
           candidate.rotation = record.rotation;
-          candidate.worker = record.worker;
           candidate.extensions = SceneObjectData.copyExtensions(record.extensions);
           candidate.visible = record.visible;
           candidate.hiddenBy = SceneVisibility.masks(record.hiddenBy);
@@ -351,9 +339,6 @@ class SceneReconciler {
     final nextSelected = owner.object(selection);
     final propertySchemaChanged = previousSelectedId != selection
       || previousSelectedFeatureKey != null || previousSelectedKind != (nextSelected?.kind)
-      || (previousSelected != null && nextSelected != null && nextSelected.kind == "human-worker"
-      && !sameWorker(previousSelected.worker,
-      nextSelected.worker))
       || (previousSelected != null && nextSelected != null
       && !SceneObjectData.sameExtensions(previousSelected.extensions, nextSelected.extensions));
     if (propertySchemaChanged) owner.selection.changed(owner);
