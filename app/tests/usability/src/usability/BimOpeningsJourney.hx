@@ -1,8 +1,8 @@
 package usability;
 
-import bimkit.core.Wall;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.bim.core.Wall;
 
 /**
  * Doors and windows as someone new to BIM meets them: a door clears the warning of a room without one, a second door

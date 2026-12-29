@@ -429,7 +429,7 @@ function aecCheck(report:JsonValue, name:String):{status:String, issues:String} 
   // Casa Pátio T2, JSON
   final t2 = Json.parse(MateriaCli.execute([
     "verify",
-    verifyRepoFile("aec/framingkit/examples/housing-t2.hxon")
+    verifyRepoFile("aec/framing/examples/housing-t2.hxon")
   ]).unwrap()).unwrap();
   Expect.that(t2.field("passed")?.asBool() == true);
   Expect.equal(t2.field("kind")?.asText() ?? "", "building");
@@ -445,7 +445,7 @@ function aecCheck(report:JsonValue, name:String):{status:String, issues:String} 
   final human = MateriaCli.execute([
     "verify",
     "--human",
-    verifyRepoFile("aec/framingkit/examples/housing-two-storey-hip.hxon")
+    verifyRepoFile("aec/framing/examples/housing-two-storey-hip.hxon")
   ]).unwrap();
   Expect.that(human.startsWith("PASS "));
   for (name in ["architecture", "codes_pt", "framing", "millwork_mep", "budget"])
@@ -454,7 +454,7 @@ function aecCheck(report:JsonValue, name:String):{status:String, issues:String} 
   // A site, recognised by its root block
   final site = Json.parse(MateriaCli.execute([
     "verify",
-    verifyRepoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon")
+    verifyRepoFile("aec/building/examples/plot-two-houses-warehouse.hxon")
   ]).unwrap()).unwrap();
   Expect.that(site.field("passed")?.asBool() == true);
   Expect.equal(site.field("kind")?.asText() ?? "", "site");
@@ -463,8 +463,8 @@ function aecCheck(report:JsonValue, name:String):{status:String, issues:String} 
 }
 
 @:test function verifyGateEnforcesLimitsOnBuildingsAndSites():Void {
-  final t2 = verifyRepoFile("aec/framingkit/examples/housing-t2.hxon");
-  final site = verifyRepoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
+  final t2 = verifyRepoFile("aec/framing/examples/housing-t2.hxon");
+  final site = verifyRepoFile("aec/building/examples/plot-two-houses-warehouse.hxon");
   final catalog = verifyRepoFile("core/supplykit/examples/supplies.hxon");
 
   final heavy = Json.parse(verifyErr(["verify", t2, "--max-mass", "1"])).unwrap();

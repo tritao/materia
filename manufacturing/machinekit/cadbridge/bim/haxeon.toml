@@ -1,8 +1,8 @@
 rootPackage = "cadbridge.bim"
 dependencies = [
-  "bimkit.core",
-  "bimkit.geometry",
   "cadbridge-process",
+  "materia-bim-core",
+  "materia-bim-geometry",
   "materia-cad",
   "processkit",
   "robotkit-core",

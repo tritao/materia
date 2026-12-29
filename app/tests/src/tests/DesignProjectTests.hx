@@ -109,11 +109,11 @@ class DesignProjectTests {
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = directory + "/sample.project.hxon";
     final source = Embed.text("../../../../examples.project.hxon")
-      .replace("aec/archkit/examples/house.hxon", "house.hxon")
+      .replace("aec/arch/examples/house.hxon", "house.hxon")
       .replace("machines/xyz-stage/xyz-stage.assembly.hxon", "motor.assembly.hxon")
       .replace("cad/examples/lug.part.hxon", "lug.part.hxon");
     Files.writeText(manifest, source).unwrap();
-    Files.writeText(directory + "/house.hxon", Embed.text("../../../../aec/archkit/examples/house.hxon")).unwrap();
+    Files.writeText(directory + "/house.hxon", Embed.text("../../../../aec/arch/examples/house.hxon")).unwrap();
     Files.writeText(directory + "/motor.assembly.hxon", Embed.text("../../../templates/motor.assembly.hxon")).unwrap();
     final lug = Embed.text("../../../../cad/examples/lug.part.hxon");
     final partPath = directory + "/lug.part.hxon";

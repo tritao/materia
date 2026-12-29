@@ -61,7 +61,7 @@ are proposed pages; the [site map](#site-map) lists them.
 |---|---|---|
 | README.md | merge | Facility/mission/fleet/traffic model → `concepts/execution/facilities-and-fleets.md` (already drafted from it). |
 
-## bimkit
+## materia-bim
 
 | File | Tag | Notes |
 |---|---|---|
@@ -507,7 +507,7 @@ in the Haxeon repo). "Workspace" means a test project in
 |---|---|---|
 | animkit | experimental | 24 commits; implementation moved to Haxeon animation on 2026-10-12, adapter left here; workspace tests. |
 | automationkit | experimental | 25 commits; one facility used, hard-coded in the app; workspace tests. |
-| bimkit | experimental | 14 commits; "deliberately narrow" (straight walls only); no workspace test project. |
+| materia-bim | experimental | 14 commits; "deliberately narrow" (straight walls only); no workspace test project. |
 | cadkit | unstable | 320 commits; native ctest + Haxe smoke; core of the editor; ABI additive but Haxe layer churning (TN, sketcher). |
 | camkit | experimental | 51 commits; workspace tests; 2.5D only plus hobbing. |
 | cnckit | unstable | 43 commits; workspace tests; used by the editor's CNC players. |

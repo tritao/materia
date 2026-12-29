@@ -1,11 +1,11 @@
 import PhysicalView.Piece;
-import archkit.Plan;
-import framingkit.ManufacturingAudit;
-import framingkit.ManufacturingAudit.ShopPart;
-import framingkit.ProductionPlan;
-import framingkit.ProductionPlan.ProductionLimits;
-import framingkit.ResolvedFraming;
-import framingkit.ShopPanels.ShopPanel;
+import materia.arch.Plan;
+import materia.framing.ManufacturingAudit;
+import materia.framing.ManufacturingAudit.ShopPart;
+import materia.framing.ProductionPlan;
+import materia.framing.ProductionPlan.ProductionLimits;
+import materia.framing.ResolvedFraming;
+import materia.framing.ShopPanels.ShopPanel;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
@@ -13,8 +13,8 @@ import materia.assembly.AssemblyFrames;
 import std.document.DocumentVariant;
 import std.test.Expect;
 
-final base = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2-m3.hxon");
-final change = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2-m3-panels.hxon");
+final base = Embed.text("../../../../../../../aec/framing/examples/housing-t2-m3.hxon");
+final change = Embed.text("../../../../../../../aec/framing/examples/housing-t2-m3-panels.hxon");
 
 function house(split:Bool):ResolvedFraming return ResolvedFraming(Plan.load(split
   ? DocumentVariant.compose(change, base).unwrap() : base).unwrap().building);

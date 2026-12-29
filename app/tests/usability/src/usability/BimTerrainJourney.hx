@@ -14,7 +14,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimTerrainJourney {
-  static inline final EXAMPLES = "aec/archkit/examples/";
+  static inline final EXAMPLES = "aec/arch/examples/";
   /** A studio whose downpipe runs into a channel, on ground without earthworks. */
   static inline final GARDEN = "roof-to-site.hxon";
   /** Two rooms on a raft, beside a hollow that no channel reaches. */

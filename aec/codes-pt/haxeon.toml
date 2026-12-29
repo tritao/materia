@@ -1,5 +1,5 @@
 rootPackage = "codes.pt"
-dependencies = ["archkit", "bimkit.core", "drawingkit"]
+dependencies = ["drawingkit", "materia-arch", "materia-bim-core"]
 
 [package]
 name = "codes-pt"

@@ -12,10 +12,10 @@ The [prototype](prototype/tests/src/PhysicalView.hx) projects real generator out
 
 | Source | BOM lines | Distinct parts | Instances |
 | --- | ---: | ---: | ---: |
-| [Kitchen run](../../../../aec/cabinetrykit/examples/kitchen.hxon), H and U | 4 after grouping | 4 | 24 panels |
-| [Panel break wall](../../../../aec/framingkit/examples/panel-break.hxon), steel, H and U | 1 | 13 | 31 members |
+| [Kitchen run](../../../../aec/cabinetry/examples/kitchen.hxon), H and U | 4 after grouping | 4 | 24 panels |
+| [Panel break wall](../../../../aec/framing/examples/panel-break.hxon), steel, H and U | 1 | 13 | 31 members |
 | Same wall, rivets | 2 | 2 | 60 |
-| [Two wall systems](../../../../aec/framingkit/examples/wall-systems.hxon), steel, H and U | 2 | 8 | 21 members |
+| [Two wall systems](../../../../aec/framing/examples/wall-systems.hxon), steel, H and U | 2 | 8 | 21 members |
 | Panelized M3, scheduled steel, U | not measured | 127 families | 836 members |
 
 `BaseCabinets.cutList` and `SteelFraming.cutList` write one row per instance. `WallSheathing.takeoff` aggregates by host and specification. Its piece counts equal the projected steel and rivet instances. A takeoff line hides machining differences, which is why 1 line covers 13 machined parts.
@@ -48,7 +48,7 @@ Board IDs use running indexes in `WallSheathing` and `WallInfill`. They are unsa
 
 | Gap | Evidence |
 | --- | --- |
-| Freestanding cabinet facing | `Space.furniture` stores a label and a rectangle. Both standard cabinets in [housing-t2](../../../../aec/framingkit/examples/housing-t2.hxon) fit their 600 × 600 mm footprint in all 4 facings. `BaseCabinets.standardParts` gives 12 cut panels with local positions only. |
+| Freestanding cabinet facing | `Space.furniture` stores a label and a rectangle. Both standard cabinets in [housing-t2](../../../../aec/framing/examples/housing-t2.hxon) fit their 600 × 600 mm footprint in all 4 facings. `BaseCabinets.standardParts` gives 12 cut panels with local positions only. |
 | Cabinet record | No type represents one cabinet. The prototype infers it from the ID prefix and the left side's position. |
 | Cabinet handedness | `side = "negative"` reflects the layout. A real half turn puts the left side where the generator emits the right side. |
 | Panel faces, grain and edges | Cut sizes fix the axes. Their signs are a prototype convention. |
@@ -58,7 +58,7 @@ Board IDs use running indexes in `WallSheathing` and `WallInfill`. They are unsa
 
 ## Upstream M3 panels
 
-- `ShopPanel.all` gives 23 panels holding 232 wall members and 113 anchors, matching the [checked-in register](../../../../aec/framingkit/examples) `housing-m3-wall-panels.csv` (U).
+- `ShopPanel.all` gives 23 panels holding 232 wall members and 113 anchors, matching the [checked-in register](../../../../aec/framing/examples) `housing-m3-wall-panels.csv` (U).
 - `ShopPanel` stores a member count and tests each centre against the seam. That result agrees with `CutMember.panel` for every panel. It has a start station and balance point, with no member list or pose.
 - All 23 steel layouts differ. Panels are single instances in this house, and reuse happens at the part level.
 - Of 1,344 boards, 573 are fitted in the workshop. Another 54 site pieces cross a panel seam, so they belong to the wall and to neither panel.
@@ -71,9 +71,9 @@ Board IDs use running indexes in `WallSheathing` and `WallInfill`. They are unsa
 This section is untested beyond the prototype.
 
 1. Add a read-only `PhysicalPiece` view beside the generators with storey, host, component, part key, local frame and source. Keep the building document as the only editable source, following [ADR-001](../../../../core/componentkit/ADR-001-component-authoring.md).
-2. Map that view to `AssemblyDefinition` in an adapter outside the AEC kits. `framingkit` and `cabinetrykit` have no ProjectKit dependency today and should stay that way.
+2. Map that view to `AssemblyDefinition` in an adapter outside the AEC kits. `materia-framing` and `materia-cabinetry` have no ProjectKit dependency today and should stay that way.
 3. Nest by building structure. Use wall, then cabinet or workshop panel, then piece. Treat a panel as a delivery grouping with a derived frame, and leave seam pieces on the wall.
-4. Move the pure frame rules of `placementFor` into `framingkit` so views and CAD share one source.
+4. Move the pure frame rules of `placementFor` into `materia-framing` so views and CAD share one source.
 5. Keep three outputs separate. Procurement lines come from takeoff, definitions from the part key and instances from the occurrence path. Fasteners stay as counted patterns until a consumer needs each one.
 6. Start after the upstream merge and build on `PartFamily` and `ProductionPiece`. No M3 data exists on H.
 

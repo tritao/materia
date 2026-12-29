@@ -1,16 +1,16 @@
 package tests;
 
 import CadKit;
-import bimkit.core.Assembly;
-import bimkit.core.Building;
-import bimkit.core.Layer;
-import bimkit.core.Opening;
-import bimkit.core.Storey;
-import bimkit.core.Wall;
-import bimkit.geometry.LiveModel;
 import cadbridge.bim.BimFrameBridge;
 import cadbridge.bim.WallBridge;
 import cadbridge.process.FaceBridge;
+import materia.bim.core.Assembly;
+import materia.bim.core.Building;
+import materia.bim.core.Layer;
+import materia.bim.core.Opening;
+import materia.bim.core.Storey;
+import materia.bim.core.Wall;
+import materia.bim.geometry.LiveModel;
 import materia.cad.Geometry;
 import materia.cad.Shape;
 import materia.cad.modeling.Curve;

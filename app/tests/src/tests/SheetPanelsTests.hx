@@ -4,18 +4,18 @@ import app.EditorApp;
 import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
 import app.core.testing.UiQuery;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
-import bimkit.ui.ArchitectureSession;
-import bimkit.ui.MaterialPanel;
 import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.bim.ui.ArchitectureSession;
+import materia.bim.ui.MaterialPanel;
 import materia.sheet.SheetInventory;
 import std.fs.Files;
 
 /** The cutting plan panel and the drawing sheet form, driven through the editor's own retained Inspector. */
-@:access(app.project.ProjectDocumentSession) @:access(bimkit.ui.MaterialPanel) class SheetPanelsTests {
+@:access(app.project.ProjectDocumentSession) @:access(materia.bim.ui.MaterialPanel) class SheetPanelsTests {
   static final PLAN = "station-default-sheet-1";
 
   // Tall enough to show the whole Inspector without scrolling.
@@ -165,7 +165,7 @@ import std.fs.Files;
     final folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
     final editor = createEditor(folder);
     final copy = folder + "/house.hxon";
-    Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
+    Files.writeText(copy, Files.readText(TestPaths.of("aec/arch/examples/house.hxon")).unwrap()).unwrap();
     editor.documents.requestOpenPath(copy);
     final editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
     final sheets = editing.sheets;
@@ -237,7 +237,7 @@ import std.fs.Files;
     final folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
     final editor = createEditor(folder);
     final copy = folder + "/house.hxon";
-    Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
+    Files.writeText(copy, Files.readText(TestPaths.of("aec/arch/examples/house.hxon")).unwrap()).unwrap();
     editor.documents.requestOpenPath(copy);
     final editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
     final panel = MaterialPanel();

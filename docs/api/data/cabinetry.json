@@ -1,0 +1,3153 @@
+{
+ "kit": "cabinetry",
+ "packages": [
+  {
+   "name": "materia.cabinetry",
+   "types": [
+    {
+     "name": "ApplianceNicheSpec",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Built-in appliance niche (oven, microwave, fridge) inside a tall tower cabinet.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bottomOffsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance from the carcass bottom deck underside to the bottom of the niche opening (mm)."
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Clear vertical height of the appliance opening (mm)."
+      },
+      {
+       "name": "ventilationGapMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Rear ventilation gap behind fixed shelves and appliance body (mm)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, bottomOffsetMm:Float, heightMm:Float, ventilationGapMm:Float = 50.0)",
+       "doc": "Built-in appliance niche (oven, microwave, fridge) inside a tall tower cabinet."
+      }
+     ]
+    },
+    {
+     "name": "BaseCabinetSpec",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "doc": "Specification for a floor-standing base, sink-base, hob-base, or drawer-base cabinet unit.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MillworkKind",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plinthHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panelThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shelfCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "drawerCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "doorCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "carcassMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frontMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "backMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "grain",
+       "kind": "var",
+       "signature": ":GrainDirection",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String = \"Base Cabinet\", kind:MillworkKind = Base, widthMm:Float = 600.0, depthMm:Float = 560.0, heightMm:Float = 720.0, plinthHeightMm:Float = 150.0, panelThicknessMm:Float = 18.0, backThicknessMm:Float = 8.0, shelfCount:Int = 1, drawerCount:Int = 0, doorCount:Int = 0, carcassMaterial:String = \"melamine-white\", frontMaterial:String = \"front-slab\", backMaterial:String = \"mdf-back\", grain:GrainDirection = AlongLength)",
+       "doc": "Specification for a floor-standing base, sink-base, hob-base, or drawer-base cabinet unit."
+      }
+     ]
+    },
+    {
+     "name": "BaseCabinets",
+     "kind": "class",
+     "file": "aec/cabinetry/src/BaseCabinets.hx",
+     "implements": [
+      "WallContribution"
+     ],
+     "doc": "Straight base-cabinet runs and CNC panel-blank extraction powered by `CabinetModel`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey):Array<WallComponent>"
+      },
+      {
+       "name": "parts",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey):Array<CabinetPart>",
+       "static": true
+      },
+      {
+       "name": "standardParts",
+       "kind": "method",
+       "signature": "(id:String, label:String):Array<CabinetPart>",
+       "static": true,
+       "doc": "A single standard cabinet in local coordinates for independent cut schedules."
+      },
+      {
+       "name": "fromPlan",
+       "kind": "method",
+       "signature": "(plan:CabinetPlan, id:String, label:String, cabinet:Int = 1, along:Float = 0.0, wallFace:Float = 0.0, sign:Int = 1):Array<CabinetPart>",
+       "static": true,
+       "doc": "Project any canonical `CabinetPlan` into CNC `CabinetPart` panel blanks in wall-local or cabinet-local space."
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:CabinetSpec, id:String, label:String, cabinet:Int = 1, along:Float = 0.0, wallFace:Float = 0.0, sign:Int = 1):Array<CabinetPart>",
+       "static": true,
+       "doc": "Derive CNC `CabinetPart` panel blanks from any `CabinetSpec`."
+      },
+      {
+       "name": "fromBlueprint",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams, id:String = \"cabinet/1\", label:String = \"Kitchen Cabinet\", cabinet:Int = 1):Array<CabinetPart>",
+       "static": true,
+       "doc": "Derive CNC `CabinetPart` panel blanks directly from ADR-006 `KitchenCabinetBlueprintParams`."
+      },
+      {
+       "name": "boardAreaM2",
+       "kind": "method",
+       "signature": "(parts:Array<CabinetPart>):Float",
+       "static": true,
+       "doc": "Total gross board area in square metres across a list of `CabinetPart` blanks."
+      },
+      {
+       "name": "cutList",
+       "kind": "method",
+       "signature": "(building:Building):String",
+       "static": true,
+       "doc": "CSV cut list for all wall-hosted base cabinet runs in a `Building`."
+      },
+      {
+       "name": "cutListForBlueprints",
+       "kind": "method",
+       "signature": "(entries:Array<BlueprintCabinetEntry>):String",
+       "static": true,
+       "doc": "CSV cut list for one or more ADR-006 `KitchenCabinetBlueprint` entries using the exact same schema."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCabinetEntry",
+     "kind": "class",
+     "file": "aec/cabinetry/src/BaseCabinets.hx",
+     "doc": "One blueprint-backed cabinet entry for CNC CSV cut-list export.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":KitchenCabinetBlueprintParams",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, params:KitchenCabinetBlueprintParams, storey:String = \"\", wall:String = \"\")",
+       "doc": "One blueprint-backed cabinet entry for CNC CSV cut-list export."
+      }
+     ]
+    },
+    {
+     "name": "CabinetCutout",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetModel.hx",
+     "doc": "Top carcass cutout geometry for sink and hob base cabinets.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ox",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "oy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "oz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float)",
+       "doc": "Top carcass cutout geometry for sink and hob base cabinets."
+      }
+     ]
+    },
+    {
+     "name": "CabinetHardware",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "doc": "Hardware bill of materials and linear edge-banding aggregator for millwork runs.",
+     "fields": [
+      {
+       "name": "hingesForDoorHeight",
+       "kind": "method",
+       "signature": "(doorHeightMm:Float):Int",
+       "static": true,
+       "doc": "Concealed soft-close hinge count for one door leaf height: 2 (<=900 mm), 3 (901-1500 mm), 4 (>1500 mm)."
+      },
+      {
+       "name": "summarize",
+       "kind": "method",
+       "signature": "(units:Array<MillworkUnit>):HardwareSchedule",
+       "static": true,
+       "doc": "Summarize all hardware items and linear edge-banding meters grouped by tape thickness across a millwork run."
+      },
+      {
+       "name": "summarizeEdgeBanding",
+       "kind": "method",
+       "signature": "(panels:Array<PanelPiece>):Array<EdgeBandingSummary>",
+       "static": true,
+       "doc": "Group linear edge-banding meters by tape thickness across a panel list, sorted ascending by thickness."
+      }
+     ]
+    },
+    {
+     "name": "CabinetMepAudit",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetMepAudit.hx",
+     "doc": "Pure-data coordination audit checking placed cabinetry runs against BIM ServiceBoxes, ServiceFrames, and MEP points.",
+     "fields": [
+      {
+       "name": "CODE_SERVICE_BEHIND_TALL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CODE_SERVICE_BELOW_WORKTOP",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CODE_PLUMBING_HITS_GABLE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CODE_PLUMBING_OUTSIDE_SINK",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CODE_SERVICE_FRAME_COLLISION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CODE_WALL_OVERLAPS_SERVICE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CODE_WALL_CLEARANCE_WORKTOP",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CODE_WALL_CLEARANCE_HOB",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "audit",
+       "kind": "method",
+       "signature": "(input:MepAuditInput):Array<CabinetMepIssue>",
+       "static": true,
+       "doc": "Audit a placed cabinetry layout against ServiceBoxes, ServiceFrames, and MEP service points."
+      }
+     ]
+    },
+    {
+     "name": "CabinetMepIssue",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetMepAudit.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Structured cabinetry-vs-MEP coordination issue.",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":MepIssueSeverity",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unitId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "serviceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:MepIssueSeverity, code:String, unitId:String, serviceId:String, message:String)",
+       "doc": "Structured cabinetry-vs-MEP coordination issue."
+      }
+     ]
+    },
+    {
+     "name": "CabinetModel",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetModel.hx",
+     "doc": "Canonical cabinet geometry and CNC panel-blank engine shared by `BaseCabinets` and `KitchenCabinetBlueprint`.",
+     "fields": [
+      {
+       "name": "STANDARD_WIDTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDARD_HEIGHT_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDARD_DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDARD_TOE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDARD_PLINTH_SETBACK_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PANEL_THICKNESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BACK_THICKNESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOOR_THICKNESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOOR_REVEAL_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SHELF_SETBACK_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STRETCHER_DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WALL_UNIT_ELEVATION_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MODULAR_PLINTH_RECESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "standardBaseSpec",
+       "kind": "method",
+       "signature": "():CabinetSpec",
+       "static": true,
+       "doc": "Standard 600 x 720 x 560 mm frameless base carcass matching the FreeCAD Cabinetry defaults."
+      },
+      {
+       "name": "fromBlueprintParams",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams):CabinetSpec",
+       "static": true,
+       "doc": "Convert ADR-006 `KitchenCabinetBlueprintParams` into the canonical cabinet specification."
+      },
+      {
+       "name": "doorCountFor",
+       "kind": "method",
+       "signature": "(widthMm:Float):Int",
+       "static": true,
+       "doc": "Number of door leaves for a cabinet width in millimetres."
+      },
+      {
+       "name": "hingeCountFor",
+       "kind": "method",
+       "signature": "(kind:String, widthMm:Float):Int",
+       "static": true,
+       "doc": "Number of concealed hinges for a cabinet kind and width in millimetres."
+      },
+      {
+       "name": "shelfCountFor",
+       "kind": "method",
+       "signature": "(kind:String, heightMm:Float):Int",
+       "static": true,
+       "doc": "Default adjustable interior shelf count for a modular cabinet kind and carcass height."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(spec:CabinetSpec):CabinetPlan",
+       "static": true,
+       "doc": "Derive all panel blanks, cutouts, board areas, edge banding, and hardware counts from one spec."
+      },
+      {
+       "name": "round3",
+       "kind": "method",
+       "signature": "(value:Float):Float",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CabinetPanel",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetModel.hx",
+     "doc": "One panel blank in cabinet-local millimetres (X along width, Y from wall forward, Z upward from floor).",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sizeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sizeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sizeZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cutLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cutWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "edgeBandingMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "areaM2",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Gross cut-blank surface area in square metres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, label:String, x:Float, y:Float, z:Float, sizeX:Float, sizeY:Float, sizeZ:Float, cutLength:Float, cutWidth:Float, thickness:Float, material:String, edgeBandingMm:Float)",
+       "doc": "One panel blank in cabinet-local millimetres (X along width, Y from wall forward, Z upward from floor)."
+      }
+     ]
+    },
+    {
+     "name": "CabinetPart",
+     "kind": "class",
+     "file": "aec/cabinetry/src/BaseCabinets.hx",
+     "fields": [
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":WallComponent",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cabinet",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of its cabinet along the run, from 1."
+      },
+      {
+       "name": "blank",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Panels with the same key are cut from interchangeable blanks."
+      },
+      {
+       "name": "areaM2",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Gross cut-blank surface area in square metres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(component:WallComponent, length:Float, width:Float, thickness:Float, material:String, cabinet:Int)"
+      }
+     ]
+    },
+    {
+     "name": "CabinetPlan",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetModel.hx",
+     "doc": "Single-source panel, hardware, cutout, and takeoff derivation for one cabinet module.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":CabinetSpec",
+       "final": true
+      },
+      {
+       "name": "isWall",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "isCounterBase",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "baseZMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "effectivePlinthHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "overallHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "insideWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": ":ReadonlyArray<CabinetPanel>",
+       "final": true
+      },
+      {
+       "name": "cutout",
+       "kind": "var",
+       "signature": ":Null<CabinetCutout>",
+       "final": true
+      },
+      {
+       "name": "doorCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "hingeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shelfCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shelfPinCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "panelCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "boardAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "carcassAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "frontAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "edgeBandingM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sku",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:CabinetSpec, isWall:Bool, isCounterBase:Bool, baseZMm:Float, effectivePlinthHeightMm:Float, overallHeightMm:Float, insideWidthMm:Float, panels:ReadonlyArray<CabinetPanel>, cutout:Null<CabinetCutout>, doorCount:Int, hingeCount:Int, shelfCount:Int, shelfPinCount:Int, panelCount:Int, boardAreaM2:Float, carcassAreaM2:Float, backAreaM2:Float, frontAreaM2:Float, edgeBandingM:Float, sku:String)",
+       "doc": "Single-source panel, hardware, cutout, and takeoff derivation for one cabinet module."
+      }
+     ]
+    },
+    {
+     "name": "CabinetSpec",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetModel.hx",
+     "doc": "Canonical specification for a kitchen cabinet carcass and its optional fronts, shelves, and cutouts.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plinthHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plinthSetbackMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panelThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "facing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sideToFloor",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when side panels run full height to the floor with an inset plinth rail (FreeCAD base carcass style)."
+      },
+      {
+       "name": "includeShelves",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "includeDoors",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, widthMm:Float, depthMm:Float, heightMm:Float, plinthHeightMm:Float, plinthSetbackMm:Float, panelThicknessMm:Float, backThicknessMm:Float, doorStyle:String, facing:String, sideToFloor:Bool, includeShelves:Bool, includeDoors:Bool)",
+       "doc": "Canonical specification for a kitchen cabinet carcass and its optional fronts, shelves, and cutouts."
+      }
+     ]
+    },
+    {
+     "name": "CabinetUnits",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "doc": "Pure-data millwork unit builders for base, wall, tall pantry/appliance towers, and countertops.",
+     "fields": [
+      {
+       "name": "CARCASS_TAPE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FRONT_TAPE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HINGE_EDGE_OFFSET_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HINGE_END_OFFSET_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MOUNTING_RAIL_HEIGHT_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DRAWER_SIDE_CLEARANCE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DRAWER_BOX_DEPTH_CLEARANCE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DRAWER_REVEAL_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MIN_DOOR_ZONE_HEIGHT_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "baseCabinet",
+       "kind": "method",
+       "signature": "(spec:BaseCabinetSpec):Result<MillworkUnit, String>",
+       "static": true,
+       "doc": "Build a floor-standing base, sink-base, hob-base, or drawer-base millwork unit."
+      },
+      {
+       "name": "fromCabinetPlan",
+       "kind": "method",
+       "signature": "(id:String, label:String, plan:CabinetPlan):MillworkUnit",
+       "static": true,
+       "doc": "Convert an existing `CabinetModel` `CabinetPlan` into a `MillworkUnit` for nesting, hardware BOM, and MEP audit."
+      },
+      {
+       "name": "wallCabinet",
+       "kind": "method",
+       "signature": "(spec:WallCabinetSpec):Result<MillworkUnit, String>",
+       "static": true,
+       "doc": "Build a wall-hung upper cabinet with gables, top/bottom, back, shelves, doors with hinge bores, and mounting rail."
+      },
+      {
+       "name": "tallCabinet",
+       "kind": "method",
+       "signature": "(spec:TallCabinetSpec):Result<MillworkUnit, String>",
+       "static": true,
+       "doc": "Build a tall pantry tower or built-in appliance tower with ventilation gap, fixed niche shelves, and doors."
+      },
+      {
+       "name": "countertop",
+       "kind": "method",
+       "signature": "(spec:CountertopSpec):Result<MillworkUnit, String>",
+       "static": true,
+       "doc": "Build a validated countertop worktop slab with overhangs, optional backsplash, and sink/hob cutouts."
+      }
+     ]
+    },
+    {
+     "name": "CountertopCutoutSpec",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Rectangular sink or hob cutout on a countertop worktop slab (coordinates relative to back-left slab corner).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Cutout kind: `\"sink\"` or `\"hob\"`."
+      },
+      {
+       "name": "offsetXMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance from the left edge of the countertop slab to the left edge of the cutout (mm)."
+      },
+      {
+       "name": "offsetYMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance from the back (wall) edge of the countertop slab to the back edge of the cutout (mm)."
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cutout width along the run (mm)."
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cutout depth front-to-back (mm)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, offsetXMm:Float, offsetYMm:Float, widthMm:Float, depthMm:Float)",
+       "doc": "Rectangular sink or hob cutout on a countertop worktop slab (coordinates relative to back-left slab corner)."
+      }
+     ]
+    },
+    {
+     "name": "CountertopSpec",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "doc": "Specification for a continuous countertop worktop slab with optional backsplash and cutouts.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "runLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Length of the underlying base cabinet run (mm)."
+      },
+      {
+       "name": "baseDepthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Depth of the underlying base cabinet carcasses (mm)."
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "elevationMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Underside elevation of the countertop slab above finished floor (mm)."
+      },
+      {
+       "name": "frontOverhangMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leftOverhangMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rightOverhangMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backsplashHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Optional backsplash upstand height in mm (0 disables backsplash)."
+      },
+      {
+       "name": "backsplashThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cutouts",
+       "kind": "var",
+       "signature": ":Array<CountertopCutoutSpec>",
+       "final": true
+      },
+      {
+       "name": "minFrontMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minBackMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minEdgeMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minCutoutSpacingMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String = \"Countertop\", runLengthMm:Float, baseDepthMm:Float = 560.0, thicknessMm:Float = 38.0, elevationMm:Float = 870.0, frontOverhangMm:Float = 40.0, leftOverhangMm:Float = 0.0, rightOverhangMm:Float = 0.0, backsplashHeightMm:Float = 0.0, backsplashThicknessMm:Float = 20.0, material:String = \"worktop-laminate\", cutouts:Array<CountertopCutoutSpec>, minFrontMarginMm:Float = 50.0, minBackMarginMm:Float = 50.0, minEdgeMarginMm:Float = 50.0, minCutoutSpacingMm:Float = 80.0)",
+       "doc": "Specification for a continuous countertop worktop slab with optional backsplash and cutouts."
+      }
+     ]
+    },
+    {
+     "name": "EdgeBanding",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Four-edge banding flags and tape thickness for one rectangular panel blank.",
+     "fields": [
+      {
+       "name": "front",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "back",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "tapeThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Edge-banding tape thickness in millimetres (e.g. 0.4 mm carcass, 2.0 mm fronts)."
+      },
+      {
+       "name": "linearMm",
+       "kind": "method",
+       "signature": "(lengthMm:Float, widthMm:Float):Float",
+       "doc": "Total linear banding length in millimetres (`front`/`back` run along `lengthMm`; `top`/`bottom` along `widthMm`)."
+      },
+      {
+       "name": "none",
+       "kind": "method",
+       "signature": "():EdgeBanding",
+       "static": true
+      },
+      {
+       "name": "frontEdge",
+       "kind": "method",
+       "signature": "(tapeThicknessMm:Float = 0.4):EdgeBanding",
+       "static": true
+      },
+      {
+       "name": "allEdges",
+       "kind": "method",
+       "signature": "(tapeThicknessMm:Float = 2.0):EdgeBanding",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(front:Bool = false, back:Bool = false, top:Bool = false, bottom:Bool = false, tapeThicknessMm:Float = 0.4)",
+       "doc": "Four-edge banding flags and tape thickness for one rectangular panel blank."
+      }
+     ]
+    },
+    {
+     "name": "EdgeBandingSummary",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Linear edge-banding takeoff grouped by tape thickness.",
+     "fields": [
+      {
+       "name": "tapeThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tapeThicknessMm:Float, lengthM:Float)",
+       "doc": "Linear edge-banding takeoff grouped by tape thickness."
+      }
+     ]
+    },
+    {
+     "name": "GrainDirection",
+     "kind": "enum",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Grain orientation relative to a rectangular panel's `(lengthMm, widthMm)` blank.",
+     "fields": [
+      {
+       "name": "AlongLength",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AlongWidth",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "HardwareItem",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "One line item in a millwork hardware bill of materials.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, label:String, quantity:Int, unit:String)",
+       "doc": "One line item in a millwork hardware bill of materials."
+      }
+     ]
+    },
+    {
+     "name": "HardwareSchedule",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "doc": "Aggregated hardware and edge-banding schedule across one or more millwork units.",
+     "fields": [
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<HardwareItem>",
+       "final": true
+      },
+      {
+       "name": "hingeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "drawerSlidePairs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "handleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shelfPinCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "plinthLegCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wallBracketSets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "edgeBandingByThickness",
+       "kind": "var",
+       "signature": ":Array<EdgeBandingSummary>",
+       "final": true
+      },
+      {
+       "name": "totalEdgeBandingM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(items:Array<HardwareItem>, hingeCount:Int, drawerSlidePairs:Int, handleCount:Int, shelfPinCount:Int, plinthLegCount:Int, wallBracketSets:Int, edgeBandingByThickness:Array<EdgeBandingSummary>, totalEdgeBandingM:Float)",
+       "doc": "Aggregated hardware and edge-banding schedule across one or more millwork units."
+      }
+     ]
+    },
+    {
+     "name": "HingeCupBore",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Concealed 35 mm hinge cup bore location on a door panel (local coordinates in mm).",
+     "fields": [
+      {
+       "name": "panelId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offsetFromEdgeMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsetFromBottomMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(panelId:String, offsetFromEdgeMm:Float, offsetFromBottomMm:Float, diameterMm:Float = 35.0, depthMm:Float = 12.5)",
+       "doc": "Concealed 35 mm hinge cup bore location on a door panel (local coordinates in mm)."
+      }
+     ]
+    },
+    {
+     "name": "KitchenCabinetBlueprint",
+     "kind": "class",
+     "file": "aec/cabinetry/src/KitchenCabinetBlueprint.hx",
+     "doc": "Pure-data ADR-006 blueprint for base, sink, hob, tall, and wall kitchen cabinetry modules.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      },
+      {
+       "name": "defaultParams",
+       "kind": "method",
+       "signature": "(kind:String = \"base\"):KitchenCabinetBlueprintParams",
+       "static": true,
+       "doc": "Canonical default parameters for a cabinet kind (`base`, `sink_base`, `hob_base`, `tall`, `wall_unit`)."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams):CabinetPlan",
+       "static": true,
+       "doc": "Derive the canonical `CabinetPlan` (panels, cutouts, areas, hardware) for a blueprint parameter set."
+      },
+      {
+       "name": "panelParts",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams, id:String = \"cabinet/1\", label:String = \"Kitchen Cabinet\", cabinet:Int = 1):Array<CabinetPart>",
+       "static": true,
+       "doc": "Derive deterministic CNC `CabinetPart` panel blanks directly from blueprint parameters."
+      },
+      {
+       "name": "cutList",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams, id:String = \"cabinet/1\", label:String = \"Kitchen Cabinet\", storey:String = \"\", wall:String = \"\"):String",
+       "static": true,
+       "doc": "Render a single-cabinet CNC CSV cut list directly from blueprint parameters."
+      }
+     ]
+    },
+    {
+     "name": "KitchenCabinetBlueprintParams",
+     "kind": "class",
+     "file": "aec/cabinetry/src/KitchenCabinetBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "plinthHeight",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "doorStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "facing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String = \"base\", width:Length = 600mm, depth:Length = 600mm, height:Length = 720mm, plinthHeight:Length = 150mm, doorStyle:String = \"slab\", facing:String = \"south\")",
+       "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component."
+      }
+     ]
+    },
+    {
+     "name": "MepAuditConfig",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetMepAudit.hx",
+     "doc": "Clearance rules for cabinetry-vs-MEP coordination checks (millimetres).",
+     "fields": [
+      {
+       "name": "gableClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Minimum clearance from each face of a vertical cabinet gable panel for plumbing/drain/gas penetrations."
+      },
+      {
+       "name": "minWallClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Minimum vertical clear height from countertop top surface to underside of wall cabinets."
+      },
+      {
+       "name": "minHobClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Minimum vertical clear height from countertop/hob surface to underside of wall cabinets above a hob."
+      },
+      {
+       "name": "hobHorizontalMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Horizontal expansion on each side of a hob zone for overhead clearance checks."
+      },
+      {
+       "name": "wallSurfaceToleranceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Tolerance behind a cabinet back face to capture wall-recessed or wall-surface MEP fixtures."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(gableClearanceMm:Float = 25.0, minWallClearanceMm:Float = 450.0, minHobClearanceMm:Float = 650.0, hobHorizontalMarginMm:Float = 0.0, wallSurfaceToleranceMm:Float = 100.0)",
+       "doc": "Clearance rules for cabinetry-vs-MEP coordination checks (millimetres)."
+      }
+     ]
+    },
+    {
+     "name": "MepAuditInput",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetMepAudit.hx",
+     "doc": "Input bundle for `CabinetMepAudit.audit`.",
+     "fields": [
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":Array<PlacedMillworkUnit>",
+       "final": true
+      },
+      {
+       "name": "serviceBoxes",
+       "kind": "var",
+       "signature": ":Array<ServiceBox>",
+       "final": true
+      },
+      {
+       "name": "serviceFrames",
+       "kind": "var",
+       "signature": ":Array<ServiceFrame>",
+       "final": true
+      },
+      {
+       "name": "servicePoints",
+       "kind": "var",
+       "signature": ":Array<MepServicePoint>",
+       "final": true
+      },
+      {
+       "name": "config",
+       "kind": "var",
+       "signature": ":MepAuditConfig",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(units:Array<PlacedMillworkUnit>, serviceBoxes:Array<ServiceBox>, serviceFrames:Array<ServiceFrame>, servicePoints:Array<MepServicePoint>, config:MepAuditConfig)",
+       "doc": "Input bundle for `CabinetMepAudit.audit`."
+      }
+     ]
+    },
+    {
+     "name": "MepIssueSeverity",
+     "kind": "enum",
+     "file": "aec/cabinetry/src/CabinetMepAudit.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Severity level of a cabinetry-vs-MEP coordination finding.",
+     "fields": [
+      {
+       "name": "Error",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Warning",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "MepServiceKind",
+     "kind": "enum",
+     "file": "aec/cabinetry/src/CabinetMepAudit.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Category of an MEP point service checked against kitchen millwork.",
+     "fields": [
+      {
+       "name": "ElectricalSocket",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ElectricalBoard",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "TelecomBox",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ColdWater",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HotWater",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Drain",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Gas",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ExtractionHood",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "MepServicePoint",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetMepAudit.hx",
+     "doc": "One MEP point service (water, drain, gas, electrical socket, or hood extraction) in model millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MepServiceKind",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:MepServiceKind, x:Float, y:Float, z:Float, radiusMm:Float = 25.0)",
+       "doc": "One MEP point service (water, drain, gas, electrical socket, or hood extraction) in model millimetres."
+      }
+     ]
+    },
+    {
+     "name": "MillworkKind",
+     "kind": "enum",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Category of a millwork cabinetry unit.",
+     "fields": [
+      {
+       "name": "Base",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "SinkBase",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HobBase",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DrawerBase",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Wall",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "TallPantry",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "TallAppliance",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Countertop",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "MillworkUnit",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "doc": "Resolved pure-data millwork unit with CNC panels, hinge cup bores, cutouts, and hardware quantities.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MillworkKind",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "elevationMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plinthHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panelThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": ":Array<PanelPiece>",
+       "final": true
+      },
+      {
+       "name": "hingeBores",
+       "kind": "var",
+       "signature": ":Array<HingeCupBore>",
+       "final": true
+      },
+      {
+       "name": "cutouts",
+       "kind": "var",
+       "signature": ":Array<CountertopCutoutSpec>",
+       "final": true
+      },
+      {
+       "name": "doorHeightsMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "drawerCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "adjustableShelfCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "plinthLegCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wallBracketSetCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "handleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "boardAreaM2",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Total gross panel blank area in square metres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:MillworkKind, widthMm:Float, depthMm:Float, heightMm:Float, elevationMm:Float, plinthHeightMm:Float, panelThicknessMm:Float, panels:Array<PanelPiece>, hingeBores:Array<HingeCupBore>, cutouts:Array<CountertopCutoutSpec>, doorHeightsMm:Array<Float>, drawerCount:Int, adjustableShelfCount:Int, plinthLegCount:Int, wallBracketSetCount:Int, handleCount:Int)",
+       "doc": "Resolved pure-data millwork unit with CNC panels, hinge cup bores, cutouts, and hardware quantities."
+      }
+     ]
+    },
+    {
+     "name": "NestedSheet",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelNesting.hx",
+     "doc": "One nested sheet stock board with all placed panel cuts and utilization metrics.",
+     "fields": [
+      {
+       "name": "sheetIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boardLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boardWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "trimMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kerfMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "placements",
+       "kind": "var",
+       "signature": ":Array<PlacedPanel>",
+       "final": true
+      },
+      {
+       "name": "usedAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wasteAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "utilization",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Fraction of gross sheet area occupied by cut panels, in `(0, 1]`."
+      },
+      {
+       "name": "utilizationPercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Percentage of gross sheet area occupied by cut panels (`0..100`)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheetIndex:Int, material:String, thicknessMm:Float, boardLengthMm:Float, boardWidthMm:Float, trimMarginMm:Float, kerfMm:Float, placements:Array<PlacedPanel>, usedAreaM2:Float, wasteAreaM2:Float, utilization:Float, utilizationPercent:Float)",
+       "doc": "One nested sheet stock board with all placed panel cuts and utilization metrics."
+      }
+     ]
+    },
+    {
+     "name": "NestingResult",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelNesting.hx",
+     "doc": "Complete 2D panel nesting result across all material/thickness sheet groups.",
+     "fields": [
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":Array<NestedSheet>",
+       "final": true
+      },
+      {
+       "name": "sheetCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "panelCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "totalBoardAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalUsedAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalWasteAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "utilization",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Overall utilization fraction across all sheets, in `[0, 1]`."
+      },
+      {
+       "name": "utilizationPercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Overall utilization percentage (`0..100`)."
+      },
+      {
+       "name": "edgeBandingByThickness",
+       "kind": "var",
+       "signature": ":Array<EdgeBandingSummary>",
+       "final": true
+      },
+      {
+       "name": "totalEdgeBandingM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheets:Array<NestedSheet>, sheetCount:Int, panelCount:Int, totalBoardAreaM2:Float, totalUsedAreaM2:Float, totalWasteAreaM2:Float, utilization:Float, utilizationPercent:Float, edgeBandingByThickness:Array<EdgeBandingSummary>, totalEdgeBandingM:Float)",
+       "doc": "Complete 2D panel nesting result across all material/thickness sheet groups."
+      }
+     ]
+    },
+    {
+     "name": "PanelCnc",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelCnc.hx",
+     "doc": "Pure-data CNC router toolpath generator and G-code post bridge for nested cabinetry panels.\n\nBuilds validated `toolpathkit.path.ToolpathProgram` instances (metres, SI speeds, spoilboard\nclearance checks) and posts G-code exclusively through `cnckit.CncPost`.\nZero CAD/OCCT dependencies; portable across `host`, `wasm32`, and `wasm-gc`.",
+     "fields": [
+      {
+       "name": "parseDialect",
+       "kind": "method",
+       "signature": "(raw:String):Result<CncPostDialect, String>",
+       "static": true,
+       "doc": "Parse a case-insensitive router post dialect (`\"grbl\"`, `\"linuxcnc\"`, `\"fanuc\"`) via `cnckit.CncPost`."
+      },
+      {
+       "name": "dialectName",
+       "kind": "method",
+       "signature": "(dialect:CncPostDialect):String",
+       "static": true,
+       "doc": "Canonical lowercase string token for a milling `CncPostDialect`."
+      },
+      {
+       "name": "generateAll",
+       "kind": "method",
+       "signature": "(nesting:NestingResult, ?profile:RouterProfile):Array<SheetCncProgram>",
+       "static": true,
+       "doc": "Generate pure-data CNC toolpaths and G-code for every nested sheet in `nesting`."
+      },
+      {
+       "name": "generateSheet",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet, ?profile:RouterProfile):SheetCncProgram",
+       "static": true,
+       "doc": "Generate a validated `ToolpathProgram` and posted G-code for one nested cutting sheet.\n\n- Orders panels smallest-first to preserve vacuum hold-down.\n- Optionally runs System-32 vertical shelf-pin bores on side/gable panels before profiling.\n- Offsets each outer perimeter outward by `toolDiameterMm / 2`, stepping down across passes to\n`-(sheet.thicknessMm + spoilboardClearanceMm)` with optional holding tabs on the final pass."
+      }
+     ]
+    },
+    {
+     "name": "PanelCutout",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Internal rectangular through-cutout (e.g. sink or hob opening) in panel-local blank coordinates (mm).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance along the panel's `lengthMm` axis from the blank origin (mm)."
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance along the panel's `widthMm` axis from the blank origin (mm)."
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cutout extent along the panel's `lengthMm` axis (mm)."
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cutout extent along the panel's `widthMm` axis (mm)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, xMm:Float, yMm:Float, lengthMm:Float, widthMm:Float)",
+       "doc": "Internal rectangular through-cutout (e.g. sink or hob opening) in panel-local blank coordinates (mm)."
+      }
+     ]
+    },
+    {
+     "name": "PanelNesting",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelNesting.hx",
+     "doc": "Deterministic 2D guillotine sheet-stock panel nesting with R12 DXF and SVG cutting-sheet output.",
+     "fields": [
+      {
+       "name": "nest",
+       "kind": "method",
+       "signature": "(panels:Array<PanelPiece>, board:SheetBoardSpec):Result<NestingResult, String>",
+       "static": true,
+       "doc": "Nest panel blanks onto sheet boards grouped deterministically by `(material, thicknessMm)`.\nUses guillotine cuts with kerf and trim margins; rejects panels exceeding usable board dimensions."
+      },
+      {
+       "name": "toDrawing",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet):Drawing2D",
+       "static": true,
+       "doc": "Build a `Drawing2D` representation of one nested board (board outline on `REFERENCE`, cuts on `OUTLINE`, labels on `TEXT`)."
+      },
+      {
+       "name": "toDxf",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet):String",
+       "static": true,
+       "doc": "Emit clean AutoCAD R12 ASCII DXF for one nested CNC cutting sheet."
+      },
+      {
+       "name": "toSvg",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet):String",
+       "static": true,
+       "doc": "Emit millimetre-scale SVG cutting diagram for one nested CNC cutting sheet."
+      }
+     ]
+    },
+    {
+     "name": "PanelPiece",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and optional cutouts.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unitId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grain",
+       "kind": "var",
+       "signature": ":GrainDirection",
+       "final": true
+      },
+      {
+       "name": "banding",
+       "kind": "var",
+       "signature": ":EdgeBanding",
+       "final": true
+      },
+      {
+       "name": "cutouts",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PanelCutout>",
+       "final": true
+      },
+      {
+       "name": "areaM2",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Gross blank surface area in square metres."
+      },
+      {
+       "name": "bandingMm",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Linear edge-banding length in millimetres for this panel."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, unitId:String, label:String, material:String, lengthMm:Float, widthMm:Float, thicknessMm:Float, grain:GrainDirection, banding:EdgeBanding, cutouts:ReadonlyArray<PanelCutout> = [])",
+       "doc": "One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and optional cutouts."
+      }
+     ]
+    },
+    {
+     "name": "PlacedMillworkUnit",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetMepAudit.hx",
+     "doc": "One millwork unit positioned in model coordinates (millimetres).",
+     "fields": [
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":MillworkUnit",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "alongY",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "False when the cabinet run runs along X (depth along Y); true when run runs along Y (depth along X)."
+      },
+      {
+       "name": "backAtMax",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when the rear wall lies at the maximum depth edge (north or east wall) instead of minimum (south or west)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(unit:MillworkUnit, x:Float, y:Float, z:Float, alongY:Bool = false, backAtMax:Bool = false)",
+       "doc": "One millwork unit positioned in model coordinates (millimetres)."
+      }
+     ]
+    },
+    {
+     "name": "PlacedPanel",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelNesting.hx",
+     "doc": "One panel placement on a nested CNC cutting sheet (coordinates in mm from sheet bottom-left).",
+     "fields": [
+      {
+       "name": "panelId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unitId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Placed extent along the sheet X axis (mm)."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Placed extent along the sheet Y axis (mm)."
+      },
+      {
+       "name": "rotated",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when the panel was rotated 90 degrees from its `(lengthMm, widthMm)` blank."
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "banding",
+       "kind": "var",
+       "signature": ":EdgeBanding",
+       "final": true
+      },
+      {
+       "name": "cutouts",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PanelCutout>",
+       "final": true,
+       "doc": "Internal rectangular cutouts already transformed into placed-panel `(x, y, width, height)` coordinates (mm)."
+      },
+      {
+       "name": "areaM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(panelId:String, unitId:String, label:String, x:Float, y:Float, width:Float, height:Float, rotated:Bool, thicknessMm:Float, banding:EdgeBanding, cutouts:ReadonlyArray<PanelCutout> = [])",
+       "doc": "One panel placement on a nested CNC cutting sheet (coordinates in mm from sheet bottom-left)."
+      }
+     ]
+    },
+    {
+     "name": "RouterProfile",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelCnc.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min).",
+     "fields": [
+      {
+       "name": "toolDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Router end-mill diameter in mm (default 6 mm compression/spiral bit)."
+      },
+      {
+       "name": "cutDepthPerPassMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Maximum axial step-down per profile pass in mm."
+      },
+      {
+       "name": "spindleRpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Spindle speed in RPM."
+      },
+      {
+       "name": "feedMmMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Lateral cutting feed rate in mm/min."
+      },
+      {
+       "name": "plungeMmMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Vertical plunge feed rate in mm/min."
+      },
+      {
+       "name": "safeZMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "High safe Z retract height above top of sheet (`Z = 0`) in mm."
+      },
+      {
+       "name": "rapidClearanceZMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Rapid traverse clearance height above top of sheet (`Z = 0`) in mm."
+      },
+      {
+       "name": "tabCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Holding tabs per panel on the final breakthrough pass (`0` disables tabs)."
+      },
+      {
+       "name": "tabWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Width of each holding tab along the perimeter in mm."
+      },
+      {
+       "name": "tabHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Remaining material height of each holding tab above sheet bottom in mm."
+      },
+      {
+       "name": "spoilboardClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Extra breakthrough allowance into the sacrificial spoilboard below sheet bottom in mm."
+      },
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Target controller post dialect: `\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`."
+      },
+      {
+       "name": "includeDrilling",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "When true, drill System-32 vertical shelf-pin bores on side/gable panels before perimeter profiling."
+      },
+      {
+       "name": "drillDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Shelf-pin drill bit diameter in mm (standard European System-32 = 5 mm)."
+      },
+      {
+       "name": "shelfPinDepthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Shelf-pin bore depth below sheet top in mm."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(toolDiameterMm:Float = 6.0, cutDepthPerPassMm:Float = 6.0, spindleRpm:Float = 18000.0, feedMmMin:Float = 3000.0, plungeMmMin:Float = 900.0, safeZMm:Float = 20.0, rapidClearanceZMm:Float = 5.0, tabCount:Int = 2, tabWidthMm:Float = 12.0, tabHeightMm:Float = 2.5, spoilboardClearanceMm:Float = 0.2, dialect:String = \"grbl\", includeDrilling:Bool = false, drillDiameterMm:Float = 5.0, shelfPinDepthMm:Float = 12.0)",
+       "doc": "Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min)."
+      }
+     ]
+    },
+    {
+     "name": "SheetBoardSpec",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelNesting.hx",
+     "doc": "Standard sheet-stock board specification for 2D CNC/panel-saw nesting.",
+     "fields": [
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Sheet length along X (primary grain direction when `grainLocked` is true) in mm."
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Sheet width along Y in mm."
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Nominal board thickness in mm (e.g. 18, 16, or 8 mm)."
+      },
+      {
+       "name": "kerfMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Saw blade kerf spacing between adjacent cuts in mm."
+      },
+      {
+       "name": "trimMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Perimeter squaring trim margin removed from all four board edges in mm."
+      },
+      {
+       "name": "grainLocked",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "When true, panels with a declared grain direction cannot be rotated across the sheet grain."
+      },
+      {
+       "name": "euroStandard",
+       "kind": "method",
+       "signature": "(thicknessMm:Float = 18.0, grainLocked:Bool = false):SheetBoardSpec",
+       "static": true,
+       "doc": "Standard European/Portuguese melamine board (2800 x 2070 mm)."
+      },
+      {
+       "name": "plywoodStandard",
+       "kind": "method",
+       "signature": "(thicknessMm:Float = 18.0, grainLocked:Bool = false):SheetBoardSpec",
+       "static": true,
+       "doc": "Standard 8x4 ft sheet board (2440 x 1220 mm)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lengthMm:Float = 2800.0, widthMm:Float = 2070.0, thicknessMm:Float = 18.0, kerfMm:Float = 4.0, trimMarginMm:Float = 10.0, grainLocked:Bool = false)",
+       "doc": "Standard sheet-stock board specification for 2D CNC/panel-saw nesting."
+      }
+     ]
+    },
+    {
+     "name": "SheetCncProgram",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelCnc.hx",
+     "doc": "Complete pure-data CNC toolpath program, posted G-code, summary, and filename for one sheet.",
+     "fields": [
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":SheetCncSummary",
+       "final": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":ToolpathProgram",
+       "final": true
+      },
+      {
+       "name": "gcode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "filename",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(summary:SheetCncSummary, program:ToolpathProgram, gcode:String, filename:String)",
+       "doc": "Complete pure-data CNC toolpath program, posted G-code, summary, and filename for one sheet."
+      }
+     ]
+    },
+    {
+     "name": "SheetCncSummary",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelCnc.hx",
+     "doc": "Summary metrics and diagnostics for one generated CNC sheet program.",
+     "fields": [
+      {
+       "name": "sheetIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panelCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "passCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cutLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rapidLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "estimatedMinutes",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "cutoutCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheetIndex:Int, material:String, thicknessMm:Float, panelCount:Int, passCount:Int, cutLengthMm:Float, rapidLengthMm:Float, estimatedMinutes:Float, dialect:String, warnings:ReadonlyArray<String>, cutoutCount:Int = 0)",
+       "doc": "Summary metrics and diagnostics for one generated CNC sheet program."
+      }
+     ]
+    },
+    {
+     "name": "TallCabinetSpec",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "doc": "Specification for a full-height pantry or built-in appliance tower cabinet.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Carcass height excluding plinth (e.g. 2100 mm carcass + 150 mm plinth = 2250 mm overall)."
+      },
+      {
+       "name": "plinthHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panelThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "adjustableShelfCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Adjustable shelves for pantry mode (or upper/lower cupboard zones when niches are present)."
+      },
+      {
+       "name": "niches",
+       "kind": "var",
+       "signature": ":Array<ApplianceNicheSpec>",
+       "final": true,
+       "doc": "Built-in oven, microwave, or fridge niches; leave empty for a full pantry tower."
+      },
+      {
+       "name": "doorCountPerZone",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Door leaves per cupboard zone; 0 selects automatically (1 for <= 600 mm, 2 for > 600 mm)."
+      },
+      {
+       "name": "carcassMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frontMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "backMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "grain",
+       "kind": "var",
+       "signature": ":GrainDirection",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String = \"Tall Cabinet\", widthMm:Float = 600.0, depthMm:Float = 580.0, heightMm:Float = 2100.0, plinthHeightMm:Float = 150.0, panelThicknessMm:Float = 18.0, backThicknessMm:Float = 8.0, adjustableShelfCount:Int = 4, niches:Array<ApplianceNicheSpec>, doorCountPerZone:Int = 0, carcassMaterial:String = \"melamine-white\", frontMaterial:String = \"front-slab\", backMaterial:String = \"mdf-back\", grain:GrainDirection = AlongLength)",
+       "doc": "Specification for a full-height pantry or built-in appliance tower cabinet."
+      }
+     ]
+    },
+    {
+     "name": "WallCabinetSpec",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "doc": "Specification for a wall-hung upper cabinet module.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mountElevationMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Underside elevation of the wall cabinet above finished floor (mm)."
+      },
+      {
+       "name": "panelThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shelfCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "doorCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Door leaf count; 0 selects automatically (1 for <= 600 mm, 2 for > 600 mm)."
+      },
+      {
+       "name": "carcassMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frontMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "backMaterial",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "grain",
+       "kind": "var",
+       "signature": ":GrainDirection",
+       "final": true
+      },
+      {
+       "name": "includeMountingRail",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String = \"Wall Cabinet\", widthMm:Float = 600.0, depthMm:Float = 350.0, heightMm:Float = 720.0, mountElevationMm:Float = 1450.0, panelThicknessMm:Float = 18.0, backThicknessMm:Float = 8.0, shelfCount:Int = 2, doorCount:Int = 0, carcassMaterial:String = \"melamine-white\", frontMaterial:String = \"front-slab\", backMaterial:String = \"mdf-back\", grain:GrainDirection = AlongLength, includeMountingRail:Bool = true)",
+       "doc": "Specification for a wall-hung upper cabinet module."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

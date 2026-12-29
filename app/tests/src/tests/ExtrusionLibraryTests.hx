@@ -881,7 +881,7 @@ class ExtrusionLibraryTests {
     reject(() -> ExtrusionLibraryPanel.saveFrameProject(editor, editor.extrusionBrowser.frame(), path));
 
     final house = folder + "/house.hxon";
-    Files.writeText(house, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
+    Files.writeText(house, Files.readText(TestPaths.of("aec/arch/examples/house.hxon")).unwrap()).unwrap();
     editor.openPathInNewTab(house);
     check(editor.session.architecture != null, "The building opened");
     final reason = ExtrusionLibraryPanel.lockReason(editor);

@@ -1,5 +1,0 @@
-rootPackage = "framingkit.geometry"
-dependencies = ["bimkit.core", "framingkit", "materia-cad"]
-
-[package]
-name = "framingkit.geometry"

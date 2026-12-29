@@ -1,11 +1,11 @@
 package codes.pt;
 
-import archkit.BoardSchedule;
-import archkit.BoardSchedule.BoardCircuit;
-import archkit.Plan;
-import archkit.ServiceLayout;
-import archkit.ServiceLayout.ServiceSegment;
-import archkit.ServiceReview;
+import materia.arch.BoardSchedule;
+import materia.arch.BoardSchedule.BoardCircuit;
+import materia.arch.Plan;
+import materia.arch.ServiceLayout;
+import materia.arch.ServiceLayout.ServiceSegment;
+import materia.arch.ServiceReview;
 import codes.pt.Rule.LegalText;
 import codes.pt.Rule.RuleResult;
 import std.collections.ReadonlyArray;

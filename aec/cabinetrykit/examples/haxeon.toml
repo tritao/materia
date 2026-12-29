@@ -1,5 +1,0 @@
-entry = "Main"
-dependencies = ["archkit", "buildingkit", "cabinetrykit"]
-
-[package]
-name = "cabinetrykit-examples"

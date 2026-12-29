@@ -1,0 +1,8 @@
+rootPackage = "materia.arch.commands"
+dependencies = ["materia-arch", "materia-bim-core", "projectkit"]
+
+[package]
+name = "materia-arch-commands"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

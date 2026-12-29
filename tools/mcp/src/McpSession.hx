@@ -1,9 +1,9 @@
 import ProjectCliHandlers.ProjectCamCommandHandler;
 import ProjectCliHandlers.projectCamCommands;
-import archkit.Plan;
-import archkit.commands.ArchCommandHandler;
-import archkit.commands.ArchCommandService.archCommands;
-import buildingkit.commands.AecCommandHandler;
+import materia.arch.Plan;
+import materia.arch.commands.ArchCommandHandler;
+import materia.arch.commands.ArchCommandService.archCommands;
+import materia.building.commands.AecCommandHandler;
 import materia.cad.commands.CadCommandHandler;
 import materia.cad.commands.CadCommandService.cadCommands;
 import materia.cad.commands.CadDirectCommandHandler;

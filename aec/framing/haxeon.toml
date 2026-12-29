@@ -1,0 +1,8 @@
+rootPackage = "materia.framing"
+dependencies = ["drawingkit", "materia-bim-core"]
+
+[package]
+name = "materia-framing"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

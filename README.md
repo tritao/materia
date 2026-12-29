@@ -19,7 +19,7 @@ start.
 | [`haxeon/packages/ui/`](haxeon/packages/ui) | Retained UI layout, text, rendering, styles, and Haxe widgets |
 | [`cad/`](cad) | Headless CAD kernel, documents, sheet metal, scene and UI: the `materia-cad*` packages |
 | [`core/`](core) | Core kits: `collisionkit`, `componentkit`, `drawingkit`, `kinematicskit`, `materialkit`, `projectkit`, `scenekit`, `spatialkit`, `supplykit` |
-| [`aec/`](aec) | AEC kits: `archkit`, `bimkit`, `cabinetrykit`, `codes-pt`, `framingkit`, `terrainkit` |
+| [`aec/`](aec) | AEC kits: `materia-arch`, `materia-bim`, `materia-cabinetry`, `codes-pt`, `materia-framing`, `materia-terrain` |
 | [`robotics/`](robotics) | Robotics kits: `automationkit`, `motionkit`, `processkit`, `robotkit`, `sensorkit`, `trajectorykit`, `visionkit` |
 | [`sim/`](sim) | Simulation kits: `animkit`, `humankit`, `simkit` |
 | [`manufacturing/`](manufacturing) | Manufacturing kits: `camkit`, `cnckit`, `gearkit`, `machinekit`, `manufacturingkit`, `pcbkit`, `stockkit`, `toolpathkit` |

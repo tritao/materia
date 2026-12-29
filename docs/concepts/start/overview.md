@@ -95,7 +95,7 @@ sit on the other side of a published interface, never a private hook. See
 | Modelling | MachineKit | Machine components, catalogs, transmissions, BOM, examples | [`manufacturing/machinekit/`](../../../manufacturing/machinekit/README.md) |
 | Modelling | CollisionKit | Collision world and distance queries over coal | [`core/collisionkit/`](../../../core/collisionkit/README.md) |
 | Modelling | GearKit | Gear geometry, tooth profiles, inspection | `manufacturing/gearkit/` |
-| Modelling | BimKit | Buildings as typed CadKit documents, IFC export | [`aec/bimkit/`](../../../aec/bimkit/README.md) |
+| Modelling | BimKit | Buildings as typed CadKit documents, IFC export | [`aec/bim/`](../../../aec/bim/README.md) |
 | Modelling | AnimKit, HumanKit | Skinned characters; human workers with landmarks and held props | [`sim/animkit/`](../../../sim/animkit/README.md), [`sim/humankit/`](../../../sim/humankit/README.md) |
 | Motion | KinematicsKit | One kinematics core: forest, forward kinematics, Jacobians, solvers | [`core/kinematicskit/`](../../../core/kinematicskit/README.md) |
 | Motion | MotionKit | Paths, planners (Ruckig, TOPP-RA), machine-axis views | [`robotics/motionkit/`](../../../robotics/motionkit/README.md) |

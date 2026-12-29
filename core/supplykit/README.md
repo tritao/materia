@@ -10,7 +10,7 @@ It covers what we buy. Labour and whole budgets stay with the design. [StockKit]
 - [`SupplyAccounting`](src/SupplyAccounting.hx) tracks each physical item's `SupplyStatus` (`Supplied | Included | NotSupplied | Unresolved`) and explicit `QuantityBasis` (`Net | Ordered | Lot`) with unit, rejecting duplicate items and double-counted loss allowances.
 - `SupplyMeasures` is what a design implements: a value for each measure, and which measures count things to buy.
 
-[`HousingSupplies`](../../aec/buildingkit/src/HousingSupplies.hx) implements it for the Casa Pátio houses. The [example](examples/supplies.hxon) uses invented suppliers. Keep real offers in private files with the same shape.
+[`HousingSupplies`](../../aec/building/src/HousingSupplies.hx) implements it for the Casa Pátio houses. The [example](examples/supplies.hxon) uses invented suppliers. Keep real offers in private files with the same shape.
 
 ## Catalogue
 

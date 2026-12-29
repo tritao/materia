@@ -1,5 +1,5 @@
 rootPackage = "codes.pt.tests"
-dependencies = ["archkit", "codes-pt", "haxeon-document"]
+dependencies = ["codes-pt", "haxeon-document", "materia-arch"]
 
 [package]
 name = "codes-pt-tests"

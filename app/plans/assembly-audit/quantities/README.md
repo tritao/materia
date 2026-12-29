@@ -10,17 +10,17 @@
 | --- | --- | --- | --- |
 | Occurrences | [AssemblyView.partQuantity](../../../../manufacturing/machinekit/authoring/src/AssemblyView.hx), HEAD only | Active linked leaves by part document | piece |
 | Purchases | [BomDocument.procurementView](../../../../manufacturing/machinekit/haxe/src/machinekit/assembly/BomDocument.hx), same in both | Make and Buy lines with their use paths | piece, m, m2, kg, l |
-| BIM layers | [QuantitySchedule](../../../../aec/bimkit/core/src/QuantitySchedule.hx) | Every layer of every element | m, m², m³, kg |
-| Framing | [SteelFraming.cutList](../../../../aec/framingkit/src/SteelFraming.hx), M3 `ManufacturingAudit` | Members after design | mm, kg |
-| Cabinets | [BaseCabinets.parts](../../../../aec/cabinetrykit/src/BaseCabinets.hx) | Six blanks per cabinet | mm |
-| Stock | [ExtrusionStockPlan](../../../../manufacturing/machinekit/haxe/src/machinekit/extrusion/ExtrusionStockPlan.hx), [WallBoardLayout](../../../../aec/framingkit/src/WallBoardLayout.hx), M3 `ProductionPlan` | Bars and sheets to order | mm |
-| Cost | [HousingCost](../../../../aec/archkit/src/HousingCost.hx), [SourcingPlan](../../../../tools/suppliers/haxe/src/sourcing/SourcingPlan.hx) | Rates times measures, offers times BOM lines | EUR, minor units |
+| BIM layers | [QuantitySchedule](../../../../aec/bim/core/src/QuantitySchedule.hx) | Every layer of every element | m, m², m³, kg |
+| Framing | [SteelFraming.cutList](../../../../aec/framing/src/SteelFraming.hx), M3 `ManufacturingAudit` | Members after design | mm, kg |
+| Cabinets | [BaseCabinets.parts](../../../../aec/cabinetry/src/BaseCabinets.hx) | Six blanks per cabinet | mm |
+| Stock | [ExtrusionStockPlan](../../../../manufacturing/machinekit/haxe/src/machinekit/extrusion/ExtrusionStockPlan.hx), [WallBoardLayout](../../../../aec/framing/src/WallBoardLayout.hx), M3 `ProductionPlan` | Bars and sheets to order | mm |
+| Cost | [HousingCost](../../../../aec/arch/src/HousingCost.hx), [SourcingPlan](../../../../tools/suppliers/haxe/src/sourcing/SourcingPlan.hx) | Rates times measures, offers times BOM lines | EUR, minor units |
 
 `BomDocument` already has the right shape. It keeps the full tree, marks pieces included in another purchase and derives the order from the tree. Extend that idea to AEC.
 
 ## One stud, traced
 
-Wall `b1`, right jamb of door `d3`, in the M3 copy of `housing-t2-m2.hxon`. Files are in `aec/framingkit/examples/`.
+Wall `b1`, right jamb of door `d3`, in the M3 copy of `housing-t2-m2.hxon`. Files are in `aec/framing/examples/`.
 
 | Step | Record | Value |
 | --- | --- | --- |

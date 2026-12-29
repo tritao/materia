@@ -56763,7 +56763,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "Editor session for Materia's parametric part HXON format (`.part.hxon` / `materia.cad.parametric.DocumentHxon`).\n\nADR-006 `.assembly.hxon` files use `BlueprintAssemblySession`. Architectural buildings use\n`archkit.Plan` (`bimkit.core.Building`) through `ArchitectureSession`.\nDelegates scene-tree projection, formula-aware inspector rows (`drivingTargets`),\n60 Hz interactive drag preview, lossless field/structural editing, and immutable\nundo/redo history to `std.schema.HxonSession<T>`, wiring each domain compiler and\nnative resource lifecycle via `HxonSessionHooks<T>`.",
+     "doc": "Editor session for Materia's parametric part HXON format (`.part.hxon` / `materia.cad.parametric.DocumentHxon`).\n\nADR-006 `.assembly.hxon` files use `BlueprintAssemblySession`. Architectural buildings use\n`materia.arch.Plan` (`materia.bim.core.Building`) through `ArchitectureSession`.\nDelegates scene-tree projection, formula-aware inspector rows (`drivingTargets`),\n60 Hz interactive drag preview, lossless field/structural editing, and immutable\nundo/redo history to `std.schema.HxonSession<T>`, wiring each domain compiler and\nnative resource lifecycle via `HxonSessionHooks<T>`.",
      "fields": [
       {
        "name": "DEFAULT_MAX_HISTORY",

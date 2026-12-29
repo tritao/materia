@@ -14,7 +14,7 @@ Use one HXON-backed component authoring model for adopted project components. Th
 | --- | --- |
 | Haxeon | HXON documents, schema contracts, expressions and dependency evaluation. Preserve authored expressions when displaying resolved values. |
 | ComponentKit | [TypeFamily](src/TypeFamily.hx) implements shared HXON properties, assignment, overrides and detachment. [TypeIndex](src/TypeIndex.hx) finds definitions and their users. |
-| ArchKit and BIMKit | [OpeningTypes](../../aec/archkit/src/OpeningTypes.hx) binds door and window types to HXON. [Opening](../../aec/bimkit/core/src/Opening.hx) checks the specification and its fit in a wall. [OpeningDefinition](../../aec/bimkit/geometry/src/OpeningDefinition.hx) generates the CAD definition. |
+| ArchKit and BIMKit | [OpeningTypes](../../aec/arch/src/OpeningTypes.hx) binds door and window types to HXON. [Opening](../../aec/bim/core/src/Opening.hx) checks the specification and its fit in a wall. [OpeningDefinition](../../aec/bim/geometry/src/OpeningDefinition.hx) generates the CAD definition. |
 | MachineKit | [ComponentType](../../manufacturing/machinekit/haxe/src/machinekit/component/ComponentType.hx) declares a recipe, resolves values and builds a part. [ComponentFamily](../../manufacturing/machinekit/haxe/src/machinekit/component/ComponentFamily.hx) groups manufacturing alternatives under an engineering interface. |
 | CadKit | [Definition](../../cad/src/parametric/Definition.hx) and [InstanceElement](../../cad/src/parametric/InstanceElement.hx) represent reusable geometry and its instances. [MachineKitRecipes](../../manufacturing/machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) already connects mechanical recipes to CadKit evaluation, connectors and document reconciliation. |
 | ProjectKit and MachineKit | [AssemblyDefinition](../projectkit/src/materia/assembly/AssemblyDefinition.hx) stores shared component data, occurrences, nested assemblies and relationships. [MachineAssemblyCodec](../../manufacturing/machinekit/haxe/src/machinekit/assembly/MachineAssemblyCodec.hx) handles mechanical reconstruction. |
@@ -34,7 +34,7 @@ Use one HXON-backed component authoring model for adopted project components. Th
 
 [Phase 1 findings and executable baselines](AUTHORING_AUDIT.md)
 
-Use the Studio window in [Frame studies](../../aec/archkit/examples/frame-types.hxon) and the existing [MotorPlate](../../manufacturing/machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) recipe, `machinekit.assembly.motor-plate`. Choose a supported catalog motor so the plate has a rebuildable recipe.
+Use the Studio window in [Frame studies](../../aec/arch/examples/frame-types.hxon) and the existing [MotorPlate](../../manufacturing/machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) recipe, `machinekit.assembly.motor-plate`. Choose a supported catalog motor so the plate has a rebuildable recipe.
 
 - [x] Trace each input from its authoring source through validation, geometry, save and reopen. Record who owns the default, the authored value and the resolved value.
 - [x] Compare window width, mullion count and finish with plate thickness, motor choice and profile settings. Inventory units, bounds, choices, edit permissions, expressions and diagnostics.
@@ -57,7 +57,7 @@ Use the Studio window in [Frame studies](../../aec/archkit/examples/frame-types.
 ### 3. Prove the two domains in a project
 
 - [x] Rebuild the [fixed plate assembly](../../manufacturing/machinekit/tests/authoring/plate-stack.hxon) from HXON after deleting the CAD export. Verify occurrence identity, rotated placement, named connectors, mate relationships, make-unique behavior and project undo/redo.
-- [x] Exercise [one Studio type](../../aec/archkit/examples/window-hosts.hxon) in 150, 250 and 400 mm walls. [ArchKit tests](../../aec/archkit/tests/src/WindowHostTests.hx) check schedule grouping, inheritance, local pins and fit.
+- [x] Exercise [one Studio type](../../aec/arch/examples/window-hosts.hxon) in 150, 250 and 400 mm walls. [ArchKit tests](../../aec/arch/tests/src/WindowHostTests.hx) check schedule grouping, inheritance, local pins and fit.
 - [ ] Restore desktop checks of sills, wall cuts and window geometry through rollback, undo and reopening.
 - [x] Exercise [mixed recipes and catalog changes](../../manufacturing/machinekit/tests/authoring/motor-mount.hxon). Measure load, edit and regeneration on the six-part motor mount. Verify shared screw updates in one project history entry.
 - [x] [Benchmark generated motor mounts](../../manufacturing/machinekit/tests/authoring-scale/README.md) through 4,096 occurrences and 3,410 mates. Compare local and shared edits at 100 and 1,000 occurrences.

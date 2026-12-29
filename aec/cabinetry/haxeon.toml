@@ -1,0 +1,8 @@
+rootPackage = "materia.cabinetry"
+dependencies = ["cnckit", "componentkit", "drawingkit", "haxeon-expression", "materia-bim-core", "spatialkit", "toolpathkit"]
+
+[package]
+name = "materia-cabinetry"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

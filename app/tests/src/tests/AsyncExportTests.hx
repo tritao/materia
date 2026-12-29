@@ -2,22 +2,22 @@ package tests;
 
 import app.EditorApp;
 import app.core.project.BackgroundExport;
-import archkit.OpeningSchedule;
-import archkit.Plan;
-import archkit.QuantityExport;
-import archkit.RoomSchedule;
-import archkit.SheetExport;
-import bimkit.core.QuantitySchedule;
-import bimkit.geometry.LiveModel;
-import bimkit.ifc.BuildingIfc;
-import bimkit.ui.ArchitectureSession;
-import bimkit.ui.QuantityPanel;
-import bimkit.ui.SheetInspector;
-import buildingkit.BuildingCostState;
-import buildingkit.HousingCost;
-import buildingkit.HousingCost.HousingPrices;
-import buildingkit.HousingMeasures;
-import cabinetrykit.BaseCabinets;
+import materia.arch.OpeningSchedule;
+import materia.arch.Plan;
+import materia.arch.QuantityExport;
+import materia.arch.RoomSchedule;
+import materia.arch.SheetExport;
+import materia.bim.core.QuantitySchedule;
+import materia.bim.geometry.LiveModel;
+import materia.bim.ifc.BuildingIfc;
+import materia.bim.ui.ArchitectureSession;
+import materia.bim.ui.QuantityPanel;
+import materia.bim.ui.SheetInspector;
+import materia.building.BuildingCostState;
+import materia.building.HousingCost;
+import materia.building.HousingCost.HousingPrices;
+import materia.building.HousingMeasures;
+import materia.cabinetry.BaseCabinets;
 import materia.cad.ui.CadFeatureEditing;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
@@ -25,8 +25,8 @@ import drawingkit.dxf.DrawingLayer;
 import drawingkit.dxf.Dxf;
 import drawingkit.dxf.Segment;
 import drawingkit.dxf.Svg;
-import framingkit.SteelFraming;
-import framingkit.ui.FramingInspector;
+import materia.framing.SteelFraming;
+import materia.framing.ui.FramingInspector;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
 import projectkit.scene.RepositoryFiles;
@@ -40,7 +40,8 @@ import std.time.Instant;
  * The exports that run on a worker thread: each goes through the real event queue, and its file has what the same export
  * gives on this thread. The system's file chooser needs a window, so the tests start where it has answered.
  */
-@:access(bimkit.ui.SheetInspector) @:access(framingkit.ui.FramingInspector) @:access(bimkit.ui.QuantityPanel)
+@:access(materia.bim.ui.SheetInspector) @:access(materia.framing.ui.FramingInspector) @:access(materia.bim
+  .ui.QuantityPanel)
 class AsyncExportTests {
   static inline final LIMIT_SECONDS = 300.0;
 
@@ -133,7 +134,7 @@ class AsyncExportTests {
   }
 
   static function sheets(events:EventPump, folder:Path):Void {
-    final house = source("aec/archkit/examples/house.hxon");
+    final house = source("aec/arch/examples/house.hxon");
     final plan = Plan.load(house).unwrap();
     final pages = plan.binding.value.sheet;
     check(pages.length > 1, "the house has a drawing set");
@@ -182,7 +183,7 @@ class AsyncExportTests {
   }
 
   static function ifc(events:EventPump, folder:Path):Void {
-    final plain = source("aec/archkit/examples/apartment.hxon");
+    final plain = source("aec/arch/examples/apartment.hxon");
     sameIfc(events, plain, folder.join("apartment.ifc").toString(), false);
 
     // Pure-data Wasm-safe Fast IFC4 export writes valid IFC4 STEP and rejects bad paths/sources cleanly.
@@ -199,8 +200,8 @@ class AsyncExportTests {
     refused(events, brokenQuickPath, "Cannot export IFC",
       () -> SheetInspector.saveQuickIfc("Building {", brokenQuickPath));
 
-    final framed = source("aec/framingkit/examples/automatic-walls.hxon");
-    check(BuildingIfc.hasFraming(framingkit.authoring.FramingPipeline.load(framed).unwrap().building),
+    final framed = source("aec/framing/examples/automatic-walls.hxon");
+    check(BuildingIfc.hasFraming(materia.framing.authoring.FramingPipeline.load(framed).unwrap().building),
       "the framing example has steel framing");
     final without = folder.join("plain.ifc").toString();
     final with = folder.join("framed.ifc").toString();
@@ -217,7 +218,7 @@ class AsyncExportTests {
     final nameAt = content.find("FILE_NAME(");
     final name = nameAt == null ? "" : content.slice(nameAt);
     final time = name.split("'")[3];
-    final live = LiveModel(framingkit.authoring.FramingPipeline.load(source).unwrap().building);
+    final live = LiveModel(materia.framing.authoring.FramingPipeline.load(source).unwrap().building);
     defer live.close();
     final lines = content.split("\n");
     final direct = BuildingIfc.encode(live, timestamp: time, withFraming: framed).split("\n");
@@ -247,8 +248,8 @@ class AsyncExportTests {
   }
 
   static function framing(events:EventPump, folder:Path):Void {
-    final house = source("aec/framingkit/examples/automatic-walls.hxon");
-    final building = framingkit.authoring.FramingPipeline.load(house).unwrap().building;
+    final house = source("aec/framing/examples/automatic-walls.hxon");
+    final building = materia.framing.authoring.FramingPipeline.load(house).unwrap().building;
     final cuts = folder.join("cuts.csv").toString();
     final machining = folder.join("machining.csv").toString();
     written(events, "Framing cut list",
@@ -261,7 +262,7 @@ class AsyncExportTests {
   }
 
   static function schedules(events:EventPump, folder:Path):Void {
-    final house = source("aec/archkit/examples/house.hxon");
+    final house = source("aec/arch/examples/house.hxon");
     final plan = Plan.load(house).unwrap();
     final materials = QuantitySchedule(plan.building).summarize();
     final rooms = RoomSchedule(plan, RoomQuery());
@@ -277,7 +278,7 @@ class AsyncExportTests {
     written(events, "Doors", () -> QuantityPanel.saveSchedule(doors, null, null, null, path));
     check(text(path) == doors.csv(OpeningSchedule.columns("doors")), "the doors match");
 
-    final kitchen = source("aec/cabinetrykit/examples/kitchen.hxon");
+    final kitchen = source("aec/cabinetry/examples/kitchen.hxon");
     written(events, "Cabinets", () -> QuantityPanel.saveCabinets(kitchen, path));
     final cuts = BaseCabinets.cutList(Plan.load(kitchen).unwrap().building);
     check(text(path) == cuts && cuts.split("\n").length > 2, "the cabinet cut list matches");
@@ -289,7 +290,8 @@ class AsyncExportTests {
 
   static function costs(events:EventPump, folder:Path):Void {
     final plan =
-      framingkit.authoring.FramingPipeline.loadFile(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon"))
+      materia.framing.authoring.FramingPipeline
+      .loadFile(RepositoryFiles.resolve("aec/framing/examples/housing-t2.hxon"))
       .unwrap();
     final measures = HousingMeasures.read(plan).unwrap();
     final cost = HousingCost(measures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
@@ -328,7 +330,7 @@ class AsyncExportTests {
     final editor = EditorApp(fonts, folder.join("workspace.json").toString(), null, {demo: true});
     defer editor.dispose();
     final copy = folder.join("house.hxon").toString();
-    Files.writeText(copy, source("aec/archkit/examples/house.hxon")).unwrap();
+    Files.writeText(copy, source("aec/arch/examples/house.hxon")).unwrap();
     editor.documents.requestOpenPath(copy);
     final editing:ArchitectureSession = editor.session.architecture ?? throw Exception("No building");
     final exported = editing.plan;

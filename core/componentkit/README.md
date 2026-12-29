@@ -26,7 +26,7 @@ ID allocation, deletion policies and domain validation.
 The package uses the workspace's HXON snapshot under
 `hxon`. It imports no ArchKit, BIM or UI classes.
 See [the switch preset test](tests/src/TypeFamilyTests.hx) for a
-non-architectural example and [the opening adapter](../../aec/archkit/src/OpeningTypes.hx)
+non-architectural example and [the opening adapter](../../aec/arch/src/OpeningTypes.hx)
 for a complete integration.
 
 Run `haxeon/scripts/haxeon test --project componentkit/tests` from the

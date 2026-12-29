@@ -34,14 +34,14 @@ struct RuleResult {
   public final article:String;
 
   /** Everything the model can check. The designer who signs still answers for the whole of each law. */
-  public static function all(plan:archkit.Plan):Result<Array<RuleResult>, String>
+  public static function all(plan:materia.arch.Plan):Result<Array<RuleResult>, String>
     return Ok(RoomRules.check(plan).concat(try ServiceRules.check(plan)));
 
   public static function csv(results:Array<RuleResult>):String {
     final rows = ["regra,elemento,encontrado,exigido,resultado,diploma,edicao,artigo"];
     for (r in results) {
       rows.push([for (v in [r.rule, r.subject, r.found, r.required, r.status, r.law.title, r.law.edition, r.article])
-        archkit.QuantityExport.field(v)].join(","));
+        materia.arch.QuantityExport.field(v)].join(","));
     }
     return rows.join("\r\n") + "\r\n";
   }

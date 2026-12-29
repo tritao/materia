@@ -6,7 +6,7 @@
 
 Create no assembly package. Move one function, measured solid overlap, down into CadKit. Join the two domains with a read-only adapter in the app. Finish the upstream merge first, because it changes who owns a saved file.
 
-The premise needs evidence. A search of the ArchKit and BimKit core sources and schemas found no block that places a machine or an equipment document, in either revision. Mechanical and building assemblies share a word, a CAD kernel and an authoring library. In [`bimkit.core.Assembly`](../../../../aec/bimkit/core/src/Assembly.hx) the word means a stack of wall layers. In upstream `aec/framingkit/src/AssemblyPlan.hx` it means packing and erection order. [`AssemblyDefinition`](../../../../core/projectkit/src/materia/assembly/AssemblyDefinition.hx) describes a kinematic tree.
+The premise needs evidence. A search of the ArchKit and BimKit core sources and schemas found no block that places a machine or an equipment document, in either revision. Mechanical and building assemblies share a word, a CAD kernel and an authoring library. In [`materia.bim.core.Assembly`](../../../../aec/bim/core/src/Assembly.hx) the word means a stack of wall layers. In upstream `aec/framing/src/AssemblyPlan.hx` it means packing and erection order. [`AssemblyDefinition`](../../../../core/projectkit/src/materia/assembly/AssemblyDefinition.hx) describes a kinematic tree.
 
 ## Dependencies today
 
@@ -15,14 +15,14 @@ Arrows mean "depends on". Both revisions have these main edges.
 ```mermaid
 graph TD
   app --> authoring[machinekit.authoring]
-  app --> archkit
-  app --> fgeo[framingkit.geometry]
-  app --> bgeo[bimkit.geometry]
+  app --> materia-arch
+  app --> fgeo[materia.framing.geometry]
+  app --> bgeo[materia.bim.geometry]
   authoring --> machinekit --> cadkit --> projectkit
   authoring --> componentkit
-  archkit --> componentkit
-  archkit --> framingkit --> bcore[bimkit.core]
-  fgeo --> framingkit
+  materia-arch --> componentkit
+  materia-arch --> materia-framing --> bcore[materia.bim.core]
+  fgeo --> materia-framing
   fgeo --> cadkit
   bgeo --> bcore
   bgeo --> cadkit
@@ -30,17 +30,17 @@ graph TD
 
 The direction is sound. The layering lint passes on both revisions. No AEC source imports `materia.assembly` or MachineKit. The lint would still accept a FramingKit dependency on ProjectKit, which sits lower.
 
-`framingkit.geometry` sits below `machinekit` in [the layer table](../../../../materia.workspace.toml), so AEC cannot reuse MachineKit's overlap code where it is.
+`materia.framing.geometry` sits below `machinekit` in [the layer table](../../../../materia.workspace.toml), so AEC cannot reuse MachineKit's overlap code where it is.
 
 ## Comparison
 
 | Concern | Mechanical | AEC |
 | --- | --- | --- |
-| Identity | Authored ID or generated path. [Lug pair](../../../examples/lug-pair.assembly.hxon) has `c1` and `c2`. Nested leaves become `c1/…`. | Walls may derive IDs from room contact ([`WallIdentity`](../../../../aec/archkit/src/WallIdentity.hx)). Members derive theirs from role, such as `b1/d1/header`. A topology change can retire an ID. |
+| Identity | Authored ID or generated path. [Lug pair](../../../examples/lug-pair.assembly.hxon) has `c1` and `c2`. Nested leaves become `c1/…`. | Walls may derive IDs from room contact ([`WallIdentity`](../../../../aec/arch/src/WallIdentity.hx)). Members derive theirs from role, such as `b1/d1/header`. A topology change can retire an ID. |
 | Placement | Six-value `placement`, or a pose driven by mates ([`AxisDriver`](../../../../manufacturing/machinekit/authoring/src/AxisDriver.hx)). | Calculated from rooms, walls and roof faces. Members use wall, floor or cassette coordinates. |
-| Connection | Named frames on a definition. One tree parent per part, plus closures. | A `Rivet` names two members, a grip and an axis, and drills both ([`ConnectionPattern`](../../../../aec/framingkit/src/ConnectionPattern.hx)). |
+| Connection | Named frames on a definition. One tree parent per part, plus closures. | A `Rivet` names two members, a grip and an axis, and drills both ([`ConnectionPattern`](../../../../aec/framing/src/ConnectionPattern.hx)). |
 | Configuration | Type and occurrence overrides, plus saved joint state. | Opening types and rules. One Studio window gives different geometry in walls of different depth. No joint state. |
-| Source owner | The assembly file owns placement. Each part file owns its features. | The building file owns intent. [`ResolvedFraming`](../../../../aec/framingkit/src/ResolvedFraming.hx) is rebuilt for each accepted building. |
+| Source owner | The assembly file owns placement. Each part file owns its features. | The building file owns intent. [`ResolvedFraming`](../../../../aec/framing/src/ResolvedFraming.hx) is rebuilt for each accepted building. |
 
 ## Probe results
 
@@ -62,9 +62,9 @@ A list of members fits. The connections do not. No choice of parents removes 662
 
 | Candidate | Decision |
 | --- | --- |
-| Type inheritance and overrides | **Already shared.** [`OpeningTypes`](../../../../aec/archkit/src/OpeningTypes.hx) and [`RecipeDocument`](../../../../manufacturing/machinekit/authoring/src/RecipeDocument.hx) both use `ComponentContract`. |
+| Type inheritance and overrides | **Already shared.** [`OpeningTypes`](../../../../aec/arch/src/OpeningTypes.hx) and [`RecipeDocument`](../../../../manufacturing/machinekit/authoring/src/RecipeDocument.hx) both use `ComponentContract`. |
 | Project files and undo | **Already shared** through `ProjectFiles` and [`ProjectEditCoordinator`](../../../src/ProjectEditCoordinator.hx). |
-| Solid overlap | **Extract to CadKit.** [`PosedParts.commonVolume`](../../../../manufacturing/machinekit/haxe/src/machinekit/assembly/PosedParts.hx) and [`SolidInterference.overlap`](../../../../aec/framingkit/geometry/src/SolidInterference.hx) intersect the same `Part` type. |
+| Solid overlap | **Extract to CadKit.** [`PosedParts.commonVolume`](../../../../manufacturing/machinekit/haxe/src/machinekit/assembly/PosedParts.hx) and [`SolidInterference.overlap`](../../../../aec/framing/geometry/src/SolidInterference.hx) intersect the same `Part` type. |
 | Pair policy | **Keep separate.** MachineKit allows thread and gear engagement and reports volumes above 0.001 mm³. FramingKit's cutoff is 0.000001 mm³, and its group check throws on the first clash. |
 | Selection, highlighting, clash lists | **Adapt in the app.** `InterferenceSolid` in [`InterferenceCheck`](../../../../manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx) exists only locally and already needs just an ID and a borrowed world shape. |
 | Mates, joints, solvers | **Keep mechanical.** |
@@ -76,7 +76,7 @@ A list of members fits. The connections do not. No choice of parents removes 662
 1. **Saving flattens a variant.** Upstream `DocumentVariant` composes several files, and `writeDesign` saves only the top one. The local assembly branch in [`ProjectDocumentSession`](../../../src/ProjectDocumentSession.hx) writes its whole source with `AtomicWrite.text`. If the merge keeps that call, saving a variant assembly replaces the small file with the composed text.
 2. **Stale linked geometry.** Local refresh matches the saved path to the linked file. A linked variant also depends on its base and overlays, so saving a base would leave dependent assemblies unchanged. `LinkedDocument.parts` keeps text only and loses the list of files.
 3. **A clean merge that does not compile.** 38 paths changed on both sides. Local-only files such as `NestedAssembly` import `materia.hxd`, which upstream renamed to `materia.hxon`.
-4. **Changed IFC identity.** [`Materialize.tag`](../../../../aec/bimkit/geometry/src/Materialize.hx) seeds IFC GUIDs from building and source IDs. Renumbering members as shared occurrences would change exported products.
+4. **Changed IFC identity.** [`Materialize.tag`](../../../../aec/bim/geometry/src/Materialize.hx) seeds IFC GUIDs from building and source IDs. Renumbering members as shared occurrences would change exported products.
 5. **Two owners.** Saving derived studs as occurrences would let an edited stud disagree with its wall.
 
 Items 1 to 3 are predictions from source. No merge was attempted.
@@ -86,7 +86,7 @@ Items 1 to 3 are predictions from source. No merge was attempted.
 | Step | Work | Verify |
 | --- | --- | --- |
 | 0. Merge | Adopt HXON. Route assembly saves through `writeDesign`. Carry variant files with linked parts. | Layering lint and ProjectKit authoring tests pass. New tests edit a linked variant and check that only its file changes, then edit its base and check that the assembly refreshes. |
-| 1. Extract | Add overlap and box rejection to CadKit. Both kits call it and keep their cutoffs and policies. | [`InterferenceTests`](../../../tests/src/tests/InterferenceTests.hx), [`AssemblyIntegrityTests`](../../../../manufacturing/machinekit/tests/src/AssemblyIntegrityTests.hx) and [`WallInterferenceTests`](../../../../aec/framingkit/geometry/tests/src/WallInterferenceTests.hx) pass with unchanged expectations. |
+| 1. Extract | Add overlap and box rejection to CadKit. Both kits call it and keep their cutoffs and policies. | [`InterferenceTests`](../../../tests/src/tests/InterferenceTests.hx), [`AssemblyIntegrityTests`](../../../../manufacturing/machinekit/tests/src/AssemblyIntegrityTests.hx) and [`WallInterferenceTests`](../../../../aec/framing/geometry/tests/src/WallInterferenceTests.hx) pass with unchanged expectations. |
 | 2. Adapt | In the app, list placed solids from `RecipeProjection` and from framing, with native references. Read only. | The lug pair and one framed wall corner give the same pairs as their own checks. Closing or editing either document invalidates the list. |
 | 3. Decide | Continue only for an approved workflow, such as a machine in a workshop. Link it by document ID and place it as one rigid item. | Reopen, move and undo keep both sources intact. Existing IFC GUIDs stay the same. |
 

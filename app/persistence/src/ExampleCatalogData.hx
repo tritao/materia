@@ -299,7 +299,7 @@ class ExampleCatalogData {
       description: ["2-storey L-shaped LGS house, U-stair,", "hip/valley dormer roof and 2-storey MEP"],
       tag: "Multi-storey building",
       category: ExampleCategory.Architecture,
-      kind: DesignFile("aec/framingkit/examples/housing-two-storey-hip.hxon")
+      kind: DesignFile("aec/framing/examples/housing-two-storey-hip.hxon")
     },
     {
       id: "housing-t2",
@@ -307,7 +307,7 @@ class ExampleCatalogData {
       description: ["Single-storey LGS house with shared", "kit, Warren roof and routed MEP"],
       tag: "Building",
       category: ExampleCategory.Architecture,
-      kind: DesignFile("aec/framingkit/examples/housing-t2.hxon")
+      kind: DesignFile("aec/framing/examples/housing-t2.hxon")
     },
     {
       id: "warehouse-500",
@@ -315,7 +315,7 @@ class ExampleCatalogData {
       description: ["Industrial steel hall with office core,", "loading doors and BuildingBudget"],
       tag: "Building",
       category: ExampleCategory.Architecture,
-      kind: DesignFile("aec/buildingkit/examples/warehouse-500.hxon")
+      kind: DesignFile("aec/building/examples/warehouse-500.hxon")
     },
     {
       id: "plot-two-houses-warehouse",
@@ -323,7 +323,7 @@ class ExampleCatalogData {
       description: ["Multi-building site with terrain,", "truck access and combined SiteBudget"],
       tag: "Multi-building site",
       category: ExampleCategory.Architecture,
-      kind: DesignFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon")
+      kind: DesignFile("aec/building/examples/plot-two-houses-warehouse.hxon")
     }
   ];
 

@@ -1,5 +1,5 @@
 import CadKit;
-import archkit.WindowBlueprint;
+import materia.arch.WindowBlueprint;
 import materia.cad.Shape;
 import materia.cad.parametric.AssetStore;
 import materia.cad.parametric.BlueprintCompiler;

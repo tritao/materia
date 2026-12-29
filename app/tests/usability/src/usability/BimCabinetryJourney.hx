@@ -1,8 +1,8 @@
 package usability;
 
-import bimkit.core.CabinetRun;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.bim.core.CabinetRun;
 
 /**
  * A straight kitchen, as someone fitting it out meets it: the wall that carries the run of base cabinets, the panels of
@@ -14,7 +14,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.EditorApp)
 class BimCabinetryJourney {
-  static inline final KITCHEN = "aec/cabinetrykit/examples/kitchen.hxon";
+  static inline final KITCHEN = "aec/cabinetry/examples/kitchen.hxon";
   static inline final PROPERTIES = "HXON properties";
 
   static inline final WALL = "Base cabinet host";

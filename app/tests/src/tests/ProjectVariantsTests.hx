@@ -42,7 +42,7 @@ import std.json.JsonValue;
     final base = directory + "/stack.hxon";
     final wide = directory + "/tall.hxon";
     std.fs.Files.writeText(base,
-      std.fs.Files.readText(projectkit.scene.RepositoryFiles.resolve("aec/archkit/examples/stack.hxon"))
+      std.fs.Files.readText(projectkit.scene.RepositoryFiles.resolve("aec/arch/examples/stack.hxon"))
       .unwrap()).unwrap();
     std.fs.Files.writeText(wide, 'variant "Tall" { base = "stack.hxon" set "c1" { height = 3400mm } }').unwrap();
     editor.documents.requestOpenPath(base);

@@ -1,5 +1,0 @@
-entry = "Main"
-dependencies = ["archkit"]
-
-[package]
-name = "archkit-benchmarks"

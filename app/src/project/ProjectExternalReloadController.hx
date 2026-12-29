@@ -1,6 +1,6 @@
 package app.project;
 
-import bimkit.ui.ArchitectureSession;
+import materia.bim.ui.ArchitectureSession;
 import projectkit.scene.HxonFileWatcher;
 import simkit.blueprint.ui.BlueprintAssemblyController;
 import simkit.blueprint.ui.BlueprintAssemblySession;

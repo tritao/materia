@@ -26,7 +26,7 @@ import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import app.session.EditorSessionManager;
 import app.workbench.BuiltinWorkbenches;
-import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
+import materia.bim.ui.IfcDocumentDomain.IfcFileOpener;
 import materia.cad.ui.CadEditorExtension;
 import materia.cad.ui.CadRenderContributor;
 import materia.cad.ui.SketchLaunchContributor;

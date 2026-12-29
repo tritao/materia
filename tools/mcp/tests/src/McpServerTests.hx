@@ -2,9 +2,9 @@ import MateriaMcpMain.openPart;
 import MateriaMcpMain.openPlan;
 import MateriaMcpMain.openProject;
 import MateriaMcpMain.serve;
-import archkit.Plan;
 import componentkit.Blueprint;
 import haxeon.mcp.McpProtocol;
+import materia.arch.Plan;
 import materia.cad.parametric.BlueprintCompiler;
 import std.bytes.Bytes;
 import std.fs.Files;
@@ -48,7 +48,7 @@ private class TextOutput implements Writer {
 
 @:test function servesEveryKitLineByLine():Void {
   final session = McpSession(null, null,
-    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxon")).unwrap());
+    Plan.load(Embed.text("../../../../aec/arch/examples/stack.hxon")).unwrap());
   defer session.dispose();
   final server = session.protocol();
   final output = TextOutput();
@@ -125,7 +125,7 @@ function problem(server:McpProtocol, name:String, args:String):String {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
   final session = McpSession(null, null,
-    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxon")).unwrap());
+    Plan.load(Embed.text("../../../../aec/arch/examples/stack.hxon")).unwrap());
   defer session.dispose();
   final server = session.protocol();
   function part(of:McpProtocol):Null<JsonValue> return call(of, "project.inspect_session").field("part");
@@ -171,7 +171,7 @@ function problem(server:McpProtocol, name:String, args:String):String {
   final base = '${directory.path}/stack.hxon';
   final wide = '${directory.path}/wide.hxon';
   final copy = '${directory.path}/copy.hxon';
-  final house = Embed.text("../../../../aec/archkit/examples/stack.hxon");
+  final house = Embed.text("../../../../aec/arch/examples/stack.hxon");
   Files.writeText(base, house).unwrap();
   Files.writeText(wide,
     'variant "Wide" {\n  base = "stack.hxon"\n  // Room for a table.\n  set "a0" { width = 4300mm }\n  set "b0" { x = 4300mm }\n}\n')
@@ -493,7 +493,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.equal(refusal(server, "aec.check_house", "{}"), "missing_input");
 
   // 1. Canonical T2 house (`housing-t2.hxon`): 0 clashes, 0 steel errors, 0 PT failures.
-  final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final t2Path = repoFile("aec/framing/examples/housing-t2.hxon");
   final t2 = call(server, "aec.check_house", '{"path":${jsonText(t2Path)}}');
   Expect.that(t2.field("ok")?.asBool() == true);
   Expect.equal(t2.field("problems")?.asList()?.length ?? -1, 0);
@@ -512,7 +512,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.that((t2.field("codes_pt")?.field("total")?.asInteger()?.toInt() ?? 0) > 0);
 
   // 2. Two-storey hip house (`housing-two-storey-hip.hxon`): 2 storeys, 12 spaces, 0 clashes, 0 PT failures.
-  final hipPath = repoFile("aec/framingkit/examples/housing-two-storey-hip.hxon");
+  final hipPath = repoFile("aec/framing/examples/housing-two-storey-hip.hxon");
   final hip = call(server, "aec.check_house", '{"path":${jsonText(hipPath)}}');
   Expect.that(hip.field("ok")?.asBool() == true);
   Expect.equal(hip.field("building")?.field("storeys")?.asInteger()?.toInt() ?? 0, 2);
@@ -538,7 +538,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   final server = session.protocol();
 
   // 1. Residential T2 house (`housing-t2.hxon`): reconciled, positive totals, residential team & hired totals.
-  final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final t2Path = repoFile("aec/framing/examples/housing-t2.hxon");
   final t2 = call(server, "aec.budget", '{"path":${jsonText(t2Path)}}');
   Expect.that(t2.field("is_residential")?.asBool() == true);
   Expect.that(t2.field("reconciled")?.asBool() == true);
@@ -553,7 +553,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.that((t2.field("chapters")?.asList()?.length ?? 0) >= 3);
 
   // 2. Industrial warehouse (`warehouse-500.hxon`): reconciled, non-residential, positive totals.
-  final whPath = repoFile("aec/buildingkit/examples/warehouse-500.hxon");
+  final whPath = repoFile("aec/building/examples/warehouse-500.hxon");
   final wh = call(server, "aec.budget", '{"path":${jsonText(whPath)}}');
   Expect.that(wh.field("is_residential")?.asBool() == false);
   Expect.that(wh.field("reconciled")?.asBool() == true);
@@ -581,7 +581,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   defer session.dispose();
   final server = session.protocol();
 
-  final hipPath = repoFile("aec/framingkit/examples/housing-two-storey-hip.hxon");
+  final hipPath = repoFile("aec/framing/examples/housing-two-storey-hip.hxon");
 
   // 1. Multi-page PDF export to `output_path`.
   final pdfPath = '${directory.path}/hip-drawings.pdf';
@@ -640,7 +640,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   defer session.dispose();
   final server = session.protocol();
 
-  final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
+  final sitePath = repoFile("aec/building/examples/plot-two-houses-warehouse.hxon");
   final res = call(server, "aec.site_check", '{"path":${jsonText(sitePath)}}');
   Expect.that(res.field("ok")?.asBool() == true);
   Expect.equal(res.field("problems")?.asList()?.length ?? -1, 0);
@@ -740,7 +740,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   Expect.equal(refusal(server, "aec.verify", "{}"), "missing_input");
 
   // 1. A building by path, with the same measures as `aec.check_house`.
-  final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final t2Path = repoFile("aec/framing/examples/housing-t2.hxon");
   final t2 = call(server, "aec.verify", '{"path":${jsonText(t2Path)}}');
   Expect.that(t2.field("passed")?.asBool() == true);
   Expect.equal(t2.field("kind")?.asText() ?? "", "building");
@@ -754,7 +754,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
     house.field("codes_pt")?.field("passed")?.asInteger()?.toInt() ?? -2);
 
   // 2. A site by inline source, priced as `aec.site_check` does.
-  final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
+  final sitePath = repoFile("aec/building/examples/plot-two-houses-warehouse.hxon");
   final siteSource = Files.readText(sitePath).unwrap();
   final siteArgs = '{"source":${jsonText(siteSource)},"source_path":${jsonText(sitePath)}}';
   final site = call(server, "aec.verify", siteArgs);
@@ -805,9 +805,9 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   defer session.dispose();
   final server = session.protocol();
 
-  final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final t2Path = repoFile("aec/framing/examples/housing-t2.hxon");
   final catalogPath = repoFile("core/supplykit/examples/supplies.hxon");
-  final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
+  final sitePath = repoFile("aec/building/examples/plot-two-houses-warehouse.hxon");
 
   // 1. `aec.export_package` over MCP JSON-RPC writes full package (PDF, SVG, DXF, BOQ, cut lists, manual, compliance).
   final mcpPkgDir = '${directory.path}/mcp-pkg';
@@ -891,12 +891,12 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
 
   // `.site.hxon` extension is also dispatched to siteCheck cleanly.
   final dotSitePath = '${directory.path}/estate.site.hxon';
-  final t1Abs = materia.project.HxonInput.absolutePath(repoFile("aec/framingkit/examples/housing-t1.hxon"));
-  final t2Abs = materia.project.HxonInput.absolutePath(repoFile("aec/framingkit/examples/housing-t2.hxon"));
-  final whAbs = materia.project.HxonInput.absolutePath(repoFile("aec/buildingkit/examples/warehouse-500.hxon"));
+  final t1Abs = materia.project.HxonInput.absolutePath(repoFile("aec/framing/examples/housing-t1.hxon"));
+  final t2Abs = materia.project.HxonInput.absolutePath(repoFile("aec/framing/examples/housing-t2.hxon"));
+  final whAbs = materia.project.HxonInput.absolutePath(repoFile("aec/building/examples/warehouse-500.hxon"));
   final rawSite = Files.readText(sitePath).unwrap()
-    .replace("../../framingkit/examples/housing-t1.hxon", t1Abs)
-    .replace("../../framingkit/examples/housing-t2.hxon", t2Abs)
+    .replace("../../framing/examples/housing-t1.hxon", t1Abs)
+    .replace("../../framing/examples/housing-t2.hxon", t2Abs)
     .replace("warehouse-500.hxon", whAbs);
   Files.writeText(dotSitePath, rawSite).unwrap();
   final dotSiteCheck = Json.parse(MateriaCli.execute(["check", dotSitePath]).unwrap()).unwrap();
@@ -916,7 +916,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   Expect.that(Files.readText('$cliPkgDir/budget.md').unwrap().contains("0 unresolved"));
 
   // 4. `aec.export_ifc` RPC (inline & file output) and `MateriaCli export --format ifc`.
-  final hipPath = repoFile("aec/framingkit/examples/housing-two-storey-hip.hxon");
+  final hipPath = repoFile("aec/framing/examples/housing-two-storey-hip.hxon");
   Expect.equal(refusal(server, "aec.export_ifc", "{}"), "missing_input");
 
   final inlineIfcRes = call(server, "aec.export_ifc", '{"path":${jsonText(hipPath)}}');
@@ -1060,8 +1060,8 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
     .unwrap();
 
   final asmPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
-  final buildingPath = repoFile("aec/archkit/examples/stack.hxon");
-  final housePath = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final buildingPath = repoFile("aec/arch/examples/stack.hxon");
+  final housePath = repoFile("aec/framing/examples/housing-t2.hxon");
 
   // 1. Path-based arch.* MCP commands
   final session = McpSession();
@@ -1875,8 +1875,8 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   // 7. Unified priority-ordered handler resolution across built-in & custom DocumentKindContributions
   final xyzPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
   final partPath = repoFile("machines/cnc-router/parts/nema-mount-plate.part.hxon");
-  final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
-  final buildingPath = repoFile("aec/archkit/examples/stack.hxon");
+  final sitePath = repoFile("aec/building/examples/plot-two-houses-warehouse.hxon");
+  final buildingPath = repoFile("aec/arch/examples/stack.hxon");
 
   Expect.equal(MateriaCli.resolveHandler(xyzPath, "assembly", catalog)?.id() ?? "", "blueprint-assembly");
   Expect.equal(MateriaCli.resolveHandler(partPath, "part", catalog)?.id() ?? "", "part");

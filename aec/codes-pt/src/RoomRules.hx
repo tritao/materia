@@ -1,13 +1,13 @@
 package codes.pt;
 
-import archkit.FloorMeasure.FloorSpan;
-import archkit.Plan;
-import bimkit.core.Opening;
-import bimkit.core.Space;
-import bimkit.core.Storey;
-import bimkit.core.Wall;
 import codes.pt.Rule.LegalText;
 import codes.pt.Rule.RuleResult;
+import materia.arch.FloorMeasure.FloorSpan;
+import materia.arch.Plan;
+import materia.bim.core.Opening;
+import materia.bim.core.Space;
+import materia.bim.core.Storey;
+import materia.bim.core.Wall;
 import std.collections.ReadonlyArray;
 
 /** Least areas in m² for a home with this many bedrooms, RGEU art. 66 and 67. */
@@ -240,7 +240,7 @@ class RoomRules {
   }
 
   /** A basin with knee space may cover 200 mm of the circle and a raised toilet 100 mm, by 2.9.19. */
-  static function block(item:{bounds:bimkit.core.FootprintPart, role:String}):FloorSpan {
+  static function block(item:{bounds:materia.bim.core.FootprintPart, role:String}):FloorSpan {
     final inset = if (item.role == "basin") 200.0 else if (item.role == "wc") 100.0 else 0.0, b = item.bounds;
     return FloorSpan(b.x + inset, b.east() - inset, b.y + inset, b.north() - inset);
   }

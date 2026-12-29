@@ -1,16 +1,16 @@
 package aec.web;
 
 import aec.web.AecBuildingCatalog.AecBuildingPreset;
-import archkit.Plan;
-import buildingkit.BuildingState;
-import buildingkit.SiteDocument;
-import framingkit.authoring.FramingPipeline;
+import materia.arch.Plan;
+import materia.building.BuildingState;
+import materia.building.SiteDocument;
+import materia.framing.authoring.FramingPipeline;
 
 /**
  * Resolves the HXON text, virtual path, and parsed document an op works on.
  */
 internal class AecWebSource {
-  static final CUSTOM_PATH = "aec/framingkit/examples/custom.hxon";
+  static final CUSTOM_PATH = "aec/framing/examples/custom.hxon";
 
   /** Virtual path used for import resolution: the preset's own path, or a custom example path. */
   public static function pathOf(preset:Null<AecBuildingPreset>):String return preset?.sourcePath ?? CUSTOM_PATH;

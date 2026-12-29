@@ -14,8 +14,8 @@ Use `Viewport.paper(id, x, y, content)` to position a fragment in millimetres. I
 | --- | --- |
 | [ProjectKit DrawingProjection](../projectkit/drawing/src/DrawingProjection.hx) | Projects mechanical parts and computes hidden lines, section cuts/hatches and thread callouts in model millimetres. |
 | [ProjectKit DrawingSvgExporter](../projectkit/drawing/src/DrawingSvgExporter.hx) | Emits `drawingkit.Sheet` viewports/marks (with title blocks and optional BOM `Table`) and delegates SVG/PDF/DXF export to `drawingkit.SheetSvg`, `drawingkit.SheetPdf`, and `drawingkit.SheetDxf`. |
-| [BIMKit Orthographic](../../aec/bimkit/core/src/Orthographic.hx) | Resolves axis-aligned building cuts and elevations in model coordinates. |
-| [ArchKit PlanDrawing](../../aec/archkit/src/PlanDrawing.hx) and [Sheets](../../aec/archkit/src/Sheets.hx) | Resolve building IDs, floor geometry, symbols, annotations and HXON transactions. The existing Preview SVG remains an overview. |
+| [BIMKit Orthographic](../../aec/bim/core/src/Orthographic.hx) | Resolves axis-aligned building cuts and elevations in model coordinates. |
+| [ArchKit PlanDrawing](../../aec/arch/src/PlanDrawing.hx) and [Sheets](../../aec/arch/src/Sheets.hx) | Resolve building IDs, floor geometry, symbols, annotations and HXON transactions. The existing Preview SVG remains an overview. |
 | [Materia drawing tools](../../app/src/drawing) | Own screen coordinates, navigation, text caches and snapping. These never change the print scale. |
 | DrawingKit | Owns paper sizes (A0–A5 and custom dimensions), placement, fixed scale, title blocks, mark styling metadata, overlap and margin checks, SVG output (`SheetSvg.render` / `SheetSvg.write`), PDF/A-2b output (`SheetPdf.render` / `SheetPdf.write`), and R12 ASCII DXF output (`SheetDxf.render` / `SheetDxf.write`). |
 
@@ -26,10 +26,10 @@ Mechanical `DrawingProjection` views now compose natively onto `drawingkit.Sheet
 Run from the repository root with Haxeon installed.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/examples -- "$PWD/aec/archkit/examples/house.hxon" "$PWD/A101.svg" f10
-haxeon/scripts/haxeon run --project aec/archkit/examples -- "$PWD/aec/archkit/examples/house.hxon" "$PWD/A201.svg" f20
-haxeon/scripts/haxeon run --project aec/archkit/examples -- "$PWD/aec/archkit/examples/house.hxon" "$PWD/A101.pdf" f10
-haxeon/scripts/haxeon run --project aec/archkit/examples -- "$PWD/aec/archkit/examples/house.hxon" "$PWD/Riverside.pdf"
+haxeon/scripts/haxeon run --project aec/arch/examples -- "$PWD/aec/arch/examples/house.hxon" "$PWD/A101.svg" f10
+haxeon/scripts/haxeon run --project aec/arch/examples -- "$PWD/aec/arch/examples/house.hxon" "$PWD/A201.svg" f20
+haxeon/scripts/haxeon run --project aec/arch/examples -- "$PWD/aec/arch/examples/house.hxon" "$PWD/A101.pdf" f10
+haxeon/scripts/haxeon run --project aec/arch/examples -- "$PWD/aec/arch/examples/house.hxon" "$PWD/Riverside.pdf"
 ```
 
 For separate one-page PDFs in a ZIP, pass an output path ending in `.zip` to the Archkit example. Supply sheet IDs to limit the export, for example `house.hxon Drawings.zip f10 f20`. Omit IDs for all sheets. The archive follows document order. Layout errors on selected sheets prevent the entire export.

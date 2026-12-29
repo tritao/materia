@@ -382,7 +382,7 @@ prediction from the code, not a test result.
 ### Harness work needed first
 
 1. **Open a building.** Add `UiDriver.openBuilding`, like `openPart` (`UiDriver.hx:63`), which
-   copies the example first. Use `aec/archkit/examples/house.hxon` and `empty.hxon`.
+   copies the example first. Use `aec/arch/examples/house.hxon` and `empty.hxon`.
 2. **Point at the plan.** Add `clickPlan(x, y)` and `dragPlan(x0, y0, x1, y1)` in model mm,
    converted with the plan's own `PlanFrame`. They must send ordinary pointer events and never
    call `ArchitectureSession` directly.

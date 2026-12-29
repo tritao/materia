@@ -1,0 +1,5 @@
+rootPackage = "materia.framing.geometry"
+dependencies = ["materia-bim-core", "materia-cad", "materia-framing"]
+
+[package]
+name = "materia-framing-geometry"

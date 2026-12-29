@@ -1,22 +1,22 @@
 package aec.web;
 
-import archkit.BuildingScene;
-import archkit.BuildingScene.BuildingSceneBounds;
-import archkit.BuildingScene.BuildingSceneBox;
-import archkit.BuildingScene.BuildingSceneMeshItem;
-import archkit.BuildingScene.BuildingScenePipe;
-import archkit.Plan;
-import archkit.ServiceLayout.ServiceRoutes;
-import buildingkit.SiteDocument;
-import framingkit.OrientedBox as FramingBoxes;
-import framingkit.ResolvedFraming;
-import framingkit.authoring.FramingPipeline;
+import materia.arch.BuildingScene;
+import materia.arch.BuildingScene.BuildingSceneBounds;
+import materia.arch.BuildingScene.BuildingSceneBox;
+import materia.arch.BuildingScene.BuildingSceneMeshItem;
+import materia.arch.BuildingScene.BuildingScenePipe;
+import materia.arch.Plan;
+import materia.arch.ServiceLayout.ServiceRoutes;
+import materia.building.SiteDocument;
+import materia.framing.OrientedBox as FramingBoxes;
+import materia.framing.ResolvedFraming;
+import materia.framing.authoring.FramingPipeline;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
 /**
- * Thin WebGL JSON serializer over the shared pure-data `archkit.BuildingScene` model.
+ * Thin WebGL JSON serializer over the shared pure-data `materia.arch.BuildingScene` model.
  *
  * Emits lightweight box, indexed mesh, and MEP pipe JSON in millimetres (Z-up), preserving the
  * exact schema consumed by `aec/web/site/viewport.js` (layers, storey tags, `isRoof`, pick IDs).

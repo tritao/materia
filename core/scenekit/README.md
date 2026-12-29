@@ -81,7 +81,7 @@ with a new capture directory. The NativeKit build must include buffer tracing.
 ```sh
 out=$(mktemp -d)
 NKGPU_TRACE_BUFFERS=1 app/run-built.sh --frames=8 --capture-dir="$out" \
-  --project="$PWD/framingkit/examples/housing-t2-m3.hxd"
+  --project="$PWD/framing/examples/housing-t2-m3.hxd"
 ```
 
 Check the process peak printed at renderer teardown and inspect `frame.png`.

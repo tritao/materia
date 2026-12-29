@@ -66,7 +66,7 @@ private enum SessionBackend {
  * Editor session for Materia's parametric part HXON format (`.part.hxon` / `materia.cad.parametric.DocumentHxon`).
  *
  * ADR-006 `.assembly.hxon` files use `BlueprintAssemblySession`. Architectural buildings use
- * `archkit.Plan` (`bimkit.core.Building`) through `ArchitectureSession`.
+ * `materia.arch.Plan` (`materia.bim.core.Building`) through `ArchitectureSession`.
  * Delegates scene-tree projection, formula-aware inspector rows (`drivingTargets`),
  * 60 Hz interactive drag preview, lossless field/structural editing, and immutable
  * undo/redo history to `std.schema.HxonSession<T>`, wiring each domain compiler and

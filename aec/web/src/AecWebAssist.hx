@@ -1,7 +1,7 @@
 package aec.web;
 
 import aec.web.AecWebJson.okJson;
-import archkit.Plan;
+import materia.arch.Plan;
 import std.bytes.Bytes;
 import std.document.Document;
 import std.document.ImportResolver;
@@ -22,7 +22,7 @@ import std.schema.Schema;
  */
 internal class AecWebAssist {
   /**
-   * Pure-data HXON language intelligence powered by `std.schema.HxonAssist` against `archkit.Plan.schema()`.
+   * Pure-data HXON language intelligence powered by `std.schema.HxonAssist` against `materia.arch.Plan.schema()`.
    *
    * Coordinates (`line`, `column`) are **1-based** (1-based line number, 1-based Unicode code-point column),
    * matching `HxonAssist.offsetAt`, `HxonDiagnostic`, and `HxonCodeBlock`.

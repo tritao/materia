@@ -1,0 +1,17 @@
+rootPackage = "materia.framing.ui"
+dependencies = [
+  "app-core",
+  "haxeon-document",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "materia-arch",
+  "materia-bim-core",
+  "materia-bim-ui",
+  "materia-framing",
+  "materia-framing-authoring",
+  "materia-framing-geometry",
+  "projectkit.scene",
+]
+
+[package]
+name = "materia-framing-ui"

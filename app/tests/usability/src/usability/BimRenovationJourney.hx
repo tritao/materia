@@ -1,10 +1,10 @@
 package usability;
 
-import bimkit.core.Space;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.bim.core.Space;
 
 /**
  * Changing rooms that are already there, as someone renovating a building does: a room is split, joined again, extended,

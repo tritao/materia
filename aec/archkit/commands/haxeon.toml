@@ -1,8 +1,0 @@
-rootPackage = "archkit.commands"
-dependencies = ["archkit", "bimkit.core", "projectkit"]
-
-[package]
-name = "archkit.commands"
-
-[compatibility]
-targets = ["host", "wasm32", "wasm-gc"]

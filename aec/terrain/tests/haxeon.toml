@@ -1,0 +1,8 @@
+rootPackage = "materia.terrain.tests"
+dependencies = ["materia-terrain"]
+
+[package]
+name = "materia-terrain-tests"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

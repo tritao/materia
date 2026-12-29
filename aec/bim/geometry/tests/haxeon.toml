@@ -1,0 +1,15 @@
+rootPackage = "materia.bim.geometry.tests"
+dependencies = [
+  "componentkit",
+  "materia-arch",
+  "materia-bim",
+  "materia-bim-core",
+  "materia-bim-examples",
+  "materia-bim-geometry",
+  "materia-cabinetry",
+  "materia-cad",
+  "materia-terrain",
+]
+
+[package]
+name = "materia-bim-geometry-tests"

@@ -1,6 +1,6 @@
 package cadbridge.bim;
 
-import bimkit.core.Building;
+import materia.bim.core.Building;
 import robotkit.spatial.FrameTransform3;
 import robotkit.spatial.FrameTree3;
 import spatialkit.LengthUnit;
@@ -9,7 +9,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /**
- * Registers a `bimkit.core.Building`'s spatial hierarchy
+ * Registers a `materia.bim.core.Building`'s spatial hierarchy
  * (`:project -> :site -> building.id -> storey.id`) as `FrameTree3` edges,
  * named `"bim:" + id`. Project/site/building containers carry identity edges;
  * each storey gets a Z-only translation from its millimeter elevation

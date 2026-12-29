@@ -1,9 +1,9 @@
 package codes.pt;
 
-import archkit.BoardSchedule;
-import archkit.Plan;
-import archkit.ServiceLayout;
 import codes.pt.Rule.RuleResult;
+import materia.arch.BoardSchedule;
+import materia.arch.Plan;
+import materia.arch.ServiceLayout;
 import std.text.TextCursor;
 
 /** One written piece. A line that starts with a tab is a table row, and the first row of a table is its heading. */
@@ -109,7 +109,7 @@ class SubmissionTexts {
     lines.push("Camadas de cada elemento:");
     lines.push(row(["Elemento", "Camadas e espessuras"]));
     final seen:Map<String, Bool> = [];
-    function element(name:String, assembly:Null<bimkit.core.Assembly>):Void {
+    function element(name:String, assembly:Null<materia.bim.core.Assembly>):Void {
       if (assembly == null || seen.exists(name + assembly.id)) return;
       seen.set(name + assembly.id, true);
       final layers = [for (l in assembly.layers)

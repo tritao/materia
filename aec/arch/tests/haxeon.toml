@@ -1,0 +1,8 @@
+rootPackage = "materia.arch.tests"
+dependencies = ["materia-arch", "materia-arch-commands", "materia-cabinetry", "materialkit"]
+
+[package]
+name = "materia-arch-tests"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

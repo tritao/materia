@@ -212,7 +212,7 @@ simulated execution matches the planned coverage.
 ### M6 — CAD/BIM → WorkSurface bridge (separate project)
 
 Create `machinekit/cadbridge/` as its own haxeon project depending on
-`robotkit`, `cadkit`, and `bimkit` (see `bimkit/haxeon.json` for the
+`robotkit`, `cadkit`, and `materia-bim` (see `bim/haxeon.json` for the
 dependency syntax). It converts:
 - a CadKit planar `Face` (`surfaceKind`, `center`, `normal`, outer and inner
   wires) into a design `WorkSurface`, inner wires becoming exclusions;
@@ -223,11 +223,11 @@ dependency syntax). It converts:
   storey`).
 
 Read `cad/src/Face.hx`, `Shape.hx`, and
-`bimkit/examples/HostedWall.hx` first; if CadKit does not expose face
+`bim/examples/HostedWall.hx` first; if CadKit does not expose face
 boundary loops, add the smallest accessor needed in CadKit (separate commit)
 rather than re-deriving geometry.
 
-Tests: `bimkit/examples/HostedWall.hx`-style wall → `WorkSurface` with the
+Tests: `bim/examples/HostedWall.hx`-style wall → `WorkSurface` with the
 correct area, normal, and one exclusion per opening.
 
 ### M7 — As-built registration (`robotkit.perception` + `robotkit.work`)
@@ -534,7 +534,7 @@ centroid (correct for the convex rectangular wires this milestone's
 surfaces produce) rather than relying on native wire-edge ordering, and
 picks the largest-area wire as the boundary. Deviation from a literal
 reading of the plan: BimKit's dimensions are millimeters
-(`bimkit.BimSchema` quantities) while RobotKit is meters, so `WallBridge`
+(`materia.bim.BimSchema` quantities) while RobotKit is meters, so `WallBridge`
 passes `FaceBridge` a `scale = 0.001`; `FaceBridge` itself stays
 unit-agnostic (a `scale` parameter, default 1.0), since plain CadKit has no
 inherent unit. `BimFrameBridge` covers the plan's literal "project ->
@@ -549,10 +549,10 @@ which preserves and extends the caller's existing value) and a `native.cmake`
 block mirroring `robotkit/tests/haxeon.json`'s for RobotKit's own runtime;
 haxeon's `dependencies` are not transitive for source resolution, so
 `machinekit/cadbridge/tests/haxeon.json` explicitly lists `nativekit`,
-`projectkit`, `robotkit`, `cadkit`, `bimkit`, and `cadbridge`, matching the
+`projectkit`, `robotkit`, `cadkit`, `materia-bim`, and `cadbridge`, matching the
 same redundant-but-required pattern already used by
 `robotkit/tests/haxeon.json` and `cadkit/examples/modeling/haxeon.json`.
-Did not touch cadkit/bimkit source, so their own test suites were not run
+Did not touch cadkit/materia-bim source, so their own test suites were not run
 (the plan's instruction to run them is conditioned on touching them).
 
 **M7**: added `robotkit/haxe/robotkit/perception/` (`PointCloud`,

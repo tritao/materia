@@ -1439,7 +1439,7 @@ python3 app/tools/benchmark-orbit.py --output=/absolute/path/to/orbit-run
 ```
 
 For a short orbit of the editable housing example, add
-`--project=framingkit/examples/housing-t2-m3.hxd --warmup=22 --frames=60`.
+`--project=framing/examples/housing-t2-m3.hxd --warmup=22 --frames=60`.
 Run once to populate the scene cache, then compare warm opens on the same machine.
 On a shared development machine, optionally add
 `--launcher="$MATERIA_HEAVY_RUN --slots 4 --need 4G --label viewport --"`

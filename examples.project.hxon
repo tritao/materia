@@ -3,7 +3,7 @@ project "Materia design examples" {
   version = 1
   root = #a1
 
-  document "Riverside" #a1 { kind = "building" source = "aec/archkit/examples/house.hxon" }
+  document "Riverside" #a1 { kind = "building" source = "aec/arch/examples/house.hxon" }
   document "XYZ stage" #b1 {
     kind = "assembly"
     source = "machines/xyz-stage/xyz-stage.assembly.hxon"

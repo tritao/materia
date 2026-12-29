@@ -7,7 +7,7 @@ import app.core.ui.PerspectiveCamera;
 import app.project.ProjectDocumentSession;
 import app.scene.InspectorPanel;
 import app.simulation.ApplicationSimulation;
-import archkit.WindowBlueprint;
+import materia.arch.WindowBlueprint;
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintIntegrity;

@@ -24,7 +24,7 @@ const KITS = {
 	machinekit: "Machine components, catalogs, transmissions and assemblies",
 	collisionkit: "Collision worlds and distance queries",
 	gearkit: "Gear geometry and metrology",
-	bimkit: "Buildings as CAD documents",
+	bim: "Buildings as CAD documents",
 	animkit: "Character import",
 	humankit: "Human workers",
 	kinematicskit: "Kinematic models and solvers",

@@ -1,5 +1,0 @@
-entry = "Main"
-dependencies = ["buildingkit"]
-
-[package]
-name = "framingkit-example"

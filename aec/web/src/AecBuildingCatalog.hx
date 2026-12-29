@@ -22,78 +22,78 @@ struct AecBuildingPreset {
  * Zero disk I/O at runtime so host, wasm32, and wasm-gc behave identically.
  */
 class AecBuildingCatalog {
-  static final KIT_CASA_PATIO_LGS = Embed.text("../../archkit/examples/kits/casa-patio-lgs.hxon");
-  static final KIT_CASA_PATIO_T2_PLAN = Embed.text("../../framingkit/examples/kits/casa-patio-t2-plan.hxon");
+  static final KIT_CASA_PATIO_LGS = Embed.text("../../arch/examples/kits/casa-patio-lgs.hxon");
+  static final KIT_CASA_PATIO_T2_PLAN = Embed.text("../../framing/examples/kits/casa-patio-t2-plan.hxon");
 
-  static final SRC_HOUSING_T1 = Embed.text("../../framingkit/examples/housing-t1.hxon");
-  static final SRC_HOUSING_T2 = Embed.text("../../framingkit/examples/housing-t2.hxon");
-  static final SRC_HOUSING_T3 = Embed.text("../../framingkit/examples/housing-t3.hxon");
-  static final SRC_HOUSING_TWO_STOREY_HIP = Embed.text("../../framingkit/examples/housing-two-storey-hip.hxon");
-  static final SRC_WAREHOUSE_500 = Embed.text("../../buildingkit/examples/warehouse-500.hxon");
-  static final SRC_SITE_ESTATE = Embed.text("../../buildingkit/examples/plot-two-houses-warehouse.hxon");
+  static final SRC_HOUSING_T1 = Embed.text("../../framing/examples/housing-t1.hxon");
+  static final SRC_HOUSING_T2 = Embed.text("../../framing/examples/housing-t2.hxon");
+  static final SRC_HOUSING_T3 = Embed.text("../../framing/examples/housing-t3.hxon");
+  static final SRC_HOUSING_TWO_STOREY_HIP = Embed.text("../../framing/examples/housing-two-storey-hip.hxon");
+  static final SRC_WAREHOUSE_500 = Embed.text("../../building/examples/warehouse-500.hxon");
+  static final SRC_SITE_ESTATE = Embed.text("../../building/examples/plot-two-houses-warehouse.hxon");
 
   static final PRESETS:ReadonlyArray<AecBuildingPreset> = [
     AecBuildingPreset("housing-t1",
       "Casa Pátio T1",
       "Residential LGS",
       "7.2 × 8.4 m · 1 storey · Warren gable · T1",
-      "aec/framingkit/examples/housing-t1.hxon",
+      "aec/framing/examples/housing-t1.hxon",
       SRC_HOUSING_T1,
       "building"),
     AecBuildingPreset("housing-t2",
       "Casa Pátio T2",
       "Residential LGS",
       "10.8 × 8.4 m · 1 storey · Warren gable · T2",
-      "aec/framingkit/examples/housing-t2.hxon",
+      "aec/framing/examples/housing-t2.hxon",
       SRC_HOUSING_T2,
       "building"),
     AecBuildingPreset("housing-t3",
       "Casa Pátio T3",
       "Residential LGS",
       "12.3 × 8.4 m · 1 storey · Warren gable · T3",
-      "aec/framingkit/examples/housing-t3.hxon",
+      "aec/framing/examples/housing-t3.hxon",
       SRC_HOUSING_T3,
       "building"),
     AecBuildingPreset("housing-two-storey-hip",
       "Casa Serra T3 — 2-Storey Hip",
       "Multi-Storey LGS",
       "10.2 × 9.3 m L-plan · 2 storeys · hip + dormer",
-      "aec/framingkit/examples/housing-two-storey-hip.hxon",
+      "aec/framing/examples/housing-two-storey-hip.hxon",
       SRC_HOUSING_TWO_STOREY_HIP,
       "building"),
     AecBuildingPreset("warehouse-500",
       "Warehouse 500",
       "Industrial Steel",
       "25 × 20 m · 500 m² · 6 m clear height · 3-phase MEP",
-      "aec/buildingkit/examples/warehouse-500.hxon",
+      "aec/building/examples/warehouse-500.hxon",
       SRC_WAREHOUSE_500,
       "building"),
     AecBuildingPreset("plot-two-houses-warehouse",
       "Estate: T1 + T2 + Warehouse",
       "Multi-Building Site",
       "70 × 50 m plot · 3 buildings · grading & truck access",
-      "aec/buildingkit/examples/plot-two-houses-warehouse.hxon",
+      "aec/building/examples/plot-two-houses-warehouse.hxon",
       SRC_SITE_ESTATE,
       "site")
   ];
 
   static final EMBEDDED_FILES:ReadonlyMap<String, String> = [
-    "aec/archkit/examples/kits/casa-patio-lgs.hxon" => KIT_CASA_PATIO_LGS,
-    "../../archkit/examples/kits/casa-patio-lgs.hxon" => KIT_CASA_PATIO_LGS,
+    "aec/arch/examples/kits/casa-patio-lgs.hxon" => KIT_CASA_PATIO_LGS,
+    "../../arch/examples/kits/casa-patio-lgs.hxon" => KIT_CASA_PATIO_LGS,
     "kits/casa-patio-lgs.hxon" => KIT_CASA_PATIO_LGS,
-    "aec/framingkit/examples/kits/casa-patio-t2-plan.hxon" => KIT_CASA_PATIO_T2_PLAN,
+    "aec/framing/examples/kits/casa-patio-t2-plan.hxon" => KIT_CASA_PATIO_T2_PLAN,
     "kits/casa-patio-t2-plan.hxon" => KIT_CASA_PATIO_T2_PLAN,
-    "aec/framingkit/examples/housing-t1.hxon" => SRC_HOUSING_T1,
-    "../../framingkit/examples/housing-t1.hxon" => SRC_HOUSING_T1,
-    "aec/framingkit/examples/housing-t2.hxon" => SRC_HOUSING_T2,
-    "../../framingkit/examples/housing-t2.hxon" => SRC_HOUSING_T2,
-    "aec/framingkit/examples/housing-t3.hxon" => SRC_HOUSING_T3,
-    "../../framingkit/examples/housing-t3.hxon" => SRC_HOUSING_T3,
-    "aec/framingkit/examples/housing-two-storey-hip.hxon" => SRC_HOUSING_TWO_STOREY_HIP,
-    "../../framingkit/examples/housing-two-storey-hip.hxon" => SRC_HOUSING_TWO_STOREY_HIP,
-    "aec/buildingkit/examples/warehouse-500.hxon" => SRC_WAREHOUSE_500,
+    "aec/framing/examples/housing-t1.hxon" => SRC_HOUSING_T1,
+    "../../framing/examples/housing-t1.hxon" => SRC_HOUSING_T1,
+    "aec/framing/examples/housing-t2.hxon" => SRC_HOUSING_T2,
+    "../../framing/examples/housing-t2.hxon" => SRC_HOUSING_T2,
+    "aec/framing/examples/housing-t3.hxon" => SRC_HOUSING_T3,
+    "../../framing/examples/housing-t3.hxon" => SRC_HOUSING_T3,
+    "aec/framing/examples/housing-two-storey-hip.hxon" => SRC_HOUSING_TWO_STOREY_HIP,
+    "../../framing/examples/housing-two-storey-hip.hxon" => SRC_HOUSING_TWO_STOREY_HIP,
+    "aec/building/examples/warehouse-500.hxon" => SRC_WAREHOUSE_500,
     "warehouse-500.hxon" => SRC_WAREHOUSE_500,
-    "aec/buildingkit/examples/plot-two-houses-warehouse.hxon" => SRC_SITE_ESTATE
+    "aec/building/examples/plot-two-houses-warehouse.hxon" => SRC_SITE_ESTATE
   ];
 
   public static function all():Array<AecBuildingPreset> return PRESETS.copy();

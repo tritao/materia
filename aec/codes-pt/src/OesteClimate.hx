@@ -1,7 +1,7 @@
 package codes.pt;
 
-import archkit.HeatLoadReview.DesignClimate;
-import archkit.HeatLoadReview.SummerHour;
+import materia.arch.HeatLoadReview.DesignClimate;
+import materia.arch.HeatLoadReview.SummerHour;
 
 class OesteClimate {
   /**

@@ -2,7 +2,7 @@ package app.project;
 
 import app.persistence.AssemblyDependencies;
 import app.scene.EditorScene;
-import bimkit.ui.BimInspectorDescriptors;
+import materia.bim.ui.BimInspectorDescriptors;
 import materia.cad.modeling.AssemblyDrag;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.InstanceElement;

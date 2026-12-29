@@ -27,7 +27,7 @@ Structure, energy, acoustics and fire safety are not checked. Their engineers do
 Run from the Materia root. It needs `uv` for the draft `.docx` files (`drawingkit.SheetPdf` writes the PDF/A-2b drawings directly in pure Haxe with no external runtime dependencies), and the target folder must not exist yet.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/framingkit/examples -- --submission-pt "$PWD/house.hxon" "$PWD/pedido" details.txt
+haxeon/scripts/haxeon run --project aec/framing/examples -- --submission-pt "$PWD/house.hxon" "$PWD/pedido" details.txt
 ```
 
 Each project gets a folder with its PDF/A drawings, a draft report and a draft responsibility statement, in Portuguese. `indice.docx` lists the documents. `verificacao-interna` is for the team only: it holds the full checklist by Portaria 320/2026/1 and the results of the checks.

@@ -1,0 +1,18 @@
+rootPackage = "materia.arch"
+dependencies = [
+  "componentkit",
+  "drawingkit",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "materia-bim-core",
+  "materia-terrain",
+  "materialkit",
+]
+
+[package]
+name = "materia-arch"
+friends = ["materia-arch-commands"]
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

@@ -1,0 +1,6 @@
+sourceRoots = ["."]
+rootPackage = "materia.bim.examples"
+dependencies = ["materia-bim-core", "materia-bim-geometry", "materia-cad"]
+
+[package]
+name = "materia-bim-examples"

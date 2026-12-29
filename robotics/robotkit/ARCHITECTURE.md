@@ -1321,11 +1321,11 @@ units into meters; CadKit itself is unit-agnostic.
 `cadbridge.bim.WallBridge.wallToWorkSurface(bim, wallId, id, frameId,
 ?sideNormal)` finds a `BimSchema.Wall` element's side face (the planar face
 whose normal is closest to `sideNormal`, default `+Y`) on its *cut* shape —
-`bimkit.BimDocument.rebuildWall` already boolean-cuts a wall's body with
+`materia.bim.BimDocument.rebuildWall` already boolean-cuts a wall's body with
 every hosted window/door, so that face's inner wires already are the
 openings, and `FaceBridge` turns each into one exclusion automatically.
 Provenance references the wall's BIM element id (`SourceKind.Design`).
-BimKit's own convention is millimeter dimensions (`bimkit.BimSchema`
+BimKit's own convention is millimeter dimensions (`materia.bim.BimSchema`
 quantities), so `WallBridge` calls `FaceBridge` with `scale = 0.001`.
 
 `cadbridge.bim.BimFrameBridge.registerHierarchy(bim, tree)` walks a BIM
@@ -1339,7 +1339,7 @@ level's elevation (BimKit millimeters -> RobotKit meters).
 `machinekit/cadbridge/tests` is its own nested haxeon project (entry
 `tests.CadBridgeTests`), mirroring `robotkit/tests/haxeon.toml`'s
 `native.cmake` block (for RobotKit's own native runtime) and declaring
-`cadkit`/`bimkit`/`projectkit`/`nativekit` alongside `robotkit`/`cadbridge`
+`cadkit`/`materia-bim`/`projectkit`/`nativekit` alongside `robotkit`/`cadbridge`
 as explicit dependencies — haxeon's dependency declarations are not
 transitive for source resolution. CadKit's own native library is prebuilt
 by its separate CMake/OCCT build (`cadkit/build/debug/core/libcadkit-core.so`),

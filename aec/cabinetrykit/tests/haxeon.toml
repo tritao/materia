@@ -1,8 +1,0 @@
-rootPackage = "cabinetrykit.tests"
-dependencies = ["archkit", "bimkit.core", "cabinetrykit", "componentkit", "drawingkit", "haxeon-expression", "toolpathkit"]
-
-[package]
-name = "cabinetrykit-tests"
-
-[compatibility]
-targets = ["host", "wasm32", "wasm-gc"]

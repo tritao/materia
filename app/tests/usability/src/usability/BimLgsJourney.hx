@@ -12,7 +12,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  * The exports are not here: they are offered only with the system's file dialogs, which this suite has no window for.
  */
 @:access(usability.UsabilitySuite) class BimLgsJourney {
-  static inline final EXAMPLES = "aec/framingkit/examples/";
+  static inline final EXAMPLES = "aec/framing/examples/";
   /** Steel walls between a steel floor and steel roof cassettes. */
   static inline final FRAMED = "roof-to-foundation.hxon";
   /** Five unframed walls and a framed one, with a system for each kind of wall. */

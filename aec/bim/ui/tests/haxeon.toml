@@ -1,0 +1,28 @@
+rootPackage = "materia.bim.ui.tests"
+dependencies = [
+  "app-core-testing",
+  "drawingkit",
+  "drawingkit-ui",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "materia-arch",
+  "materia-bim",
+  "materia-bim-core",
+  "materia-bim-ui",
+  "materia-building",
+  "materia-cabinetry",
+  "materia-cad",
+  "materia-framing-authoring",
+  "materialkit",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "supplykit",
+]
+
+[package]
+name = "materia-bim-ui-tests"

@@ -1,12 +1,12 @@
 import app.core.testing.ContextView;
 import app.core.testing.TestFonts;
 import app.core.testing.UiQuery;
-import archkit.AecComponentRegistry;
-import cabinetrykit.KitchenCabinetBlueprint;
 import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import machinekit.blueprints.ServoBlueprint;
+import materia.arch.AecComponentRegistry;
+import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.extensions.MateriaExtensions;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import simkit.blueprint.ui.BlueprintAssemblySession;
@@ -49,7 +49,7 @@ class AecBlueprintTests {
       final host = BlueprintAssemblySession.defaultHostInputs(desc);
       final opts = InsertComponentOptions(id: 'aec_$index', x: index * 3000.0, host:);
       final occId = session.insertComponent(desc.id, desc.label, opts).unwrap();
-      if (desc.id == archkit.ServiceFrameBlueprint.ID) serviceFrameOccId = occId;
+      if (desc.id == materia.arch.ServiceFrameBlueprint.ID) serviceFrameOccId = occId;
       final occ = session.occurrence(occId);
       check(occ != null && occ.componentId == desc.id, 'inserted ${desc.id} as #$occId');
       final params = session.inspect(occId).unwrap();

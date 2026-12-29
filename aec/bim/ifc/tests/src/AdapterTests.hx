@@ -1,0 +1,140 @@
+import materia.arch.Plan;
+import materia.bim.geometry.LiveModel;
+import std.text.StringBuilder;
+
+@:test function riverside():Void {
+  final plan = Plan.load(Embed.text("../../../../arch/examples/house.hxon")).unwrap();
+  final live = LiveModel(plan.building);
+  final data = live.exportIfc();
+  LiveSmoke.run(plan, live, data);
+  live.close();
+  final expected = [
+    "IFCWALL" => 37,
+    "IFCSLAB" => 13,
+    "IFCWINDOW" => 2,
+    "IFCDOOR" => 2,
+    "IFCRELVOIDSELEMENT" => 4,
+    "IFCRELFILLSELEMENT" => 4,
+    "IFCSPACE" => 13
+  ];
+  for (item => count in expected) {
+    if (data.split("=" + item + "(").length - 1 != count)
+      throw Exception("Unexpected IFC count for " + item);
+  }
+}
+
+/** One isolated room grows. Its west wall and the other 996 walls retain their inputs. */
+@:test function thousandWallEdit():Void {
+  final source = StringBuilder();
+  source.append('Building "Campus" #1 { exterior="a" assembly "Wall" #a { layer "Core" #b { thickness=200mm } }');
+  source.append('level "Ground" #2 { elevation=0m height=3m ');
+  for (i in 0...250)
+    source.append('space "Room $i" #c$i { use="office" x=${i*6}m width=4m depth=4m }\n');
+  source.append("}}");
+  final initial = Plan.load(source.toString()).unwrap();
+  final edited = initial.setLength("c0", "width", 4500).unwrap();
+  final before = materia.bim.geometry.GeometryIndex(initial.building);
+  final after = materia.bim.geometry.GeometryIndex(edited.building);
+  final walls = edited.building.storeys[0].walls;
+  var changed = 0;
+  for (wall in walls) {
+    if (!after.same(before, wall.id)) changed++;
+  }
+  if (walls.length != 1000
+    || changed != 3) {
+    throw Exception('Expected 3/1000 changed walls, got $changed/${walls.length}');
+  }
+}
+
+@:test function structuralTransactions():Void {
+  final blank = materia.arch.Authoring.template("Empty").unwrap();
+  final live = LiveModel(blank.building);
+  final ground = live.element("10");
+  final first = materia.arch.Authoring.room(blank, "10", 0, 0, 6000, 4000).unwrap();
+  live.apply(first.building);
+  final panel = live.element("slab-a1");
+  final room = live.element("a1");
+  final original = live.exportIfc();
+  final split = materia.arch.Authoring.partition(first, "a1", true, 3000).unwrap();
+  live.apply(split.building);
+  final wall = split.levels[0].walls.filter(w -> w.neighbor != "")[0];
+  final partition = live.element(wall.id);
+  final door = materia.arch.Authoring.opening(split, wall.id, "door", 400, 900, 2000).unwrap();
+  final host = door.levels[0].walls.filter(w -> w.openings.length > 0)[0];
+  final both = materia.arch.Authoring.opening(door, host.id, "window", 1800, 1300, 1000, 800).unwrap();
+  final prior = live.exportIfc();
+  var rejected = false;
+  try live.apply(both.building, _ -> {
+    throw Exception("rollback");
+  })
+  catch (e:Exception) rejected = e.message == "rollback";
+  if (!rejected || live.exportIfc() != prior || live.building != split.building)
+    throw Exception("Structural projection leaked");
+  live.apply(both.building);
+  final lower = live.exportIfc();
+  if (host.id != wall.id || live.element(wall.id) != partition)
+    throw Exception("Placing openings replaced the partition");
+  final reopened = LiveModel(Plan.load(both.binding.document.source).unwrap().building);
+  final restored = LiveSmoke.identities(reopened.exportIfc());
+  reopened.close();
+  for (id in LiveSmoke.identities(prior)) {
+    if (!restored.contains(id))
+      throw Exception("Lost product identity after reopening " + id);
+  }
+  final instance = live.element(host.openings[0].id);
+  final upper = materia.arch.Authoring.storey(both, "10", true).unwrap();
+  live.apply(upper.building);
+  final upperIfc = live.exportIfc();
+  if (live.element("a1") != room || live.element("10") != ground || live.element("slab-a1") != panel
+    || live.element(host.openings[0].id) != instance) {
+    throw Exception("Existing identity changed");
+  }
+  if (!live.undo() || live.exportIfc() != lower || !live.redo() || live.exportIfc() != upperIfc)
+    throw Exception("Storey history mismatch");
+  rejected = false;
+  try live.apply(blank.building, _ -> {
+    throw Exception("rollback");
+  })
+  catch (e:Exception) rejected = e.message == "rollback";
+  if (!rejected || live.exportIfc() != upperIfc || live.building != upper.building)
+    throw Exception("Structural deletion leaked");
+  live.apply(both.building);
+  live.apply(door.building);
+  final oneDoor = live.exportIfc();
+  live.apply(split.building);
+  final noDoor = live.exportIfc();
+  if (live.element(wall.id) != partition || noDoor != prior) throw Exception("Host changed on removal");
+  if (!live.undo() || live.exportIfc() != oneDoor || !live.redo() || live.exportIfc() != noDoor)
+    throw Exception("Opening history mismatch");
+  live.apply(first.building);
+  if (LiveSmoke.identities(live.exportIfc()).join(",") != LiveSmoke.identities(original).join(",")
+    || live.cad.allDefinitions().length != 0 || live.element("slab-a1") != panel) {
+    throw Exception("Recreated products mismatch");
+  }
+  live.apply(blank.building);
+  if (live.element("10") != ground || live.exportIfc().contains("=IFCSPACE(")) throw Exception("Room not removed");
+  live.close();
+}
+
+@:test function compoundFootprint():Void {
+  final blank = materia.arch.Authoring.template("Empty").unwrap();
+  final base = materia.arch.Authoring.room(blank, "10", 0, 0, 6000, 3000).unwrap();
+  final live = LiveModel(base.building);
+  final room = live.element("a1");
+  final floor = live.element("slab-a1");
+  final original = live.exportIfc();
+  final extended = materia.arch.Authoring.extend(base, "a1", 0, 3000, 2000, 2000).unwrap();
+  live.apply(extended.building);
+  final data = live.exportIfc();
+  if (data.split("=IFCSPACE(").length != 2 || data.split("=IFCSLAB(").length != 3
+    || data.split("=IFCWALL(").length != 7 || live.element("a1") != room || live.element("slab-a1") != floor) {
+    throw Exception("Compound room identity or quantities");
+  }
+  if (!live.undo() || live.exportIfc() != original || !live.redo() || live.exportIfc() != data)
+    throw Exception("Extension history");
+  final reopened = LiveModel(Plan.load(extended.binding.document.source).unwrap().building);
+  if (LiveSmoke.identities(data).join(",") != LiveSmoke.identities(reopened.exportIfc()).join(","))
+    throw Exception("Reopened room identities");
+  reopened.close();
+  live.close();
+}

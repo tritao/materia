@@ -1,22 +1,22 @@
 import PhysicalView.Piece;
-import archkit.Plan;
-import buildingkit.HousingFitout;
-import cabinetrykit.BaseCabinets;
-import framingkit.ResolvedFraming;
-import framingkit.SteelFraming;
-import framingkit.WallSheathing;
+import materia.arch.Plan;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.building.HousingFitout;
+import materia.cabinetry.BaseCabinets;
+import materia.framing.ResolvedFraming;
+import materia.framing.SteelFraming;
+import materia.framing.WallSheathing;
 import std.test.Expect;
 
-final houseKitchen = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2.hxon");
-final kitchen = Embed.text("../../../../../../../aec/cabinetrykit/examples/kitchen.hxon");
-final panels = Embed.text("../../../../../../../aec/framingkit/examples/panel-break.hxon");
-final systems = Embed.text("../../../../../../../aec/framingkit/examples/wall-systems.hxon");
+final houseKitchen = Embed.text("../../../../../../../aec/framing/examples/housing-t2.hxon");
+final kitchen = Embed.text("../../../../../../../aec/cabinetry/examples/kitchen.hxon");
+final panels = Embed.text("../../../../../../../aec/framing/examples/panel-break.hxon");
+final systems = Embed.text("../../../../../../../aec/framing/examples/wall-systems.hxon");
 
 function load(source:String):Plan return Plan.load(source).unwrap();
 

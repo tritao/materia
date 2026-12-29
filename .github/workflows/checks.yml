@@ -942,11 +942,11 @@ jobs:
           set -euo pipefail
           python3 manufacturing/machinekit/examples/reference-arms/asset_location.py
           manifests=(
-            aec/archkit/benchmarks/haxeon.toml
-            aec/archkit/examples/haxeon.toml
-            aec/bimkit/ifc/haxeon.toml
-            aec/cabinetrykit/examples/haxeon.toml
-            aec/framingkit/examples/haxeon.toml
+            aec/arch/benchmarks/haxeon.toml
+            aec/arch/examples/haxeon.toml
+            aec/bim/ifc/haxeon.toml
+            aec/cabinetry/examples/haxeon.toml
+            aec/framing/examples/haxeon.toml
             app/scripted/haxeon.toml
             app/tests/performance/haxeon.toml
             app/web/examples/haxeon.toml
@@ -1037,15 +1037,15 @@ jobs:
         run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml --target wasm32
       - name: Run core/drawingkit tests (Wasm-GC)
         run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml --target wasm-gc
-      - name: Run aec/bimkit tests (Host)
-        run: haxeon/scripts/haxeon test --project aec/bimkit/tests/haxeon.toml
-      - name: Run aec/bimkit tests (Wasm32)
-        run: haxeon/scripts/haxeon test --project aec/bimkit/tests/haxeon.toml --target wasm32
-      - name: Run aec/bimkit tests (Wasm-GC)
-        run: haxeon/scripts/haxeon test --project aec/bimkit/tests/haxeon.toml --target wasm-gc
+      - name: Run aec/bim tests (Host)
+        run: haxeon/scripts/haxeon test --project aec/bim/tests/haxeon.toml
+      - name: Run aec/bim tests (Wasm32)
+        run: haxeon/scripts/haxeon test --project aec/bim/tests/haxeon.toml --target wasm32
+      - name: Run aec/bim tests (Wasm-GC)
+        run: haxeon/scripts/haxeon test --project aec/bim/tests/haxeon.toml --target wasm-gc
       - name: Run aec/web tests (Host)
         run: haxeon/scripts/haxeon test --project aec/web/tests/haxeon.toml
-      # Release mode strips unreachable `archkit.SurveyImport` reactive hooks that fail IR verification on Wasm development builds.
+      # Release mode strips unreachable `materia.arch.SurveyImport` reactive hooks that fail IR verification on Wasm development builds.
       - name: Run aec/web tests (Wasm32)
         run: haxeon/scripts/haxeon test --project aec/web/tests/haxeon.toml --target wasm32 --build-mode release
       - name: Build AEC web studio (Wasm-GC release)

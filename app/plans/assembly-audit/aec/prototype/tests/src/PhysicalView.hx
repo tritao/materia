@@ -1,10 +1,3 @@
-import bimkit.core.Storey;
-import bimkit.core.Wall;
-import bimkit.core.WallContribution.WallComponent;
-import cabinetrykit.BaseCabinets.CabinetPart;
-import framingkit.ConnectionPattern.Rivet;
-import framingkit.FramingMachining.MemberSchedule;
-import framingkit.ResolvedFraming.ResolvedWallFraming;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
@@ -12,6 +5,13 @@ import materia.assembly.AssemblyDefinition.AssemblySubdefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.bim.core.Storey;
+import materia.bim.core.Wall;
+import materia.bim.core.WallContribution.WallComponent;
+import materia.cabinetry.BaseCabinets.CabinetPart;
+import materia.framing.ConnectionPattern.Rivet;
+import materia.framing.FramingMachining.MemberSchedule;
+import materia.framing.ResolvedFraming.ResolvedWallFraming;
 
 /** One generated piece. `component` is the generator's own ID and `host` scopes it. */
 struct Piece {
@@ -79,7 +79,7 @@ class PhysicalView {
     part.component.id, 'panel/${part.material}/${part.length}x${part.width}x${part.thickness}',
     panelFrame(part.component, part.length, part.width, part.thickness));
 
-  /** Null when the pose needs one of the role-specific rules in framingkit.geometry.MachinedProfile.placementFor. */
+  /** Null when the pose needs one of the role-specific rules in materia.framing.geometry.MachinedProfile.placementFor. */
   public static function channel(entry:MemberSchedule, wall:Wall, storey:Storey):Null<Piece> {
     final m = entry.member;
     final c = m.component;

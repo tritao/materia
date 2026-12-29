@@ -1,11 +1,11 @@
 package materia.extensions;
 
-import archkit.BuildingExtension;
-import archkit.FramingExtension;
-import archkit.Plan;
-import buildingkit.KitLockfile;
-import buildingkit.commands.AecCommandHandler;
-import buildingkit.commands.AecCommandService.aecCommands;
+import materia.arch.BuildingExtension;
+import materia.arch.FramingExtension;
+import materia.arch.Plan;
+import materia.building.KitLockfile;
+import materia.building.commands.AecCommandHandler;
+import materia.building.commands.AecCommandService.aecCommands;
 import materia.cad.parametric.PartHxonExtension;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.cad.sheetmetal.commands.SheetCommandHandler;
@@ -18,13 +18,13 @@ import componentkit.commands.ExtensionCatalog.MateriaExtension;
 import componentkit.commands.ExtensionCatalog;
 import componentkit.extensions.ExtensionCapability;
 import componentkit.extensions.ExtensionManifest;
-import framingkit.authoring.FramingAuthoring;
+import materia.framing.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
 import materia.jobs.JobDocumentCatalog;
 import simkit.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
 import std.document.ImportResolver;
 
-/** Capability wrapper carrying `archkit.BuildingExtension`s without coupling `core/componentkit/commands` to `archkit`. */
+/** Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `core/componentkit/commands` to `materia.arch`. */
 class BuildingExtensionCapability implements ExtensionCapability {
 
   public function new(public final extensions:Array<BuildingExtension>) {}
@@ -48,7 +48,7 @@ class MateriaExtensions {
       SimkitBlueprintExtension()
     ]);
 
-  /** All `archkit.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`). */
+  /** All `materia.arch.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`). */
   public static function buildingExtensions(?catalog:ExtensionCatalog):Array<BuildingExtension> return [
     for (cap in (catalog ?? createBuiltin()).capabilitiesMatching(cap -> cap as? BuildingExtensionCapability))
       for (ext in cap.extensions) ext

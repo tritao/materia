@@ -4,23 +4,23 @@ import app.core.testing.UiQuery;
 import app.chrome.ExampleCatalog;
 import app.persistence.ExampleCatalogData.ExampleCategory;
 import app.project.ProjectDocumentSession;
-import archkit.DimensionFormat;
-import archkit.DrawingSet;
-import archkit.NamedElevation;
-import archkit.OpeningSchedule.OpeningQuery;
-import archkit.PlanNorth;
-import archkit.PlanNote;
-import archkit.PlanNote.NoteAnchor;
-import archkit.QuantityState;
-import archkit.RoomSchedule;
-import archkit.Sheets;
-import archkit.WallDimensions;
-import bimkit.ui.ArchKitPanel;
-import bimkit.ui.BuildingPanel;
-import bimkit.ui.FloorPlanEdit.PlanFrame;
-import bimkit.ui.FloorPlanRenderer;
-import bimkit.ui.SheetInspector;
-import bimkit.ui.SiteSession;
+import materia.arch.DimensionFormat;
+import materia.arch.DrawingSet;
+import materia.arch.NamedElevation;
+import materia.arch.OpeningSchedule.OpeningQuery;
+import materia.arch.PlanNorth;
+import materia.arch.PlanNote;
+import materia.arch.PlanNote.NoteAnchor;
+import materia.arch.QuantityState;
+import materia.arch.RoomSchedule;
+import materia.arch.Sheets;
+import materia.arch.WallDimensions;
+import materia.bim.ui.ArchKitPanel;
+import materia.bim.ui.BuildingPanel;
+import materia.bim.ui.FloorPlanEdit.PlanFrame;
+import materia.bim.ui.FloorPlanRenderer;
+import materia.bim.ui.SheetInspector;
+import materia.bim.ui.SiteSession;
 import materia.cad.ui.HxonDocumentSession;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
@@ -37,7 +37,7 @@ import std.fs.TempDir;
  *  2. Building watcher hot reload, draft safety, and multi-building site open and compose
  *  3. Drafting Waves A–D integration (`SheetSettings`, `SheetInspector`, `QuantityState`, `FloorPlanRenderer`)
  *  4. Two-storey hip roof parity
- * `BuildingPanel` itself is covered by `bimkit-ui-tests`, and the AEC blueprints by `simkit-blueprint-tests`.
+ * `BuildingPanel` itself is covered by `materia-bim-ui-tests`, and the AEC blueprints by `simkit-blueprint-tests`.
  */
 class AecProductizationTests {
   static function check(ok:Bool, message:String):Void {
@@ -56,7 +56,7 @@ class AecProductizationTests {
 
   static function testVariantSafeSaveGuard():Void {
     scoped var temp = TempDir.create().unwrap();
-    final t2Source = DocumentVariant.open(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon")).unwrap();
+    final t2Source = DocumentVariant.open(RepositoryFiles.resolve("aec/framing/examples/housing-t2.hxon")).unwrap();
     final t1Source = 'variant "Study" {\n  base = "housing-t2.hxon"\n  set "a1" { depth = 5400mm }\n}\n';
     final t2Path = temp.path.join("housing-t2.hxon").toString();
     final t1Path = temp.path.join("housing-t2-study.hxon").toString();
@@ -153,8 +153,8 @@ class AecProductizationTests {
     final kitsDir = Path.of(dir).join("kits").toString();
     Files.createDirectory(kitsDir).unwrap();
 
-    final kitSource = Files.readText(RepositoryFiles.resolve("aec/archkit/examples/kits/casa-patio-lgs.hxon")).unwrap();
-    final houseSource = Files.readText(RepositoryFiles.resolve("aec/archkit/examples/clean-kit-house.hxon")).unwrap();
+    final kitSource = Files.readText(RepositoryFiles.resolve("aec/arch/examples/kits/casa-patio-lgs.hxon")).unwrap();
+    final houseSource = Files.readText(RepositoryFiles.resolve("aec/arch/examples/clean-kit-house.hxon")).unwrap();
     final kitPath = Path.of(kitsDir).join("casa-patio-lgs.hxon").toString();
     final housePath = Path.of(dir).join("clean-kit-house.hxon").toString();
     Files.writeText(kitPath, kitSource).unwrap();
@@ -260,7 +260,7 @@ class AecProductizationTests {
     check(reloadedLiving.depth == 6100, 'reloadFromDisk() applied external 6100mm depth (got ${reloadedLiving.depth})');
 
     // 6. Variant base layer external edit hot-reloads open variant cleanly!
-    final t2Source = DocumentVariant.open(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon")).unwrap();
+    final t2Source = DocumentVariant.open(RepositoryFiles.resolve("aec/framing/examples/housing-t2.hxon")).unwrap();
     final t1Source = 'variant "Study" {\n  base = "housing-t2.hxon"\n  set "a1" { depth = 5400mm }\n}\n';
     final t2Path = Path.of(dir).join("housing-t2.hxon").toString();
     final t1Path = Path.of(dir).join("housing-t2-study.hxon").toString();
@@ -291,7 +291,7 @@ class AecProductizationTests {
     final tokens = Theme.light().tokens;
 
     // 1. Open plot-two-houses-warehouse.hxon directly in ProjectDocumentSession!
-    final sitePath = RepositoryFiles.resolve("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
+    final sitePath = RepositoryFiles.resolve("aec/building/examples/plot-two-houses-warehouse.hxon");
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(sitePath);
@@ -496,7 +496,7 @@ class AecProductizationTests {
   }
 
   static function testDraftingWavesAToD():Void {
-    final stackPath = RepositoryFiles.resolve("aec/archkit/examples/stack.hxon");
+    final stackPath = RepositoryFiles.resolve("aec/arch/examples/stack.hxon");
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(stackPath);
@@ -627,7 +627,7 @@ class AecProductizationTests {
       "housing-two-storey-hip is available in ExampleCatalog");
 
     // 2. ProjectDocumentSession + ArchitectureSession load and build Casa Serra T3 cleanly.
-    final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-two-storey-hip.hxon");
+    final housePath = RepositoryFiles.resolve("aec/framing/examples/housing-two-storey-hip.hxon");
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);

@@ -2,8 +2,6 @@ entry = "BlueprintTests"
 dependencies = [
   "app-core",
   "app-core-testing",
-  "archkit",
-  "cabinetrykit",
   "componentkit",
   "haxeon-expression",
   "haxeon-schema",
@@ -12,6 +10,8 @@ dependencies = [
   "machinekit-core",
   "machinekit-document",
   "machinekit-standard",
+  "materia-arch",
+  "materia-cabinetry",
   "materia-cad",
   "materia-cad-ui",
   "materia-extensions",

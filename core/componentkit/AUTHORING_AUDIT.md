@@ -10,17 +10,17 @@ Phase 1 of the [shared component roadmap](ROADMAP.md). This records current beha
 
 | Question | Studio window | MotorPlate |
 | --- | --- | --- |
-| What defines the inputs? | The `windowType` block in [building.schema.hxon](../archkit/schemas/building.schema.hxon) and its matching instance fields | [MotorPlate.recipeType()](../machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) and [ComponentType.parameters()](../machinekit/haxe/src/machinekit/component/ComponentType.hx) |
+| What defines the inputs? | The `windowType` block in [building.schema.hxon](../arch/schemas/building.schema.hxon) and its matching instance fields | [MotorPlate.recipeType()](../machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) and [ComponentType.parameters()](../machinekit/haxe/src/machinekit/component/ComponentType.hx) |
 | What is the shared configuration? | A named HXON block, Studio `#e3` | A CadKit definition created from recipe `machinekit.assembly.motor-plate`. Many definitions can use that recipe. |
 | Where does a local value live? | An authored field on a window block such as East `#d4` | An entry in the [InstanceElement](../../cad/src/parametric/InstanceElement.hx) override map |
 | How do we read it? | Inspect the field and its expression, then resolve the model path. A missing field on a typed instance can depend on a type field that itself uses a schema default. | Inspect `overrideNames()`, the definition input and its `editedByUser` marker. Read `resolvedValue()` for the effective CAD value. A recipe's defaults can differ from this definition's defaults. |
-| How do we edit it? | [OpeningTypes.configure](../archkit/src/OpeningTypes.hx) validates a candidate plan. Reset removes the local field. Formula edits belong in HXON. | [Definition.setUserEditedDefault](../../cad/src/parametric/Definition.hx) changes a definition. Instance setters and `removeOverride` change a single occurrence. The generator's recipe defaults stay fixed. |
-| How is it saved? | Save the HXON source and load it with [Plan.load](../archkit/src/Plan.hx). Keep formulas, omitted fields and IDs. | [DocumentCodec](../../cad/src/parametric/DocumentCodec.hx) stores the definition, inputs and occurrences. [MachineKitRecipes.decode](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) registers evaluators and reopens the CAD document. |
+| How do we edit it? | [OpeningTypes.configure](../arch/src/OpeningTypes.hx) validates a candidate plan. Reset removes the local field. Formula edits belong in HXON. | [Definition.setUserEditedDefault](../../cad/src/parametric/Definition.hx) changes a definition. Instance setters and `removeOverride` change a single occurrence. The generator's recipe defaults stay fixed. |
+| How is it saved? | Save the HXON source and load it with [Plan.load](../arch/src/Plan.hx). Keep formulas, omitted fields and IDs. | [DocumentCodec](../../cad/src/parametric/DocumentCodec.hx) stores the definition, inputs and occurrences. [MachineKitRecipes.decode](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) registers evaluators and reopens the CAD document. |
 | What identifies the result? | HXON IDs identify types and windows. A geometry key may also depend on wall depth. | Recipe ID selects a generator, definition ID shares configuration, occurrence ID selects a placement, and the recipe's BOM key groups parts. |
 
 ### Studio window
 
-[Frame studies](../archkit/examples/frame-types.hxon) has a 240 mm wall with three Studio windows. West inherits every shared setting. Middle sets its finish to white. East sets its mullion count to one. The following table covers all 18 shared fields. Lengths are whole millimetres after HXON unit conversion. A required field has no schema default.
+[Frame studies](../arch/examples/frame-types.hxon) has a 240 mm wall with three Studio windows. West inherits every shared setting. Middle sets its finish to white. East sets its mullion count to one. The following table covers all 18 shared fields. Lengths are whole millimetres after HXON unit conversion. A required field has no schema default.
 
 | Field | Schema default | Studio value | Effect or constraint |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ The instance owns `type`, `along`, `hinge`, `openingMode`, `openPercent`, `steel
 
 [TypeFamily.inherited](src/TypeFamily.hx) supplies a path expression for omitted shared fields. For example, after resetting East's width, `window.id_d4.width` depends on `windowType.id_e3.width`. A local expression can also depend on a shared field. Inspect the syntax before treating a dependency as inheritance.
 
-[Construction](../archkit/src/Construction.hx) converts bound data into [Opening](../bimkit/core/src/Opening.hx) values. The specification checks frame and sash constraints. [Building](../bimkit/core/src/Building.hx) checks the host and neighbouring openings. [Materialize](../bimkit/geometry/src/Materialize.hx) uses [OpeningDefinition](../bimkit/geometry/src/OpeningDefinition.hx) to create the cutter, frame, trim and infill. [GeometryIndex](../bimkit/geometry/src/GeometryIndex.hx) separates geometry changes from appearance changes.
+[Construction](../arch/src/Construction.hx) converts bound data into [Opening](../bim/core/src/Opening.hx) values. The specification checks frame and sash constraints. [Building](../bim/core/src/Building.hx) checks the host and neighbouring openings. [Materialize](../bim/geometry/src/Materialize.hx) uses [OpeningDefinition](../bim/geometry/src/OpeningDefinition.hx) to create the cutter, frame, trim and infill. [GeometryIndex](../bim/geometry/src/GeometryIndex.hx) separates geometry changes from appearance changes.
 
 **Metadata gap.** The schema declares strings for operation, position and finish. The [editor choices](../app/src/OpeningFields.hx) and domain checks supply the allowed values. A schema-only adapter cannot infer those choices, automatic sizing, host-specific bounds or the reason a formula is read-only. Report unavailable metadata explicitly. Do not copy the valid options into a third list.
 
@@ -89,12 +89,12 @@ The plate records a box with a pilot bore and mounting holes. The motor connecto
 Run from the Materia root with the usual Haxeon toolchain. The plate fixture needs the native CadKit environment.
 
 ```sh
-haxeon/scripts/haxeon test --project archkit/tests
-haxeon/scripts/haxeon test --target wasm32 --project archkit/tests
+haxeon/scripts/haxeon test --project arch/tests
+haxeon/scripts/haxeon test --target wasm32 --project arch/tests
 haxeon/scripts/haxeon run --project machinekit/tests/authoring
 ```
 
-- [Studio tests](../archkit/tests/src/StudioAuthoringTests.hx) pin East at 1800 mm, change the type to 1600 mm, update divisions and finish, reopen, then reset East. They check pane counts and layout keys, formula preservation, invalid counts and an impossible setback/depth combination. These are model checks and do not tessellate a window.
+- [Studio tests](../arch/tests/src/StudioAuthoringTests.hx) pin East at 1800 mm, change the type to 1600 mm, update divisions and finish, reopen, then reset East. They check pane counts and layout keys, formula preservation, invalid counts and an impossible setback/depth combination. These are model checks and do not tessellate a window.
 - [MotorPlate fixture](../machinekit/tests/authoring/src/MotorPlateAuthoring.hx) creates two plates, pins one at 6 mm and sets the definition to 8 mm. It verifies solid volume, datums, recipe metadata, BOM grouping, user-edited defaults, reopen, reset and undo. Separate checks exercise optional and catalog inputs absent from the plate.
 
 ## Original experiment proposal

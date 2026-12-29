@@ -5,8 +5,8 @@ Offers the commands of these services to an MCP client over standard input and o
 | Commands | Service | Reads its changes back with |
 | --- | --- | --- |
 | `project.*` | `projectkit.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
-| `arch.*` | `archkit.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
-| `aec.*` | `buildingkit.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.inspect_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify` |
+| `arch.*` | `materia.arch.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
+| `aec.*` | `materia.building.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.inspect_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify` |
 | `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export`, `blueprint.sweep_motion` |
 | `cad.*` | `materia.cad.commands.CadCommandService`, `materia.cad.commands.CadDirectCommandService`, `projectkit.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`, `png_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `materia.cad.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
@@ -43,8 +43,8 @@ The `aec.*` commands run headless AEC verification, budgeting, sheet export, and
 - `aec.check_house` (`path` or `source`, optional `source_path`): loads the building with structural framing enabled and runs `BuildingCheck`, `ResolvedFraming`, `ServiceReview.clashes`, `ConnectionAudit`, and Portuguese building-code checks (`codes-pt`). Returns `building`, `framing`, `clashes`, `steel_audit`, `codes_pt`, `problems`, and `ok`.
 - `aec.budget` (`path` or `source`, optional `source_path`, optional `catalog_path`): computes the reconciled `BuildingBudget` (and residential team-vs-hired rate-sheet totals when present, plus optional `SupplyCatalog` / `SupplyPlan` pricing). Returns `grand_total_ex_vat`, `grand_total_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `accounted_count`, `unresolved_count`, `reconciled`, and per-chapter `chapters`.
 - `aec.export_sheets` (`path` or `source`, `output_path` or `output_dir`, `format`: `"pdf" | "svg" | "dxf"`, optional `sheet_id`, optional `source_path`): auto-generates delivery sheets via `DrawingSet.createDeliverySet` when the building has no authored sheets, composes them with `Sheets.compose`, and writes a single sheet (`sheet_id` → `output_path`) or full set (multi-page PDF or per-sheet `.svg`/`.dxf` files in `output_dir`). Returns `format`, `sheet_count`, `sheet_ids`, `sheet_numbers`, and `files`.
-- `aec.export_ifc` (`path` or `source`, optional `output_path`, optional `source_path`): exports a building to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe) via `bimkit.IfcExporter`. Writes atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`. Returns `building_id`, `building_label`, `output_path`, `byte_length`, `storey_count`, `wall_count`, `opening_count`, and `ifc`.
-- `aec.inspect_ifc` (`path` or `source`, optional `strict_warnings`): parses and validates an IFC4 STEP (`.ifc`) file or inline source using the pure-data `bimkit.IfcReader` (zero OCCT, Wasm-safe). Returns `ok`, `schema`, `file_name`, `author`, `organization`, `originating_system`, `entity_count`, `project_name`, `site_count`, `building_count`, `storey_count`, `storey_names`, `element_count`, `element_counts`, `property_set_count`, `quantity_set_count`, `error_count`, `warning_count`, and `diagnostics`.
+- `aec.export_ifc` (`path` or `source`, optional `output_path`, optional `source_path`): exports a building to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe) via `materia.bim.IfcExporter`. Writes atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`. Returns `building_id`, `building_label`, `output_path`, `byte_length`, `storey_count`, `wall_count`, `opening_count`, and `ifc`.
+- `aec.inspect_ifc` (`path` or `source`, optional `strict_warnings`): parses and validates an IFC4 STEP (`.ifc`) file or inline source using the pure-data `materia.bim.IfcReader` (zero OCCT, Wasm-safe). Returns `ok`, `schema`, `file_name`, `author`, `organization`, `originating_system`, `entity_count`, `project_name`, `site_count`, `building_count`, `storey_count`, `storey_names`, `element_count`, `element_counts`, `property_set_count`, `quantity_set_count`, `error_count`, `warning_count`, and `diagnostics`.
 - `aec.export_millwork` (`path` or `source`, `output_dir`, optional `source_path`): analyzes cabinetry/millwork and writes `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, and nested AutoCAD R12 CNC `sheet-*.dxf` cutting diagrams to `output_dir`. Returns counts (`unit_count`, `panel_count`, `sheet_count`, `utilization_percent`, `hardware_item_count`, `edge_banding_m`, `mep_errors`, `mep_warnings`), `files`, and `summary`.
 - `aec.export_package` (`path` or `source`, `output_dir`, optional `source_path`, optional `catalog_path`, optional `formats`: subset of `"pdf" | "svg" | "dxf" | "ifc"`): builds and saves a full `BuildingPackage` delivery folder (`drawings.pdf`, per-sheet `.pdf` PDF/A-2b, `.svg`, and `.dxf` drawings, pure-data IFC4 STEP `model.ifc`, BOQ/budgets, steel cut lists, House Assembly Manual, schedules, `rules-pt.csv`, and `index.md`). Returns `revision`, `output_dir`, `sheet_count`, `files`, `total_cost_ex_vat`, `total_cost_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `ok`, `problems`, and `summary`.
 - `aec.site_check` (`path` or `source`, optional `source_path`): loads a multi-building `Site` `.hxon` document via `SiteDocument` and runs `SiteCheck` and `SiteBudget`. Returns `buildings` (`id`, `label`, `x`, `y`, `z`, `yaw`), `problems`, `ok`, `coverage_ratio`, `budget_inc_vat`, and `earthworks`.
@@ -97,7 +97,7 @@ Arguments that do not fit a tool's schema are answered with the JSON-RPC error `
 result with `isError`, whose `structuredContent.error` has the stable `code` and the `message`.
 
 ```sh
-haxeon/scripts/haxeon run --project tools/mcp -- --building "$PWD/aec/archkit/examples/stack.hxon"
+haxeon/scripts/haxeon run --project tools/mcp -- --building "$PWD/aec/arch/examples/stack.hxon"
 ```
 
 An MCP client can start the server with that command: the program reads the command's own input, and the build reports its
@@ -106,7 +106,7 @@ the server once and give the client the program instead:
 
 ```sh
 haxeon/scripts/haxeon build --project tools/mcp
-haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl --building aec/archkit/examples/stack.hxon
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl --building aec/arch/examples/stack.hxon
 ```
 
 `haxeon run` starts the server in `tools/mcp`, so give it absolute paths. `--help`, after the `--` of `haxeon run`, lists

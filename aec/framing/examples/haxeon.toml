@@ -1,0 +1,5 @@
+entry = "Main"
+dependencies = ["materia-building"]
+
+[package]
+name = "materia-framing-example"

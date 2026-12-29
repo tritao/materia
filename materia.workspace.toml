@@ -48,8 +48,6 @@ disable = [
 aec-web = { path = "aec/web" }
 app = { path = "app" }
 app-core-testing = { path = "app/core/tests/support" }
-bimkit-examples = { path = "aec/bimkit/examples" }
-"bimkit.ifc" = { path = "aec/bimkit/ifc" }
 flexspline-hobber = { path = "machines/flexspline-hobber" }
 gearkit-tests = { path = "manufacturing/gearkit/tests" }
 machinekit-bench-mill-testing = { path = "manufacturing/machinekit/tests/bench-mill" }
@@ -67,6 +65,8 @@ machines-tests-configurator = { path = "machines/tests/support/configurator" }
 machines-tests-integrity = { path = "machines/tests/support/integrity" }
 machines-web = { path = "machines/web" }
 manufacturingkit-testing = { path = "manufacturing/manufacturingkit/tests/support" }
+materia-bim-examples = { path = "aec/bim/examples" }
+materia-bim-ifc = { path = "aec/bim/ifc" }
 materia-mcp = { path = "tools/mcp" }
 motionkit-testing = { path = "robotics/motionkit/tests/support" }
 procedural-excavator-example = { path = "cad/examples/modeling" }
@@ -87,25 +87,25 @@ layers = [
   # L0: Core leaf primitives
   ["core/*"],
   # L1: Core shared data, 2D drawing/DXF, scene & pure domain leaves
-  ["terrainkit", "materia-cad-ir", "drawingkit", "projectkit", "projectkit.authoring", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit.gizmo", "sensorkit.laser"],
+  ["materia-terrain", "materia-cad-ir", "drawingkit", "projectkit", "projectkit.authoring", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit.gizmo", "sensorkit.laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
-  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit.wire", "sim/*", "bimkit.core", "collisionkit", "componentkit.extensions", "kinematicskit-native", "sensorkit.render", "projectkit.drawing", "projectkit.presentation", "projectkit.scene", "processkit.moonraker"],
+  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit.wire", "sim/*", "materia-bim-core", "collisionkit", "componentkit.extensions", "kinematicskit-native", "sensorkit.render", "projectkit.drawing", "projectkit.presentation", "projectkit.scene", "processkit.moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages
   ["aec/*", "app-core", "collisionkit-native", "materia-cad", "manufacturingkit", "materia-jobs", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
-  ["robotics/robotkit/*", "archkit.commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "drawingkit-ui", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
+  ["robotics/robotkit/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "drawingkit-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
   # L5: Domain delivery, autonomy, sourcing, pure app persistence & MachineKit component/drive/subsystem base
-  ["app-persistence", "bimkit.geometry", "materia-cad-sheetmetal-commands", "camkit-commands", "componentkit.commands", "buildingkit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
+  ["app-persistence", "materia-bim-geometry", "materia-cad-sheetmetal-commands", "camkit-commands", "componentkit.commands", "materia-building", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
-  ["bimkit.ifc", "materia-cad-ui", "buildingkit.commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
-  ["manufacturing/machinekit/*", "materia-extensions", "bimkit.ui", "simkit-blueprint-ui", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
+  ["manufacturing/machinekit/*", "materia-extensions", "materia-bim-ui", "simkit-blueprint-ui", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
   # L8: Session, CAD & framing UI bridges
-  ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion", "framingkit.ui"],
+  ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion", "materia-framing-ui"],
   # L9: Cell/motion/human simulation integration
   ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "machinekit-process-assembly", "machinekit-process-cnc", "machinekit-process-foam", "machinekit-process-pressbrake", "machinekit-process-screwdriving", "machinekit-process-session", "simkit-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-headless", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "robotd", "simkit-ui", "aec-web", "aec/bimkit/examples", "cad/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
+  ["machines/**", "app-headless", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "robotd", "simkit-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses
   ["app-core-testing", "gearkit-tests", "machinekit-bench-mill-testing", "machinekit-machine-tending-testing", "machinekit-press-brake-testing", "machinekit-sheet-router-testing", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
 ]
@@ -114,17 +114,17 @@ applicationOnly = ["robotkit"]
 [layering.forbid]
 # Desktop app shell stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
 app = [
-  "bimkit",
-  "bimkit.core",
-  "bimkit.geometry",
-  "bimkit.ifc",
+  "materia-bim",
+  "materia-bim-core",
+  "materia-bim-geometry",
+  "materia-bim-ifc",
   "collisionkit-native",
   "componentkit",
   "componentkit.commands",
   "componentkit.extensions",
-  "framingkit",
-  "framingkit.authoring",
-  "framingkit.geometry",
+  "materia-framing",
+  "materia-framing-authoring",
+  "materia-framing-geometry",
   "haxeon-expression",
   "haxeon-schema",
   "humankit",
@@ -249,18 +249,9 @@ redundant-package-dirs = [
 ]
 # Legacy dotted package names scheduled for removal in the *kit -> materia-* rename.
 kebab-case-package-names = [
-  "archkit.commands",
-  "bimkit.core",
-  "bimkit.geometry",
-  "bimkit.ifc",
-  "bimkit.ui",
-  "buildingkit.commands",
   "cnckit.commands",
   "componentkit.commands",
   "componentkit.extensions",
-  "framingkit.authoring",
-  "framingkit.geometry",
-  "framingkit.ui",
   "manufacturingkit.sheet",
   "processkit.foam",
   "processkit.modbus",
@@ -329,39 +320,39 @@ shared-mutable-static = [
 ]
 
 [[projects]]
-path = "aec/archkit/tests/haxeon.toml"
-name = "archkit"
+path = "aec/arch/tests/haxeon.toml"
+name = "materia-arch"
 
 [[projects]]
 path = "aec/codes-pt/tests/haxeon.toml"
 name = "codes-pt"
 
 [[projects]]
-path = "aec/buildingkit/tests/haxeon.toml"
-name = "buildingkit"
+path = "aec/building/tests/haxeon.toml"
+name = "materia-building"
 
 [[projects]]
-path = "aec/bimkit/ifc/tests/haxeon.toml"
-name = "bimkit-ifc"
+path = "aec/bim/ifc/tests/haxeon.toml"
+name = "materia-bim-ifc"
 tags = ["cadkit"]
 
 [[projects]]
-path = "aec/bimkit/core/tests/haxeon.toml"
-name = "bimkit-core"
+path = "aec/bim/core/tests/haxeon.toml"
+name = "materia-bim-core"
 
 [[projects]]
-path = "aec/bimkit/tests/haxeon.toml"
-name = "bimkit"
+path = "aec/bim/tests/haxeon.toml"
+name = "materia-bim"
 tags = ["cadkit"]
 
 [[projects]]
-path = "aec/bimkit/geometry/tests/haxeon.toml"
-name = "bimkit-geometry"
+path = "aec/bim/geometry/tests/haxeon.toml"
+name = "materia-bim-geometry"
 tags = ["cadkit"]
 
 [[projects]]
-path = "aec/cabinetrykit/tests/haxeon.toml"
-name = "cabinetrykit"
+path = "aec/cabinetry/tests/haxeon.toml"
+name = "materia-cabinetry"
 
 [[projects]]
 path = "cad/ir/tests/haxeon.toml"
@@ -381,17 +372,17 @@ path = "core/drawingkit/tests/haxeon.toml"
 name = "drawingkit"
 
 [[projects]]
-path = "aec/framingkit/tests/haxeon.toml"
-name = "framingkit"
+path = "aec/framing/tests/haxeon.toml"
+name = "materia-framing"
 
 [[projects]]
-path = "aec/framingkit/geometry/tests/haxeon.toml"
-name = "framingkit-geometry"
+path = "aec/framing/geometry/tests/haxeon.toml"
+name = "materia-framing-geometry"
 tags = ["cadkit"]
 
 [[projects]]
-path = "aec/terrainkit/tests/haxeon.toml"
-name = "terrainkit"
+path = "aec/terrain/tests/haxeon.toml"
+name = "materia-terrain"
 
 [[projects]]
 path = "core/materialkit/tests/haxeon.toml"
@@ -647,8 +638,8 @@ tags = ["cadkit", "mujoco"]
 cache = false
 
 [[projects]]
-path = "aec/bimkit/ui/tests/haxeon.toml"
-name = "bimkit-ui"
+path = "aec/bim/ui/tests/haxeon.toml"
+name = "materia-bim-ui"
 tags = ["cadkit"]
 
 [[projects]]

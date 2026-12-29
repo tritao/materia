@@ -11,7 +11,7 @@
      "implements": [
       "ExtensionCapability"
      ],
-     "doc": "Capability wrapper carrying `archkit.BuildingExtension`s without coupling `core/componentkit/commands` to `archkit`.",
+     "doc": "Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `core/componentkit/commands` to `materia.arch`.",
      "fields": [
       {
        "name": "extensions",
@@ -44,7 +44,7 @@
        "kind": "method",
        "signature": "(?catalog:ExtensionCatalog):Array<BuildingExtension>",
        "static": true,
-       "doc": "All `archkit.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`)."
+       "doc": "All `materia.arch.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`)."
       },
       {
        "name": "framingExtension",

@@ -1,0 +1,5 @@
+entry = "Main"
+dependencies = ["materia-arch"]
+
+[package]
+name = "materia-arch-benchmarks"

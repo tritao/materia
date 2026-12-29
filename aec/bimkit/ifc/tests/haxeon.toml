@@ -1,5 +1,0 @@
-rootPackage = "bimkit.ifc.tests"
-dependencies = ["archkit", "bimkit", "bimkit.geometry", "bimkit.ifc", "framingkit.authoring"]
-
-[package]
-name = "bimkit-ifc-tests"

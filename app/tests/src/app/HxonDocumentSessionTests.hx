@@ -481,7 +481,7 @@ part "Mini Block" #c001 {
       wall: directory.join("wall.hxon").toString(),
       both: directory.join("both.hxon").toString()
     };
-    Files.writeText(files.base, Files.readText(repoRoot() + "/aec/archkit/examples/stack.hxon").unwrap()).unwrap();
+    Files.writeText(files.base, Files.readText(repoRoot() + "/aec/arch/examples/stack.hxon").unwrap()).unwrap();
     Files.writeText(files.roof, 'variant "High roof" { base = "house.hxon" set "c1" { height = 3400mm } }').unwrap();
     Files.writeText(files.wall,
       'variant "Thick walls" { base = "house.hxon" set "e11" { thickness = 150mm } }').unwrap();

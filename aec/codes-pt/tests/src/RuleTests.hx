@@ -1,26 +1,26 @@
-import archkit.BoardSchedule;
-import archkit.FloorMeasure.FloorSpan;
-import archkit.Plan;
 import codes.pt.ClearFloor;
 import codes.pt.Rule.RuleResult;
+import materia.arch.BoardSchedule;
+import materia.arch.FloorMeasure.FloorSpan;
+import materia.arch.Plan;
 import std.document.DocumentVariant;
 import std.test.Expect;
 
 function loadHouseSource(name:String):String {
   #if wasm
   final embedded:Map<String, String> = [
-    "housing-t2.hxon" => Embed.text("../../../framingkit/examples/housing-t2.hxon"),
-    "housing-t3.hxon" => Embed.text("../../../framingkit/examples/housing-t3.hxon"),
-    "kits/casa-patio-t2-plan.hxon" => Embed.text("../../../framingkit/examples/kits/casa-patio-t2-plan.hxon"),
-    "../../archkit/examples/kits/casa-patio-lgs.hxon"
-      => Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon")
+    "housing-t2.hxon" => Embed.text("../../../framing/examples/housing-t2.hxon"),
+    "housing-t3.hxon" => Embed.text("../../../framing/examples/housing-t3.hxon"),
+    "kits/casa-patio-t2-plan.hxon" => Embed.text("../../../framing/examples/kits/casa-patio-t2-plan.hxon"),
+    "../../arch/examples/kits/casa-patio-lgs.hxon"
+      => Embed.text("../../../arch/examples/kits/casa-patio-lgs.hxon")
   ];
   return DocumentVariant.open(name, path -> {
     final text = embedded.get(path);
     return text == null ? Err('Missing embedded $path') : Ok(text);
   }).unwrap();
   #else
-  return DocumentVariant.open('../../framingkit/examples/$name').unwrap();
+  return DocumentVariant.open('../../framing/examples/$name').unwrap();
   #end
 }
 

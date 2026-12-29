@@ -1,0 +1,8 @@
+rootPackage = "materia.bim.core.tests"
+dependencies = ["materia-bim-core", "materia-terrain"]
+
+[package]
+name = "materia-bim-core-tests"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

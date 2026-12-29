@@ -116,7 +116,7 @@ class UsabilitySuite {
   static final MACHINE_WINDOWS = [[1600.0, 1000.0], [1200.0, 800.0], [960.0, 720.0], [900.0, 720.0]];
 
   /** The building the Code, Materials and extrusion lock steps work on, always as a copy. */
-  static inline final BUILDING = "aec/archkit/examples/apartment.hxon";
+  static inline final BUILDING = "aec/arch/examples/apartment.hxon";
   /** The cutting plan fixture, always read from a copy beside a temporary project. */
   static inline final CUTTING_PLAN =
     "app/tests/fixtures/cutting-plan/materia.project.hxon.sheet.json";

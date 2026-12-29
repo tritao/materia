@@ -1,5 +1,0 @@
-rootPackage = "bimkit.geometry"
-dependencies = ["archkit", "bimkit", "bimkit.core", "componentkit", "haxeon-expression", "materia-cad"]
-
-[package]
-name = "bimkit.geometry"

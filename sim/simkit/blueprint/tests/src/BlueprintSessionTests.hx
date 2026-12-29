@@ -1,6 +1,5 @@
 import app.core.testing.ContextView;
 import app.core.testing.TestFonts;
-import archkit.WindowBlueprint;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
@@ -9,6 +8,7 @@ import haxeon.ui.core.UiContext;
 import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
+import materia.arch.WindowBlueprint;
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintIntegrity;

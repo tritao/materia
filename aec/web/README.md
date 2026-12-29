@@ -1,8 +1,8 @@
 # Materia Pure-Data AEC Wasm-GC Studio & Configurator
 
 Zero-OCCT, zero-filesystem browser AEC studio, live HXON editor, and configurator built directly on
-top of Materia's pure-data AEC kits (`archkit`, `bimkit`, `bimkit.core`, `framingkit`, `framingkit.authoring`,
-`codes-pt`, `buildingkit`, `supplykit`, `drawingkit`, and `std.schema.HxonAssist`).
+top of Materia's pure-data AEC kits (`materia-arch`, `materia-bim`, `materia.bim.core`, `materia-framing`, `materia.framing.authoring`,
+`codes-pt`, `materia-building`, `supplykit`, `drawingkit`, and `std.schema.HxonAssist`).
 
 ## Embedded Canonical Buildings
 
@@ -15,13 +15,13 @@ top of Materia's pure-data AEC kits (`archkit`, `bimkit`, `bimkit.core`, `framin
 ## Studio Features
 
 - **In-Browser HXON Intelligence (`op: "assist"`)**: powered by `std.schema.HxonAssist` against
-  `archkit.Plan.schema()` using 1-based `(line, column)` Unicode code-point coordinates. Provides live
+  `materia.arch.Plan.schema()` using 1-based `(line, column)` Unicode code-point coordinates. Provides live
   debounced evaluation, inline schema/syntax diagnostics (click to jump), `Ctrl+Space` schema-aware
   completions, hover documentation, and `#id` symbol outline linked bidirectionally with 3D picking.
 - **4 Pure-Data Client-Side Exports (`op: "exportSheet"` & `op: "exportIfc"`)**: instant zero-server-round-trip
   **Download SVG**, **Download DXF (R12 / `AC1009`)** with native `ARC`/`CIRCLE` door swings,
   **Download PDF/A-2b** rendered purely in-browser by `drawingkit.SheetPdf`, and **Download IFC4**
-  (`ISO-10303-21`) generated directly in Wasm-GC by `bimkit.IfcExporter`.
+  (`ISO-10303-21`) generated directly in Wasm-GC by `materia.bim.IfcExporter`.
 
 ## Build & Verify
 

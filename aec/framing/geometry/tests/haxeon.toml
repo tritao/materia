@@ -1,0 +1,5 @@
+rootPackage = "materia.framing.geometry.tests"
+dependencies = ["materia-arch", "materia-cad", "materia-framing-authoring", "materia-framing-geometry"]
+
+[package]
+name = "materia-framing-geometry-tests"

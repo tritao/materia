@@ -1,8 +1,6 @@
 entry = "tests.CadBridgeTests"
 sourceRoots = ["src", "collision/src"]
 dependencies = [
-  "bimkit.core",
-  "bimkit.geometry",
   "cadbridge",
   "cadbridge-bim",
   "cadbridge-process",
@@ -17,6 +15,8 @@ dependencies = [
   "machinekit-robotics",
   "machinekit-testing",
   "machinekit-welding",
+  "materia-bim-core",
+  "materia-bim-geometry",
   "materia-cad",
   "processkit",
   "processkit-testing",

@@ -5,19 +5,19 @@ import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
-import archkit.Plan;
-import bimkit.ui.ArchitectureSession;
-import buildingkit.BuildingMillwork;
-import cabinetrykit.PanelCnc;
-import cabinetrykit.PanelCnc.RouterProfile;
-import cabinetrykit.PanelCnc.SheetCncProgram;
-import cabinetrykit.PanelNesting.NestedSheet;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import machinekit.process.cnc.StockSimulationSession;
 import machinekit.process.cnc.StockSimulationSession.StockSimulationVerification;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import machinekit.ui.StockSimulationRenderContributor;
+import materia.arch.Plan;
+import materia.bim.ui.ArchitectureSession;
+import materia.building.BuildingMillwork;
+import materia.cabinetry.PanelCnc;
+import materia.cabinetry.PanelCnc.RouterProfile;
+import materia.cabinetry.PanelCnc.SheetCncProgram;
+import materia.cabinetry.PanelNesting.NestedSheet;
 
 /** Result of generating and 3D-verifying one nested cabinetry CNC sheet via StockKit. */
 struct CabinetryCncSheetCheck {

@@ -1,0 +1,20 @@
+rootPackage = "materia.building.commands"
+dependencies = [
+  "codes-pt",
+  "drawingkit",
+  "haxeon-document",
+  "haxeon-mcp",
+  "materia-arch",
+  "materia-bim",
+  "materia-building",
+  "materia-framing",
+  "materia-framing-authoring",
+  "projectkit",
+  "supplykit",
+]
+
+[package]
+name = "materia-building-commands"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

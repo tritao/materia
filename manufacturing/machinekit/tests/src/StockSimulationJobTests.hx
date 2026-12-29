@@ -1,11 +1,11 @@
-import cabinetrykit.CabinetUnits;
-import cabinetrykit.CabinetUnits.CountertopCutoutSpec;
-import cabinetrykit.CabinetUnits.CountertopSpec;
-import cabinetrykit.PanelCnc;
-import cabinetrykit.PanelCnc.RouterProfile;
-import cabinetrykit.PanelNesting;
-import cabinetrykit.PanelNesting.SheetBoardSpec;
 import machinekit.process.cnc.StockSimulationSession;
+import materia.cabinetry.CabinetUnits;
+import materia.cabinetry.CabinetUnits.CountertopCutoutSpec;
+import materia.cabinetry.CabinetUnits.CountertopSpec;
+import materia.cabinetry.PanelCnc;
+import materia.cabinetry.PanelCnc.RouterProfile;
+import materia.cabinetry.PanelNesting;
+import materia.cabinetry.PanelNesting.SheetBoardSpec;
 import std.fs.Files;
 import std.test.Expect;
 

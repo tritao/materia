@@ -1,11 +1,11 @@
 package aec.web;
 
 import aec.web.AecWebJson.round2;
-import bimkit.IfcReader;
-import bimkit.IfcReader.IfcDocument;
-import bimkit.IfcReader.IfcIssueKind;
-import bimkit.IfcReader.IfcSpatialInfo;
-import bimkit.IfcReaderGeometry;
+import materia.bim.IfcReader;
+import materia.bim.IfcReader.IfcDocument;
+import materia.bim.IfcReader.IfcIssueKind;
+import materia.bim.IfcReader.IfcSpatialInfo;
+import materia.bim.IfcReaderGeometry;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -19,7 +19,7 @@ internal typedef IfcInspection = {
 }
 
 /**
- * Offline IFC4 STEP inspection via `bimkit.IfcReader`: header, spatial tree, element counts,
+ * Offline IFC4 STEP inspection via `materia.bim.IfcReader`: header, spatial tree, element counts,
  * and validation diagnostics.
  */
 internal class AecWebIfc {

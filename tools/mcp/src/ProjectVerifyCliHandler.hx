@@ -1,7 +1,7 @@
 import AecCliHandlers.IfcCliHandler;
-import buildingkit.commands.AecCommandService.AecInspectIfcRequest;
-import buildingkit.commands.AecVerificationGate;
-import buildingkit.commands.AecVerificationGate.AecVerifyRequest;
+import materia.building.commands.AecCommandService.AecInspectIfcRequest;
+import materia.building.commands.AecVerificationGate;
+import materia.building.commands.AecVerificationGate.AecVerifyRequest;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.ExtensionCatalog;
 import componentkit.commands.ProjectVerificationGate;
@@ -27,7 +27,7 @@ private typedef VerifyArgs = {
  * - `<building|site> [--catalog <path>] [--max-mass <steel kg>] [--max-cost <eur>] [--strict-warnings] [--human]`
  *   runs `AecVerificationGate` (5 checks on a building, 3 on a site).
  * - `<model.ifc> [--strict-warnings] [--human]`
- *   validates an IFC4 STEP file via `aec.inspect_ifc` (`bimkit.IfcReader`).
+ *   validates an IFC4 STEP file via `aec.inspect_ifc` (`materia.bim.IfcReader`).
  *
  * Returns `Ok(output)` (exit 0) when every check passes, and `Err(output)` (exit 1) carrying the structured
  * JSON report when any check or budget gate fails.

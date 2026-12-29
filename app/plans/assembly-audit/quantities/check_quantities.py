@@ -11,7 +11,7 @@ import csv
 import io
 import subprocess
 
-FOLDER = "aec/framingkit/examples/"
+FOLDER = "aec/framing/examples/"
 FILES = {
     "register": "housing-part-register.csv",
     "bars": "housing-batches.csv",

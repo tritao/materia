@@ -1,9 +1,5 @@
 entry = "MateriaMcpMain"
 dependencies = [
-  "archkit",
-  "archkit.commands",
-  "buildingkit",
-  "buildingkit.commands",
   "camkit-commands",
   "cnckit.commands",
   "componentkit.commands",
@@ -11,6 +7,10 @@ dependencies = [
   "haxeon-document",
   "haxeon-gpu",
   "haxeon-mcp",
+  "materia-arch",
+  "materia-arch-commands",
+  "materia-building",
+  "materia-building-commands",
   "materia-cad",
   "materia-cad-commands",
   "materia-cad-sheetmetal-commands",

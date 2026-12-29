@@ -70,7 +70,7 @@ class BimEditorProjectionTests {
     check(Math.abs(riser.width - 0.025) + Math.abs(riser.height - 0.025) + Math.abs(riser.depth - 1.9) < 1e-6,
       "the riser has the run's diameter and length");
     check(slanted.width > 1 && slanted.width < 1.025 && Math.abs(slanted.depth - 0.025) < 1e-6, "a run can be oblique");
-    for (route in archkit.ServiceLayout.resolve(editing.plan).unwrap()) {
+    for (route in materia.arch.ServiceLayout.resolve(editing.plan).unwrap()) {
       final item = at("hxon:" + route.id + ":derived:segment/" + route.index);
       function byte(v:Float):Int return Math.round(v * 255);
       final ink = "#" + std.text.Format.hex(byte(item.red) << 16 | byte(item.green) << 8 | byte(item.blue), 6)
@@ -107,7 +107,7 @@ class BimEditorProjectionTests {
 
     // The tree lists every run with its points, and a point can be inspected.
     final ids = [for (r in scene.records()) r.id];
-    final tree = bimkit.ui.ArchitectureHierarchy(() -> editing.plan.building, () -> editing.shownServices())
+    final tree = materia.bim.ui.ArchitectureHierarchy(() -> editing.plan.building, () -> editing.shownServices())
       .build(ids, id -> at(id).label) ?? throw Exception("Missing tree");
     check(tree.children["arch:service:r1"]?.join(",")
       == "hxon:p2,hxon:r1:derived:segment/1,hxon:p3,hxon:r1:derived:segment/2,hxon:p4",
@@ -116,7 +116,7 @@ class BimEditorProjectionTests {
     for (id in ["hxon:p0", "hxon:p5", "hxon:r1:derived:segment/2"]) {
       _ = scene.select(id);
       editing.followSelection(id);
-      check(bimkit.ui.ArchitectureInspector.properties(editing, id).length > 0, "inspect " + id);
+      check(materia.bim.ui.ArchitectureInspector.properties(editing, id).length > 0, "inspect " + id);
     }
 
     // Hiding them leaves the building, the plan and the file alone.

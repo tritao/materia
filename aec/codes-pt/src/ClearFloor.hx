@@ -1,6 +1,6 @@
 package codes.pt;
 
-import archkit.FloorMeasure.FloorSpan;
+import materia.arch.FloorMeasure.FloorSpan;
 
 private struct FloorEdge {
   public final vertical:Bool;

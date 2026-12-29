@@ -1,0 +1,21 @@
+rootPackage = "materia.building.tests"
+dependencies = [
+  "codes-pt",
+  "componentkit",
+  "drawingkit",
+  "haxeon-document",
+  "materia-arch",
+  "materia-building",
+  "materia-cabinetry",
+  "materia-framing",
+  "materia-framing-authoring",
+  "materia-terrain",
+  "projectkit.authoring",
+  "supplykit",
+]
+
+[package]
+name = "materia-building-tests"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

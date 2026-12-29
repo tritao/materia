@@ -139,7 +139,7 @@ walks into and is never pushed back.
 | Press brake and bend planning | `machinekit.pressbrake`, `machinekit.pressbrake.planning` |
 | Gear teeth, hobs, inspection | `gearkit`: `GearSpec`, `ToothProfile`, `ConjugateRack`, `HobDesign`, `GearMeasurement`, `Iso1328` |
 | Transmission gears as parts | `machinekit.transmission`: `SpurGear`, `HelicalPinion` |
-| BIM model, projection, IFC | [`bimkit.core`](../../../aec/bimkit/core/README.md) (`Building`), [`bimkit.geometry`](../../../aec/bimkit/geometry/README.md) (`Materialize`, `LiveModel`), [`bimkit`](../../../aec/bimkit/README.md) (`BimDocument`, `BimSchema`, `HostRelationship`, `BimCodec`, `IfcExporter`) |
+| BIM model, projection, IFC | [`materia.bim.core`](../../../aec/bim/core/README.md) (`Building`), [`materia.bim.geometry`](../../../aec/bim/geometry/README.md) (`Materialize`, `LiveModel`), [`materia-bim`](../../../aec/bim/README.md) (`BimDocument`, `BimSchema`, `HostRelationship`, `BimCodec`, `IfcExporter`) |
 | GlTF import, clips, blending, IK | [`haxeon/packages/animation`](../../../haxeon/packages/animation/README.md): `AnimationAsset`, `AnimationInstance`, `ClipPlayer` |
 | Standard skeleton and landmarks | `haxeon.animation.rig`: `HumanBone`, `RigMapping`, `HumanoidRig`, `HumanPose` |
 | SceneKit presentation | [`animkit`](../../../sim/animkit/README.md): `animkit.scene.SkinnedModel` |

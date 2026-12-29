@@ -2,17 +2,17 @@ package tests;
 
 import app.core.testing.UiQuery;
 import app.project.ProjectDocumentSession;
-import bimkit.ui.ArchKitPanel;
-import bimkit.ui.ArchitectureGeometry;
-import bimkit.ui.ArchitectureInspector;
-import bimkit.ui.BuildingPanel;
 import codes.pt.Rule.RuleStatus;
-import framingkit.ConnectionAudit.AuditFinding;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.hxon.HxonCodeState;
 import haxeon.ui.theme.Theme;
+import materia.bim.ui.ArchKitPanel;
+import materia.bim.ui.ArchitectureGeometry;
+import materia.bim.ui.ArchitectureInspector;
+import materia.bim.ui.BuildingPanel;
 import materia.cad.ui.HxonDocumentSession;
+import materia.framing.ConnectionAudit.AuditFinding;
 import projectkit.scene.RepositoryFiles;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -22,7 +22,7 @@ import std.fs.TempDir;
  *  1. 3D scene record ID -> `#id` -> exact `HxonCodeState` line/span focus
  *  2. reverse lookup (`blockIdAtLine` & `selectAtLine`) and imported kit symbol resolution
  *  3. `BuildingPanel` clickable source-link actions without clobbering unsaved drafts
- * Site, part and assembly documents are covered by `bimkit-ui-tests`, `materia-cad-ui-tests` and `simkit-blueprint-tests`.
+ * Site, part and assembly documents are covered by `materia-bim-ui-tests`, `materia-cad-ui-tests` and `simkit-blueprint-tests`.
  */
 class AecSourceLinkTests {
   static function check(ok:Bool, message:String):Void {
@@ -240,7 +240,7 @@ Building "Link House" #1 {
   }
 
   static function testImportedKitSymbolResolution():Void {
-    final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon");
+    final housePath = RepositoryFiles.resolve("aec/framing/examples/housing-t2.hxon");
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);

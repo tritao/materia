@@ -1,8 +1,8 @@
 package cadbridge.bim;
 
 import CadKit;
-import bimkit.geometry.LiveModel;
 import cadbridge.process.FaceBridge;
+import materia.bim.geometry.LiveModel;
 import materia.cad.Face;
 import processkit.work.Provenance;
 import processkit.work.SourceKind;
@@ -13,7 +13,7 @@ import spatialkit.Vec3;
 /**
  * Converts a `LiveModel` wall's side face into a `WorkSurface`. Hosted
  * windows/doors are already boolean-cut out of the wall solid by
- * `bimkit.geometry` (`BlueprintCompiler` opening tools), so they surface as
+ * `materia.bim.geometry` (`BlueprintCompiler` opening tools), so they surface as
  * `FaceBridge` exclusions automatically: one inner wire, and so one exclusion,
  * per opening. BimKit uses millimeter dimensions, so geometry is scaled by
  * 1/1000 into RobotKit's meters.

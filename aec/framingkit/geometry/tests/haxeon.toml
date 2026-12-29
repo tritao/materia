@@ -1,5 +1,0 @@
-rootPackage = "framingkit.geometry.tests"
-dependencies = ["archkit", "framingkit.authoring", "framingkit.geometry", "materia-cad"]
-
-[package]
-name = "framingkit-geometry-tests"

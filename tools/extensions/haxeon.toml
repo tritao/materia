@@ -1,17 +1,17 @@
 rootPackage = "materia.extensions"
 dependencies = [
-  "archkit",
-  "buildingkit",
-  "buildingkit.commands",
   "componentkit",
   "componentkit.commands",
   "componentkit.extensions",
-  "framingkit.authoring",
   "haxeon-document",
   "machinekit-core",
+  "materia-arch",
+  "materia-building",
+  "materia-building-commands",
   "materia-cad",
   "materia-cad-sheetmetal",
   "materia-cad-sheetmetal-commands",
+  "materia-framing-authoring",
   "materia-jobs",
   "simkit-blueprint",
 ]

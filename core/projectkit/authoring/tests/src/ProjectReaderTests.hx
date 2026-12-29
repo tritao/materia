@@ -32,10 +32,10 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   scoped var temp = TempDir.create().unwrap();
   final path = temp.path.join("materia.project.hxon");
   Files.writeText(path, mixed).unwrap();
-  for (dir in ["aec/archkit/examples", "machines/xyz-stage", "cad/examples"])
+  for (dir in ["aec/arch/examples", "machines/xyz-stage", "cad/examples"])
     Files.createDirectory(temp.path.join(dir)).unwrap();
-  Files.writeText(temp.path.join("aec/archkit/examples/house.hxon"),
-    Embed.text("../../../../../aec/archkit/examples/house.hxon")).unwrap();
+  Files.writeText(temp.path.join("aec/arch/examples/house.hxon"),
+    Embed.text("../../../../../aec/arch/examples/house.hxon")).unwrap();
   Files.writeText(temp.path.join("machines/xyz-stage/xyz-stage.assembly.hxon"),
     Embed.text("../../../../../machines/xyz-stage/xyz-stage.assembly.hxon")).unwrap();
   rejects(ProjectFiles.open(path), "#c1");
@@ -84,7 +84,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
 }
 
 @:test function identitySurvivesRenameAndRelocation():Void {
-  final model = ProjectReader.parseHxon(mixed.replace("Riverside", "Annex").replace("aec/archkit/examples/house.hxon",
+  final model = ProjectReader.parseHxon(mixed.replace("Riverside", "Annex").replace("aec/arch/examples/house.hxon",
     "rooms/annex.hxon")).unwrap();
   switch model.content {
     case Documents(root, links):
@@ -106,12 +106,12 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
     "./other.hxon",
     "a/./file.hxon"
   ]) {
-    rejects(ProjectReader.parseHxon(mixed.replace("aec/archkit/examples/house.hxon", path)), "project-relative");
+    rejects(ProjectReader.parseHxon(mixed.replace("aec/arch/examples/house.hxon", path)), "project-relative");
   }
   rejects(ProjectReader.parseHxon(mixed.replace('root = #a1', 'root = "00"')), "no block has the ID #00");
   rejects(ProjectReader.parseHxon(mixed.replace("#b1 {", "{")), "Missing document");
   rejects(ProjectReader.parseHxon(mixed.replace("#b1", "#a1")), "Duplicate");
-  rejects(ProjectReader.parseHxon(mixed.replace("aec/archkit/examples/house.hxon",
+  rejects(ProjectReader.parseHxon(mixed.replace("aec/arch/examples/house.hxon",
     "machines/xyz-stage/xyz-stage.assembly.hxon")), "Duplicate source");
   rejects(ProjectReader.parseHxon(mixed.replace("lug.part.hxon", "lug.hxon")), "invalid part");
   rejects(ProjectReader.parseHxon(mixed.replace('"part"', '"unsupported"')), "invalid unsupported filename");

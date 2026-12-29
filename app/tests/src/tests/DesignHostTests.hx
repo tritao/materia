@@ -18,7 +18,7 @@ class DesignHostTests {
     final directory = "build/design-host-tests";
     Files.createDirectory(directory).unwrap();
     final path = directory + "/building.hxon";
-    final source = Embed.text("../../../../aec/archkit/examples/house.hxon");
+    final source = Embed.text("../../../../aec/arch/examples/house.hxon");
     Files.writeText(path, source).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
@@ -109,7 +109,7 @@ class DesignHostTests {
   }
 
   /** What the Code panel says about valid, restored and wrong text, and how the keyboard and the error lead on. */
-  static function codePanel(editor:EditorApp, editing:bimkit.ui.ArchitectureSession, frame:LayoutFrame):Void {
+  static function codePanel(editor:EditorApp, editing:materia.bim.ui.ArchitectureSession, frame:LayoutFrame):Void {
     final accepted = editing.accepted;
     function settle():haxeon.ui.core.RenderNode {
       std.time.Clock.sleep(0.45);

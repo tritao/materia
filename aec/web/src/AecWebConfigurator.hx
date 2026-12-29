@@ -76,7 +76,7 @@ class AecWebConfigurator {
   }
 
   /**
-   * Pure-data HXON language intelligence powered by `std.schema.HxonAssist` against `archkit.Plan.schema()`.
+   * Pure-data HXON language intelligence powered by `std.schema.HxonAssist` against `materia.arch.Plan.schema()`.
    *
    * Coordinates (`line`, `column`) are **1-based** (1-based line number, 1-based Unicode code-point column),
    * matching `HxonAssist.offsetAt`, `HxonDiagnostic`, and `HxonCodeBlock`.
@@ -102,7 +102,7 @@ class AecWebConfigurator {
   }
 
   /**
-   * Parse and validate an IFC4 STEP (`.ifc`) file offline in Wasm-GC using pure-data `bimkit.IfcReader`.
+   * Parse and validate an IFC4 STEP (`.ifc`) file offline in Wasm-GC using pure-data `materia.bim.IfcReader`.
    */
   public static function inspectIfc(source:String, ?fileName:String, strictWarnings:Bool = false):JsonValue {
     return AecWebIfc.inspect(source, fileName, strictWarnings).fullJson;

@@ -3,8 +3,8 @@ rootPackage = "audit.aec.tests"
 name = "aec-occurrence-audit"
 
 [dependencies]
-"archkit" = { workspace = true }
-"cabinetrykit" = { workspace = true }
-"buildingkit" = { workspace = true }
-"framingkit" = { workspace = true }
+"materia-arch" = { workspace = true }
+"materia-cabinetry" = { workspace = true }
+"materia-building" = { workspace = true }
+"materia-framing" = { workspace = true }
 "projectkit" = { workspace = true }
