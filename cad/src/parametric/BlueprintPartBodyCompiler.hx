@@ -165,7 +165,7 @@ internal class BlueprintPartBodyCompiler {
     final exact = try lowerNamed(source, options);
     checkpoints = exact;
     final graph = exact?.graph;
-    final lowered = graph != null ? null : try FeatureGraphLowerer.tryLowerSource(source, null,
+    final lowered = graph != null || needsDocument(source) ? null : try FeatureGraphLowerer.tryLowerSource(source, null,
       null, options.importedMeshes, true);
     if (exact != null && graph != null) {
       for (body in graph.bodies) {
@@ -299,10 +299,12 @@ internal class BlueprintPartBodyCompiler {
           final graph = exact.graph;
           if (graph != null) return Ok(try checkpointOutput(exact, graph, blueprint.ports));
         }
-        lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource, null, null, options.importedMeshes) {
-          case Ok(l): l;
-          case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-        };
+        if (!needsDocument(effectiveSource)) {
+          lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource, null, null, options.importedMeshes) {
+            case Ok(l): l;
+            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+          };
+        }
     }
 
     if (lowered != null) {
@@ -332,6 +334,20 @@ internal class BlueprintPartBodyCompiler {
     return switch DocumentHxon.parse(docSource, null, null, null, null, assetStore) {
       case Ok(document): Ok(documentOutput(document));
       case Err(e): Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+    };
+  }
+
+  /**
+   * Whether the part's face attributes need `DocumentHxon`. Sheet metal stays on the FeatureGraph: the document here
+   * has no extension that evaluates it.
+   */
+  static function needsDocument(source:String):Bool {
+    return switch DocumentHxonSchema.open(source, Units.metricMm()) {
+      case Ok(opened):
+        final part = opened.value;
+        part.sheetBase.length == 0 && part.body.all(body -> body.sheetBase.length == 0)
+          && HxonThreadAttributes.required(part);
+      case Err(_): false;
     };
   }
 

@@ -86,8 +86,22 @@ class DocumentHxonFinishEval {
           || node.field("included_angle") != null)
           ? data.included_angle.value * (180.0 / Math.PI)
           : null;
+        final designation = data.thread;
+        if (designation == null && (data.style == "tapped" || data.thread_depth != null)) {
+          throw ParametricError('hole "$label": a tapped hole needs thread = "M..."');
+        }
+        final thread = designation == null ? null : HxonThreadAttributes.internalSpec(designation, 'hole "$label"');
+        if (thread != null && data.diameter.value >= thread.majorDiameter) {
+          throw ParametricError('hole "$label": the tap drill diameter must be below that of ${thread.designation}');
+        }
+        final threadDepth = data.thread_depth;
+        if (threadDepth != null && !(threadDepth.value > 0)) {
+          throw ParametricError('hole "$label": thread_depth must be positive');
+        }
+        // A tapped hole has a plain bore.
+        final style = data.style == "tapped" ? "plain" : data.style;
         final resolvedRecess = context.valid(PartFeatureSemantics.resolveHoleRecess(boreDia * 0.5, availableDepth, {
-          style: data.style,
+          style: style,
           recessDiameter: legacyRecessDia,
           recessDepth: legacyRecessDep,
           includedAngleDeg: legacyIncAngleDeg,
@@ -98,6 +112,9 @@ class DocumentHxonFinishEval {
           csinkDiameter: context.mmOpt(data.countersink_diameter),
           csinkAngleDeg: csAngOpt
         }), 'hole "$label": ');
+        if (thread != null && !resolvedRecess.match(HolePlain)) {
+          throw ParametricError('hole "$label": recessed tapped holes are unsupported');
+        }
         final countOpt:Null<Float> = data.count == null ? null : (data.count:Float);
         final boltCircle =
           context.valid(PartFeatureSemantics.resolveBoltCircle(context.mmOpt(data.bolt_circle_diameter),
@@ -132,14 +149,16 @@ class DocumentHxonFinishEval {
               offset: 0.0,
               flipped: false
             },
-            recess.style,
+            thread == null ? recess.style : "tapped",
             effMode,
             boreDia,
             {
               depth: boreDepth,
               recessDiameter: recess.dia,
               recessDepth: recess.depth,
-              includedAngle: recess.angle
+              includedAngle: recess.angle,
+              thread: thread,
+              threadDepth: context.mmOpt(data.thread_depth)
             }));
           asTool(tool, toolLabel);
           return tool;

@@ -571,7 +571,7 @@ schema "part" {
     field "style" {
       type = "String"
       default = "plain"
-      values = ["plain", "counterbore", "countersink"]
+      values = ["plain", "counterbore", "countersink", "tapped"]
     }
     field "mode" { type = "String" default = "through-all" values = ["blind", "through-all"] }
     field "through_all" { type = "Bool" default = false }
@@ -597,6 +597,12 @@ schema "part" {
     field "face_position" { type = "String" default = "max" values = ["all", "min", "max", "ends"] }
     field "face_name" { type = "String" required = false }
     field "cut" { type = "Bool" default = true }
+    field "thread" {
+      type = "String"
+      required = false
+      description = "Taps the hole: M8, or M8x1 for a fine pitch. The diameter is then the tap drill."
+    }
+    field "thread_depth" { type = "quantity:length" required = false }
     field "body" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
   }

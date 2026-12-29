@@ -1,7 +1,9 @@
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
+import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.Document;
 import materia.cad.parametric.DocumentHxon;
+import materia.cad.parametric.PartComponent;
 import materia.cad.parametric.SelectionRecipe;
 import materia.cad.parametric.features.BooleanFeature;
 import materia.cad.parametric.features.BooleanOperation;
@@ -13,6 +15,7 @@ import materia.cad.parametric.features.FilletFeature;
 import materia.cad.parametric.features.HoleFeature;
 import materia.cad.parametric.features.SketchFeature;
 import materia.cad.sheetmetal.SheetHxon;
+import materia.cad.threads.Threads;
 import std.document.DocumentVariant;
 import std.document.StructureEdit;
 import std.expression.Units;
@@ -1035,7 +1038,146 @@ part "Turned Bushing" #b001 {
       "wave7SketchPrimitivesAndSheetCutFlatPattern leaked handles");
   }
 
+  /** The single thread of `shape`, which names one cylindrical face of `radius`. */
+  static function threadOn(shape:materia.cad.Shape, designation:String, radius:Float,
+      internal:Bool):materia.cad.threads.ThreadedFace {
+    final threads = shape.threadedFaces();
+    check(threads.length == 1, '$designation: expected one thread, got ${threads.length}');
+    final thread = threads[0];
+    check(thread.spec.designation == designation, 'thread designation is ${thread.spec.designation}');
+    near(thread.spec.majorDiameter, 8.0, "thread major diameter", 1e-9);
+    near(thread.spec.pitch, 1.25, "thread pitch", 1e-9);
+    check(thread.spec.internal == internal, '$designation internal side');
+    final indices = Threads.namedIndices(shape, thread.faceName);
+    check(indices.length == 1, 'thread face ${thread.faceName} resolves to ${indices.length} faces');
+    final face = shape.subshape(CadKit.ShapeKind.Face, indices[0]);
+    defer face.close();
+    check(face.surfaceKind() == CadKit.SurfaceKind.Cylinder, "thread face is a cylinder");
+    near(face.faceAxis().get_radius(), radius, "thread face radius", 1e-6);
+    return thread;
+  }
+
+  static function semanticThreads():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      // A cosmetic `thread` block marks the shaft; a modeled one only cuts.
+      final stud =
+        'part "Stud" #st01 {
+  length_unit = "mm"
+  cylinder "Shaft" #s1 { radius = 4mm from = 0mm to = 7.5mm }
+  thread "M8" #t1 {
+    target = #s1
+    major_diameter = 8mm
+    pitch = 1.25mm
+    length = 7.5mm
+    cosmetic = true
+  }
+}';
+      final studDoc = DocumentHxon.parse(stud).unwrap();
+      defer studDoc.close();
+      final external = threadOn(studDoc.result(), "M8", 4.0, false);
+      near(external.length ?? 0.0, 7.5, "thread length", 1e-9);
+      check(Threads.ofShape(studDoc.result()).length == 1, "the thread is visible on the shaft");
+      final suppressed = DocumentHxon.parse(studDoc.toggleSource("t1").unwrap()).unwrap();
+      defer suppressed.close();
+      check(suppressed.result().threadedFaces().length == 0, "a suppressed thread marks nothing");
+      final modeled = DocumentHxon.parse(stud.replace("cosmetic = true", "cosmetic = false")).unwrap();
+      defer modeled.close();
+      check(modeled.result().threadedFaces().length == 0, "a modeled thread is geometry only");
+
+      // A tapped hole marks its bore, and the mark survives a chamfer of the bore's mouth.
+      final tapped =
+        'part "Tapped Plate" #tp01 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 30mm y = 30mm z = 10mm }
+  hole "Tap" #h1 {
+    target = #b1
+    mode = "through-all"
+    diameter = 6.8mm
+    thread = "M8"
+  }
+  chamfer "Mouth" #c1 {
+    source = #h1
+    distance = 0.5mm
+    edge_geometry = "circle"
+    edge_position = "max"
+    edge_axis = [0, 0, 1]
+    expected_count = 1
+  }
+}';
+      final doc = DocumentHxon.parse(tapped).unwrap();
+      defer doc.close();
+      threadOn(doc.featureByBlockId("h1")?.currentShape() ?? throw Exception("Missing hole"), "M8", 3.4, true);
+      threadOn(doc.result(), "M8", 3.4, true);
+
+      final part = PartComponent.describe("parts/tapped-plate", tapped).unwrap().build(Map()).unwrap();
+      final compiled = BlueprintCompiler.compile(part).unwrap();
+      defer compiled.close();
+      threadOn(compiled.part.shape, "M8", 3.4, true);
+
+      // A blind tapped hole in a named body, with its own thread depth, and a `thread` block on a plain bore.
+      final blind =
+        'part "Two Bosses" #tb01 {
+  length_unit = "mm"
+  body "Left" #bl {
+    block "Base" #b1 { x = 20mm y = 20mm z = 12mm }
+    hole "Tap" #h1 {
+      mode = "blind"
+      depth = 10mm
+      diameter = 6.8mm
+      thread = "M8"
+      thread_depth = 8mm
+    }
+  }
+  body "Right" #br {
+    block "Right Base" #b2 { x = 20mm y = 20mm z = 12mm }
+    hole "Bore" #h2 { mode = "through-all" diameter = 6.8mm }
+    thread "M8" #t2 {
+      target = #h2
+      major_diameter = 8mm
+      pitch = 1.25mm
+      length = 12mm
+      origin_z = -6mm
+      side = "internal"
+      cosmetic = true
+    }
+  }
+}';
+      final bodies = DocumentHxon.parse(blind).unwrap();
+      defer bodies.close();
+      final left = threadOn(bodies.featureByBlockId("h1")?.currentShape() ?? throw Exception("Missing left"),
+        "M8", 3.4, true);
+      near(left.length ?? 0.0, 8.0, "blind thread depth", 1e-5);
+      threadOn(bodies.featureByBlockId("t2")?.currentShape() ?? throw Exception("Missing right"), "M8", 3.4, true);
+      check(bodies.result().threadedFaces().length == 2, "both bodies keep their threads in the part");
+      final both = BlueprintCompiler.compile(PartComponent.describe("parts/two-bosses", blind).unwrap().build(Map())
+        .unwrap()).unwrap();
+      defer both.close();
+      check(both.part.shape.threadedFaces().length == 2, "both compiled bodies keep their threads");
+
+      // A later cut through the tapped bore keeps its thread.
+      final drilled = tapped.replace('chamfer "Mouth" #c1 {',
+        'cylinder "Cross" #x1 {
+    radius = 1mm from = -20mm to = 20mm origin_z = 5mm axis = [1, 0, 0]
+  }
+  boolean "Drill" #d1 { operation = "cut" first = #h1 second = #x1 }
+  chamfer "Mouth" #c1 {')
+        .replace("source = #h1", "source = #d1");
+      final crossed = DocumentHxon.parse(drilled).unwrap();
+      defer crossed.close();
+      threadOn(crossed.result(), "M8", 3.4, true);
+
+      check(DocumentHxon.parse(tapped.replace('thread = "M8"', 'thread = "Q8"')).isErr(), "reject unknown thread");
+      check(DocumentHxon.parse(tapped.replace("diameter = 6.8mm", "diameter = 8.5mm")).isErr(),
+        "reject a tap drill above the major diameter");
+    }
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(), "semanticThreads leaked handles");
+  }
+
   public static function run():Void {
+    semanticThreads();
     wave7SketchPrimitivesAndSheetCutFlatPattern();
     wave6SplitThroughAllAndBoltCircleFeatures();
     wave5CounterboreCountersinkAndThreadFeatures();

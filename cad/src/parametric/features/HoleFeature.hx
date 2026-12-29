@@ -90,7 +90,9 @@ class HoleFeature extends Feature {
     final recessDiameterValue = details?.recessDiameter ?? 1.0;
     final recessDepthValue = details?.recessDepth ?? 1.0;
     final includedAngleValue = details?.includedAngle ?? (Math.PI / 2);
-    final threadDepthValue = details?.threadDepth ?? 1.0;
+    // Zero on a tapped hole threads the whole bore.
+    final untappedDepth = style == "tapped" ? 0.0 : 1.0;
+    final threadDepthValue = details?.threadDepth ?? untappedDepth;
     if (style != "plain" && style != "counterbore" && style != "countersink"
       && style != "tapped") {
       throw ParametricError("hole style must be plain, counterbore, countersink, or tapped");
@@ -105,7 +107,7 @@ class HoleFeature extends Feature {
       && !thread.internal) {
       throw ParametricError("tapped hole needs an internal thread");
     }
-    Parameter(this, "hole.threadDepth", threadDepthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "hole.threadDepth", threadDepthValue, -1, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "hole.x", placement.x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "hole.y", placement.y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "hole.diameter", diameterValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
@@ -206,9 +208,12 @@ class HoleFeature extends Feature {
     if (style == "tapped") {
       final spec = thread ?? throw ParametricError("tapped hole requires a thread specification");
       defer bore.close();
-      if (diameter.value >= spec.majorDiameter || (mode == "blind" && threadDepth.value > depth.value))
+      if (diameter.value >= spec.majorDiameter || threadDepth.value < 0
+        || (mode == "blind" && threadDepth.value > depth.value)) {
         throw ParametricError("tap drill must be below major diameter and thread depth must fit the bore");
-      final threaded = Threads.attach(bore, "bore:cyl.side", spec, AxisMinimum, threadDepth.value + margin);
+      }
+      final length:Null<Float> = threadDepth.value > 0 ? threadDepth.value + margin : null;
+      final threaded = Threads.attach(bore, "bore:cyl.side", spec, AxisMinimum, length);
       return EvaluationResult.fromShape(threaded);
     }
     if (style == "plain") return EvaluationResult.fromShape(bore);

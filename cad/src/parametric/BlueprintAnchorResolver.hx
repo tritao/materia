@@ -344,10 +344,10 @@ internal class BlueprintAnchorResolver {
     final fields = [JsonField("name", Text(name))];
     var element = elementKind(kind);
     for (part in parts.slice(1)) {
-      final equals = part.indexOf("=");
-      if (equals <= 0) return Err('topology selector hint "$part" is not "name=value"');
-      final key = part.substring(0, equals).trim();
-      final text = part.substring(equals + 1).trim();
+      final pair = part.split("=");
+      if (pair.length < 2 || pair[0] == "") return Err('topology selector hint "$part" is not "name=value"');
+      final key = pair[0].trim();
+      final text = pair.slice(1).join("=").trim();
       final value:JsonValue = switch Float.parse(text) {
         case Ok(number): Number(number);
         case Err(_): Text(text);

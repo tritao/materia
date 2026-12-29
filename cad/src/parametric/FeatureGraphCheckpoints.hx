@@ -99,6 +99,8 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
 
   public static function lower(binding:Binding<HxonPart>, ?options:CheckpointOptions):FeatureGraphCheckpoints {
     final result = FeatureGraphCheckpoints(binding, options ?? {});
+    // Checkpoint solids carry no face attributes, so nothing of a threaded part is lowered.
+    if (HxonThreadAttributes.required(binding.value)) return result;
     if (result.mmPerUnit == 1.0 || (options?.document != null && result.mmPerUnit > 0.0)) {
       result.graph = materia.cad.ir.FeatureGraphLowerer.tryLowerParsedDocument(binding.document, null, null, null,
         options?.importedMeshes, options?.allBodies ?? false, result);

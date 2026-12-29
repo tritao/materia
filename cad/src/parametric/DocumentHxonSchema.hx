@@ -552,6 +552,10 @@ struct HxonPartHole {
   public final face_position:String;
   public final face_name:Null<String>;
   public final cut:Bool;
+  /** Makes a tapped hole (`M8`, or `M8x1` for a fine pitch); `diameter` is then the tap drill. */
+  public final thread:Null<String>;
+  /** How far the thread runs from the mouth; the whole bore when absent. */
+  public final thread_depth:Null<Millimetres>;
   public final body:Null<String>;
   public final active:Bool;
 }

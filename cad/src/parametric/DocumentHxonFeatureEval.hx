@@ -19,6 +19,8 @@ import materia.cad.parametric.features.HelixFeature;
 import materia.cad.parametric.features.RibFeature;
 import materia.cad.parametric.features.SplitFeature;
 import materia.cad.parametric.features.ThreadFeature;
+import materia.cad.threads.ThreadSpec;
+import materia.project.ThreadSpecData.ThreadHand;
 import materia.cad.parametric.PartHxonExtension.PartHxonBuildResult;
 import materia.cad.ir.PartBodyTable;
 import materia.cad.ir.PartFeatureSemantics;
@@ -390,8 +392,20 @@ class DocumentHxonFeatureEval {
           leadInChamfer: context.mm(data.lead_in_chamfer)
         }), 'thread "$label": ');
         if (spec.cosmetic) {
+          // The block label names the thread when it is a metric designation of this size; the dimensions are in mm.
+          final majorMm = spec.majorDiameter * context.mmPerUnit;
+          final pitchMm = spec.pitch * context.mmPerUnit;
+          final named = HxonThreadAttributes.metricSize(label);
+          final labelled = named != null && Math.abs(named.major - majorMm) < 1e-6
+            && Math.abs(named.pitch - pitchMm) < 1e-6;
+          final designation = labelled ? label : 'M${majorMm}x$pitchMm';
+          final mark = ThreadSpec(designation, majorMm, pitchMm, {
+            starts: spec.starts,
+            hand: spec.leftHanded ? ThreadHand.LeftHand : ThreadHand.RightHand,
+            internal: spec.internal
+          });
           context.step(data.header, data.active,
-            cadDoc.add(ThreadFeature(spec, frame.origin, frame.direction, xAxis, targetFeat)));
+            cadDoc.add(ThreadFeature(spec, frame.origin, frame.direction, xAxis, targetFeat, mark)));
         } else {
           final threadTool = cadDoc.add(ThreadFeature(spec, frame.origin, frame.direction, xAxis));
           asTool(threadTool, label + ".tool");
