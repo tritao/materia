@@ -323,30 +323,23 @@ class BlueprintAssemblyExport {
   }
 
   /**
-   * Render a zero-GPU CPU shaded multi-angle PNG preview of `assembly`, deduplicating OCCT
-   * tessellation across identical blueprint hashes and coloring each occurrence from its authored
-   * material (`materialkit.material` facet, `material` input, or part header) or a deterministic
-   * per-component palette index.
+   * Tessellate every resolved occurrence in `assembly` into world-space `ShadedMeshItem`s
+   * (applying optional explosion offsets and dashed 3D trail lines).
    */
-  public static function renderShadedPng(assembly:EvaluatedAssembly,
-      compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String,
-      ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend):Result<{
-        byteSize:Int,
-        width:Int,
-        height:Int,
-        views:Array<String>,
-        triangleCount:Int,
-        bodyCount:Int
-      }, String> {
+  public static function buildShadedItems(assembly:EvaluatedAssembly,
+      compiledOf:(String) -> Null<CompiledBlueprint>,
+      ?explodeConfig:AssemblyDrawingExportOptions):Result<Array<ShadedMeshItem>, String> {
     if (assembly.resolved.length == 0) {
       return Err('Assembly "${assembly.name}" has no resolved occurrences to render');
     }
-    _ = try ensureParentDirectory(outputPath);
 
     final tessByHash = Map<String, Mesh>();
     final paletteByComponent = Map<String, Int>();
     var nextPaletteIndex = 0;
     final items:Array<ShadedMeshItem> = [];
+    final entries:Array<{occ:ResolvedOccurrence, mesh:Mesh, pose:BlueprintPose}> = [];
+    final poses = Map<String, BlueprintPose>();
+    final subjects:Array<ExplodeSubject> = [];
     try {
       for (occ in assembly.resolved) {
         final compiled = lookupCompiled(compiledOf, occ.id);
@@ -362,22 +355,65 @@ class BlueprintAssemblyExport {
           }
           tessByHash.set(compiled.blueprintHash, localMesh);
         }
-        final p = occ.pose;
+        entries.push({occ: occ, mesh: localMesh, pose: occ.pose});
+        poses.set(occ.id, occ.pose);
+        subjects.push(poseSubject(occ, "", localMesh, occ.pose));
+      }
+
+      var offsets:Null<Array<Array<Float>>> = null;
+      var trails:Array<ExplosionTrailSegment> = [];
+      if (explodeConfig != null && ((explodeConfig.explode ?? 0.0) > 0.0
+        || (explodeConfig.explodeSteps != null && explodeConfig.explodeSteps.length > 0))) {
+        final resolvedExplode = try explodeOptions(assembly, explodeConfig, id -> poses.get(id));
+        final plan = AssemblyExplodePlanner.plan(subjects, resolvedExplode);
+        if (plan.unmatched.length > 0) {
+          return Err('Explode steps name unknown occurrences: ${plan.unmatched.join(", ")}');
+        }
+        offsets = plan.offsets;
+        trails = plan.trails;
+      }
+
+      var minX = Math.POSITIVE_INFINITY;
+      var minY = Math.POSITIVE_INFINITY;
+      var minZ = Math.POSITIVE_INFINITY;
+      var maxX = Math.NEGATIVE_INFINITY;
+      var maxY = Math.NEGATIVE_INFINITY;
+      var maxZ = Math.NEGATIVE_INFINITY;
+
+      for (i in 0...entries.length) {
+        final entry = entries[i];
+        final occ = entry.occ;
+        final base = entry.pose;
+        final offset = offsets != null ? offsets[i] : null;
+        final ox = base.ox + (offset != null ? offset[0] : 0.0);
+        final oy = base.oy + (offset != null ? offset[1] : 0.0);
+        final oz = base.oz + (offset != null ? offset[2] : 0.0);
         final worldMesh = Mesh.mergeTransformed([{
-          mesh: localMesh,
-          ox: p.ox,
-          oy: p.oy,
-          oz: p.oz,
-          xx: p.xx,
-          xy: p.xy,
-          xz: p.xz,
-          yx: p.yx,
-          yy: p.yy,
-          yz: p.yz,
-          zx: p.zx,
-          zy: p.zy,
-          zz: p.zz
+          mesh: entry.mesh,
+          ox: ox,
+          oy: oy,
+          oz: oz,
+          xx: base.xx,
+          xy: base.xy,
+          xz: base.xz,
+          yx: base.yx,
+          yy: base.yy,
+          yz: base.yz,
+          zx: base.zx,
+          zy: base.zy,
+          zz: base.zz
         }]).mesh;
+        for (v in 0...worldMesh.vertexCount) {
+          final vx = worldMesh.vertices.getDouble(v * 24);
+          final vy = worldMesh.vertices.getDouble(v * 24 + 8);
+          final vz = worldMesh.vertices.getDouble(v * 24 + 16);
+          if (vx < minX) minX = vx;
+          if (vy < minY) minY = vy;
+          if (vz < minZ) minZ = vz;
+          if (vx > maxX) maxX = vx;
+          if (vy > maxY) maxY = vy;
+          if (vz > maxZ) maxZ = vz;
+        }
         final existingIdx = paletteByComponent.get(occ.componentId);
         final colorIdx = if (existingIdx != null) {
           existingIdx;
@@ -391,9 +427,34 @@ class BlueprintAssemblyExport {
         items.push(CadExportHelpers.meshToShadedItem(occ.label != "" ? occ.label : occ.id, worldMesh,
           materialId, colorIdx));
       }
+
+      if (trails.length > 0 && Math.isFinite(minX)) {
+        final dx = maxX - minX;
+        final dy = maxY - minY;
+        final dz = maxZ - minZ;
+        final diag = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        final trailItem = buildExplosionTrailItem(trails, Math.max(0.35, diag * 0.0014));
+        if (trailItem != null) items.push(trailItem);
+      }
+      return Ok(items);
     } catch (error:Exception) {
       return Err('Shaded PNG tessellation failed: ${error.message}');
     }
+  }
+
+  public static function renderShadedPng(assembly:EvaluatedAssembly,
+      compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String,
+      ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend,
+      ?explodeConfig:AssemblyDrawingExportOptions):Result<{
+        byteSize:Int,
+        width:Int,
+        height:Int,
+        views:Array<String>,
+        triangleCount:Int,
+        bodyCount:Int
+      }, String> {
+    final items = try buildShadedItems(assembly, compiledOf, explodeConfig);
+    _ = try ensureParentDirectory(outputPath);
 
     final rendered = try CadExportHelpers.renderShadedViewsPng(items, options, backend);
     if (Files.writeAtomic(outputPath, rendered.png) is Err(error)) {
@@ -407,6 +468,125 @@ class BlueprintAssemblyExport {
       triangleCount: rendered.triangleCount,
       bodyCount: rendered.bodyCount
     });
+  }
+
+  /** Build dashed 3D guide-line prisms connecting exploded occurrences back to their assembled origins. */
+  static function buildExplosionTrailItem(trails:Array<ExplosionTrailSegment>,
+      radius:Float):Null<ShadedMeshItem> {
+    final segs:Array<{ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float}> = [];
+    final dashLen = Math.max(4.0, radius * 10.0);
+    final gapLen = dashLen * 0.65;
+    final stride = dashLen + gapLen;
+    for (t in trails) {
+      final dx = t.toX - t.fromX;
+      final dy = t.toY - t.fromY;
+      final dz = t.toZ - t.fromZ;
+      final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (len < 1e-3) continue;
+      final ux = dx / len;
+      final uy = dy / len;
+      final uz = dz / len;
+      var s = 0.0;
+      while (s < len) {
+        final sEnd = Math.min(len, s + dashLen);
+        if (sEnd - s > 0.2) {
+          segs.push({
+            ax: t.fromX + ux * s,
+            ay: t.fromY + uy * s,
+            az: t.fromZ + uz * s,
+            bx: t.fromX + ux * sEnd,
+            by: t.fromY + uy * sEnd,
+            bz: t.fromZ + uz * sEnd
+          });
+        }
+        s += stride;
+      }
+    }
+    if (segs.length == 0) return null;
+    final vertCount = segs.length * 8;
+    final idxCount = segs.length * 24;
+    final verts = std.bytes.Bytes.alloc(vertCount * 24);
+    final norms = std.bytes.Bytes.alloc(vertCount * 24);
+    final idxs = std.bytes.Bytes.alloc(idxCount * 4);
+    var vCursor = 0;
+    var iCursor = 0;
+    for (seg in segs) {
+      final dx = seg.bx - seg.ax;
+      final dy = seg.by - seg.ay;
+      final dz = seg.bz - seg.az;
+      final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      final ux = dx / len;
+      final uy = dy / len;
+      final uz = dz / len;
+      final rx = Math.abs(uz) < 0.9 ? 0.0 : 1.0;
+      final ry = 0.0;
+      final rz = Math.abs(uz) < 0.9 ? 1.0 : 0.0;
+      var px = uy * rz - uz * ry;
+      var py = uz * rx - ux * rz;
+      var pz = ux * ry - uy * rx;
+      final pLen = Math.sqrt(px * px + py * py + pz * pz);
+      px /= pLen;
+      py /= pLen;
+      pz /= pLen;
+      final qx = uy * pz - uz * py;
+      final qy = uz * px - ux * pz;
+      final qz = ux * py - uy * px;
+      final dirs = [
+        [px, py, pz],
+        [qx, qy, qz],
+        [-px, -py, -pz],
+        [-qx, -qy, -qz]
+      ];
+      final base = vCursor;
+      for (k in 0...4) {
+        final nx = dirs[k][0];
+        final ny = dirs[k][1];
+        final nz = dirs[k][2];
+        final offA = (base + k) * 24;
+        verts.setDouble(offA, seg.ax + nx * radius);
+        verts.setDouble(offA + 8, seg.ay + ny * radius);
+        verts.setDouble(offA + 16, seg.az + nz * radius);
+        norms.setDouble(offA, nx);
+        norms.setDouble(offA + 8, ny);
+        norms.setDouble(offA + 16, nz);
+        final offB = (base + 4 + k) * 24;
+        verts.setDouble(offB, seg.bx + nx * radius);
+        verts.setDouble(offB + 8, seg.by + ny * radius);
+        verts.setDouble(offB + 16, seg.bz + nz * radius);
+        norms.setDouble(offB, nx);
+        norms.setDouble(offB + 8, ny);
+        norms.setDouble(offB + 16, nz);
+      }
+      vCursor += 8;
+      for (k in 0...4) {
+        final next = (k + 1) % 4;
+        final a0 = base + k;
+        final a1 = base + next;
+        final b0 = base + 4 + k;
+        final b1 = base + 4 + next;
+        idxs.setInt32(iCursor * 4, a0);
+        idxs.setInt32((iCursor + 1) * 4, b0);
+        idxs.setInt32((iCursor + 2) * 4, b1);
+        idxs.setInt32((iCursor + 3) * 4, a0);
+        idxs.setInt32((iCursor + 4) * 4, b1);
+        idxs.setInt32((iCursor + 5) * 4, a1);
+        iCursor += 6;
+      }
+    }
+    return {
+      label: "explosion-trails",
+      vertices: verts,
+      normals: norms,
+      indices: idxs,
+      edgeSegments: null,
+      vertexCount: vertCount,
+      indexCount: idxCount,
+      r: 0.22,
+      g: 0.30,
+      b: 0.42,
+      metallic: 0.0,
+      roughness: 0.9
+    };
   }
 
   /** Export deterministic schema-v1 `machinekit.bom` JSON via shared `BlueprintBomDocument`. */

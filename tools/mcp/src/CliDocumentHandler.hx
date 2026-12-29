@@ -1,10 +1,12 @@
+import materia.cam.commands.CamJobSceneRender;
 import materia.component.commands.BlueprintAssemblyExport;
-import materia.jobs.CamPostProcessor;
 import materia.component.extensions.DocumentKindContribution;
 import materia.component.extensions.ExtensionCapability;
 import materia.image.ShadedMeshRenderer;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
+import materia.jobs.CamPostProcessor;
 import materia.project.commands.DrawingCommandService.ExportDrawingRequest;
+import materia.scene.HeadlessSceneRenderer;
 import std.bytes.Bytes;
 import std.document.Document;
 import std.fs.Files;
@@ -48,7 +50,7 @@ interface CliDocumentHandler {
   function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('Unsupported file type for inspect: "${args.path}"');
   function render(args:CliDocumentArgs, _session:McpSession):Result<String, String>
-    return Err('render requires a .part.hxon, .assembly.hxon, .mtrg, .site.hxon, or building .hxon path (got "${args.path}")');
+    return Err('render requires a .part.hxon, .assembly.hxon, .project.hxon, .job.hxon, .mtrg, .site.hxon, or building .hxon path (got "${args.path}")');
   function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('Unsupported file type for export: "${args.path}"');
 }
@@ -105,6 +107,35 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
     final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
     final value = try docContribution.inspect(args.path, source);
     return Ok(Json.print(value));
+  }
+
+  public function render(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    if (docContribution.kind() != "machining-job") {
+      return Err('Document kind "${docContribution.kind()}" does not support headless PNG rendering');
+    }
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
+    if (outPath == null || outPath == "") return Err("render requires --out <preview.png>");
+    final opts = try CliJson.parseShadedRenderOptions(args.flags);
+    final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
+    final includeRapids = args.flags.exists("rapids");
+    final built = try CamJobSceneRender.buildItems(args.path, source, session.catalog.partExtensions(),
+      includeRapids);
+    final rendered = try ShadedMeshRenderer.renderWithBackend(built.items, opts, HeadlessSceneRenderer());
+    try CliJson.writeBytesFile(outPath, rendered.png);
+    return Ok(Json.print(CliJson.obj([
+      JsonField("kind", Text("machining-job")),
+      JsonField("label", Text(built.label)),
+      JsonField("path", Text(outPath)),
+      JsonField("format", Text("png")),
+      JsonField("width", Integer(rendered.width)),
+      JsonField("height", Integer(rendered.height)),
+      JsonField("byteSize", Integer(rendered.png.length)),
+      JsonField("views", List([for (v in rendered.views) Text(v)])),
+      JsonField("triangleCount", Integer(rendered.triangleCount)),
+      JsonField("bodyCount", Integer(rendered.bodyCount)),
+      JsonField("operationCount", Integer(built.operationCount)),
+      JsonField("moveCount", Integer(built.moveCount))
+    ])));
   }
 
   public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
@@ -250,6 +281,31 @@ class CliJson {
       perspective: perspective,
       showGrid: showGrid
     });
+  }
+
+  /** Parse `--explode <0..1>` and `--explode-mode <radial|mate_axis>` CLI flags. */
+  public static function parseExplodeOptions(flags:Map<String, String>):Result<{
+    explode:Null<Float>,
+    explodeMode:Null<String>
+  }, String> {
+    var explode:Null<Float> = null;
+    final rawExplode = flags.get("explode");
+    if (rawExplode != null && rawExplode.trim() != "") {
+      switch Float.parse(rawExplode) {
+        case Ok(v) if (Math.isFinite(v) && v >= 0.0 && v <= 1.0): explode = v;
+        default: return Err('Invalid --explode "$rawExplode" (expected number between 0 and 1)');
+      }
+    }
+    var explodeMode:Null<String> = null;
+    final rawMode = flags.get("explode-mode");
+    if (rawMode != null && rawMode.trim() != "") {
+      final norm = rawMode.trim().toLowerCase();
+      if (norm != "radial" && norm != "mate_axis") {
+        return Err('Invalid --explode-mode "$rawMode" (expected "radial" or "mate_axis")');
+      }
+      explodeMode = norm;
+    }
+    return Ok({explode: explode, explodeMode: explodeMode});
   }
 
   public static function resolveRelativePath(baseFile:String, target:String):String {

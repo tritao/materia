@@ -12,6 +12,7 @@ import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
 import materia.drawing.SheetSvg;
 import haxeon.mcp.CommandError;
+import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.HxonInput;
@@ -135,6 +136,22 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     final parent = Path.of(loaded.filePath ?? path).parent() ?? Path.of(".");
     return Ok(format == "bundle"
       ? parent.join("exports").join(slug).toString() : parent.join(slug + defaultSuffixForFormat(format)).toString());
+  }
+
+  /** Evaluate and tessellate a `.assembly.hxon` file into shaded mesh items with deterministic OCCT cleanup. */
+  public function shadedItemsForPath(path:String):Result<Array<ShadedMeshItem>, CommandError> {
+    final loaded = try loadAssembly(path, null, null, null);
+    final assembly = loaded.assembly;
+    if (assembly.hasErrors() || assembly.unresolved.length > 0) {
+      return Err(CommandError("assembly_error", 'Assembly "${assembly.name}" has unresolved occurrences or errors'));
+    }
+    final ctx = compileAllOccurrences(assembly, loaded.registry);
+    defer ctx.cache.close();
+    if (ctx.compileErrors.length > 0) {
+      return Err(CommandError("compile_failed", ctx.compileErrors.join("; ")));
+    }
+    return BlueprintAssemblyExport.buildShadedItems(assembly, id -> ctx.compiledByOcc.get(id))
+      .mapErr(msg -> CommandError("tessellate_failed", msg));
   }
 
   /** Human-readable summary of a `BlueprintCheckResult` for `--human` CLI output. */
@@ -741,8 +758,13 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       perspective: request.perspective,
       showGrid: request.showGrid
     };
+    final explode = request.explode ?? 0.0;
+    var explodeMode = request.explodeMode;
+    if (explodeMode == null && explode > 0.0) explodeMode = "mate_axis";
+    final explodeCfg:Null<BlueprintAssemblyExport.AssemblyDrawingExportOptions> =
+      explode > 0.0 ? {explode: explode, explodeMode: explodeMode} : null;
     final res = try BlueprintAssemblyExport.renderShadedPng(assembly, id -> compiledByOcc.get(id), outputPath, opts,
-      renderBackend).mapErr(msg -> CommandError("export_failed", msg));
+      renderBackend, explodeCfg).mapErr(msg -> CommandError("export_failed", msg));
     return Ok(BlueprintExportFileInfo("render_png", outputPath, res.byteSize, res.triangleCount, 0, res.bodyCount, 0));
   }
 

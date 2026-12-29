@@ -439,9 +439,9 @@ import std.rpc.ServiceDispatch;
   public final perspective:Null<Bool> = null;
   /** `render_png`: show infinite z=0 workplane grid on perspective GPU views (default false). */
   public final showGrid:Null<Bool> = null;
-  /** `drawing_*` and `bundle`: exploded-view separation, 0 (assembled, default) to 1. */
+  /** `render_png`, `drawing_*`, and `bundle`: exploded-view separation, 0 (assembled, default) to 1. */
   @:min(0) @:max(1) public final explode:Null<Float> = null;
-  /** `drawing_*` and `bundle`: how to explode (`radial` or `mate_axis`, default `mate_axis`). */
+  /** `render_png`, `drawing_*`, and `bundle`: how to explode (`radial` or `mate_axis`, default `mate_axis`). */
   @:pattern("^(radial|mate_axis)$") public final explodeMode:Null<String> = null;
   /** `drawing_*` and `bundle`: balloon the parts-list items (default true). */
   public final autoBalloons:Null<Bool> = null;

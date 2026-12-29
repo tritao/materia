@@ -2634,3 +2634,114 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
   final mtrgPngBytes = assertPng(mtrgPng, 240, 180);
   Expect.equal(cliMtrg.field("byteSize")?.asInteger()?.toInt() ?? 0, mtrgPngBytes);
 }
+
+@:test function shadedPngRenderExplodedProjectAndJob():Void {
+  final tmp = TempDir.create().unwrap();
+  defer tmp.dispose();
+  final dir = tmp.path.toString();
+
+  function assertPng(path:String, expectedW:Int, expectedH:Int):Int {
+    final bytes = Files.read(path).unwrap();
+    Expect.that(bytes.length > 64, 'PNG "$path" should be non-empty');
+    Expect.equal(bytes.get(0), 0x89);
+    Expect.equal(bytes.get(1), 0x50);
+    Expect.equal(bytes.get(2), 0x4E);
+    Expect.equal(bytes.get(3), 0x47);
+    final w = (bytes.get(16) << 24) | (bytes.get(17) << 16) | (bytes.get(18) << 8) | bytes.get(19);
+    final h = (bytes.get(20) << 24) | (bytes.get(21) << 16) | (bytes.get(22) << 8) | bytes.get(23);
+    Expect.equal(w, expectedW);
+    Expect.equal(h, expectedH);
+    return bytes.length;
+  }
+
+  // 1. Exploded 3D GPU render of an ADR-006 assembly with dashed explosion trail lines.
+  final asmPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
+  final assembledPng = '$dir/xyz-assembled.png';
+  final explodedPng = '$dir/xyz-exploded.png';
+  final cliAssembled = Json.parse(MateriaCli.execute([
+    "render",
+    asmPath,
+    "--out",
+    assembledPng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "iso",
+    "--perspective",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  final cliExploded = Json.parse(MateriaCli.execute([
+    "render",
+    asmPath,
+    "--out",
+    explodedPng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "iso",
+    "--perspective",
+    "--explode",
+    "0.6",
+    "--explode-mode",
+    "mate_axis",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  final assembledTris = cliAssembled.field("triangleCount")?.asInteger()?.toInt() ?? 0;
+  final explodedTris = cliExploded.field("triangleCount")?.asInteger()?.toInt() ?? 0;
+  Expect.that(assembledTris > 100, "assembled xyz-stage has triangles");
+  Expect.that(explodedTris > assembledTris, "exploded render adds 3D dashed explosion trail geometry");
+  final explodedBytes = assertPng(explodedPng, 320, 240);
+  Expect.equal(cliExploded.field("byteSize")?.asInteger()?.toInt() ?? 0, explodedBytes);
+
+  // 2. Workspace `.project.hxon` CLI render resolves root document and forwards render flags.
+  final projPath = repoFile("machines/cnc-router/materia.project.hxon");
+  final projPng = '$dir/cnc-project.png';
+  final cliProj = Json.parse(MateriaCli.execute([
+    "render",
+    projPath,
+    "--out",
+    projPng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "iso",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  Expect.that((cliProj.field("project")?.asText() ?? "") != "", "project render reports project name");
+  Expect.equal(cliProj.field("rootKind")?.asText() ?? "", "assembly");
+  final projBytes = assertPng(projPng, 320, 240);
+  Expect.equal(cliProj.field("byteSize")?.asInteger()?.toInt() ?? 0, projBytes);
+
+  // 3. Standalone CNC `.job.hxon` CLI render (stock block + fixtures + compiled/preview 3D toolpath).
+  final jobPath = repoFile("machines/cnc-router/jobs/mount-plate.job.hxon");
+  final jobPng = '$dir/mount-plate-job.png';
+  final cliJob = Json.parse(MateriaCli.execute([
+    "render",
+    jobPath,
+    "--out",
+    jobPng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "iso",
+    "--perspective",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliJob.field("kind")?.asText() ?? "", "machining-job");
+  Expect.that((cliJob.field("operationCount")?.asInteger()?.toInt() ?? 0) >= 4, "job reports operations");
+  Expect.that((cliJob.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 12, "job renders stock + toolpath");
+  final jobBytes = assertPng(jobPng, 320, 240);
+  Expect.equal(cliJob.field("byteSize")?.asInteger()?.toInt() ?? 0, jobBytes);
+}
