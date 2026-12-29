@@ -1,6 +1,6 @@
 sourceRoots = ["scene/bindings/src", "scene_render/bindings/src"]
 rootPackage = "nativekit.scene"
-dependencies = ["haxeon-gpu", "haxeon-platform", "materia-spatial"]
+dependencies = ["haxeon-gpu", "haxeon-platform", "materia-project", "materia-spatial"]
 
 [package]
 name = "materia-scene"

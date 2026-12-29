@@ -32,6 +32,8 @@ typedef ShadedRenderOptions = {
   final ?showAxes:Bool;
   final ?background:String;
   final ?backend:String;
+  final ?perspective:Bool;
+  final ?showGrid:Bool;
 }
 
 /** Optional accelerated render backend (e.g. headless GPU `SceneRenderer.captureRgba8`). */
@@ -68,6 +70,8 @@ typedef ShadedRenderPlan = {
   final dark:Bool;
   final showEdges:Bool;
   final showAxes:Bool;
+  final perspective:Bool;
+  final showGrid:Bool;
   final cols:Int;
   final rows:Int;
   final cellW:Int;
@@ -274,17 +278,39 @@ class ShadedMeshRenderer {
   public static function resolvePlan(items:Array<ShadedMeshItem>,
       ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String> {
     if (items.length == 0) return Err("No mesh geometry to render");
+    final bounds = computeBounds(items);
+    if (bounds == null) return Err("Mesh geometry contains no finite vertices");
+    var totalTriangles = 0;
+    for (item in items) totalTriangles += Math.trunc(item.indexCount / 3);
+    return resolvePlanForBounds({
+      minX: bounds.minX,
+      minY: bounds.minY,
+      minZ: bounds.minZ,
+      maxX: bounds.maxX,
+      maxY: bounds.maxY,
+      maxZ: bounds.maxZ
+    }, options, totalTriangles, items.length);
+  }
+
+  /** Resolve cameras, section plane, and multi-view panel layout directly from explicit world bounds. */
+  public static function resolvePlanForBounds(bounds:{final minX:Float;
+  final minY:Float;
+  final minZ:Float;
+  final maxX:Float;
+  final maxY:Float;
+  final maxZ:Float;
+  }, ?options:ShadedRenderOptions, triangleCount:Int = 0, bodyCount:Int = 0):Result<ShadedRenderPlan, String> {
     final width = clampInt(options?.width ?? 960, 160, 4096);
     final height = clampInt(options?.height ?? 720, 120, 4096);
     final showEdges = options?.showEdges ?? true;
     final showAxes = options?.showAxes ?? true;
     final dark = (options?.background ?? "light").trim().toLowerCase() == "dark";
+    final perspective = options?.perspective ?? false;
+    final showGrid = options?.showGrid ?? false;
 
     final cameras = try resolveCameras(options);
-    final bounds = computeBounds(items);
-    if (bounds == null) return Err("Mesh geometry contains no finite vertices");
-
-    final section = try resolveSection(options, bounds);
+    final sceneBounds = SceneBounds(bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ);
+    final section = try resolveSection(options, sceneBounds);
     final grid = computeGrid(cameras.length);
     final cellW = Math.trunc(width / grid.cols);
     final cellH = Math.trunc(height / grid.rows);
@@ -295,9 +321,6 @@ class ShadedMeshRenderer {
     final hx = (bounds.maxX - bounds.minX) * 0.5;
     final hy = (bounds.maxY - bounds.minY) * 0.5;
     final hz = (bounds.maxZ - bounds.minZ) * 0.5;
-
-    var totalTriangles = 0;
-    for (item in items) totalTriangles += Math.trunc(item.indexCount / 3);
 
     final panels:Array<ShadedPanelPlan> = [];
     final viewNames:Array<String> = [];
@@ -340,6 +363,8 @@ class ShadedMeshRenderer {
       dark: dark,
       showEdges: showEdges,
       showAxes: showAxes,
+      perspective: perspective,
+      showGrid: showGrid,
       cols: grid.cols,
       rows: grid.rows,
       cellW: cellW,
@@ -361,8 +386,8 @@ class ShadedMeshRenderer {
       },
       panels: panels,
       views: viewNames,
-      triangleCount: totalTriangles,
-      bodyCount: items.length
+      triangleCount: triangleCount,
+      bodyCount: bodyCount
     });
   }
 
