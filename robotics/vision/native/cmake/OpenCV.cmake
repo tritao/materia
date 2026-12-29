@@ -10,6 +10,16 @@ if(NOT VISIONKIT_OPENCV_DIR AND DEFINED ENV{VISIONKIT_OPENCV_DIR})
     set(VISIONKIT_OPENCV_DIR "$ENV{VISIONKIT_OPENCV_DIR}")
 endif()
 
+if(MSVC)
+    string(REPLACE "." "" _vk_opencv_ver_suffix "${VK_OPENCV_VERSION}")
+    set(_vk_opencv_lib_prefix "")
+    set(_vk_opencv_lib_suffix ".lib")
+else()
+    set(_vk_opencv_ver_suffix "")
+    set(_vk_opencv_lib_prefix "lib")
+    set(_vk_opencv_lib_suffix ".a")
+endif()
+
 if(VISIONKIT_OPENCV_DIR)
     set(_vk_opencv_prefix "${VISIONKIT_OPENCV_DIR}")
     if(NOT EXISTS "${_vk_opencv_prefix}/include/opencv4/opencv2/core.hpp")
@@ -24,6 +34,10 @@ else()
     set(_vk_opencv_cmake_args
         -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
         -DCMAKE_INSTALL_LIBDIR=lib
+        -DOPENCV_LIB_INSTALL_PATH=lib
+        -DOPENCV_3P_LIB_INSTALL_PATH=lib
+        -DOPENCV_INCLUDE_INSTALL_PATH=include/opencv4
+        -DOPENCV_CONFIG_INSTALL_PATH=lib/cmake/opencv4
         -DCMAKE_BUILD_TYPE=Release
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON
         -DBUILD_SHARED_LIBS=OFF
@@ -41,22 +55,37 @@ else()
         -DWITH_EIGEN=OFF -DWITH_LAPACK=OFF
         -DWITH_CAROTENE=OFF -DWITH_KLEIDICV=OFF
         -DOPENCV_DOWNLOAD_PATH=<BINARY_DIR>/downloads)
+    if(MSVC)
+        list(APPEND _vk_opencv_cmake_args -DBUILD_WITH_STATIC_CRT=OFF)
+        if(NOT TARGET ZLIB::ZLIB)
+            list(APPEND _vk_opencv_cmake_args -DBUILD_ZLIB=ON)
+        endif()
+    endif()
+    set(_vk_opencv_byproducts "")
+    foreach(_vk_module IN LISTS VK_OPENCV_MODULES)
+        list(APPEND _vk_opencv_byproducts
+            "${_vk_opencv_prefix}/lib/${_vk_opencv_lib_prefix}opencv_${_vk_module}${_vk_opencv_ver_suffix}${_vk_opencv_lib_suffix}")
+    endforeach()
+    if(MSVC AND NOT TARGET ZLIB::ZLIB)
+        list(APPEND _vk_opencv_byproducts "${_vk_opencv_prefix}/lib/zlib.lib")
+    endif()
     ExternalProject_Add(vk_opencv_build
         URL "https://github.com/opencv/opencv/archive/refs/tags/${VK_OPENCV_VERSION}.tar.gz"
         URL_HASH "SHA256=${VK_OPENCV_SHA256}"
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         PREFIX "${CMAKE_CURRENT_BINARY_DIR}/opencv-external"
         INSTALL_DIR "${_vk_opencv_prefix}"
+        CMAKE_GENERATOR "${CMAKE_GENERATOR}"
         CMAKE_ARGS ${_vk_opencv_cmake_args}
-        BUILD_BYPRODUCTS
-            "${_vk_opencv_prefix}/lib/libopencv_core.a"
-            "${_vk_opencv_prefix}/lib/libopencv_imgproc.a"
-            "${_vk_opencv_prefix}/lib/libopencv_calib3d.a"
-            "${_vk_opencv_prefix}/lib/libopencv_features2d.a"
-            "${_vk_opencv_prefix}/lib/libopencv_flann.a"
-            "${_vk_opencv_prefix}/lib/libopencv_objdetect.a")
+        BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release
+        INSTALL_COMMAND "${CMAKE_COMMAND}" --install <BINARY_DIR> --config Release
+        BUILD_BYPRODUCTS ${_vk_opencv_byproducts})
     ExternalProject_Add_Step(vk_opencv_build check_modules
-        COMMAND "${CMAKE_COMMAND}" -DPREFIX=${_vk_opencv_prefix}
+        COMMAND "${CMAKE_COMMAND}"
+            -DPREFIX=${_vk_opencv_prefix}
+            -DLIB_PREFIX=${_vk_opencv_lib_prefix}
+            -DLIB_SUFFIX=${_vk_opencv_lib_suffix}
+            -DVER_SUFFIX=${_vk_opencv_ver_suffix}
             -P "${CMAKE_CURRENT_LIST_DIR}/CheckOpenCVModules.cmake"
         DEPENDEES install ALWAYS 1)
     ExternalProject_Add_StepTargets(vk_opencv_build check_modules)
@@ -66,8 +95,14 @@ endif()
 # Check prebuilt prefixes now; a fresh ExternalProject is checked after install.
 if(VISIONKIT_OPENCV_DIR)
     set(PREFIX "${_vk_opencv_prefix}")
+    set(LIB_PREFIX "${_vk_opencv_lib_prefix}")
+    set(LIB_SUFFIX "${_vk_opencv_lib_suffix}")
+    set(VER_SUFFIX "${_vk_opencv_ver_suffix}")
     include("${CMAKE_CURRENT_LIST_DIR}/CheckOpenCVModules.cmake")
     unset(PREFIX)
+    unset(LIB_PREFIX)
+    unset(LIB_SUFFIX)
+    unset(VER_SUFFIX)
     # Installed OpenCV exports its complete transitive link interface. The
     # existing shared v2 install includes Eigen, while new builds disable it.
     file(READ "${_vk_opencv_prefix}/lib/cmake/opencv4/OpenCVModules.cmake"
@@ -86,10 +121,16 @@ else()
     foreach(_vk_module IN LISTS VK_OPENCV_MODULES)
         add_library(VisionKit::opencv_${_vk_module} STATIC IMPORTED GLOBAL)
         set_target_properties(VisionKit::opencv_${_vk_module} PROPERTIES
-            IMPORTED_LOCATION "${_vk_opencv_prefix}/lib/libopencv_${_vk_module}.a"
+            IMPORTED_LOCATION "${_vk_opencv_prefix}/lib/${_vk_opencv_lib_prefix}opencv_${_vk_module}${_vk_opencv_ver_suffix}${_vk_opencv_lib_suffix}"
             INTERFACE_INCLUDE_DIRECTORIES "${_vk_opencv_prefix}/include/opencv4")
         add_dependencies(VisionKit::opencv_${_vk_module} vk_opencv_build-check_modules)
     endforeach()
+    if(MSVC AND NOT TARGET ZLIB::ZLIB)
+        add_library(VisionKit::opencv_zlib STATIC IMPORTED GLOBAL)
+        set_target_properties(VisionKit::opencv_zlib PROPERTIES
+            IMPORTED_LOCATION "${_vk_opencv_prefix}/lib/zlib.lib")
+        add_dependencies(VisionKit::opencv_zlib vk_opencv_build-check_modules)
+    endif()
     set(VK_OPENCV_LIBRARIES
         VisionKit::opencv_objdetect VisionKit::opencv_calib3d
         VisionKit::opencv_features2d VisionKit::opencv_flann

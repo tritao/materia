@@ -19,7 +19,8 @@ else()
 endif()
 
 # Eigen stays private to the library (KK-D10): nothing in the C ABI names it.
-find_package(Eigen3 3.3 REQUIRED NO_MODULE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaEigen.cmake")
+materia_find_eigen()
 
 # proxsuite is used header-only (its dense solver needs only Eigen); see
 # THIRD_PARTY.md. Its own CMake, submodules and optional extras are not used.
@@ -32,7 +33,11 @@ add_library(kinematicskit_core ${KK_LIBRARY_TYPE}
     src/model.cpp
     src/qp.cpp
 )
-target_compile_features(kinematicskit_core PUBLIC c_std_11 PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_features(kinematicskit_core PUBLIC c_std_11 PRIVATE cxx_std_20)
+else()
+    target_compile_features(kinematicskit_core PUBLIC c_std_11 PRIVATE cxx_std_17)
+endif()
 target_include_directories(kinematicskit_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(kinematicskit_core PRIVATE Eigen3::Eigen)
 target_include_directories(kinematicskit_core SYSTEM PRIVATE
@@ -49,7 +54,10 @@ else()
     target_compile_definitions(kinematicskit_core PUBLIC KK_STATIC=1)
 endif()
 materia_target_warnings(kinematicskit_core)
-if(NOT MSVC)
+if(MSVC)
+    target_compile_options(kinematicskit_core PRIVATE /permissive- /bigobj)
+    target_compile_definitions(kinematicskit_core PRIVATE NOMINMAX)
+else()
     # No fused multiply-add contraction: the native arithmetic must match the
     # Haxe kit operation for operation.
     target_compile_options(kinematicskit_core PRIVATE -ffp-contract=off)

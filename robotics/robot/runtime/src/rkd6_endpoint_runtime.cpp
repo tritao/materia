@@ -1,5 +1,6 @@
 #include "rkd6_endpoint.hpp"
 #include "device_frame6.hpp"
+#include "u128_math.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -486,11 +487,10 @@ std::optional<std::uint64_t> Rkd6Endpoint::device_ticks_at(std::uint64_t path_ns
             if(!it->host_duration_ns)return std::nullopt;
             // Round the relative offset exactly before adding the integer
             // origin. Zero and origins above INT64_MAX are ordinary anchors.
-            const auto numerator=static_cast<unsigned __int128>(path_ns-it->host_path_start_ns)*
-                it->device_duration_ticks;
-            const auto offset=(numerator+it->host_duration_ns/2)/it->host_duration_ns;
-            if(offset>UINT64_MAX-it->device_start_ticks)return std::nullopt;
-            return it->device_start_ticks+static_cast<std::uint64_t>(offset);
+            const auto scaled=mul_div_rem_u64(path_ns-it->host_path_start_ns,
+                it->device_duration_ticks,it->host_duration_ns,it->host_duration_ns/2);
+            if(!scaled || scaled->quotient>UINT64_MAX-it->device_start_ticks)return std::nullopt;
+            return it->device_start_ticks+scaled->quotient;
         }
     return std::nullopt;
 }

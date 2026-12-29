@@ -647,8 +647,8 @@ uint32_t emit_direct_joint_targets(DirectTargetView &view,
             // Keep its follower alive in additive coordinates instead of holding physical C.
             if (joint < RK_MAX_SERVO_JOINTS && view.gears.relations[joint].active) {
                 const double planned = view.gear_additive_position[joint];
-                const auto mode = blueprint.joint_servo[joint].stiffness > 0.0
-                    ? RK_TARGET_SERVO : RK_TARGET_POSITION;
+                const auto mode = static_cast<rk_joint_target_mode>(blueprint.joint_servo[joint].stiffness > 0.0
+                    ? RK_TARGET_SERVO : RK_TARGET_POSITION);
                 output.targets[active_count] = {joint, mode, planned, 0.0, blueprint.joints[joint].max_effort};
                 output.servos[active_count] = {0.0, blueprint.joint_servo[joint].stiffness,
                     blueprint.joint_servo[joint].damping, 0.0};
@@ -741,8 +741,8 @@ rk_result apply_brake_and_gear_postprocessing(
             }
             ++output.target_count;
             // The brake interlock also works with an unmodeled drive's ordinary position law.
-            const auto hold_mode = view.blueprint.joint_servo[joint].stiffness > 0.0
-                ? RK_TARGET_SERVO : RK_TARGET_POSITION;
+            const auto hold_mode = static_cast<rk_joint_target_mode>(view.blueprint.joint_servo[joint].stiffness > 0.0
+                ? RK_TARGET_SERVO : RK_TARGET_POSITION);
             output.targets[slot] = {joint, hold_mode, view.commanded_position[joint],
                 0.0, view.blueprint.joints[joint].max_effort};
             output.servos[slot] = {0.0, view.blueprint.joint_servo[joint].stiffness,

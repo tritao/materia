@@ -34,6 +34,9 @@ target_include_directories(machinekit_pendant PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(machinekit_pendant PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,machinekit_pendant_rust>")
 if(UNIX AND NOT APPLE)
     target_link_libraries(machinekit_pendant PRIVATE dl pthread m)
+elseif(WIN32)
+    set_target_properties(machinekit_pendant PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+    target_link_libraries(machinekit_pendant PRIVATE ws2_32 userenv bcrypt ntdll advapi32)
 endif()
 
 option(MK_PENDANT_BUILD_TESTS "Build the test of the library's C interface" OFF)

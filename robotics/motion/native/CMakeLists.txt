@@ -172,7 +172,7 @@ set_target_properties(motionkit_core PROPERTIES
     VERSION ${PROJECT_VERSION}
     SOVERSION 0)
 
-if(BUILD_TESTING)
+if(BUILD_TESTING AND NOT DEFINED HAXEON_NATIVE_OUTPUT_DIR)
     add_executable(motionkit_path_clock_filter_tests tests/path_clock_filter.cpp)
     target_compile_features(motionkit_path_clock_filter_tests PRIVATE cxx_std_17)
     target_include_directories(motionkit_path_clock_filter_tests PRIVATE "${MATERIA_ROOT}/robotics/trajectory/native/include")

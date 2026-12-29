@@ -69,7 +69,10 @@ if(MATERIA_ENABLE_MUJOCO)
 endif()
 add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
 if(NOT TARGET motionkit_core)
+    set(MATERIA_MOTIONKIT_BUILD_TESTING ${BUILD_TESTING})
+    set(BUILD_TESTING OFF)
     add_subdirectory("${MATERIA_ROOT}/robotics/motion/native" motionkit)
+    set(BUILD_TESTING ${MATERIA_MOTIONKIT_BUILD_TESTING})
 endif()
 
 # SensorKit models the cell's cameras: a ray-traced camera over the simulation's SceneKit scene.
@@ -80,6 +83,7 @@ add_subdirectory("${MATERIA_ROOT}/robotics/sensor/sensor_sim" sensor_sim)
 
 # AnimKit imports glTF characters and poses them with ozz-animation.
 set(AK_BUILD_SHARED ON CACHE BOOL "Build AnimKit as a shared library" FORCE)
+set(ozz_build_msvc_rt_dll ON CACHE BOOL "Use dynamic MSVC runtime for ozz-animation" FORCE)
 set(MATERIA_OWN_BUILD_TESTING ${BUILD_TESTING})
 set(BUILD_TESTING OFF)
 add_subdirectory("${MATERIA_ROOT}/haxeon/packages/animation/native" haxeon-animation)

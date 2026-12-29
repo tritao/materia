@@ -363,7 +363,7 @@ struct PickResult {
 
 class NKSRENDER_API GpuPickRequest {
   public:
-    GpuPickRequest() = default;
+    GpuPickRequest();
     ~GpuPickRequest();
     GpuPickRequest(GpuPickRequest &&) noexcept;
     GpuPickRequest &operator=(GpuPickRequest &&) noexcept;

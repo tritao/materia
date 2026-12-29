@@ -1,6 +1,7 @@
 #include "device_publication6.hpp"
 #include "device_clock_certificate6.hpp"
 #include "device_frame6.hpp"
+#include "u128_math.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -51,10 +52,9 @@ PreparedDevicePublication6 prepare_device_publication6(const PlanRequest &plan,
         if(!requested || plan.segments.segments.front().time_from_start_ns!=0)return reject(RK_ERROR_INVALID_ARGUMENT,"invalid publication timing or event");
         for(const auto &row:compiled.segments) {
             if(requested<row.host_time_from_start_ns || requested-row.host_time_from_start_ns>row.host_duration_ns)continue;
-            const auto numerator=static_cast<unsigned __int128>(requested-row.host_time_from_start_ns)*row.header.duration_ticks;
-            const auto offset=numerator/row.host_duration_ns;
-            if(offset>UINT64_MAX-row.header.t0_ticks)return reject(RK_ERROR_LIMIT,"primary clock overflow");
-            primary=row.header.t0_ticks+static_cast<std::uint64_t>(offset);break;
+            const auto scaled=mul_div_rem_u64(requested-row.host_time_from_start_ns,row.header.duration_ticks,row.host_duration_ns);
+            if(!scaled || scaled->quotient>UINT64_MAX-row.header.t0_ticks)return reject(RK_ERROR_LIMIT,"primary clock overflow");
+            primary=row.header.t0_ticks+scaled->quotient;break;
         }
         const auto end=compiled.segments.back().header.t0_ticks+compiled.segments.back().header.duration_ticks;
         const auto origin=compiled.segments.front().header.t0_ticks;
@@ -96,11 +96,10 @@ PreparedDevicePublication6 prepare_device_publication6(const PlanRequest &plan,
         const auto timing = std::find_if(compiled.segments.rbegin(), compiled.segments.rend(),
             [&](const auto &segment) { return source.time_ns >= segment.host_time_from_start_ns; });
         if (timing == compiled.segments.rend()) return reject(RK_ERROR_INVALID_ARGUMENT,"invalid publication timing or event");
-        const auto numerator=static_cast<unsigned __int128>(source.time_ns-timing->host_time_from_start_ns)*
-            timing->header.duration_ticks;
-        const auto offset=(numerator+timing->host_duration_ns/2)/timing->host_duration_ns;
-        if(offset>UINT64_MAX-timing->header.t0_ticks)return reject(RK_ERROR_LIMIT,"event clock overflow");
-        event.path_ticks=timing->header.t0_ticks+static_cast<std::uint64_t>(offset);
+        const auto scaled=mul_div_rem_u64(source.time_ns-timing->host_time_from_start_ns,
+            timing->header.duration_ticks,timing->host_duration_ns,timing->host_duration_ns/2);
+        if(!scaled || scaled->quotient>UINT64_MAX-timing->header.t0_ticks)return reject(RK_ERROR_LIMIT,"event clock overflow");
+        event.path_ticks=timing->header.t0_ticks+scaled->quotient;
         event.channel = static_cast<std::uint8_t>(channel);
         event.kind = static_cast<std::uint8_t>(source.value.kind);
         event.hold_policy = static_cast<std::uint8_t>(source.hold_policy);

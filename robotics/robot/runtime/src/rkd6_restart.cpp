@@ -1,5 +1,6 @@
 #include "rkd6_endpoint.hpp"
 #include "device_frame6.hpp"
+#include "u128_math.hpp"
 #include <bit>
 #include <cmath>
 
@@ -33,10 +34,9 @@ std::uint64_t Rkd6Endpoint::queue_cursor_ticks() const noexcept {
 
 std::optional<DeviceSourceClockObservation> Rkd6Endpoint::device_source_clock() const noexcept {
     if(!clock_window_ || !has_state_ || !ack_.device_tick_hz || chunk_timings_.empty())return std::nullopt;
-    const auto timestamp=static_cast<unsigned __int128>(state_header_.timestamp_ticks)*1'000'000'000/
-        ack_.device_tick_hz;
-    if(timestamp>UINT64_MAX)return std::nullopt;
-    DeviceSourceClockObservation result{};result.timestamp_ns=static_cast<std::uint64_t>(timestamp);
+    const auto timestamp=mul_div_rem_u64(state_header_.timestamp_ticks,1'000'000'000,ack_.device_tick_hz);
+    if(!timestamp)return std::nullopt;
+    DeviceSourceClockObservation result{};result.timestamp_ns=timestamp->quotient;
     if(restart_waiting_for_source()) {
         result.stationary_handover=true;
         return result;
@@ -55,16 +55,20 @@ std::optional<DeviceSourceClockObservation> Rkd6Endpoint::device_source_clock() 
     if(!piece)return result; // Certified rest before the fresh source's prefill origin.
     if(!piece->device_duration_ticks)return std::nullopt;
     const auto local=std::min(clock.path_ticks-piece->device_start_ticks,piece->device_duration_ticks);
-    const auto product=static_cast<unsigned __int128>(local)*piece->host_duration_ns;
-    const auto whole=product/piece->device_duration_ticks;
-    auto fraction=static_cast<long double>(product%piece->device_duration_ticks)/piece->device_duration_ticks;
+    const auto scaled=mul_div_rem_u64(local,piece->host_duration_ns,piece->device_duration_ticks);
+    if(!scaled)return std::nullopt;
+    const auto whole=scaled->quotient;
+    auto fraction=static_cast<long double>(scaled->remainder)/piece->device_duration_ticks;
     if(local<piece->device_duration_ticks)
         fraction+=std::bit_cast<double>(clock.fraction_bits)*
             static_cast<long double>(piece->host_duration_ns)/piece->device_duration_ticks;
     const auto carry=std::floor(fraction);
-    const auto time=whole+piece->host_path_start_ns+static_cast<std::uint64_t>(carry);
-    if(time>UINT64_MAX)return std::nullopt;
-    result.path_time_ns=static_cast<std::uint64_t>(time);result.path_fraction_ns=fraction-carry;
+    const auto carry_u64=static_cast<std::uint64_t>(carry);
+    if(whole>UINT64_MAX-piece->host_path_start_ns)return std::nullopt;
+    const auto base=whole+piece->host_path_start_ns;
+    if(carry_u64>UINT64_MAX-base)return std::nullopt;
+    const auto time=base+carry_u64;
+    result.path_time_ns=time;result.path_fraction_ns=fraction-carry;
     const auto gain=static_cast<long double>(piece->host_duration_ns)*ack_.device_tick_hz/
         (static_cast<long double>(piece->device_duration_ticks)*1e9L);
     result.rate={gain*clock.rate,gain*clock.first,gain*clock.second,gain*clock.third};

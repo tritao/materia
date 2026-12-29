@@ -7,11 +7,11 @@ file(GLOB_RECURSE RK_DEVICE_RUST_SOURCES CONFIGURE_DEPENDS
 
 if(RK_BUILD_VIRTUAL_DEVICE)
     find_program(RK_VIRTUAL_CARGO_EXECUTABLE cargo REQUIRED)
-    set(RK_VIRTUAL_LIB ${CMAKE_CURRENT_BINARY_DIR}/cargo-virtual/release/librobotkit_device_virtual.a)
+    set(RK_VIRTUAL_LIB ${CMAKE_CURRENT_BINARY_DIR}/cargo-virtual/release/${CMAKE_STATIC_LIBRARY_PREFIX}robotkit_device_virtual${CMAKE_STATIC_LIBRARY_SUFFIX})
     add_custom_command(OUTPUT ${RK_VIRTUAL_LIB}
         # Optimised: the simulated device steps every actuator at the step tick, which is most of what a print costs in
         # the editor, and unoptimised Rust with debug assertions made it ten times slower.
-        COMMAND ${RK_VIRTUAL_CARGO_EXECUTABLE} build --release
+        COMMAND ${RK_VIRTUAL_CARGO_EXECUTABLE} build --release --lib
             --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/../device_virtual/Cargo.toml
             --target-dir ${CMAKE_CURRENT_BINARY_DIR}/cargo-virtual
         DEPENDS
@@ -67,6 +67,9 @@ endif()
 if(RK_BUILD_VIRTUAL_DEVICE)
     target_compile_definitions(robotkit_runtime PRIVATE RK_HAS_VIRTUAL_DEVICE=1)
     target_link_libraries(robotkit_runtime PRIVATE robotkit_device_virtual)
+    if(WIN32)
+        target_link_libraries(robotkit_runtime PRIVATE ws2_32 userenv bcrypt ntdll advapi32)
+    endif()
 else()
     target_sources(robotkit_runtime PRIVATE src/rkd_virtual_unavailable.cpp)
 endif()

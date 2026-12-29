@@ -46,7 +46,11 @@ bool set_failure(GpuExecutorState &state, GpuExecutionStats &stats, nkgpu_result
 nkgpu_result cap_pipeline_state(nkgpu_pipeline_builder builder,int mode) {
     nkgpu_stencil_state stencil{};stencil.enabled=1;stencil.read_mask=1;stencil.write_mask=mode==3?0:1;stencil.reference=1;
     auto op=mode==1?NKGPU_STENCILOP_ZERO:mode==2?NKGPU_STENCILOP_INVERT:NKGPU_STENCILOP_KEEP;
-    stencil.front=stencil.back={mode==3?NKGPU_COMPAREFUNC_EQUAL:NKGPU_COMPAREFUNC_ALWAYS,NKGPU_STENCILOP_KEEP,op,op};
+    stencil.front=stencil.back={
+        static_cast<nkgpu_compare_func>(mode==3?NKGPU_COMPAREFUNC_EQUAL:NKGPU_COMPAREFUNC_ALWAYS),
+        static_cast<nkgpu_stencil_op>(NKGPU_STENCILOP_KEEP),
+        static_cast<nkgpu_stencil_op>(op),
+        static_cast<nkgpu_stencil_op>(op)};
     auto result=nkgpu_pipeline_stencil(builder,&stencil);if(result!=NKGPU_OK)return result;
     nkgpu_depth_state depth{};depth.enabled=1;depth.write_enabled=mode==3;
     depth.compare=mode==3?NKGPU_COMPAREFUNC_LESS_EQUAL:NKGPU_COMPAREFUNC_ALWAYS;

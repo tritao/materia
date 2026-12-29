@@ -29,7 +29,7 @@ if(NK_SIM_MUJOCO_USE_VENDORED)
 
     include("${CMAKE_CURRENT_LIST_DIR}/VendoredMujocoDependencies.cmake")
     add_subdirectory("${NK_MUJOCO_SOURCE_DIR}"
-        "${CMAKE_BINARY_DIR}/vendor/mujoco")
+        "${CMAKE_BINARY_DIR}/vendor/mujoco" EXCLUDE_FROM_ALL)
     set(NK_MUJOCO_TARGET mujoco::mujoco)
     materia_mark_vendor_target_system(${NK_MUJOCO_TARGET})
 else()
@@ -54,6 +54,9 @@ add_library(NativeKit::sim_mujoco ALIAS nativekit_sim_mujoco)
 
 target_compile_features(nativekit_sim_mujoco PRIVATE cxx_std_20)
 target_compile_definitions(nativekit_sim_mujoco PRIVATE NKSIMMUJOCO_BUILDING_LIBRARY)
+if(NK_SIM_MUJOCO_USE_VENDORED)
+    target_compile_definitions(nativekit_sim_mujoco PRIVATE MJ_STATIC)
+endif()
 target_include_directories(nativekit_sim_mujoco
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

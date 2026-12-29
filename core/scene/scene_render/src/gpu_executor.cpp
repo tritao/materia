@@ -55,6 +55,7 @@ struct GpuPickRequest::State {
     }
 };
 
+GpuPickRequest::GpuPickRequest() = default;
 GpuPickRequest::~GpuPickRequest() = default;
 GpuPickRequest::GpuPickRequest(GpuPickRequest &&) noexcept = default;
 GpuPickRequest &GpuPickRequest::operator=(GpuPickRequest &&) noexcept = default;

@@ -18,7 +18,8 @@ else()
     set(CK_LIBRARY_TYPE STATIC)
 endif()
 
-find_package(Eigen3 3.3 REQUIRED NO_MODULE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaEigen.cmake")
+materia_find_eigen()
 
 # coal (collision and distance; see THIRD_PARTY.md) builds as a static core
 # with Eigen only, linked privately: nothing in the C ABI names it.
