@@ -1,6 +1,0 @@
-entry = "MoonrakerWebCompile"
-sourceRoots = ["."]
-dependencies = ["haxeon-platform", "processkit.moonraker"]
-
-[package]
-name = "processkit-moonraker-web"

@@ -1,10 +1,10 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
+import materia.motion.kinematics.IkTolerance;
+import materia.motion.kinematics.PathRequest;
+import materia.motion.path.PoseMath;
 import materia.project.SceneArtifact;
-import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.PathRequest;
-import motionkit.path.PoseMath;
-import robotkit.manipulation.Manipulator;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -66,7 +66,7 @@ class ReferenceCartesianReview {
       samples.push(q.copy());
     }
     check(maximumJump <= 0.1, "Cartesian path changed branch discontinuously");
-    final builder = robotkit.collision.CollisionSceneBuilder(arm, initial, id, 0.0005);
+    final builder = materia.robot.collision.CollisionSceneBuilder(arm, initial, id, 0.0005);
     final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
     final violations:Array<{sample:Int, a:String, b:String, distance:Float, required:Float}> = [];
     {

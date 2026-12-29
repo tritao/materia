@@ -70,7 +70,7 @@ class BendingSupportChecks {
       || original.rotation().angularDistance(equivalent.rotation()) > 1e-7) {
       throw "Changing joint winding must preserve the physical TCP pose";
     }
-    final inverse = motionkit.robot.BranchIk.of(arm, motionkit.robot.HandlingPlanRunner.gripperTolerance());
+    final inverse = materia.motion.robot.BranchIk.of(arm, materia.motion.robot.HandlingPlanRunner.gripperTolerance());
     final seeds = BendingRobotGeometry.inverseSeeds(arm, inverse, original, wound);
     if (seeds.length == 0) throw "A reachable mounted-tool pose needs model-derived inverse branches";
     for (candidate in seeds) {

@@ -5,21 +5,21 @@ import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import materia.project.FileAccess;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.RobotModelCodec;
-import robotkit.runtime.RobotRuntime;
-import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
+import materia.robot.model.Joint;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.RobotModelCodec;
+import materia.robot.runtime.RobotRuntime;
+import materia.robot.runtime.RobotRuntimeBlueprint;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
 import std.Int64;
 
 /**
- * Mixed-scene safety (robotics/robotkit/plans/MIXED_SCENE.md): a UR-class arm, an XYZ
+ * Mixed-scene safety (robotics/robot/plans/MIXED_SCENE.md): a UR-class arm, an XYZ
  * CNC gantry and an imported floating-base humanoid (Unitree G1 from
  * fetch-g1.sh) share one MuJoCo session.
  *
@@ -63,7 +63,7 @@ class MixedScene {
       joint.limits.velocity = null;
       joint.limits.maxAcceleration = 0.3;
     }
-    return RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    return RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
   }
 
   static function gantry():RobotRuntimeBlueprint {
@@ -151,7 +151,7 @@ class MixedScene {
     if (humanoid != null) {
       // The compiler's default of no observed-limit tolerance: a G1 pressed onto
       // a joint stop faults, as it does in an application scene.
-      final blueprint = RobotRuntimeCompiler.compile(humanoid, robotkit.profile.RobotProfile());
+      final blueprint = RobotRuntimeCompiler.compile(humanoid, materia.robot.profile.RobotProfile());
       // Dropped tilted 0.6 rad forward, so that it topples and faults.
       g1 = simulation.addRobotAtPose(blueprint, [10.0, 0.0, 0.8], [0.0, Math.sin(0.3), 0.0, Math.cos(0.3)]);
       g1Zero = [for (_ in humanoid.joints) 0.0];
@@ -198,7 +198,7 @@ class MixedScene {
       0.4, 0.05] : null];
     // The bed or base link is centred on the robot's origin, 0.5 m up: top at 0.55.
     simulation.addRobotAtPose(blueprint, [3.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0], {linkCollisionBoxes: boxes});
-    final g1Blueprint = RobotRuntimeCompiler.compile(humanoid, robotkit.profile.RobotProfile());
+    final g1Blueprint = RobotRuntimeCompiler.compile(humanoid, materia.robot.profile.RobotProfile());
     g1Blueprint.observedLimitTolerance = 0.05;
     // G1's authored base height puts its feet on the floor: 0.793 m up.
     final g1 = simulation.addRobotAtPose(g1Blueprint, [3.0, 0.0, surfaceTop + 0.793 + 0.02], [0.0, 0.0, 0.0, 1.0]);

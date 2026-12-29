@@ -1,0 +1,8 @@
+entry = "tests.AutomationTests"
+dependencies = ["haxeon-platform", "materia-automation", "materia-robot-recording", "materia-robot-sim"]
+
+[package]
+name = "materia-automation-tests"
+
+[native]
+cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robot/robotd/native/CMakeLists.txt", "${workspace}/robotics/robot/CMakeLists.txt", "${workspace}/robotics/robot/runtime/CMakeLists.txt", "${workspace}/robotics/robot/runtime/include/robotkit_runtime.h", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "${workspace}/robotics/robot/robotd/native" }

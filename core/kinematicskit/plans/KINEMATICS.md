@@ -9,8 +9,8 @@ Today there are three engines, each with its own linear algebra:
 | Where | Model | What it does |
 |---|---|---|
 | `cad/src/modeling/AssemblyState.hx`, `AssemblyLoopSolver.hx` | `materia.assembly.AssemblyDefinition` (projectkit) | Forest of occurrences joined by tree joints; couplings (`target = ratio * source + offset`); root poses; closure joints solved as residuals (never FK edges) by Levenberg-Marquardt with trial-step acceptance, tolerance-scaled residuals, **finite-difference** Jacobians, rank-based DOF count and `converged` / `limit-blocked` / `conflicting` / `nonconvergent` statuses. |
-| `robotkit/haxe/robotkit/manipulation/KinematicChain.hx`, `InverseKinematics.hx` | `robotkit.model.RobotModel` | One base-to-tip serial chain; analytic 6×n Jacobian; fixed-damping DLS IK with clamping. FK runs twice per iteration; every call allocates `Array<Array<Float>>`. |
-| `motionkit/robot/haxe/motionkit/robot/ManipulatorKinematics.hx` | `Manipulator` | A second DLS normal-equation solver for `solveDifferential`, plus a hand-written flange→TCP Jacobian shift because the TCP is not a frame. |
+| `robotkit/haxe/robotkit/manipulation/KinematicChain.hx`, `InverseKinematics.hx` | `materia.robot.model.RobotModel` | One base-to-tip serial chain; analytic 6×n Jacobian; fixed-damping DLS IK with clamping. FK runs twice per iteration; every call allocates `Array<Array<Float>>`. |
+| `motion/robot/haxe/motionkit/robot/ManipulatorKinematics.hx` | `Manipulator` | A second DLS normal-equation solver for `solveDifferential`, plus a hand-written flange→TCP Jacobian shift because the TCP is not a frame. |
 
 The CAD engine and the robot engine use the same joint convention
 (`parent · parentFrame · motion(axis, q) · inverse(childFrame)`), so one
@@ -25,16 +25,16 @@ By the end of this plan:
 - a native QP backend (Lane D's D1–D3) solves the same problem description.
 
 Read first:
-1. `motionkit/plans/LANE_D_REDUNDANCY_SERVO.md`: the mink-shaped task/limit
+1. `motion/plans/LANE_D_REDUNDANCY_SERVO.md`: the mink-shaped task/limit
    design this plan implements. Its D1–D3 move here (see K3).
-2. `robotkit/plans/HUMANOID.md` H7: floating base and whole-body control on
+2. `robot/plans/HUMANOID.md` H7: floating base and whole-body control on
    the Lane D QP.
-3. `robotkit/ARCHITECTURE.md`, "Joint-frame convention".
+3. `robot/ARCHITECTURE.md`, "Joint-frame convention".
 4. Code: the files in the table above, plus
    `projectkit/src/materia/assembly/AssemblyFrames.hx` (`axisMotion`,
    `compose`), `AssemblyDefinition.hx` (joint types, roles, couplings),
    `motionkit/haxe/motionkit/kinematics/KinematicsSolver.hx` (the planner
-   contract, unchanged by this plan), `motionkit/robot/.../OpwKinematics.hx`.
+   contract, unchanged by this plan), `motion/robot/.../OpwKinematics.hx`.
 
 Work in `../materia-worktrees/kinematicskit` on branch `kinematicskit`.
 Failing test first, one commit per item, merge to `main` after each green
@@ -48,7 +48,7 @@ out to be wrong.
   values) and flat `Array<Float>` workspaces. It is unit-agnostic: lengths
   are in the model's unit, and tolerances are passed in that unit.
 - **KK-D2 — Authored models compile into it; compilers live with the
-  authored model.** `robotkit.kinematics.RobotKinematics.compile(RobotModel)`
+  authored model.** `materia.robot.kinematics.RobotKinematics.compile(RobotModel)`
   and `materia.cad.modeling.AssemblyKinematics.compile(AssemblyDefinition)`. Each
   keeps the map from its stable IDs (`JointId`, occurrence ID, `FrameId`,
   connector) to compiled indices; indices never leak into public RobotKit or
@@ -125,7 +125,7 @@ out to be wrong.
     RobotKit's native runtime (H7), not in this kit.
   - They are computed either on Pinocchio with TSID or on a MuJoCo model of
     the controller's own, depending on what the controller needs
-    (`robotkit/plans/HUMANOID.md` HU-D11, revised 2026-10-01).
+    (`robot/plans/HUMANOID.md` HU-D11, revised 2026-10-01).
   - The kit keeps its task vocabulary close to TSID's (`FrameTask` ~ SE3
     equality task, `PostureTask` ~ joint posture task), so a goal authored
     once can drive a kinematic solve or a whole-body controller.
@@ -233,7 +233,7 @@ Do:
   - `jacobian(frame, ?pointOffset)` → 6×n geometric Jacobian in world
     coordinates, linear rows at the frame origin (or the offset point),
     coupled columns summed with their `scale`.
-- `robotkit.kinematics.RobotKinematics.compile(RobotModel)`:
+- `materia.robot.kinematics.RobotKinematics.compile(RobotModel)`:
   continuous → revolute without limits; `JointLimits` with `lower >= upper`
   → unlimited (the `JointGroup` convention); a floating base only marks its
   root pose as variable (used in K5).
@@ -461,7 +461,7 @@ Steps, each its own commit with all suites green:
 - `Transform.checked` accepts a quaternion whose squared norm is within 1e-4
   of one (the `AssemblyCodec.validateFrame` tolerance) and normalizes it.
   Assembly FK used to compose such frames unnormalized.
-- RobotKit: `robotkit.kinematics.RobotKinematics.compile` (whole model,
+- RobotKit: `materia.robot.kinematics.RobotKinematics.compile` (whole model,
   including `RobotModel.couplings`) and `.path` (base→tip only, no couplings,
   which is how chains always behaved). `KinematicChain` is now a view over
   `.path`, with one FK per call. Parity against the previous implementation
@@ -588,7 +588,7 @@ Steps, each its own commit with all suites green:
   docs), MotionKit (`ManipulatorKinematics`, `OpwKinematics`, tests),
   ToolpathKit motion tests, cadbridge tests, the robot-arm authoring tool.
   The gantry test with a link tip uses the compiled model directly.
-  `robotkit/ARCHITECTURE.md` and the gap map describe the new layering.
+  `robot/ARCHITECTURE.md` and the gap map describe the new layering.
 - New RobotKit test: a planar arm whose third joint follows the second; the
   arm has two DOFs, FK turns the follower, IK recovers the leader, and joint
   targets go to leaders only.
@@ -698,7 +698,7 @@ Steps, each its own commit with all suites green:
 
 - Done without waiting for Lane D, as a new contract rather than a change to
   `solveDifferential` (whose answers and unbounded contract stay as they
-  are): `motionkit.robot.ManipulatorServo.step(q, twist, dt, ?velocityLimits)`
+  are): `materia.motion.robot.ManipulatorServo.step(q, twist, dt, ?velocityLimits)`
   solves the bounded QP over the TCP Jacobian with the group's position
   limits and velocity limits (`velocity <= 0` = unlimited), warm-started
   across ticks; if the QP does not solve, the Haxe damped step clamped into
@@ -943,7 +943,7 @@ Steps, each its own commit with all suites green:
 
 ### K6d/K6e — Solvers own their path search; one redundancy resolver (2026-10-01)
 
-> **Superseded (2026-10-14)** by `motionkit/plans/PROCESS_PATH_PLANNING.md` (PP-D10, PP-D13). OPW,
+> **Superseded (2026-10-14)** by `motion/plans/PROCESS_PATH_PLANNING.md` (PP-D10, PP-D13). OPW,
 > Descartes and `PathConfigurationSelector` are deleted. External axes are lattice coordinates of the
 > structured ladder (`StructuredJointPathPlanner.planSamples`), and `ExternalAxesParameterization` is
 > deleted. `RedundancyResolver` with `SwivelParameterization` remains only for seven-axis swivel

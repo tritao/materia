@@ -16,8 +16,8 @@ import materia.cad.Shape;
 import materia.cad.modeling.Curve;
 import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
-import processkit.manipulation.WorkPatchPlanner;
-import robotkit.spatial.FrameTree3;
+import materia.process.manipulation.WorkPatchPlanner;
+import materia.robot.spatial.FrameTree3;
 import spatialkit.Vec3;
 import tests.CadBridgeTestSupport.approx;
 import tests.CadBridgeTestSupport.buildUR5Fixture;
@@ -127,10 +127,10 @@ class WorkSurfaceBridgeTests {
   /**
    * M9 fallback (see CONSTRUCTION_ROADMAP.md, "Simulated wall-finishing
    * robot"): the M9 scenario test builds its design WorkSurface directly in
-   * robotkit/tests to keep that project's own dependency on nativekit only
+   * robot/tests to keep that project's own dependency on nativekit only
    * (robotkit's CAD-agnostic-core rule). This test instead starts from an
    * actual BIM wall and carries it all the way through WallBridge and
-   * robotkit.manipulation's own WorkPatchPlanner, so the BIM-to-patch-plan
+   * materia.robot.manipulation's own WorkPatchPlanner, so the BIM-to-patch-plan
    * path this milestone's fallback describes is exercised by at least one
    * test even though the M9 scenario itself never imports cadbridge.
    */

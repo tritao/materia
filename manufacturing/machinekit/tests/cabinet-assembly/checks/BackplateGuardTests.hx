@@ -46,7 +46,7 @@ class BackplateGuardTests {
           fastening: job.fastening,
           torqueNm: job.program.targetTorque,
           angle: 1,
-          outcome: robotkit.tool.ScrewdriverContract.OK
+          outcome: materia.robot.tool.ScrewdriverContract.OK
         },
         startedAt: 0,
         finishedAt: 1,

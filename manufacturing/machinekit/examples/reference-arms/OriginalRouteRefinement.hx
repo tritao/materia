@@ -25,7 +25,7 @@ class OriginalRouteRefinement {
     return Math.sqrt(value);
   }
   function edge(door:String,
-      worlds:Array<robotkit.collision.CollisionClearance>, a:Array<Float>, b:Array<Float>):Bool {
+      worlds:Array<materia.robot.collision.CollisionClearance>, a:Array<Float>, b:Array<Float>):Bool {
     final ak = key(a);
     final bk = key(b);
     final k = door + "/" + (ak < bk ? ak + "/" + bk : bk + "/" + ak);
@@ -60,7 +60,7 @@ class OriginalRouteRefinement {
     return clear;
   }
   public function refine(door:String,
-      worlds:Array<robotkit.collision.CollisionClearance>,
+      worlds:Array<materia.robot.collision.CollisionClearance>,
       start:Array<Float>,
       end:Array<Float>,
       pool:Array<Array<Float>>):RefinedRoute {
@@ -132,7 +132,7 @@ class OriginalRouteRefinement {
       ])
     };
   }
-  function result(worlds:Array<robotkit.collision.CollisionClearance>,
+  function result(worlds:Array<materia.robot.collision.CollisionClearance>,
       path:Array<Array<Float>>,
       before:Int,
       hitsBefore:Int,

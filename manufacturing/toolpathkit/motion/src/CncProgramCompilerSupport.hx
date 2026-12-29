@@ -4,17 +4,17 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDiagnostic.CncSeverity;
 import materia.assembly.AssemblyFrames;
-import motionkit.axis.MotionAxisBlueprint;
-import motionkit.program.MotionProgram;
-import motionkit.robot.PlanningLimits;
+import materia.motion.axis.MotionAxisBlueprint;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.PlanningLimits;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionAssemblyPlacement;
+import materia.process.session.SessionBuildContext;
+import materia.robot.model.Joint;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.SteadyLoads;
 import nativekit.scene.GeometryData;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionAssemblyPlacement;
-import processkit.session.SessionBuildContext;
-import robotkit.model.Joint;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.SteadyLoads;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.MoveKind;
@@ -122,7 +122,7 @@ class CncProgramCompilerSupport {
       machine:MachineBinding,
       position:Vec3,
       context:{
-        startLoads:Array<Null<robotkit.model.DriveLoads.AxisLoad>>,
+        startLoads:Array<Null<materia.robot.model.DriveLoads.AxisLoad>>,
         clearanceStocks:Array<ClearanceStock>,
         rapidDisplacement:Array<Float>,
         interfaceManaged:Bool,
@@ -247,7 +247,7 @@ class CncProgramCompilerSupport {
   }
 
   internal static function pneumaticDriveFor(robot:AssemblyRobot,
-      jointId:String):robotkit.runtime.RobotRuntimeCylinderDriveBlueprint {
+      jointId:String):materia.robot.runtime.RobotRuntimeCylinderDriveBlueprint {
     for (drive in robot.blueprint.cylinderDrives) {
       if (drive.isPneumatic()
         && drive.joint >= 0

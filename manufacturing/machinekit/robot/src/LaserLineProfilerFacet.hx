@@ -3,7 +3,7 @@ package machinekit.robot;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 import materia.project.SceneArtifact.SceneArtifactLaser;
-import sensorkit.LaserCalibration;
+import materia.sensor.LaserCalibration;
 
 /** Hardware optical calibration and capture timing at a CAD camera connector. */
 class LaserLineProfilerFacet implements ComponentFacet {

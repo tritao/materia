@@ -5,8 +5,8 @@ import app.simulation.ApplicationSimulation;
 import cnckit.controller.RobotCellAlarm;
 import materia.project.SceneScrewInvocation;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
-import robotkit.tool.ScrewdriverContract;
-import robotkit.world.RobotWorld;
+import materia.robot.tool.ScrewdriverContract;
+import materia.robot.world.RobotWorld;
 
 /** Exhaust an actual fastening's named supplies and verify that required success blocks downstream work. */
 class RequiredFasteningTests {
@@ -30,7 +30,7 @@ class RequiredFasteningTests {
         session.scene, session)) {
         throw 'Required fastening rebuild: ${simulation.error}';
       }
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final clock = simulation.activeSession();
       if (mission == null || clock == null) throw "Required fastening lost its program";
       final original = simulation.environmentObject("project:" + first.screw);
@@ -42,7 +42,7 @@ class RequiredFasteningTests {
       final injected:Array<String> = [];
       while (!mission.finished && mission.failure == null && clock.simulationTime() < 400) {
         simulation.step();
-        final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+        final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
         if (tools == null || tools.screwdrivers.length != 1) throw "Required fastening lost its process observer";
         final setup = @:privateAccess tools.screwdrivers[0].setups.get(first.slot);
         if (setup != null) {
@@ -73,7 +73,7 @@ class RequiredFasteningTests {
           throw "Each required-fastening NOK must come from a measured cross-thread cycle";
         }
       }
-      if (processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length
+      if (materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length
         != 0) {
         throw "Required fastening must finish its qualified rejection before stopping";
       }

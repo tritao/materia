@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.kinematics.IkTolerance;
-import motionkit.path.PoseMath;
+import materia.motion.kinematics.IkTolerance;
+import materia.motion.path.PoseMath;
 import spatialkit.Transform3;
 import std.json.JsonObject;
 
@@ -16,7 +16,7 @@ class OriginalPortalWaypoints {
   public static function generate(solvers:Map<String, ReferenceKinematics>,
       goals:Map<String, Array<Float>>,
       base:AssemblyFrame,
-      worlds:Array<robotkit.collision.CollisionClearance>):PortalWaypoints {
+      worlds:Array<materia.robot.collision.CollisionClearance>):PortalWaypoints {
     final inverse = AssemblyFrames.inverse(base);
     final points:Array<Array<Float>> = [];
     final targets:Array<JsonObject> = [];

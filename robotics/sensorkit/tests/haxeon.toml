@@ -1,5 +1,0 @@
-entry = "LaserProfileTests"
-dependencies = ["sensorkit.laser"]
-
-[package]
-name = "sensorkit-tests"

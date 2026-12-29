@@ -6,8 +6,8 @@ import materia.assembly.BeltCalibration;
 import materia.assembly.BeltCalibration.BeltCalibrations;
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
 import materia.project.CanonicalJson;
-import robotkit.model.DriveLoads;
-import robotkit.model.RobotModel;
+import materia.robot.model.DriveLoads;
+import materia.robot.model.RobotModel;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -35,7 +35,7 @@ class BeltResonanceCalibration {
     return CanonicalJson.digestText(JsonWire.encode(assembly.describe()));
 
   static function modelIdentity(model:RobotModel):String
-    return CanonicalJson.digestText(robotkit.model.RobotModelCodec.encode(model).toString());
+    return CanonicalJson.digestText(materia.robot.model.RobotModelCodec.encode(model).toString());
 
   public function new(assembly:MachineAssembly,
       model:RobotModel,
@@ -52,7 +52,7 @@ class BeltResonanceCalibration {
     }
     final axis = [for (joint in model.joints) if (joint.id == measurement.axis) joint];
     if (axis.length != 1
-      || axis[0].type != robotkit.model.JointType.Prismatic) {
+      || axis[0].type != materia.robot.model.JointType.Prismatic) {
       throw "Calibration needs a linear model axis";
     }
     function position(id:String):Float {
@@ -171,7 +171,7 @@ class BeltResonanceCalibration {
       BeltCalibrations.validate(value);
       updates.set(belt, value);
     }
-    fitted = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
+    fitted = materia.robot.model.RobotModelCodec.decode(materia.robot.model.RobotModelCodec.encode(model));
     for (c in fitted.couplings) {
       final beltId = selected.get(c.id);
       if (beltId == null) continue;

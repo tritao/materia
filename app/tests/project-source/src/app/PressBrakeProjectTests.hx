@@ -14,13 +14,13 @@ import machinekit.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
 import machinekit.process.program.MachineDigitalProgramPlayer;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SimulatedToolsSessionProvider;
+import materia.process.session.SimulationAssemblyParts;
 import materia.project.SceneArtifact;
-import processkit.session.AssemblyRobot;
-import processkit.session.SimulatedToolsSessionProvider;
-import processkit.session.SimulationAssemblyParts;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.world.RobotWorld;
 import projectkit.scene.SceneObjectData;
-import robotkit.execution.ProcessEventValue;
-import robotkit.world.RobotWorld;
 import simkit.runtime.ProjectSessionBuildContext;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -30,19 +30,19 @@ import std.fs.Path;
 import std.fs.TempDir;
 
 @:access(app.project.ProjectDocumentSession)
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 @:access(app.scene.EditorScene)
-@:access(processkit.session.SimulatedTools)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.process.session.SimulatedTools)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class PressBrakeProjectTests {
@@ -177,7 +177,7 @@ class PressBrakeProjectTests {
     rejectDigital(() -> {
       MachineDigitalProgramPlayer(unsafe, robot);
     }, "unsafe terminal coil output");
-    robot.blueprint.channels.push(robotkit.execution.ProcessChannelDeclaration("test-analog",
+    robot.blueprint.channels.push(materia.robot.execution.ProcessChannelDeclaration("test-analog",
       ProcessEventValue.Analog(0)));
     final analog:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 1,
@@ -188,7 +188,7 @@ class PressBrakeProjectTests {
       MachineDigitalProgramPlayer(analog, robot);
     }, "non-digital output channel");
     robot.blueprint.channels.pop();
-    robot.blueprint.channels.push(robotkit.execution.ProcessChannelDeclaration("test-held",
+    robot.blueprint.channels.push(materia.robot.execution.ProcessChannelDeclaration("test-held",
       ProcessEventValue.Digital(false),
       true));
     final held:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
@@ -283,7 +283,7 @@ class PressBrakeProjectTests {
     for (_ in 0...25) simulation.step();
     check(player.failure == null && world.snapshot().robots()[0].trajectoryActive,
       "press timed valve program restarts after reset");
-    robot.robot.stop(robotkit.core.StopMode.Emergency);
+    robot.robot.stop(materia.robot.core.StopMode.Emergency);
     simulation.step();
     simulation.step();
     check(player.failure != null, "press timed program reports native emergency-stop failure");
@@ -297,7 +297,7 @@ class PressBrakeProjectTests {
     check(refused, 'Machine digital program rejects $label');
   }
 
-  static function pressSignal(snapshot:robotkit.core.RobotSnapshot, id:String):Float {
+  static function pressSignal(snapshot:materia.robot.core.RobotSnapshot, id:String):Float {
     if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
       throw 'Press runtime failed while observing "$id": fault ${snapshot.faultCode}, safety ${snapshot.safety}';
     for (index in 0...snapshot.sensors.length) {
@@ -341,7 +341,7 @@ class PressBrakeProjectTests {
     final active = simulation.simulation;
     final space = simulation.space;
     if (active == null || space == null) throw "Physical stock lost its shared native world";
-    final carriers = Map<String, processkit.session.SimulationAssemblyParts.SimulationPartCarrier>();
+    final carriers = Map<String, materia.process.session.SimulationAssemblyParts.SimulationPartCarrier>();
     carriers.set(stock.id, SheetStockCarrier(active, stock));
     final resolver = SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}],
       ProjectSessionBuildContext(project), carriers);
@@ -434,7 +434,7 @@ class PressBrakeProjectTests {
     final channel = vacuum.channel;
     if (channel == null) throw "The vacuum tool lost its wired output";
     for (_ in 0...20) simulation.step();
-    check(switch vacuum.runtime.channelValue(processkit.pressbrake.PressBrakeChannels.SAFETY_READY) {
+    check(switch vacuum.runtime.channelValue(materia.process.pressbrake.PressBrakeChannels.SAFETY_READY) {
       case Digital(value): !value;
       case _: false;
     }, "Native startup keeps the robot's press safety request unarmed");

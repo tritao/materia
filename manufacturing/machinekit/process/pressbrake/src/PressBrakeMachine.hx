@@ -1,6 +1,6 @@
 package machinekit.process.pressbrake;
 
-import motionkit.event.EventValue;
+import materia.motion.event.EventValue;
 import std.Int64;
 
 /** A positioned press axis other than the ram, which the hydraulic valve drives. */

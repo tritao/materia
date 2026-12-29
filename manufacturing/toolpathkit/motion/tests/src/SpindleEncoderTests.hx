@@ -1,10 +1,10 @@
-import robotkit.model.Actuator;
-import robotkit.model.Encoder;
-import robotkit.model.Joint;
-import robotkit.model.JointCoupling;
-import robotkit.model.Link;
-import robotkit.model.ProcessVelocityDrive;
-import robotkit.model.RobotModel;
+import materia.robot.model.Actuator;
+import materia.robot.model.Encoder;
+import materia.robot.model.Joint;
+import materia.robot.model.JointCoupling;
+import materia.robot.model.Link;
+import materia.robot.model.ProcessVelocityDrive;
+import materia.robot.model.RobotModel;
 import toolpathkit.motion.GearBinding;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.ToolpathChannels;

@@ -1,6 +1,0 @@
-sourceRoots = ["."]
-rootPackage = "processkit.testing"
-dependencies = ["haxeon-platform", "processkit", "processkit.modbus", "processkit.moonraker", "projectkit"]
-
-[package]
-name = "processkit-testing"

@@ -1,21 +1,21 @@
 package toolpathkit.motion;
 
+import materia.motion.event.EventValue;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.PlanCheck;
+import materia.motion.robot.PlanCheck.PlanCheckOptions;
+import materia.motion.robot.StepperSlip;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuildContext;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
-import motionkit.event.EventValue;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.PlanCheck;
-import motionkit.robot.PlanCheck.PlanCheckOptions;
-import motionkit.robot.StepperSlip;
+import materia.robot.device.DeviceBinding;
+import materia.robot.runtime.EncoderMonitor;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.VirtualHeaters;
+import materia.robot.simulation.VirtualHeaters.HeaterSetup;
+import materia.robot.tool.HeaterSensor;
+import materia.robot.tool.HeaterSensor.HeaterReading;
 import nativekit.sim.SimSession;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuildContext;
-import robotkit.device.DeviceBinding;
-import robotkit.runtime.EncoderMonitor;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.VirtualHeaters;
-import robotkit.simulation.VirtualHeaters.HeaterSetup;
-import robotkit.tool.HeaterSensor;
-import robotkit.tool.HeaterSensor.HeaterReading;
 import spatialkit.Vec3;
 import toolpathkit.path.Provenance;
 
@@ -54,11 +54,11 @@ class PrintProgramPlayer extends ToolpathPlayer {
     motor may turn either way (the printer's turns backwards, through one gear mesh).
    **/
   public static function extruderOnDevice(binding:DeviceBinding,
-      joint:String):robotkit.simulation.VirtualHeaters.HeaterExtruder {
+      joint:String):materia.robot.simulation.VirtualHeaters.HeaterExtruder {
     for (channel in binding.channels) {
       if (binding.model.joints[channel.jointIndex].id
         == joint) {
-        return robotkit.simulation.VirtualHeaters.HeaterExtruder.onChannel(channel.channel,
+        return materia.robot.simulation.VirtualHeaters.HeaterExtruder.onChannel(channel.channel,
           channel.ratio);
       }
     }
@@ -67,7 +67,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 
   /** The virtual heaters a job asks for, with the extruder's motor on the device as `extruder` says. */
   public static function heaterSetups(job:SceneArtifactPrinting,
-      extruder:robotkit.simulation.VirtualHeaters.HeaterExtruder):Array<HeaterSetup> {
+      extruder:materia.robot.simulation.VirtualHeaters.HeaterExtruder):Array<HeaterSetup> {
     final result:Array<HeaterSetup> = [];
     for (heater in job.heaters) {
       final setup = HeaterSetup(heater.name,
@@ -192,7 +192,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
       },
       null,
       true,
-      motionkit.planner.ToppraPathTiming());
+      materia.motion.planner.ToppraPathTiming());
     final machine = configured.machine;
     final printer = configured.printer;
     final binding = configured.binding;
@@ -314,7 +314,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
    * and what that comes to on the joints that turn with the axes (a joint's tolerance is the sum over its
    * couplings of the coupling's ratio times its leader's) and on the extruder (the same length of filament).
    */
-  static function completionTolerances(model:robotkit.model.RobotModel, job:SceneArtifactPrinting):Array<Float> {
+  static function completionTolerances(model:materia.robot.model.RobotModel, job:SceneArtifactPrinting):Array<Float> {
     final ids = [for (joint in model.joints) joint.id];
     final known = [for (_ in ids) -1.0];
     for (id in job.axes) known[ids.indexOf(id)] = POSITION_TOLERANCE;
@@ -349,9 +349,9 @@ class PrintProgramPlayer extends ToolpathPlayer {
   }
 
   /** The frequency (rad/s) each joint hangs on its drive's spring at, sqrt(K / m) of the axis it is, or 0 for a joint with none. */
-  static function springFrequencies(model:robotkit.model.RobotModel):Array<Float> {
+  static function springFrequencies(model:materia.robot.model.RobotModel):Array<Float> {
     final frequencies = [for (_ in model.joints) 0.0];
-    for (load in robotkit.model.DriveLoads.of(model, robotkit.model.SteadyLoads())) {
+    for (load in materia.robot.model.DriveLoads.of(model, materia.robot.model.SteadyLoads())) {
       if (load.stiffness > 0.0
         && load.mass > 0.0) {
         for (index in 0...model.joints.length) {

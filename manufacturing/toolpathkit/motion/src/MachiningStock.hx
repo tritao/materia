@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
+import materia.process.session.StockPoseSource;
 import nativekit.scene.GeometryData;
-import processkit.session.StockPoseSource;
 import spatialkit.Vec3;
 import stockkit.CutFrame;
 import stockkit.CutMotion;

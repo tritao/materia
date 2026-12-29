@@ -1,12 +1,12 @@
 package machinekit.process.guard;
 
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuild;
-import processkit.session.SessionController;
-import processkit.session.SessionKey;
-import processkit.session.SessionMembers;
-import processkit.session.SessionOrder;
-import processkit.session.SessionProvider;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuild;
+import materia.process.session.SessionController;
+import materia.process.session.SessionKey;
+import materia.process.session.SessionMembers;
+import materia.process.session.SessionOrder;
+import materia.process.session.SessionProvider;
 
 /** Runs the machine's enclosure guard on the assembly, over the guarded process another provider shares. */
 class EnclosureGuardSessionProvider implements SessionProvider {

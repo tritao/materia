@@ -110,17 +110,17 @@ them return new values.
 
 | Piece | Where |
 |---|---|
-| Plans: deep copy on creation, read-only, thread-safe reads | `trajectory_core` (`mk_plan_create`), `motionkit.trajectory.ExecutionPlan` |
-| Working trajectories (one thread at a time; operations return copies) | `motionkit.trajectory.Trajectory` |
+| Plans: deep copy on creation, read-only, thread-safe reads | `trajectory_core` (`mk_plan_create`), `materia.motion.trajectory.ExecutionPlan` |
+| Working trajectories (one thread at a time; operations return copies) | `materia.motion.trajectory.Trajectory` |
 | Evaluated state at an instant | `TrajectoryState` |
 | Scene transactions and change sets | `nativekit.scene.Transaction`, `ChangeSet` (SceneKit `scene`) |
 | Scene snapshots and node state | `SceneSnapshot`, `SceneNode` |
 | Physics snapshots and frames | SimKit `nksim_snapshot`, `nksim_frame` (`sim_core`) |
-| Editor-side simulation view | `robotkit.simulation.SimulationPresentationSnapshot` |
-| Robot and world snapshots | `robotkit.core.RobotSnapshot`, `robotkit.world.WorldSnapshot`, `ImmutableFloatArray`, `SensorFrame` |
-| Single-owner world and its event queue | `robotkit.world.RobotWorld` (`enqueue`, `pump`) |
+| Editor-side simulation view | `materia.robot.simulation.SimulationPresentationSnapshot` |
+| Robot and world snapshots | `materia.robot.core.RobotSnapshot`, `materia.robot.world.WorldSnapshot`, `ImmutableFloatArray`, `SensorFrame` |
+| Single-owner world and its event queue | `materia.robot.world.RobotWorld` (`enqueue`, `pump`) |
 | Compiled runtime description | `RobotRuntimeCompiler.compile` → `RobotRuntimeBlueprint` (with `revision`) |
-| Spatial values | `robotkit.spatial.Vec3`, `Quat`, `Transform3` |
+| Spatial values | `materia.robot.spatial.Vec3`, `Quat`, `Transform3` |
 
 Who owns what:
 
@@ -163,18 +163,18 @@ Who owns what:
 ## Open questions
 
 - **Plan-check findings are writable by anyone.** `ExecutionPlan.checked` is
-  a plain public field (`robotics/motionkit/haxe/motionkit/trajectory/ExecutionPlan.hx:22`),
+  a plain public field (`robotics/motion/haxe/motionkit/trajectory/ExecutionPlan.hx:22`),
   while `endsAtRest` next to it is restricted to `PlanCertification`.
-- **Two `RobotSnapshot` types.** `robotkit.core.RobotSnapshot`
-  (`positions`, `velocities`) and `robotkit.runtime.RobotSnapshot` (`q`, `dq`)
+- **Two `RobotSnapshot` types.** `materia.robot.core.RobotSnapshot`
+  (`positions`, `velocities`) and `materia.robot.runtime.RobotSnapshot` (`q`, `dq`)
   describe the same observation with different field names
-  (`robotics/robotkit/core/haxe/robotkit/core/RobotSnapshot.hx`,
-  `robotics/robotkit/core/haxe/robotkit/runtime/RobotSnapshot.hx`).
+  (`robotics/robot/core/haxe/robotkit/core/RobotSnapshot.hx`,
+  `robotics/robot/core/haxe/robotkit/runtime/RobotSnapshot.hx`).
 - **Revisions are chosen by the caller.** `RobotRuntimeCompiler.compile`
-  defaults `revision` to 1 (`robotics/robotkit/core/haxe/robotkit/runtime/RobotRuntimeCompiler.hx:29`),
+  defaults `revision` to 1 (`robotics/robot/core/haxe/robotkit/runtime/RobotRuntimeCompiler.hx:29`),
   so a plan's revision check only tells models apart when the caller bumps it,
   as the editor does (`app/src/ApplicationSimulation.hx:273`).
 - **Shallow values.** `TrajectoryState` holds plain arrays in `final` fields
-  (`robotics/motionkit/haxe/motionkit/trajectory/TrajectoryState.hx:5-8`), and
+  (`robotics/motion/haxe/motionkit/trajectory/TrajectoryState.hx:5-8`), and
   `RobotRuntimeBlueprint`'s arrays are edited after compilation in tests
   (`manufacturing/machinekit/examples/machine-tending/TendingElectricGripperPhysicsChecks.hx:33`).

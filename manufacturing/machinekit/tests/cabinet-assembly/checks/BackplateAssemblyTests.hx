@@ -37,8 +37,9 @@ class BackplateAssemblyTests {
       check(assembly.owner.cell.parent(job.screw) == job.frame && sequence.attached(job),
         "Every screw must retain its accepted canonical attachment");
       final socket =
-        assembly.owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
-      final seat = assembly.owner.worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
+        assembly.owner.worldPose(job.screw).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));
+      final seat =
+        assembly.owner.worldPose(job.frame).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
       check(socket.translation().sub(seat.translation()).norm() < 0.00005,
         "Accepted screw must remain at its actual seat after withdrawal");
     }

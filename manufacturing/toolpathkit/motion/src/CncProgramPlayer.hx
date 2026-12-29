@@ -4,27 +4,27 @@ import RobotKitRuntime;
 import cnckit.CncController;
 import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
-import motionkit.event.EventValue;
-import motionkit.program.MotionProgram;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MotionSystem;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.robot.PlanCheck;
-import motionkit.robot.PlanCheck.PlanCheckOptions;
-import motionkit.robot.PublishedPathClockSettings;
-import motionkit.robot.SessionState;
-import motionkit.robot.StepperSlip;
+import materia.motion.event.EventValue;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.MotionSystem;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.motion.robot.PlanCheck;
+import materia.motion.robot.PlanCheck.PlanCheckOptions;
+import materia.motion.robot.PublishedPathClockSettings;
+import materia.motion.robot.SessionState;
+import materia.motion.robot.StepperSlip;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuildContext;
+import materia.process.session.SimulationAssemblyParts;
+import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import materia.robot.device.DeviceBinding;
+import materia.robot.execution.ProcessChannelDeclaration;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.runtime.EncoderMonitor;
+import materia.robot.simulation.Simulation;
 import nativekit.scene.GeometryData;
 import nativekit.sim.SimSession;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuildContext;
-import processkit.session.SimulationAssemblyParts;
-import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
-import robotkit.device.DeviceBinding;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import robotkit.runtime.EncoderMonitor;
-import robotkit.simulation.Simulation;
 import toolpathkit.motion.CncStockController.CncCompletedStock;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
@@ -195,7 +195,7 @@ class CncProgramPlayer extends ToolpathPlayer {
       machine.gearJointIds = planned;
     }
     rapidDisplacement = interfaceManaged || job.kinematicPreview == true ? [0.0,
-      0.0, 0.0] : robotkit.model.DriveLoads.rapidDisplacement(machineModel, job.axes, steady);
+      0.0, 0.0] : materia.robot.model.DriveLoads.rapidDisplacement(machineModel, job.axes, steady);
     final clearanceStocks = CncProgramCompilerSupport.clearanceStocksFor(job, placement, start, metresPerUnit,
       interfaceManaged, rotary);
     final binding = ToolpathMotionBinding(machine,
@@ -215,7 +215,7 @@ class CncProgramPlayer extends ToolpathPlayer {
           entry.offset[0], entry.offset[1], entry.offset[2]);
       }
     }
-    final startLoads = [for (id in job.axes) robotkit.model.DriveLoads.basicForAxis(machineModel, id)];
+    final startLoads = [for (id in job.axes) materia.robot.model.DriveLoads.basicForAxis(machineModel, id)];
     final loadPositionCopy = loadPosition;
     function compileFromPosition(position:spatialkit.Vec3) {
       return CncProgramCompilerSupport.compileProgram(job, controller, machine, position, {
@@ -271,7 +271,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     final readCellInput = cellInput;
     final bridge = interfaceBridge;
     final completionTolerance = [for (index in planning.indices) {
-      final axisLoad = robotkit.model.DriveLoads.basicForAxis(machineModel, machineModel.joints[index].id);
+      final axisLoad = materia.robot.model.DriveLoads.basicForAxis(machineModel, machineModel.joints[index].id);
       axisLoad == null ? 1e-5 : Math.max(1e-5, axisLoad.stepResolution() * (1.0 + 1e-9));
     }];
     super(robot, session, job.source, job.loop, check, {solver: binding.solver,

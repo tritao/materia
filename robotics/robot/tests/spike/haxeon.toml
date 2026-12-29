@@ -1,0 +1,8 @@
+entry = "tests.spike.Main"
+dependencies = ["materia-robot", "materia-robot-inference", "materia-sensor-wire"]
+
+[package]
+name = "materia-robot-sensor-camera-spike"
+
+[native]
+cmake = { target = "robotd_native", inputs = ["../../robotd/native/CMakeLists.txt", "../../CMakeLists.txt", "../../runtime/CMakeLists.txt", "../../inference/CMakeLists.txt", "../../inference/src/inference.cpp", "../../inference/include/robotkit_inference.h", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "../../policy/CMakeLists.txt", "../../policy/src/policy.cpp", "../../policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "../../robotd/native" }

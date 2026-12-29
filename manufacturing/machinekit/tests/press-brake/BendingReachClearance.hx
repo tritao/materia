@@ -6,12 +6,12 @@ import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.pressbrake.planning.PressCollisionBody;
-import motionkit.robot.CollisionPlannerSpace;
-import motionkit.robot.ManipulatorPlannerSpace;
-import robotkit.collision.CollisionClearance;
-import robotkit.collision.RobotCollision;
-import robotkit.collision.RobotCollision.RobotCollisionOptions;
-import robotkit.manipulation.Manipulator;
+import materia.motion.robot.CollisionPlannerSpace;
+import materia.motion.robot.ManipulatorPlannerSpace;
+import materia.robot.collision.CollisionClearance;
+import materia.robot.collision.RobotCollision;
+import materia.robot.collision.RobotCollision.RobotCollisionOptions;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -129,13 +129,13 @@ class BendingReachClearance implements std.Disposable {
     return space.edgesClear(from.concat(to), 1)[0];
 
   /** Certify every polynomial interval of a compiled handling motion, including between samples. */
-  public function checkMotion(plan:motionkit.trajectory.ExecutionPlan, velocity:Array<Float>):Void {
-    final motion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
+  public function checkMotion(plan:materia.motion.trajectory.ExecutionPlan, velocity:Array<Float>):Void {
+    final motion = materia.motion.trajectory.Trajectory.fromSegments(plan.segments());
     var clear:Bool;
     var reason = "";
     {
       defer motion.dispose();
-      clear = motionkit.robot.JointPathTiming.certified(space, motion, velocity, 16, value -> reason = value);
+      clear = materia.motion.robot.JointPathTiming.certified(space, motion, velocity, 16, value -> reason = value);
     }
     if (!clear) throw "Handling trajectory cannot be certified clear of the cell fixtures: " + reason;
   }

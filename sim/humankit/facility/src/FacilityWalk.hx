@@ -1,7 +1,7 @@
 package humankit.facility;
 
 import materia.automation.facility.FacilityRoute;
-import robotkit.navigation.Path;
+import materia.robot.navigation.Path;
 
 /**
  * Bridges AutomationKit's facility routing to HumanWalker. HumanKit itself

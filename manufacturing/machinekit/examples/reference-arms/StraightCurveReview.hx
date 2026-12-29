@@ -1,9 +1,9 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
+import materia.motion.planner.JointPathSamples;
+import materia.motion.robot.JointCurveClearance;
 import materia.project.SceneArtifact;
-import motionkit.planner.JointPathSamples;
-import motionkit.robot.JointCurveClearance;
-import robotkit.manipulation.Manipulator;
+import materia.robot.manipulation.Manipulator;
 import std.text.StringBuilder;
 
 /** Continuous synthetic-cycle hull review; no cell or cable qualification. */
@@ -49,7 +49,7 @@ class StraightCurveReview {
     }
     final zeros = [for (_ in rows) [for (_ in 0...6) 0.0]];
     final curve = JointPathSamples(knots, rows, zeros, zeros);
-    final builder = robotkit.collision.CollisionSceneBuilder(arm, rows[0], "straight-cycle", 0.0005);
+    final builder = materia.robot.collision.CollisionSceneBuilder(arm, rows[0], "straight-cycle", 0.0005);
     final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
     var proof:Null<JointCurveClearance> = null;
     var clear = false;

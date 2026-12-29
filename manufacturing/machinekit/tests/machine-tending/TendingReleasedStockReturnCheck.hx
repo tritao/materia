@@ -8,10 +8,10 @@ import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.robot.CollisionPlannerSpace;
+import materia.motion.robot.CollisionPlannerSpace;
+import materia.robot.runtime.RobotRuntimeIdentity;
+import materia.robot.simulation.Simulation;
 import nativekit.sim.SimObject;
-import robotkit.runtime.RobotRuntimeIdentity;
-import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
 
@@ -57,7 +57,7 @@ class TendingReleasedStockReturnCheck {
       carried:Array<SimObject>,
       edges:Array<{from:Array<Float>, to:Array<Float>}>,
       released:Transform3):TendingReturnProof {
-    final model = scene.arm.model, kinematic = robotkit.kinematics.RobotKinematics.compile(model);
+    final model = scene.arm.model, kinematic = materia.robot.kinematics.RobotKinematics.compile(model);
     final identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw Exception("Missing identity");
     final reference = KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
     for (i in 0...kinematic.dofCount()) {

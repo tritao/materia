@@ -1,5 +1,5 @@
-import motionkit.kinematics.WireKinematics;
-import motionkit.kinematics.WireSetKinematics;
+import materia.motion.kinematics.WireKinematics;
+import materia.motion.kinematics.WireSetKinematics;
 import toolpathkit.motion.WireBinding;
 import toolpathkit.motion.WireProcessError;
 import toolpathkit.motion.WireTrajectoryChecks;

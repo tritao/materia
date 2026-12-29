@@ -127,11 +127,11 @@ failure, or one flag per set.
 | A model's bodies and pairs | `collisionkit.kinematics.ModelBodies`, `kinematicskit.KinematicBodyPairs` |
 | Native backend on coal | `collisionkit.native.NativeCollisionWorld`, C ABI `ck_*` in `core/collisionkit/native/include/collisionkit.h` |
 | Convex decomposition | `ConvexDecomposer`, `NativeConvexDecomposer` (V-HACD 4) |
-| Robot and cell geometry | `robotkit.model.CollisionShape`, `RobotCollision`, `CollisionSceneBuilder`, cadbridge `CellCollisionSnapshot` |
+| Robot and cell geometry | `materia.robot.model.CollisionShape`, `RobotCollision`, `CollisionSceneBuilder`, cadbridge `CellCollisionSnapshot` |
 | Simulation excludes | `RobotCollision.simulationExcludes`, fed to SimKit |
-| Clearance checks | `robotkit.collision.CollisionClearance`, kinematicskit `ClearanceMotionEnvelope`, motionkit `JointCurveClearance` |
+| Clearance checks | `materia.robot.collision.CollisionClearance`, kinematicskit `ClearanceMotionEnvelope`, motionkit `JointCurveClearance` |
 | Avoidance rows | `kinematicskit.AvoidanceRows` |
-| Free-space planner | `motionkit.planner.RrtConnect` behind `MotionPlanner` |
+| Free-space planner | `materia.motion.planner.RrtConnect` behind `MotionPlanner` |
 | Editor overlay | `app/src/SceneCollision.hx` |
 | Kit overview | [`core/collisionkit/`](../../../core/collisionkit/README.md) |
 
@@ -174,8 +174,8 @@ world switches from a pair loop to coal's dynamic AABB tree.
   `collisionkit.kinematics.ModelBodies` does it, and the README does not
   mention `CollisionDescription` at all.
 - **A deleted type is still imported.**
-  `robotics/robotkit/tests/src/tests/PressFingerContactTests.hx:7` imports
+  `robotics/robot/tests/src/tests/PressFingerContactTests.hx:7` imports
   `CollisionShape.CollisionPrimitive`, which CL9a removed.
 - **A fixture keeps a retired name.** `ClearanceBodyData`, deleted by CL9c,
   survives as a test typedef in
-  `robotics/motionkit/tests/clearance-validation/src/ClearanceBodyData.hx`.
+  `robotics/motion/tests/clearance-validation/src/ClearanceBodyData.hx`.

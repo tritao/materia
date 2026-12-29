@@ -1,0 +1,178 @@
+package materia.robot.simulation;
+
+import NativeKitSim;
+import materia.robot.runtime.RobotRuntimeBlueprint;
+import nativekit.scene.Scene;
+import nativekit.sim.MujocoSimWorld;
+import nativekit.sim.SimSession;
+import nativekit.sim.SimWorld;
+import nativekit.sim.SimWorldOptions;
+
+private typedef SimulationSpaceConfig = {
+  var timestep:Float;
+  var substeps:Int;
+  var backend:Int;
+  var integrator:Int;
+}
+
+/**
+ * The scene, physics world, and SimKit session one simulation runs in.
+ * Robots (through Simulation.inSpace()), environment props, and people all
+ * join the session. Shared by the app and by anything else that needs to own
+ * a session end to end, such as a test.
+ */
+class SimulationSpace implements std.Disposable {
+  /** The deterministic, dependency-free test backend. */
+  public static inline final DETERMINISTIC:Int = 0;
+  /** The MuJoCo backend; must be built in. */
+  public static inline final MUJOCO:Int = 1;
+
+  /** Backend selected when this space was created; sensor contracts use it to reject unsupported observations. */
+  public final backend:Int;
+  final timestep:Float;
+  var requiredSubsteps:Int;
+  var integrator:Int;
+  var disposed:Bool = false;
+
+  function new(final scene:Scene,
+      public final session:SimSession,
+      final releaseWorld:() -> Void,
+      final configureWorld:(Int, Int) -> Void,
+      config:SimulationSpaceConfig) {
+    this.timestep = config.timestep;
+    this.requiredSubsteps = config.substeps;
+    this.backend = config.backend;
+    this.integrator = config.integrator;
+  }
+
+  /**
+   * Creates a space on the deterministic test backend or on MuJoCo. Physics
+   * advances `physicsSubsteps` times per tick; `solver` picks the integrator,
+   * friction cone, solver iteration limits and fidelity (unset keeps backend defaults).
+   */
+  public static function create(backend:Int,
+      timestep:Float, physicsSubsteps:Int = 1, ?solver:SimWorldOptions):SimulationSpace {
+    if (backend != MUJOCO && backend != DETERMINISTIC) throw "Unknown simulation backend";
+    var noslip = solver?.noslipIterations;
+    if (backend == MUJOCO && noslip == null) noslip = STATIC_FRICTION_ITERATIONS;
+    final options:SimWorldOptions = {
+      timestep: timestep,
+      physicsSubsteps: physicsSubsteps,
+      fidelity: solver?.fidelity,
+      integrator: solver?.integrator,
+      frictionCone: solver?.frictionCone,
+      solverIterations: solver?.solverIterations,
+      lineSearchIterations: solver?.lineSearchIterations,
+      frictionImpedanceRatio: solver?.frictionImpedanceRatio,
+      noslipIterations: noslip,
+      solverTolerance: solver?.solverTolerance,
+      arenaMemoryBytes: solver?.arenaMemoryBytes
+    };
+    final scene = Scene.create();
+    final integrator = options.integrator ?? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT;
+    final config:SimulationSpaceConfig = {
+      timestep: timestep,
+      substeps: physicsSubsteps,
+      backend: backend,
+      integrator: integrator
+    };
+    try {
+      if (backend == MUJOCO) {
+        final world = MujocoSimWorld.create(scene, options);
+        return SimulationSpace(scene,
+          SimSession(scene, world.nativeHandle()),
+          world.dispose,
+          world.configureIntegration,
+          config);
+      }
+      final world = SimWorld(scene, options);
+      return SimulationSpace(scene,
+        SimSession(scene, world.nativeHandle()),
+        world.dispose,
+        world.configureIntegration,
+        config);
+    } catch (error:Exception) {
+      scene.dispose();
+      throw error;
+    }
+  }
+
+  /** Derives integration from the drive loops and their mechanical loads. */
+  public function requireDrives(blueprint:RobotRuntimeBlueprint):Void {
+    // The pneumatic interval resolves MuJoCo's compliant end-stop floor, not
+    // the diagnostic backend's exact joint limits and target projections.
+    var interval = session.modelLayers.dynamics ? blueprint.pneumaticStabilityInterval() : Math.POSITIVE_INFINITY;
+    // Motor compliance and sampling constraints belong to the immutable drive-effects layer.
+    // Ideal rigid sources and diagnostic Test dynamics do not integrate these physical springs.
+    if (session.modelLayers.driveEffects) {
+      final rate = blueprint.fastestPositionLoopRate();
+      interval = Math.min(interval, blueprint.servoStabilityInterval(false));
+      if (rate != null) interval = Math.min(interval, 1.0 / rate);
+      // A servo that moves its load through a belt holds only a light rotor and pulley. Their vibration is far faster
+      // than anything the load does, so integrate it implicitly rather than resolve it.
+      if (Math.isFinite(blueprint.servoStabilityInterval(true))) {
+        integrator = NativeKitSimConstants.NKSIM_INTEGRATOR_DISCRETE;
+        configureWorld(requiredSubsteps, integrator);
+      }
+    }
+    requireInterval(interval);
+  }
+
+  /**
+   * Most no-slip friction passes per MuJoCo contact solve, in every MuJoCo world. Soft-contact friction creeps
+   * under any tangential load, even far below its limit (a clamped blank crept 0.87 mm under a 120 N cutting
+   * load), so the no-slip pass makes static friction hold. The pass stops once its residual meets MuJoCo's
+   * tolerance, so the cap costs time only where it is needed. A small scene converges in a few passes, but the
+   * machine tending cell's coupled contacts (pads, vise, trays and resting blanks) did not in 10: a gripped
+   * blank swung up to 61 mrad about the jaw axis during transport and was seated 124 mrad off. With 100,
+   * MuJoCo's own default solver budget, it holds and seats within 0.25 mrad.
+   */
+  public static inline final STATIC_FRICTION_ITERATIONS:Int = 100;
+
+  /** Steps the world at least this finely (a spring integrated explicitly, a stiff cushion), and implicitly. */
+  public function requireInterval(interval:Float):Void {
+    if (!Math.isFinite(interval) || !(interval > 0.0)) return;
+    requiredSubsteps = Math.max(requiredSubsteps, Math.ceil(timestep / interval)).toInt();
+    if (integrator != NativeKitSimConstants.NKSIM_INTEGRATOR_DISCRETE)
+      integrator = NativeKitSimConstants.NKSIM_INTEGRATOR_IMPLICIT_FAST;
+    configureWorld(requiredSubsteps, integrator);
+  }
+
+  /** Resolves authored positive contact time constants without MuJoCo's two-step safety floor changing them. */
+  public function requireContact(surface:materia.robot.model.CollisionShape.ContactSurface):Void {
+    final issue = surface.validate();
+    if (issue != null) throw 'Simulation contact: $issue';
+    requireConstraintInterval(surface.contactTimeConstant);
+  }
+
+  /** Joint stops have the same two-step resolution requirement as shape contacts. */
+  public function requireStops(blueprint:RobotRuntimeBlueprint):Void {
+    for (joint in blueprint.joints) requireConstraintInterval(joint.limitTimeConstant);
+  }
+
+  function requireConstraintInterval(timeConstant:Float):Void {
+    if (!Math.isFinite(timeConstant)
+      || timeConstant < 0) {
+      throw "Simulation constraint time constant must be finite and non-negative";
+    }
+    if (timeConstant == 0 || !session.modelLayers.dynamics) return;
+    final requested = 2.0 * timestep / timeConstant;
+    if (!Math.isFinite(requested) || requested
+      > 2147483647.0) {
+      throw "Simulation constraint time constant needs an unrepresentable number of physics substeps";
+    }
+    final substeps = Math.ceil(requested);
+    if (substeps <= requiredSubsteps) return;
+    requiredSubsteps = substeps;
+    configureWorld(requiredSubsteps, integrator);
+  }
+
+  /** Releases the session, then the world it borrowed, then the scene. */
+  public function dispose():Void {
+    if (disposed) return;
+    disposed = true;
+    session.dispose();
+    releaseWorld();
+    scene.dispose();
+  }
+}

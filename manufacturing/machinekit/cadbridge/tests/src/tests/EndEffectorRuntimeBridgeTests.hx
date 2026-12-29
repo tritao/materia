@@ -11,12 +11,12 @@ import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
 import machinekit.robotics.ParallelGripperSpec;
 import machinekit.welding.WeldingTorch;
-import robotkit.core.SensorFrame;
-import robotkit.execution.FiredProcessEvent;
-import robotkit.execution.ProcessEventValue;
-import robotkit.tool.SimulatedGripper;
-import robotkit.tool.SimulatedVacuum;
-import robotkit.tool.ToolRuntimeSelection;
+import materia.robot.core.SensorFrame;
+import materia.robot.execution.FiredProcessEvent;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.tool.SimulatedGripper;
+import materia.robot.tool.SimulatedVacuum;
+import materia.robot.tool.ToolRuntimeSelection;
 import std.Int64;
 import tests.CadBridgeFixtures.BridgeEndEffectorPart;
 import tests.CadBridgeFixtures.BridgeRuntimePart;
@@ -224,7 +224,7 @@ class EndEffectorRuntimeBridgeTests {
 
   static function testSharedChangerLock():Void {
     final set = EndEffectorExample.build();
-    final staleLock = robotkit.tool.SimulatedChangerLock("short");
+    final staleLock = materia.robot.tool.SimulatedChangerLock("short");
     var staleRejected = false;
     try EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(set,
       "contact",
@@ -249,7 +249,7 @@ class EndEffectorRuntimeBridgeTests {
       && checkedLongBundle.runtime.changerLock == changer.lock,
       "CAD changer factory builds every tool on one measured lock and selects its declared initial tool");
     changer.transaction.begin("long", Int64.ofInt(0));
-    final simulatedLock = cast(changer.lock, robotkit.tool.SimulatedChangerLock);
+    final simulatedLock = cast(changer.lock, materia.robot.tool.SimulatedChangerLock);
     changer.transaction.confirmUnlocked(Int64.ofInt(1));
     simulatedLock.detachTool(Int64.ofInt(2));
     changer.transaction.confirmDetached(Int64.ofInt(2));
@@ -271,12 +271,12 @@ class EndEffectorRuntimeBridgeTests {
     check(rejected && independentSelection.active() == independentShort,
       "separate per-configuration lock simulations cannot masquerade as one changer");
 
-    final lock = robotkit.tool.SimulatedChangerLock("short");
+    final lock = materia.robot.tool.SimulatedChangerLock("short");
     final shortTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "short", "contact", null, lock).runtime;
     final longTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "long", "contact", null, lock).runtime;
     check(shortTool.changerLock == lock && longTool.changerLock == lock,
       "interchangeable configurations share the physical changer lock");
-    final foreignClockLock = robotkit.tool.SimulatedChangerLock("short", "cell.device");
+    final foreignClockLock = materia.robot.tool.SimulatedChangerLock("short", "cell.device");
     final foreignClockTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set,
       "short", "contact", null, foreignClockLock).runtime;
     final foreignClockSelection = ToolRuntimeSelection();

@@ -4,13 +4,13 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.motion.kinematics.IkTolerance;
+import materia.motion.path.PoseMath;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import motionkit.kinematics.IkTolerance;
-import motionkit.path.PoseMath;
-import robotkit.collision.CollisionSceneBuilder;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
-import robotkit.manipulation.Manipulator;
+import materia.robot.collision.CollisionSceneBuilder;
+import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -43,7 +43,7 @@ typedef CurveProof = {
   var queries:Int;
   var failedWorld:Int;
   var failedSpan:Int;
-  var violation:Null<robotkit.manipulation.ClearanceViolation>;
+  var violation:Null<materia.robot.manipulation.ClearanceViolation>;
   var error:Null<String>;
 }
 
@@ -59,8 +59,8 @@ private typedef RegisteredCandidate = {
   var reviewedRoutes:Int;
 }
 
-private class RegisteredRouteSpace implements motionkit.planner.PlannerSpace {
-  public function new(final arm:Manipulator, final worlds:Array<robotkit.collision.CollisionClearance>) {}
+private class RegisteredRouteSpace implements materia.motion.planner.PlannerSpace {
+  public function new(final arm:Manipulator, final worlds:Array<materia.robot.collision.CollisionClearance>) {}
   public function dimension():Int return arm.group.count();
   public function lower():Array<Float> return [for (i in 0...dimension()) arm.group.limitsOf(i).lower];
   public function upper():Array<Float> return [for (i in 0...dimension()) arm.group.limitsOf(i).upper];
@@ -280,16 +280,16 @@ class CellRegistration {
     if (value.endsWith("B") || value.endsWith("b")) return "B";
     throw "Unknown tending tool channel " + value;
   }
-  public static function curveReview(worlds:Array<robotkit.collision.CollisionClearance>,
+  public static function curveReview(worlds:Array<materia.robot.collision.CollisionClearance>,
       path:Array<Array<Float>>):CurveProof {
     final knots = [for (i in 0...path.length) i * 1.0];
     final zeros = [for (q in path) [for (_ in q) 0.0]];
-    final curve = motionkit.planner.JointPathSamples(knots, path, zeros, zeros);
+    final curve = materia.motion.planner.JointPathSamples(knots, path, zeros, zeros);
     var queries = 0;
     for (index in 0...worlds.length) {
-      var proof:Null<motionkit.robot.JointCurveClearance> = null;
+      var proof:Null<materia.motion.robot.JointCurveClearance> = null;
       try {
-        proof = motionkit.robot.JointCurveClearance(worlds[index],
+        proof = materia.motion.robot.JointCurveClearance(worlds[index],
           curve,
           [for (_ in 0...curve.jointCount) 1e-6],
           false);
@@ -494,12 +494,12 @@ class CellRegistration {
         flange.rotation[0], flange.rotation[1], flange.rotation[2], flange.rotation[3]);
       final arms:Map<String, Manipulator> = [];
       final solvers:Map<String, ReferenceKinematics> = [];
-      final numerical:Map<String, motionkit.robot.ManipulatorKinematics> = [];
+      final numerical:Map<String, materia.motion.robot.ManipulatorKinematics> = [];
       for (c in ["A", "B"]) {
         final arm = Manipulator(converted.model, converted.model.links[0].id, flange.id, transform(tcpOf(c)));
         arms.set(c, arm);
         solvers.set(c, ReferenceKinematics(arm));
-        if (numericOnly) numerical.set(c, motionkit.robot.ManipulatorKinematics(arm));
+        if (numericOnly) numerical.set(c, materia.motion.robot.ManipulatorKinematics(arm));
       }
       var modelReports:Array<RegisteredCandidate> = [];
       var scanCandidates = candidates;
@@ -538,11 +538,11 @@ class CellRegistration {
           -1.0,
           0.0
         ];
-        final worlds:Map<String, robotkit.collision.CollisionClearance> = [];
+        final worlds:Map<String, materia.robot.collision.CollisionClearance> = [];
         final rigidContacts:Array<JsonObject> = [];
         // Physical worlds include open/loaded jaws, both possible payloads, and
         // all other tray pockets occupied as a conservative inventory envelope.
-        function world(door:String, holding:String):robotkit.collision.CollisionClearance {
+        function world(door:String, holding:String):materia.robot.collision.CollisionClearance {
           final key = door + "/" + holding;
           final existing = worlds.get(key);
           if (existing != null) return existing;
@@ -626,7 +626,7 @@ class CellRegistration {
               // relative transform is invariant for every arm configuration and
               // every lowered arm trajectory. Validate contact once, then exempt
               // exactly these finger/blank pairs from independent motion inflation.
-              result.apply(robotkit.manipulation.ClearanceChange.OpenWindow("held/" + c,
+              result.apply(materia.robot.manipulation.ClearanceChange.OpenWindow("held/" + c,
                 "fingers/" + c, null), reference);
               rigidContacts.push(StudyReport.row([
                 "world" => key,
@@ -663,9 +663,10 @@ class CellRegistration {
             for (c in ["A", "B"]) {
               final available = solvers.get(c);
               if (available == null) throw "No solver for channel " + c;
-              final solver:Null<motionkit.robot.ManipulatorKinematics> = numericOnly ? numerical.get(c) : available;
+              final solver:Null<materia.motion.robot.ManipulatorKinematics> = numericOnly
+                ? numerical.get(c) : available;
               if (solver == null) throw "No numerical solver for channel " + c;
-              final exact:Null<motionkit.robot.EaikKinematics> = numericOnly ? null : available.exact;
+              final exact:Null<materia.motion.robot.EaikKinematics> = numericOnly ? null : available.exact;
               var solution:Null<Array<Float>> = null;
               var reason = "unreachable_from_study_seeds";
               var witness = JsonValue.Null;
@@ -886,7 +887,7 @@ class CellRegistration {
               final review = curveReview(checks, routePath);
               proof = json(review);
               if (!review.clear) {
-                final search = motionkit.planner.RrtConnect(space, 20261016 + routes.length) {
+                final search = materia.motion.planner.RrtConnect(space, 20261016 + routes.length) {
                   maxIterations = 256,
                   shortcutRounds = 16,
                   visibilityCheckLimit = 128

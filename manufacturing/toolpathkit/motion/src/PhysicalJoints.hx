@@ -1,8 +1,8 @@
 package toolpathkit.motion;
 
-import robotkit.model.JointType;
-import robotkit.model.RobotModel;
-import robotkit.simulation.Simulation;
+import materia.robot.model.JointType;
+import materia.robot.model.RobotModel;
+import materia.robot.simulation.Simulation;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 

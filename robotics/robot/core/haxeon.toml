@@ -1,0 +1,21 @@
+rootPackage = "materia.robot"
+dependencies = ["collisionkit", "haxeon-platform", "materia-trajectory", "projectkit", "spatialkit"]
+
+[package]
+name = "materia-robot-core"
+
+[ffi]
+interfaces = ["../runtime/bindings/robotkit-runtime.hxi"]
+projections = ["../runtime/bindings/robotkit-runtime.hxmap"]
+
+[[ffi.audit]]
+header = "../runtime/bindings/robotkit_runtime_import.h"
+output = "../runtime/bindings/robotkit-runtime.hxi"
+library = "robotkit_runtime"
+interface = "RobotKitRuntime"
+includes = ["../runtime/include"]
+sourceLabel = "runtime/bindings/robotkit_runtime_import.h"
+
+[lint]
+# haxeon-platform: provides nativekit.ffi via haxeon-nativekit; boundary enforced via [layering.forbid] in materia.workspace.toml
+allowUnusedDependencies = ["haxeon-platform"]

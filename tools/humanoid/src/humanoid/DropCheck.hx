@@ -2,10 +2,10 @@ package humanoid;
 
 import RobotKitRuntime;
 import materia.project.FileAccess;
-import robotkit.model.RobotModelCodec;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
+import materia.robot.model.RobotModelCodec;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
 import std.Int64;
 
 /**
@@ -32,7 +32,7 @@ class DropCheck {
     final model = RobotModelCodec.decode(FileAccess.read(args[0]));
     if (!model.floatingBase) throw "DropCheck needs a floating-base robot";
     final height = args.length > 1 ? Float.parse(args[1].trim()).unwrapOr(Float.NaN) : 0.8;
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     // A leg pressed onto its compliant knee stop passes it slightly.
     blueprint.observedLimitTolerance = 0.05;
     final harness = SimulationHarness(TIMESTEP, 2, SimulationSpace.MUJOCO);
@@ -57,7 +57,7 @@ class DropCheck {
         final stops = [for (index in 0...model.joints.length) {
           final joint = model.joints[index];
           final position = snapshot.q.get(index);
-          if (joint.type == robotkit.model.JointType.Revolute
+          if (joint.type == materia.robot.model.JointType.Revolute
             && (position < joint.limits.lower + 0.01 || position > joint.limits.upper - 0.01)) {
             joint.name;
           }

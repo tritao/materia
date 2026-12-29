@@ -7,29 +7,29 @@ import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.process.session.AssemblyRobot;
 import materia.project.SceneArtifact;
-import processkit.session.AssemblyRobot;
-import robotkit.execution.ProcessEventValue;
-import robotkit.simulation.Simulation;
-import robotkit.world.RobotWorld;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.simulation.Simulation;
+import materia.robot.world.RobotWorld;
 import std.Int64;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class ScrewdrivingProjectTests {
   /** Supply/entry adapters must preserve each named authored joint program. */
-  static function checkReferenceTighteningResults(results:Array<processkit.screwdriving.ScrewdrivingRunner.TighteningResult>,
+  static function checkReferenceTighteningResults(results:Array<materia.process.screwdriving.ScrewdrivingRunner.TighteningResult>,
       steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep>,
       context:String):Void {
     for (result in results) {
@@ -41,7 +41,7 @@ class ScrewdrivingProjectTests {
       check(matches.length == 1, context + ": result must identify one authored fastening: " + result.fastening);
       final program = matches[0].program;
       check(program.targetTorqueSource == "simulation-reference:robot-screwdriver/M6"
-        && result.outcome == robotkit.tool.ScrewdriverContract.OK
+        && result.outcome == materia.robot.tool.ScrewdriverContract.OK
         && Math.abs(result.torqueNm - program.targetTorque) < 1e-8,
         context
         + ': ${result.fastening}, outcome ${result.outcome}, torque ${result.torqueNm}, authored ${program.targetTorque}');
@@ -68,16 +68,16 @@ class ScrewdrivingProjectTests {
       defer simulation.clear();
       check(simulation.rebuild(session.sensors, session.scene, session),
         'Screwdriver equipment builds on backend $backend: ${simulation.error}');
-      check(processkit.session.MissionSessionProvider.player(simulation) == null,
+      check(materia.process.session.MissionSessionProvider.player(simulation) == null,
         "The equipment has no driving mission before SD6");
       simulation.step();
       var driverFrame = false;
       for (robot in simulation.snapshot().robots()) {
         for (frame in robot.sensors.toArray()) {
           if (frame.kind
-            == robotkit.tool.ScrewdriverContract.SENSOR_KIND) {
+            == materia.robot.tool.ScrewdriverContract.SENSOR_KIND) {
             driverFrame =
-              robotkit.tool.ScrewdriverContract.valid(frame.values.toArray());
+              materia.robot.tool.ScrewdriverContract.valid(frame.values.toArray());
           }
         }
       }
@@ -107,7 +107,7 @@ class ScrewdrivingProjectTests {
         session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Transport-loss cell builds: ${simulation.error}');
-        final mission = processkit.session.MissionSessionProvider.player(simulation);
+        final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
         final original = simulation.environmentObject("project:" + job.screw);
         if (mission == null || clock == null || original == null) throw "Transport-loss cell lost its original body";
@@ -135,7 +135,7 @@ class ScrewdrivingProjectTests {
             }
             if (!injected && phase == (pickup ? "PickupRetract" : "WorkApproach")) {
               if (moving) {
-                final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+                final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
                 if (tools == null || tools.screwdrivers.length != 1) throw "Transport-loss cell lost its observer";
                 final driver = tools.screwdrivers[0];
                 if (driver.carried() != original) throw "Vacuum-loss injection has no original body held";
@@ -155,15 +155,15 @@ class ScrewdrivingProjectTests {
         final report = mission.screwRuns[0];
         check(report.finished && !report.failed
           && report.fault == null && report.attempts.length == 2 && report.attempts[0].screw == job.screw
-          && report.attempts[0].result.outcome == robotkit.tool.ScrewdriverContract.SCREW_LOST
-          && report.attempts[0].disposition == processkit.screwdriving.FasteningRunReport.ScrewDisposition.Lost,
+          && report.attempts[0].result.outcome == materia.robot.tool.ScrewdriverContract.SCREW_LOST
+          && report.attempts[0].disposition == materia.process.screwdriving.FasteningRunReport.ScrewDisposition.Lost,
           "The original body is reported lost, with no fabricated rejection or arm fault");
         final installed = report.installed();
         if (installed == null) throw "Transport-loss replacement has no installed identity";
         final body = simulation.environmentObject("project:" + installed);
         check(installed != job.screw && body != null
           && mission.assemblyParts.get("project:" + job.frame).carries(body)
-          && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+          && materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
           "The exact replacement is installed after the controlled stop");
         final robot = @:privateAccess mission.robot;
         check(robot.runtime.snapshot().faultCode == 0,
@@ -206,7 +206,7 @@ class ScrewdrivingProjectTests {
         session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Whole screw cell builds: ${simulation.error}');
-        final mission = processkit.session.MissionSessionProvider.player(simulation);
+        final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
         final original = simulation.environmentObject("project:" + jobs[0].screw);
         if (mission == null || clock == null || original == null) throw "Whole cell lost its identified first screw";
@@ -220,7 +220,7 @@ class ScrewdrivingProjectTests {
           }
           simulation.step();
           if (damaged && !injected) {
-            final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+            final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Whole cell lost its mounted observer";
             final driver = tools.screwdrivers[0];
             final setup = @:privateAccess driver.setups.get(jobs[0].slot);
@@ -245,7 +245,7 @@ class ScrewdrivingProjectTests {
           check(report.attempts.length == (damaged && index == 0 ? 2 : 1),
             "Only the damaged screw consumes its one replacement");
           final last = report.attempts[report.attempts.length - 1];
-          check(last.result.outcome == robotkit.tool.ScrewdriverContract.OK
+          check(last.result.outcome == materia.robot.tool.ScrewdriverContract.OK
             && Math.abs(last.result.torqueNm - job.program.targetTorque) < 1e-8,
             "Final torque comes from the actual qualified cycle");
           final installed = report.installed();
@@ -269,7 +269,7 @@ class ScrewdrivingProjectTests {
         }
         if (damaged) {
           final first = mission.screwRuns[0];
-          check(first.attempts[0].result.outcome == robotkit.tool.ScrewdriverContract.CROSS_THREAD
+          check(first.attempts[0].result.outcome == materia.robot.tool.ScrewdriverContract.CROSS_THREAD
             && first.attempts[0].result.angle > 0,
             "Recovery retains the measured cross-thread result and driven angle");
           check(first.installed() != jobs[0].screw, "Recovery installs a distinct identified replacement");
@@ -280,7 +280,7 @@ class ScrewdrivingProjectTests {
             && dropped.z > bin.position[2] && dropped.z < bin.position[2] + 0.06,
             'The actual failed screw rests inside the physical reject bin: ${materia.project.CanonicalJson.write(dropped)}');
         }
-        check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+        check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
           "Whole assembly leaves no body on the bit");
         println('Screwdriving CAD: end whole backend $backend, damaged $damaged');
       }
@@ -327,7 +327,7 @@ class ScrewdrivingProjectTests {
     session.openGeneratedProject(generated, null);
     check(simulation.rebuild(session.sensors, session.scene, session),
       'Physical-thread screw cell builds: ${simulation.error}');
-    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final clock = simulation.activeSession();
     if (mission == null || clock == null) throw "Physical-thread cell lost its mission or session";
     var engaged = 0;
@@ -335,7 +335,7 @@ class ScrewdrivingProjectTests {
     var traceAt = 0.0;
     while (!mission.finished && mission.failure == null && clock.simulationTime() < 600) {
       simulation.step();
-      final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+      final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
       final attached = tools != null
         && tools.screwdrivers.length == 1 && tools.screwdrivers[0].physicalThreadAttached();
       if (attached && !wasAttached) engaged++;
@@ -361,7 +361,7 @@ class ScrewdrivingProjectTests {
       final report = mission.screwRuns[index];
       if (job == null) throw "Physical-thread cell lost a fastening";
       final last = report.attempts[report.attempts.length - 1];
-      check(report.finished && !report.failed && last.result.outcome == robotkit.tool.ScrewdriverContract.OK
+      check(report.finished && !report.failed && last.result.outcome == materia.robot.tool.ScrewdriverContract.OK
         && Math.abs(last.result.torqueNm - job.program.targetTorque) < 1e-8,
         'Physical thread keeps the qualified outcome of "${job.fastening}": ${last.result.outcome}, ${last.result.torqueNm} N m');
       final installed = report.installed();
@@ -460,7 +460,7 @@ class ScrewdrivingProjectTests {
       session.openGeneratedProject(generated, null);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'Displaced touch-registration cell builds on backend $backend: ${simulation.error}');
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final clock = simulation.activeSession();
       if (mission == null || clock == null) throw "Touch-registration cell has no live mission";
       var touched = false;
@@ -538,9 +538,9 @@ class ScrewdrivingProjectTests {
         }
         session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Fed flange builds: ${simulation.error}');
-        final mission = processkit.session.MissionSessionProvider.player(simulation);
+        final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
-        final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+        final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
         if (mission == null
           || clock == null || tools == null || tools.screwFeeders.length != 1) {
           throw "Fed flange lost its live device";
@@ -578,7 +578,7 @@ class ScrewdrivingProjectTests {
               "Each identified screw is sensed at the nest before pickup");
           }
           checkReferenceTighteningResults(results, definition.steps, "Feeding preserves its authored joint program");
-          check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+          check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
             "Fed flange releases the final screw");
           check(simulation.reset() && feeder.model.deliveries == 0 && feeder.model.bulk() == 4,
             "Reset restores physical stock and its authored feeder inventory");
@@ -636,9 +636,9 @@ class ScrewdrivingProjectTests {
         }
         session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Blown flange builds: ${simulation.error}');
-        final mission = processkit.session.MissionSessionProvider.player(simulation);
+        final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
-        final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+        final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
         if (mission == null
           || clock == null || tools == null || tools.blowFeeds.length != 1) {
           throw "Blown flange lost its live device";
@@ -698,7 +698,8 @@ class ScrewdrivingProjectTests {
             work.steps,
             "Blow feed preserves its authored joint program");
           check([for (id in witnessed.keys()) id].length == 4, "Every actual received body is witnessed at the tool");
-          check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0 && simulation.reset()
+          check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0
+            && simulation.reset()
             && feeder.model.transport.bulk() == 4,
             "Blown inventory and physical poses reset together");
         } else if (failure == "damaged") {
@@ -706,13 +707,13 @@ class ScrewdrivingProjectTests {
             && mission.failure == null && mission.completed == 4 && feeder.model.transport.deliveries == 4,
             'Rejected blow-fed screw is physically accounted before the next delivery: ${mission.failure}');
           check(mission.screwRuns.length == 4 && mission.screwRuns[0].attempts.length == 2
-            && mission.screwRuns[0].attempts[0].result.outcome == robotkit.tool.ScrewdriverContract.CROSS_THREAD
+            && mission.screwRuns[0].attempts[0].result.outcome == materia.robot.tool.ScrewdriverContract.CROSS_THREAD
             && mission.screwRuns[0].attempts[0].disposition
-            == processkit.screwdriving.FasteningRunReport.ScrewDisposition.Rejected
+            == materia.process.screwdriving.FasteningRunReport.ScrewDisposition.Rejected
             && mission.screwRuns[0].installed() != firstJob.screw,
             "CAD reject-bin confirmation releases the exact delivered identity and installs its declared reserve");
           check([for (id in witnessed.keys()) id].length == 4
-            && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+            && materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
             "All four primary screws have measured receipt and the recovered cell releases the tool");
         } else if (failure == "stop") check(stopped, "Stop case reaches actual metering before explicit recovery");
         else check(mission.failure != null
@@ -730,9 +731,9 @@ class ScrewdrivingProjectTests {
   }
 
   /** The held screw's lead-in point against the live hole entry, as the screwdriver's engagement test sees it. */
-  static function screwEntryError(driver:processkit.screwdriving.simulation.SimulatedScrewdriver,
+  static function screwEntryError(driver:materia.process.screwdriving.simulation.SimulatedScrewdriver,
       pose:Null<spatialkit.Transform3>):String {
-    final setup:Null<processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup> =
+    final setup:Null<materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup> =
       @:privateAccess driver.selected;
     if (setup == null || pose == null) return "none";
     final state = setup.work();
@@ -810,12 +811,12 @@ class ScrewdrivingProjectTests {
       session.openGeneratedProject(generated, null);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'Registered force-search CAD builds with touch and wrench observers: ${simulation.error}');
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final clock = simulation.activeSession();
       if (mission == null || clock == null) throw "Force-search cell lost its live mission or session";
       var shifted = offsetMeters == 0.0;
       var searchPrepared = false;
-      var observed:Null<processkit.screwdriving.ForceGuidedScrewEntry> = null;
+      var observed:Null<materia.process.screwdriving.ForceGuidedScrewEntry> = null;
       var startedAt = 0.0;
       var settledAt:Null<Float> = null;
       final phases:Array<String> = [];
@@ -835,7 +836,7 @@ class ScrewdrivingProjectTests {
           }
           // Preserve the saved uncertainty budget for spiral planning after
           // registration; the offset case injects a residual inside that bound.
-          final searchEnvelope = processkit.perception.ContactPoseEnvelope(registration.envelope.nominalWork,
+          final searchEnvelope = materia.process.perception.ContactPoseEnvelope(registration.envelope.nominalWork,
             registration.envelope.translationBound,
             registration.envelope.rotationBound,
             registration.envelope.measurementError);
@@ -849,7 +850,7 @@ class ScrewdrivingProjectTests {
           searchPrepared = true;
         }
         try simulation.step() catch (error:Exception) {
-          final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+          final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools != null && tools.screwdrivers.length == 1) {
             final driver = tools.screwdrivers[0];
             final supply = driver.supply;
@@ -870,7 +871,7 @@ class ScrewdrivingProjectTests {
               + 'slot=${controls == null ? -1 : controls.program} vacuum=${controls == null ? false : controls.vacuum} '
               + 'selected=$selectedName attached=$attachedName attachedFlag=${driver.physicalThreadAttached()} error=$error');
             final live:Simulation = Present.of(@:privateAccess simulation.simulation);
-            final runtimes:Array<robotkit.runtime.RobotRuntime> = @:privateAccess live.robots;
+            final runtimes:Array<materia.robot.runtime.RobotRuntime> = @:privateAccess live.robots;
             if (runtimes.length > 0) {
               final missionRobot:AssemblyRobot = @:privateAccess mission.robot;
               for (contact in live.robotContacts(runtimes[0])) {
@@ -890,9 +891,9 @@ class ScrewdrivingProjectTests {
         }
         final active = @:privateAccess mission.screwing;
         if (active != null && mission.stepIndex == 1) {
-          final candidate:Null<processkit.screwdriving.ScrewEntrySearch> = @:privateAccess active.entrySearch;
-          if (candidate != null && (candidate is processkit.screwdriving.ForceGuidedScrewEntry)) {
-            final search:processkit.screwdriving.ForceGuidedScrewEntry = candidate;
+          final candidate:Null<materia.process.screwdriving.ScrewEntrySearch> = @:privateAccess active.entrySearch;
+          if (candidate != null && (candidate is materia.process.screwdriving.ForceGuidedScrewEntry)) {
+            final search:materia.process.screwdriving.ForceGuidedScrewEntry = candidate;
             if (observed == null) {
               observed = search;
               startedAt = clock.simulationTime();
@@ -919,8 +920,8 @@ class ScrewdrivingProjectTests {
               final tcp = search.servo.manipulator
                 .tcpPose([for (index in search.servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
               final moved = tcp.translation().sub(origin.translation());
-              final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
-              var driver:Null<processkit.screwdriving.simulation.SimulatedScrewdriver> = null;
+              final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
+              var driver:Null<materia.process.screwdriving.simulation.SimulatedScrewdriver> = null;
               if (tools != null && tools.screwdrivers.length == 1) driver = tools.screwdrivers[0];
               var screwText = "none";
               var welded = false;
@@ -964,7 +965,7 @@ class ScrewdrivingProjectTests {
       }
       check(shifted, "The bounded registration estimate is biased before the first screwdriver approach");
       if (observed == null) throw 'Force-search mission never started its entry search: ${mission.failure}';
-      final search:processkit.screwdriving.ForceGuidedScrewEntry = observed;
+      final search:materia.process.screwdriving.ForceGuidedScrewEntry = observed;
       final control = search.controller;
       final origin = search.origin;
       final entry = search.measuredEntry;
@@ -972,7 +973,7 @@ class ScrewdrivingProjectTests {
         'Force search seats the screw within its commissioned bounds: ${search.failure}; phases ${phases.join(" > ")}, '
         + 'peak ${search.peakForceN} N, mission ${mission.failure}');
       final seconds = (settledAt ?? clock.simulationTime()) - startedAt;
-      final touched:processkit.screwdriving.ScrewEntryController = Present.of(control);
+      final touched:materia.process.screwdriving.ScrewEntryController = Present.of(control);
       // On the nominal axis the screw passes the clearance bore untouched; offset, it lands on the flange face and
       // must find the bore by searching it, under its commissioned force bound.
       check(search.peakForceN <= profile.maximumForceN
@@ -990,7 +991,7 @@ class ScrewdrivingProjectTests {
       if (entry == null || origin == null) throw "Force search did not record its entry and origin";
       final seated:spatialkit.Transform3 = entry;
       final start:spatialkit.Transform3 = origin;
-      final axes:processkit.screwdriving.ScrewEntryController = Present.of(control);
+      final axes:materia.process.screwdriving.ScrewEntryController = Present.of(control);
       final delta = seated.translation().sub(start.translation());
       final lateral = Math.sqrt(Math.pow(delta.dot(axes.axisU), 2) + Math.pow(delta.dot(axes.axisV), 2));
       // The screw seats on the true hole axis, `offsetMeters` from where registration aimed, within the bore's play.
@@ -1048,7 +1049,7 @@ class ScrewdrivingProjectTests {
         session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Staged CAD cell builds: ${simulation.error}');
-        final mission = processkit.session.MissionSessionProvider.player(simulation);
+        final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
         if (mission == null || clock == null) throw "Staged CAD cell lost its live mission";
         final injected:Array<String> = [];
@@ -1064,7 +1065,7 @@ class ScrewdrivingProjectTests {
           }
           simulation.step();
           if (scenario == 1 || scenario == 3 || scenario == 4) {
-            final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+            final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Staged CAD cell lost its observer";
             final setup = @:privateAccess tools.screwdrivers[0].setups.get(2);
             final identities = scenario == 4 ? [first.screw, recovery.replacement.screw] : [first.screw];
@@ -1088,8 +1089,8 @@ class ScrewdrivingProjectTests {
           final snug = mission.screwRuns[index];
           final finalPass = mission.screwRuns[index + count];
           check(snug.fastening == job.fastening && finalPass.fastening == job.fastening
-            && snug.pass == processkit.screwdriving.FasteningRunReport.FasteningPass.SnugPass
-            && finalPass.pass == processkit.screwdriving.FasteningRunReport.FasteningPass.FinalPass
+            && snug.pass == materia.process.screwdriving.FasteningRunReport.FasteningPass.SnugPass
+            && finalPass.pass == materia.process.screwdriving.FasteningRunReport.FasteningPass.FinalPass
             && snug.finished && finalPass.finished && snug.fault == null && finalPass.fault == null,
             "Reports identify each CAD connection and distinguish snug from final");
           if (scenario == 4) {
@@ -1098,7 +1099,7 @@ class ScrewdrivingProjectTests {
               "Exhausted snug explicitly skips final without invented measurements or another body");
           } else {
             final seated = snug.attempts[snug.attempts.length - 1];
-            check(!snug.failed && seated.result.outcome == robotkit.tool.ScrewdriverContract.OK
+            check(!snug.failed && seated.result.outcome == materia.robot.tool.ScrewdriverContract.OK
               && seated.result.torqueNm == job.simulation.prevailingTorque,
               "Snug stops at the actual head seat with prevailing torque");
             final continued = finalPass.attempts[0];
@@ -1112,13 +1113,14 @@ class ScrewdrivingProjectTests {
                 "Final shares the one reserve across passes and reports exhaustion without a third supply");
               for (attempt in finalPass.attempts) {
                 check(attempt.result.outcome
-                  == robotkit.tool.ScrewdriverContract.STRIPPED
-                  && attempt.disposition == processkit.screwdriving.FasteningRunReport.ScrewDisposition.Rejected,
+                  == materia.robot.tool.ScrewdriverContract.STRIPPED
+                  && attempt.disposition == materia.process.screwdriving.FasteningRunReport.ScrewDisposition.Rejected,
                   "Every final NOK is measured and its actual body is rejected");
               }
             } else {
               check(!finalPass.failed
-                && finalPass.attempts.length == 1 && continued.result.outcome == robotkit.tool.ScrewdriverContract.OK
+                && finalPass.attempts.length == 1
+                && continued.result.outcome == materia.robot.tool.ScrewdriverContract.OK
                 && Math.abs(continued.result.torqueNm - job.program.targetTorque) < 1e-8,
                 "Final reaches the unchanged published torque using its retained joint");
               final installed = finalPass.installed();
@@ -1142,7 +1144,7 @@ class ScrewdrivingProjectTests {
             }
           }
         }
-        check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+        check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
           "Staged completion leaves no screw on the bit");
         if (scenario > 0) {
           for (_ in 0...100) simulation.step();
@@ -1150,7 +1152,7 @@ class ScrewdrivingProjectTests {
           for (report in mission.screwRuns) {
             for (attempt in report.attempts) {
               if (attempt.disposition
-                == processkit.screwdriving.FasteningRunReport.ScrewDisposition.Rejected) {
+                == materia.process.screwdriving.FasteningRunReport.ScrewDisposition.Rejected) {
                 final rejectedBody = simulation.environmentObject("project:" + attempt.screw);
                 if (rejectedBody == null) throw "Rejected staged screw lost its actual body";
                 final dropped = mission.simulation.objectPose(rejectedBody);
@@ -1210,7 +1212,7 @@ class ScrewdrivingProjectTests {
           session.openGeneratedProject(generated, null);
           check(simulation.rebuild(session.sensors, session.scene, session),
             'Drive-one CAD builds: ${simulation.error}');
-          final mission = processkit.session.MissionSessionProvider.player(simulation);
+          final mission = materia.process.session.MissionSessionProvider.player(simulation);
           final clock = simulation.activeSession();
           final body = simulation.environmentObject("project:" + job.screw);
           if (mission == null
@@ -1232,7 +1234,8 @@ class ScrewdrivingProjectTests {
             simulation.step();
             if (std.process.Environment.variable("SCREWDRIVING_TRACE") == "1" && clock.simulationTime() >= traceAt) {
               final readings = [for (robot in simulation.snapshot().robots()) for (frame in robot.sensors
-                .toArray()) if (frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) frame.values.toArray()];
+                .toArray()) if (frame.kind == materia.robot.tool.ScrewdriverContract.SENSOR_KIND)
+                frame.values.toArray()];
               final arm = @:privateAccess mission.robot;
               final contacts =
                 [for (contact in mission.simulation.robotContacts(arm.runtime)) if (contact.active) contact];
@@ -1252,7 +1255,8 @@ class ScrewdrivingProjectTests {
           }
           if (mission.failure != null && !absent) {
             final frames = [for (robot in simulation.snapshot().robots()) for (frame in robot.sensors.toArray())
-              if (frame.sensorId == job.presentSensor || frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) {
+              if (frame.sensorId == job.presentSensor
+              || frame.kind == materia.robot.tool.ScrewdriverContract.SENSOR_KIND) {
                 id: frame.sensorId, values: frame.values.toArray()
               }];
             println("Screwdriving CAD diagnostic: " + materia.project.CanonicalJson.write({
@@ -1266,19 +1270,20 @@ class ScrewdrivingProjectTests {
           if (virtualNutrunner) {
             check(materia.project.CanonicalJson.write(work) == authoredMission,
               "The RKD6 nutrunner executes the unchanged authored SD6 mission");
-            final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+            final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Virtual nutrunner lost its mounted tool";
             final driver = tools.screwdrivers[0];
-            check((driver.supply is processkit.screwdriving.simulation.VirtualNutrunnerSupply),
+            check((driver.supply is materia.process.screwdriving.simulation.VirtualNutrunnerSupply),
               "The CAD spindle uses the actual RKD6 supply");
-            final installed:processkit.screwdriving.simulation.SimulationScrewdriverSupply = Present.of(driver.supply);
-            final supply = cast(installed, processkit.screwdriving.simulation.VirtualNutrunnerSupply);
+            final installed:materia.process.screwdriving.simulation.SimulationScrewdriverSupply =
+              Present.of(driver.supply);
+            final supply = cast(installed, materia.process.screwdriving.simulation.VirtualNutrunnerSupply);
             check(Int64.compare(@:privateAccess supply.sequence, Int64.ofInt(0)) > 0,
               "The unchanged mission receives real seven-value SENSOR6 acquisitions");
             final toolIndex = @:privateAccess supply.robotIndex;
             final acquired = mission.simulation.virtualDeviceSensor(toolIndex, 0).get_sample();
             final physical = mission.simulation.jointSample(toolIndex, @:privateAccess driver.spindleJoint);
-            final defaults = robotkit.runtime.VirtualDeviceOptions();
+            final defaults = materia.robot.runtime.VirtualDeviceOptions();
             final phaseNs = Int64.toFloat(defaults.offsetTicks) * 1e9 / Int64.toFloat(defaults.tickHz);
             final acquisitionNs = Int64.toFloat(acquired.get_sequence())
               * mission.simulation.fixedTimestepSeconds * 1e9;
@@ -1287,7 +1292,7 @@ class ScrewdrivingProjectTests {
               "SENSOR6 retains the physical acquisition tick and the actual board oscillator phase");
             check(Int64.compare(acquired.get_sequence(),
               physical.get_step_index()) <= 0 && physical.get_simulation_time() - acquisitionNs * 1e-9
-              < processkit.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE,
+              < materia.process.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE,
               "UART feedback is a completed fresh physical acquisition, not a restamped host value");
             final arm = @:privateAccess mission.robot;
             var rejected = false;
@@ -1297,14 +1302,14 @@ class ScrewdrivingProjectTests {
           check(results.length == 1 && results[0].fastening == job.fastening,
             'The measured result names the actual fastening: ${mission.failure}');
           if (absent) {
-            check(mission.failure != null && results[0].outcome == robotkit.tool.ScrewdriverContract.NO_SCREW,
+            check(mission.failure != null && results[0].outcome == materia.robot.tool.ScrewdriverContract.NO_SCREW,
               'The emptied physical nest reports no screw: ${mission.failure}');
           } else {
             // SENSOR6 carries each value as an f32, so the board reports the f32 nearest the authored target.
             final targetTorque:Float = virtualNutrunner ? cast(job.program.targetTorque, Float32)
               : job.program.targetTorque;
             check(mission.finished && mission.failure == null
-              && results[0].outcome == robotkit.tool.ScrewdriverContract.OK
+              && results[0].outcome == materia.robot.tool.ScrewdriverContract.OK
               && Math.abs(results[0].torqueNm - targetTorque) < 1e-8 && results[0].angle > 2 * Math.PI,
               'The real M6 reaches its target and completes retract on backend $backend: ${mission.failure}, finished ${mission.finished}, result ${materia.project.CanonicalJson.write(results[0])}');
             for (_ in 0...50) simulation.step();
@@ -1322,7 +1327,7 @@ class ScrewdrivingProjectTests {
             final offsetY = socket.y - seat.y;
             check(Math.sqrt(offsetX * offsetX + offsetY * offsetY) <= job.simulation.leadInMm / 1000
               && Math.abs(socket.z - seat.z) < 0.00015 && fixture.carries(body)
-              && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+              && materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
               'The M6 remains on its CAD seat after vacuum release, retraction and gravity: socket ${materia.project.CanonicalJson.write(socket)}, seat ${materia.project.CanonicalJson.write(seat)}');
             final visible = [for (pose in simulation.capturePresentationSnapshot().environment) if (pose.id
               == "project:" + job.screw) pose];
@@ -1335,23 +1340,25 @@ class ScrewdrivingProjectTests {
               "The screw's runtime presentation carries the actual rotated body pose for its cosmetic-thread children");
           }
           if (virtualNutrunner) {
-            final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+            final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Shared process proof lost its actual CAD tool";
             final driver = tools.screwdrivers[0];
-            final installed:processkit.screwdriving.simulation.SimulationScrewdriverSupply = Present.of(driver.supply);
-            final supply = cast(installed, processkit.screwdriving.simulation.VirtualNutrunnerSupply);
+            final installed:materia.process.screwdriving.simulation.SimulationScrewdriverSupply =
+              Present.of(driver.supply);
+            final supply = cast(installed, materia.process.screwdriving.simulation.VirtualNutrunnerSupply);
             final vacuum = supply.controls().vacuum;
             final common =
-              processkit.screwdriving.ScrewdriverProcessDevice(processkit.screwdriving.ChannelScrewdriverOutputs(driver.runtime,
+              materia.process.screwdriving.ScrewdriverProcessDevice(materia.process
+              .screwdriving.ChannelScrewdriverOutputs(driver.runtime,
               driver.channels),
               driver,
               driver.channels,
               job.slot);
-            final actualFault = processkit.screwdriving.ScrewdriverSensor.faultMessage(driver.reading().result);
+            final actualFault = materia.process.screwdriving.ScrewdriverSensor.faultMessage(driver.reading().result);
             common.prepare();
             check(common.ready() == (actualFault == null) && common.fault() == actualFault,
               "The shared process boundary retains measured controller feedback without fabricating a presenter-failure NOK");
-            common.apply([robotkit.execution.FiredProcessEvent(Int64.ofInt(0),
+            common.apply([materia.robot.execution.FiredProcessEvent(Int64.ofInt(0),
               driver.channels.start,
               ProcessEventValue.Digital(false),
               Int64.ofInt(0),

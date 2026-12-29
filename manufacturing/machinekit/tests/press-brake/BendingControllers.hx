@@ -7,9 +7,9 @@ import machinekit.robot.RobotScene;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
+import materia.process.pressbrake.PressBrakeChannels;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import processkit.pressbrake.PressBrakeChannels;
 import std.bytes.Bytes;
 
 /** Two physically wired controllers at an explicit trial placement; handling paths still need certification. */
@@ -96,10 +96,11 @@ class BendingControllers extends MachineAssembly {
     }
   }
 
-  static function analog(channel:robotkit.execution.ProcessChannelDeclaration):Bool return switch channel.safeValue {
-    case Analog(_): true;
-    case _: false;
-  };
+  static function analog(channel:materia.robot
+    .execution.ProcessChannelDeclaration):Bool return switch channel.safeValue {
+      case Analog(_): true;
+      case _: false;
+    };
 
   /** Stationary controller probe; the complete cell adds checked handling paths and stock. */
   public static function preview():Bytes {

@@ -1,0 +1,5 @@
+rootPackage = "materia.process.modbus"
+dependencies = ["haxeon-platform-core", "materia-process"]
+
+[package]
+name = "materia-process-modbus"

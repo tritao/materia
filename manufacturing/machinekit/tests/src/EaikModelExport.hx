@@ -4,8 +4,8 @@ import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.robotics.CobotArm;
 import machinekit.testing.RobotArmFixture;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.JointType;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.JointType;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 

@@ -1,4 +1,4 @@
-import motionkit.testing.MotionKitTestSupport;
+import materia.motion.testing.MotionKitTestSupport;
 
 class ToolpathScenarioTests {
   public static function main():Void {

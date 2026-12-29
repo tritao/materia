@@ -11,7 +11,7 @@ exclude = [
   "manufacturing/pcbkit/**",
   # Programs that no package depends on.
   "app/scripted",
-  "robotics/robotkit/worldd",
+  "robotics/robot/worldd",
   "sim/animkit/viewer",
 ]
 
@@ -68,12 +68,12 @@ manufacturingkit-testing = { path = "manufacturing/manufacturingkit/tests/suppor
 materia-bim-examples = { path = "aec/bim/examples" }
 materia-bim-ifc = { path = "aec/bim/ifc" }
 materia-mcp = { path = "tools/mcp" }
-motionkit-testing = { path = "robotics/motionkit/tests/support" }
+materia-motion-testing = { path = "robotics/motion/tests/support" }
+materia-process-testing = { path = "robotics/process/tests/support" }
+materia-robot-scenarios = { path = "robotics/robot/tests/scenarios" }
+materia-robot-testing = { path = "robotics/robot/tests/support" }
 procedural-excavator-example = { path = "cad/examples/modeling" }
-processkit-testing = { path = "robotics/processkit/tests/modbus/processkit/testing" }
-robotd = { path = "robotics/robotkit/robotd" }
-robotkit-scenarios = { path = "robotics/robotkit/tests/scenarios" }
-robotkit-testing = { path = "robotics/robotkit/tests/support" }
+robotd = { path = "robotics/robot/robotd" }
 
 [format]
 indent = "spaces"
@@ -87,29 +87,29 @@ layers = [
   # L0: Core leaf primitives
   ["core/*"],
   # L1: Core shared data, 2D drawing/DXF, scene & pure domain leaves
-  ["materia-terrain", "materia-cad-ir", "drawingkit", "projectkit", "projectkit.authoring", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit.gizmo", "sensorkit.laser"],
+  ["materia-terrain", "materia-cad-ir", "drawingkit", "projectkit", "projectkit.authoring", "gearkit", "toolpathkit", "materia-trajectory", "scenekit", "scenekit.gizmo", "materia-sensor-laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
-  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit.wire", "sim/*", "materia-bim-core", "collisionkit", "componentkit.extensions", "kinematicskit-native", "sensorkit.render", "projectkit.drawing", "projectkit.presentation", "projectkit.scene", "processkit.moonraker"],
+  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "materia-sensor-wire", "sim/*", "materia-bim-core", "collisionkit", "componentkit.extensions", "kinematicskit-native", "materia-sensor-render", "projectkit.drawing", "projectkit.presentation", "projectkit.scene", "materia-process-moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages
-  ["aec/*", "app-core", "collisionkit-native", "materia-cad", "manufacturingkit", "materia-jobs", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
+  ["aec/*", "app-core", "collisionkit-native", "materia-cad", "manufacturingkit", "materia-jobs", "materia-robot-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
-  ["robotics/robotkit/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "drawingkit-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
+  ["robotics/robot/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "drawingkit-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
   # L5: Domain delivery, autonomy, sourcing, pure app persistence & MachineKit component/drive/subsystem base
-  ["app-persistence", "materia-bim-geometry", "materia-cad-sheetmetal-commands", "camkit-commands", "componentkit.commands", "materia-building", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
+  ["app-persistence", "materia-bim-geometry", "materia-cad-sheetmetal-commands", "camkit-commands", "componentkit.commands", "materia-building", "materia-robot-autonomy", "materia-robot-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
-  ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "materia-robot-sim", "simkit-blueprint", "materia-motion-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
-  ["manufacturing/machinekit/*", "materia-extensions", "materia-bim-ui", "simkit-blueprint-ui", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
+  ["manufacturing/machinekit/*", "materia-extensions", "materia-bim-ui", "simkit-blueprint-ui", "materia-robot", "materia-robot-inference", "materia-process", "materia-process-foam", "materia-process-modbus", "materia-process-pressbrake", "materia-process-screwdriving", "humankit-facility"],
   # L8: Session, CAD & framing UI bridges
-  ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion", "materia-framing-ui"],
+  ["materia-process-session", "cadbridge", "cadbridge-process", "machinekit-motion", "materia-framing-ui"],
   # L9: Cell/motion/human simulation integration
   ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "machinekit-process-assembly", "machinekit-process-cnc", "machinekit-process-foam", "machinekit-process-pressbrake", "machinekit-process-screwdriving", "machinekit-process-session", "simkit-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
   ["machines/**", "app-headless", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "robotd", "simkit-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses
-  ["app-core-testing", "gearkit-tests", "machinekit-bench-mill-testing", "machinekit-machine-tending-testing", "machinekit-press-brake-testing", "machinekit-sheet-router-testing", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
+  ["app-core-testing", "gearkit-tests", "machinekit-bench-mill-testing", "machinekit-machine-tending-testing", "machinekit-press-brake-testing", "machinekit-sheet-router-testing", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "manufacturingkit-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
-applicationOnly = ["robotkit"]
+applicationOnly = ["materia-robot"]
 
 [layering.forbid]
 # Desktop app shell stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
@@ -139,13 +139,13 @@ app = [
   "materia-cad-scene",
   "materia-extensions",
   "materia-jobs",
-  "motionkit",
-  "motionkit-robot",
-  "processkit",
-  "processkit.foam",
-  "processkit.moonraker",
-  "processkit-session",
-  "robotkit*",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-process-foam",
+  "materia-process-moonraker",
+  "materia-process-session",
+  "materia-robot*",
   "simkit-assembly",
   "simkit-blueprint",
   "toolpathkit",
@@ -179,17 +179,17 @@ app-headless = [
 ]
 # RobotKit package boundaries (replaces tools/check-robotkit-packages.py):
 # core stays free of simulation, vision, kinematics, ONNX and sibling robotkit packages;
-# SimKit enters only through robotkit-sim; VisionKit enters only through robotkit-autonomy
-# or robotkit-inference; ONNX packages remain explicit opt-ins outside the robotkit umbrella.
-robotkit-core = ["kinematicskit*", "robotkit*", "simkit*", "visionkit*"]
-robotkit = ["robotkit-inference", "robotkit-policy", "simkit*", "visionkit*"]
-robotkit-sim = ["visionkit*"]
-robotkit-remote = ["simkit*", "visionkit*"]
-robotkit-serial = ["simkit*", "visionkit*"]
-robotkit-recording = ["simkit*", "visionkit*"]
-robotkit-autonomy = ["simkit*"]
-robotkit-inference = ["simkit*"]
-robotkit-policy = ["simkit*", "visionkit*"]
+# SimKit enters only through materia-robot-sim; VisionKit enters only through materia-robot-autonomy
+# or materia-robot-inference; ONNX packages remain explicit opt-ins outside the materia-robot umbrella.
+materia-robot-core = ["kinematicskit*", "materia-robot*", "simkit*", "materia-vision*"]
+materia-robot = ["materia-robot-inference", "materia-robot-policy", "simkit*", "materia-vision*"]
+materia-robot-sim = ["materia-vision*"]
+materia-robot-remote = ["simkit*", "materia-vision*"]
+materia-robot-serial = ["simkit*", "materia-vision*"]
+materia-robot-recording = ["simkit*", "materia-vision*"]
+materia-robot-autonomy = ["simkit*"]
+materia-robot-inference = ["simkit*"]
+materia-robot-policy = ["simkit*", "materia-vision*"]
 
 [layering.forbid-transitive]
 # Core, app-core & app-persistence must never transitively pull upper-layer domains.
@@ -219,7 +219,7 @@ app-headless = [
   "simkit-runtime",
 ]
 # RobotKit core stays transitively free of sim, vision, and ONNX stacks.
-robotkit-core = ["simkit*", "visionkit*", "robotkit-inference", "robotkit-policy"]
+materia-robot-core = ["simkit*", "materia-vision*", "materia-robot-inference", "materia-robot-policy"]
 
 [lint]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
@@ -244,7 +244,6 @@ redundant-defaults = true
 redundant-defaults = ["app/plans/assembly-audit"]
 # Intentionally mixed-layout packages.
 redundant-package-dirs = [
-  "robotics/trajectorykit",
   "sim/humankit/sim",
 ]
 # Legacy dotted package names scheduled for removal in the *kit -> materia-* rename.
@@ -253,20 +252,12 @@ kebab-case-package-names = [
   "componentkit.commands",
   "componentkit.extensions",
   "manufacturingkit.sheet",
-  "processkit.foam",
-  "processkit.modbus",
-  "processkit.moonraker",
-  "processkit.pressbrake",
-  "processkit.screwdriving",
   "projectkit.authoring",
   "projectkit.commands",
   "projectkit.drawing",
   "projectkit.presentation",
   "projectkit.scene",
   "scenekit.gizmo",
-  "sensorkit.laser",
-  "sensorkit.render",
-  "sensorkit.wire",
   "simkit.commands",
   "stockkit.commands",
 ]
@@ -398,8 +389,8 @@ name = "animkit"
 tags = ["native"]
 
 [[projects]]
-path = "robotics/automationkit/tests/haxeon.toml"
-name = "automationkit"
+path = "robotics/automation/tests/haxeon.toml"
+name = "materia-automation"
 tags = ["native"]
 
 [[projects]]
@@ -462,8 +453,8 @@ path = "manufacturing/manufacturingkit/tests/haxeon.toml"
 name = "manufacturingkit"
 
 [[projects]]
-path = "robotics/motionkit/tests/haxeon.toml"
-name = "motionkit"
+path = "robotics/motion/tests/haxeon.toml"
+name = "materia-motion"
 tags = ["cadkit"]
 shards = 4
 
@@ -478,19 +469,19 @@ name = "printing-gate"
 tags = ["cadkit"]
 
 [[projects]]
-path = "robotics/processkit/tests/haxeon.toml"
-name = "processkit"
+path = "robotics/process/tests/haxeon.toml"
+name = "materia-process"
 tags = ["native"]
 
 [[projects]]
-path = "robotics/processkit/tests/moonraker/haxeon.toml"
-name = "processkit-moonraker"
+path = "robotics/process/tests/moonraker/haxeon.toml"
+name = "materia-process-moonraker"
 tags = ["native"]
 
 # Compiles the Moonraker client that the browser build uses; there is nothing to test when it runs on the host.
 [[projects]]
-path = "robotics/processkit/tests/moonraker/web/haxeon.toml"
-name = "processkit-moonraker-web"
+path = "robotics/process/tests/moonraker/web/haxeon.toml"
+name = "materia-process-moonraker-web"
 tags = ["native", "web"]
 
 [[projects]]
@@ -502,12 +493,12 @@ path = "core/projectkit/tests/haxeon.toml"
 name = "projectkit"
 
 [[projects]]
-path = "robotics/sensorkit/tests/haxeon.toml"
-name = "sensorkit"
+path = "robotics/sensor/tests/haxeon.toml"
+name = "materia-sensor"
 
 [[projects]]
-path = "robotics/sensorkit/sensor_io/tests/wire/haxeon.toml"
-name = "sensorkit-wire-vectors"
+path = "robotics/sensor/sensor_io/tests/wire/haxeon.toml"
+name = "materia-sensor-wire-vectors"
 
 [[projects]]
 path = "tools/mcp/tests/haxeon.toml"
@@ -525,33 +516,33 @@ path = "core/spatialkit/tests/haxeon.toml"
 name = "spatialkit"
 
 [[projects]]
-path = "robotics/robotkit/core/tests/haxeon.toml"
-name = "robotkit-core"
+path = "robotics/robot/core/tests/haxeon.toml"
+name = "materia-robot-core"
 tags = ["native"]
 
 [[projects]]
-path = "robotics/robotkit/tests/haxeon.toml"
-name = "robotkit"
+path = "robotics/robot/tests/haxeon.toml"
+name = "materia-robot"
 tags = ["native"]
 
 [[projects]]
-path = "robotics/robotkit/tests/spike/haxeon.toml"
-name = "robotkit-sensorkit-camera"
+path = "robotics/robot/tests/spike/haxeon.toml"
+name = "materia-robot-sensor-camera"
 tags = ["native"]
 
 [[projects]]
-path = "robotics/robotkit/recording/tests/haxeon.toml"
-name = "robotkit-recording"
+path = "robotics/robot/recording/tests/haxeon.toml"
+name = "materia-robot-recording"
 tags = ["native"]
 
 [[projects]]
-path = "robotics/robotkit/serial/tests/haxeon.toml"
-name = "robotkit-serial"
+path = "robotics/robot/serial/tests/haxeon.toml"
+name = "materia-robot-serial"
 tags = ["native"]
 
 [[projects]]
-path = "robotics/robotkit/tests/integration/haxeon.toml"
-name = "robotkit-integration"
+path = "robotics/robot/tests/integration/haxeon.toml"
+name = "materia-robot-integration"
 tags = ["peer"]
 cache = false
 
@@ -586,13 +577,13 @@ name = "hobber-gearing"
 tags = ["native"]
 
 [[projects]]
-path = "robotics/visionkit/tests/haxeon.toml"
-name = "visionkit"
+path = "robotics/vision/tests/haxeon.toml"
+name = "materia-vision"
 tags = ["opencv"]
 
 [[projects]]
-path = "robotics/visionkit/tests/haxeon-robotkit.toml"
-name = "visionkit-robotkit"
+path = "robotics/vision/tests/haxeon-robotkit.toml"
+name = "materia-vision-robot"
 tags = ["opencv", "native"]
 
 [[projects]]
@@ -611,8 +602,8 @@ name = "simkit-assembly"
 tags = ["mujoco"]
 
 [[projects]]
-path = "robotics/robotkit/tests/mujoco/haxeon.toml"
-name = "robotkit-mujoco"
+path = "robotics/robot/tests/mujoco/haxeon.toml"
+name = "materia-robot-mujoco"
 tags = ["mujoco"]
 
 [[projects]]

@@ -11,10 +11,10 @@ import kinematicskit.KinematicState;
 import kinematicskit.MotionReach;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.robot.CollisionPlannerSpace;
+import materia.motion.robot.CollisionPlannerSpace;
+import materia.robot.runtime.RobotRuntimeIdentity;
+import materia.robot.simulation.Simulation;
 import nativekit.sim.SimObject;
-import robotkit.runtime.RobotRuntimeIdentity;
-import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
 
 /** Continuous clearance of an arm path at the observed cell state. */
@@ -161,7 +161,7 @@ class TendingGraspRegistration {
       .solve(Transform3.from(spatialkit.Vec3(relative.x, relative.y, relative.z),
       spatialkit.Quat(relative.qx, relative.qy, relative.qz, relative.qw)),
       from,
-      robotkit.manipulation.IkOptions(1e-9, 1e-8, 200).reaching());
+      materia.robot.manipulation.IkOptions(1e-9, 1e-8, 200).reaching());
     if (!answer.converged || answer.q.length != 6) throw "Observed grasp/extraction IK failed";
     return [for (i in 0...6) answer.q[i] + 2 * Math.PI * Math.round((from[i] - answer.q[i]) / (2 * Math.PI))];
   }
@@ -246,7 +246,7 @@ class TendingGraspRegistration {
       }
     }
     final model = scene.arm.model;
-    final kinematic = robotkit.kinematics.RobotKinematics.compile(model);
+    final kinematic = materia.robot.kinematics.RobotKinematics.compile(model);
     final identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw Exception("Missing identity");
     final reference = KinematicState(kinematic);
     final armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];

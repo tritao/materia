@@ -51,7 +51,7 @@ hobber branch must land first (Working rules).
   sweep (`rake.cpp`, rigid poses, exact interval subtraction, threaded, 11× fine-cut speedup);
   `HobbingAxes`/`HobbingMotion` (frame chain, exact pass timing between control ticks);
   Kienzle loads; error-source framework.
-- `robotkit` runtime: `ElectronicGear` (`robotkit/runtime/ELECTRONIC_GEAR.md`): measured-master
+- `robotkit` runtime: `ElectronicGear` (`robot/runtime/ELECTRONIC_GEAR.md`): measured-master
   follow with latency extrapolation; HB7 sync tests; the physics-epoch fix.
 - MachineKit hobbing parts: `RotaryTable`, `TorqueMotor`, crossed-roller and angular-contact
   bearings, ring encoder, `HobSpindle`, `SwivelHead`, mineral-cast foundations with steel
@@ -298,7 +298,7 @@ PS4 ── PS5 ── PS6 ── PS7 ─────────── PS8 ─�
   main.
 - PS4–PS5 wait for the hobber's moving-column layout (HB-D1 revision).
 - PS6 is the device-side gearbox. The hobber can adopt it too. Coordinate with whoever owns
-  RKD6 (`robotkit/device_protocol`).
+  RKD6 (`robot/device_protocol`).
 
 ## Working rules
 

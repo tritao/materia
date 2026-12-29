@@ -6,9 +6,9 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.MachineAssemblyMassProperties;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorFrames;
-import robotkit.material.LoadLimits;
-import robotkit.material.Payload;
-import robotkit.model.Link;
+import materia.robot.material.LoadLimits;
+import materia.robot.material.Payload;
+import materia.robot.model.Link;
 import spatialkit.LengthUnit;
 
 /** Maps a complete MachineKit mass rollup into RobotKit's SI conventions. */

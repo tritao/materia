@@ -19,12 +19,12 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.host.FrameGcScheduler;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
+import materia.robot.model.CollisionApproximation;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneView;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
 import projectkit.scene.SceneObjectData;
-import robotkit.model.CollisionApproximation;
 import std.json.Json;
 import std.memory.Collector;
 
@@ -1175,10 +1175,10 @@ private typedef InputProbe = {
 
     editor.sensors.model.collisionApproximation = CollisionApproximation.None;
     for (index in 1...500) {
-      final link = editor.sensors.model.addLink(robotkit.model.Link("Profile link " + index,
+      final link = editor.sensors.model.addLink(materia.robot.model.Link("Profile link " + index,
         "profile/link-" + index));
-      final joint = robotkit.model.Joint("Profile joint " + index,
-        robotkit.model.JointType.Fixed,
+      final joint = materia.robot.model.Joint("Profile joint " + index,
+        materia.robot.model.JointType.Fixed,
         editor.sensors.model.links[index - 1],
         link,
         "profile/joint-" + index);

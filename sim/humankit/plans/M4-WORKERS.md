@@ -36,7 +36,7 @@ command line and screenshots are captured.
 - **humankit-facility** (`humankit/facility`): `FacilityWalk.routeFromPath`,
   `routeFromFacilityRoute`.
 - **AutomationKit** (`automationkit/haxe/materia/automation/facility`):
-  `Facility` with `Zone` (id, frame, `robotkit.mobile.Footprint` boundary), `Station` (id,
+  `Facility` with `Zone` (id, frame, `materia.robot.mobile.Footprint` boundary), `Station` (id,
   zone, frame, `Pose2`), `Rack extends Station` with slot **IDs only (no slot
   positions)**, `FacilityRouter.route(fromStation, toStation)`.
 - **SimKit session** (`simkit/sim_core/include/nativekit_sim_session.h`,
@@ -51,7 +51,7 @@ command line and screenshots are captured.
   compensation, and is re-placed on its trajectory before every substep
   (`kinematic_drives()` / `place_kinematic_drives()` in `step()`). A
   kinematic root that carries other bodies stays welded (see
-  `robotkit/ARCHITECTURE.md`, "MuJoCo kinematic-root velocity leak"). Topology
+  `robot/ARCHITECTURE.md`, "MuJoCo kinematic-root velocity leak"). Topology
   changes rebuild the MuJoCo model (`rebuild()`).
 - **AnimKit** only exposes two-bone IK (`ak_instance_set_ik`). No aim IK.
 - **Test character** `animkit/assets/quaternius/worker.glb`, clips:
@@ -106,18 +106,18 @@ cmake --build <build>/sim -j 6 && LIBGL_ALWAYS_SOFTWARE=1 ctest --test-dir <buil
 Native RobotKit (needed whenever SimKit changes):
 
 ```
-cmake -S robotkit/robotd/native -B <build>/rk -DRK_BUILD_TESTS=ON -DROBOTD_BUILD_TESTS=ON -DNKSIM_BUILD_MUJOCO=ON -DMUJOCO_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+cmake -S robot/robotd/native -B <build>/rk -DRK_BUILD_TESTS=ON -DROBOTD_BUILD_TESTS=ON -DNKSIM_BUILD_MUJOCO=ON -DMUJOCO_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
 cmake --build <build>/rk -j 6 && ctest --test-dir <build>/rk -j 4
 ```
 
 Regenerate Haxe FFI bindings after changing a C header:
 `bash simkit/sim_core/tools/update-haxeon-hxi.sh` (and `simkit/sim_mujoco/tools/update-haxeon-hxi.sh`,
-`robotkit/runtime/tools/update-haxeon-simkit-hxi.sh` if their headers change). Never
+`robot/runtime/tools/update-haxeon-simkit-hxi.sh` if their headers change). Never
 hand-edit `.hxi` files.
 
 Haxe suites: `./haxeon/scripts/haxeon run --project <dir>/haxeon.json` for
-`humankit/tests`, `animkit/tests`, `automationkit/tests`, `robotkit/tests`,
-`robotkit/tests/mujoco`, `app/tests`; `haxeon build --project app/haxeon.json`
+`humankit/tests`, `animkit/tests`, `automation/tests`, `robot/tests`,
+`robot/tests/mujoco`, `app/tests`; `haxeon build --project app/haxeon.json`
 for the app. The cadbridge suites (`machinekit/cadbridge/tests`,
 `machinekit/cadbridge/tests/mujoco`) need `LD_LIBRARY_PATH` pointing at a
 directory containing **only** a symlink to your app build's
@@ -280,7 +280,7 @@ keyframes for that time).
     as their collision bounds; exact capsule-vs-shape distance is a later
     refinement. Document the approximation.
 - Add a Haxe test project `humankit/sim/tests` (entry `HumanSimTests`, native
-  dependency set like `robotkit/tests/mujoco` so MuJoCo is available) with:
+  dependency set like `robot/tests/mujoco` so MuJoCo is available) with:
   part picked from a shelf box and placed on a table box ends at rest within
   1 cm of the place target; a part released mid-walk falls; zone occupancy
   flips entering/leaving a zone; separation to a robot link that moves
@@ -293,7 +293,7 @@ keyframes for that time).
   and a pose relative to the rack (`x, y, z` + yaw); keep `slots()` /
   `hasSlot()`; add `slotPose(id)` in the facility frame. Update any facility
   builders/demos (`app/src/editor/FacilityRouteDemo.hx`) and
-  `automationkit/tests`. Check whether facilities are serialized anywhere
+  `automation/tests`. Check whether facilities are serialized anywhere
   (search for codecs of `Facility`/`Station`) and extend them if so.
 - humankit-facility: `FacilityTargets` resolving IDs to world targets:
   `stationStandPose(stationId)`, `rackSlotPoint(rackId, slotId)`,

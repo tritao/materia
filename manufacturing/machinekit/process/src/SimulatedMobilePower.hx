@@ -2,15 +2,15 @@ package machinekit.process;
 
 import machinekit.power.BatterySimulator;
 import machinekit.power.BatteryStorage;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.MissionCellServices.MissionPower;
+import materia.process.session.MissionPlayer;
+import materia.process.session.MissionSessionProvider.MissionPowerMember;
+import materia.process.simulation.SimulatedWelder;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
-import processkit.session.AssemblyRobot;
-import processkit.session.MissionCellServices.MissionPower;
-import processkit.session.MissionPlayer;
-import processkit.session.MissionSessionProvider.MissionPowerMember;
-import processkit.simulation.SimulatedWelder;
-import robotkit.power.BatteryState;
-import robotkit.power.Power;
+import materia.robot.power.BatteryState;
+import materia.robot.power.Power;
 
 /** Integrates measured mobile-welder loads into the CAD pack's simulated state. */
 class SimulatedMobilePower implements MissionPowerMember implements Power implements MissionPower {
@@ -28,7 +28,7 @@ class SimulatedMobilePower implements MissionPowerMember implements Power implem
   public function new(public final profile:SceneArtifactMobileEnergy,
       final mobileBase:SceneArtifactMobileBase,
       final robot:AssemblyRobot,
-      final simulation:robotkit.simulation.Simulation,
+      final simulation:materia.robot.simulation.Simulation,
       final robotIndex:Int,
       final timestep:Float,
       final welder:SimulatedWelder) {

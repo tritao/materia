@@ -1,0 +1,5 @@
+rootPackage = "materia.robot"
+dependencies = ["haxeon-platform", "haxeon-platform-core", "materia-robot-core", "materia-trajectory"]
+
+[package]
+name = "materia-robot-remote"

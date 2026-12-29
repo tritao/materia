@@ -4,9 +4,9 @@ import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.IndustrialArmClass;
 import machinekit.testing.RobotArmFixture;
-import robotkit.collision.CollisionClearance;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.ActuatorDrive.ServoDrive;
+import materia.robot.collision.CollisionClearance;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.ActuatorDrive.ServoDrive;
 
 /** Physical acceptance uses the same compiled geometry and masses as the app. */
 class RobotArmPhysicalTests {
@@ -40,8 +40,8 @@ class RobotArmPhysicalTests {
     final flange = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame][0];
     final arm = Manipulator(model, model.links[0].id, flange.id);
     final home = [for (_ in 0...6) 0.0];
-    final collisionDescription = collisionkit.CollisionDescription(processkit.WeldPathPlanner.AIR_MARGIN);
-    final collisionOptions = robotkit.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
+    final collisionDescription = collisionkit.CollisionDescription(materia.process.WeldPathPlanner.AIR_MARGIN);
+    final collisionOptions = materia.robot.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
     collisionOptions.reference = arm.stateOf(home).q;
     final collisionRobot = cadbridge.CadCollision.describeMechanism(collisionDescription, converted, collisionOptions);
     final clearance = CollisionClearance(arm,
@@ -52,7 +52,7 @@ class RobotArmPhysicalTests {
     final continuous:Array<Float> = [];
     for (index in 0...6) {
       final id = arm.jointIds()[index];
-      final motors:Array<robotkit.model.Actuator> = [];
+      final motors:Array<materia.robot.model.Actuator> = [];
       for (motor in model.actuators) {
         if (motor.transmission is SimpleTransmission(joint, _, _)) {
           if (joint == id) motors.push(motor);

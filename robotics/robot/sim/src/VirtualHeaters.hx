@@ -1,0 +1,220 @@
+package materia.robot.simulation;
+
+import materia.robot.runtime.RobotRuntime;
+import materia.robot.runtime.RobotRuntimeBlueprint;
+import materia.robot.runtime.VirtualDeviceOptions;
+import materia.robot.tool.HeaterSensor;
+import materia.robot.tool.HeaterSensor.HeaterReading;
+import std.Int64;
+
+/**
+ * Everything a heater's board and thermal plant are told, none of it defaulted: the thermistor and its front end, the PID
+ * and its band and watchdog, and the plant (its heat capacity, power, loss to the room and the fan's). The caller states
+ * every one, from the part or the job, so a heater cannot run on numbers nobody chose.
+ */
+typedef HeaterTuning = {
+  /** The thermistor: its resistance at `t0Celsius`, and beta. */
+  final r0Ohm:Float;
+  final t0Celsius:Float;
+  final beta:Float;
+  /** The controller's ADC front end: the pull-up to the reference voltage. */
+  final pullupOhm:Float;
+  final vRef:Float;
+  final kp:Float;
+  final ki:Float;
+  final kd:Float;
+  final maxDuty:Float;
+  final maxTemperature:Float;
+  final bandCelsius:Float;
+  final pidRangeCelsius:Float;
+  final gainWindowSeconds:Float;
+  final gainMinCelsius:Float;
+  final hysteresisCelsius:Float;
+  final hysteresisWindowSeconds:Float;
+  /** The thermal plant: heat capacity (J/K), power at full duty (W), loss to the room (W/K), extra loss with the fan on (W/K), the room (C). */
+  final heatCapacity:Float;
+  final power:Float;
+  final loss:Float;
+  final fanLoss:Float;
+  final ambient:Float;
+}
+
+/** One heater of the virtual device: where it is wired, and its `HeaterTuning`. */
+class HeaterSetup {
+  /** The external `tool_heater` sensor the readings are published to, and the board's slot (0 to 7) that feeds it. */
+  public final sensorId:String;
+  /** Target channel: degrees Celsius, or output units for open loop. */
+  public final targetChannel:String;
+  public var fanChannel:Null<String> = null;
+  /** Sensorless output: volts/fullScale is duty; the wire plant is external. */
+  public var openLoopFullScale:Null<Float> = null;
+  /** The extruder this heater feeds (pushing filament while cold is a fault), or null. */
+  public var extruder:Null<HeaterExtruder> = null;
+  /** The material's minimum extrusion temperature; 0 leaves cold extrusion unchecked. */
+  public var minExtrusionTemperature:Float = 0.0;
+  /** The thermistor, controller and plant, as the caller stated them. */
+  public final tuning:HeaterTuning;
+
+  public function new(public final name:String, sensorId:String, public final sensorSlot:Int, targetChannel:String,
+      tuning:HeaterTuning) {
+    this.sensorId = sensorId;
+    this.targetChannel = targetChannel;
+    this.tuning = tuning;
+  }
+}
+
+/** The deployment actuator that drives an extruder, and which way its step count goes when it pushes filament in. */
+class HeaterExtruder {
+  /** +1 when the actuator's steps count up as filament is pushed in, -1 when they count down (a motor geared the other way round). */
+  public final feed:Int;
+
+  public function new(public final actuator:Int, feed:Int) {
+    if (actuator < 0) throw "An extruder's actuator is a deployment index";
+    if (feed != 1 && feed != -1) throw "An extruder's feed direction is +1 or -1";
+    this.feed = feed;
+  }
+
+  /** The extruder on a device channel whose actuator is `ratio` times the extruder joint (pushing filament turns the joint forward). */
+  public static function onChannel(channel:Int, ratio:Float):HeaterExtruder {
+    if (!(ratio != 0.0 && Math.isFinite(ratio))) throw "An extruder's channel ratio must be finite and non-zero";
+    return HeaterExtruder(channel, ratio > 0.0 ? 1 : -1);
+  }
+}
+
+/**
+ * The heaters of a virtual RKD6 device: the board runs the controller code it would run on hardware (PID, watchdog,
+ * safe state) against a lumped thermal plant, and this class configures it, publishes what it reports to the runtime's
+ * `tool_heater` sensors, and lets an experiment reach the plant (a disconnected element, a thermistor that has fallen
+ * off, a draught).
+ */
+class VirtualHeaters {
+  /** `input` kinds of `setInput`. */
+  public static inline final ELEMENT:Int = 0;
+  public static inline final SENSOR_ATTACHED:Int = 1;
+  public static inline final BLAST:Int = 2;
+  public static inline final SENSOR_OPEN:Int = 3;
+  public static inline final SENSOR_SHORT:Int = 4;
+  static inline final INPUTS_PER_HEATER:Int = 8;
+  static inline final PARAMETERS_PER_HEATER:Int = 27;
+
+  final setups:Array<HeaterSetup>;
+  final sequences:Array<Int64>;
+  final publications:Array<Int64>;
+  final latest:Array<HeaterReading>;
+
+  public function new(final simulation:Simulation, final runtime:RobotRuntime, final robotIndex:Int,
+      setups:Array<HeaterSetup>) {
+    this.setups = setups.copy();
+    sequences = [for (_ in setups) Int64.ofInt(0)];
+    publications = [for (_ in setups) Int64.ofInt(0)];
+    latest = [for (_ in setups) HeaterSensor.off()];
+  }
+
+  /** Sets up the board's heater profile (peripheral 2) and the sensor slots it feeds; before the robot is added. */
+  public static function configure(options:VirtualDeviceOptions,
+      blueprint:RobotRuntimeBlueprint,
+      setups:Array<HeaterSetup>):Void {
+    if (setups.length < 1 || setups.length > 2) throw "A virtual device has one or two heaters";
+    function channelIndex(name:String):Int {
+      for (i in 0...blueprint.channels.length) {
+        if (blueprint.channels[i].id == name) return i;
+      }
+      throw 'Virtual heater channel "$name" is undeclared';
+    }
+    var extended = false;
+    for (setup in setups) {
+      if (setup.openLoopFullScale != null) extended = true;
+    }
+    var parameters:Array<Float> = [setups.length];
+    final slots:Array<Int> = [];
+    for (setup in setups) {
+      final tuning = setup.tuning;
+      slots.push(setup.sensorSlot);
+      parameters = parameters.concat([
+        setup.sensorSlot,
+        channelIndex(setup.targetChannel),
+        setup.fanChannel == null ? -1 : channelIndex(setup.fanChannel),
+        setup.extruder?.actuator ?? -1,
+        setup.extruder?.feed ?? 0,
+        tuning.r0Ohm,
+        tuning.t0Celsius,
+        tuning.beta,
+        tuning.pullupOhm,
+        tuning.vRef,
+        tuning.kp,
+        tuning.ki,
+        tuning.kd,
+        tuning.maxDuty,
+        tuning.maxTemperature,
+        setup.minExtrusionTemperature,
+        tuning.bandCelsius,
+        tuning.pidRangeCelsius,
+        tuning.gainWindowSeconds,
+        tuning.gainMinCelsius,
+        tuning.hysteresisCelsius,
+        tuning.hysteresisWindowSeconds,
+        tuning.heatCapacity,
+        tuning.power,
+        tuning.loss,
+        tuning.fanLoss,
+        tuning.ambient
+      ]);
+      if (extended) {
+        final scale = setup.openLoopFullScale;
+        if (scale != null && (!(scale > 0) || !Math.isFinite(scale))) throw "Invalid open-loop full scale";
+        parameters = parameters.concat([scale == null ? 0.0 : 1.0, scale ?? 0.0]);
+      }
+    }
+    options.peripheralKind = extended ? 4 : 2;
+    options.externalSensorSlots = slots;
+    options.peripheralParameters = parameters;
+  }
+
+  /** Publishes the device's latest report of each heater to its sensor, and returns the readings. */
+  public function observe():Array<HeaterReading> {
+    for (index in 0...setups.length) {
+      final value = simulation.virtualDeviceSensor(robotIndex, setups[index].sensorSlot);
+      final sample = value.get_sample();
+      if (Int64.compare(sample.get_sequence(), sequences[index]) <= 0) continue;
+      final values = [for (i in 0...sample.get_value_count()) value.get_values(i)];
+      if (!HeaterSensor.valid(values)) throw 'Malformed virtual heater sensor "${setups[index].sensorId}"';
+      publications[index] = Int64.add(publications[index], Int64.ofInt(1));
+      // The board and the runtime share one oscillator; observe the runtime first so a reset has advanced its clock epoch.
+      runtime.snapshot();
+      runtime.publishSensorFrame(setups[index].sensorId,
+        values,
+        publications[index],
+        sample.get_source_timestamp_ns(),
+        runtime.endpoint.sourceClockId());
+      sequences[index] = sample.get_sequence();
+      latest[index] = HeaterSensor.reading(values);
+    }
+    return latest.copy();
+  }
+
+  public function reading(name:String):HeaterReading return latest[indexOf(name)];
+
+  /** Output units at full duty, or null for a temperature controller. */
+  public function outputFullScale(name:String):Null<Float> return setups[indexOf(name)].openLoopFullScale;
+
+  /** The robot's board was restarted (a new session): publication restarts from nothing. */
+  public function reset():Void {
+    for (index in 0...setups.length) {
+      sequences[index] = Int64.ofInt(0);
+      latest[index] = HeaterSensor.off();
+    }
+  }
+
+  /** Reaches the plant of heater `name`: see the kinds above. */
+  public function setInput(name:String, kind:Int, value:Float):Void simulation.setVirtualDeviceInput(robotIndex,
+    2,
+    indexOf(name) * INPUTS_PER_HEATER + kind,
+    value);
+
+  function indexOf(name:String):Int {
+    for (i in 0...setups.length) {
+      if (setups[i].name == name) return i;
+    }
+    throw 'No virtual heater "$name"';
+  }
+}

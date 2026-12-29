@@ -7,9 +7,9 @@ import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterHeatingFixture;
 import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.cad.modeling.AssemblyState;
+import materia.process.foam.WireFoamThermalModel;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
-import processkit.foam.WireFoamThermalModel;
-import robotkit.simulation.SimulationSpace;
+import materia.robot.simulation.SimulationSpace;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.motion.WireCutConfiguration;
 

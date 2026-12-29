@@ -22,30 +22,30 @@ import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.session.CellSignals;
+import materia.process.session.MissionHandling;
+import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import processkit.session.CellSignals;
-import processkit.session.MissionHandling;
-import processkit.session.MissionPlayer;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.world.RobotWorld;
 import projectkit.scene.ProjectLoadControl;
-import robotkit.execution.ProcessEventValue;
-import robotkit.world.RobotWorld;
 import simkit.runtime.SimulatedCameras;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class MachineTendingProjectTests {
@@ -145,7 +145,7 @@ class MachineTendingProjectTests {
       cnc:CncProgramPlayer,
       blank:nativekit.sim.SimObject):Void {
     final physics = simulation.simulation;
-    final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+    final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
     if (physics == null || tools == null) throw "Zone probe needs live physics and grippers";
     check(physics.objectCarrier(blank).rawValue == 0, "The zone probe's stock is a free body held by contact");
     final machineIndex = cnc.robot.parts[0].robotIndex;
@@ -156,8 +156,8 @@ class MachineTendingProjectTests {
     final sensors =
       [for (sensor in cnc.robot.blueprint.externalSensorLayout()) if (sensor.kind == "zone_input") sensor];
     if (sensors.length != 1) throw "Zone probe needs the mill's declared input";
-    final blueprint = robotkit.runtime.RobotRuntimeBlueprint(1, 0, 1);
-    blueprint.sensors.push(robotkit.runtime.RobotRuntimeSensorBlueprint(sensors[0].id,
+    final blueprint = materia.robot.runtime.RobotRuntimeBlueprint(1, 0, 1);
+    blueprint.sensors.push(materia.robot.runtime.RobotRuntimeSensorBlueprint(sensors[0].id,
       "zone_input",
       {
         frameId: "probe",
@@ -167,8 +167,8 @@ class MachineTendingProjectTests {
         rotation: [0, 0, 0, 1]
       },
       {zoneBoxes: [local.x, local.y, local.z, 0.002, 0.002, 0.002]}));
-    final probeRuntime = robotkit.runtime.RobotRuntime.create(blueprint);
-    final probe = robotkit.simulation.SimulatedRobotZoneAdapter(physics,
+    final probeRuntime = materia.robot.runtime.RobotRuntime.create(blueprint);
+    final probe = materia.robot.simulation.SimulatedRobotZoneAdapter(physics,
       probeRuntime,
       blueprint,
       machineIndex,
@@ -245,7 +245,7 @@ class MachineTendingProjectTests {
         }
       }
       final rotation = MissionHandling.yawRotation(yaw).multiply(carrierRotation.multiply(grasp.toolRotation));
-      final pose = motionkit.robot.ManipulatorKinematics(group, 1e-8).forward(q);
+      final pose = materia.motion.robot.ManipulatorKinematics(group, 1e-8).forward(q);
       final desired = spatialkit.Transform3(pose.x,
         pose.y,
         pose.z,
@@ -253,7 +253,7 @@ class MachineTendingProjectTests {
         rotation.y,
         rotation.z,
         rotation.w);
-      final error = motionkit.path.PoseMath.angle(pose, desired);
+      final error = materia.motion.path.PoseMath.angle(pose, desired);
       check(error <= 0.0002, 'Tending placement $index approach disagrees with its insertion heading by $error rad');
     }
   }
@@ -275,7 +275,7 @@ class MachineTendingProjectTests {
     final simulation = cell.simulation;
     var scenario = "setup";
     try {
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final cnc = CncSessionProvider.player(simulation);
       final physics = simulation.activeSession();
       if (mission == null || cnc == null
@@ -311,7 +311,8 @@ class MachineTendingProjectTests {
       final jawJoint = cncState.robot.description().joints.indexOf("mill/mill/vise/jaw");
       final doorJoint = cncState.robot.description().joints.indexOf("mill/door");
       final viseLoadDrives = [for (drive in cncState.blueprint.cylinderDrives) if (drive.joint == jawJoint) drive];
-      check(viseLoadDrives.length == 1 && viseLoadDrives[0].control == robotkit.runtime.CylinderControl.PressureHeld,
+      check(viseLoadDrives.length == 1
+        && viseLoadDrives[0].control == materia.robot.runtime.CylinderControl.PressureHeld,
         "The tending vise is plumbed through the declared load-holding checks");
       /** A machine output as the robot's cabinet reads it. */
       function machineSays(channel:String):Bool {
@@ -700,14 +701,16 @@ class MachineTendingProjectTests {
       final airHeldStock = cnc.stock;
       if (airHeldStock == null) throw "Air-loss clamp proof lost its actual stock";
       final airHeldPart =
-        cast(@:privateAccess airHeldStock.stockPart, processkit.session.SimulationAssemblyParts.SimulationAssemblyPart);
+        cast(@:privateAccess airHeldStock.stockPart,
+        materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart);
       final airHeldHandle = airHeldPart.freeBody().handle.rawValue;
       final airJawLink = cncState.model.links.indexOf(cncState.model.joints[jawJoint].child);
       var retainedJawForce = 0.0;
       for (contact in cncState.runtime.contacts()) {
         if (contact.active && contact.wrenchValid
           && contact.linkIndex == airJawLink
-          && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object && contact.otherObject == airHeldHandle)
+          && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object
+          && contact.otherObject == airHeldHandle)
           {
           retainedJawForce += Math.max(0.0, -contact.force.dot(contact.normal));
         }

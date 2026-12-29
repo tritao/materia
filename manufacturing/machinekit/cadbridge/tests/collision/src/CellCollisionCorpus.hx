@@ -2,16 +2,16 @@ import cadbridge.CellCollisionSnapshot;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.native.NativeCollisionWorld;
-import motionkit.robot.CollisionPlannerSpace;
-import motionkit.robot.ManipulatorPlannerSpace;
-import robotkit.collision.CollisionSceneBuilder;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
+import materia.motion.robot.CollisionPlannerSpace;
+import materia.motion.robot.ManipulatorPlannerSpace;
+import materia.robot.collision.CollisionSceneBuilder;
+import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -120,11 +120,11 @@ class CellCollisionCorpus {
   }
 
   static function linkShapes(data:Array<{part:String,
-    link:Int, vertices:Array<Float>}>):Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> {
+    link:Int, vertices:Array<Float>}>):Array<materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> {
     return [for (row in data) {
-      final shape = robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(row.vertices));
+      final shape = materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(row.vertices));
       shape.name = row.part;
-      robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(row.link, shape);
+      materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(row.link, shape);
     }];
   }
 
@@ -159,12 +159,12 @@ class CellCollisionCorpus {
       ]);
     final scene = captured.describe(arm, [0.0], 0.005);
     if (fixture.touch) {
-      processkit.HandlingCollisionPolicy.seatedStock(scene,
+      materia.process.HandlingCollisionPolicy.seatedStock(scene,
         scene.memberObjects([fixture.first]),
         scene.memberObjects([fixture.second]));
     }
     else if (fixture.welding) {
-      processkit.WeldCollisionPolicy.apply(scene,
+      materia.process.WeldCollisionPolicy.apply(scene,
         scene.memberObjects([fixture.second]),
         fixture.margin,
         0.0005);
@@ -225,14 +225,14 @@ class CellCollisionCorpus {
         CellCollisionSnapshot.observation("unrelated-door", Fixture, cube(0, 0.024, 0, 0.01))
       ]);
     final scene = captured.describe(arm, [0.0], 0.005);
-    processkit.WeldCollisionPolicy.apply(scene, scene.memberObjects(["work"]), 0.005, 0.0005);
+    materia.process.WeldCollisionPolicy.apply(scene, scene.memberObjects(["work"]), 0.005, 0.0005);
     final clearance = scene.clearance(() -> NativeCollisionWorld());
     final found = clearance.violation([0.0], true);
     check(found != null && found.b == "unrelated-door" && found.required == 0.005,
       "work contact does not reduce an unrelated door's margin");
-    clearance.apply(robotkit.manipulation.ClearanceChange.OpenWindow("torch", "unrelated-door", 0.003), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.OpenWindow("torch", "unrelated-door", 0.003), [0.0]);
     check(clearance.violation([0.0], true) == null, "a named process window changes only its pair");
-    clearance.apply(robotkit.manipulation.ClearanceChange.CloseWindow("torch", "unrelated-door"), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.CloseWindow("torch", "unrelated-door"), [0.0]);
     check(clearance.violation([0.0], true) != null, "closing a window restores the original cell policy");
     clearance.reset();
     check(clearance.violation([0.0], true) != null, "reset restores the described snapshot");
@@ -315,16 +315,16 @@ class CellCollisionCorpus {
       ]);
     final scene = captured.describe(arm, [0.0], 0.005);
     final clearance = scene.clearance(() -> NativeCollisionWorld());
-    clearance.apply(robotkit.manipulation.ClearanceChange.Attach("loose", "moving", []), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.Attach("loose", "moving", []), [0.0]);
     check(clearance.violation([0.0]) == null, "attachment preserves the part's current pose");
     check(clearance.violation([Math.PI / 2]) != null, "an attached part follows its observed carrier into an obstacle");
     final envelope = clearance.motionEnvelope([0.0], [Math.PI / 2]);
     final ratio = clearance.auditDisplacement([0.0], [0.001], [0.001], envelope);
     check(ratio > 0 && ratio <= 1, "described attached hulls keep conservative displacement bounds");
-    clearance.apply(robotkit.manipulation.ClearanceChange.Detach("loose"), [Math.PI / 2]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.Detach("loose"), [Math.PI / 2]);
     check(!clearance.movingNames().contains("loose"), "a detached part is independent of arm motion");
     clearance.reset();
-    clearance.apply(robotkit.manipulation.ClearanceChange.Attach("loose", "moving", []), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.Attach("loose", "moving", []), [0.0]);
     check(clearance.violation([0.0]) == null && clearance.violation([Math.PI / 2]) != null,
       "reset restores geometry and ownership before a new attachment");
     clearance.world.dispose();
@@ -340,27 +340,27 @@ class CellCollisionCorpus {
         CellCollisionSnapshot.observation("seat-piece", Fixture, cube(1.02, 0, 0, 0.01), null, false, "vise-seat")
       ]);
     final scene = captured.describe(arm, [0.0], 0.005);
-    processkit.HandlingCollisionPolicy.seatedStock(scene,
+    materia.process.HandlingCollisionPolicy.seatedStock(scene,
       scene.memberObjects(["stock"]),
       scene.memberObjects(["vise-seat"]));
     final clearance = scene.clearance(() -> NativeCollisionWorld());
-    clearance.apply(robotkit.manipulation.ClearanceChange.Attach("stock", "moving", ["vise-seat"]), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.Attach("stock", "moving", ["vise-seat"]), [0.0]);
     check(clearance.violation([0.0]) == null,
       "attachment accepts a physical contact member as well as exact object names");
-    clearance.apply(robotkit.manipulation.ClearanceChange.Detach("stock"), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.Detach("stock"), [0.0]);
     check(clearance.violation([0.0]) == null && Math.abs(clearance.distanceBetween([0.0], "stock", "vise-seat")) < 1e-8,
       "release onto the vise restores the authored zero-margin seat Touch rule");
-    clearance.apply(robotkit.manipulation.ClearanceChange.OpenWindow("stock", "vise-seat", null), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.OpenWindow("stock", "vise-seat", null), [0.0]);
     var refused = false;
-    try clearance.apply(robotkit.manipulation.ClearanceChange.Attach("stock",
+    try clearance.apply(materia.robot.manipulation.ClearanceChange.Attach("stock",
       "moving", []), [0.0]) catch (_:Exception) refused = true;
     check(refused && clearance.violation([0.0]) == null,
       "attachment during an open body window is refused without wiping its permission");
     refused = false;
-    try clearance.apply(robotkit.manipulation.ClearanceChange.Detach("stock"),
+    try clearance.apply(materia.robot.manipulation.ClearanceChange.Detach("stock"),
       [0.0]) catch (_:Exception) refused = true;
     check(refused, "detach during an open body window is refused");
-    clearance.apply(robotkit.manipulation.ClearanceChange.CloseWindow("stock", "vise-seat"), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.CloseWindow("stock", "vise-seat"), [0.0]);
     check(clearance.violation([0.0]) == null, "closing the surviving window restores the seat rule");
     clearance.world.dispose();
   }
@@ -386,7 +386,7 @@ class CellCollisionCorpus {
       linkShapes([{part: "jaw/pad", link: 2, vertices: cube(0, 0, 0, 0.01)}]),
       [Transform3.identity(), Transform3.identity(), Transform3.from(Vec3(0, 0.02, 0), Quat.identity())],
       null,
-      robotkit.kinematics.RobotKinematics.observedState(robot, [0.6, 0.02]));
+      materia.robot.kinematics.RobotKinematics.observedState(robot, [0.6, 0.02]));
     captured.fixture("door", cube(0, 0.044, 0, 0.01), Transform3.identity());
     final scene = captured.describe(arm, [0.0], 0.005);
     check(scene.bodies.reference.q[arm.model.dofIndex("turn")] == 0.0
@@ -466,7 +466,7 @@ class CellCollisionCorpus {
     final expected = Math.sqrt(2) * 0.005 - 0.001;
     check(before != null && Math.abs(before.distance - expected) < 1e-8,
       "native fixture has the stated radial geometric inflation");
-    clearance.apply(robotkit.manipulation.ClearanceChange.Attach("loose", "moving", []), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.Attach("loose", "moving", []), [0.0]);
     final after = clearance.closest([0.0]);
     check(after != null && Math.abs(after.distance - expected) < 1e-8,
       "reattachment keeps radial inflation rather than baking its bounding cube into the collision shape");
@@ -523,7 +523,7 @@ class CellCollisionCorpus {
     final work = scene.memberObjects(["work"]);
     check(work.length == 2 && scene.description.objects[work[0]].body == scene.description.objects[work[1]].body,
       "all convex pieces retain one typed physical work member and body");
-    processkit.WeldCollisionPolicy.apply(scene, work, 0.005, 0.0005);
+    materia.process.WeldCollisionPolicy.apply(scene, work, 0.005, 0.0005);
     final clearance = scene.clearance(() -> NativeCollisionWorld());
     check(clearance.violation([0.0]) != null && clearance.violation([0.0], true) == null,
       "the work margin applies to every piece without relaxing air clearance");
@@ -586,10 +586,10 @@ class CellCollisionCorpus {
       "named pad contacts never exempt a second gripper or the mounting plate on the same carrier");
     final clearance = scene.clearance(() -> NativeCollisionWorld());
     check(clearance.violation([0.0]) != null, "the second gripper touching initially held stock is detected");
-    clearance.apply(robotkit.manipulation.ClearanceChange.OpenWindow("stock", "pad-B", null), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.OpenWindow("stock", "pad-B", null), [0.0]);
     check(clearance.violation([0.0]) == null,
       "a physical-member window covers its compound pieces through the shared operation");
-    clearance.apply(robotkit.manipulation.ClearanceChange.CloseWindow("stock", "pad-B"), [0.0]);
+    clearance.apply(materia.robot.manipulation.ClearanceChange.CloseWindow("stock", "pad-B"), [0.0]);
     check(clearance.violation([0.0]) != null, "closing the compound window restores held-stock checks");
     clearance.world.dispose();
     build.world.dispose();

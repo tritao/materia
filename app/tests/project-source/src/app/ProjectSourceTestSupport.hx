@@ -7,28 +7,29 @@ import machinekit.process.MissionCellAdapters.CellCollisionSnapshotCapture;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
-import processkit.session.AssemblyRobot;
-import processkit.session.MissionPlayer;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.MissionPlayer;
+import materia.robot.model.Actuator;
+import materia.robot.runtime.RobotRuntimeCompiler;
 import projectkit.scene.ProjectSceneId;
-import robotkit.model.Actuator;
-import robotkit.runtime.RobotRuntimeCompiler;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class ProjectSourceTestSupport {
   /** The CAD bridge snapshot behind a mission's collision capture. */
-  public static function heldSnapshot(capture:processkit.session.CellCollisionCapture):cadbridge.CellCollisionSnapshot
+  public static function heldSnapshot(capture:materia.process
+    .session.CellCollisionCapture):cadbridge.CellCollisionSnapshot
     return cast(capture, CellCollisionSnapshotCapture).snapshot;
 
   public static function check(value:Bool, message:String):Void {
@@ -42,7 +43,7 @@ class ProjectSourceTestSupport {
     return channels[0];
   }
 
-  public static function handlingRunner(mission:MissionPlayer, channel:String):motionkit.robot.HandlingPlanRunner {
+  public static function handlingRunner(mission:MissionPlayer, channel:String):materia.motion.robot.HandlingPlanRunner {
     final runner = mission.handling.runners.get(channel);
     if (runner == null) throw 'Handling runner "$channel" is unavailable';
     return runner;
@@ -77,7 +78,7 @@ class ProjectSourceTestSupport {
       physical,
       session.projectAssemblyState,
       {mobileBase: session.mobileBase}).model;
-    final compiled = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final compiled = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     final found = Map<String, Array<Float>>();
     for (id in driven) {
       var index = -1;

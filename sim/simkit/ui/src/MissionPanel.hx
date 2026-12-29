@@ -27,8 +27,8 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
+import materia.process.session.MissionStepPresentation;
 import materia.project.SceneArtifact.SceneArtifactMission;
-import processkit.session.MissionStepPresentation;
 import spatialkit.Metres;
 import spatialkit.Radians;
 import toolpathkit.motion.CncSessionProvider;
@@ -273,7 +273,7 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
   public function new() {}
 
   public function show(mission:Null<SceneArtifactMission>,
-      progress:Null<processkit.session.MissionPlayer.MissionProgress>):Void {
+      progress:Null<materia.process.session.MissionPlayer.MissionProgress>):Void {
     final nextPhase = progress?.phase ?? "";
     final nextStep = progress?.stepIndex ?? -1;
     final nextCompleted = progress?.completedInLoop ?? 0;

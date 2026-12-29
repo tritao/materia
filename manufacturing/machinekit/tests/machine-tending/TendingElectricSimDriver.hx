@@ -2,10 +2,10 @@ import RobotKitRuntime;
 import TendingElectricEdgeExecutor.TendingElectricEdgeDriver;
 import TendingElectricEdgeExecutor.TendingElectricEdgeFeedback;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import robotkit.runtime.RobotContactOtherKind;
-import robotkit.runtime.RobotRuntime;
-import robotkit.simulation.SimulatedElectricGripper;
-import robotkit.simulation.SimulationHarness;
+import materia.robot.runtime.RobotContactOtherKind;
+import materia.robot.runtime.RobotRuntime;
+import materia.robot.simulation.SimulatedElectricGripper;
+import materia.robot.simulation.SimulationHarness;
 import runtime.memory.NativeArena;
 import runtime.memory.NativeSpan;
 import runtime.memory.RawPtr;
@@ -43,7 +43,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   final payloads:Map<String, {
     object:nativekit.sim.SimObject,
     grip:SimulatedElectricGripper,
-    mass:robotkit.tool.MassProperties
+    mass:materia.robot.tool.MassProperties
   }> = [];
   public private(set) var retentionFault:Null<TendingRetentionFault> = null;
   public function carrying(side:String):Bool return payloads.exists(side);
@@ -51,8 +51,11 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   public function carriedGrasps():Array<{side:String, object:nativekit.sim.SimObject}> {
     final result:Array<{side:String, object:nativekit.sim.SimObject}> = [];
     for (side => value in payloads) {
-      final payload:{object:nativekit.sim.SimObject,
-        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = value;
+      final payload:{
+        object:nativekit.sim.SimObject,
+        grip:SimulatedElectricGripper,
+        mass:materia.robot.tool.MassProperties
+      } = value;
       result.push({side: side, object: payload.object});
     }
     return result;
@@ -66,7 +69,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   public function expectPayload(side:String,
       object:nativekit.sim.SimObject,
       grip:SimulatedElectricGripper,
-      mass:robotkit.tool.MassProperties):Void {
+      mass:materia.robot.tool.MassProperties):Void {
     if (mass == null || mass.massKg <= 0) throw "Carried stock needs its resolved CAD mass properties";
     payloads.set(side, {object: object, grip: grip, mass: mass});
     admitted = true; // Confirmed grasp observations establish a live physics frame, including seeded contact tests.
@@ -76,8 +79,11 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     final contacts = harness.simulation.robotContacts(runtime);
     for (side => value in payloads) {
       if (side != releasing) {
-        final payload:{object:nativekit.sim.SimObject,
-          grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = value;
+        final payload:{
+          object:nativekit.sim.SimObject,
+          grip:SimulatedElectricGripper,
+          mass:materia.robot.tool.MassProperties
+        } = value;
         if (!payload.grip.grippedObjects(contacts).contains(payload.object.handle.rawValue)) {
           retentionFault = {
             side: side,
@@ -167,11 +173,11 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
       ];
       for (power in 0...6) coefficients.offset(j * 6 + power).store(row[power]);
     }
-    final couplings = [for (c in scene.blueprint.couplings) robotkit.core.CoupledJoint(c.follower,
+    final couplings = [for (c in scene.blueprint.couplings) materia.robot.core.CoupledJoint(c.follower,
       c.leader,
       c.ratio,
       c.offset)];
-    final arrays = robotkit.execution.SegmentArrays(NativeSpan<Int64>(starts, 1),
+    final arrays = materia.robot.execution.SegmentArrays(NativeSpan<Int64>(starts, 1),
       NativeSpan<Int64>(durations, 1),
       NativeSpan<Int>(degrees, 1),
       NativeSpan<Float>(coefficients, 36),
@@ -182,7 +188,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     // This projects only the uncommanded reference metadata, never the measured physics state.
     final planStart = [for (j in 0...measured.length) arrays.coefficient(0, j, 0)];
     final zeros = [for (_ in measured) 0.0];
-    runtime.submitPlan(robotkit.execution.ExecutionPlanSubmission.ofArrays(Int64.ofInt(sequence),
+    runtime.submitPlan(materia.robot.execution.ExecutionPlanSubmission.ofArrays(Int64.ofInt(sequence),
       Int64.ofInt(scene.blueprint.revision), Int64.ofInt(scene.blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
         position: planStart,

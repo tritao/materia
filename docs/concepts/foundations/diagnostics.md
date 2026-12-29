@@ -97,10 +97,10 @@ same shape (severity, code, subject, message), but not the same class.
 | MachineKit's shared list: `Diagnostics`, `Diagnostic`, `DiagnosticSeverity` | `machinekit.assembly` (also used by design, tooling, welding, milling checks) |
 | Assembly integrity: support gaps, interference at rest and in sweeps, drive consistency (`integrity.*` codes) | `machinekit.assembly.AssemblyIntegrity`, `IntegrityReport` |
 | Sheet metal checks | `materia.cad.sheetmetal.SheetFinding` |
-| Robot model compile errors, by field path | `robotkit.runtime.RobotCompileDiagnostic` |
-| Plan limit failures, per check | `motionkit.trajectory.PlanLimitError` (`ValidationReport`) |
-| Plan-check findings (`stepper-stall`, `servo-peak-torque`, ...) | `motionkit.trajectory.PlanDiagnostic`; `PlanCheckOptions.rejects` |
-| Runtime faults (code, fatal flag) | `robotkit.core.RobotFault` |
+| Robot model compile errors, by field path | `materia.robot.runtime.RobotCompileDiagnostic` |
+| Plan limit failures, per check | `materia.motion.trajectory.PlanLimitError` (`ValidationReport`) |
+| Plan-check findings (`stepper-stall`, `servo-peak-torque`, ...) | `materia.motion.trajectory.PlanDiagnostic`; `PlanCheckOptions.rejects` |
+| Runtime faults (code, fatal flag) | `materia.robot.core.RobotFault` |
 | Scene artifact schema check | `materia.project.SceneArtifact` (`projectkit`) |
 
 ### How they reach the user

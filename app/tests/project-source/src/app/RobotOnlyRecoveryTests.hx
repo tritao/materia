@@ -4,7 +4,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cnckit.controller.RobotCellAlarm;
 import machinekit.robotics.CobotClass;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */
 class RobotOnlyRecoveryTests {
@@ -31,7 +31,7 @@ class RobotOnlyRecoveryTests {
         session.scene, session)) {
         throw 'Robot recovery rebuild: ${simulation.error}';
       }
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Robot recovery needs its controller program";
       simulation.step();
       if (!simulation.emergencyStopRobot(mission.robotId())) throw "Robot-only controller rejected targeted stop";

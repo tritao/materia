@@ -6,13 +6,13 @@ import machinekit.motion.CableChain;
 import machinekit.motion.PackedCableChainMesh;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.AssemblyRobot.AssemblyPart;
+import materia.process.session.SessionBuildContext;
 import materia.project.SceneArtifact.SceneArtifactCableChainVisual;
 import materia.project.SceneArtifact.SceneArtifactChainEnd;
+import materia.robot.simulation.SimulationPresentationSnapshot;
 import nativekit.scene.GeometryData;
-import processkit.session.AssemblyRobot;
-import processkit.session.AssemblyRobot.AssemblyPart;
-import processkit.session.SessionBuildContext;
-import robotkit.simulation.SimulationPresentationSnapshot;
 
 private class ChainAttachment {
   public final part:AssemblyPart;
@@ -58,7 +58,7 @@ class CableChainVisuals {
   public private(set) var updates = 0;
   public function new(final project:SessionBuildContext,
       robot:AssemblyRobot,
-      final simulation:robotkit.simulation.Simulation,
+      final simulation:materia.robot.simulation.Simulation,
       chains:Array<SceneArtifactCableChainVisual>) {
     final physical = project.physical();
     if (physical == null) throw "Cable chain visuals need physical units";

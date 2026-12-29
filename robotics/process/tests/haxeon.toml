@@ -1,0 +1,22 @@
+entry = "ProcessKitTests"
+sourceRoots = ["src", "contact-clock", "contact-registration", "contact-search-motion", "device", "guard", "laser", "modbus", "planning", "runs", "stations"]
+dependencies = [
+  "collisionkit-native",
+  "materia-process",
+  "materia-process-foam",
+  "materia-process-modbus",
+  "materia-process-screwdriving",
+  "materia-process-testing",
+  "materia-robot-testing",
+  "materia-sensor-laser",
+  "spatialkit",
+  "stockkit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
+
+[package]
+name = "materia-process-tests"
+
+[native]
+cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robot/robotd/native/CMakeLists.txt", "${workspace}/robotics/robot/CMakeLists.txt", "${workspace}/robotics/robot/runtime/CMakeLists.txt", "${workspace}/robotics/robot/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robot/runtime/include/robotkit_simkit.h", "${workspace}/robotics/trajectory/native/src/trajectory.cpp", "${workspace}/robotics/trajectory/native/src/validation.cpp", "${workspace}/robotics/trajectory/native/CMakeLists.txt", "${workspace}/robotics/trajectory/native/include/trajectory_core.h", "${workspace}/robotics/trajectory/native/include/trajectory_core.hpp", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/robotics/robot/inference/CMakeLists.txt", "${workspace}/robotics/robot/inference/src/inference.cpp", "${workspace}/robotics/robot/inference/include/robotkit_inference.h", "${workspace}/robotics/robot/policy/CMakeLists.txt", "${workspace}/robotics/robot/policy/src/policy.cpp", "${workspace}/robotics/robot/policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "${workspace}/robotics/robot/robotd/native" }

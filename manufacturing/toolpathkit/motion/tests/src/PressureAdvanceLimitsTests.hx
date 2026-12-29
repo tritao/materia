@@ -1,4 +1,4 @@
-import motionkit.robot.PressureAdvanceLimits;
+import materia.motion.robot.PressureAdvanceLimits;
 
 /** Exercises the derivative bounds against an independently evaluated smooth rest-to-rest feed. */
 class PressureAdvanceLimitsTests {

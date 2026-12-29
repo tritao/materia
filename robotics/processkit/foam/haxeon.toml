@@ -1,5 +1,0 @@
-rootPackage = "processkit.foam"
-dependencies = ["projectkit", "robotkit-sim", "stockkit", "toolpathkit"]
-
-[package]
-name = "processkit.foam"

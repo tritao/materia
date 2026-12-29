@@ -1,9 +1,9 @@
-import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.KinematicsSolver;
-import motionkit.path.OrientationPolicy;
-import motionkit.robot.EaikKinematics;
-import motionkit.robot.ManipulatorKinematics;
-import robotkit.manipulation.KinematicGroup;
+import materia.motion.kinematics.IkTolerance;
+import materia.motion.kinematics.KinematicsSolver;
+import materia.motion.path.OrientationPolicy;
+import materia.motion.robot.EaikKinematics;
+import materia.motion.robot.ManipulatorKinematics;
+import materia.robot.manipulation.KinematicGroup;
 import spatialkit.Transform3;
 
 /** Existing EAIK and DLS backends, preserving imperfect vendor geometry.

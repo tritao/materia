@@ -2,10 +2,10 @@ import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import machinekit.control.erob.ERobDriveStub;
 import machinekit.control.erob.ERobDriveStub.ERobHardwareProfile;
+import materia.motion.robot.JointMotionPolicy.JointMotionRates;
+import materia.motion.robot.JointPathTiming;
 import materia.project.SceneArtifact;
-import motionkit.robot.JointMotionPolicy.JointMotionRates;
-import motionkit.robot.JointPathTiming;
-import robotkit.model.JointType;
+import materia.robot.model.JointType;
 import std.json.JsonObject;
 
 /** Existing model/timing stack + simulation-only eRob boundary, with explicit commissioning gaps. */

@@ -1,12 +1,12 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
+import materia.motion.kinematics.IkTolerance;
+import materia.motion.path.PoseMath;
 import materia.project.SceneArtifact;
-import motionkit.kinematics.IkTolerance;
-import motionkit.path.PoseMath;
-import robotkit.collision.CollisionSceneBuilder;
-import robotkit.manipulation.ClearanceViolation;
-import robotkit.manipulation.Manipulator;
+import materia.robot.collision.CollisionSceneBuilder;
+import materia.robot.manipulation.ClearanceViolation;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -29,15 +29,16 @@ class ArmDesignReview {
     function n(name:String):Float return StudyInput.number(p, name);
     return Transform3(n("x"), n("y"), n("z"), n("qx"), n("qy"), n("qz"), n("qw"));
   }
-  static function proof(clearance:robotkit.collision.CollisionClearance, path:Array<Array<Float>>):JsonObject {
+  static function proof(clearance:materia.robot.collision.CollisionClearance, path:Array<Array<Float>>):JsonObject {
     final zeros = [for (q in path) [for (_ in q) 0.0]];
-    final curve = motionkit.planner.JointPathSamples([for (i in 0...path.length) i * 1.0],
+    final curve = materia.motion.planner.JointPathSamples([for (i in 0...path.length) i * 1.0],
       path,
       zeros,
       zeros);
-    var review:Null<motionkit.robot.JointCurveClearance> = null;
+    var review:Null<materia.motion.robot.JointCurveClearance> = null;
     try {
-      review = motionkit.robot.JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6], false);
+      review = materia.motion.robot.JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6],
+        false);
       final clear = review.check();
       return StudyReport.row([
         "clear" => clear,
@@ -79,7 +80,7 @@ class ArmDesignReview {
       final frames = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f];
       if (frames.length != 1) throw "Standalone arm needs one flange";
       final limits:Array<Array<Float>> = StudyInput.table(row, "limits");
-      final moving = [for (j in converted.model.joints) if (j.type != robotkit.model.JointType.Fixed) j];
+      final moving = [for (j in converted.model.joints) if (j.type != materia.robot.model.JointType.Fixed) j];
       if (moving.length != 6) throw "Standalone arm needs six joints";
       for (i in 0...6) {
         moving[i].limits.lower = limits[i][0];

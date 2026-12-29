@@ -267,7 +267,7 @@ class ScrewdrivingEquipmentTests {
     rejects(() -> ScrewdrivingChecksFixture.check(ScrewdrivingCellFixture({bit: ScrewdriverBit(HexSocket(99))})),
       "Bit does not match fastening:");
     rejects(() -> ScrewdrivingChecksFixture.check(ScrewdrivingCellFixture({workX: 2000})), "unreachable");
-    final declarations = robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum").declarations();
+    final declarations = materia.robot.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum").declarations();
     check(declarations.length == 4 && !declarations[0].keepOnStop
       && !declarations[1].keepOnStop && !declarations[2].keepOnStop && declarations[3].keepOnStop,
       "Stops disable the spindle while commanded stops retain vacuum");

@@ -1,10 +1,10 @@
 package tests;
 
-import robotkit.policy.ObservationBuilder;
-import robotkit.policy.PolicySpec;
-import robotkit.policy.PolicySpec.ObservationTerm;
-import robotkit.policy.PolicySpecHxon;
-import robotkit.policy.VelocityReference.VelocityCommand;
+import materia.robot.policy.ObservationBuilder;
+import materia.robot.policy.PolicySpec;
+import materia.robot.policy.PolicySpec.ObservationTerm;
+import materia.robot.policy.PolicySpecHxon;
+import materia.robot.policy.VelocityReference.VelocityCommand;
 import std.expression.Units;
 import std.schema.HxonPath;
 

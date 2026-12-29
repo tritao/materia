@@ -1,0 +1,6 @@
+entry = "MoonrakerWebCompile"
+sourceRoots = ["."]
+dependencies = ["haxeon-platform", "materia-process-moonraker"]
+
+[package]
+name = "materia-process-moonraker-web"

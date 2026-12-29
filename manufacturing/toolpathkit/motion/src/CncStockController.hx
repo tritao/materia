@@ -1,11 +1,11 @@
 package toolpathkit.motion;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuildContext;
-import processkit.session.SimulationAssemblyParts;
-import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
-import robotkit.simulation.Simulation;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuildContext;
+import materia.process.session.SimulationAssemblyParts;
+import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import materia.robot.simulation.Simulation;
 import spatialkit.Transform3;
 import toolpathkit.motion.CncJob.CncJobStock;
 import toolpathkit.path.MoveKind;
@@ -78,7 +78,7 @@ class CncStockController {
       simulation:Simulation,
       machineRobotIndex:Int,
       presenceSensorId:String):String {
-    var sensor:Null<robotkit.runtime.RobotRuntimeSensorBlueprint> = null;
+    var sensor:Null<materia.robot.runtime.RobotRuntimeSensorBlueprint> = null;
     for (candidate in robot.blueprint.sensors) {
       if (candidate.id == presenceSensorId) sensor = candidate;
     }

@@ -9,7 +9,7 @@ import app.simulation.ApplicationSimulation;
 import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.SceneArtifact;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 import simkit.ui.MachineControlPanel;
 
 /** Real assembly, native runtime switches and velocity snapshots; no substituted guard feedback. */
@@ -510,22 +510,22 @@ class EnclosureRuntimeTests {
     fonts.dispose();
   }
   static function checkPacking():Void {
-    final shapes:Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> = [];
+    final shapes:Array<materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> = [];
     final points = [for (x in [-1.0, 1.0]) for (y in [-1.0, 1.0]) for (z in [-1.0, 1.0]) for (v in [x, y, z]) v];
     for (i in 0...4) {
-      shapes.push(robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
-        robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
+      shapes.push(materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
+        materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
     }
     final surface = machinekit.process.SimulationContactSurfaces.robotPart();
-    final pairs = [robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
-    final packed = robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
+    final pairs = [materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
+    final packed = materia.robot.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
     check(packed.hulls.length == 1 && packed.hulls[0] == 1 && packed.shapes.length == 3,
       "Overflow uses an unpaired convex hull slot");
     check(packed.shapeMap[0] == 0 && packed.shapeMap[2] == 1 && packed.shapeMap[3] == 2,
       "Explicit contact pair indices survive packing");
     var rejected = false;
     try {
-      robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 2, 1);
+      materia.robot.simulation.SimulationCollisionPacking.pack(shapes, pairs, 2, 1);
     } catch (_:Exception) {
       rejected = true;
     }
@@ -534,7 +534,7 @@ class EnclosureRuntimeTests {
     shapes[3].shape.geometry = collisionkit.CollisionGeometry.Sphere(1);
     rejected = false;
     try {
-      robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
+      materia.robot.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
     } catch (_:Exception) {
       rejected = true;
     }

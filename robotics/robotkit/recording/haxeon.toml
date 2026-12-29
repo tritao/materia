@@ -1,5 +1,0 @@
-rootPackage = "robotkit.recording"
-dependencies = ["robotkit-core", "robotkit-remote", "trajectorykit"]
-
-[package]
-name = "robotkit-recording"

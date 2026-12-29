@@ -1,0 +1,527 @@
+package tests;
+
+import materia.motion.event.EventValue;
+import materia.process.motion.ToolpathPosePath;
+import materia.process.path.Toolpath;
+import materia.process.path.ToolpathPoint;
+import materia.robot.core.RobotSnapshot;
+import materia.robot.core.SensorFrame;
+import materia.robot.execution.FiredProcessEvent;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.tool.ChangerLock;
+import materia.robot.tool.ChangerLockObservation;
+import materia.robot.tool.ChannelToolAdapter;
+import materia.robot.tool.SimulatedChangerLock;
+import materia.robot.tool.SimulatedGripper;
+import materia.robot.tool.SimulatedSprayer;
+import materia.robot.tool.SimulatedToolSensorAdapter;
+import materia.robot.tool.SimulatedVacuum;
+import materia.robot.tool.Tool;
+import materia.robot.tool.ToolChangeTransaction;
+import materia.robot.tool.ToolChangeTransaction.ToolChangePhase;
+import materia.robot.tool.ToolRuntime;
+import materia.robot.tool.ToolRuntimeSelection;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
+
+/** Toolpath authoring and B1 process-path conversion acceptance. */
+class ProcessTests {
+  static var assertions = 0;
+
+  public static function run():Int {
+    assertions = 0;
+    testToolpathConversion();
+    testScheduledToolEvents();
+    testMultiCapabilityTool();
+    testSelectedToolSensorFrames();
+    testToolProcessOwnership();
+    testToolChangeTransaction();
+    testToolChangeCommandRetry();
+    testToolChangeRejectsStaleObservation();
+    assertions += ClockedChangerTests.run();
+    testSimulationSensorClock();
+    println('RobotKit process tests passed ($assertions assertions)');
+    return assertions;
+  }
+
+  static function testToolpathConversion():Void {
+    final identity = Quat.identity();
+    final p0 = ToolpathPoint(Transform3.from(Vec3(0.0, 0.0, 0.0), identity), 0.1, false);
+    final p1 = ToolpathPoint(Transform3.from(Vec3(1.0, 0.0, 0.0), identity), 0.1, true);
+    final p2 = ToolpathPoint(Transform3.from(Vec3(1.0, 2.0, 0.0), identity), 0.1, true);
+    final p3 = ToolpathPoint(Transform3.from(Vec3(1.0, 2.0, 0.0), identity), 0.1, false);
+    final toolpath = Toolpath("work", [p0, p1, p2, p3]);
+
+    check(approx(toolpath.length(), 3.0, 1e-9), "Toolpath length sums consecutive point distances");
+    check(approx(toolpath.processOnLength(), 2.0, 1e-9), "Toolpath process-on length counts departing process moves");
+    final segments = toolpath.segmentByProcess();
+    check(segments.approach.points.length == 1
+      && segments.process.points.length == 2 && segments.retract.points.length == 1,
+      "Toolpath process runs retain their authored points");
+
+    final path = ToolpathPosePath.convert(toolpath, "sprayer.flow");
+    check(path.frameId == "work" && approx(path.length(), 3.0, 1e-9),
+      "B1 conversion keeps the frame and geometric length");
+    check(path.primitives.length == 2, "B1 conversion drops the duplicate zero-length terminal move");
+    check(path.events.length == 2 && approx(path.events[0].distance, 1.0, 1e-9) && approx(path.events[1].distance,
+      3.0,
+      1e-9),
+      "Process transitions are placed at path distance");
+    check(switch [path.events[0].value, path.events[1].value] {
+      case [EventValue.Digital(true), EventValue.Digital(false)]:
+        true;
+      case _:
+        false;
+    }, "Process transitions turn the tool on and off");
+    final midpoint = path.waypointAt(2.0).pose;
+    check(approx(midpoint.x, 1.0, 1e-9) && approx(midpoint.y, 1.0, 1e-9),
+      "B1 path evaluates the process span in its frame");
+  }
+
+  static function testScheduledToolEvents():Void {
+    final sprayer = SimulatedSprayer();
+    final adapter = ChannelToolAdapter();
+    adapter.bindSprayerFlow("sprayer.flow", sprayer, 1.5);
+    adapter.apply(FiredProcessEvent(Int64.ofInt(7),
+      "sprayer.flow",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(200),
+      Int64.ofInt(210),
+      1));
+    adapter.apply(FiredProcessEvent(Int64.ofInt(7),
+      "sprayer.flow",
+      ProcessEventValue.Digital(false),
+      Int64.ofInt(400),
+      Int64.ofInt(410),
+      1));
+    check(sprayer.history.length == 2, "Each runtime record changes the sprayer once");
+    check(sprayer.history[0].flow == 1.5 && sprayer.history[1].flow == 0.0, "Sprayer follows planned flow events");
+    check(Int64.compare(sprayer.history[0].timestampNs, Int64.ofInt(200)) == 0
+      && Int64.compare(sprayer.history[1].timestampNs,
+      Int64.ofInt(400)) == 0,
+      "Sprayer timestamps use scheduled trajectory time");
+  }
+
+  static function testMultiCapabilityTool():Void {
+    final gripper = SimulatedGripper();
+    final vacuum = SimulatedVacuum();
+    final tool = Tool("combination", "combination", Transform3.identity());
+    final runtime = ToolRuntime(tool, gripper, vacuum);
+    check(runtime.tool == tool && runtime.gripper == gripper && runtime.vacuum == vacuum,
+      "One mounted tool exposes both independent capabilities");
+
+    final adapter = ChannelToolAdapter();
+    adapter.bindGripper("tool.grip", gripper);
+    adapter.bindVacuum("tool.vacuum", vacuum);
+    adapter.apply(FiredProcessEvent(Int64.ofInt(1),
+      "tool.grip",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(100),
+      Int64.ofInt(105),
+      1));
+    adapter.apply(FiredProcessEvent(Int64.ofInt(1),
+      "tool.vacuum",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(200),
+      Int64.ofInt(205),
+      1));
+    check(!gripper.isGrasped() && !vacuum.isHolding(), "Commands alone do not claim a successful pickup");
+    gripper.observeContact(false, Int64.ofInt(220));
+    vacuum.observeVacuumKpa(20, Int64.ofInt(230));
+    check(!gripper.isGrasped() && !vacuum.isHolding(), "Missed contact and low vacuum report no pickup");
+    gripper.observeContact(true, Int64.ofInt(240));
+    vacuum.observeVacuumKpa(45, Int64.ofInt(250));
+    check(gripper.isGrasped() && vacuum.isHolding(), "Contact and sufficient vacuum confirm independent pickups");
+    adapter.apply(FiredProcessEvent(Int64.ofInt(1),
+      "tool.grip",
+      ProcessEventValue.Digital(false),
+      Int64.ofInt(300),
+      Int64.ofInt(305),
+      1));
+    check(gripper.isOpen() && vacuum.isHolding(), "Opening the gripper leaves vacuum active");
+    adapter.apply(FiredProcessEvent(Int64.ofInt(1),
+      "tool.vacuum",
+      ProcessEventValue.Digital(false),
+      Int64.ofInt(400),
+      Int64.ofInt(405),
+      1));
+    check(!vacuum.isEnabled() && !vacuum.isHolding(), "Vacuum off releases its pickup");
+    gripper.close(Int64.ofInt(450));
+    vacuum.enable(Int64.ofInt(460));
+    check(!gripper.isGrasped() && !vacuum.isHolding() && vacuum.vacuumKpa() == 0,
+      "New commands require fresh feedback after a release");
+    gripper.observeContact(true, Int64.ofInt(470));
+    vacuum.observeVacuumKpa(40, Int64.ofInt(480));
+    check(gripper.isGrasped() && vacuum.isHolding(), "Feedback at the vacuum threshold confirms a new pickup");
+    gripper.observeContact(false, Int64.ofInt(490));
+    vacuum.observeVacuumKpa(39, Int64.ofInt(500));
+    check(!gripper.isGrasped() && !vacuum.isHolding(), "Lost contact or pressure clears observed pickup");
+    check(gripper.history.length == 3 && vacuum.history.length == 3 && Int64.compare(vacuum.history[0].timestampNs,
+      Int64.ofInt(200)) == 0,
+      "Each capability records its own scheduled commands");
+    check(gripper.observations.length == 4 && vacuum.observations.length == 4
+      && Int64.compare(vacuum.observations[1].timestampNs,
+      Int64.ofInt(250)) == 0,
+      "Sensor observations are recorded separately from commands");
+    var rejected = false;
+    try adapter.apply(FiredProcessEvent(Int64.ofInt(1),
+      "tool.vacuum",
+      ProcessEventValue.Analog(1.0),
+      Int64.ofInt(500),
+      Int64.ofInt(505),
+      1)) catch (_:Exception) rejected = true;
+    check(rejected && vacuum.history.length == 3, "Vacuum rejects non-digital events without changing state");
+    rejected = false;
+    try vacuum.observeVacuumKpa(Math.NaN, Int64.ofInt(510)) catch (_:Exception) rejected = true;
+    check(rejected && vacuum.observations.length == 4, "Invalid vacuum measurements do not change observed state");
+  }
+
+  static function testSelectedToolSensorFrames():Void {
+    final firstGripper = SimulatedGripper();
+    final firstVacuum = SimulatedVacuum();
+    final first = ToolRuntime(Tool("first", "first", Transform3.identity()), firstGripper, firstVacuum);
+    first.bindGripper("first.close");
+    first.bindVacuum("first.vacuum");
+    final secondGripper = SimulatedGripper();
+    final second = ToolRuntime(Tool("second", "second", Transform3.identity()), secondGripper);
+    second.bindGripper("second.close");
+    final selection = ToolRuntimeSelection();
+    final sensors = SimulatedToolSensorAdapter(selection);
+    sensors.bindGripperContact(first, "first/contact");
+    sensors.bindVacuumPressure(first, "first/pressure");
+    sensors.bindGripperContact(second, "second/contact");
+    selection.select(first, Int64.ofInt(100));
+    selection.apply(FiredProcessEvent(Int64.ofInt(1),
+      "first.close",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(101),
+      Int64.ofInt(101),
+      1));
+    selection.apply(FiredProcessEvent(Int64.ofInt(1),
+      "first.vacuum",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(102),
+      Int64.ofInt(102),
+      1));
+    final missed = RobotSnapshot("robot", Int64.ofInt(1), Int64.ofInt(110),
+      {positions: [], velocities: [], efforts: []}, 0, 0, {sensors: [
+        toolSensor("first/contact", "tool_contact", 1, 110, 0),
+        toolSensor("first/pressure", "tool_vacuum_kpa", 1, 110, 20)
+      ]});
+    check(sensors.applySnapshot(missed) == 2 && !firstGripper.isGrasped() && !firstVacuum.isHolding(),
+      "missed pickup sensor frames leave both capabilities unheld");
+    final pickup = RobotSnapshot("robot", Int64.ofInt(2), Int64.ofInt(120),
+      {positions: [], velocities: [], efforts: []}, 0, 0, {sensors: [
+        toolSensor("first/contact", "tool_contact", 2, 120, 1),
+        toolSensor("first/pressure", "tool_vacuum_kpa", 2, 120, 45)
+      ]});
+    check(sensors.applySnapshot(pickup) == 2 && firstGripper.isGrasped() && firstVacuum.isHolding(),
+      "fresh sensor frames confirm both pickups");
+    check(sensors.applySnapshot(pickup) == 0, "repeated snapshot sequences do not replay feedback");
+
+    selection.select(second, Int64.ofInt(150));
+    check(!firstGripper.isGrasped() && !firstVacuum.isHolding(), "tool change releases the previous configuration");
+    selection.apply(FiredProcessEvent(Int64.ofInt(2),
+      "second.close",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(151),
+      Int64.ofInt(151),
+      1));
+    check(!sensors.apply(toolSensor("first/contact", "tool_contact", 3, 160, 1))
+      && !sensors.apply(toolSensor("second/contact",
+      "tool_contact",
+      1,
+      140,
+      1)),
+      "inactive and pre-selection observations are ignored");
+    check(sensors.apply(toolSensor("second/contact", "tool_contact", 2, 170, 1)) && secondGripper.isGrasped(),
+      "active tool accepts fresh contact feedback");
+    check(sensors.apply(toolSensor("second/contact", "tool_contact", 3, 180, 0)) && !secondGripper.isGrasped(),
+      "lost contact clears the active grasp");
+  }
+
+  static function testSimulationSensorClock():Void {
+    final vacuum = SimulatedVacuum();
+    final tool = ToolRuntime(Tool("sim-cup", "sim-cup", Transform3.identity()), null, vacuum);
+    final selection = ToolRuntimeSelection();
+    final sensors = SimulatedToolSensorAdapter(selection);
+    sensors.bindVacuumPressure(tool, "sim/pressure");
+    selection.select(tool, Int64.ofInt(10), "robotkit.simulation");
+    vacuum.enable(Int64.ofInt(10));
+    final frame = SensorFrame("sim/pressure", "tool_vacuum_kpa", "tool", Int64.ofInt(1), Int64.ofInt(11), [45.0], {
+      receivedTimestampNs: Int64.ofInt(11),
+      linkId: "",
+      sourceClockId: "robotkit.simulation"
+    });
+    check(sensors.apply(frame) && vacuum.isHolding(), "simulation-clock pressure feedback confirms a pickup");
+    var wrongClock = false;
+    try sensors.apply(toolSensor("sim/pressure", "tool_vacuum_kpa",
+      2, 12, 0)) catch (error:Exception) wrongClock = '$error'.contains("different source clock");
+    check(wrongClock, "pressure feedback rejects a clock different from tool selection");
+  }
+
+  static function testToolProcessOwnership():Void {
+    final gripper = SimulatedGripper();
+    final first = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()), gripper);
+    first.bindGripper("gripper.close");
+    final second = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()));
+    final selection = ToolRuntimeSelection();
+    selection.select(first, Int64.ofInt(10));
+    selection.beginProcess("pick:part-17");
+    check(selection.activeProcessOwner() == "pick:part-17" && selection.activeProcessToolId() == "gripper",
+      "a process leases the selected tool identity");
+
+    var rejected = false;
+    try selection.select(second,
+      Int64.ofInt(20)) catch (error:Exception) rejected = '$error'.contains("owns tool");
+    check(rejected && selection.active() == first, "tool identity cannot change while its process still owns outputs");
+    rejected = false;
+    try selection.apply(FiredProcessEvent(Int64.ofInt(1),
+      "gripper.close",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(11),
+      Int64.ofInt(11),
+      1)) catch (error:Exception) rejected = '$error'.contains("needs owner");
+    check(rejected && gripper.isOpen(), "unowned output cannot enter a live process");
+    rejected = false;
+    try selection.applyFor("fastening:screw-4",
+      FiredProcessEvent(Int64.ofInt(1),
+      "gripper.close",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(12),
+      Int64.ofInt(12),
+      1)) catch (error:Exception) rejected = '$error'.contains("does not own");
+    check(rejected && gripper.isOpen(), "another process cannot write the leased tool");
+
+    selection.applyFor("pick:part-17",
+      FiredProcessEvent(Int64.ofInt(1),
+      "gripper.close",
+      ProcessEventValue.Digital(true),
+      Int64.ofInt(13),
+      Int64.ofInt(13),
+      1));
+    check(!gripper.isOpen(), "the owning process can write its selected tool");
+    rejected = false;
+    try selection.finishProcess("fastening:screw-4") catch (error:Exception) rejected =
+      '$error'.contains("cannot release");
+    check(rejected && selection.activeProcessOwner() == "pick:part-17",
+      "a different process cannot release the tool lease");
+    rejected = false;
+    try selection.finishProcess("pick:part-17") catch (error:Exception) rejected =
+      '$error'.contains("outputs are unsafe");
+    check(rejected && selection.activeProcessOwner() == "pick:part-17",
+      "a process cannot release its lease while a tool output remains active");
+    selection.applyFor("pick:part-17",
+      FiredProcessEvent(Int64.ofInt(2),
+      "gripper.close",
+      ProcessEventValue.Digital(false),
+      Int64.ofInt(14),
+      Int64.ofInt(14),
+      1));
+    selection.finishProcess("pick:part-17");
+    selection.select(second, Int64.ofInt(20));
+    check(selection.active() == second && selection.activeProcessOwner() == null,
+      "a stopped process releases the outgoing tool for a confirmed exchange");
+  }
+
+  static function testToolChangeTransaction():Void {
+    final lock = SimulatedChangerLock("gripper");
+    final gripper = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()),
+      SimulatedGripper(),
+      null,
+      null,
+      null,
+      null,
+      {lock: lock, toolId: "gripper"});
+    gripper.bindChangerLock("changer.lock");
+    final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
+      null,
+      null,
+      null,
+      null,
+      null,
+      {lock: lock, toolId: "screwdriver"});
+    screwdriver.bindChangerLock("changer.lock");
+    final selection = ToolRuntimeSelection();
+    selection.select(gripper, Int64.ofInt(5));
+    final change = ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(10));
+    change.begin("screwdriver", Int64.ofInt(10));
+    check(change.phase == ToolChangePhase.UnlockRequested && selection.active() == null && !lock.observation().locked,
+      "tool exchange safes routing and requests unlock after docking");
+    var rejected = false;
+    try change.confirmUnlocked(Int64.ofInt(9)) catch (error:Exception) rejected =
+      '$error'.contains("event time moved backwards");
+    check(rejected && change.phase == ToolChangePhase.UnlockRequested,
+      "tool exchange rejects lock feedback events that move backward in time");
+    change.confirmUnlocked(Int64.ofInt(10));
+    check(change.phase == ToolChangePhase.OutgoingUnlocked, "tool exchange waits for measured unlocked feedback");
+    rejected = false;
+    try change.confirmAttached(Int64.ofInt(11)) catch (_:Exception) rejected = true;
+    check(rejected && change.phase == ToolChangePhase.OutgoingUnlocked,
+      "incoming attachment cannot skip outgoing detachment");
+    lock.detachTool(Int64.ofInt(12));
+    change.confirmDetached(Int64.ofInt(12));
+    lock.attachTool("screwdriver", Int64.ofInt(13));
+    change.confirmAttached(Int64.ofInt(13));
+    check(change.phase == ToolChangePhase.LockRequested && lock.observation().locked,
+      "tool exchange requests lock only after measured incoming identity");
+    final lockCommands = lock.history.length;
+    change.requestLock(Int64.ofInt(13));
+    check(lock.history.length == lockCommands, "retrying an already confirmed lock does not issue another command");
+    change.confirmLocked(Int64.ofInt(13));
+    check(change.phase == ToolChangePhase.Complete
+      && selection.active() == screwdriver && lock.observation().toolId == "screwdriver",
+      "tool exchange selects the new runtime only after measured lock confirmation");
+  }
+
+  static function testToolChangeCommandRetry():Void {
+    final lock = RetryChangerLock("gripper");
+    final gripper = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()),
+      null,
+      null,
+      null,
+      null,
+      null,
+      {lock: lock, toolId: "gripper"});
+    gripper.bindChangerLock("changer.lock");
+    final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
+      null,
+      null,
+      null,
+      null,
+      null,
+      {lock: lock, toolId: "screwdriver"});
+    screwdriver.bindChangerLock("changer.lock");
+    final selection = ToolRuntimeSelection();
+    selection.select(gripper, Int64.ofInt(5));
+    final change = ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(10));
+    lock.failNextUnlock = true;
+    var interrupted = false;
+    try change.begin("screwdriver", Int64.ofInt(10)) catch (_:Exception) interrupted = true;
+    check(interrupted && change.phase == ToolChangePhase.UnlockRequested && selection.active() == null,
+      "failed unlock command retains the exchange phase and safe runtime selection");
+    change.requestUnlock(Int64.ofInt(11));
+    change.confirmUnlocked(Int64.ofInt(11));
+    lock.detachTool(Int64.ofInt(12));
+    change.confirmDetached(Int64.ofInt(12));
+    lock.attachTool("screwdriver", Int64.ofInt(13));
+    lock.failNextLock = true;
+    interrupted = false;
+    try change.confirmAttached(Int64.ofInt(13)) catch (_:Exception) interrupted = true;
+    check(interrupted
+      && change.phase == ToolChangePhase.LockRequested && !lock.observation().locked && selection.active() == null,
+      "failed lock command retains the incoming mount without selecting its runtime");
+    change.requestLock(Int64.ofInt(14));
+    change.confirmLocked(Int64.ofInt(14));
+    check(change.phase == ToolChangePhase.Complete && selection.active() == screwdriver,
+      "a retried physical lock completes the exchange before selecting the new runtime");
+  }
+
+  static function testToolChangeRejectsStaleObservation():Void {
+    final lock = SimulatedChangerLock("gripper");
+    final gripper = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()),
+      null,
+      null,
+      null,
+      null,
+      null,
+      {lock: lock, toolId: "gripper"});
+    gripper.bindChangerLock("changer.lock");
+    final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
+      null,
+      null,
+      null,
+      null,
+      null,
+      {lock: lock, toolId: "screwdriver"});
+    screwdriver.bindChangerLock("changer.lock");
+    final selection = ToolRuntimeSelection();
+    selection.select(gripper, Int64.ofInt(5));
+    var rejectedAge = false;
+    try ToolChangeTransaction(selection, [gripper, screwdriver],
+      Int64.ofInt(0)) catch (error:Exception) rejectedAge = '$error'.contains("positive commissioned");
+    check(rejectedAge && selection.active() == gripper,
+      "tool exchange requires an explicit positive lock-feedback freshness limit");
+    final change = ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(2));
+    var rejected = false;
+    try change.begin("screwdriver",
+      Int64.ofInt(10)) catch (error:Exception) rejected = '$error'.contains("stale");
+    check(rejected && change.phase == ToolChangePhase.Idle && selection.active() == gripper,
+      "stale lock and tool-identity feedback cannot begin a tool exchange");
+
+    final advancingLock = SimulatedChangerLock("gripper");
+    final advancingGripper = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()),
+      null,
+      null,
+      null,
+      null,
+      null,
+      {lock: advancingLock, toolId: "gripper"});
+    advancingGripper.bindChangerLock("changer.lock");
+    final advancingScrewdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
+      null,
+      null,
+      null,
+      null,
+      null,
+      {lock: advancingLock, toolId: "screwdriver"});
+    advancingScrewdriver.bindChangerLock("changer.lock");
+    final advancingSelection = ToolRuntimeSelection();
+    advancingSelection.select(advancingGripper, Int64.ofInt(5));
+    final advancing = ToolChangeTransaction(advancingSelection,
+      [advancingGripper, advancingScrewdriver],
+      Int64.ofInt(10));
+    advancing.begin("screwdriver", Int64.ofInt(10));
+    rejected = false;
+    try advancing.confirmUnlocked(Int64.ofInt(21)) catch (error:Exception) rejected = '$error'.contains("stale");
+    check(rejected && advancing.phase == ToolChangePhase.UnlockRequested && advancingSelection.active() == null,
+      "tool exchange rechecks feedback freshness after unlock while preserving its retryable phase");
+  }
+
+  static function toolSensor(id:String,
+      kind:String, sequence:Int, timestamp:Int, value:Float):SensorFrame return SensorFrame(id, kind, "tool",
+    Int64.ofInt(sequence), Int64.ofInt(timestamp), [value], {
+      receivedTimestampNs: Int64.ofInt(timestamp),
+      linkId: "",
+      sourceClockId: "robotkit.monotonic"
+    });
+
+  static function approx(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;
+
+  static function check(value:Bool, message:String):Void {
+    assertions++;
+    if (!value) throw 'assertion failed: $message';
+  }
+}
+
+private class RetryChangerLock implements ChangerLock {
+  final simulated:SimulatedChangerLock;
+  public var failNextUnlock:Bool = false;
+  public var failNextLock:Bool = false;
+
+  public function new(initialToolId:String) {
+    simulated = SimulatedChangerLock(initialToolId);
+  }
+
+  public function lock(timestampNs:Int64):Void {
+    if (failNextLock) {
+      failNextLock = false;
+      throw "simulated changer lock command interruption";
+    }
+    simulated.lock(timestampNs);
+  }
+
+  public function unlock(timestampNs:Int64):Void {
+    if (failNextUnlock) {
+      failNextUnlock = false;
+      throw "simulated changer unlock command interruption";
+    }
+    simulated.unlock(timestampNs);
+  }
+
+  public function observation():ChangerLockObservation return simulated.observation();
+  public function detachTool(timestampNs:Int64):Void simulated.detachTool(timestampNs);
+  public function attachTool(toolId:String, timestampNs:Int64):Void simulated.attachTool(toolId, timestampNs);
+}

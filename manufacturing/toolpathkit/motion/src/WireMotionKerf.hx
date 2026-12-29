@@ -1,6 +1,6 @@
 package toolpathkit.motion;
 
-import motionkit.robot.WireAxisKinematics;
+import materia.motion.robot.WireAxisKinematics;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.foam.WireKerf;
 import toolpathkit.foam.WireKerf.WireKerfRange;

@@ -1,7 +1,7 @@
 package app;
 
 import materia.assembly.AssemblyFrames;
-import robotkit.execution.ProcessEventValue;
+import materia.robot.execution.ProcessEventValue;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Isolates the real cell's pneumatic door and cushion from CNC/handling sequencing. */
@@ -16,7 +16,7 @@ class TendingDoorStopTests {
     var phase = "setup";
     final originalMembers = simulation.members.copy();
     try {
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final cnc = CncSessionProvider.player(simulation);
       final physics = simulation.activeSession();
       if (mission == null || cnc == null || physics == null) throw "Door fixture lost its live cell";

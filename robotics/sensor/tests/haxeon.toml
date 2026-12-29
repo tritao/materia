@@ -1,0 +1,5 @@
+entry = "LaserProfileTests"
+dependencies = ["materia-sensor-laser"]
+
+[package]
+name = "materia-sensor-tests"

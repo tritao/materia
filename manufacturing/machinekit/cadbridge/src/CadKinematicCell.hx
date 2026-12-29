@@ -9,7 +9,7 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
-import robotkit.planning.KinematicCell;
+import materia.robot.planning.KinematicCell;
 
 /**
  * The same authored CAD solids used by simulation, in a solver-free planning

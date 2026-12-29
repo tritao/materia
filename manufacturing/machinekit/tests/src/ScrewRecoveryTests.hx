@@ -1,21 +1,21 @@
-import processkit.screwdriving.FasteningRunReport;
-import processkit.screwdriving.ScrewEntrySearch;
-import processkit.screwdriving.ScrewPlan;
-import processkit.screwdriving.ScrewdriverOutputs;
-import processkit.screwdriving.ScrewdriverReading;
-import processkit.screwdriving.ScrewdriverSensor;
-import processkit.screwdriving.ScrewdrivingMotion;
-import processkit.screwdriving.ScrewdrivingRunner;
-import processkit.screwdriving.FasteningRunReport.FasteningPass;
-import processkit.screwdriving.FasteningRunReport.ScrewDisposition;
-import processkit.screwdriving.skill.DriveFastening;
-import robotkit.core.RobotSnapshot;
-import robotkit.skill.ResumableSkill;
-import robotkit.skill.Skill;
-import robotkit.skill.SkillLifecycle;
-import robotkit.skill.SkillResult;
-import robotkit.skill.SkillStatus;
-import robotkit.tool.ScrewdriverContract;
+import materia.process.screwdriving.FasteningRunReport;
+import materia.process.screwdriving.ScrewEntrySearch;
+import materia.process.screwdriving.ScrewPlan;
+import materia.process.screwdriving.ScrewdriverOutputs;
+import materia.process.screwdriving.ScrewdriverReading;
+import materia.process.screwdriving.ScrewdriverSensor;
+import materia.process.screwdriving.ScrewdrivingMotion;
+import materia.process.screwdriving.ScrewdrivingRunner;
+import materia.process.screwdriving.FasteningRunReport.FasteningPass;
+import materia.process.screwdriving.FasteningRunReport.ScrewDisposition;
+import materia.process.screwdriving.skill.DriveFastening;
+import materia.robot.core.RobotSnapshot;
+import materia.robot.skill.ResumableSkill;
+import materia.robot.skill.Skill;
+import materia.robot.skill.SkillLifecycle;
+import materia.robot.skill.SkillResult;
+import materia.robot.skill.SkillStatus;
+import materia.robot.tool.ScrewdriverContract;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -459,7 +459,7 @@ class ScrewRecoveryTests {
     count = 0;
     var created = 0;
     final outputs = RecoveryOutputs();
-    final attempt:(Int) -> processkit.screwdriving.skill.DriveFastening.ScrewAttempt = (index) -> {
+    final attempt:(Int) -> materia.process.screwdriving.skill.DriveFastening.ScrewAttempt = (index) -> {
       if (index != 0
         || created != 0) {
         throw "Final pass requested a supply after exhausting its shared budget";
@@ -496,7 +496,7 @@ class ScrewRecoveryTests {
   static function runSkippedFinal():Void {
     count = 0;
     final snug = FasteningRunReport("recovery-probe", SnugPass);
-    final result:processkit.screwdriving.ScrewdrivingRunner.TighteningResult = {
+    final result:materia.process.screwdriving.ScrewdrivingRunner.TighteningResult = {
       fastening: "recovery-probe",
       torqueNm: 1.0,
       angle: 0.3,
@@ -508,7 +508,7 @@ class ScrewRecoveryTests {
     snug.record(1, "reserve", result);
     snug.recovered();
     snug.finish();
-    final finalPass = processkit.screwdriving.skill.SkippedFinalFastening(snug);
+    final finalPass = materia.process.screwdriving.skill.SkippedFinalFastening(snug);
     finalPass.start();
     check((switch (finalPass.update(emptySnapshot(), 0.01)) {
       case Succeeded: true;
@@ -521,18 +521,18 @@ class ScrewRecoveryTests {
       "Skipping final fabricates no torque, angle, installed body or third supply");
     final pending = FasteningRunReport("recovery-probe", SnugPass);
     refuses(() -> {
-      processkit.screwdriving.skill.SkippedFinalFastening(pending);
+      materia.process.screwdriving.skill.SkippedFinalFastening(pending);
     });
     snug.stop("controller fault");
     refuses(() -> {
-      processkit.screwdriving.skill.SkippedFinalFastening(snug);
+      materia.process.screwdriving.skill.SkippedFinalFastening(snug);
     });
     final single = FasteningRunReport("recovery-probe");
     single.record(0, "original", result);
     single.recovered();
     single.finish();
     refuses(() -> {
-      processkit.screwdriving.skill.SkippedFinalFastening(single);
+      materia.process.screwdriving.skill.SkippedFinalFastening(single);
     });
     println('Screw skipped final: $count checks passed');
   }
@@ -700,7 +700,7 @@ class ScrewRecoveryTests {
     }) && cancelledOutputs.vacuumOn && !cancelledOutputs.startOn,
       "Cancellation retains the held body and stops spindle outputs");
     final report = FasteningRunReport("recovery-probe");
-    final result:processkit.screwdriving.ScrewdrivingRunner.TighteningResult = {
+    final result:materia.process.screwdriving.ScrewdrivingRunner.TighteningResult = {
       fastening: "recovery-probe",
       torqueNm: 1,
       angle: 0.3,

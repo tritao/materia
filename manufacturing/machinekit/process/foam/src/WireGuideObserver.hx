@@ -3,12 +3,12 @@ package machinekit.process.foam;
 import materia.cad.modeling.AssemblyState;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneWireCutting;
-import motionkit.kinematics.WireSetKinematics;
-import processkit.session.AssemblyRobot;
-import processkit.session.AssemblyRobot.AssemblyPart;
-import processkit.session.SimulationAssemblyParts;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.SimulationPresentationSnapshot;
+import materia.motion.kinematics.WireSetKinematics;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.AssemblyRobot.AssemblyPart;
+import materia.process.session.SimulationAssemblyParts;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.SimulationPresentationSnapshot;
 
 private typedef GuideSeat = {
   final part:AssemblyPart;

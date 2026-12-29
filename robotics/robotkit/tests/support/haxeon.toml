@@ -1,6 +1,0 @@
-sourceRoots = ["."]
-rootPackage = "robotkit.testing"
-dependencies = ["collisionkit", "collisionkit-native", "robotkit-autonomy", "robotkit-core", "spatialkit"]
-
-[package]
-name = "robotkit-testing"

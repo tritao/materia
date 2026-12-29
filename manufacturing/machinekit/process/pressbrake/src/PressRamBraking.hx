@@ -1,8 +1,8 @@
 package machinekit.process.pressbrake;
 
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.RobotModel;
+import materia.robot.model.Joint;
+import materia.robot.model.JointType;
+import materia.robot.model.RobotModel;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;

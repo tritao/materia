@@ -27,36 +27,36 @@ import machinekit.testing.RobotArmFixture;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.CellSignals;
+import materia.process.session.MissionAlarmClassifier;
+import materia.process.session.MissionHandling;
+import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import processkit.session.AssemblyRobot;
-import processkit.session.CellSignals;
-import processkit.session.MissionAlarmClassifier;
-import processkit.session.MissionHandling;
-import processkit.session.MissionPlayer;
+import materia.robot.core.Robot;
+import materia.robot.execution.ExecutionPlanSubmission;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.execution.ProcessTimedEvent;
+import materia.robot.execution.TrajectorySegment;
+import materia.robot.model.Joint;
+import materia.robot.simulation.Simulation;
+import materia.robot.world.RobotWorld;
 import projectkit.scene.SceneObjectData;
-import robotkit.core.Robot;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.execution.ProcessEventValue;
-import robotkit.execution.ProcessTimedEvent;
-import robotkit.execution.TrajectorySegment;
-import robotkit.model.Joint;
-import robotkit.simulation.Simulation;
-import robotkit.world.RobotWorld;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.robot.control.CellSignalBus)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 /** Controller wiring, parallel gripper, and CNC robot-interface tests for the machine-tending cell. */
@@ -121,7 +121,7 @@ class MachineTendingInterfaceTests {
     var now = 0.0;
     var publishedSequence = Int64.ofInt(0);
     final bus = CellSignals(wires, () -> now,
-      (controller, channel) -> motionkit.event.EventValue.Digital(channel == first.name && output),
+      (controller, channel) -> materia.motion.event.EventValue.Digital(channel == first.name && output),
       (controller, channel, on, sequence, stamp) -> {
         if (channel == first.name) {
           check(Int64.compare(sequence, publishedSequence) > 0, "Cell signal samples remain monotonic across Reset");
@@ -168,7 +168,7 @@ class MachineTendingInterfaceTests {
     var alarmOutput = false;
     final alarmBus = CellSignals(wires,
       () -> now,
-      (controller, channel) -> motionkit.event.EventValue.Digital(channel == alarmBit && alarmOutput),
+      (controller, channel) -> materia.motion.event.EventValue.Digital(channel == alarmBit && alarmOutput),
       (_controller, _channel, _on, _sequence, _stamp) -> {});
     alarmBus.feed();
     alarmOutput = true;
@@ -192,7 +192,7 @@ class MachineTendingInterfaceTests {
     var writtenName:Null<String> = null;
     var writtenValue = false;
     final writerBus = CellSignals(wires, () -> now,
-      (_controller, _channel) -> motionkit.event.EventValue.Digital(false),
+      (_controller, _channel) -> materia.motion.event.EventValue.Digital(false),
       (_controller, _channel, _on, _sequence, _stamp) -> {}, (controller, channel, on) -> {
         writtenController = controller;
         writtenName = channel;
@@ -244,7 +244,7 @@ class MachineTendingInterfaceTests {
     if (physical == null) throw "Tending cell has no physical simulation";
     final runtimes = @:privateAccess physical.robots;
     final armRuntime = runtimes[ids.indexOf(arm.id())];
-    function sensed(snapshot:robotkit.runtime.RobotSnapshot, id:String):Float {
+    function sensed(snapshot:materia.robot.runtime.RobotSnapshot, id:String):Float {
       for (frame in snapshot.sensors.toArray()) {
         if (frame.sensorId == id
           && frame.values.length > 0) {
@@ -344,7 +344,7 @@ class MachineTendingInterfaceTests {
     final hold = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(200000000),
       [for (position in pose) [position, 0.0]]);
     final outputEvent = ProcessTimedEvent(Int64.ofInt(10000000), first.name, ProcessEventValue.Digital(true));
-    source.submit(robotkit.core.RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1801),
+    source.submit(materia.robot.core.RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1801),
       Int64.ofInt(simulation.appliedRevision), Int64.ofInt(0),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
       | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {position: pose, velocity: zero, acceleration: zero},
@@ -410,7 +410,7 @@ class MachineTendingInterfaceTests {
       "cell spindle belt animates on its owning controller without a CNC job");
     final spindleSpeed = Math.abs(target.snapshot().velocities.get(spindleIndex));
     check(spindleSpeed > 1.0, "the spindle is rotating before emergency stop");
-    target.stop(robotkit.core.StopMode.Emergency);
+    target.stop(materia.robot.core.StopMode.Emergency);
     simulation.step();
     check(Math.abs(target.snapshot().velocities.get(spindleIndex)) > 0.9 * spindleSpeed,
       "an emergency-stopped spindle coasts instead of applying full braking torque");
@@ -450,7 +450,7 @@ class MachineTendingInterfaceTests {
     }
     check(simulation.rebuild(session.sensors, session.scene, session),
       "physical-gripper fixture builds: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final blank = simulation.environmentObject("project:arm/workpiece");
     if (mission == null || blank == null) throw "Physical-gripper mission lost its player or dynamic blank";
     final handlingChannel = singleHandlingChannel(mission);
@@ -623,7 +623,7 @@ class MachineTendingInterfaceTests {
         var rightContactThisStep = false;
         for (contact in mission.simulation.robotContacts(mission.robot.runtime)) {
           final fingerIndex = fingerLinks.indexOf(contact.linkIndex);
-          if (contact.active && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object
+          if (contact.active && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object
             && contact.otherObject == workpiece.handle.rawValue && fingerIndex >= 0) {
             observedFingerContact = true;
             if (fingerIndex == 0) {
@@ -829,7 +829,7 @@ class MachineTendingInterfaceTests {
     function livePresenceFrame():Null<AssemblyFrame> {
       final sensorRuntime = simulation.world.robot("assembly:tending-controllers:mill/cncController");
       if (sensorRuntime == null) return null;
-      var presence:Null<robotkit.core.SensorFrame> = null;
+      var presence:Null<materia.robot.core.SensorFrame> = null;
       for (sample in sensorRuntime.snapshot().sensors.toArray()) {
         if (sample.sensorId
           == "mill/stock-present") {
@@ -1012,7 +1012,7 @@ class MachineTendingInterfaceTests {
     final machineRobot = simulation.world.robot("assembly:tending-controllers:mill/cncController");
     if (machineRobot == null) throw "Tending CNC controller disappeared after reaching its load position";
     final armContacts = [for (contact in physicalSimulation.robotContacts(machineRuntime)) if (contact.otherKind
-      == robotkit.runtime.RobotContactOtherKind.RobotLink && contact.active) contact];
+      == materia.robot.runtime.RobotContactOtherKind.RobotLink && contact.active) contact];
     final machineLinks = machineRobot.description().links;
     check(armContacts.length == 0,
       'the checked ready pose leaves the CNC machine physically clear at its load position; '

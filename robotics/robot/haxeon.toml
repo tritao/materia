@@ -1,0 +1,12 @@
+rootPackage = "materia.robot"
+dependencies = [
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-recording",
+  "materia-robot-remote",
+  "materia-robot-serial",
+  "materia-robot-sim",
+]
+
+[package]
+name = "materia-robot"

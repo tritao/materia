@@ -1,10 +1,10 @@
 package toolpathkit.motion;
 
-import motionkit.math.QuinticPolynomial;
-import motionkit.path.OrientationPolicy;
-import motionkit.path.PoseDerivatives;
-import motionkit.path.PoseWaypoint;
-import motionkit.path.RuledPathPrimitive;
+import materia.motion.math.QuinticPolynomial;
+import materia.motion.path.OrientationPolicy;
+import materia.motion.path.PoseDerivatives;
+import materia.motion.path.PoseWaypoint;
+import materia.motion.path.RuledPathPrimitive;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import toolpathkit.geometry.PathGeometry;

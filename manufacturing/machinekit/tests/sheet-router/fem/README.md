@@ -32,8 +32,8 @@ and [archive inventory](rack-results/provenance.json).
 ## OM-R1 jerk-limit studies
 
 The dated studies below retain their original experimental results. Current
-requirements/status are in [ONLINE_MOTION.md](../../../../motionkit/plans/ONLINE_MOTION.md);
-full evidence is in [OM_R1_RESULTS.md](../../../../motionkit/plans/OM_R1_RESULTS.md).
+requirements/status are in [ONLINE_MOTION.md](../../../../motion/plans/ONLINE_MOTION.md);
+full evidence is in [OM_R1_RESULTS.md](../../../../motion/plans/OM_R1_RESULTS.md).
 Modes remain computed and unmeasured; drive values remain engineering assumptions.
 
 `jerk_limits.py` reads the archived frozen structure at `33637d0f1`, including SR4
@@ -79,7 +79,7 @@ Production certificate refusals are recorded as infeasible candidates with
 their manifests; invocation and runtime-identity errors abort the study.
 
 Both bed searches pass the 0.04 mm design target at the settings recorded in
-`motionkit/plans/ONLINE_MOTION.md`. This is not a global optimum, a measured
+`motion/plans/ONLINE_MOTION.md`. This is not a global optimum, a measured
 rating, a combined modal-history handover, or a shaped-policy recommendation.
 Scalar ZV/ZVD streaming is implemented; the curved-policy comparison and final machine integration remain open.
 
@@ -305,7 +305,7 @@ archive includes all native decks, reactions, modal/dynamic checks and logs.
 user-approved decision (`663a51bb8`, evidence `1ba79b551`) replaces the 40 Hz gate
 with static X/Y ≥2 N/µm and motion-induced contour/rapid residual ≤0.05 mm.
 Use jerk-limited contour timing, with per-move ZVD as fallback. Required
-[MotionKit OM-R1](../../../../motionkit/plans/ONLINE_MOTION.md) implements that
+[MotionKit OM-R1](../../../../motion/plans/ONLINE_MOTION.md) implements that
 execution policy; SR13/SR16 and measured-mode commissioning remain open.
 No deep side girders or local plate/block/rail changes were adopted.
 

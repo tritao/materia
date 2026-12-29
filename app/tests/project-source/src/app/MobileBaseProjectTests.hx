@@ -8,20 +8,20 @@ import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 import simkit.ui.MissionOverlayView;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class MobileBaseProjectTests {
@@ -73,7 +73,7 @@ class MobileBaseProjectTests {
       final base = simulation.mobileBase();
       if (base == null) throw 'mobile base has no drive on the $label backend';
       final id = "assembly:" + Present.of(generated.assemblyDefinition).id;
-      final odometry:robotkit.autonomy.mobile.DifferentialOdometry = Present.of(base.driveModel.createOdometry());
+      final odometry:materia.robot.autonomy.mobile.DifferentialOdometry = Present.of(base.driveModel.createOdometry());
       function step(seconds:Float):Void {
         final until = Present.of(simulation.activeSession()).simulationTime() + seconds - 1e-9;
         while (Present.of(simulation.activeSession()).simulationTime() < until) {
@@ -88,7 +88,7 @@ class MobileBaseProjectTests {
         "project:robot/basePlate");
       final startLidar = pose(simulation, "project:robot/lidar");
       // One second straight ahead at 0.4 m/s.
-      base.command(robotkit.mobile.Twist2(0.4, 0.0));
+      base.command(materia.robot.mobile.Twist2(0.4, 0.0));
       var t0 = Present.of(simulation.activeSession()).simulationTime();
       step(1.0);
       final travelled = Present.of(simulation.activeSession()).simulationTime() - t0;
@@ -113,7 +113,7 @@ class MobileBaseProjectTests {
         + 'CAD joint indices ${odometry.leftWheelJoint}, ${odometry.rightWheelJoint})');
       // Half a second turning in place at 1 rad/s.
       final startYaw = yaw(plate.rotation);
-      base.command(robotkit.mobile.Twist2(0.0, 1.0));
+      base.command(materia.robot.mobile.Twist2(0.0, 1.0));
       t0 = Present.of(simulation.activeSession()).simulationTime();
       step(0.5);
       final turned = Present.of(simulation.activeSession()).simulationTime() - t0;
@@ -182,7 +182,7 @@ class MobileBaseProjectTests {
       simulation.setBackend(backend);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'mobile base cell builds on the $label backend: ${simulation.error}');
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw 'mobile base cell has no mission on the $label backend';
       check(mission.obstacles.length == 8, '$label: the map has the four walls, two tables, pillar and dock');
       final log:Array<String> = [];
@@ -227,10 +227,11 @@ class MobileBaseProjectTests {
             final turn = Math.abs(Math.atan2(Math.sin(heading - goal.yaw), Math.cos(heading - goal.yaw)));
             check(error < 0.08 && turn < 0.08, '$label: step $lastDone (goTo) ends ${error} m and ${turn} rad off');
           case "pick":
-            check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).join(",") == "project:workpiece",
+            check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).join(",")
+              == "project:workpiece",
               '$label: step $lastDone picks the workpiece up');
           case "place":
-            check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+            check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
               '$label: step $lastDone lets the workpiece go');
             // Let it settle, then it should rest centred on the seat.
             for (_ in 0...50) simulation.step();
@@ -279,7 +280,7 @@ class MobileBaseProjectTests {
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), 'mobile base cell builds: ${simulation.error}');
-    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "mobile base cell has no mission";
     check(mission.guard != null, "a mission with a lidar guards the base's motion");
     final active = simulation.activeSession();
@@ -428,16 +429,16 @@ class MobileBaseProjectTests {
 
   /** The overlay outlines the costmap's blocked area as runs: a 2 x 2 block, a cell of margin all round, is four sides of 2 m. */
   public static function checkMissionOverlayEdge():Void {
-    final grid = robotkit.navigation.OccupancyGrid2(0.5,
+    final grid = materia.robot.navigation.OccupancyGrid2(0.5,
       spatialkit.Pose2(1.0, 2.0),
       6,
       5,
       "map",
-      robotkit.navigation.OccupancyCell.Free);
+      materia.robot.navigation.OccupancyCell.Free);
     for (x in 2...4) {
-      for (y in 1...3) grid.setCell(x, y, robotkit.navigation.OccupancyCell.Occupied);
+      for (y in 1...3) grid.setCell(x, y, materia.robot.navigation.OccupancyCell.Occupied);
     }
-    final edge = MissionOverlayView.blockedEdge(robotkit.navigation.Costmap2(grid, 0.0, false, 0.0, 0.0));
+    final edge = MissionOverlayView.blockedEdge(materia.robot.navigation.Costmap2(grid, 0.0, false, 0.0, 0.0));
     check(edge.length == 16, 'the blocked area has four edge runs (${edge.length / 4})');
     var total = 0.0;
     var low = Math.POSITIVE_INFINITY;

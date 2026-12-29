@@ -20,7 +20,7 @@ class ToolpathAccuracyTests {
     // The joints where the interpreter's start position is.
     final start = binding.solver.solvePose(spatialkit.Transform3(0.02, 0.02, 0.0),
       [for (_ in blueprint.model.joints) 0.0],
-      motionkit.kinematics.IkTolerance(),
+      materia.motion.kinematics.IkTolerance(),
       null);
     if (start == null) throw "the gantry reaches its start";
     var assertions = 0;

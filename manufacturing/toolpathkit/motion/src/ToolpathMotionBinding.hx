@@ -1,13 +1,13 @@
 package toolpathkit.motion;
 
-import motionkit.kinematics.KinematicsSolver;
-import motionkit.robot.AxisKinematics;
-import motionkit.robot.CompiledProgram;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import motionkit.robot.WireAxisKinematics;
-import motionkit.trajectory.ValidationLimits;
+import materia.motion.kinematics.KinematicsSolver;
+import materia.motion.robot.AxisKinematics;
+import materia.motion.robot.CompiledProgram;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.motion.robot.ProgramCompiler;
+import materia.motion.robot.StartTolerances;
+import materia.motion.robot.WireAxisKinematics;
+import materia.motion.trajectory.ValidationLimits;
 import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.path.ToolpathProgram;
@@ -15,7 +15,7 @@ import toolpathkit.setup.TravelEnvelope;
 
 /** The exact lowering and owned plans that passed compilation and domain checks. */
 typedef ToolpathCompilation = {
-  var program:motionkit.program.MotionProgram;
+  var program:materia.motion.program.MotionProgram;
   var sourceMap:ToolpathSourceMap;
   var compiled:CompiledProgram;
 }
@@ -25,12 +25,12 @@ class ToolpathMotionBinding {
   public final solver:KinematicsSolver;
   public final compiler:ProgramCompiler;
 
-  static function statedJerk(bound:robotkit.model.JointLimits, id:String):Float {
+  static function statedJerk(bound:materia.robot.model.JointLimits, id:String):Float {
     if (bound.maxJerk == null) throw 'CNC joint "$id" needs a stated drive jerk ceiling and source';
     return bound.requireJerk();
   }
 
-  static function reachesDrive(model:robotkit.model.RobotModel, id:String):Bool {
+  static function reachesDrive(model:materia.robot.model.RobotModel, id:String):Bool {
     final reached = [id];
     var next = 0;
     while (next < reached.length) {
@@ -60,11 +60,11 @@ class ToolpathMotionBinding {
       ?modelRevision:Int64,
       ?calibrationRevision:Int64,
       ?heldJoints:Array<String>,
-      ?timing:motionkit.planner.PathTimingBackend) {
+      ?timing:materia.motion.planner.PathTimingBackend) {
     if (machine == null || blueprint == null) throw "CNC binding needs a machine and motion-system blueprint";
     final wire = machine.wire;
     var chosen:KinematicsSolver;
-    var axes:Array<motionkit.axis.MotionAxis>;
+    var axes:Array<materia.motion.axis.MotionAxis>;
     if (wire == null) {
       final point = AxisKinematics(blueprint, machine.xAxisId, machine.yAxisId, machine.zAxisId);
       chosen = point;
@@ -172,10 +172,10 @@ class ToolpathMotionBinding {
       final drive = (own.velocity != null
         && own.maxAcceleration != null
         && own.maxJerk != null) ? own : blueprint.model.coupledLimits(printer.extruderJoint,
-        robotkit.model.SteadyLoads());
+        materia.robot.model.SteadyLoads());
       velocity[extruder] = drive.requireVelocity();
       acceleration[extruder] = drive.requireAcceleration();
-      final advance = motionkit.robot.PressureAdvanceLimits.planning(velocity[extruder],
+      final advance = materia.motion.robot.PressureAdvanceLimits.planning(velocity[extruder],
         acceleration[extruder],
         statedJerk(drive, printer.extruderJoint),
         printer.pressureAdvance,
@@ -200,7 +200,7 @@ class ToolpathMotionBinding {
       final joint = [for (j in blueprint.model.joints) j.id].indexOf(id);
       if (joint < 0 || id == machine.spindleJointId || velocity[joint] > 0) continue;
       if (heldJoints != null && heldJoints.contains(id) && !machine.gearFollowers.contains(id)) continue;
-      final own = blueprint.model.coupledLimits(id, robotkit.model.SteadyLoads());
+      final own = blueprint.model.coupledLimits(id, materia.robot.model.SteadyLoads());
       if (own.velocity == null || own.maxAcceleration == null) continue;
       velocity[joint] = own.requireVelocity();
       acceleration[joint] = own.requireAcceleration();
@@ -215,7 +215,7 @@ class ToolpathMotionBinding {
     // Its acceleration is the sum alone: the drive's torque limit is the plan check's, since a pulley's own inertia says
     // nothing of the carriage its belt moves.
     final ids = [for (joint in blueprint.model.joints) joint.id];
-    final projection = motionkit.robot.CouplingProjection.of([for (coupling in blueprint.model.couplings) {
+    final projection = materia.motion.robot.CouplingProjection.of([for (coupling in blueprint.model.couplings) {
       leader: ids.indexOf(coupling.leader),
       follower: ids.indexOf(coupling.follower), ratio: coupling.ratio, offset: coupling.offset
     }], count);
@@ -294,7 +294,7 @@ class ToolpathMotionBinding {
     }
     for (joint in 0...count) {
       if (velocity[joint] <= 0.0 || acceleration[joint] <= 0.0) {
-        if (blueprint.model.joints[joint].type != robotkit.model.JointType.Fixed
+        if (blueprint.model.joints[joint].type != materia.robot.model.JointType.Fixed
           && (heldJoints == null || !heldJoints.contains(blueprint.model.joints[joint].id))) {
           throw 'CNC joint $joint is not bound to a machine axis';
         }
@@ -371,7 +371,7 @@ class ToolpathMotionBinding {
       compiler.pressureAdvance = printer.pressureAdvance;
       compiler.pressureAdvanceWindow = printer.pressureAdvanceWindow;
       // The axes with a shaper have their motion convolved with it; the other joints are delayed to keep in step.
-      final shapers:Array<Null<motionkit.trajectory.InputShaper>> = [for (_ in 0...count) null];
+      final shapers:Array<Null<materia.motion.trajectory.InputShaper>> = [for (_ in 0...count) null];
       var any = false;
       for (axis in axes) {
         final shaper = printer.shapers.get(axis.id);

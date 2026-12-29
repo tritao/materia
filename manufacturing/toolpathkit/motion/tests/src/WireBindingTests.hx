@@ -1,20 +1,20 @@
-import motionkit.axis.MotionAxisBlueprint;
-import motionkit.kinematics.WireKinematics;
-import motionkit.kinematics.WireSetKinematics;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.robot.WireAxisKinematics;
-import robotkit.model.Actuator;
-import robotkit.model.Joint;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.Transmission;
-import robotkit.profile.RobotProfile;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.SimulationHarness;
+import materia.motion.axis.MotionAxisBlueprint;
+import materia.motion.kinematics.WireKinematics;
+import materia.motion.kinematics.WireSetKinematics;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.motion.robot.WireAxisKinematics;
+import materia.robot.model.Actuator;
+import materia.robot.model.Joint;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.Transmission;
+import materia.robot.profile.RobotProfile;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.SimulationHarness;
 import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.foam.HotWireMaterial;
@@ -79,7 +79,7 @@ class WireBindingTests {
       axes.push(MotionAxisBlueprint(spec.id, [spec.id], spec.lower, spec.upper, 0.25, 2.0, {homePosition: 0.0}));
     }
     final runtime = RobotRuntimeCompiler.compile(model, RobotProfile(), 1);
-    runtime.addTool(robotkit.tool.HeaterChannels("heater.wire.target", null, 70.0));
+    runtime.addTool(materia.robot.tool.HeaterChannels("heater.wire.target", null, 70.0));
     return MotionSystemBlueprint(model, runtime, axes, 0.01);
   }
 
@@ -91,7 +91,7 @@ class WireBindingTests {
   static function wireFrame(stationA:Float = -0.2, stationB:Float = 0.2):WireFrame
     return WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), stationA, stationB);
 
-  static function wireMachine(kinematics:motionkit.kinematics.RuledKinematics, wires:Int = 1,
+  static function wireMachine(kinematics:materia.motion.kinematics.RuledKinematics, wires:Int = 1,
       settlingSeconds:Float = 0.1):MachineBinding {
     final wire = WireBinding(kinematics);
     wire.setProcess(WireProcessSettings(0.0004, 0.003, settlingSeconds));

@@ -10,18 +10,18 @@ import machinekit.process.guard.EnclosureGuardPlayer;
 import machinekit.process.guard.GuardedProcess;
 import machinekit.process.guard.GuardedProcess.GuardedProcessState;
 import materia.project.SceneArtifact.SceneArtifactHobbing;
-import motionkit.event.EventValue;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.robot.ProgramCompiler;
+import materia.motion.event.EventValue;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.motion.robot.ProgramCompiler;
 import nativekit.sim.SimSession;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuildContext;
-import processkit.session.SessionCapabilities.SessionPhysicsPresentation;
-import processkit.session.SessionCapabilities.SessionWallClock;
-import processkit.session.SessionMember;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.SimulationStepObserver;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuildContext;
+import materia.process.session.SessionCapabilities.SessionPhysicsPresentation;
+import materia.process.session.SessionCapabilities.SessionWallClock;
+import materia.process.session.SessionMember;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.SimulationStepObserver;
 import spatialkit.LengthUnit;
 import std.Int64;
 import std.Observable;
@@ -52,7 +52,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   var sleeveInstalled = false;
   public private(set) var sleeveMeshUploads = 0;
   final sleeveCenter:Array<Float>;
-  final withdrawal:Null<motionkit.program.MotionProgram>;
+  final withdrawal:Null<materia.motion.program.MotionProgram>;
   public private(set) var stock:HobbingStock;
   public private(set) var failure:Null<String> = null;
   public private(set) var completed:Bool = false;
@@ -70,7 +70,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   final offsets:Array<Float>;
   final observerId:Int;
   final compiler:ProgramCompiler;
-  final program:motionkit.program.MotionProgram;
+  final program:materia.motion.program.MotionProgram;
   var motion:ManipulatorMotion;
   var started = false;
   var guardPermission = true;
@@ -86,7 +86,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       guardInterrupted = true;
       try motion.stop() catch (error:Exception) {
         failure = "Guard stop: " + '$error';
-        robot.robot.stop(robotkit.core.StopMode.Emergency);
+        robot.robot.stop(materia.robot.core.StopMode.Emergency);
       }
     }
   }
@@ -150,8 +150,8 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     GearBinding.install(binding, robot.model, config.controllerHz, delays, [config.axes[5]]);
     final axes = [for (i in 0...3) {
       final j = robot.model.joints[indices[i]];
-      final l = robot.model.coupledLimits(j.id, robotkit.model.SteadyLoads());
-      motionkit.axis.MotionAxisBlueprint(config.axes[i],
+      final l = robot.model.coupledLimits(j.id, materia.robot.model.SteadyLoads());
+      materia.motion.axis.MotionAxisBlueprint(config.axes[i],
         [j.id],
         j.limits.lower + offsets[i],
         j.limits.upper + offsets[i],

@@ -14,10 +14,10 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
-import processkit.session.SessionAssemblyPlacement;
-import processkit.session.SessionBuildContext;
-import processkit.session.SessionBuildContext.SessionPlanarFace;
-import processkit.session.SessionRuntimeGeometry;
+import materia.process.session.SessionAssemblyPlacement;
+import materia.process.session.SessionBuildContext;
+import materia.process.session.SessionBuildContext.SessionPlanarFace;
+import materia.process.session.SessionRuntimeGeometry;
 import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
 
 /** A `SimulationProjectHost` as session members see it. */

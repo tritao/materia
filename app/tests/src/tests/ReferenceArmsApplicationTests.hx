@@ -108,9 +108,9 @@ class ReferenceArmsApplicationTests {
         "Must return to inspection pose");
     }
     // Exercise the existing latched power-off handoff only after the move has stopped.
-    robot.stop(robotkit.core.StopMode.Normal);
+    robot.stop(materia.robot.core.StopMode.Normal);
     for (_ in 0...100) editor.simulation.step();
-    robot.stop(robotkit.core.StopMode.Emergency);
+    robot.stop(materia.robot.core.StopMode.Emergency);
     for (_ in 0...100) editor.simulation.step();
     final parked = robot.snapshot();
     final parkedQ = parked.positions.toArray();

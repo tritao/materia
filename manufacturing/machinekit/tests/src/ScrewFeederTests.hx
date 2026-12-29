@@ -1,10 +1,10 @@
 import std.Int64;
-import processkit.screwdriving.feeding.DiscreteScrewFeeder;
-import processkit.screwdriving.feeding.ScrewFeederDevice;
-import processkit.screwdriving.feeding.ScrewFeederIo;
-import processkit.screwdriving.feeding.ScrewFeederIoProfile;
-import processkit.screwdriving.feeding.ScrewFeederModel;
-import processkit.screwdriving.feeding.ScrewFeederIo.ScrewFeederIoSample;
+import materia.process.screwdriving.feeding.DiscreteScrewFeeder;
+import materia.process.screwdriving.feeding.ScrewFeederDevice;
+import materia.process.screwdriving.feeding.ScrewFeederIo;
+import materia.process.screwdriving.feeding.ScrewFeederIoProfile;
+import materia.process.screwdriving.feeding.ScrewFeederModel;
+import materia.process.screwdriving.feeding.ScrewFeederIo.ScrewFeederIoSample;
 
 /** Metering and acquisition failures must be observable without simulating loose-part collisions. */
 class ScrewFeederTests {
@@ -18,7 +18,7 @@ class ScrewFeederTests {
     try work() catch (_:Exception) failed = true;
     check(failed, detail);
   }
-  static function observed(device:ScrewFeederDevice):processkit.screwdriving
+  static function observed(device:ScrewFeederDevice):materia.process.screwdriving
     .feeding.ScrewFeederDevice.ScrewFeederReading {
     final value = device.reading();
     if (value == null) throw "Feeder has no acquisition";
@@ -259,9 +259,9 @@ class ScrewFeederTests {
     final waitDevice = DiscreteScrewFeeder(waitIo, profile);
     waitIo.acquire(1, 0, [true, false]);
     waitDevice.poll(0);
-    final wait = processkit.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
+    final wait = materia.process.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
     wait.start();
-    final snapshot = robotkit.core.RobotSnapshot("feeder-test", Int64.ofInt(1), Int64.ofInt(0), {
+    final snapshot = materia.robot.core.RobotSnapshot("feeder-test", Int64.ofInt(1), Int64.ofInt(0), {
       positions: [],
       velocities: [],
       efforts: []
@@ -281,7 +281,7 @@ class ScrewFeederTests {
       case _:
         false;
     }, "Shared preparation succeeds only on actual hardware receipt");
-    final cancel = processkit.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
+    final cancel = materia.process.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
     cancel.start();
     cancel.cancel();
     check(!waitIo.outputs[0] && !waitIo.outputs[1], "Cancelling preparation safely stops hardware feeding");

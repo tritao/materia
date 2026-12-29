@@ -1,0 +1,590 @@
+{
+ "kit": "sensor",
+ "packages": [
+  {
+   "name": "materia.sensor",
+   "types": [
+    {
+     "name": "DepthLaserProfiler",
+     "kind": "class",
+     "file": "robotics/sensor/laser/src/DepthLaserProfiler.hx",
+     "doc": "Intersects the calibrated laser sheet with the measured depth surface.",
+     "fields": [
+      {
+       "name": "MAX_NORMAL_AMPLIFICATION",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Bound the amplification of local surface-normal error at the stripe."
+      },
+      {
+       "name": "MAX_PATCH_TURN_RADIANS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "A local tangent needs smooth direction evidence from three pixels."
+      },
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":LaserCalibration",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(calibration:LaserCalibration)"
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(depth:Bytes, frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String):LaserProfile",
+       "doc": "Reads normalized GPU R32F depth. Background and invalid pixels provide no points."
+      }
+     ]
+    },
+    {
+     "name": "LaserCalibration",
+     "kind": "class",
+     "file": "robotics/sensor/laser/src/LaserCalibration.hx",
+     "doc": "Pinhole and laser-sheet calibration, with all distances in metres.",
+     "fields": [
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":LaserPoint",
+       "final": true
+      },
+      {
+       "name": "offsetMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Sheet equation normal dot point = offsetMeters in the camera frame."
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":LaserPoint",
+       "final": true
+      },
+      {
+       "name": "maxSurfaceStepMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Reject interpolation across an occlusion boundary larger than this gap."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fovY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "nearMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "farMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, fovY:Float, nearMeters:Float, farMeters:Float, sheet:LaserSheetSpec)"
+      },
+      {
+       "name": "dot",
+       "kind": "method",
+       "signature": "(a:LaserPoint, b:LaserPoint):Float",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LaserDeliveryQueue",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "robotics/sensor/laser/src/LaserDeliveryQueue.hx",
+     "doc": "Bounded source-clock delivery queue. It never recomputes a pose at delivery.",
+     "fields": [
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "clock",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "capacity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(clock:String, capacity:Int = 32)"
+      },
+      {
+       "name": "enqueue",
+       "kind": "method",
+       "signature": "(profile:LaserProfile, context:T):Void",
+       "doc": "Context must be an immutable capture snapshot, supplied by the sensor host."
+      },
+      {
+       "name": "deliver",
+       "kind": "method",
+       "signature": "(now:Float):Array<LaserDeliverySample<T>>"
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear queued observations when leaving a run, retaining source sequence checks."
+      }
+     ]
+    },
+    {
+     "name": "LaserDeliverySample",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "robotics/sensor/laser/src/LaserDeliveryQueue.hx",
+     "doc": "Measurement and its capture context travel together through delayed delivery.",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":LaserProfile",
+       "final": true
+      },
+      {
+       "name": "context",
+       "kind": "var",
+       "signature": ":T",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(profile:LaserProfile, context:T)"
+      }
+     ]
+    },
+    {
+     "name": "LaserPoint",
+     "kind": "class",
+     "file": "robotics/sensor/laser/src/LaserProfile.hx",
+     "doc": "Metric point in the calibrated camera frame: +X forward, +Z up.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)"
+      }
+     ]
+    },
+    {
+     "name": "LaserProfile",
+     "kind": "class",
+     "file": "robotics/sensor/laser/src/LaserProfile.hx",
+     "doc": "One laser-sheet observation. Empty points mean no observed surface, never a nominal seam.",
+     "fields": [
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": "(get, never):ReadonlyArray<LaserPoint>"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "captureTime",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "deliveryTime",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clock",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String, points:ReadonlyArray<LaserPoint>)"
+      }
+     ]
+    },
+    {
+     "name": "LaserSheetSpec",
+     "kind": "typedef",
+     "file": "robotics/sensor/laser/src/LaserCalibration.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":LaserPoint"
+      },
+      {
+       "name": "maxSurfaceStepMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":LaserPoint"
+      },
+      {
+       "name": "offsetMeters",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Laser-sheet plane and continuity parameters in the camera frame."
+    }
+   ]
+  },
+  {
+   "name": "materia.sensor.render",
+   "types": [
+    {
+     "name": "LaserCaptureStamp",
+     "kind": "typedef",
+     "file": "robotics/sensor/render/src/SceneLaserProfiler.hx",
+     "fields": [
+      {
+       "name": "captureTime",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "deliveryTime",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Frame and timing metadata attached to a captured laser profile."
+    },
+    {
+     "name": "SceneLaserProfiler",
+     "kind": "class",
+     "file": "robotics/sensor/render/src/SceneLaserProfiler.hx",
+     "doc": "Calibrated laser capture from the actual rendered scene, independent of CAD seam data.",
+     "fields": [
+      {
+       "name": "profiler",
+       "kind": "var",
+       "signature": ":DepthLaserProfiler",
+       "final": true
+      },
+      {
+       "name": "sceneUnitsPerMeter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(calibration:LaserCalibration, sceneUnitsPerMeter:Float)"
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(renderer:SceneRenderer, snapshot:SceneSnapshot, cameraWorld:Transform, stamp:LaserCaptureStamp, ?captureView:SceneView):LaserProfile",
+       "doc": "Camera pose belongs to the capture instant, not the later delivery instant.\nA supplied view carries the host's capture-time plant poses. Its camera\nprojection is replaced by this sensor's calibration before rendering."
+      },
+      {
+       "name": "viewProjection",
+       "kind": "method",
+       "signature": "(cameraWorld:Transform):Transform",
+       "doc": "SceneKit camera axes are +X forward, +Z up; screen right is -Y."
+      }
+     ]
+    },
+    {
+     "name": "SceneLaserSource",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "robotics/sensor/render/src/SceneLaserSource.hx",
+     "doc": "One rendered sensor epoch, paced and delivered on the host's source clock.",
+     "fields": [
+      {
+       "name": "periodSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":SceneLaserProfiler",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "clock",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "latencySeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sensor:SceneLaserProfiler, frame:String, clock:String, rateHz:Float, latencySeconds:Float, capacity:Int = 32)"
+      },
+      {
+       "name": "captureDue",
+       "kind": "method",
+       "signature": "(now:Float):Bool",
+       "doc": "A missed sample is not synthesized from a later plant pose."
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(now:Float, renderer:SceneRenderer, snapshot:SceneSnapshot, cameraWorld:Transform, captureView:SceneView, context:T):Bool",
+       "doc": "The host supplies camera, plant view and immutable context from this same instant."
+      },
+      {
+       "name": "deliver",
+       "kind": "method",
+       "signature": "(now:Float):Array<LaserDeliverySample<T>>"
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "A reset of the source clock requires a new source epoch, not this method."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nativekit.sensor",
+   "types": [
+    {
+     "name": "RayCamera",
+     "kind": "class",
+     "file": "robotics/sensor/sensor_sim/bindings/src/RayCamera.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "SensorKit's ray-traced RGB and depth camera over a SceneKit snapshot, headless. The pose follows SceneKit's\ncamera convention: local +X forward, +Z up. Call dispose after use.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":RayCameraSpec",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:RayCameraSpec)"
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(snapshot:SceneSnapshot, view:Null<SceneView>, position:Array<Float>, orientation:Array<Float>, sequence:Int):RayCameraFrame",
+       "doc": "Traces `snapshot` from the camera's world pose (quaternion x, y, z, w), with the node poses and visibility of\n`view` when it is given; `sequence` seeds the noise."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "RayCameraFrame",
+     "kind": "typedef",
+     "file": "robotics/sensor/sensor_sim/bindings/src/RayCamera.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "rgb",
+       "kind": "var",
+       "signature": ":Bytes"
+      }
+     ],
+     "doc": "One traced frame: RGB8 rows top first, and float32 camera-forward metres (no return reads as the far plane)."
+    },
+    {
+     "name": "RayCameraSpec",
+     "kind": "typedef",
+     "file": "robotics/sensor/sensor_sim/bindings/src/RayCamera.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthNoiseConstant",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "depthNoiseQuadratic",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "depthQuantization",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "farPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "imageNoise",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "nearPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A camera's pinhole model and noise: pixels with pixel centres at integer coordinates, metres."
+    }
+   ]
+  }
+ ]
+}

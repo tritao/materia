@@ -1,7 +1,7 @@
 package humanoid;
 
-import robotkit.model.RobotModel;
-import robotkit.model.Transmission;
+import materia.robot.model.RobotModel;
+import materia.robot.model.Transmission;
 
 /** Resolves each actuator's joint index, gear and default servo gains. */
 class ActuatorMap {

@@ -4,11 +4,11 @@ import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
+import materia.process.session.MissionSessionProvider;
+import materia.process.session.SimulatedToolsSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPlace;
-import processkit.session.MissionSessionProvider;
-import processkit.session.SimulatedToolsSessionProvider;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 import spatialkit.Vec3;
 import std.fs.Files;
 
@@ -70,7 +70,7 @@ class BendingRegripTests {
     final carrier = robot.part("project:" + tool.contact.occurrence);
     final mounted = robot.toolFrames.get(tool.contact.occurrence);
     if (mounted == null) throw "Regrip lost its mounted contact frame";
-    final arm = robotkit.manipulation.Manipulator(robot.model, robot.model.links[0].id, mounted.id);
+    final arm = materia.robot.manipulation.Manipulator(robot.model, robot.model.links[0].id, mounted.id);
     final indices = arm.jointIndices();
     var minimumMargin = 1.0;
     var firstOffset:Null<Vec3> = null;
@@ -113,7 +113,7 @@ class BendingRegripTests {
         }
         var intended = false;
         if (contact.linkIndex == carrier.linkIndex
-          && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
+          && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object) {
           for (wall in stock.sheet.wallBodies()) {
             if (wall.handle.rawValue == contact.otherObject) intended = true;
           }

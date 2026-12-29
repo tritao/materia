@@ -7,19 +7,19 @@ import cadbridge.AssemblyToolPartition;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
-import motionkit.event.EventValue;
-import processkit.session.AssemblyRobot;
-import processkit.session.CellSignals;
-import processkit.session.MissionSessionProvider;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
-import robotkit.world.RobotWorld;
+import materia.motion.event.EventValue;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.CellSignals;
+import materia.process.session.MissionSessionProvider;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
+import materia.robot.world.RobotWorld;
 import simkit.runtime.AssemblyRobotBuilder;
 import std.Int64;
 
 /** Physical runtime ownership before the mission exchange state machine is enabled. */
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(processkit.session.MissionPlayer)
+@:access(materia.process.session.MissionPlayer)
 class ToolRuntimeTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -325,7 +325,7 @@ class ToolRuntimeTests {
     check(home.homingStatus() == "Complete",
       'mounted tools permit the normal arm homing sequence ($backend: ${home.homingStatus()}, q=${arm.snapshot().positions.toArray()})');
     final beforeMove = simulation.linkPose(1, 0);
-    arm.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.25)], null));
+    arm.submit(materia.robot.core.RobotCommand.JointTargets([materia.robot.core.JointTarget.position(0, 0.25)], null));
     for (_ in 0...200) space.session.step();
     final moved = simulation.linkPose(1, 0);
     final stillParked = simulation.linkPose(2, 0);

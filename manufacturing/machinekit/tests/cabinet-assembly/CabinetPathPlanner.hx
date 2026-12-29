@@ -7,12 +7,12 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.motion.robot.CollisionPlannerSpace;
+import materia.motion.robot.ManipulatorPlannerSpace;
 import materia.project.SceneArtifact;
 import materia.project.SceneScrewDefinition.SceneScrew;
-import motionkit.robot.CollisionPlannerSpace;
-import motionkit.robot.ManipulatorPlannerSpace;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -46,7 +46,7 @@ class CabinetPathPlanner {
   final certificates:Array<{revision:Int, screw:Null<String>, from:Array<Float>, to:Array<Float>}> = [];
   var observations:Null<(CellCollisionSnapshot, Array<Float>) -> CellCollisionSnapshot>;
   var exactGeometry:Null<(String) -> Null<Array<Array<Float>>>>;
-  var contactPolicy:Null<(robotkit.collision.CollisionSceneBuilder) -> Void>;
+  var contactPolicy:Null<(materia.robot.collision.CollisionSceneBuilder) -> Void>;
   var sample:Null<(Float) -> Void>;
   final screwSolids:Map<String, Array<Array<Float>>> = [];
   final carrier:String;
@@ -144,7 +144,7 @@ class CabinetPathPlanner {
    * interchangeable tools. The observer supplies actual named CAD solids.
    */
   public function observeScene(geometry:(CellCollisionSnapshot, Array<Float>) -> CellCollisionSnapshot,
-      policy:(robotkit.collision.CollisionSceneBuilder) -> Void, onSample:(Float) -> Void,
+      policy:(materia.robot.collision.CollisionSceneBuilder) -> Void, onSample:(Float) -> Void,
       ?exact:(String) -> Null<Array<Array<Float>>>):Void {
     if (geometry == null || policy == null
       || onSample == null) {
@@ -183,7 +183,8 @@ class CabinetPathPlanner {
    * own their physical approach and entry, rather than borrowing this proof.
    */
   public function motion(speeds:Array<Float>, activeScrew:() -> Null<String>, ?accelerations:Array<Float>,
-      flangeTarget:Bool = false, ?flangeTtcp:Transform3):processkit.screwdriving.simulation.JointScrewdrivingMotion {
+      flangeTarget:Bool = false,
+      ?flangeTtcp:Transform3):materia.process.screwdriving.simulation.JointScrewdrivingMotion {
     if (activeScrew == null) throw "Cabinet motion needs its current payload identity owner";
     final robot = ikRobot();
     final declared = metricFrame(robot.toolMountTtcp);
@@ -302,7 +303,7 @@ class CabinetPathPlanner {
    * selecting a different elbow branch. Requalify against the live scene first.
    */
   public function edgeMotion(to:Array<Float>, speeds:Array<Float>, activeScrew:() -> Null<String>,
-      ?accelerations:Array<Float>):processkit.screwdriving.simulation.JointScrewdrivingMotion {
+      ?accelerations:Array<Float>):materia.process.screwdriving.simulation.JointScrewdrivingMotion {
     if (!bounded(to)) throw "Joint edge needs a finite in-bounds endpoint";
     final goal = to.copy();
     final motion = playback(speeds, activeScrew, _ -> goal.copy(), accelerations);
@@ -312,10 +313,10 @@ class CabinetPathPlanner {
   function playback(speeds:Array<Float>, activeScrew:() -> Null<String>, solve:(Transform3) -> Array<Float>,
       accelerations:Null<Array<Float>>,
       ?routing:(Array<Float>, Array<Float>,
-    Bool) -> Array<Array<Float>>):processkit.screwdriving.simulation.JointScrewdrivingMotion {
+    Bool) -> Array<Array<Float>>):materia.process.screwdriving.simulation.JointScrewdrivingMotion {
     if (activeScrew == null) throw "Cabinet motion needs its current payload identity owner";
     var qualifiedRevision = revision;
-    return processkit.screwdriving.simulation.JointScrewdrivingMotion(coordinates, (q, dt) -> {
+    return materia.process.screwdriving.simulation.JointScrewdrivingMotion(coordinates, (q, dt) -> {
       if (revision != qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
       if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";
       acceptCoordinates(q, dt);
@@ -380,7 +381,8 @@ class CabinetPathPlanner {
     final observations = snapshot.hulls.copy();
     for (i in 0...pieces.length) {
       observations.push(CellCollisionSnapshot.observation(screw + "/held/" + i,
-        robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning", carrier), pieces[i], local,
+        materia.robot.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning", carrier), pieces[i],
+        local,
         false, screw));
     }
     final next = CellCollisionSnapshot("cabinet-planning", Transform3.identity(), [], observations);
@@ -512,7 +514,7 @@ class CabinetPathPlanner {
     if (!bounded(from) || !bounded(to)) throw "Cabinet route needs finite in-bounds endpoints";
     return withCollisionChecks(() -> {
       final current = collisionSpace(from, activeScrew);
-      final search = motionkit.planner.RrtConnect(current.space, 7) {
+      final search = materia.motion.planner.RrtConnect(current.space, 7) {
         maxIterations = 1000,
         step = 0.4,
         shortcutRounds = 16,
@@ -588,14 +590,14 @@ class CabinetPathPlanner {
       for (name in scene.contacts([heldId]))
         scene.payload(name, scene.contacts([bit]), CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0.0);
     }
-    processkit.screwdriving.ScrewCollisionPolicy.apply(scene, connections, activeScrew,
+    materia.process.screwdriving.ScrewCollisionPolicy.apply(scene, connections, activeScrew,
       activeScrew == null ? null : bit, 0.001);
     final applyPolicy = contactPolicy;
     if (applyPolicy != null) applyPolicy(scene);
     final world = NativeCollisionWorld();
     try {
       scene.bodies.declare();
-      final query = motionkit.robot.RigidCollisionQuery.project(scene.description, scene.bodies);
+      final query = materia.motion.robot.RigidCollisionQuery.project(scene.description, scene.bodies);
       final mapped = scene.bodies.copyForDescription(query);
       final build = query.build(world);
       final collisionSpace = CollisionPlannerSpace(query, build, mapped, scene.margins());

@@ -1,14 +1,14 @@
 package toolpathkit.motion;
 
-import motionkit.event.EventValue;
-import motionkit.event.PathEvent;
-import motionkit.program.Blend;
-import motionkit.program.InputPredicate;
-import motionkit.program.MotionOp;
-import motionkit.program.MotionProgram;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.SessionState;
-import processkit.ProcessPathSlice;
+import materia.motion.event.EventValue;
+import materia.motion.event.PathEvent;
+import materia.motion.program.Blend;
+import materia.motion.program.InputPredicate;
+import materia.motion.program.MotionOp;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.SessionState;
+import materia.process.ProcessPathSlice;
 import spatialkit.Transform3;
 
 /** Runs a machining program and prepares a safe mid-path continuation. */

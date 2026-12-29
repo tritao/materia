@@ -5,24 +5,24 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.process.session.MissionPlayer;
+import materia.process.session.MissionWelding;
+import materia.process.session.WeldBeads;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import processkit.session.MissionPlayer;
-import processkit.session.MissionWelding;
-import processkit.session.WeldBeads;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class WelderProjectTests {
@@ -60,7 +60,7 @@ class WelderProjectTests {
         if (strikes > 1) {
           final previousLeg = bead.meanLeg(0.3, 0.7);
           check(previousLeg > (strikes == 2 ? 0.0045 : 0.0074), "later pass starts after preceding bead is deposited");
-          final deposited = processkit.tool.WeldBeadWork(bead, () -> cell.beads.referenceOf(0));
+          final deposited = materia.process.tool.WeldBeadWork(bead, () -> cell.beads.referenceOf(0));
           final tip = welder.tip();
           check(deposited.distance(tip[0], tip[1], tip[2]) < 0.0006, "later pass strikes on earlier bead metal");
           check(mission.depositedWeldHulls().length > 0, "later pass has deposited clearance geometry");
@@ -75,7 +75,8 @@ class WelderProjectTests {
         final nearest = bead.pointAt(Math.max(0, Math.min(bead.length, along)));
         var distance = 0.0;
         for (axis in 0...3) distance += Math.pow(local[axis] - nearest[axis], 2);
-        final violation = mission.clearanceViolation(Math.sqrt(distance) <= processkit.WeldPathPlanner.CONTACT_ZONE);
+        final violation =
+          mission.clearanceViolation(Math.sqrt(distance) <= materia.process.WeldPathPlanner.CONTACT_ZONE);
         check(violation == null,
           violation == null ? "weld remains clear" : '$legMm mm clearance: ${violation.a}/${violation.b}');
       }
@@ -197,8 +198,8 @@ class WelderProjectTests {
         done = mission.completed;
         println('welder ($label): run $done planned in ' + mission.planReport());
         if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK") == "1") {
-          final planning = cast(Present.of(mission.welding).runner, processkit.WeldingPlanRunner);
-          final chosen:processkit.WeldPathPlanner.PlannedWeld = Present.of(planning.lastPlan());
+          final planning = cast(Present.of(mission.welding).runner, materia.process.WeldingPlanRunner);
+          final chosen:materia.process.WeldPathPlanner.PlannedWeld = Present.of(planning.lastPlan());
           println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
             example: example,
             backend: backend,
@@ -229,11 +230,11 @@ class WelderProjectTests {
         if (welder.reading().arc) {
           strayed = Math.max(strayed, best);
           if (example == "gantry-welder" || example == "track-arm") {
-            final welding = cast(Present.of(mission.welding).runner, processkit.WeldingPlanRunner);
+            final welding = cast(Present.of(mission.welding).runner, materia.process.WeldingPlanRunner);
             final motion = welding.motion;
             final observed = mission.robot.robot.snapshot();
             if (example == "track-arm") {
-              final solver = cast(motion.compiler.solver, motionkit.robot.ManipulatorKinematics);
+              final solver = cast(motion.compiler.solver, materia.motion.robot.ManipulatorKinematics);
               check(solver.manipulator.external[0] && solver.manipulator.swivel == null,
                 "track welding derives one external axis without a swivel");
               final q = [for (index in motion.jointIndices) observed.positions.get(index)];
@@ -246,7 +247,7 @@ class WelderProjectTests {
               }
               previousArm = q;
             }
-            final seam:motionkit.path.PosePath = Present.of(welding.seam);
+            final seam:materia.motion.path.PosePath = Present.of(welding.seam);
             final desired = seam.poseAt(welding.travelled());
             final actual =
               motion.compiler.solver.forward([for (index in motion.jointIndices) observed.positions.get(index)]);
@@ -257,7 +258,7 @@ class WelderProjectTests {
           }
         }
         if (tick % 5 == 0 && violation == null) {
-          final found = mission.clearanceViolation(best <= processkit.WeldPathPlanner.CONTACT_ZONE);
+          final found = mission.clearanceViolation(best <= materia.process.WeldPathPlanner.CONTACT_ZONE);
           if (found != null) {
             violation =
               '${found.a} is ${Math.fround(found.distance * 10000) / 10} mm from ${found.b} (needs ${Math.fround(found.required * 10000) / 10}) at ${Present.of(simulation.activeSession()).simulationTime().roundTo(1)} s';
@@ -343,7 +344,7 @@ class WelderProjectTests {
         session:ProjectDocumentSession,
         simulation:ApplicationSimulation,
         mission:MissionPlayer,
-        welder:processkit.simulation.SimulatedWelder,
+        welder:materia.process.simulation.SimulatedWelder,
         beads:WeldBeads
       } {
     final generated = if (example == "gantry-welder") {
@@ -366,19 +367,19 @@ class WelderProjectTests {
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(backend ?? ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation),
-      welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation),
-      beads = processkit.session.MissionSessionProvider.beads(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation),
+      welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation),
+      beads = materia.process.session.MissionSessionProvider.beads(simulation);
     if (mission == null
       || welder == null || beads == null) {
       throw "the welding cell has no mission, welder or weld metal";
     }
     if (example == "gantry-welder") {
-      final welding = cast(Present.of(mission.welding).runner, processkit.WeldingPlanRunner);
+      final welding = cast(Present.of(mission.welding).runner, materia.process.WeldingPlanRunner);
       final motion = welding.motion;
       check(motion.compiler.solver.jointCount() == 5, "the gantry welds with XYZ and CA");
-      final solver = cast(motion.compiler.solver, motionkit.robot.ManipulatorKinematics);
-      check(processkit.WeldingPlanRunner.wristJointIndices(solver.manipulator).length == 2,
+      final solver = cast(motion.compiler.solver, materia.motion.robot.ManipulatorKinematics);
+      check(materia.process.WeldingPlanRunner.wristJointIndices(solver.manipulator).length == 2,
         "the gantry welding wrist derives its two rotary limits");
     }
     return {session: session, simulation: simulation, mission: mission, welder: welder, beads: beads};
@@ -405,10 +406,10 @@ class WelderProjectTests {
         throw 'the weld failed after ${Present.of(simulation.activeSession()).simulationTime()} s: ${mission.failure}';
       }
       // Once the torch is filling the crater the supply drops out for a moment.
-      final welding = cast(Present.of(mission.welding).runner, processkit.WeldingPlanRunner);
+      final welding = cast(Present.of(mission.welding).runner, materia.process.WeldingPlanRunner);
       final reached = welding.progress();
       if (!dropped && reached != null
-        && reached.phase == processkit.WeldPathProgram.WeldExecutionPhase.FillingCrater) {
+        && reached.phase == materia.process.WeldPathProgram.WeldExecutionPhase.FillingCrater) {
         welder.supplyReady = false;
         simulation.step();
         welder.supplyReady = true;
@@ -594,9 +595,9 @@ class WelderProjectTests {
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation);
-    final welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
-    final beads = processkit.session.MissionSessionProvider.beads(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation);
+    final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);
+    final beads = materia.process.session.MissionSessionProvider.beads(simulation);
     if (mission == null
       || welder == null || beads == null) {
       throw "the welding cell has no mission, welder or weld metal";
@@ -634,9 +635,9 @@ class WelderProjectTests {
     simulation.setBackend(backend);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the welding cell builds in the simulation: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation);
-    final welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
-    final beads = processkit.session.MissionSessionProvider.beads(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation);
+    final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);
+    final beads = materia.process.session.MissionSessionProvider.beads(simulation);
     if (mission == null
       || welder == null || beads == null) {
       throw "the welding cell has no mission, welder or weld metal";
@@ -678,8 +679,8 @@ class WelderProjectTests {
         final reading = welder.reading();
         // Observe the actual host barriers, after their native plans finish, rather than inferring dwell from cycle time.
         final torch = mission.welding;
-        final active:Null<processkit.WeldingPlanRunner> = torch == null ? null : cast(torch.runner,
-          processkit.WeldingPlanRunner);
+        final active:Null<materia.process.WeldingPlanRunner> = torch == null ? null : cast(torch.runner,
+          materia.process.WeldingPlanRunner);
         if (active != null) {
           if (active.motion.progress().barrier is Dwell(seconds)) {
             check(Math.abs(seconds - 0.15) < 1e-8, "executed weld dwell preserves recipe duration");

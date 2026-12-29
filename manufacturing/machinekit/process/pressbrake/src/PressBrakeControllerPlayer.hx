@@ -1,12 +1,12 @@
 package machinekit.process.pressbrake;
 
+import materia.motion.event.EventValue;
+import materia.process.pressbrake.PressBrakeInput;
+import materia.process.pressbrake.PressBrakeOutputs;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
-import motionkit.event.EventValue;
 import nativekit.sim.SimSession;
-import processkit.pressbrake.PressBrakeInput;
-import processkit.pressbrake.PressBrakeOutputs;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionMember;
 
 /** The press cabinet's hosted controller program on the simulation clock, reading its wired request inputs. */
 class PressBrakeControllerPlayer implements SessionMember {

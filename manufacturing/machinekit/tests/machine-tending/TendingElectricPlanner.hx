@@ -7,12 +7,12 @@ import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.motion.planner.CachedPlannerSpace;
+import materia.motion.planner.RrtConnect;
+import materia.motion.robot.CollisionPlannerSpace;
+import materia.motion.robot.ManipulatorPlannerSpace;
 import materia.project.SceneArtifact.SceneArtifactData;
-import motionkit.planner.CachedPlannerSpace;
-import motionkit.planner.RrtConnect;
-import motionkit.robot.CollisionPlannerSpace;
-import motionkit.robot.ManipulatorPlannerSpace;
-import robotkit.manipulation.Manipulator;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Transform3;
 
 /** Configuration for constructing one immutable `TendingElectricPlanner` collision space. */
@@ -35,9 +35,9 @@ typedef TendingElectricPlannerConfig = {
 }
 
 /** One immutable physical state/policy. Never shares query caches across stations or jaw states. */
-class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
-  static final AIR = robotkit.collision.CollisionClearance.MARGIN;
-  static final WORKING = robotkit.collision.CollisionClearance.CONTACT_MARGIN;
+class TendingElectricPlanner implements materia.motion.planner.PlannerSpace {
+  static final AIR = materia.robot.collision.CollisionClearance.MARGIN;
+  static final WORKING = materia.robot.collision.CollisionClearance.CONTACT_MARGIN;
   static final MESH_RESERVE = 0.00015;
   final native:NativeCollisionWorld;
   final manipulator:Manipulator;
@@ -399,7 +399,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     final rejected:Array<String> = [];
     if (proposals != null) {
       for (path in proposals) {
-        final failure = motionkit.planner.SavedPathValidation.failure(combined, path, start, goal);
+        final failure = materia.motion.planner.SavedPathValidation.failure(combined, path, start, goal);
         if (failure == null) {
           return {
             found: true,
@@ -469,9 +469,9 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
 }
 
 /** Every search edge must be clear in both retained-stock jaw states. */
-private class ElectricJawStates implements motionkit.planner.PlannerSpace {
-  final first:motionkit.planner.PlannerSpace;
-  final second:motionkit.planner.PlannerSpace;
+private class ElectricJawStates implements materia.motion.planner.PlannerSpace {
+  final first:materia.motion.planner.PlannerSpace;
+  final second:materia.motion.planner.PlannerSpace;
   public function new(first, second) {
     this.first = first;
     this.second = second;

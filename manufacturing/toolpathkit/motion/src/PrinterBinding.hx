@@ -1,6 +1,6 @@
 package toolpathkit.motion;
 
-import motionkit.trajectory.InputShaper;
+import materia.motion.trajectory.InputShaper;
 
 /**
  * What lowering needs to know of a printer beyond its axes: the extruder joint and how it turns per metre of

@@ -3,18 +3,23 @@ package app;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import machinekit.process.SimulatedMobilePower;
-import processkit.session.AssemblyRobot;
-import processkit.session.MissionPlayer;
-import processkit.session.MissionWelding;
-import processkit.session.WeldBeads;
-import robotkit.mobile.Twist2;
-import robotkit.skill.Skill;
-import robotkit.skill.SkillStatus;
-import robotkit.world.RobotWorld;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.MissionPlayer;
+import materia.process.session.MissionWelding;
+import materia.process.session.WeldBeads;
+import materia.robot.mobile.Twist2;
+import materia.robot.skill.Skill;
+import materia.robot.skill.SkillStatus;
+import materia.robot.world.RobotWorld;
 import std.collections.ReadonlyArray;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(processkit.session.MissionPlayer) @:access(processkit.session.MissionWelding) @:access(processkit.session.MissionEnergyTransfer) @:access(processkit.skill.FindContactWork) @:access(processkit.ProbePosePlanner) @:access(processkit.ContactProbeRunner) @:access(processkit.perception.ContactRegistrationSequence) @:access(processkit.simulation.SimulatedWelder) @:access(machinekit.power.BatterySimulator) class MobileWelderTests {
+@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(materia.process
+  .session.MissionPlayer) @:access(materia.process.session.MissionWelding) @:access(materia.process
+  .session.MissionEnergyTransfer) @:access(materia.process
+  .skill.FindContactWork) @:access(materia.process.ProbePosePlanner) @:access(materia.process.ContactProbeRunner) @:access(materia.process
+  .perception.ContactRegistrationSequence) @:access(materia.process
+  .simulation.SimulatedWelder) @:access(machinekit.power.BatterySimulator) class MobileWelderTests {
   static function torch(mission:MissionPlayer):MissionWelding {
     final welding = mission.welding;
     if (welding == null) throw "The mobile welding mission has no torch";
@@ -34,26 +39,26 @@ import std.collections.ReadonlyArray;
       session.dispose();
     }
     if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-    final mission:MissionPlayer = Present.of(processkit.session.MissionSessionProvider.player(simulation));
+    final mission:MissionPlayer = Present.of(materia.process.session.MissionSessionProvider.player(simulation));
     while (mission.stepIndex == 0 && Present.of(simulation.activeSession()).simulationTime() < 60) {
       simulation.step();
       if (mission.failure != null) throw mission.failure;
     }
     if (mission.stepIndex != 1) throw "Wire-clearance replay did not reach the parking station";
     Present.of(simulation.activeSession()).stop();
-    final physics:robotkit.simulation.Simulation = Present.of(simulation.simulation);
+    final physics:materia.robot.simulation.Simulation = Present.of(simulation.simulation);
     final base = physics.linkPose(mission.robotIndex, 0);
     final before = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(base.position),
       spatialkit.Quat.fromArray(base.rotation));
     final shifted = before.compose(spatialkit.Transform3.from(spatialkit.Vec3(0.012, -0.009, 0),
       spatialkit.Quat.fromRollPitchYaw(0, 0, 0.025)));
     physics.placeRobotBase(mission.robotIndex, shifted.translation().toArray(), shifted.rotation().toArray());
-    mission.robot.robot.stop(robotkit.core.StopMode.Normal);
+    mission.robot.robot.stop(materia.robot.core.StopMode.Normal);
     final job:materia.project.SceneContactRegistration.SceneContactWork = Present.of(authored.steps[1].contactWork);
     final factory = torch(mission).makeRegistration;
     final registration = factory(job);
     final planner = registration.probe.planner;
-    final analytic = motionkit.robot.EaikKinematics(planner.arm);
+    final analytic = materia.motion.robot.EaikKinematics(planner.arm);
     final seed = [
       0.6676030989851316,
       -0.21797454761040297,
@@ -79,10 +84,10 @@ import std.collections.ReadonlyArray;
           .sub(outward.scale(job.measurementError));
         final point = rootInverse.transformPointVec(worldPoint);
         final normal = rootInverse.rotation().rotate(outward);
-        final rotation = processkit.ProbePosePlanner.orientations(normal, seedPose.rotation(), 1)[0];
+        final rotation = materia.process.ProbePosePlanner.orientations(normal, seedPose.rotation(), 1)[0];
         final candidate = analytic.solvePose(spatialkit.Transform3.fromArrays(point.toArray(), rotation.toArray()),
           seed,
-          motionkit.kinematics.IkTolerance(job.measurementError / 2, 1e-5));
+          materia.motion.kinematics.IkTolerance(job.measurementError / 2, 1e-5));
         final distance = point.sub(seedPose.translation()).norm();
         if (candidate != null && distance < nearest) {
           selected = candidate;
@@ -101,16 +106,16 @@ import std.collections.ReadonlyArray;
     final positions = [for (index in 0...snapshot.positions.length) snapshot.positions.get(index)];
     for (index in 0...indices.length) positions[indices[index]] = q[index];
     physics.setJointPositions(mission.robotIndex, positions);
-    mission.robot.robot.submit(robotkit.core.RobotCommand.JointTargets([for (index in 0...indices.length)
-      robotkit.core.JointTarget.position(indices[index], q[index])],
+    mission.robot.robot.submit(materia.robot.core.RobotCommand.JointTargets([for (index in 0...indices.length)
+      materia.robot.core.JointTarget.position(indices[index], q[index])],
       null));
     // Step physics and its sensor observers directly; do not start the pending findWork skill.
     for (_ in 0...200) Present.of(simulation.activeSession()).step();
     final wire = planner.wire;
     if (wire == null) throw "Wire-clearance replay lacks the described CAD wire";
     final tip = planner.arm.tcpPose(q).translation();
-    final welder:processkit.simulation.SimulatedWelder =
-      Present.of(processkit.session.SimulatedToolsSessionProvider.welder(simulation));
+    final welder:materia.process.simulation.SimulatedWelder =
+      Present.of(materia.process.session.SimulatedToolsSessionProvider.welder(simulation));
     final tool = physics.linkPose(mission.robotIndex, welder.linkIndex);
     final actualWorld = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(tool.position),
       spatialkit.Quat.fromArray(tool.rotation))
@@ -121,7 +126,7 @@ import std.collections.ReadonlyArray;
     final actual = rootPose.inverse().transformPointVec(actualWorld);
     final clearance = planner.clearance;
     if (clearance == null) throw "The wire fixture lost its shared clearance world";
-    final wireGap = clearance.distanceBetween(q, processkit.ProbeWire.NAME, selectedMember);
+    final wireGap = clearance.distanceBetween(q, materia.process.ProbeWire.NAME, selectedMember);
     final diagnostic = {
       wireGap: wireGap,
       workMember: selectedMember,
@@ -166,11 +171,11 @@ import std.collections.ReadonlyArray;
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-        final mission:MissionPlayer = Present.of(processkit.session.MissionSessionProvider.player(simulation));
+        final mission:MissionPlayer = Present.of(materia.process.session.MissionSessionProvider.player(simulation));
         final torches = [for (tool in mission.project.robotTools()) if (tool.kind == "torch") tool];
         if (torches.length != 1) throw 'Contact registration needs one torch, found ${torches.length}';
         final torchChannel = torches[0].channel;
-        final physics:robotkit.simulation.Simulation = Present.of(simulation.simulation);
+        final physics:materia.robot.simulation.Simulation = Present.of(simulation.simulation);
         var injected = false;
         var cutoffInjected = false;
         var cutoffAt = 0.0;
@@ -178,8 +183,8 @@ import std.collections.ReadonlyArray;
         var touching = false;
         var probeProgress = "";
         var worstTipError = 0.0;
-        final welder:processkit.simulation.SimulatedWelder =
-          Present.of(processkit.session.SimulatedToolsSessionProvider.welder(simulation));
+        final welder:materia.process.simulation.SimulatedWelder =
+          Present.of(materia.process.session.SimulatedToolsSessionProvider.welder(simulation));
         // Calibrated stopping can make near-singular probe branches slower than the requested recipe.
         while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 1200
           && (!cutoffInjected || Present.of(simulation.activeSession()).simulationTime() < cutoffAt + 60)) {
@@ -214,7 +219,7 @@ import std.collections.ReadonlyArray;
           final weldStep = mission.weldingStep();
           if (weldStep >= 0 && welder.reading().arc) {
             if (voltageCutoff && !cutoffInjected) {
-              final powerMember = processkit.session.MissionSessionProvider.power(simulation);
+              final powerMember = materia.process.session.MissionSessionProvider.power(simulation);
               if (powerMember == null) throw "Voltage-cutoff scenario has no CAD pack model";
               final power = cast(powerMember, SimulatedMobilePower);
               // Inject a pack-state fault after strike. Its open-circuit voltage lies
@@ -243,8 +248,9 @@ import std.collections.ReadonlyArray;
           }
           if (mission.stepIndex == 1) {
             final activeSkill = mission.runner.activeSkill();
-            final finding:Null<processkit.skill.FindContactWork> = (activeSkill is processkit.skill.FindContactWork)
-              ? cast(activeSkill, processkit.skill.FindContactWork) : null;
+            final finding:Null<materia.process.skill.FindContactWork> =
+              (activeSkill is materia.process.skill.FindContactWork)
+              ? cast(activeSkill, materia.process.skill.FindContactWork) : null;
             final registration = finding?.runner;
             if (registration != null) {
               final sequence = registration.sequence;
@@ -255,7 +261,7 @@ import std.collections.ReadonlyArray;
                 final speed = search == null ? "" : ' at ${search.search.speed} m/s';
                 println('mobile contact registration ($backend): probe $progress at ${Present.of(simulation.activeSession()).simulationTime()} s$speed');
                 if (boundary && registration.probe.contact != null && sequence.activeStage() != null) {
-                  final stage:processkit.perception.ContactRegistrationSequence.ContactRegistrationStage =
+                  final stage:materia.process.perception.ContactRegistrationSequence.ContactRegistrationStage =
                     Present.of(sequence.activeStage());
                   final body = physics.linkPose(mission.robotIndex, 0);
                   final observedRoot = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(body.position),
@@ -291,7 +297,7 @@ import std.collections.ReadonlyArray;
           }
         }
         if (voltageCutoff) {
-          final powerMember = processkit.session.MissionSessionProvider.power(simulation);
+          final powerMember = materia.process.session.MissionSessionProvider.power(simulation);
           final power:Null<SimulatedMobilePower> = powerMember == null ? null : cast(powerMember, SimulatedMobilePower);
           final state = power?.batteryState();
           final failure = mission.failure;
@@ -321,7 +327,8 @@ import std.collections.ReadonlyArray;
         final live = mission.assemblyParts.get("project:" + job.frame).pose();
         final actualWorld = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(live.position),
           spatialkit.Quat.fromArray(live.rotation));
-        final estimated = cast(Present.of(mission.wheels), robotkit.localization.WheelOdometryLocalization).state();
+        final estimated = cast(Present.of(mission.wheels),
+          materia.robot.localization.WheelOdometryLocalization).state();
         if (estimated == null || Math.sqrt(Math.pow(estimated.pose.x - baseFrame.translation().x,
           2) + Math.pow(estimated.pose.y - baseFrame.translation().y,
           2)) < 0.008) {
@@ -335,7 +342,8 @@ import std.collections.ReadonlyArray;
         // Registration and welding share the wheel map gauge. Compare the
         // resulting arm-root geometry with the independently observed plant,
         // rather than comparing two map anchors after an injected parking error.
-        final measuredRoot = robotkit.spatial.SpatialOps.fromPose2(estimated.pose).inverse().compose(measuredWorld);
+        final measuredRoot =
+          materia.robot.spatial.SpatialOps.fromPose2(estimated.pose).inverse().compose(measuredWorld);
         final actualRoot = baseFrame.inverse().compose(actualWorld);
         final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[2].weld);
         for (segment in weld.path) {
@@ -347,7 +355,7 @@ import std.collections.ReadonlyArray;
         }
         if (error > 0.0001) throw 'Mobile measured work frame misses the real seam by $error m';
         if (worstTipError > 0.0015) throw 'Registered weld tip misses the real seam by $worstTipError m';
-        final beads:WeldBeads = Present.of(processkit.session.MissionSessionProvider.beads(simulation));
+        final beads:WeldBeads = Present.of(materia.process.session.MissionSessionProvider.beads(simulation));
         for (entry in beads.beads) {
           if (Math.abs(entry.bead.meanLeg(0.3, 0.7) - entry.weld.legSize) > 0.0005
             || entry.bead.gaps() > 0) {
@@ -416,15 +424,15 @@ import std.collections.ReadonlyArray;
         session.dispose();
       }
       if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-      final mission:MissionPlayer = Present.of(processkit.session.MissionSessionProvider.player(simulation));
+      final mission:MissionPlayer = Present.of(materia.process.session.MissionSessionProvider.player(simulation));
       mission.finished = true; // Drive the skills explicitly so the test can insert a second owner.
       execute(simulation, mission, mission.jointMove(first));
       final arm = mission.toolArm(tool);
       final indices = [for (target in arm.toJointTargets([for (_ in 0...arm.group.count()) 0.0])) target.joint];
       final measured = mission.robot.robot.snapshot().positions;
       if (Math.abs(measured.get(indices[0]) - 0.2) > 0.005) throw "First joint owner missed its target";
-      final planning = processkit.WeldingPlanRunner.planning(arm, MissionPlayer.ARM_ACCELERATION);
-      final independent = motionkit.robot.ManipulatorMotion(mission.robot.robot,
+      final planning = materia.process.WeldingPlanRunner.planning(arm, MissionPlayer.ARM_ACCELERATION);
+      final independent = materia.motion.robot.ManipulatorMotion(mission.robot.robot,
         planning.compiler,
         (_) -> null,
         () -> mission.robot.runtime.pollEvents(),
@@ -433,10 +441,11 @@ import std.collections.ReadonlyArray;
       target[0] = 0.4;
       execute(simulation,
         mission,
-        motionkit.robot.MotionProgramSkill(independent,
-        motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(target),
-        motionkit.MotionOptions(),
-        motionkit.program.Blend.ExactStop)])));
+        materia.motion.robot.MotionProgramSkill(independent,
+        materia.motion.program.MotionProgram([materia.motion
+        .program.MotionOp.MoveJ(materia.motion.program.MoveTarget.JointTarget(target),
+        materia.motion.MotionOptions(),
+        materia.motion.program.Blend.ExactStop)])));
       if (Math.abs(mission.robot.robot.snapshot().positions.get(indices[0]) - 0.4)
         > 0.005) {
         throw "Independent joint owner missed its target";
@@ -492,13 +501,13 @@ import std.collections.ReadonlyArray;
         session.dispose();
       }
       if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
-      final beads = processkit.session.MissionSessionProvider.beads(simulation);
-      final welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
+      final beads = materia.process.session.MissionSessionProvider.beads(simulation);
+      final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);
       if (mission == null || beads == null || welder == null) throw "Mobile welding mission is incomplete";
       final trips = mission.energy;
       if (trips == null) throw "Mobile welding mission has no battery model";
-      final powerMember = processkit.session.MissionSessionProvider.power(simulation);
+      final powerMember = materia.process.session.MissionSessionProvider.power(simulation);
       if (powerMember == null) throw "Mobile welding mission has no CAD pack integration";
       final power = cast(powerMember, SimulatedMobilePower);
       final initialBattery = power.batteryState();
@@ -523,7 +532,7 @@ import std.collections.ReadonlyArray;
       var stepDockTrips = 0;
       var reportedProbe = "";
       var registrationDebug = "";
-      var lastFinding:Null<processkit.skill.FindContactWork> = null;
+      var lastFinding:Null<materia.process.skill.FindContactWork> = null;
       var reportedEnergyPhase = "";
       var reportedChargeMinute = -1;
       var reportedEnergyProgressAt = stepStartedAt;
@@ -531,7 +540,7 @@ import std.collections.ReadonlyArray;
       final arm = mission.toolArm(session.robotTools[0]);
       final armJoints = arm.jointIndices();
       var registrationStart:Null<Array<Float>> = null;
-      var stowClearance:Null<robotkit.collision.CollisionClearance> = null;
+      var stowClearance:Null<materia.robot.collision.CollisionClearance> = null;
       var stowJoints:ReadonlyArray<Int> = [];
       while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
         simulation.step();
@@ -627,8 +636,9 @@ import std.collections.ReadonlyArray;
         }
         if (mission.stepIndex < authored.steps.length && authored.steps[mission.stepIndex].kind == "findWork") {
           final activeSkill = mission.runner.activeSkill();
-          final finding:Null<processkit.skill.FindContactWork> = (activeSkill is processkit.skill.FindContactWork)
-            ? cast(activeSkill, processkit.skill.FindContactWork) : null;
+          final finding:Null<materia.process.skill.FindContactWork> =
+            (activeSkill is materia.process.skill.FindContactWork)
+            ? cast(activeSkill, materia.process.skill.FindContactWork) : null;
           if (finding != null) lastFinding = finding;
           if (finding != null && finding.runner != null) {
             final active = finding.runner;
@@ -704,7 +714,7 @@ import std.collections.ReadonlyArray;
           }
           worst = Math.max(worst, nearest);
           if (tick % 5 == 0) {
-            final hit = mission.clearanceViolation(nearest <= processkit.WeldPathPlanner.CONTACT_ZONE);
+            final hit = mission.clearanceViolation(nearest <= materia.process.WeldPathPlanner.CONTACT_ZONE);
             if (hit != null) throw 'Mobile weld clearance: ${hit.a}/${hit.b}';
           }
         }
@@ -720,7 +730,7 @@ import std.collections.ReadonlyArray;
               .clearance(() -> collisionkit.native.NativeCollisionWorld());
           }
           if (tick % 5 == 0) {
-            final clear:robotkit.collision.CollisionClearance = Present.of(stowClearance);
+            final clear:materia.robot.collision.CollisionClearance = Present.of(stowClearance);
             final positions = mission.robot.robot.snapshot().positions;
             final q = [for (joint in stowJoints) positions.get(joint)];
             final hit = clear.violation(q);
@@ -846,8 +856,8 @@ import std.collections.ReadonlyArray;
         session.dispose();
       }
       if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
-      final beads = processkit.session.MissionSessionProvider.beads(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
+      final beads = materia.process.session.MissionSessionProvider.beads(simulation);
       if (mission == null || beads == null) throw "External mobile weld has no mission or bead host";
       final step:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
         materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
@@ -867,7 +877,7 @@ import std.collections.ReadonlyArray;
         }
       }
       final object = [for (entry in simulation.simulatedObjects) if (entry.id == frame.id) entry.object][0];
-      final physics:robotkit.simulation.Simulation = Present.of(simulation.simulation);
+      final physics:materia.robot.simulation.Simulation = Present.of(simulation.simulation);
       final body = physics.objectPose(object);
       object.teleport(spatialkit.Transform3(body.x + 0.012,
         body.y - 0.008,

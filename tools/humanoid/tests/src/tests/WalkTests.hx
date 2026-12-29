@@ -3,10 +3,10 @@ package tests;
 import humanoid.WalkRun;
 import humanoid.WalkRun.WalkResult;
 import humanoid.WalkRun.WalkScenario;
-import robotkit.recording.McapRecordingReader;
-import robotkit.core.RobotCommand;
-import robotkit.core.JointTarget;
-import robotkit.core.JointTargetMode;
+import materia.robot.recording.McapRecordingReader;
+import materia.robot.core.RobotCommand;
+import materia.robot.core.JointTarget;
+import materia.robot.core.JointTargetMode;
 
 /**
  * H4 acceptance: Unitree's pretrained G1 policy, run through the ordinary

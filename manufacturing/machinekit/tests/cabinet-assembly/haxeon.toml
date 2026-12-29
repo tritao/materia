@@ -16,12 +16,12 @@ dependencies = [
   "machinekit-robotics",
   "machinekit-screwdriving",
   "materia-cad",
+  "materia-motion-robot",
+  "materia-process-screwdriving",
+  "materia-robot-autonomy",
+  "materia-robot-core",
   "materialkit",
-  "motionkit-robot",
-  "processkit.screwdriving",
   "projectkit",
-  "robotkit-autonomy",
-  "robotkit-core",
   "spatialkit",
 ]
 

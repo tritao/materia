@@ -22,43 +22,43 @@ import machinekit.testing.CncRouterPreviewFixture;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
+import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
+import materia.process.session.AssemblyRobot;
 import materia.project.RobotMotionTrack;
-import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
-import processkit.session.AssemblyRobot;
+import materia.robot.device.DeviceBinding;
+import materia.robot.device.DeviceLayout;
+import materia.robot.execution.ExecutionPlanSubmission;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.execution.ProcessTimedEvent;
+import materia.robot.execution.TrajectorySegment;
+import materia.robot.model.Actuator;
+import materia.robot.model.Joint;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.SteadyLoads;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
+import materia.robot.world.RobotWorld;
 import projectkit.scene.ProjectSceneId;
-import robotkit.device.DeviceBinding;
-import robotkit.device.DeviceLayout;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.execution.ProcessEventValue;
-import robotkit.execution.ProcessTimedEvent;
-import robotkit.execution.TrajectorySegment;
-import robotkit.model.Actuator;
-import robotkit.model.Joint;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.SteadyLoads;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
-import robotkit.world.RobotWorld;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
 import toolpathkit.motion.MachiningStock;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class MachiningProjectTests {
@@ -91,9 +91,9 @@ class MachiningProjectTests {
     }
     check(screwTerms == 1, "mill brake check uses the installed Z screw relation");
     for (jammed in [false, true]) {
-      final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+      final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
       if (jammed) {
-        blueprint.brakePhysics[0] = robotkit.runtime.RobotRuntimeBrakePhysicsBlueprint(motorIndex,
+        blueprint.brakePhysics[0] = materia.robot.runtime.RobotRuntimeBrakePhysicsBlueprint(motorIndex,
           brake.holdingEffort,
           1.0,
           brake.applicationDelay);
@@ -102,8 +102,8 @@ class MachiningProjectTests {
       defer physical.dispose();
       final runtime = physical.simulation.addRobot(blueprint);
       runtime.submitTargets([
-        robotkit.core.JointTarget.position(zIndex, requestedZ),
-        robotkit.core.JointTarget.position(motorIndex, motorTarget)
+        materia.robot.core.JointTarget.position(zIndex, requestedZ),
+        materia.robot.core.JointTarget.position(motorIndex, motorTarget)
       ],
         1);
       for (_ in 0...4) physical.step();
@@ -341,7 +341,7 @@ class MachiningProjectTests {
       check(velocity != null && velocity > 0 && acceleration != null && acceleration > 0,
         'hobber $joint limits derive from screw/motor/load (velocity $velocity, acceleration $acceleration)');
     }
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     final process = blueprint.processJoints();
     for (i in 0...model.joints.length) {
       final id = '${model.joints[i].id}';
@@ -404,7 +404,7 @@ class MachiningProjectTests {
     final definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill project has no assembly definition";
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     var driverRate = 0.0;
     for (actuator in model.actuators) driverRate = Math.max(driverRate, actuator.positionLoopRate);
     check(driverRate == 4000, "mill driver loop rate survives project generation");
@@ -415,7 +415,7 @@ class MachiningProjectTests {
       "the mill derives a finite integration interval from its modeled holds");
     for (actuator in model.actuators) {
       if (actuator.servoBandwidthHz > 0.0) {
-        final hold = robotkit.model.MotorHold.of(model, actuator);
+        final hold = materia.robot.model.MotorHold.of(model, actuator);
         if (hold == null) throw "Declared mill servo gain model produced no hold";
         check(actuator.servoBandwidthHz == 30.0 && actuator.servoDampingRatio == 1.0,
           "the mill declares the 30 Hz critically damped gain policy");
@@ -825,7 +825,7 @@ class MachiningProjectTests {
     final fixture = RobotModel("enclosed mill pneumatic stroke");
     // This pressure/flow fixture has no collision geometry. Default fallback
     // boxes would put its independent door and vise sliders inside each other.
-    fixture.collisionApproximation = robotkit.model.CollisionApproximation.None;
+    fixture.collisionApproximation = materia.robot.model.CollisionApproximation.None;
     final base = fixture.addLink(Link("base"));
     final doorLink = fixture.addLink(Link("door"));
     final viseLink = fixture.addLink(Link("vise jaw"));
@@ -870,7 +870,7 @@ class MachiningProjectTests {
     check(clampSwitch.length == 1 && clampSwitch[0].windowLower < 0.0
       && 0.0 < clampSwitch[0].windowUpper && clampSwitch[0].windowUpper < emptyTravel,
       "clamped switch sees the seated blank and excludes the empty full stroke");
-    final fixtureSwitch = robotkit.model.Sensor(clampSwitch[0].name,
+    final fixtureSwitch = materia.robot.model.Sensor(clampSwitch[0].name,
       clampSwitch[0].kind,
       clampSwitch[0].updateRate,
       clampSwitch[0].id) {
@@ -880,7 +880,7 @@ class MachiningProjectTests {
         hysteresis = clampSwitch[0].hysteresis
       };
     fixture.addSensor(fixtureSwitch);
-    final blueprint = RobotRuntimeCompiler.compile(fixture, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(fixture, materia.robot.profile.RobotProfile());
     final expectedDoorSeconds = doorDrive.stroke * 0.98 / doorDrive.ratedSpeed;
     final expectedDoorCloseSeconds = expectedDoorSeconds * doorDrive.extensionForce() / doorDrive.retractionForce();
     // MT10 widened the door. Derive both coil windows from this cylinder's
@@ -991,7 +991,7 @@ class MachiningProjectTests {
 
   /** Test deployment wiring is explicit; no physical bench pins are inferred here. */
   static function routerDeviceBinding(model:RobotModel, stepTickHz:Int):DeviceBinding {
-    final inputs:Array<robotkit.device.DeviceInput> = [];
+    final inputs:Array<materia.robot.device.DeviceInput> = [];
     for (contact in model.switches) {
       final matches:Array<Actuator> = [];
       for (actuator in model.actuators) {
@@ -1001,7 +1001,7 @@ class MachiningProjectTests {
         }
       }
       check(matches.length == 1, "Router switch has exactly one physical motor side: " + contact.id);
-      inputs.push(robotkit.device.DeviceInput(inputs.length, contact.id, matches[0].id, false));
+      inputs.push(materia.robot.device.DeviceInput(inputs.length, contact.id, matches[0].id, false));
     }
     final channels = DeviceLayout.forActuators(model).channels;
     return DeviceBinding.bind(model, DeviceLayout(channels, inputs), stepTickHz);
@@ -1017,7 +1017,7 @@ class MachiningProjectTests {
     final binding = routerDeviceBinding(model, 40000);
     final axes = [for (joint in binding.model.joints) if (joint.type == JointType.Prismatic) {
       final limits = binding.model.coupledLimits(joint.id, SteadyLoads());
-      motionkit.axis.MotionAxisBlueprint(joint.id,
+      materia.motion.axis.MotionAxisBlueprint(joint.id,
         [joint.id],
         joint.limits.lower,
         joint.limits.upper,
@@ -1025,8 +1025,8 @@ class MachiningProjectTests {
         limits.requireAcceleration(),
         {homePosition: joint.id == "z" ? joint.limits.upper : joint.limits.lower});
     }];
-    final blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(binding.model, axes);
-    final options = robotkit.runtime.VirtualDeviceOptions();
+    final blueprint = materia.motion.robot.MotionSystemBlueprint.fromRobotModel(binding.model, axes);
+    final options = materia.robot.runtime.VirtualDeviceOptions();
     // Four motors' short home ramps require more than the default 921600-baud link.
     // This is the virtual deployment's rate, not a verified bench UART assignment.
     options.baud = 2000000;
@@ -1036,13 +1036,13 @@ class MachiningProjectTests {
     defer harness.dispose();
     final runtime = harness.simulation.addRobot(blueprint.runtime, null, options);
     for (_ in 0...30) harness.step();
-    final robot = robotkit.simulation.SimulatedRobot("virtual-router",
+    final robot = materia.robot.simulation.SimulatedRobot("virtual-router",
       runtime,
       binding.model.name,
       [for (link in binding.model.links) link.name],
       [for (joint in binding.model.joints) joint.name]);
-    final sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime, binding, 0.01);
-    final motion = motionkit.robot.MotionSystem(robot, blueprint);
+    final sides = materia.robot.device.DeviceHomingSides.install(runtime, blueprint.runtime, binding, 0.01);
+    final motion = materia.motion.robot.MotionSystem(robot, blueprint);
     motion.configureRuntimeHoming(runtime, () -> {}, sides);
     motion.home();
     var ticks = 0;
@@ -1068,12 +1068,12 @@ class MachiningProjectTests {
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical, generated.assemblyState).model;
     check(model.validate().length == 0, "Sheet router source produces a valid physical model");
-    final axes:Array<motionkit.axis.MotionAxisBlueprint> = [];
+    final axes:Array<materia.motion.axis.MotionAxisBlueprint> = [];
     for (id in ["z", "x", "y"]) {
       for (joint in model.joints) {
         if (joint.id == id) {
           final limits = model.coupledLimits(id, SteadyLoads());
-          axes.push(motionkit.axis.MotionAxisBlueprint(id,
+          axes.push(materia.motion.axis.MotionAxisBlueprint(id,
             [id],
             joint.limits.lower,
             joint.limits.upper,
@@ -1084,18 +1084,18 @@ class MachiningProjectTests {
       }
     }
     check(axes.length == 3, "Sheet router selects three machining leaders");
-    final blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(model, axes);
+    final blueprint = materia.motion.robot.MotionSystemBlueprint.fromRobotModel(model, axes);
     // Assumed commissioning policy: square the loaded Y at 0.05 mm/s on its final pass.
     blueprint.homingCaptureSpeedLimits.set("y", 0.00005);
     final harness = SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
     defer harness.dispose();
     final runtime = harness.simulation.addRobot(blueprint.runtime);
-    final robot = robotkit.simulation.SimulatedRobot("sheet-router",
+    final robot = materia.robot.simulation.SimulatedRobot("sheet-router",
       runtime,
       model.name,
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
-    final motion = motionkit.robot.MotionSystem(robot, blueprint);
+    final motion = materia.motion.robot.MotionSystem(robot, blueprint);
     motion.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
     final before = runtime.snapshot();
     for (tick in 0...100) {

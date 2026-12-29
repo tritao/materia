@@ -14,9 +14,9 @@ class ProjectSourceTests {
       return ProjectCommandTests.child();
     final code = checks();
     // No worker may still be planning when the process exits: the native library's destructors would run under it.
-    final planning = motionkit.robot.ProgramPlanner.active();
+    final planning = materia.motion.robot.ProgramPlanner.active();
     if (planning > 0) println('$planning program planners still planning at the end; waiting for them');
-    final running = motionkit.robot.ProgramPlanner.shutdown();
+    final running = materia.motion.robot.ProgramPlanner.shutdown();
     if (running != 0) throw 'The process is ending with $running program planners still running';
     return code;
   }

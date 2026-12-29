@@ -1,9 +1,9 @@
 package app;
 
 import app.simulation.ApplicationSimulation;
-import processkit.session.MissionPerception;
-import processkit.session.MissionPlayer;
-import robotkit.simulation.SimulationStepObserver;
+import materia.process.session.MissionPerception;
+import materia.process.session.MissionPlayer;
+import materia.robot.simulation.SimulationStepObserver;
 import simkit.runtime.SimulatedCameras;
 import spatialkit.Quat;
 import spatialkit.Vec3;
@@ -15,8 +15,8 @@ import std.bytes.Bytes;
  * mount, how far it is from the CAD mount; after each `measure` look, how far each measured part is from where it
  * really is. Observed on every tick from attachment.
  */
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionPerception)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionPerception)
 class CameraEvidence implements SimulationStepObserver {
   public private(set) var calibrations = 0;
   /** The solved mount's distance and turn from the CAD mount, metres and radians. */

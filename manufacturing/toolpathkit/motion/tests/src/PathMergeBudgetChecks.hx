@@ -1,15 +1,15 @@
 import machinekit.motionbridge.MachineKitRobotCompiler;
-import motionkit.path.GeometricPath;
-import motionkit.path.LineSegment;
-import motionkit.path.PathPoint;
-import motionkit.path.PoseGeometry;
-import motionkit.path.PosePath;
-import motionkit.planner.JointPathSamples;
-import motionkit.planner.PathTimingLimits;
-import motionkit.planner.ToppraPathTiming;
-import motionkit.robot.CouplingProjection;
-import motionkit.robot.PathMergeBudget;
-import motionkit.robot.ProgramCompiler.PendingMotion;
+import materia.motion.path.GeometricPath;
+import materia.motion.path.LineSegment;
+import materia.motion.path.PathPoint;
+import materia.motion.path.PoseGeometry;
+import materia.motion.path.PosePath;
+import materia.motion.planner.JointPathSamples;
+import materia.motion.planner.PathTimingLimits;
+import materia.motion.planner.ToppraPathTiming;
+import materia.motion.robot.CouplingProjection;
+import materia.motion.robot.PathMergeBudget;
+import materia.motion.robot.ProgramCompiler.PendingMotion;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.ToolpathChannels;
 import toolpathkit.motion.ToolpathMotionBinding;
@@ -28,7 +28,7 @@ class PathMergeBudgetChecks {
       ToolpathTestSupport.statedDrives(blueprint));
   }
   public static function run(binding:ToolpathMotionBinding):Void {
-    final solver = cast(binding.solver, motionkit.robot.AxisKinematics);
+    final solver = cast(binding.solver, materia.motion.robot.AxisKinematics);
     final map = solver.affineMap();
     final length = 0.01;
     if (map == null) throw "Axis solver did not supply its affine map";

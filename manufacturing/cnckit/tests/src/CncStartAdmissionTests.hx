@@ -1,10 +1,10 @@
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDiagnostic.CncSeverity;
-import robotkit.model.Actuator;
-import robotkit.model.DriveLoads.AxisLoad;
-import robotkit.model.DriveLoads.MotorLoad;
-import robotkit.model.Transmission;
+import materia.robot.model.Actuator;
+import materia.robot.model.DriveLoads.AxisLoad;
+import materia.robot.model.DriveLoads.MotorLoad;
+import materia.robot.model.Transmission;
 import spatialkit.Vec3;
 import toolpathkit.setup.TravelEnvelope;
 

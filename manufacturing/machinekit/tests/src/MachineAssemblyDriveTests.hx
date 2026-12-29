@@ -221,7 +221,7 @@ class MachineAssemblyDriveTests {
     near(higherVoltage.maxEffort, 0.63, "voltage does not change holding torque");
     final deratedTorqueSpeed = derated.torqueSpeed;
     if (deratedTorqueSpeed == null) throw "Missing torque-speed curve";
-    final changedCurve = robotkit.model.TorqueSpeedCurve.unflatten(deratedTorqueSpeed);
+    final changedCurve = materia.robot.model.TorqueSpeedCurve.unflatten(deratedTorqueSpeed);
     near(changedCurve.torqueAt(0), 0.63, "the derated curve scales its holding torque");
     near(changedCurve.torqueAt(4 * corner), 0.315, "the curve and planning limits agree after derating");
     final prefixed = MachineAssembly();
@@ -258,7 +258,7 @@ class MachineAssemblyDriveTests {
     final curve = stepper.torqueSpeed;
     if (holding == null || curve == null) throw "A stepper's actuator has no pull-out curve";
     near(holding, 1.26, "a stepper records its holding torque");
-    final pullOut = robotkit.model.TorqueSpeedCurve.unflatten(curve);
+    final pullOut = materia.robot.model.TorqueSpeedCurve.unflatten(curve);
     near(pullOut.torqueAt(corner / 2), 1.26, "its curve holds the holding torque below the corner speed");
     near(pullOut.torqueAt(2 * corner), 0.63, "and the usable torque at the usable speed");
     near(pullOut.torqueAt(4 * corner), 0.315, "and falls as 1 / speed beyond");

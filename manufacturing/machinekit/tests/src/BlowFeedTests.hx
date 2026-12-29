@@ -1,9 +1,9 @@
-import processkit.screwdriving.feeding.BlowFeedModel;
-import processkit.screwdriving.feeding.DiscreteBlowFeed;
-import processkit.screwdriving.feeding.ScrewFeederDevice;
-import processkit.screwdriving.feeding.ScrewFeederIo;
-import processkit.screwdriving.feeding.ScrewFeederIo.ScrewFeederIoSample;
-import processkit.screwdriving.feeding.ScrewFeederIoProfile;
+import materia.process.screwdriving.feeding.BlowFeedModel;
+import materia.process.screwdriving.feeding.DiscreteBlowFeed;
+import materia.process.screwdriving.feeding.ScrewFeederDevice;
+import materia.process.screwdriving.feeding.ScrewFeederIo;
+import materia.process.screwdriving.feeding.ScrewFeederIo.ScrewFeederIoSample;
+import materia.process.screwdriving.feeding.ScrewFeederIoProfile;
 import std.Int64;
 
 /** Air timing, receipt and metering share the feeder boundary without inventing physical success. */
@@ -18,7 +18,7 @@ class BlowFeedTests {
     try run() catch (_:Exception) failed = true;
     check(failed, label);
   }
-  static function observed(device:ScrewFeederDevice):processkit.screwdriving
+  static function observed(device:ScrewFeederDevice):materia.process.screwdriving
     .feeding.ScrewFeederDevice.ScrewFeederReading {
     final value = device.reading();
     if (value == null) throw "Missing blow-feed acquisition";

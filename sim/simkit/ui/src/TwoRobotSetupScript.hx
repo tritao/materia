@@ -1,10 +1,10 @@
 package simkit.ui;
 
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
 import projectkit.scene.SceneObjectData;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Link;
 
 /** Example used by Materia and the headless scripted-setup runner. */
 class TwoRobotSetupScript implements SetupScript {

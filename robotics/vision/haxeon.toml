@@ -1,0 +1,15 @@
+rootPackage = "materia.vision"
+dependencies = ["spatialkit"]
+
+[package]
+name = "materia-vision"
+
+[ffi]
+interfaces = ["native/bindings/visionkit.hxi"]
+
+[[ffi.audit]]
+header = "native/bindings/visionkit_import.h"
+output = "native/bindings/visionkit.hxi"
+library = "visionkit_core"
+interface = "VisionKitNative"
+includes = ["native/include"]

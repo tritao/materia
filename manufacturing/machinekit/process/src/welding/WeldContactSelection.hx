@@ -9,14 +9,14 @@ import machinekit.welding.WeldProbePatterns.WeldProbeStage;
 import machinekit.welding.WeldProbeUncertainty;
 import machinekit.welding.WeldProbeUncertainty.WeldProbeObservedBounds;
 import materia.project.SceneContactRegistration.SceneContactWork;
-import processkit.ContactProbeRunner;
-import processkit.ContactProbeRunner.ContactProbeRequest;
-import processkit.ProbeMotionPlanner;
-import processkit.ProbePosePlanner;
-import processkit.perception.ContactPoseEnvelope;
-import processkit.perception.ContactRegistrationPrecision;
-import processkit.perception.ContactRegistrationSequence;
-import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
+import materia.process.ContactProbeRunner;
+import materia.process.ContactProbeRunner.ContactProbeRequest;
+import materia.process.ProbeMotionPlanner;
+import materia.process.ProbePosePlanner;
+import materia.process.perception.ContactPoseEnvelope;
+import materia.process.perception.ContactRegistrationPrecision;
+import materia.process.perception.ContactRegistrationSequence;
+import materia.process.perception.ContactRegistrationSequence.ContactRegistrationStage;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.bytes.BytesBuffer;
@@ -146,7 +146,7 @@ class WeldContactSelection {
       normals:Array<Vec3>, envelope:ContactPoseEnvelope, start:Array<Float>):ContactRegistrationStage {
     final estimate = envelope.estimate();
     final toolRadiusMm = contactToolPrefix
-      == null ? 0.0 : processkit.tool.ToolContactProfile.FRONT_RADIUS_METERS * 1000.0;
+      == null ? 0.0 : materia.process.tool.ToolContactProfile.FRONT_RADIUS_METERS * 1000.0;
     // The envelope cannot change during this synchronous selection. Reuse exact
     // face/point bounds across ranking, reach screens and lattice refinement.
     final provider = bounds(envelope, estimate);
@@ -274,7 +274,7 @@ class WeldContactSelection {
                 // interval. Stop the static sweep outside the tool's contact margin;
                 // the runtime opens the named target window when that margin is reached.
                 final checkedTravel = checked.precontactDistance(planeTravel,
-                  bounds.normalTravel * 0.001) - robotkit.collision.CollisionClearance.CONTACT_MARGIN;
+                  bounds.normalTravel * 0.001) - materia.robot.collision.CollisionClearance.CONTACT_MARGIN;
                 if (!(checkedTravel
                   > 0)) {
                   throw "Probe approach has no static clearance interval before its named contact window";

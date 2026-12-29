@@ -6,16 +6,16 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.structural.LinearAxis;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
-import motionkit.axis.MotionAxisBlueprint;
-import motionkit.robot.HomingDatum;
-import motionkit.robot.MotionSystemBlueprint;
-import robotkit.model.Actuator;
-import robotkit.model.ActuatorDrive.StepperDrive;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.RobotModel;
-import robotkit.model.TorqueSpeedCurve;
-import robotkit.model.Transmission;
+import materia.motion.axis.MotionAxisBlueprint;
+import materia.motion.robot.HomingDatum;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.robot.model.Actuator;
+import materia.robot.model.ActuatorDrive.StepperDrive;
+import materia.robot.model.Joint;
+import materia.robot.model.JointType;
+import materia.robot.model.RobotModel;
+import materia.robot.model.TorqueSpeedCurve;
+import materia.robot.model.Transmission;
 
 /** Stable joint IDs from a physical MachineKit axis assembly. */
 private typedef AssemblyAxisBinding = {
@@ -167,7 +167,7 @@ class MachineKitRobotCompiler {
     }
     var resolution = 0.0;
     for (actuator in model.actuators) {
-      final mapping = robotkit.device.DeviceTransmission.of(model, actuator);
+      final mapping = materia.robot.device.DeviceTransmission.of(model, actuator);
       final microsteps = actuator.microsteps;
       if (!mapping.singleLeader || mapping.jointIndex != jointIndex
         || microsteps == null || microsteps <= 0 || actuator.fullStepsPerRevolution <= 0.0) {
@@ -311,8 +311,10 @@ class MachineKitRobotCompiler {
           quantity: value.quantity, label: value.label
         }];
       }
-      robotkit.model.EngineeringAssumptions.add(motor.assumptions, "motor curve", "convenience compiler 24 V drive");
-      robotkit.model.EngineeringAssumptions.add(motor.assumptions, "speed limit", "convenience compiler 24 V drive");
+      materia.robot.model.EngineeringAssumptions.add(motor.assumptions, "motor curve",
+        "convenience compiler 24 V drive");
+      materia.robot.model.EngineeringAssumptions.add(motor.assumptions, "speed limit",
+        "convenience compiler 24 V drive");
       motor.assumed.push("convenience compiler 24 V drive");
       motor.microsteps = 16;
       final driver = machinekit.motion.MotorDriver.catalog().get("GENERIC-DM542");

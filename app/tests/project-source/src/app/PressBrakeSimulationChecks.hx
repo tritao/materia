@@ -14,16 +14,16 @@ import machinekit.process.pressbrake.SimulatedSheet;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.process.ProcessBendRule;
-import processkit.pressbrake.PressBrakeAlarm;
-import processkit.pressbrake.PressBrakeChannels;
-import processkit.pressbrake.PressBrakeDevice;
-import processkit.pressbrake.PressBrakePhase;
-import processkit.pressbrake.PressBrakeRobotRequest;
+import materia.process.pressbrake.PressBrakeAlarm;
+import materia.process.pressbrake.PressBrakeChannels;
+import materia.process.pressbrake.PressBrakeDevice;
+import materia.process.pressbrake.PressBrakePhase;
+import materia.process.pressbrake.PressBrakeRobotRequest;
+import materia.robot.core.RobotSnapshot;
+import materia.robot.runtime.RobotRuntimeCylinderDriveBlueprint;
+import materia.robot.simulation.Simulation;
+import materia.robot.world.RobotWorld;
 import projectkit.scene.SceneObjectData;
-import robotkit.core.RobotSnapshot;
-import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
-import robotkit.simulation.Simulation;
-import robotkit.world.RobotWorld;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.time.Clock;
@@ -121,7 +121,7 @@ class PressBrakeSimulationChecks {
     if (player == null) throw "Controlled press lost its controller";
     final robot = player.assemblyRobot();
     var jerkAxes = 0;
-    for (load in robotkit.model.DriveLoads.of(robot.model, null, ["press/depth", "press/X", "press/R"])) {
+    for (load in materia.robot.model.DriveLoads.of(robot.model, null, ["press/depth", "press/X", "press/R"])) {
       check(load.motors.length == 1, "Each press positioning axis retains its own physical drive");
       final motor = load.motors[0];
       final servo = motor.actuator.drive?.servo();
@@ -399,7 +399,7 @@ class PressBrakeSimulationChecks {
     check(returnTime != null && Math.abs(returnTime / returnExpected - 1) <= 0.05,
       'decompression and return timing agrees with hydraulic speed within 5%: measured=$returnTime reference=$returnExpected');
     println('press return feedback: home switch=$firstHomeSwitchAt s, unloaded=$firstUnloadedAt s, minimum ram=$minimumReturnMm mm');
-    robot.robot.stop(robotkit.core.StopMode.Emergency);
+    robot.robot.stop(materia.robot.core.StopMode.Emergency);
     simulation.step();
     simulation.step();
     check(player.failure != null && player.outputs != null
@@ -422,7 +422,7 @@ class PressBrakeSimulationChecks {
     simulation.step();
     check(player.outputs != null && player.outputs.alarm == PressBrakeAlarm.StrokeInterlock,
       "an unregistered request latches its interlock cause");
-    robot.robot.stop(robotkit.core.StopMode.Emergency);
+    robot.robot.stop(materia.robot.core.StopMode.Emergency);
     simulation.step();
     check(player.failure != null && player.outputs != null
       && player.outputs.alarm == PressBrakeAlarm.StrokeInterlock,

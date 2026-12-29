@@ -77,7 +77,7 @@ near-pair checks. The exported scene was reopened and visually checked.
 
 ## Door control and guarding (EN5 simulation)
 
-`processkit.guard.EnclosureGuard` provides a reusable controller contract.
+`materia.process.guard.EnclosureGuard` provides a reusable controller contract.
 `HobberEnclosureControl` binds it to `enclosure/door/slide` and requires a host
 consumer for its stop, cutting permission, and setup-motion permission outputs.
 The exported assembly contains `enclosure/door/closed` and `enclosure/door/open`
@@ -102,7 +102,7 @@ setup mode. This value is a model parameter, not a qualified machine safety limi
 Run the focused controller and fitted-door checks:
 
 ```sh
-./haxeon/scripts/haxeon run --jobs=1 --project=robotics/processkit/tests/guard/haxeon.json
+./haxeon/scripts/haxeon run --jobs=1 --project=robotics/process/tests/guard/haxeon.json
 ./haxeon/scripts/haxeon run --jobs=1 --project=machines/flexspline-hobber/haxeon.enclosure-checks.json
 ```
 

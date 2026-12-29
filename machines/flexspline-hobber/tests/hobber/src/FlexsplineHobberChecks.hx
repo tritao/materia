@@ -26,7 +26,7 @@ class FlexsplineHobberChecks {
     if (!ok) throw label;
   }
   static function near(a:Float, b:Float, e:Float, label:String):Void check(Math.abs(a - b) <= e, '$label: $a vs $b');
-  static function modelForRuntime(machine:FlexsplineHobber):robotkit.model.RobotModel {
+  static function modelForRuntime(machine:FlexsplineHobber):materia.robot.model.RobotModel {
     final model = AssemblyModel("mm");
     machine.addTo(model, "");
     final physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
@@ -169,7 +169,8 @@ class FlexsplineHobberChecks {
       check(runtimeModel.coupledLimits(joint).requireAcceleration() > 0,
         "auxiliary rotary positioning acceleration is stated");
     }
-    final compiled = robotkit.runtime.RobotRuntimeCompiler.compile(runtimeModel, robotkit.profile.RobotProfile());
+    final compiled = materia.robot.runtime.RobotRuntimeCompiler.compile(runtimeModel,
+      materia.robot.profile.RobotProfile());
     final tilt = [for (i in 0...runtimeModel.joints.length) if (runtimeModel.joints[i].id == FlexsplineHobber.A) i][0];
     // The eRob states no loop gains or bandwidth, and drive defaults are not a model of its servo (`MotorHold`): the swivel
     // keeps the generic position law until the maker's figures are entered.

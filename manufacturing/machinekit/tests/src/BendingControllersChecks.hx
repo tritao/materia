@@ -1,7 +1,7 @@
 import machinekit.process.pressbrake.PressRamBraking;
 import machinekit.robotics.CobotClass;
+import materia.process.pressbrake.PressBrakeChannels;
 import materia.project.SceneArtifact;
-import processkit.pressbrake.PressBrakeChannels;
 
 /** The assembled control domains use the same typed press protocol as live execution. */
 class BendingControllersChecks {

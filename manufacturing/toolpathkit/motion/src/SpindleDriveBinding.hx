@@ -1,8 +1,8 @@
 package toolpathkit.motion;
 
-import motionkit.robot.CouplingProjection;
-import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.RobotRuntimeVelocityDriveBlueprint;
+import materia.motion.robot.CouplingProjection;
+import materia.robot.runtime.RobotRuntimeBlueprint;
+import materia.robot.runtime.RobotRuntimeVelocityDriveBlueprint;
 
 /** A process drive's channels expressed in the physical spindle's coordinates. */
 class SpindleDriveBinding {

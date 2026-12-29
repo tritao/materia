@@ -1,26 +1,26 @@
 package toolpathkit.motion;
 
-import motionkit.MotionOptions;
-import motionkit.event.EventValue;
-import motionkit.event.PathEvent;
-import motionkit.path.ArcSegment;
-import motionkit.path.CircularPlane;
-import motionkit.path.CircularSegment;
-import motionkit.path.CornerBlender;
-import motionkit.path.DistanceDrive;
-import motionkit.path.DistanceDrive.DriveInterval;
-import motionkit.path.GeometricPath;
-import motionkit.path.LineSegment;
-import motionkit.path.PathPoint;
-import motionkit.path.PathPrimitive;
-import motionkit.path.PoseGeometry;
-import motionkit.path.PosePath;
-import motionkit.path.PosePrimitive;
-import motionkit.program.Blend;
-import motionkit.program.InputPredicate;
-import motionkit.program.MotionOp;
-import motionkit.program.MotionProgram;
-import motionkit.program.MoveTarget;
+import materia.motion.MotionOptions;
+import materia.motion.event.EventValue;
+import materia.motion.event.PathEvent;
+import materia.motion.path.ArcSegment;
+import materia.motion.path.CircularPlane;
+import materia.motion.path.CircularSegment;
+import materia.motion.path.CornerBlender;
+import materia.motion.path.DistanceDrive;
+import materia.motion.path.DistanceDrive.DriveInterval;
+import materia.motion.path.GeometricPath;
+import materia.motion.path.LineSegment;
+import materia.motion.path.PathPoint;
+import materia.motion.path.PathPrimitive;
+import materia.motion.path.PoseGeometry;
+import materia.motion.path.PosePath;
+import materia.motion.path.PosePrimitive;
+import materia.motion.program.Blend;
+import materia.motion.program.InputPredicate;
+import materia.motion.program.MotionOp;
+import materia.motion.program.MotionProgram;
+import materia.motion.program.MoveTarget;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
@@ -173,7 +173,7 @@ class ToolpathLowering {
             throw 'Electronic gear follower $follower needs installed servo/controller timing';
           }
           var loopHz = followerEncoder.loopHz;
-          final resolved:Array<robotkit.execution.GearTerm> = [];
+          final resolved:Array<materia.robot.execution.GearTerm> = [];
           for (term in terms) {
             final master = machine.gearJointIds.indexOf(term.master);
             final encoder = machine.gearEncoders.get(term.master);
@@ -182,14 +182,14 @@ class ToolpathLowering {
               throw 'Electronic gear master ${term.master} needs installed encoder and controller timing';
             }
             loopHz = Math.min(loopHz, encoder.loopHz);
-            resolved.push(robotkit.execution.GearTerm(master, term.ratio, encoder.latencyNs, encoder.quantum));
+            resolved.push(materia.robot.execution.GearTerm(master, term.ratio, encoder.latencyNs, encoder.quantum));
           }
           if (terms.length == 1 && terms[0].master == machine.spindleJointId) gearRatios.set(follower, terms[0].ratio);
           else gearRatios.remove(follower);
-          for (value in robotkit.execution.GearEvents.engage(index, resolved, loopHz)) {
+          for (value in materia.robot.execution.GearEvents.engage(index, resolved, loopHz)) {
             switch value {
               case Process(command, argument):
-                add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index),
+                add(MotionOp.SetOutput(materia.robot.execution.GearEvents.channel(index),
                   EventValue.Process(command, argument)),
                   span);
               case _:
@@ -205,7 +205,8 @@ class ToolpathLowering {
             || !machine.gearFollowers.contains(follower)) {
             throw 'Unknown electronic gear follower $follower';
           }
-          add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process("gear.release", 0)),
+          add(MotionOp.SetOutput(materia.robot.execution.GearEvents.channel(index),
+            EventValue.Process("gear.release", 0)),
             span);
         case Dwell(seconds, span):
           if (!Math.isFinite(seconds) || seconds < 0) throw "toolpath dwell must be finite and nonnegative";

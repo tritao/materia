@@ -13,13 +13,13 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
-import robotkit.model.CollisionApproximation;
-import robotkit.model.Frame;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.RobotModelCodec;
-import robotkit.model.Sensor;
-import robotkit.runtime.RobotRuntimeCompiler;
+import materia.robot.model.CollisionApproximation;
+import materia.robot.model.Frame;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.RobotModelCodec;
+import materia.robot.model.Sensor;
+import materia.robot.runtime.RobotRuntimeCompiler;
 import spatialkit.Degrees;
 import spatialkit.Quat;
 import spatialkit.Radians;
@@ -30,11 +30,11 @@ import std.json.JsonValue;
 
 /** Editable RobotKit sensor model used by Materia's sensor panel. */
 class SensorConfiguration implements Observable implements std.Disposable {
-  var active:robotkit.model.RobotDefinition;
+  var active:materia.robot.model.RobotDefinition;
   public var model:RobotModel {
     get return active.model;
   }
-  public var profile:robotkit.profile.RobotProfile {
+  public var profile:materia.robot.profile.RobotProfile {
     get return active.profile;
   }
   public final document:EditorDocument;
@@ -43,7 +43,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   var nextId:Int = 1;
   var empty:Bool = false;
   final configurations:Map<String, JsonValue> = Map();
-  final liveModels:Map<String, robotkit.model.RobotDefinition> = Map();
+  final liveModels:Map<String, materia.robot.model.RobotDefinition> = Map();
   final selections:Map<String, Int> = Map();
   final nextIds:Map<String, Int> = Map();
   final positions:Map<String, Array<Float>> = Map();
@@ -59,7 +59,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
 
   public function new(?data:Any, ?sharedDocument:EditorDocument, empty:Bool = false) {
     document = sharedDocument ?? EditorDocument("sensors");
-    active = robotkit.model.RobotDefinition(RobotModel("Materia robot"), robotkit.profile.RobotProfile());
+    active = materia.robot.model.RobotDefinition(RobotModel("Materia robot"), materia.robot.profile.RobotProfile());
     final base = model.addLink(Link("Base", "base"));
     model.addFrame(Frame("Base sensor mount", base, "base/sensors"));
     final dataObj = asObject(data);
@@ -294,7 +294,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   public function robotModels():Array<{
     id:String,
     model:RobotModel,
-    profile:robotkit.profile.RobotProfile,
+    profile:materia.robot.profile.RobotProfile,
     position:Array<Float>,
     rotation:Array<Float>
   }> {
@@ -304,7 +304,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
     final result:Array<{
       id:String,
       model:RobotModel,
-      profile:robotkit.profile.RobotProfile,
+      profile:materia.robot.profile.RobotProfile,
       position:Array<Float>,
       rotation:Array<Float>
     }> = [];
@@ -330,12 +330,12 @@ class SensorConfiguration implements Observable implements std.Disposable {
     return result;
   }
   function singleRecord():JsonValue return singleRecordFor(robotId, active);
-  function singleRecordFor(id:String, value:robotkit.model.RobotDefinition):JsonValue
+  function singleRecordFor(id:String, value:materia.robot.model.RobotDefinition):JsonValue
     return CanonicalJson.toJsonValue({
       schemaVersion: 1,
       robotId: id,
       model: CanonicalJson.parseJsonValue(RobotModelCodec.encode(value.model).toString()),
-      profile: robotkit.profile.RobotProfileCodec.toRecord(value.profile),
+      profile: materia.robot.profile.RobotProfileCodec.toRecord(value.profile),
       pose: {position: robotPosition(id), rotation: robotRotation(id)}
     });
 
@@ -362,7 +362,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
   function createDefault(id:String):Void {
     robotId = id;
-    active = robotkit.model.RobotDefinition(RobotModel("Materia robot"), robotkit.profile.RobotProfile());
+    active = materia.robot.model.RobotDefinition(RobotModel("Materia robot"), materia.robot.profile.RobotProfile());
     final base = model.addLink(Link("Base", "base"));
     model.addFrame(Frame("Base sensor mount", base, "base/sensors"));
     nextId = 1;
@@ -412,9 +412,9 @@ class SensorConfiguration implements Observable implements std.Disposable {
     final modelField = obj.field("model");
     if (modelField == null) throw "Invalid sensor document field model";
     final profileField = obj.field("profile");
-    final loaded = robotkit.model.RobotDefinition(RobotModelCodec.decode(std.bytes.Bytes
+    final loaded = materia.robot.model.RobotDefinition(RobotModelCodec.decode(std.bytes.Bytes
       .ofString(Json.print(modelField))),
-      robotkit.profile.RobotProfileCodec.fromJson(profileField));
+      materia.robot.profile.RobotProfileCodec.fromJson(profileField));
     final pose = obj.object("pose");
     if (pose == null) throw "Invalid sensor document field pose";
     final loadedPosition = vector(pose, "position", 3);
@@ -551,7 +551,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
     final sensor = selected();
     return CommandContext(document, sensor == null ? [] : [sensor.id], "sensor-panel", null, "sensor-editor");
   }
-  public function diagnostics():Array<robotkit.runtime.RobotCompileDiagnostic> return RobotRuntimeCompiler.validate(model,
+  public function diagnostics():Array<materia.robot.runtime.RobotCompileDiagnostic> return RobotRuntimeCompiler.validate(model,
     profile);
 
   public function properties():Array<PropertyDescriptor> {

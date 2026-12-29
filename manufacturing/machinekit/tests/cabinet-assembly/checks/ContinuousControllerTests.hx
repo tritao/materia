@@ -55,8 +55,8 @@ class ContinuousControllerTests {
           "Accepted screws must retain their canonical support");
         final pose = exchange.cell.pose(job.screw);
 
-        final seat = exchange.cell.pose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
-        final socket = pose.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+        final seat = exchange.cell.pose(job.frame).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
+        final socket = pose.compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));
         check(socket.translation().sub(seat.translation()).norm() < 0.0005,
           "Accepted screws must occupy the declared CAD seats");
       }

@@ -19,26 +19,26 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.cad.modeling.AssemblyState;
+import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
+import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
-import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
-import processkit.session.MissionPlayer;
+import materia.robot.model.JointType;
+import materia.robot.model.SteadyLoads;
+import materia.robot.world.RobotWorld;
 import projectkit.scene.SceneObjectData;
-import robotkit.model.JointType;
-import robotkit.model.SteadyLoads;
-import robotkit.world.RobotWorld;
 import simkit.runtime.AssemblyRobotBuilder;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class ManipulatorProjectTests {
@@ -170,7 +170,7 @@ class ManipulatorProjectTests {
       final simulation = ApplicationSimulation(world);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       check(simulation.rebuild(session.sensors, session.scene, session), "cobot builds: " + simulation.error);
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "The cobot preview has no looping mission";
       final indexes:Array<Int> = [];
       for (name in joints) {
@@ -198,7 +198,7 @@ class ManipulatorProjectTests {
         }
         for (contact in mission.simulation.robotContacts(mission.robot.runtime)) {
           if (contact.active
-            && contact.distance < -1e-5 && contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink) {
+            && contact.distance < -1e-5 && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.RobotLink) {
             throw 'Cobot $size self collision: links ${contact.linkIndex}, ${contact.otherLink}, ${contact.distance} m';
           }
         }
@@ -217,9 +217,9 @@ class ManipulatorProjectTests {
    * Parallel motors share an axis: its worst displacement is bounded by the largest motor displacement through its
    * transmission. Independent Cartesian axes combine in quadrature. The separate placement and no-stall checks remain.
    */
-  static function stepperHoldDisplacement(model:robotkit.model.RobotModel):Float {
+  static function stepperHoldDisplacement(model:materia.robot.model.RobotModel):Float {
     var squared = 0.0;
-    for (load in robotkit.model.DriveLoads.basic(model)) {
+    for (load in materia.robot.model.DriveLoads.basic(model)) {
       if (load.sliding) {
         var error = 0.0;
         for (motor in load.motors) {
@@ -261,7 +261,7 @@ class ManipulatorProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       check(simulation.rebuild(session.sensors, session.scene, session), "gantry picker builds: " + simulation.error);
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "gantry picker has no mission";
       final handlingChannel = singleHandlingChannel(mission);
       final initialHandling = handlingRunner(mission, handlingChannel);
@@ -272,7 +272,8 @@ class ManipulatorProjectTests {
       final model = mission.robot.model;
       final holdDisplacement = stepperHoldDisplacement(model);
       check(motion.compiler.solver.jointCount() == (yaw ? 4 : 3), "picker plans XYZ and its selected C head");
-      final restoredModel = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
+      final restoredModel =
+        materia.robot.model.RobotModelCodec.decode(materia.robot.model.RobotModelCodec.encode(model));
       for (contact in model.switches) {
         if (contact.role == "home") {
           final restored = [for (candidate in restoredModel.switches) if (candidate.id == contact.id) candidate][0];
@@ -315,7 +316,7 @@ class ManipulatorProjectTests {
       var placed = 0;
       var bytes = 0.0;
       var measuredTicks = 0;
-      var previousPlan:Null<motionkit.trajectory.ExecutionPlan> = null;
+      var previousPlan:Null<materia.motion.trajectory.ExecutionPlan> = null;
       var planned = 0;
       final supports:Array<{object:Int, x:Float, y:Float, z:Float}> = [];
       for (index in 0...6) {
@@ -393,9 +394,9 @@ class ManipulatorProjectTests {
           // Reserve open-loop holding displacement in addition to the contact compliance.
           final supportDepth = currentHandling.pressDepth + 0.002 + holdDisplacement;
           final carton = if (contact.carriedObject != 0) contact.carriedObject else if (contact.linkIndex == 0
-            && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) contact.otherObject else 0;
+            && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object) contact.otherObject else 0;
           final onFixedRoot = contact.carriedObject == 0
-            || (contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink && contact.otherLink == 0);
+            || (contact.otherKind == materia.robot.runtime.RobotContactOtherKind.RobotLink && contact.otherLink == 0);
           if (carton != 0 && onFixedRoot && contact.distance >= -supportDepth && Math.abs(contact.normal.z) >= 0.99) {
             for (seat in supports) {
               if (carton == seat.object
@@ -437,14 +438,14 @@ class ManipulatorProjectTests {
           }
           // The compliant cup deliberately presses at most 3 mm into its intended grasp surface.
           check(contact.linkIndex == toolLink
-            && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object && contact.distance >= -0.004,
+            && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object && contact.distance >= -0.004,
             "picker has no unintended robot contact: link="
             + contact.linkIndex + " (" + model.links[contact.linkIndex].id + "), otherKind="
             + contact.otherKind + ", otherLink=" + contact.otherLink + ", object=" + contact.otherObject + ", distance="
             + contact.distance + ", point=" + contact.position.x + "," + contact.position.y + "," + contact.position.z
             + "; time=" + Present.of(simulation.activeSession()).simulationTime() + "; completed=" + mission.completed);
         }
-        final held = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation);
+        final held = materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation);
         check(held.length <= 1, "picker holds at most one carton");
         if (mission.completed == lastDone) continue;
         check(mission.completed == lastDone + 1, "picker completes each step individually");
@@ -511,11 +512,11 @@ class ManipulatorProjectTests {
   }
 
   /** PP1: model extraction and all legal branches on the authored gantry examples. */
-  static function checkNativeCandidateSet(numeric:motionkit.robot.ManipulatorKinematics,
+  static function checkNativeCandidateSet(numeric:materia.motion.robot.ManipulatorKinematics,
       target:spatialkit.Transform3,
       q:Array<Float>,
-      policy:motionkit.path.OrientationPolicy,
-      candidates:Array<motionkit.robot.CartesianCandidateSampler.LatticeCandidate>):Void {
+      policy:materia.motion.path.OrientationPolicy,
+      candidates:Array<materia.motion.robot.CartesianCandidateSampler.LatticeCandidate>):Void {
     check(candidates.length > 0, 'authored native sampler returns candidates for $policy at q=$q');
     var found = false;
     for (candidate in candidates) {
@@ -525,9 +526,9 @@ class ManipulatorProjectTests {
       }
       found = found || same;
       final actual = numeric.forward(candidate.q);
-      check(motionkit.path.PoseMath.distance(actual, target) < 1e-6,
+      check(materia.motion.path.PoseMath.distance(actual, target) < 1e-6,
         "authored native candidate preserves mounted TCP position");
-      check(motionkit.robot.ToolFreedom.orientationError(actual, target, policy) < 1e-6,
+      check(materia.motion.robot.ToolFreedom.orientationError(actual, target, policy) < 1e-6,
         "authored native candidate satisfies orientation freedom");
       for (joint in 0...q.length) {
         final bound = numeric.manipulator.group.limitsOf(joint);
@@ -543,7 +544,7 @@ class ManipulatorProjectTests {
   }
 
   /** Use exactly the same mounted tool frame as execution, without a device world. */
-  static function analyticTool(generated:GeneratedAssemblyScene):robotkit.manipulation.Manipulator {
+  static function analyticTool(generated:GeneratedAssemblyScene):materia.robot.manipulation.Manipulator {
     final tools = generated.robotTools;
     if (tools == null || tools.length != 1) throw "Analytic fixture requires one authored tool";
     final definition = generated.assemblyDefinition;
@@ -555,7 +556,7 @@ class ManipulatorProjectTests {
       physical.metresPerUnit,
       "analytic mounted TCP",
       tools[0].contact);
-    return robotkit.manipulation.Manipulator(converted.model, converted.model.links[0].id, frame.id);
+    return materia.robot.manipulation.Manipulator(converted.model, converted.model.links[0].id, frame.id);
   }
 
   public static function checkCartesianAnalyticExamples(_root:String):Void {
@@ -570,9 +571,9 @@ class ManipulatorProjectTests {
         GantryPickerSceneFixture.load(fixture.yaw);
       };
       final group = analyticTool(generated);
-      final numeric = motionkit.robot.ManipulatorKinematics(group);
-      final analytic:motionkit.robot.AnalyticIk = motionkit.robot.CartesianAnalyticIk(group);
-      final sampler = motionkit.robot.CartesianCandidateSampler(group);
+      final numeric = materia.motion.robot.ManipulatorKinematics(group);
+      final analytic:materia.motion.robot.AnalyticIk = materia.motion.robot.CartesianAnalyticIk(group);
+      final sampler = materia.motion.robot.CartesianCandidateSampler(group);
       final before = group.numericSolveCount();
       for (sample in 0...100) {
         final q = [for (joint in 0...analytic.jointCount()) {
@@ -584,9 +585,9 @@ class ManipulatorProjectTests {
         if (sample % 10 == 0) {
           final axis = group.tcpPose(q).transformVectorVec(spatialkit.Vec3(0, 0, 1)).toArray();
           for (policy in [
-            motionkit.path.OrientationPolicy.Fixed,
-            motionkit.path.OrientationPolicy.FreeAboutTool,
-            motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(axis), 0.1)
+            materia.motion.path.OrientationPolicy.Fixed,
+            materia.motion.path.OrientationPolicy.FreeAboutTool,
+            materia.motion.path.OrientationPolicy.Cone(materia.motion.path.Direction3.of(axis), 0.1)
           ]) {
             checkNativeCandidateSet(numeric,
               target,
@@ -596,16 +597,19 @@ class ManipulatorProjectTests {
           }
         }
 
-        for (freedom in [motionkit.path.OrientationPolicy.Fixed, motionkit.path.OrientationPolicy.FreeAboutTool]) {
+        for (freedom in [
+          materia.motion.path.OrientationPolicy.Fixed,
+          materia.motion.path.OrientationPolicy.FreeAboutTool
+        ]) {
           var original = false;
           for (answer in analytic.branches(target, q, freedom)) {
             var same = true;
             for (joint in 0...q.length) same = same && Math.abs(answer.q[joint] - q[joint]) < 1e-6;
             original = original || same;
             final actual = numeric.forward(answer.q);
-            check(motionkit.path.PoseMath.distance(actual, target) < 1e-6,
+            check(materia.motion.path.PoseMath.distance(actual, target) < 1e-6,
               "authored gantry branch preserves the mounted TCP position");
-            check(motionkit.robot.ToolFreedom.orientationError(actual, target, freedom) < 1e-6,
+            check(materia.motion.robot.ToolFreedom.orientationError(actual, target, freedom) < 1e-6,
               "authored gantry branch preserves the permitted tool orientation");
           }
           check(original, "authored gantry analytic branches contain the original configuration");
@@ -627,10 +631,10 @@ class ManipulatorProjectTests {
         generated.physical,
         generated.assemblyState);
       final model = converted.model;
-      var arm:Null<robotkit.manipulation.Manipulator> = null;
+      var arm:Null<materia.robot.manipulation.Manipulator> = null;
       for (frame in model.frames) {
         if (frame.name == "toolFlange robot flange") {
-          final candidate = robotkit.manipulation.Manipulator(model, model.links[0].id, frame.id);
+          final candidate = materia.robot.manipulation.Manipulator(model, model.links[0].id, frame.id);
           if (candidate.group.count() == 6) {
             arm = candidate;
             break;
@@ -639,9 +643,9 @@ class ManipulatorProjectTests {
       }
       if (arm == null) throw "analytic cobot has no six-joint tool chain";
       final group = arm;
-      final numeric = motionkit.robot.ManipulatorKinematics(arm);
-      final analytic = motionkit.robot.EaikAnalyticIk(arm);
-      final sampler = motionkit.robot.SerialCandidateSampler(group);
+      final numeric = materia.motion.robot.ManipulatorKinematics(arm);
+      final analytic = materia.motion.robot.EaikAnalyticIk(arm);
+      final sampler = materia.motion.robot.SerialCandidateSampler(group);
       final before = group.numericSolveCount();
       for (sample in 0...200) {
         final q = [for (joint in 0...6) {
@@ -654,9 +658,9 @@ class ManipulatorProjectTests {
         if (sample % 10 == 0) {
           final axis = group.tcpPose(q).transformVectorVec(spatialkit.Vec3(0, 0, 1)).toArray();
           for (policy in [
-            motionkit.path.OrientationPolicy.Fixed,
-            motionkit.path.OrientationPolicy.FreeAboutTool,
-            motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(axis), 0.1)
+            materia.motion.path.OrientationPolicy.Fixed,
+            materia.motion.path.OrientationPolicy.FreeAboutTool,
+            materia.motion.path.OrientationPolicy.Cone(materia.motion.path.Direction3.of(axis), 0.1)
           ]) {
             checkNativeCandidateSet(numeric,
               target,
@@ -688,13 +692,13 @@ class ManipulatorProjectTests {
   public static function checkRobotArmAnalytic(_root:String):Void {
     final generated = RobotArmSceneFixture.load();
     final arm = analyticTool(generated);
-    final numeric = motionkit.robot.ManipulatorKinematics(arm);
+    final numeric = materia.motion.robot.ManipulatorKinematics(arm);
     var at = spatialkit.Transform3.identity();
     final geometry:Array<{id:String, origin:Array<Float>, axis:Array<Float>}> = [];
     for (joint in arm.pathJoints()) {
       final frame = at.compose(spatialkit.Transform3.fromArrays(joint.parentFramePosition,
         joint.parentFrameRotation));
-      if (joint.type != robotkit.model.JointType.Fixed) {
+      if (joint.type != materia.robot.model.JointType.Fixed) {
         geometry.push({
           id: joint.id,
           origin: frame.translation().toArray(),
@@ -705,8 +709,8 @@ class ManipulatorProjectTests {
         joint.childFrameRotation).inverse());
     }
     println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
-    final analytic = motionkit.robot.EaikKinematics(arm);
-    final tolerance = motionkit.kinematics.IkTolerance(1e-6, 1e-6);
+    final analytic = materia.motion.robot.EaikKinematics(arm);
+    final tolerance = materia.motion.kinematics.IkTolerance(1e-6, 1e-6);
     for (sample in 0...100) {
       final q = [for (joint in 0...6) {
         final bounds = arm.group.limitsOf(joint);
@@ -761,7 +765,7 @@ class ManipulatorProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "scene-clearance fixture builds: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "Scene-clearance fixture needs its joint mission";
     var ticks = 0;
     while (mission.failure == null && ticks < 300) {
@@ -841,7 +845,7 @@ class ManipulatorProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "held-clearance fixture builds: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final object = simulation.environmentObject("held-clearance-probe");
     if (mission == null || object == null) throw "Held-clearance fixture needs its robot and loose object";
     final flange = [for (hull in mission.robot.shapes) if (hull.shape.name == "toolFlange") hull];
@@ -946,7 +950,7 @@ class ManipulatorProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "robot arm builds in the shared simulation: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "the robot arm has no mission";
     simulation.step();
     function pose(id:String):simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual {
@@ -968,7 +972,7 @@ class ManipulatorProjectTests {
       simulation.step();
       final failure = mission.failure;
       if (failure != null) throw 'the arm mission failed after ${mission.completed} steps: $failure';
-      final held = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation);
+      final held = materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation);
       check(held.length == 0 || held.join(",") == "project:workpiece",
         "only the workpiece is ever held (" + held.join(",") + ")");
       lift = Math.max(lift, pose("project:workpiece").position[2] - startWork[2]);
@@ -1018,7 +1022,8 @@ class ManipulatorProjectTests {
     }
     // A reset puts the workpiece back and starts the mission over.
     check(simulation.reset(), "the arm simulation resets");
-    check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0, "a reset holds nothing");
+    check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+      "a reset holds nothing");
     simulation.step();
     final restored = pose("project:workpiece").position;
     check(Math.abs(restored[0] - startWork[0]) < 0.002 && Math.abs(restored[2] - startWork[2]) < 0.002,
@@ -1027,12 +1032,12 @@ class ManipulatorProjectTests {
     var until = Present.of(simulation.activeSession()).simulationTime() + 30;
     while (!again && Present.of(simulation.activeSession()).simulationTime() < until) {
       simulation.step();
-      again = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0;
+      again = materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0;
     }
     check(again, 'the mission picks again after a reset (${mission.failure})');
     // A reset in the middle of a step cancels that step through the robot's runtime, still answering, and the
     // mission starts over without a fault.
-    check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0,
+    check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0,
       "the workpiece is held when the reset comes");
     check(simulation.reset(), "the arm simulation resets with a step running");
     check(mission.failure == null && mission.stepIndex == 0 && mission.completed == 0,
@@ -1041,7 +1046,7 @@ class ManipulatorProjectTests {
     until = Present.of(simulation.activeSession()).simulationTime() + 30;
     while (!thrice && Present.of(simulation.activeSession()).simulationTime() < until) {
       simulation.step();
-      thrice = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0;
+      thrice = materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0;
     }
     check(thrice && mission.failure == null, 'the mission picks again after a reset mid-step (${mission.failure})');
     session.dispose();
@@ -1066,7 +1071,7 @@ class ManipulatorProjectTests {
         session.dispose();
       }
       check(simulation.rebuild(session.sensors, session.scene, session), "track arm builds: " + simulation.error);
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Track arm has no mission";
       final handlingChannel = singleHandlingChannel(mission);
       final indices = handlingRunner(mission, handlingChannel).motion.jointIndices;
@@ -1101,13 +1106,14 @@ class ManipulatorProjectTests {
 
   static function checkTrackArmPath(simulation:ApplicationSimulation,
       mission:MissionPlayer,
-      motion:motionkit.robot.ManipulatorMotion):Void {
+      motion:materia.motion.robot.ManipulatorMotion):Void {
     final handlingChannel = singleHandlingChannel(mission);
     final solver = motion.compiler.solver;
     final entry = [0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
-    motion.run(motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
-      motionkit.MotionOptions(),
-      motionkit.program.Blend.ExactStop)]));
+    motion.run(materia.motion.program.MotionProgram([materia.motion
+      .program.MotionOp.MoveJ(materia.motion.program.MoveTarget.JointTarget(entry),
+      materia.motion.MotionOptions(),
+      materia.motion.program.Blend.ExactStop)]));
     var limit = Present.of(simulation.activeSession()).simulationTime() + 60;
     while (!motion.completed && motion.failure == null
       && Present.of(simulation.activeSession()).simulationTime() < limit) {
@@ -1117,15 +1123,15 @@ class ManipulatorProjectTests {
     check(motion.completed && motion.failure == null, "track coordinated entry: " + motion.failure);
     final start = solver.forward(entry);
     final stop = spatialkit.Transform3(start.x + 2.6, start.y, start.z, start.qx, start.qy, start.qz, start.qw);
-    final path = motionkit.path.PosePath(motionkit.robot.HandlingPlanRunner.FRAME,
-      [motionkit.path.PoseLine(motionkit.path.PoseWaypoint(start, 0.002, 0.02),
-      motionkit.path.PoseWaypoint(stop, 0.002, 0.02),
-      motionkit.path.OrientationPolicy.FreeAboutTool,
+    final path = materia.motion.path.PosePath(materia.motion.robot.HandlingPlanRunner.FRAME,
+      [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(start, 0.002, 0.02),
+      materia.motion.path.PoseWaypoint(stop, 0.002, 0.02),
+      materia.motion.path.OrientationPolicy.FreeAboutTool,
       0.1,
       0.08)]);
     // 1.2 m conservatively bounds this arm's links, joint housings and tool reach.
     check(path.length() > 2 * 1.2, "coordinated path exceeds twice the arm's reach");
-    final kinematics = cast(solver, motionkit.robot.ManipulatorKinematics);
+    final kinematics = cast(solver, materia.motion.robot.ManipulatorKinematics);
     kinematics.preferredPosture = entry;
     check(kinematics.manipulator.external[0] && kinematics.manipulator.swivel == null,
       "coordinated planning derives the track without inventing a swivel");
@@ -1133,24 +1139,24 @@ class ManipulatorProjectTests {
     // default holds station axes while it picks and places at each station.
     final rail = kinematics.manipulator.group.limitsOf(0);
     final cells = Math.ceil((rail.upper - rail.lower) / (motion.compiler.perJointMaxJump[0] * 0.5)) + 1;
-    final sampling = motionkit.robot.CandidateProblem.CandidateSamplingOptions(8,
+    final sampling = materia.motion.robot.CandidateProblem.CandidateSamplingOptions(8,
       3,
       8,
       true,
-      {externalRanges: [motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, rail.lower, rail.upper, cells)]});
+      {externalRanges: [materia.motion.robot.ExternalAxisGrid.ExternalAxisRange(0, rail.lower, rail.upper, cells)]});
     final coordinated =
-      motion.compiler.withJointPathPlanner(motionkit.robot.StructuredJointPathPlanner(kinematics.manipulator,
+      motion.compiler.withJointPathPlanner(materia.motion.robot.StructuredJointPathPlanner(kinematics.manipulator,
       sampling,
       null,
       null,
       {preferenceSource: kinematics}));
-    motion = motionkit.robot.ManipulatorMotion(motion.robot,
+    motion = materia.motion.robot.ManipulatorMotion(motion.robot,
       coordinated,
       _ -> null,
       () -> ({events: [], overflow: false}),
       motion.jointIndices);
-    motion.run(motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path,
-      motionkit.robot.HandlingPlanRunner.FRAME,
+    motion.run(materia.motion.program.MotionProgram([materia.motion.program.MotionOp.FollowPath(path,
+      materia.motion.robot.HandlingPlanRunner.FRAME,
       0.08,
       [])]));
     var worst = 0.0;

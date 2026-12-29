@@ -13,7 +13,7 @@ import machinekit.robotics.CobotClass;
 import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import robotkit.collision.CollisionClearance;
+import materia.robot.collision.CollisionClearance;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

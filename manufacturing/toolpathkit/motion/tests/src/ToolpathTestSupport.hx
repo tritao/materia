@@ -1,26 +1,26 @@
 import RobotKitRuntime;
 import cnckit.CncCompiler;
 import machinekit.motionbridge.MachineKitRobotCompiler;
-import motionkit.event.ChannelKind;
-import motionkit.event.EventValue;
-import motionkit.path.OrientationPolicy;
-import motionkit.program.MotionProgram;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MotionSystem;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.testing.MotionKitTestSupport;
-import robotkit.device.DeviceBinding;
-import robotkit.device.DeviceLayout;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import robotkit.model.Actuator;
-import robotkit.model.JointType;
-import robotkit.model.Transmission;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.VirtualDeviceOptions;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationHarness;
+import materia.motion.event.ChannelKind;
+import materia.motion.event.EventValue;
+import materia.motion.path.OrientationPolicy;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.MotionSystem;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.motion.testing.MotionKitTestSupport;
+import materia.robot.device.DeviceBinding;
+import materia.robot.device.DeviceLayout;
+import materia.robot.execution.ProcessChannelDeclaration;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.model.Actuator;
+import materia.robot.model.JointType;
+import materia.robot.model.Transmission;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.runtime.VirtualDeviceOptions;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationHarness;
 import std.Int64;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
@@ -29,10 +29,10 @@ class ToolpathTestSupport extends MotionKitTestSupport {
   /** Explicit synthetic drive data for these execution fixtures, never machine ratings. */
   public static function statedDrives(blueprint:MotionSystemBlueprint):MotionSystemBlueprint {
     for (joint in blueprint.model.joints) {
-      if (joint.type == robotkit.model.JointType.Fixed) continue;
-      final cap = joint.type == robotkit.model.JointType.Prismatic ? 20.0 : 20000.0;
+      if (joint.type == materia.robot.model.JointType.Fixed) continue;
+      final cap = joint.type == materia.robot.model.JointType.Prismatic ? 20.0 : 20000.0;
       final source = joint.type
-        == robotkit.model.JointType.Prismatic ? "Toolpath execution fixture: stated synthetic linear jerk 20 m/s^3"
+        == materia.robot.model.JointType.Prismatic ? "Toolpath execution fixture: stated synthetic linear jerk 20 m/s^3"
         : "Toolpath execution fixture: stated synthetic rotary jerk 20000 rad/s^3";
       joint.limits.setJerk(cap, source);
       joint.mechanicalLimits?.setJerk(cap, source);
@@ -44,7 +44,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
   public static function deployedDrives(blueprint:MotionSystemBlueprint):MotionSystemBlueprint {
     statedDrives(blueprint);
     final deployed = RobotRuntimeCompiler.compile(blueprint.model,
-      robotkit.profile.RobotProfile(),
+      materia.robot.profile.RobotProfile(),
       blueprint.runtime.revision,
       blueprint.runtime.calibrationRevision);
     deployed.ownerPeriodNs = blueprint.runtime.ownerPeriodNs;
@@ -72,7 +72,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       cnc:MotionCncRig,
       source:String,
       joints:Array<Float>,
-      planId:Int64):motionkit.robot.CompiledProgram {
+      planId:Int64):materia.motion.robot.CompiledProgram {
     final parsed = CncCompiler.compileDetailed(source, cnc.controller, cnc.start, cnc.binding.travel);
     for (diagnostic in parsed.diagnostics) {
       if (diagnostic.severity
@@ -98,7 +98,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     var wired:Null<DeviceBinding> = null;
     if (virtualDevice) {
       options = VirtualDeviceOptions();
-      final inputs:Array<robotkit.device.DeviceInput> = [];
+      final inputs:Array<materia.robot.device.DeviceInput> = [];
       for (contact in blueprint.model.switches) {
         final drives:Array<Actuator> = [];
         for (actuator in blueprint.model.actuators) {
@@ -109,7 +109,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
           }
         }
         if (drives.length != 1) throw "CNC switch needs one physical drive side: " + contact.id;
-        inputs.push(robotkit.device.DeviceInput(inputs.length, contact.id, drives[0].id, false));
+        inputs.push(materia.robot.device.DeviceInput(inputs.length, contact.id, drives[0].id, false));
       }
       wired = DeviceBinding.bind(blueprint.model,
         DeviceLayout(DeviceLayout.forActuators(blueprint.model, 2).channels, inputs),
@@ -129,7 +129,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
     if (virtualDevice) {
-      final sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime,
+      final sides = materia.robot.device.DeviceHomingSides.install(runtime, blueprint.runtime,
         wired ?? throw Exception("Missing wired device"), 0.01);
       final homing = MotionSystem(robot, blueprint);
       homing.configureRuntimeHoming(runtime, () -> {}, sides);
@@ -164,7 +164,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       channel -> channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
       () -> runtime.pollEvents(),
       null,
-      {pathClock: motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001)});
+      {pathClock: materia.motion.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001)});
     motion.run(program);
     final afterHome = robot.snapshot();
     check(motion.running,

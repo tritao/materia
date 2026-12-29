@@ -5,8 +5,8 @@ import gearkit.ConjugateRack;
 import gearkit.GearSpec;
 import gearkit.HobDesign;
 import gearkit.Involute;
-import motionkit.program.MotionOp;
-import motionkit.trajectory.Trajectory;
+import materia.motion.program.MotionOp;
+import materia.motion.trajectory.Trajectory;
 import spatialkit.Vec3;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.ToolpathChannels;
@@ -182,30 +182,31 @@ class HobbingCamTests {
     check(feedFound && infeedFound && tiltFound && gearFound && stopFound,
       "CAM lowers to motion, gearbox and measured spindle barriers");
     // Compile the actual lowered program, including absolute A/C positions from nonzero starts.
-    final m = robotkit.model.RobotModel("hobbing logical axes");
-    final base = m.addLink(robotkit.model.Link("base"));
+    final m = materia.robot.model.RobotModel("hobbing logical axes");
+    final base = m.addLink(materia.robot.model.Link("base"));
     for (id in binding.gearJointIds) {
-      final link = m.addLink(robotkit.model.Link(id + " link"));
-      final joint = m.addJoint(robotkit.model.Joint(id,
-        id == "X" || id == "Y" || id == "Z" ? robotkit.model.JointType.Prismatic : robotkit.model.JointType.Continuous,
+      final link = m.addLink(materia.robot.model.Link(id + " link"));
+      final joint = m.addJoint(materia.robot.model.Joint(id,
+        id == "X" || id == "Y" || id == "Z"
+        ? materia.robot.model.JointType.Prismatic : materia.robot.model.JointType.Continuous,
         base,
         link));
-      joint.limits = robotkit.model.JointLimits(-1, 1, 1, 10, 2);
+      joint.limits = materia.robot.model.JointLimits(-1, 1, 1, 10, 2);
     }
-    final axes = [for (id in ["X", "Y", "Z"]) motionkit.axis.MotionAxisBlueprint(id, [id], -1, 1, 1, 2,
+    final axes = [for (id in ["X", "Y", "Z"]) materia.motion.axis.MotionAxisBlueprint(id, [id], -1, 1, 1, 2,
       {homePosition: 0})];
-    final blueprint = motionkit.robot.MotionSystemBlueprint(m,
-      robotkit.runtime.RobotRuntimeBlueprint(1, 6, 7),
+    final blueprint = materia.motion.robot.MotionSystemBlueprint(m,
+      materia.robot.runtime.RobotRuntimeBlueprint(1, 6, 7),
       axes);
-    final solver = motionkit.robot.AxisKinematics(blueprint, "X", "Y", "Z");
-    final validation = motionkit.trajectory.ValidationLimits(6, std.Int64.ofInt(1), std.Int64.ofInt(0));
+    final solver = materia.motion.robot.AxisKinematics(blueprint, "X", "Y", "Z");
+    final validation = materia.motion.trajectory.ValidationLimits(6, std.Int64.ofInt(1), std.Int64.ofInt(0));
     for (j in 0...6) {
       validation.position(j, -1, 1);
       validation.velocity(j, 1);
       validation.acceleration(j, 2);
       validation.jerk(j, 10);
     }
-    final compiler = motionkit.robot.ProgramCompiler(solver,
+    final compiler = materia.motion.robot.ProgramCompiler(solver,
       validation,
       "hobber-axes",
       {
@@ -213,7 +214,7 @@ class HobbingCamTests {
         maxAcceleration: [for (_ in 0...6) 2.0],
         maxJerk: [for (_ in 0...6) 10.0],
         jerkProvenance: [for (_ in 0...6) "HobbingCamTests explicit scenario jerk input"],
-        startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01)
+        startTolerances: materia.motion.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01)
       });
     final compiled = compiler.compile(program, [0.06, 0.0, 0.0, 0.2, 0.0, 0.7], std.Int64.ofInt(1));
     var cuttingOpIndex = -1;

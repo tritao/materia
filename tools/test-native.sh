@@ -21,14 +21,14 @@ command -v ninja >/dev/null 2>&1 && generator=(-G Ninja)
 kits=(
   "cadkit|cad|-DCADKIT_BUILD_TESTS=ON|"
   "collisionkit|core/collisionkit/native|-DBUILD_TESTING=ON|"
-  "motionkit|robotics/motionkit/native|-DBUILD_TESTING=ON|"
-  "trajectorykit|robotics/trajectorykit/native|-DBUILD_TESTING=ON|"
+  "motionkit|robotics/motion/native|-DBUILD_TESTING=ON|"
+  "trajectorykit|robotics/trajectory/native|-DBUILD_TESTING=ON|"
   "stockkit|manufacturing/stockkit/native|-DBUILD_TESTING=ON|"
-  "robotkit|robotics/robotkit|-DRK_BUILD_TESTS=ON|"
+  "robotkit|robotics/robot|-DRK_BUILD_TESTS=ON|"
   "scenekit|core/scenekit|-DNK_BUILD_TESTS=ON|-L scene"
   "simkit|sim/simkit|-DNK_BUILD_TESTS=ON|-L sim"
-  "sensorkit|robotics/sensorkit|-DNK_BUILD_TESTS=ON|-L sensor"
-  "visionkit|robotics/visionkit/native|-DVK_BUILD_TESTS=ON|"
+  "sensorkit|robotics/sensor|-DNK_BUILD_TESTS=ON|-L sensor"
+  "visionkit|robotics/vision/native|-DVK_BUILD_TESTS=ON|"
 )
 
 # Host crates only: the pendant firmware and the Nucleo board crate build for an embedded target
@@ -38,8 +38,8 @@ crates=(
   manufacturing/machinekit/operator_link
   manufacturing/machinekit/pendant_core
   manufacturing/machinekit/pendant_virtual
-  robotics/robotkit/device_protocol
-  robotics/robotkit/device_virtual
+  robotics/robot/device_protocol
+  robotics/robot/device_virtual
 )
 
 wanted() {

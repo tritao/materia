@@ -255,8 +255,8 @@ milestone candidate).
 ## Verification before reporting
 
 Run, on the final head, sequentially: `humankit/tests`, `humankit/sim/tests`,
-`animkit/tests`, `automationkit/tests`, `robotkit/tests`,
-`robotkit/tests/mujoco`, `app/tests`, a build of `app`, and native SimKit and
+`animkit/tests`, `automation/tests`, `robot/tests`,
+`robot/tests/mujoco`, `app/tests`, a build of `app`, and native SimKit and
 RobotKit in a fresh default-Release configure (commands in the M4 plan).
 Report per-milestone commits and results, the example's placement numbers,
 and stop — don't merge to main.

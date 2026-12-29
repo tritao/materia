@@ -1,6 +1,6 @@
 import kinematicskit.KinematicPeriods;
-import motionkit.robot.JointLifts;
-import robotkit.manipulation.Manipulator;
+import materia.motion.robot.JointLifts;
+import materia.robot.manipulation.Manipulator;
 
 /** Choose periodic turns from the preceding handling state, retaining the complete checked stroke.
  * Endpoint geometry is invariant; the transfer itself still needs ordinary collision planning.

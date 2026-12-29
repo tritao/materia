@@ -1,10 +1,10 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyFrames;
+import materia.motion.path.PoseMath;
+import materia.motion.robot.ManipulatorKinematics;
 import materia.project.SceneArtifact;
-import motionkit.path.PoseMath;
-import motionkit.robot.ManipulatorKinematics;
-import robotkit.manipulation.Manipulator;
+import materia.robot.manipulation.Manipulator;
 
 class ReferenceArmsPreview {
   static final ROOT:String = ReferenceAssetLocation.DIRECTORY + "/";
@@ -103,7 +103,7 @@ class ReferenceArmsPreview {
       check(collisions == expectedCollisions, "Visual materials must retain source collision pieces exactly once");
       final planningWindows:Array<String> = [];
       for (joint in converted.model.joints) {
-        if (joint.type == robotkit.model.JointType.Continuous) {
+        if (joint.type == materia.robot.model.JointType.Continuous) {
           // Analytic turn enumeration needs a finite study window. The saved source
           // scene retains a continuous joint with no invented mechanical stop.
           joint.limits.lower = -Math.PI;
@@ -148,11 +148,11 @@ class ReferenceArmsPreview {
         final independent = spatialkit.Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
         check(PoseMath.distance(target, independent) < 1e-8 && PoseMath.angle(target, independent) < 1e-7,
           '$id: source URDF FK differs at sample $sample');
-        final candidates:Array<motionkit.robot.AnalyticIk.AnalyticBranch> = solver.exact?.branches(target,
+        final candidates:Array<materia.motion.robot.AnalyticIk.AnalyticBranch> = solver.exact?.branches(target,
           q) ?? [];
         if (candidates.length == 0) {
           final seed = [for (i in 0...6) q[i] + 0.025 * Math.sin(i + 1)];
-          final solved = solver.solvePose(target, seed, motionkit.kinematics.IkTolerance(1e-6, 1e-6, 400, 0.005));
+          final solved = solver.solvePose(target, seed, materia.motion.kinematics.IkTolerance(1e-6, 1e-6, 400, 0.005));
           if (solved == null) throw '$id: analytic and numerical inverse lost sample $sample: ${solver.lastFailure}';
           final pose = numeric.forward(solved);
           check(PoseMath.distance(target, pose) < 1e-6 && PoseMath.angle(target, pose) < 1e-6,

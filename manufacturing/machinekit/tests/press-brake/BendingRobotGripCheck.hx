@@ -8,9 +8,9 @@ import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.process.pressbrake.PressBendFollowTarget;
 import materia.cad.sheetmetal.Sheet;
+import materia.robot.manipulation.IkOptions;
+import materia.robot.manipulation.Manipulator;
 import materialkit.sheetmetal.SheetDiagnosis;
-import robotkit.manipulation.IkOptions;
-import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
@@ -30,8 +30,8 @@ class BendingRobotGripCheck implements GripCheck {
   final gripFromTcp:Transform3;
   final cellFixtures:Null<collisionkit.CollisionDescription>;
   final options:IkOptions;
-  final lifts:motionkit.robot.JointLifts;
-  final inverse:motionkit.robot.AnalyticIk;
+  final lifts:materia.motion.robot.JointLifts;
+  final inverse:materia.motion.robot.AnalyticIk;
   final initialFaceAUp:Null<Bool>;
   final checked:Array<BendingReachStroke> = [];
   final clamped:Array<{setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke, q:Array<Float>}> = [];
@@ -47,7 +47,7 @@ class BendingRobotGripCheck implements GripCheck {
     initialFaceAUp = context.initialFaceAUp;
     options = IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
     lifts = BendingRobotGeometry.lifts(arm);
-    inverse = motionkit.robot.BranchIk.of(arm, motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
+    inverse = materia.motion.robot.BranchIk.of(arm, materia.motion.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
   }
 
   public function checkCandidates(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>,
@@ -280,7 +280,7 @@ class BendingRobotGripCheck implements GripCheck {
       fixtures.push(body);
     }
     final stock = PressCollisionGeometry.sheet(sheet, pose);
-    final distance = motionkit.robot.HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT;
+    final distance = materia.motion.robot.HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT;
     for (grip in [previous, step.grip]) {
       final contact = PressBendFollowTarget.atPose(sheet, pose, grip, baseFromPress, gripFromTcp);
       final normal = grip.frame(sheet, pose).plane.normal;

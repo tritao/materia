@@ -3,10 +3,10 @@ package simkit.ui;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import robotkit.core.SensorFrame;
-import robotkit.kinematics.RobotKinematics;
-import robotkit.model.JointType;
-import robotkit.model.Sensor;
+import materia.robot.core.SensorFrame;
+import materia.robot.kinematics.RobotKinematics;
+import materia.robot.model.JointType;
+import materia.robot.model.Sensor;
 import spatialkit.Transform3;
 
 /** World-space pose visual for a robot link or body. */

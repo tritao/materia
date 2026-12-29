@@ -4,11 +4,11 @@ import cadbridge.AssemblySimulationBridge;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.IndustrialArmClass;
 import machinekit.testing.RobotArmFixture;
-import motionkit.kinematics.SixAxisConfiguration;
-import motionkit.path.PoseMath;
-import motionkit.robot.EaikKinematics;
-import motionkit.robot.ManipulatorKinematics;
-import robotkit.manipulation.Manipulator;
+import materia.motion.kinematics.SixAxisConfiguration;
+import materia.motion.path.PoseMath;
+import materia.motion.robot.EaikKinematics;
+import materia.motion.robot.ManipulatorKinematics;
+import materia.robot.manipulation.Manipulator;
 
 /** Authored mechanisms and production limits; no supplied OPW parameters. */
 class RobotArmAnalyticTests {
@@ -32,8 +32,8 @@ class RobotArmAnalyticTests {
     check(arm.group.count() == 6, "Industrial arm must compile to six joints");
     final analytic = EaikKinematics(arm);
     final numeric = ManipulatorKinematics(arm);
-    final eaik = motionkit.robot.EaikChain(arm);
-    final eaikLabels = motionkit.robot.EaikConfiguration(eaik);
+    final eaik = materia.motion.robot.EaikChain(arm);
+    final eaikLabels = materia.motion.robot.EaikConfiguration(eaik);
     final seen = [for (_ in 0...8) false];
     var complete = 0;
     var maximum = 0;
@@ -113,15 +113,15 @@ class RobotArmAnalyticTests {
           for (slot in 0...8) {
             final source = [for (branch in branches) if (branch.branch == slot) branch][0];
             final pin:SixAxisConfiguration = source.configuration ?? throw Exception("Missing configuration");
-            final request = motionkit.kinematics.PathRequest([0.0, 1.0],
+            final request = materia.motion.kinematics.PathRequest([0.0, 1.0],
               [target, target],
               source.q,
-              motionkit.kinematics.IkTolerance(1e-6, 1e-6),
+              materia.motion.kinematics.IkTolerance(1e-6, 1e-6),
               [for (_ in 0...6) 1.0],
               [for (_ in 0...6) 1.0]);
-            final problem = motionkit.robot.CandidateProblem(arm,
+            final problem = materia.motion.robot.CandidateProblem(arm,
               request,
-              motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, {configuration: pin}));
+              materia.motion.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, {configuration: pin}));
             check(problem.family == "EAIK", "Authored industrial ladder must use the analytic backend");
             for (layer in problem.samples) {
               check(layer.candidates.length > 0, 'Authored configuration pin lost slot $slot');
@@ -130,10 +130,10 @@ class RobotArmAnalyticTests {
                   "Authored pinned candidates preserve labels and physical turns");
               }
             }
-            final selected = motionkit.robot.StructuredLadder.search(problem);
+            final selected = materia.motion.robot.StructuredLadder.search(problem);
             check(selected.diagnostic == null, "Every authored configuration pin selects a complete route");
-            final refiner = motionkit.robot.AnalyticPathRefiner(arm, problem, selected);
-            check(pin.accepts(refiner.sample(0.5, target, motionkit.path.OrientationPolicy.Fixed,
+            final refiner = materia.motion.robot.AnalyticPathRefiner(arm, problem, selected);
+            check(pin.accepts(refiner.sample(0.5, target, materia.motion.path.OrientationPolicy.Fixed,
               source.q).configuration),
               "Every authored configuration pin survives native sampling, selection and refinement");
           }

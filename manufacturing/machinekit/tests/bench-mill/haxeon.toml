@@ -20,9 +20,9 @@ dependencies = [
   "machinekit-tooling",
   "manufacturingkit",
   "materia-cad",
+  "materia-robot-autonomy",
   "materialkit",
   "projectkit",
-  "robotkit-autonomy",
   "toolpathkit",
   "toolpathkit-motion",
 ]

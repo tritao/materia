@@ -20,28 +20,28 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneContactRegistration.SceneContactWork;
-import processkit.ContactProbeRunner.ContactProbeRequest;
-import processkit.ProbeMotionPlanner;
-import processkit.ProbeWire;
-import processkit.WeldScenePlan;
-import processkit.WeldStationCandidates;
-import processkit.WeldStationPlanner;
-import processkit.WeldStationPlanner.WeldStationCandidate;
-import processkit.WeldStationPlanner.WeldStationPlan;
-import processkit.WeldStationPlanner.WeldStationPlanFailure;
-import processkit.WeldingPlanRunner;
-import processkit.WeldingPlanRunner.WeldPlanning;
-import processkit.perception.ContactMeasurement;
-import robotkit.collision.CollisionClearance;
-import robotkit.collision.CollisionSceneBuilder;
-import robotkit.manipulation.JointRoute;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
-import robotkit.navigation.AStarPlanner;
-import robotkit.navigation.Costmap2;
-import robotkit.navigation.FloorMap;
-import robotkit.navigation.FloorMap.FloorBox;
-import robotkit.spatial.SpatialOps;
+import materia.process.ContactProbeRunner.ContactProbeRequest;
+import materia.process.ProbeMotionPlanner;
+import materia.process.ProbeWire;
+import materia.process.WeldScenePlan;
+import materia.process.WeldStationCandidates;
+import materia.process.WeldStationPlanner;
+import materia.process.WeldStationPlanner.WeldStationCandidate;
+import materia.process.WeldStationPlanner.WeldStationPlan;
+import materia.process.WeldStationPlanner.WeldStationPlanFailure;
+import materia.process.WeldingPlanRunner;
+import materia.process.WeldingPlanRunner.WeldPlanning;
+import materia.process.perception.ContactMeasurement;
+import materia.robot.collision.CollisionClearance;
+import materia.robot.collision.CollisionSceneBuilder;
+import materia.robot.manipulation.JointRoute;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
+import materia.robot.navigation.AStarPlanner;
+import materia.robot.navigation.Costmap2;
+import materia.robot.navigation.FloorMap;
+import materia.robot.navigation.FloorMap.FloorBox;
+import materia.robot.spatial.SpatialOps;
 import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -58,7 +58,7 @@ class MobileWeldStationsFixture {
   public final seams:Array<WeldSeam>;
   final probeFaces:Array<materia.project.SceneContactRegistration.SceneContactFace>;
   final probeGeometry:WeldProbeGeometry;
-  final probeLink:robotkit.model.LinkId;
+  final probeLink:materia.robot.model.LinkId;
   final probeTip:Transform3;
   final probeWireDiameter:Float;
   final probeStickout:Float;
@@ -125,7 +125,7 @@ class MobileWeldStationsFixture {
       final tcpCamera = transform(AssemblyFrames.compose(AssemblyFrames.inverse(state.worldConnector(contact.occurrence,
         contact.connector)), state.worldConnector(sensor.mount.occurrence, sensor.mount.connector)),
         scene.metresPerUnit);
-      opticalRolls = processkit.WeldLaserView.rolls(tcpCamera, Vec3.fromArray(calibration.sheetNormal),
+      opticalRolls = materia.process.WeldLaserView.rolls(tcpCamera, Vec3.fromArray(calibration.sheetNormal),
         calibration.sheetOffsetMeters);
     }
     viewRolls = opticalRolls;
@@ -233,9 +233,9 @@ class MobileWeldStationsFixture {
     for (face in probeFaces) {
       if (!work.contains(face.member)) work.push(face.member);
     }
-    processkit.WeldCollisionPolicy.apply(scene,
+    materia.process.WeldCollisionPolicy.apply(scene,
       scene.memberObjects(work),
-      processkit.WeldPathPlanner.AIR_MARGIN,
+      materia.process.WeldPathPlanner.AIR_MARGIN,
       CollisionClearance.CONTACT_MARGIN);
     collisionScenes.set(station.id, scene);
     return scene;
@@ -273,7 +273,7 @@ class MobileWeldStationsFixture {
       rotation: [0.0, 0.0, 2 * Math.PI / 180],
       measurementError: 0.00001,
       calibratedError: 0.0,
-      contactOffset: processkit.tool.WeldArcModel.TOUCH_TOLERANCE,
+      contactOffset: materia.process.tool.WeldArcModel.TOUCH_TOLERANCE,
       faces: probeFaces
     };
   }
@@ -294,9 +294,9 @@ class MobileWeldStationsFixture {
       for (face in probeFaces) {
         if (!workMembers.contains(face.member)) workMembers.push(face.member);
       }
-      processkit.WeldCollisionPolicy.apply(scene,
+      materia.process.WeldCollisionPolicy.apply(scene,
         scene.memberObjects(workMembers),
-        processkit.WeldPathPlanner.AIR_MARGIN,
+        materia.process.WeldPathPlanner.AIR_MARGIN,
         CollisionClearance.CONTACT_MARGIN);
       final wire = ProbeWire.describe(scene, arm, {
         link: probeLink,
@@ -352,7 +352,7 @@ class MobileWeldStationsFixture {
         request = sequence.observeMeasurement(ContactMeasurement({
           sensorId: "registration-preflight",
           sensorFrame: "preflight/tool-tcp",
-          sensorKind: processkit.tool.WeldSensor.KIND,
+          sensorKind: materia.process.tool.WeldSensor.KIND,
           coordinateFrame: "robot/root",
           sequence: timestamp,
           sourceTimestampNs: timestamp,
@@ -443,7 +443,7 @@ class MobileWeldStationsFixture {
       var q = ready.copy();
       for (pass in weld.passes) {
         final selection = selected.checked(WeldScenePlan.pass(weld, pass, where), q,
-          cell.robot.tracking ? processkit.TrackedWeldingRunner.ORIENTATION_POLICY : null, viewRolls);
+          cell.robot.tracking ? materia.process.TrackedWeldingRunner.ORIENTATION_POLICY : null, viewRolls);
         final last = selection.curves[selection.curves.length - 1];
         q = last.q[last.q.length - 1];
       }
@@ -505,8 +505,9 @@ class MobileWeldStationsFixture {
             for (pass in weld.passes) {
               final requested = WeldScenePlan.pass(weld, pass, where);
               if (cell.robot.tracking) {
-                final parts = selected.checkedRuns(requested, q, processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
-                  viewRolls, null, portion -> processkit.WeldContactPath.interiorEnds(portion, probeWireDiameter));
+                final parts = selected.checkedRuns(requested, q,
+                  materia.process.TrackedWeldingRunner.ORIENTATION_POLICY,
+                  viewRolls, null, portion -> materia.process.WeldContactPath.interiorEnds(portion, probeWireDiameter));
                 q = parts[parts.length - 1].endJoints.copy();
                 if (parts.length > 1)
                   println('Mobile station ${station.id} partitions ${runNames.join(", ")} into ${parts.length} fully checked deposition runs');
@@ -549,17 +550,18 @@ class MobileWeldStationsFixture {
     }
     if (!moving) return true;
     final selected = context(station);
-    var program:Null<motionkit.robot.CompiledProgram> = null;
+    var program:Null<materia.motion.robot.CompiledProgram> = null;
     try {
       program = selected.compiler
-        .compile(motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(to),
-        motionkit.MotionOptions(),
-        motionkit.program.Blend.ExactStop)]),
+        .compile(materia.motion
+        .program.MotionProgram([materia.motion.program.MotionOp.MoveJ(materia.motion.program.MoveTarget.JointTarget(to),
+        materia.motion.MotionOptions(),
+        materia.motion.program.Blend.ExactStop)]),
         from,
         Int64.ofInt(1));
       for (block in program.blocks) {
         for (trajectory in block.plans) {
-          final proof = motionkit.robot.TrajectoryClearanceProof.run(clearance,
+          final proof = materia.motion.robot.TrajectoryClearanceProof.run(clearance,
             trajectory,
             selected.compiler.maxVelocity,
             false);

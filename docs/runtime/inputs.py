@@ -9,7 +9,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 ROOTS = ["docs/runtime/src", "manufacturing/cnckit/src", "manufacturing/toolpathkit/src", "core/spatialkit/src",
-         "robotics/robotkit/core/src", "core/projectkit/src", "robotics/trajectorykit/src", "core/collisionkit/src"]
+         "robotics/robot/core/src", "core/projectkit/src", "robotics/trajectory/src", "core/collisionkit/src"]
 
 
 def digest():

@@ -4,10 +4,10 @@ import cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.robotics.EndEffectorSet;
 import materia.cad.modeling.AssemblyState;
-import robotkit.runtime.RobotRuntime;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.SimulationStepObserver;
-import robotkit.tool.ToolRuntimeSelection;
+import materia.robot.runtime.RobotRuntime;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.SimulationStepObserver;
+import materia.robot.tool.ToolRuntimeSelection;
 import std.Int64;
 
 /** Deterministic pressure feedback from simulation contact on one cup piece.
@@ -16,7 +16,7 @@ import std.Int64;
 class EndEffectorVacuumFeedback implements SimulationStepObserver {
   final vacuumSensorId:String;
   final cupPieceIndex:Int;
-  final adapter:robotkit.tool.SimulatedToolSensorAdapter;
+  final adapter:materia.robot.tool.SimulatedToolSensorAdapter;
   var sequence:Int64 = Int64.ofInt(0);
   var lastTimestampNs:Null<Int64>;
   var attached:Null<Simulation>;

@@ -94,7 +94,7 @@ class CabinetCollisionProxies {
         Quat(p.qx, p.qy, p.qz, p.qw)));
       for (i in 0...pieces.length) {
         collect(cadbridge.CellCollisionSnapshot.observation(part.member + "/source/" + i,
-          part.owner ?? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
+          part.owner ?? materia.robot.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
           [for (v in pieces[i]) v * s], at, false, part.member));
       }
     }
@@ -117,7 +117,7 @@ class CabinetCollisionProxies {
         for (h in list) result.push(h);
       } else {
         final inverse = first.pose.inverse();
-        final points = [for (h in list) robotkit.collision.CollisionClearance.placed(h.vertices,
+        final points = [for (h in list) materia.robot.collision.CollisionClearance.placed(h.vertices,
           inverse.compose(h.pose))];
         result.push(cadbridge.CellCollisionSnapshot.observation(member + "/proxy", first.owner, box(points), first.pose,
           first.tool, member));

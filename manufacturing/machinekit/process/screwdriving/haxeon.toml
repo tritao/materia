@@ -4,7 +4,7 @@ dependencies = [
   "machinekit-screwdriving",
   "machinekit-standard",
   "materia-cad",
-  "processkit.screwdriving",
+  "materia-process-screwdriving",
   "projectkit",
 ]
 

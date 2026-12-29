@@ -2,9 +2,9 @@ import machinekit.testing.MobileWeldStationsFixture;
 import machinekit.testing.MobileWelderCellFixture;
 import machinekit.testing.MobileWelderPreviewFixture;
 import machinekit.welding.WeldingRecipe;
-import processkit.TrackedWeldingRunner;
-import processkit.WeldScenePlan;
-import robotkit.spatial.SpatialOps;
+import materia.process.TrackedWeldingRunner;
+import materia.process.WeldScenePlan;
+import materia.robot.spatial.SpatialOps;
 import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Vec3;
@@ -79,7 +79,7 @@ class StationViewTests {
         final yaw = station.pose.yaw + turn;
         final c = Math.cos(yaw);
         final sin = Math.sin(yaw);
-        final trial = processkit.WeldStationPlanner.WeldStationCandidate('heading-trial:$id:$turn',
+        final trial = materia.process.WeldStationPlanner.WeldStationCandidate('heading-trial:$id:$turn',
           Pose2(site.x - c * offset.x + sin * offset.y, site.y - sin * offset.x - c * offset.y, yaw));
         var reason = stations.screen(trial, name);
         if (reason == null
@@ -88,7 +88,7 @@ class StationViewTests {
         }
         if (reason == null) reason = stations.verify(trial, name);
         if (reason == null) {
-          final failure = stations.verifySchedule(processkit.WeldStationPlanner.WeldStationPlan([trial], [[name]],
+          final failure = stations.verifySchedule(materia.process.WeldStationPlanner.WeldStationPlan([trial], [[name]],
             0.0));
           if (failure != null) reason = failure.reason;
         }
@@ -122,7 +122,7 @@ class StationViewTests {
     for (roll in rolls) {
       try {
         final selected = planning.checked(plan, stations.ready, TrackedWeldingRunner.ORIENTATION_POLICY, [roll]);
-        final joint:processkit.WeldJointGeometry = selected.problem.plan.segments[0].joint
+        final joint:materia.process.WeldJointGeometry = selected.problem.plan.segments[0].joint
           ?? throw Exception("Missing joint");
         final tangent = joint.stop.sub(joint.start).normalized();
         final normal = selected.problem.plan.start().rotation().rotate(calibratedNormal);
@@ -148,7 +148,8 @@ class StationViewTests {
       }
       if (names.length == 0) throw "Station has no individually checked seams";
       println('CAD station checks its reachable group: ${names.join(", ")}');
-      final failure = stations.verifySchedule(processkit.WeldStationPlanner.WeldStationPlan([station], [names], 0.0));
+      final failure = stations.verifySchedule(materia.process.WeldStationPlanner.WeldStationPlan([station], [names],
+        0.0));
       if (failure != null) throw failure.reason;
       println("Complete CAD station schedule passed");
     }

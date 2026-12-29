@@ -14,13 +14,13 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import robotkit.behavior.HoldJointBehavior;
-import robotkit.behavior.WorldBehaviorRunner;
-import robotkit.model.Sensor;
-import robotkit.recording.McapRecordingReader;
-import robotkit.recording.McapRobotRecording;
-import robotkit.recording.ReplayRobot;
-import robotkit.world.RobotWorld;
+import materia.robot.behavior.HoldJointBehavior;
+import materia.robot.behavior.WorldBehaviorRunner;
+import materia.robot.model.Sensor;
+import materia.robot.recording.McapRecordingReader;
+import materia.robot.recording.McapRobotRecording;
+import materia.robot.recording.ReplayRobot;
+import materia.robot.world.RobotWorld;
 import simkit.ui.ScriptOverrides;
 import simkit.ui.ScriptedSetup;
 import simkit.ui.SetupScript;
@@ -93,7 +93,7 @@ class ScriptedSetupTests {
       "script override refresh retains the scene and editor generation");
     overriddenLidar = Present.of(overridden.sensors.selected());
     final obstacle = overridden.scene.records()[0];
-    final overriddenFrame:robotkit.model.Frame = Present.of(overriddenLidar.frame);
+    final overriddenFrame:materia.robot.model.Frame = Present.of(overriddenLidar.frame);
     check(overriddenLidar.noiseStddev == 0.125
       && overriddenLidar.rayCount == 17 && overriddenLidar.maxRange == 8.5 && overriddenLidar.startAngleRadians == -1.2
       && overriddenLidar.fieldOfViewRadians == 2.4 && overriddenFrame != null && overriddenFrame.position[0] == 0.6,

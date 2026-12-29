@@ -61,7 +61,7 @@ STO graph and power budget; the present four-drive machine uses four guard axes.
 
 ## Timing and stops
 
-`robotkit/device_protocol/boards/router.rs` is shared no_std firmware policy.
+`robot/device_protocol/boards/router.rs` is shared no_std firmware policy.
 At a proposed 10 MHz counter clock (170 MHz / 17), step high is 2 µs, low is
 at least 3 µs, maximum 200 kHz/axis. Direction setup is 5 µs and hold is 5 µs
 **after the previous falling edge**. A reversal therefore needs at least 12 µs

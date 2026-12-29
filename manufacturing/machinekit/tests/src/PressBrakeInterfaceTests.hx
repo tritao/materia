@@ -1,10 +1,10 @@
-import processkit.pressbrake.PressBrakeAlarm;
-import processkit.pressbrake.PressBrakeChannels;
-import processkit.pressbrake.PressBrakeCommand;
-import processkit.pressbrake.PressBrakeInput;
-import processkit.pressbrake.PressBrakeInterface;
-import processkit.pressbrake.PressBrakeOutputs;
-import processkit.pressbrake.PressBrakePhase;
+import materia.process.pressbrake.PressBrakeAlarm;
+import materia.process.pressbrake.PressBrakeChannels;
+import materia.process.pressbrake.PressBrakeCommand;
+import materia.process.pressbrake.PressBrakeInput;
+import materia.process.pressbrake.PressBrakeInterface;
+import materia.process.pressbrake.PressBrakeOutputs;
+import materia.process.pressbrake.PressBrakePhase;
 
 /** Controller-image tests independent of flow speeds and simulation backends. */
 class PressBrakeInterfaceTests {

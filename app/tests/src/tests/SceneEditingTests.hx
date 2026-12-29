@@ -34,23 +34,23 @@ import materia.project.SceneArtifact;
 import nativekit.scene.GeometryData;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import robotkit.core.JointTarget;
-import robotkit.core.RobotCommand;
-import robotkit.model.CollisionApproximation;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.profile.RobotDriveConfiguration;
-import robotkit.profile.RobotForkConfiguration;
-import robotkit.profile.RobotMobileConfiguration;
-import robotkit.recording.McapRecordingReader;
-import robotkit.recording.McapRobotRecording;
-import robotkit.recording.ReplayRobot;
-import robotkit.recording.RobotRecording;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.world.RobotWorld;
+import materia.robot.core.JointTarget;
+import materia.robot.core.RobotCommand;
+import materia.robot.model.CollisionApproximation;
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.profile.RobotDriveConfiguration;
+import materia.robot.profile.RobotForkConfiguration;
+import materia.robot.profile.RobotMobileConfiguration;
+import materia.robot.recording.McapRecordingReader;
+import materia.robot.recording.McapRobotRecording;
+import materia.robot.recording.ReplayRobot;
+import materia.robot.recording.RobotRecording;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.world.RobotWorld;
 import simkit.runtime.SimulationRuntime;
 import simkit.ui.SensorConfiguration;
 import std.bytes.Bytes;
@@ -524,12 +524,12 @@ import app.scene.GeneratedMeshes;
       };
       final offset:AssemblyFrame = AssemblyFrame(0.25 * index, -0.5, 0.75,
         Math.sin(angle), 0.0, 0.0, Math.cos(angle));
-      final composed = processkit.session.AssemblyRobot.compose(pose, offset);
-      final moved = processkit.session.AssemblyRobot.rotate(pose.rotation, [offset.x, offset.y, offset.z]);
+      final composed = materia.process.session.AssemblyRobot.compose(pose, offset);
+      final moved = materia.process.session.AssemblyRobot.rotate(pose.rotation, [offset.x, offset.y, offset.z]);
       final probe = [0.75, -0.25, 1.0];
-      final expected = processkit.session.AssemblyRobot.rotate(pose.rotation,
-        processkit.session.AssemblyRobot.rotate([offset.qx, offset.qy, offset.qz, offset.qw], probe));
-      final actual = processkit.session.AssemblyRobot.rotate(composed.rotation, probe);
+      final expected = materia.process.session.AssemblyRobot.rotate(pose.rotation,
+        materia.process.session.AssemblyRobot.rotate([offset.qx, offset.qy, offset.qz, offset.qw], probe));
+      final actual = materia.process.session.AssemblyRobot.rotate(composed.rotation, probe);
       for (axis in 0...3) {
         near(composed.position[axis], pose.position[axis] + moved[axis], "composed part position");
         near(actual[axis], expected[axis], "composed part rotation follows parent then offset");
@@ -542,7 +542,8 @@ import app.scene.GeneratedMeshes;
         offset: offset,
         center: center
       });
-      final centred = processkit.session.AssemblyRobot.composeComponents(pose.position, pose.rotation, visual.offset);
+      final centred = materia.process.session.AssemblyRobot.composeComponents(pose.position, pose.rotation,
+        visual.offset);
       final rotatedCenter = SimulationRuntime.rotateOffset(center[0], center[1], center[2], composed.rotation);
       for (axis in 0...3) {
         near(centred.position[axis],
@@ -554,7 +555,7 @@ import app.scene.GeneratedMeshes;
       check(visual.id == "part"
         && visual.robotIndex == 2 && visual.linkIndex == 3 && offset.x == 0.25 * index && center[0] == 0.3,
         "preparing visual metadata preserves identity and authored inputs");
-      final next = processkit.session.AssemblyRobot.compose(pose, offset);
+      final next = materia.process.session.AssemblyRobot.compose(pose, offset);
       composed.position[0] = 999;
       composed.rotation[0] = 999;
       check(next.position[0] != 999 && next.rotation[0] != 999 && pose.position[0] == 1.5,
@@ -816,7 +817,7 @@ import app.scene.GeneratedMeshes;
     final mast = authored.model.addLink(Link("Mast", "link/mast"));
     final carriage = authored.model.addLink(Link("Carriage", "link/carriage"));
     final forksLink = authored.model.addLink(Link("Forks", "link/forks"));
-    final configuredLidar:robotkit.model.Sensor = Present.of(authored.selected());
+    final configuredLidar:materia.robot.model.Sensor = Present.of(authored.selected());
     configuredLidar.startAngleRadians = -Math.PI * 0.5;
     configuredLidar.fieldOfViewRadians = Math.PI;
     function addJoint(id:String, name:String, type:JointType, child:Link, lower:Float, upper:Float):Void {
@@ -851,7 +852,7 @@ import app.scene.GeneratedMeshes;
     final reopenedForks:Null<RobotForkConfiguration> = reopenedAuthored.profile.forkMechanism;
     check(reopenedMobile != null && reopenedForks != null && reopenedAuthored.diagnostics().length == 0,
       "Materia robot records preserve and validate authored mechanism roles");
-    final reopenedLidar:robotkit.model.Sensor = Present.of(reopenedAuthored.selected());
+    final reopenedLidar:materia.robot.model.Sensor = Present.of(reopenedAuthored.selected());
     check(reopenedLidar.startAngleRadians == -Math.PI * 0.5 && reopenedLidar.fieldOfViewRadians == Math.PI,
       "sensor records preserve LiDAR angular coverage");
     final mobileConfig:RobotMobileConfiguration = Present.of(reopenedMobile);
@@ -1087,7 +1088,7 @@ import app.scene.GeneratedMeshes;
       && restoredJoint.parentFramePosition[0] == 0.25
       && restoredJoint.childFramePosition[1] == 0.1 && restoredJoint.axis[0] == 1.0,
       "RobotModel v2 physical properties, geometry references, joint frames, and axis survive reload");
-    final compiled = RobotRuntimeCompiler.compile(session.sensors.model, robotkit.profile.RobotProfile());
+    final compiled = RobotRuntimeCompiler.compile(session.sensors.model, materia.robot.profile.RobotProfile());
     check(compiled.links.length == 2 && compiled.links[1].mass == 2.5
       && compiled.joints[0].axis[0] == 1.0 && Present.of(compiled.identity).visualGeometry(1) == "geometry/arm-visual"
       && Present.of(compiled.identity).collisionGeometry(1) == "geometry/arm-collision",

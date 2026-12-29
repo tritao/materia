@@ -1,18 +1,18 @@
 package toolpathkit.motion;
 
-import motionkit.kinematics.KinematicsSolver;
-import motionkit.program.MotionProgram;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MotionSystem;
-import motionkit.robot.PlanCheck.PlanCheckOptions;
-import motionkit.robot.PlanCheckSummary;
-import motionkit.robot.SessionState;
-import motionkit.robot.StepperSlip;
+import materia.motion.kinematics.KinematicsSolver;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.MotionSystem;
+import materia.motion.robot.PlanCheck.PlanCheckOptions;
+import materia.motion.robot.PlanCheckSummary;
+import materia.motion.robot.SessionState;
+import materia.motion.robot.StepperSlip;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionCapabilities.SessionPlanAhead;
+import materia.process.session.SessionMember;
+import materia.robot.runtime.EncoderMonitor;
 import nativekit.sim.SimSession;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionCapabilities.SessionPlanAhead;
-import processkit.session.SessionMember;
-import robotkit.runtime.EncoderMonitor;
 import spatialkit.Vec3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathProgram;
@@ -259,7 +259,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   public function planChecks():PlanCheckSummary return motion.checks;
 
   /** A finding in words, with the G-code line of its op when the program knows it. */
-  public function describe(diagnostic:motionkit.trajectory.PlanDiagnostic):String {
+  public function describe(diagnostic:materia.motion.trajectory.PlanDiagnostic):String {
     var line = 0;
     if (diagnostic.opIndex >= 0 && sourceMap != null) {
       final found = sourceMap.provenanceAt(diagnostic.opIndex, Math.max(0.0, diagnostic.pathDistance));
@@ -309,7 +309,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   });
 
   /** The machine robot this player drives. */
-  public function robotId():robotkit.core.RobotId return robot.robot.id();
+  public function robotId():materia.robot.core.RobotId return robot.robot.id();
 
   /** Brings the machine to a controlled stop on its path. */
   public function hold():Void motion.hold();

@@ -2,10 +2,10 @@ import TendingCyclePlan.TendingTransferRequest;
 import TendingReach.TendingReachPose;
 import TendingReach.TendingReachResult;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.planner.PlannerSpace;
-import motionkit.planner.RrtConnect;
-import motionkit.planner.SavedPathValidation;
-import motionkit.robot.JointPathTiming;
+import materia.motion.planner.PlannerSpace;
+import materia.motion.planner.RrtConnect;
+import materia.motion.planner.SavedPathValidation;
+import materia.motion.robot.JointPathTiming;
 
 /** Saved data proposes a solution; current targets and physical-state spaces decide whether it survives. */
 class TendingReachReuse {

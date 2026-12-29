@@ -65,7 +65,7 @@ class BackplateLayoutTests {
       if (selected == "terminals") {
         final design:machinekit.robotics.EndEffectorSet = provider.set ?? throw Exception("Missing set");
         final now = std.Int64.ofInt(0);
-        final lock = robotkit.tool.SimulatedChangerLock("gripper", "backplate-tools");
+        final lock = materia.robot.tool.SimulatedChangerLock("gripper", "backplate-tools");
         final bundle = cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact", "gripper", now,
           std.Int64.ofInt(100000000), null, lock);
         bundle.transaction.begin("terminals", now, "backplate-tools");

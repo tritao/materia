@@ -92,7 +92,7 @@ example contains no vendor-specific component.
 ## E4: RobotKit bridge (`machinekit/cadbridge`)
 
 `EndEffectorBridge.toTool(endEffector, frameName, ?state)` returns a
-`robotkit.tool.Tool` with `flangeTTcp` from `mountTFrame`, mass from
+`materia.robot.tool.Tool` with `flangeTTcp` from `mountTFrame`, mass from
 `massPropertiesAtMount`, and a `Box` collision shape from envelope bounds in
 the mount frame. Switch `MachineAssemblyMassBridge.applyToLink` to mount-frame
 mass for an end effector. Add a CadBridge regression test using an `Attached`

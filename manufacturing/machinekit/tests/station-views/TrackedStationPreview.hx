@@ -1,9 +1,9 @@
 import machinekit.testing.MobileWeldStationsFixture;
 import machinekit.testing.MobileWelderCellFixture;
 import machinekit.testing.MobileWelderPreviewFixture;
+import materia.process.WeldStationPlanner.WeldStationPlan;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import processkit.WeldStationPlanner.WeldStationPlan;
 import std.bytes.Bytes;
 
 /** Optical diagnostic only: execute a checked station/seam against the full

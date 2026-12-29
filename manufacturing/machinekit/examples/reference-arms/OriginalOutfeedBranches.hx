@@ -1,5 +1,5 @@
-import motionkit.kinematics.IkTolerance;
-import motionkit.path.PoseMath;
+import materia.motion.kinematics.IkTolerance;
+import materia.motion.path.PoseMath;
 import std.json.JsonObject;
 
 /** The chosen branches, null when no pair is clear, and the record of the search. */
@@ -18,7 +18,7 @@ class OriginalOutfeedBranches {
   }
   static function options(solver:ReferenceKinematics,
       q:Array<Float>,
-      worlds:Array<robotkit.collision.CollisionClearance>):Array<Array<Float>> {
+      worlds:Array<materia.robot.collision.CollisionClearance>):Array<Array<Float>> {
     final wanted = solver.forward(q);
     final out:Array<Array<Float>> = [];
     for (candidate in solver.sampleCandidates(wanted, 16, IkTolerance(1e-6, 1e-6, 400, 0.005))) {
@@ -47,7 +47,7 @@ class OriginalOutfeedBranches {
       start:Array<Float>,
       clearance:Array<Float>,
       approach:Array<Float>,
-      worlds:Array<robotkit.collision.CollisionClearance>):OutfeedSelection {
+      worlds:Array<materia.robot.collision.CollisionClearance>):OutfeedSelection {
     final upper = options(solver, clearance, worlds);
     final lower = options(solver, approach, worlds);
     upper.sort((a,

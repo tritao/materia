@@ -156,7 +156,7 @@ MCU notes (from family knowledge, not verified in this spike): H7 (H723/H735) is
 candidate, since RKD6 already runs on it; H5 (M33, 250 MHz, Ethernet) is the lower-cost option;
 F4/F7 are fine for leaner nodes and F429 is the reference platform; N6 is new and unchecked; G4,
 U5 and L4 have **no Ethernet MAC** and cannot be a master. The RKD6 device core
-(`robotkit/device_protocol`) is already `#![no_std]` Rust with a `Board` trait (position and
+(`robot/device_protocol`) is already `#![no_std]` Rust with a `Board` trait (position and
 velocity targets, step pulses, digital/analog/process channels, `stop_all`), so an EtherCrab
 master would be another `Board` implementation in the same language and crate family. Today the
 host to device transport is serial/PTY carrying RKD6 frames (marker, CRC-32, wire revision 16);
@@ -294,7 +294,7 @@ the screen. For the cabinet case: HDMI to the monitor and USB for touch.
   existing GLES3 runtime, libinput, xkbcommon, on-screen keyboard). Decide after the spike.
 - **Cabinet generator** in `machinekit`, using `examples/enclosure-kit` and
   `examples/cable-harness`.
-- **Guard binding**: every machine binds its door and setup mode to `processkit.guard.EnclosureGuard`.
+- **Guard binding**: every machine binds its door and setup mode to `materia.process.guard.EnclosureGuard`.
 
 ## Phases
 
@@ -341,7 +341,7 @@ ISO 16090-1 (machining centres), ISO 14119 (interlocking with guard locking), IS
 
 ## What exists
 
-- `processkit.guard.EnclosureGuard` with hobber binding `HobberEnclosureControl`: locked until
+- `materia.process.guard.EnclosureGuard` with hobber binding `HobberEnclosureControl`: locked until
   standstill, independent lock feedback, setup mode with hold-to-run and a speed limit, latched
   faults, safe reset. The limits are model parameters, not qualified values.
 - `machinekit/ENCLOSURE_PLAN.md`: the enclosure kit and generator, door and guard interface (EN-D4).

@@ -8,13 +8,13 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.project.SceneArtifact;
-import robotkit.manipulation.Manipulator;
-import robotkit.mobile.Twist2;
-import robotkit.model.Frame;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.DifferentialDrivePlant;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.SimulationHarness;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.mobile.Twist2;
+import materia.robot.model.Frame;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.DifferentialDrivePlant;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.SimulationHarness;
 import std.Int64;
 import std.bytes.Bytes;
 import tests.CadBridgeFixtures.BridgeCollisionBlock;
@@ -109,7 +109,7 @@ class AssemblySimulationBridgeTests {
     check(Math.abs(slide.limits.requireJerk() - 1.25) < 1e-12
       && slide.limits.jerkSource == "Bridge fixture explicit drive jerk in mm/s^3",
       "authored prismatic jerk converts to SI and retains its source");
-    check(RobotRuntimeCompiler.validate(translated.model, robotkit.profile.RobotProfile()).length == 0,
+    check(RobotRuntimeCompiler.validate(translated.model, materia.robot.profile.RobotProfile()).length == 0,
       "translated assembly is a valid RobotKit runtime model");
     check(translated.model.actuators.length == 1 && translated.model.actuators[0].fullStepsPerRevolution == 200,
       "a stepper's full steps reach the robot actuator");
@@ -244,7 +244,7 @@ class AssemblySimulationBridgeTests {
       "the rotor's inertia is seen through the ratio squared");
     check(gearedModel.joints[0].limits.velocity == 5.0 && gearedModel.joints[0].limits.effort == 160.0,
       "the compiled model carries effective limits before runtime lowering");
-    final gearedJoint = RobotRuntimeCompiler.compile(gearedModel, robotkit.profile.RobotProfile()).joints[0];
+    final gearedJoint = RobotRuntimeCompiler.compile(gearedModel, materia.robot.profile.RobotProfile()).joints[0];
     check(Math.abs(gearedJoint.requireRate() - 5.0) < 1e-12 && Math.abs(gearedJoint.requireEffort() - 160.0) < 1e-9,
       'the joint is limited to its drive: ${gearedJoint.maxRate} rad/s and ${gearedJoint.maxEffort} N m');
     // Encoders are sensors on joints: counts per millimetre on a sliding joint become per metre, per revolution on a
@@ -276,13 +276,13 @@ class AssemblySimulationBridgeTests {
     sensed.addEncoder({id: "scale", joint: "slide", kind: "absolute", counts: 200, index: true});
     final sensedModel = AssemblySimulationBridge.toRobotModel(sensed.definition("encoder-test"), parts).model;
     check(sensedModel.encoders.length == 1 && sensedModel.encoders[0].countsPerUnit == 200000.0
-      && sensedModel.encoders[0].kind == robotkit.model.EncoderKind.Absolute
+      && sensedModel.encoders[0].kind == materia.robot.model.EncoderKind.Absolute
       && sensedModel.encoders[0].index && sensedModel.encoders[0].joint == sensedModel.joints[0].id,
       "an encoder's counts per millimetre reach the robot in counts per metre");
     check(sensedModel.actuators[0].encoder == "scale"
       && sensedModel.encoderFor(sensedModel.actuators[0]) == sensedModel.encoders[0]
       && RobotRuntimeCompiler.validate(sensedModel,
-      robotkit.profile.RobotProfile()).length == 0,
+      materia.robot.profile.RobotProfile()).length == 0,
       "the servo's encoder is the sensor it names");
     // A coupling's stiffness, backlash and drag reach the robot coupling in SI units: a 100 N/mm drive on a
     // millimetre axis is 100000 N/m, 0.05 mm of backlash 5e-5 m, and a turning follower's drag is as given.
@@ -857,26 +857,26 @@ class AssemblySimulationBridgeTests {
       "the nearest tool flange, rather than the root and track flanges, determines the external track");
     for (index in 1...7) check(!manipulator.external[index], "the arm's six joints stay inside its include");
     check(manipulator.swivel == null, "an assembly six-axis arm on a track has no swivel");
-    final solver = motionkit.robot.ManipulatorKinematics(manipulator);
+    final solver = materia.motion.robot.ManipulatorKinematics(manipulator);
     check(solver.redundancy() == null, "the derived track is a ladder coordinate, not a swivel parameterization");
     final seed = [0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
     final result = manipulator.solve(manipulator.tcpPose(seed),
       seed,
-      robotkit.manipulation.IkOptions().preferring(seed));
+      materia.robot.manipulation.IkOptions().preferring(seed));
     check(result.converged && result.q.length == 7, "posture includes the derived external coordinate");
     // One tracking step exposes the external cost: reaching the same target
     // takes a smaller track step than a group treating every joint as an arm joint.
     final destination = seed.copy();
     destination[0] = 0.2;
     final target = manipulator.tcpPose(destination);
-    final tracking = robotkit.manipulation.IkOptions(1e-6, 1e-6, 1);
+    final tracking = materia.robot.manipulation.IkOptions(1e-6, 1e-6, 1);
     final damped = manipulator.solve(target, seed, tracking);
-    final undamped = robotkit.manipulation.KinematicGroup(model, model.links[0].id, tcp.id, null, null,
+    final undamped = materia.robot.manipulation.KinematicGroup(model, model.links[0].id, tcp.id, null, null,
       {externalAxes: []});
     final control = undamped.solve(target, seed, tracking);
     check(damped.q[0] > seed[0] && damped.q[0] < control.q[0] - 1e-4,
       "an assembly-derived external track receives damping during a tracking solve");
-    final copy = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
+    final copy = materia.robot.model.RobotModelCodec.decode(materia.robot.model.RobotModelCodec.encode(model));
     var rootOwner = false;
     for (frame in copy.frames) {
       if (frame.name == "rootFlange robot flange"
@@ -925,7 +925,7 @@ class AssemblySimulationBridgeTests {
     final mobile = configuration.mobileBase;
     if (mobile == null) throw "Compiled mobile base blueprint should carry mobile configuration";
     check(switch mobile.drive {
-      case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(_, _, _, _, radius, track, left, right):
+      case materia.robot.runtime.RobotRuntimeDriveConfiguration.Differential(_, _, _, _, radius, track, left, right):
         left == 1 && right == -1 && approx(radius, 0.075, 1e-12) && approx(track, 0.38, 1e-12);
       case _:
         false;
@@ -938,7 +938,7 @@ class AssemblySimulationBridgeTests {
       model.name,
       [for (link in model.links) link.id],
       [for (joint in model.joints) joint.id]);
-    final base = robotkit.autonomy.mobile.MobileBase.fromBlueprint(robot, blueprint);
+    final base = materia.robot.autonomy.mobile.MobileBase.fromBlueprint(robot, blueprint);
     final plant = DifferentialDrivePlant(harness, 0, base);
     final odometry = base.driveModel.createOdometry();
     if (odometry == null) throw "Differential mobile base should provide wheel odometry";

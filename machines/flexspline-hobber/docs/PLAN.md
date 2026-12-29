@@ -1246,7 +1246,7 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
   short event intervals, trajectory masters and missing process acceleration.
   It is registered as `hobber-gearing` in the workspace. ToolpathKit's 149 core
   assertions pass; the broader ToolpathMotion project compiles. Protocol, timing
-  semantics and limitations: `robotkit/runtime/ELECTRONIC_GEAR.md`.
+  semantics and limitations: `robot/runtime/ELECTRONIC_GEAR.md`.
 - Logs: `/tmp/flexspline-hb7-{ctest,native,gearing,gearing-build,toolpath-core,build}.log`.
   HB4 and HB6 heavy acceptance runs remain queued and were not interrupted.
 

@@ -1,0 +1,5 @@
+rootPackage = "materia.automation"
+dependencies = ["materia-robot-autonomy", "materia-robot-core", "spatialkit"]
+
+[package]
+name = "materia-automation"

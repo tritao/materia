@@ -1,16 +1,16 @@
 package app;
 
 import cnckit.controller.RobotInterfaceChannels;
-import robotkit.execution.ProcessEventValue;
-import robotkit.simulation.SimulatedRobotZoneAdapter;
-import robotkit.simulation.Simulation;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.simulation.SimulatedRobotZoneAdapter;
+import materia.robot.simulation.Simulation;
 import std.Int64;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Closed/cutting protection and partially open recovery use distinct collision states. */
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.simulation.Simulation)
-@:access(processkit.session.MissionPlayer)
+@:access(materia.robot.simulation.Simulation)
+@:access(materia.process.session.MissionPlayer)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class TendingZonePlanningTests {
@@ -21,7 +21,7 @@ class TendingZonePlanningTests {
         cell.simulation.dispose();
         cell.session.dispose();
       }
-      final mission = processkit.session.MissionSessionProvider.player(cell.simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(cell.simulation);
       final cnc = CncSessionProvider.player(cell.simulation);
       if (mission == null || cnc == null) throw "Zone planning fixture lost its controllers";
       function state(open:Bool, closed:Bool, cutting:Bool):{zones:Int, other:Int} {
@@ -58,7 +58,7 @@ class TendingZonePlanningTests {
       cell.session.dispose();
     }
     final app = cell.simulation;
-    final mission = processkit.session.MissionSessionProvider.player(app);
+    final mission = materia.process.session.MissionSessionProvider.player(app);
     final cnc = CncSessionProvider.player(app);
     final active = app.activeSession();
     if (mission == null || cnc == null || active == null) throw "Door reversal fixture lost its controller";

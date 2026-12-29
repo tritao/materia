@@ -6,17 +6,17 @@ import app.simulation.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.interop.TransportInterop;
+import materia.process.WelderDeviceOwner;
+import materia.process.modbus.ModbusRegister;
+import materia.process.modbus.ModbusTcpClient;
+import materia.process.modbus.ModbusWelder;
+import materia.process.modbus.ModbusWelderMap;
+import materia.process.simulation.ModbusWelderSupply;
+import materia.process.testing.FakeModbusServer;
+import materia.process.testing.FakeModbusServer.FakeModbusOwner;
+import materia.robot.world.RobotWorld;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
-import processkit.WelderDeviceOwner;
-import processkit.modbus.ModbusRegister;
-import processkit.modbus.ModbusTcpClient;
-import processkit.modbus.ModbusWelder;
-import processkit.modbus.ModbusWelderMap;
-import processkit.simulation.ModbusWelderSupply;
-import processkit.testing.FakeModbusServer;
-import processkit.testing.FakeModbusServer.FakeModbusOwner;
-import robotkit.world.RobotWorld;
 
 /** Focused integration gate: an unchanged CAD weld mission with device feedback driving its bead. */
 class WelderDeviceTests {
@@ -96,7 +96,7 @@ class WelderDeviceTests {
       if (!owner.ready()) throw 'CAD mission Modbus source did not initialize: ${owner.faultDetail()}';
       owner.reset();
       final factory =
-        function(welder:processkit.simulation.SimulatedWelder):processkit.simulation.SimulationWelderSupply {
+        function(welder:materia.process.simulation.SimulatedWelder):materia.process.simulation.SimulationWelderSupply {
           return ModbusWelderSupply(owner,
             welder.runtime,
             {arc: welder.arcChannel, wireSpeed: welder.wireSpeedChannel, voltage: welder.voltageChannel},
@@ -125,7 +125,7 @@ class WelderDeviceTests {
 
   static function runMission(_root:String,
       virtualDevice:Bool,
-      factory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>,
+      factory:Null<(materia.process.simulation.SimulatedWelder) -> materia.process.simulation.SimulationWelderSupply>,
       ?prepared:GeneratedAssemblyScene,
       ?shutdown:String,
       ?hardware:FakeModbusOwner):Void {
@@ -143,9 +143,9 @@ class WelderDeviceTests {
         session.scene, session)) {
         throw "Virtual welding cell failed: " + simulation.error;
       }
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
-      final welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
-      final beads = processkit.session.MissionSessionProvider.beads(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
+      final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);
+      final beads = materia.process.session.MissionSessionProvider.beads(simulation);
       if (mission == null || welder == null || beads == null) throw "Missing virtual welding mission";
       final active = simulation.activeSession();
       if (active == null) throw "Missing virtual welding session";

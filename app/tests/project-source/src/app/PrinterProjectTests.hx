@@ -18,21 +18,21 @@ import machinekit.printing.KlipperConfig;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.ui.PrinterMirror;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
-import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
-import processkit.moonraker.MoonrakerStatus;
-import processkit.moonraker.PrinterLink;
-import processkit.moonraker.PrinterLink.PrinterPhase;
-import processkit.testing.FakeMoonrakerServer;
+import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
+import materia.process.moonraker.MoonrakerStatus;
+import materia.process.moonraker.PrinterLink;
+import materia.process.moonraker.PrinterLink.PrinterPhase;
+import materia.process.testing.FakeMoonrakerServer;
 import projectkit.scene.PreparedSceneCaches;
-import robotkit.device.DeviceBinding;
-import robotkit.device.DeviceLayout;
-import robotkit.model.JointType;
-import robotkit.model.RobotModel;
-import robotkit.model.SteadyLoads;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
-import robotkit.world.RobotWorld;
+import materia.robot.device.DeviceBinding;
+import materia.robot.device.DeviceLayout;
+import materia.robot.model.JointType;
+import materia.robot.model.RobotModel;
+import materia.robot.model.SteadyLoads;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
+import materia.robot.world.RobotWorld;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import std.Int64;
 import toolpathkit.motion.PrintProgramPlayer;
@@ -66,17 +66,17 @@ typedef CubeRun = {
   stretch:Float
 }
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class PrinterProjectTests {
@@ -92,15 +92,15 @@ class PrinterProjectTests {
       generated.assemblyState).model;
     final laws = [for (coupling in model.couplings) if (coupling.stiffnessLaw != null) coupling];
     check(laws.length >= 4, "the printer's moving belt paths reach the physical model as constitutive laws");
-    final soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
-    final hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
+    final soft = materia.robot.model.DriveLoads.of(model, null, ["x", "y"]);
+    final hard = materia.robot.model.DriveLoads.stiffest(model, null, ["x", "y"]);
     for (axis in ["x", "y"]) {
       final low = [for (load in soft) if (load.axis == axis) load][0];
       final high = [for (load in hard) if (load.axis == axis) load][0];
       final joint = [for (joint in model.joints) if (joint.id == axis) joint][0];
       final frequencies:Array<Float> = [];
       for (position in [joint.limits.lower, (joint.limits.lower + joint.limits.upper) * 0.5, joint.limits.upper]) {
-        final at = robotkit.model.DriveLoads.atPosition(model, id -> id == axis ? position : 0.0, null, [axis])[0];
+        final at = materia.robot.model.DriveLoads.atPosition(model, id -> id == axis ? position : 0.0, null, [axis])[0];
         check(at.stiffness >= low.stiffness * (1 - 1e-8) && at.stiffness <= high.stiffness * (1 + 1e-8),
           "physical pose stiffness is inside the certified planning envelope");
         frequencies.push(Math.sqrt(at.stiffness / at.mass) / (2 * Math.PI));
@@ -109,7 +109,7 @@ class PrinterProjectTests {
       final job = generated.printJob;
       if (job == null || job.shaping == null) throw "The printer needs its derived fixed band tuning";
       final tune = [for (shaper in job.shaping) if (shaper.axis == axis) shaper][0];
-      final fixed = motionkit.trajectory.InputShaper.named(tune.kind, tune.frequency, tune.damping);
+      final fixed = materia.motion.trajectory.InputShaper.named(tune.kind, tune.frequency, tune.damping);
       final band = fixed.impulses.residualBound(0.9 * Math.sqrt(low.stiffness / low.mass) / (2 * Math.PI),
         1.1 * Math.sqrt(high.stiffness / high.mass) / (2 * Math.PI),
         tune.damping);
@@ -137,7 +137,7 @@ class PrinterProjectTests {
     final homes = [for (contact in model.switches) if (contact.role == "home") contact.joint];
     std.Comparison.sort(homes);
     check(homes.join(",") == "x,y,z", 'the printer has home switches on x, y and z, got $homes');
-    final compiled = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final compiled = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     check(compiled.couplings.length == model.couplings.length, "the runtime blueprint carries every coupling");
     // The controller's 40 kHz step tick, as the router's.
     final planning = DeviceBinding.planningModel(model, 40000);
@@ -171,7 +171,7 @@ class PrinterProjectTests {
     // Homing on the deterministic simulation (MuJoCo joins in AM8): every axis finds its switch and is referenced, the bed first.
     final axes = [for (joint in planning.joints) if (joint.type == JointType.Prismatic) {
       final limits = planning.coupledLimits(joint.id, SteadyLoads());
-      motionkit.axis.MotionAxisBlueprint(joint.id,
+      materia.motion.axis.MotionAxisBlueprint(joint.id,
         [joint.id],
         joint.limits.lower,
         joint.limits.upper,
@@ -179,17 +179,17 @@ class PrinterProjectTests {
         limits.requireAcceleration(),
         {homePosition: joint.id == "z" ? joint.limits.upper : joint.limits.lower});
     }];
-    final blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(planning, axes);
+    final blueprint = materia.motion.robot.MotionSystemBlueprint.fromRobotModel(planning, axes);
     final harness = SimulationHarness(0.01, 1, SimulationSpace.DETERMINISTIC);
     {
       defer harness.dispose();
       final runtime = harness.simulation.addRobot(blueprint.runtime);
-      final robot = robotkit.simulation.SimulatedRobot("printer",
+      final robot = materia.robot.simulation.SimulatedRobot("printer",
         runtime,
         planning.name,
         [for (link in planning.links) link.name],
         [for (joint in planning.joints) joint.name]);
-      final motion = motionkit.robot.MotionSystem(robot, blueprint);
+      final motion = materia.motion.robot.MotionSystem(robot, blueprint);
       motion.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
       harness.step(Int64.ofInt(1));
       motion.home();
@@ -573,14 +573,14 @@ class PrinterProjectTests {
         for (actuator in model.actuators) {
           switch actuator.transmission {
             case SimpleTransmission(shaft, _, _) if (shaft == coupling.follower):
-              final hold = robotkit.model.MotorHold.of(model, actuator);
+              final hold = materia.robot.model.MotorHold.of(model, actuator);
               if (hold != null) stiffness += hold.stiffness * coupling.ratio * coupling.ratio;
             case _:
           }
         }
       }
     }
-    final load = robotkit.model.DriveLoads.forAxis(model, axis, SteadyLoads());
+    final load = materia.robot.model.DriveLoads.forAxis(model, axis, SteadyLoads());
     if (load == null || !(stiffness > 0.0)) throw 'axis $axis has no held drive';
     final weight = Math.abs(load.gravityForce);
     return {
@@ -609,7 +609,7 @@ class PrinterProjectTests {
   static function stretchModel(model:RobotModel):{sum:Float, amplification:Float, bound:Float, text:String} {
     final planning = DeviceBinding.planningModel(model, 40000);
     var sum = 0.0, parts:Array<String> = [];
-    for (load in robotkit.model.DriveLoads.of(model)) {
+    for (load in materia.robot.model.DriveLoads.of(model)) {
       if (!(load.stiffness > 0.0)) continue;
       final limits = planning.coupledLimits(load.axis, SteadyLoads(), true);
       final deflection = load.mass * limits.requireAcceleration() / load.stiffness;
@@ -1085,7 +1085,7 @@ class PrinterProjectTests {
     }
     if (upper == null) throw "the printer's X axis has no upper limit";
     function status(x:Float):MoonrakerStatus {
-      final cold = processkit.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0);
+      final cold = materia.process.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0);
       return MoonrakerStatus({
         state: "printing",
         filename: "part.gcode",
@@ -1145,8 +1145,8 @@ class PrinterProjectTests {
       && PrinterLink.parse("[fe80::1]:80").port == 80 && PrinterLink.parse("[::1]").port == 7125
       && PrinterLink.parse("::1").host == "::1" && PrinterLink.parse("::1").port == 7125,
       "an IPv6 literal is bracketed with a port, or bare without one");
-    check(processkit.testing.HttpFrames.HttpRequest.authority("fe80::1",
-      80) == "[fe80::1]:80" && processkit.testing.HttpFrames.HttpRequest.authority("a.b",
+    check(materia.process.testing.HttpFrames.HttpRequest.authority("fe80::1",
+      80) == "[fe80::1]:80" && materia.process.testing.HttpFrames.HttpRequest.authority("a.b",
       80) == "a.b:80",
       "the Host header brackets an IPv6 literal");
     var refused = false;
@@ -1445,7 +1445,7 @@ class PrinterProjectTests {
     player.stockSpacing = 0.00005;
     final dt = simulation.timestep;
     final every = 5;
-    function robot():robotkit.core.RobotSnapshot return world.snapshot().robots()[0];
+    function robot():materia.robot.core.RobotSnapshot return world.snapshot().robots()[0];
     final first = robot();
     final e0 = first.positions.get(e);
     var hotendAt = -1.0;
@@ -1591,7 +1591,7 @@ class PrinterProjectTests {
     }
     check(leaders.get("pulleyA-turn") == 2 && leaders.get("pulleyB-turn") == 2 && leaders.get("idlerAStart-turn") == 1,
       "each motor's pulley follows two axes, a gantry idler one");
-    final compiled = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final compiled = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     check(compiled.couplings.length == 16, "the runtime blueprint carries a coupling for each term");
     final xLimits = model.coupledLimits("x");
     final yLimits = model.coupledLimits("y");

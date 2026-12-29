@@ -1,7 +1,0 @@
-entry = "LaserCaptureReplay"
-sourceRoots = ["."]
-outputDir = "build-replay"
-dependencies = ["processkit", "sensorkit.laser", "spatialkit"]
-
-[package]
-name = "processkit-laser-capture-replay"

@@ -10,13 +10,13 @@ import humankit.job.HumanJob;
 import humankit.job.HumanJobSpec;
 import humankit.job.HumanJobTargets;
 import humankit.sim.WorkforceScene.WorkforceWorker;
+import materia.process.session.SessionCapabilities.SessionOwnerThread;
+import materia.process.session.SessionMember;
+import materia.robot.model.RobotModel;
+import materia.robot.simulation.Simulation;
 import nativekit.scene.Transform;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
-import processkit.session.SessionCapabilities.SessionOwnerThread;
-import processkit.session.SessionMember;
-import robotkit.model.RobotModel;
-import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
 
 /** Robot models and live simulation handle shared with a workforce for link clearance tracking. */

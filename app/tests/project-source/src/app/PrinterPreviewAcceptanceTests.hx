@@ -191,7 +191,7 @@ class PrinterPreviewAcceptanceTests {
       return null;
     }
     final design = at();
-    final cold = processkit.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0);
+    final cold = materia.process.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0);
     final position = [
       30.0,
       20.0,
@@ -203,7 +203,7 @@ class PrinterPreviewAcceptanceTests {
     printer.startMirror();
     final follow = printer.link.onStatus;
     if (follow != null) {
-      follow(processkit.moonraker.MoonrakerStatus({
+      follow(materia.process.moonraker.MoonrakerStatus({
         state: "printing",
         filename: "part.gcode",
         progress: 0.5,

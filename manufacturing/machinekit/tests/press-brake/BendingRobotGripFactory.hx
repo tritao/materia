@@ -7,7 +7,7 @@ import machinekit.pressbrake.planning.GripCheck;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.EndEffector;
-import robotkit.manipulation.Manipulator;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
 

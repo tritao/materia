@@ -9,8 +9,8 @@ import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
-import robotkit.planning.KinematicCell;
-import robotkit.tool.SimulatedChangerLock;
+import materia.robot.planning.KinematicCell;
+import materia.robot.tool.SimulatedChangerLock;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -341,8 +341,8 @@ class CabinetToolExchange implements std.Disposable {
         && (!screws.contains(part.id) || retained.contains(part.id))) {
         final held = carriedMember(part.id);
         final pose = cell.pose(part.id);
-        final owner = held ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",
-          carrier) : robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture;
+        final owner = held ? materia.robot.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",
+          carrier) : materia.robot.collision.CollisionSceneBuilder.CollisionOwner.Fixture;
         final local = held ? world.inverse().compose(pose) : pose;
         final capsules = part.capsules;
         if (capsules != null) {
@@ -367,8 +367,8 @@ class CabinetToolExchange implements std.Disposable {
         final solids = swept ?? part.hulls;
         for (i in 0...solids.length) {
           hulls.push(CellCollisionSnapshot.observation(part.id + "/exchange/" + i,
-            attached ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Mechanism("cabinet-planning",
-            carrier) : robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
+            attached ? materia.robot.collision.CollisionSceneBuilder.CollisionOwner.Mechanism("cabinet-planning",
+            carrier) : materia.robot.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
             solids[i], attached ? world.inverse().compose(pose) : pose, attached, part.id));
         }
       }
@@ -376,7 +376,7 @@ class CabinetToolExchange implements std.Disposable {
     for (id in assets.available) {
       for (i in 0...collar.length) {
         hulls.push(CellCollisionSnapshot.observation('dock/$id/$i',
-          robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
+          materia.robot.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
           collar[i], dockOf(id), false, "dock/" + id));
       }
     }
@@ -405,7 +405,7 @@ class CabinetToolExchange implements std.Disposable {
     }
     return false;
   }
-  function policy(scene:robotkit.collision.CollisionSceneBuilder):Void {
+  function policy(scene:materia.robot.collision.CollisionSceneBuilder):Void {
     final interfaces = collisionkit.UniformContactPolicy(scene.description);
     if (pickupContact != null) {
       final pickup:materia.project.SceneScrewDefinition.SceneScrew = pickupContact;
@@ -672,7 +672,7 @@ class CabinetToolExchange implements std.Disposable {
       if (delta.translation().norm() < 1e-12 && delta.rotation().angularDistance(Quat.identity()) < 1e-10) continue;
       final part = [for (part in groupOf(id)) if (part.id == update.id) part][0];
       toolSweep.set(part.id,
-        [for (hull in part.hulls) hull.concat(robotkit.collision.CollisionClearance.placed(hull, delta))]);
+        [for (hull in part.hulls) hull.concat(materia.robot.collision.CollisionClearance.placed(hull, delta))]);
     }
     planner.observationsChanged();
     var clear = false;
@@ -847,8 +847,8 @@ class CabinetToolExchange implements std.Disposable {
     final presenter = job.presenter;
     final pickupFrame = job.pickup;
     if (presenter == null || pickupFrame == null) throw "Screw phase needs its named presenter and pickup frame";
-    final pickup = worldPose(presenter).compose(processkit.screwdriving.ScrewScenePlan.frame(pickupFrame));
-    final actual = worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+    final pickup = worldPose(presenter).compose(materia.process.screwdriving.ScrewScenePlan.frame(pickupFrame));
+    final actual = worldPose(job.screw).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));
     if (actual.translation().sub(pickup.translation()).norm() > 0.00005
       || actual.rotation().angularDistance(pickup.rotation()) > 0.0001) {
       throw "Supplied screw does not match its named presenter mate";
@@ -865,8 +865,8 @@ class CabinetToolExchange implements std.Disposable {
     final presenter = job.presenter;
     final pickupFrame = job.pickup;
     if (presenter == null || pickupFrame == null) throw "Pickup departure needs its named presenter and pickup frame";
-    final pickup = worldPose(presenter).compose(processkit.screwdriving.ScrewScenePlan.frame(pickupFrame));
-    final expected = processkit.screwdriving.ScrewPlan.along(pickup, -job.approach);
+    final pickup = worldPose(presenter).compose(materia.process.screwdriving.ScrewScenePlan.frame(pickupFrame));
+    final expected = materia.process.screwdriving.ScrewPlan.along(pickup, -job.approach);
     if (toolFrame().translation().sub(expected.translation()).norm() > 0.00005
       || toolFrame().rotation().angularDistance(expected.rotation()) > 0.0001) {
       throw "Pickup departure needs its qualified retraction";
@@ -878,7 +878,7 @@ class CabinetToolExchange implements std.Disposable {
     if (!screws.contains(job.screw) || cell.parent(job.screw) != null || active != "driver")
       throw "Pickup needs a new supplied screw and the mounted driver";
     final bit = driverCapacity().bitMember;
-    cell.attach(job.screw, bit, processkit.screwdriving.ScrewScenePlan.frame(job.socket),
+    cell.attach(job.screw, bit, materia.process.screwdriving.ScrewScenePlan.frame(job.socket),
       cell.pose(bit).inverse().compose(toolFrame()), 0.00005, 0.0001);
     planner.observationsChanged();
   }
@@ -889,8 +889,8 @@ class CabinetToolExchange implements std.Disposable {
       throw "Entry requires its retained screw and no other active thread";
     final presenter = job.presenter;
     if (presenter == null) throw "Entry requires its named presenter";
-    final plan = processkit.screwdriving.ScrewScenePlan.plan(job, worldPose(presenter), worldPose(job.frame));
-    final expected = processkit.screwdriving.ScrewPlan.along(plan.entry, -plan.approach);
+    final plan = materia.process.screwdriving.ScrewScenePlan.plan(job, worldPose(presenter), worldPose(job.frame));
+    final expected = materia.process.screwdriving.ScrewPlan.along(plan.entry, -plan.approach);
     if (toolFrame().translation().sub(expected.translation()).norm() > 0.00005 || toolFrame().rotation()
       .angularDistance(expected.rotation()) > 0.0001) {
       throw "Entry must start at its qualified actual approach";
@@ -902,8 +902,8 @@ class CabinetToolExchange implements std.Disposable {
   public function requireEngagedScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
     if (threadContact != job || cell.parent(job.screw) != driverCapacity().bitMember)
       throw "Modeled start requires its identified canonical engagement";
-    final entry = worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.entry));
-    final actual = worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+    final entry = worldPose(job.frame).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.entry));
+    final actual = worldPose(job.screw).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));
     if (actual.translation().sub(entry.translation()).norm() > 0.00005
       || actual.rotation().angularDistance(entry.rotation()) > 0.0001) {
       throw "Modeled start is outside its actual CAD entry";
@@ -912,8 +912,8 @@ class CabinetToolExchange implements std.Disposable {
   public function attachScrew(job:materia.project.SceneScrewDefinition.SceneScrew, pose:Transform3):Void {
     if (threadContact != job || cell.parent(job.screw) != driverCapacity().bitMember)
       throw "Accepted retention needs its actually carried engaged screw";
-    final seat = worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
-    final actual = pose.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+    final seat = worldPose(job.frame).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
+    final actual = pose.compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));
     if (actual.translation().sub(seat.translation()).norm() > 0.00005
       || actual.rotation().angularDistance(seat.rotation()) > 0.0001) {
       throw "Accepted screw has not reached its CAD seat";

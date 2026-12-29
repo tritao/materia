@@ -1,15 +1,15 @@
 package toolpathkit.motion;
 
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuild;
-import processkit.session.SessionClaim.SessionClaimKind;
-import processkit.session.SessionClaim.SessionClaims;
-import processkit.session.SessionController;
-import processkit.session.SessionKey;
-import processkit.session.SessionMembers;
-import processkit.session.SessionOrder;
-import processkit.session.SessionProvider;
-import processkit.session.SimulationAssemblyParts;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuild;
+import materia.process.session.SessionClaim.SessionClaimKind;
+import materia.process.session.SessionClaim.SessionClaims;
+import materia.process.session.SessionController;
+import materia.process.session.SessionKey;
+import materia.process.session.SessionMembers;
+import materia.process.session.SessionOrder;
+import materia.process.session.SessionProvider;
+import materia.process.session.SimulationAssemblyParts;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncJob;
 
 private final class CncJobSlot {
@@ -38,7 +38,7 @@ private final class SceneIdResolverSlot {
 
 private class PendingCnc {
   public var robot:Null<AssemblyRobot> = null;
-  public var input:Null<(String) -> Null<motionkit.event.EventValue>> = null;
+  public var input:Null<(String) -> Null<materia.motion.event.EventValue>> = null;
 
   public function new(public final robotId:String, public final interfaceManaged:Bool) {}
 }
@@ -155,7 +155,7 @@ class CncSessionProvider implements SessionProvider {
       if (robot == null || job == null || tools == null || context == null)
         throw "CNC job lost its controller";
       final parts = SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), context,
-        build.get(processkit.session.MissionSessionProvider.PART_CARRIERS));
+        build.get(materia.process.session.MissionSessionProvider.PART_CARRIERS));
       final player = CncProgramPlayer(job,
         robot,
         build.simulation,

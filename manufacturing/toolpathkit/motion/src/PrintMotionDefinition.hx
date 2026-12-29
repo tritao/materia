@@ -3,8 +3,8 @@ package toolpathkit.motion;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDiagnostic.CncSeverity;
+import materia.motion.program.MotionProgram;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
-import motionkit.program.MotionProgram;
 import spatialkit.Vec3;
 import toolpathkit.path.ToolpathProgram;
 

@@ -2,13 +2,13 @@ package machinekit.process;
 
 import cadbridge.CellCollisionSnapshot;
 import machinekit.process.welding.WeldContactSelection;
-import processkit.session.CellCollisionCapture;
-import processkit.session.MissionCellServices;
-import robotkit.collision.CollisionSceneBuilder;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
-import robotkit.manipulation.KinematicGroup;
-import robotkit.model.RobotModel;
-import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
+import materia.process.session.CellCollisionCapture;
+import materia.process.session.MissionCellServices;
+import materia.robot.collision.CollisionSceneBuilder;
+import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
+import materia.robot.manipulation.KinematicGroup;
+import materia.robot.model.RobotModel;
+import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import spatialkit.Transform3;
 
 /** The CAD bridge's cell snapshot and MachineKit's weld contact selection, as missions use them. */

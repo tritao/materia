@@ -8,7 +8,8 @@ import spatialkit.ConvexHullVertices;
 /** One physical-part view shared by simulation and future collision planning. */
 class AssemblyPhysicalPartView {
   /** Resolved homogeneous-part mass properties in SI, preserving declared physical overrides. */
-  public static function massProperties(part:AssemblyPhysicalPart, metresPerUnit:Float):robotkit.tool.MassProperties {
+  public static function massProperties(part:AssemblyPhysicalPart,
+      metresPerUnit:Float):materia.robot.tool.MassProperties {
     if (part == null || !Math.isFinite(metresPerUnit)
       || metresPerUnit <= 0 || !Math.isFinite(part.volume) || part.volume <= 0 || !Math.isFinite(part.density)
       || part.density <= 0 || part.centerOfMass == null || part.centerOfMass.length != 3 || part.inertia == null
@@ -21,7 +22,7 @@ class AssemblyPhysicalPartView {
     final center = spatialkit.Vec3(part.centerOfMass[0] * metresPerUnit,
       part.centerOfMass[1] * metresPerUnit,
       part.centerOfMass[2] * metresPerUnit);
-    if (mass == 0) return robotkit.tool.MassProperties(0, center, robotkit.spatial.Inertia3.zero());
+    if (mass == 0) return materia.robot.tool.MassProperties(0, center, materia.robot.spatial.Inertia3.zero());
     var tensor = part.physicalInertiaKgM2;
     if (tensor
       == null) {
@@ -35,9 +36,9 @@ class AssemblyPhysicalPartView {
       6], [5, 7]]) {
       if (Math.abs(tensor[pair[0]] - tensor[pair[1]]) > 1e-12) throw "Physical inertia must be symmetric";
     }
-    return robotkit.tool.MassProperties(mass,
+    return materia.robot.tool.MassProperties(mass,
       center,
-      robotkit.spatial.Inertia3(tensor[0], tensor[1], tensor[2], tensor[4], tensor[5], tensor[8]));
+      materia.robot.spatial.Inertia3(tensor[0], tensor[1], tensor[2], tensor[4], tensor[5], tensor[8]));
   }
 
   public static function fromSceneArtifact(scene:SceneArtifactData):AssemblyPhysicalData {

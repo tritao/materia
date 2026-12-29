@@ -64,8 +64,8 @@ class CoreXyPrinterPreviewFixture {
         metresPerUnit: physical.metresPerUnit,
         provenance: "printer commissioning; configuration-invariant Cartesian/extruder inertia"
       });
-    final soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
-    final hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
+    final soft = materia.robot.model.DriveLoads.of(model, null, ["x", "y"]);
+    final hard = materia.robot.model.DriveLoads.stiffest(model, null, ["x", "y"]);
     var damping = 1.0;
     for (coupling in model.couplings) {
       if (coupling.stiffness > 0.0) damping = Math.min(damping, coupling.dampingRatio);
@@ -75,7 +75,7 @@ class CoreXyPrinterPreviewFixture {
       final lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI);
       final upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
       final shaper =
-        motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.EI,
+        materia.motion.trajectory.InputShaper.forFrequencyBand(materia.motion.trajectory.InputShaper.InputShaperKind.EI,
         lowerHz,
         upperHz,
         damping);

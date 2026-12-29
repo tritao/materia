@@ -76,7 +76,7 @@ class ToolSetPlanningTests {
       if (selected == "gripper") {
         final design:machinekit.robotics.EndEffectorSet = provider.set ?? throw Exception("Missing set");
         final now = std.Int64.ofInt(0);
-        final lock = robotkit.tool.SimulatedChangerLock("gripper", "cabinet-tools");
+        final lock = materia.robot.tool.SimulatedChangerLock("gripper", "cabinet-tools");
         final bundle = cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact", "gripper", now,
           std.Int64.ofInt(100000000), null, lock);
         bundle.transaction.begin("driver", now, "cabinet-tools");

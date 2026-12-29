@@ -37,7 +37,7 @@ class BendingSupportClearanceChecks {
       } else {
         final wanted = test.expected == "bar" ? build.objects[bar] : build.objects[cup];
         final margin = test.expected == "bar" || test.column || !test.working ? 0.005
-          : robotkit.collision.CollisionClearance.CONTACT_MARGIN;
+          : materia.robot.collision.CollisionClearance.CONTACT_MARGIN;
         if (hit == null || (hit.a != wanted && hit.b != wanted) || hit.required != margin)
           throw 'Support working policy lost its selected member or margin: cupGap=${test.cupGap} column=${test.column} barGap=${test.barGap} working=${test.working} expected=${test.expected}';
       }

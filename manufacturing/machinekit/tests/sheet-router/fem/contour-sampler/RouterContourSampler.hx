@@ -1,25 +1,25 @@
 import TrajectoryCore;
-import motionkit.axis.MotionAxisBlueprint;
-import motionkit.path.ArcSegment;
-import motionkit.path.CornerBlender;
-import motionkit.path.GeometricPath;
-import motionkit.planner.AffinePathTiming;
-import motionkit.planner.PathTimingBackend;
-import motionkit.planner.ToppraPathTiming;
-import motionkit.program.MotionOp;
-import motionkit.program.MotionProgram;
-import motionkit.robot.AxisKinematics;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import motionkit.testing.RouterContourFixture;
-import motionkit.trajectory.ExecutionPlan;
-import motionkit.trajectory.InputShaper;
-import motionkit.trajectory.ValidationLimits;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
+import materia.motion.axis.MotionAxisBlueprint;
+import materia.motion.path.ArcSegment;
+import materia.motion.path.CornerBlender;
+import materia.motion.path.GeometricPath;
+import materia.motion.planner.AffinePathTiming;
+import materia.motion.planner.PathTimingBackend;
+import materia.motion.planner.ToppraPathTiming;
+import materia.motion.program.MotionOp;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.AxisKinematics;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.motion.robot.ProgramCompiler;
+import materia.motion.robot.StartTolerances;
+import materia.motion.testing.RouterContourFixture;
+import materia.motion.trajectory.ExecutionPlan;
+import materia.motion.trajectory.InputShaper;
+import materia.motion.trajectory.ValidationLimits;
+import materia.robot.model.Joint;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
 import std.Int64;
 import std.fs.Files;
 import std.json.Json;
@@ -30,7 +30,7 @@ import std.text.StringBuilder;
 /** Source-timing ablation only. These variants are not executor policies and
  * do not claim that a hold or override can execute without its certificate.
  */
-private class PublicationReserveAblation extends motionkit.robot.PublishedPathClockSettings {
+private class PublicationReserveAblation extends materia.motion.robot.PublishedPathClockSettings {
   public function new(final mode:String, width:Int, restart:Float) {
     super(0.001, width, 0.001, restart);
     if (mode != "none"
@@ -239,9 +239,9 @@ class RouterContourSampler {
     limits.continuity(1, executorContinuity.velocityStepMPerS);
     if (config.backend == "affine") {
       limits.continuity(2, 1e-8);
-      limits.admitClockSteps(trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4),
+      limits.admitClockSteps(materia.trajectory.validation.ClockStepAdmission(Int64.ofInt(4),
         Int64.ofInt(1),
-        [for (id in ["x", "y", "z"]) id == "z" ? null : trajectorykit.validation.ClockStepCoordinate(id,
+        [for (id in ["x", "y", "z"]) id == "z" ? null : materia.trajectory.validation.ClockStepCoordinate(id,
         "m",
         config.clockAdmission.accelerationStepMPerS2,
         2.384185791015625e-7,

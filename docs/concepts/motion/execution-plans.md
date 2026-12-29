@@ -107,13 +107,13 @@ is slowed or held.
 | Piece | Where |
 |---|---|
 | Trajectory core: polynomial evaluation, validation, immutable plans (C ABI) | `trajectorykit` (`trajectory_core`) |
-| The plan in Haxe (native-backed, read in place) | `motionkit.trajectory.ExecutionPlan` |
-| Program compiler: TOPP-RA for paths, Ruckig for free moves, events, barriers | `motionkit.robot.ProgramCompiler`, `PlanCertification` |
-| Drive feasibility | `motionkit.robot.PlanCheck`, `PlanCheckOptions` (`rejects`), findings on `ExecutionPlan.checked` |
-| Streaming to the runtime | `motionkit.robot.PlanExecutor`; `robotkit.execution.ExecutionPlanSubmission`, `SegmentArrays` |
-| Submission checks and per-tick evaluation | `RobotRuntime` (`robotics/robotkit/runtime`) |
+| The plan in Haxe (native-backed, read in place) | `materia.motion.trajectory.ExecutionPlan` |
+| Program compiler: TOPP-RA for paths, Ruckig for free moves, events, barriers | `materia.motion.robot.ProgramCompiler`, `PlanCertification` |
+| Drive feasibility | `materia.motion.robot.PlanCheck`, `PlanCheckOptions` (`rejects`), findings on `ExecutionPlan.checked` |
+| Streaming to the runtime | `materia.motion.robot.PlanExecutor`; `materia.robot.execution.ExecutionPlanSubmission`, `SegmentArrays` |
+| Submission checks and per-tick evaluation | `RobotRuntime` (`robotics/robot/runtime`) |
 | Lowering for a controller | `compile_device_segments6` (see [The controller boundary](../execution/controller-boundary.md)) |
-| Decisions | `robotics/motionkit/plans/CONTRACTS.md`, `robotics/robotkit/RESTRUCTURE_PLAN.md` |
+| Decisions | `robotics/motion/plans/CONTRACTS.md`, `robotics/robot/RESTRUCTURE_PLAN.md` |
 
 Plan-check findings have stable names used in logs and tests:
 `stepper-stall`, `servo-peak-torque`, `servo-rated-torque`, `accuracy` and
@@ -142,8 +142,8 @@ Plan-check findings have stable names used in logs and tests:
 
 ## Open questions
 
-- **Two plan types.** `motionkit.trajectory.ExecutionPlan` (the validated
-  native plan) and `robotkit.execution.ExecutionPlanSubmission` (a streamed
+- **Two plan types.** `materia.motion.trajectory.ExecutionPlan` (the validated
+  native plan) and `materia.robot.execution.ExecutionPlanSubmission` (a streamed
   chunk) are different types, and one plan becomes many submissions. The
   concept is one contract; the names should make the relationship obvious.
 - **Some producers skip plan creation.** Jogs, homing moves, servo sessions and

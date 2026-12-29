@@ -9,16 +9,16 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.AssemblyRobot.AssemblyPart;
+import materia.process.session.CellSignals.CellSignalInputOverride;
+import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.project.SceneArtifact.SceneArtifactToolChangerTool;
+import materia.robot.simulation.Simulation;
 import nativekit.sim.SimObject;
-import processkit.session.AssemblyRobot;
-import processkit.session.AssemblyRobot.AssemblyPart;
-import processkit.session.CellSignals.CellSignalInputOverride;
-import processkit.session.SessionMember;
 import projectkit.scene.ProjectSceneId;
-import robotkit.simulation.Simulation;
 
 class AssemblyToolRuntime {
   public var robot:Null<AssemblyRobot> = null;

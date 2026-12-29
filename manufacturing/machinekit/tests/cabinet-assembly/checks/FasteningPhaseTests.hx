@@ -77,8 +77,9 @@ class FasteningPhaseTests {
         && assembly.recipe.run.completed().contains("fasten-controller"),
         "Later phase must reuse the runner owner and complete bound recipe receipts");
       for (job in controller) {
-        final actual = owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
-        final seat = owner.worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
+        final actual =
+          owner.worldPose(job.screw).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));
+        final seat = owner.worldPose(job.frame).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
         check(sequence.attached(job) && owner.cell.parent(job.screw) == job.frame
           && actual.translation().sub(seat.translation()).norm() < 0.00005,
           "Both phase attachments must remain at their live support seats");

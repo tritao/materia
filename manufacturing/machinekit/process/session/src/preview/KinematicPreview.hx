@@ -1,10 +1,10 @@
 package machinekit.process.preview;
 
-import motionkit.program.MotionProgram;
-import motionkit.robot.KinematicProgramReplay;
-import motionkit.robot.KinematicReplaySample;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.ProgramPlanner;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.KinematicProgramReplay;
+import materia.motion.robot.KinematicReplaySample;
+import materia.motion.robot.ProgramCompiler;
+import materia.motion.robot.ProgramPlanner;
 import nativekit.sim.SimulationFidelity;
 import std.Int64;
 import std.Observable;
@@ -21,7 +21,7 @@ class KinematicPreview implements Observable implements std.Disposable {
   public var completed:Bool {
     get return replay.completed;
   }
-  public var barrier:Null<motionkit.robot.ProgramBarrier> {
+  public var barrier:Null<materia.motion.robot.ProgramBarrier> {
     get return replay.barrier;
   }
   final initial:Array<Float>;
@@ -43,7 +43,7 @@ class KinematicPreview implements Observable implements std.Disposable {
       materialStepSeconds:Float = 0.0025) {
     if (!Math.isFinite(materialStepSeconds) || materialStepSeconds <= 0)
       throw "Material sample interval must be positive";
-    materialStepNs = motionkit.trajectory.Trajectory.nanoseconds(materialStepSeconds);
+    materialStepNs = materia.motion.trajectory.Trajectory.nanoseconds(materialStepSeconds);
     if (Int64.compare(materialStepNs, Int64.ofInt(0)) <= 0)
       throw "Material sample interval is below one nanosecond";
     this.follow = follow;
@@ -60,7 +60,7 @@ class KinematicPreview implements Observable implements std.Disposable {
       initial,
       Int64.ofInt(1),
       0,
-      motionkit.robot.ManipulatorMotion.LOOKAHEAD_SECONDS),
+      materia.motion.robot.ManipulatorMotion.LOOKAHEAD_SECONDS),
       initial);
   }
 
@@ -120,7 +120,7 @@ class KinematicPreview implements Observable implements std.Disposable {
           break;
         }
         final remaining = target - time;
-        var step = motionkit.trajectory.Trajectory.nanoseconds(Math.min(0.02, remaining));
+        var step = materia.motion.trajectory.Trajectory.nanoseconds(Math.min(0.02, remaining));
         if (follow != null) {
           final now = replay.simulationTimeNs();
           final untilGrid = Int64.sub(nextMaterialNs, now);

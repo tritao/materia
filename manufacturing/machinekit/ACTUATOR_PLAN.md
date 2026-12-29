@@ -297,7 +297,7 @@ Each phase ends with something that runs and a stated check.
   layout cost. Reuses the involute gearkit code and hobbing. May precede A4 as the easiest second
   user of the reducer interface. *Check:* a 6-10:1 stage for a humanoid-leg joint fits the inline
   or pancake housing; load sharing and efficiency reported.
-- **A5. Actuator-level model in robotkit.** Torque, inertia, efficiency, thermal and limits feed
+- **A5. Actuator-level model in materia.robot.** Torque, inertia, efficiency, thermal and limits feed
   `TRANSMISSION_PLAN.md` couplings and the cobot-arm. *Check:* cobot-arm reach classes run on
   generated actuators in place of the bought ones.
 - **A6. Dyno and first prototypes.** Build the dyno (torque, speed, efficiency map, thermal, backlash,

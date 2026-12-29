@@ -2,7 +2,7 @@ package humanoid;
 
 import materia.project.FileAccess;
 import materia.project.JsonText;
-import robotkit.model.RobotModel;
+import materia.robot.model.RobotModel;
 
 /** A named pose from robotkit_mjcf_import's poses.json: an MJCF keyframe. */
 class Pose {

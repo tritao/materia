@@ -3,16 +3,16 @@ package app;
 import simkit.runtime.SimulatedCameras;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import processkit.session.MissionPerception;
-import processkit.session.MissionPerception.LookSkill;
-import robotkit.streams.CameraImage;
+import materia.process.session.MissionPerception;
+import materia.process.session.MissionPerception.LookSkill;
+import materia.robot.streams.CameraImage;
 import spatialkit.Quat;
 import std.Int64;
 import std.bytes.Bytes;
 
 /** A registered place must control handling orientation independently of physical truth. */
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionPerception)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionPerception)
 class TendingVisionFrameTests {
   public static function run(root:String):Void {
     final cell = MachineTendingProjectTests.openTendingCell(root, "offset-trays");
@@ -20,7 +20,7 @@ class TendingVisionFrameTests {
       cell.simulation.dispose();
       cell.session.dispose();
     }
-    final mission = processkit.session.MissionSessionProvider.player(cell.simulation);
+    final mission = materia.process.session.MissionSessionProvider.player(cell.simulation);
     if (mission == null) throw "Vision frame fixture lost its mission";
     MachineTendingProjectTests.checkTendingHandlingOrientations(mission);
     final handling = mission.handling;

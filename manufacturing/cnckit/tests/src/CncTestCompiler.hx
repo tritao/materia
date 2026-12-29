@@ -1,6 +1,6 @@
 import cnckit.CncDiagnostic;
 import cnckit.CncDiagnostic.CncSeverity;
-import motionkit.program.MotionProgram;
+import materia.motion.program.MotionProgram;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathSourceMap;
 import toolpathkit.path.ToolpathOp;

@@ -5,9 +5,9 @@ dependencies = [
   "cnckit",
   "machinekit-testing",
   "materia-cad",
-  "motionkit-robot",
+  "materia-motion-robot",
+  "materia-robot",
   "projectkit",
-  "robotkit",
   "toolpathkit-motion",
 ]
 

@@ -1,7 +1,7 @@
-import motionkit.planner.JointPathSamples;
-import motionkit.planner.PathTimingLimits;
-import motionkit.planner.ToppraPathTiming;
-import motionkit.trajectory.Trajectory;
+import materia.motion.planner.JointPathSamples;
+import materia.motion.planner.PathTimingLimits;
+import materia.motion.planner.ToppraPathTiming;
+import materia.motion.trajectory.Trajectory;
 import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;

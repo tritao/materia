@@ -1,14 +1,14 @@
 import machinekit.pressbrake.planning.BendProgramStep;
-import motionkit.path.OrientationPolicy;
-import motionkit.program.Blend;
-import motionkit.program.MotionOp;
-import motionkit.program.MotionProgram;
-import motionkit.robot.HandlingPlanRunner;
-import motionkit.robot.JointMotionPolicy.JointMotionRates;
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.robot.PlanningLimits;
-import motionkit.robot.ProgramCompiler;
-import robotkit.manipulation.Manipulator;
+import materia.motion.path.OrientationPolicy;
+import materia.motion.program.Blend;
+import materia.motion.program.MotionOp;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.HandlingPlanRunner;
+import materia.motion.robot.JointMotionPolicy.JointMotionRates;
+import materia.motion.robot.ManipulatorKinematics;
+import materia.motion.robot.PlanningLimits;
+import materia.motion.robot.ProgramCompiler;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
@@ -17,7 +17,7 @@ import std.collections.ReadonlyArray;
 /** Nominal cell seconds from timed robot motion, authored hydraulic rates and commanded registration travel. */
 class BendingCellTime {
   final compiler:ProgramCompiler;
-  final jointTiming:motionkit.robot.JointPathTiming;
+  final jointTiming:materia.motion.robot.JointPathTiming;
   var position:Array<Float>;
   public private(set) var seconds:Float = 0;
 
@@ -40,7 +40,7 @@ class BendingCellTime {
         orientationTolerance: 0.02,
         ikTolerance: HandlingPlanRunner.gripperTolerance()
       });
-    jointTiming = motionkit.robot.JointPathTiming([for (i in 0...limits.velocity.length)
+    jointTiming = materia.motion.robot.JointPathTiming([for (i in 0...limits.velocity.length)
       JointMotionRates(velocity: limits.velocity[i],
       acceleration: limits.acceleration[i],
       jerk: limits.jerk[i])]);
@@ -67,7 +67,7 @@ class BendingCellTime {
   }
 
   public function handling(target:Transform3, hold:Bool, ?axis:Vec3, ?pickupLift:Vec3,
-      ?checkMotion:(motionkit.trajectory.ExecutionPlan) -> Void):Void {
+      ?checkMotion:(materia.motion.trajectory.ExecutionPlan) -> Void):Void {
     if (axis == null) axis = Vec3(0, 0, 1);
     final t = target.translation();
     final r = target.rotation();
@@ -131,7 +131,7 @@ class BendingCellTime {
     position = withdrawn.copy();
   }
 
-  function compile(ops:Array<MotionOp>, ?checkMotion:(motionkit.trajectory.ExecutionPlan) -> Void):Void {
+  function compile(ops:Array<MotionOp>, ?checkMotion:(materia.motion.trajectory.ExecutionPlan) -> Void):Void {
     final program = compiler.compile(MotionProgram(ops), position, Int64.ofInt(1));
     defer program.dispose();
     for (block in program.blocks) {

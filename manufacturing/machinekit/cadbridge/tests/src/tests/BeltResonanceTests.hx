@@ -5,9 +5,9 @@ import cadbridge.AssemblySimulationBridge;
 import cadbridge.BeltResonanceCalibration;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.testing.CoreXyPrinterFixture;
+import materia.process.testing.ResonanceFixture;
 import materia.project.SceneArtifact;
-import processkit.testing.ResonanceFixture;
-import robotkit.model.DriveLoads;
+import materia.robot.model.DriveLoads;
 
 class BeltResonanceTests {
   static function check(ok:Bool, message:String):Void {
@@ -92,13 +92,13 @@ class BeltResonanceTests {
       };
     check(savedOverlay.assemblyHash == materia.project.CanonicalJson.digestText(sourceBefore)
       && savedOverlay.modelHash
-      == materia.project.CanonicalJson.digestText(robotkit.model.RobotModelCodec.encode(robot).toString()),
+      == materia.project.CanonicalJson.digestText(materia.robot.model.RobotModelCodec.encode(robot).toString()),
       "saved belt calibration hashes assembly and model through CanonicalJson");
     final replay = CoreXyPrinterFixture();
     BeltResonanceCalibration.applySaved(replay, robot, overlay);
     check(replay.describe().machine.transmissions.count(t -> t.calibration != null) == 4,
       "portable overlay updates source-generated printers after reload");
-    final wrong = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(robot));
+    final wrong = materia.robot.model.RobotModelCodec.decode(materia.robot.model.RobotModelCodec.encode(robot));
     wrong.links[1].mass = wrong.links[1].mass + 0.1;
     var mismatch = false;
     try BeltResonanceCalibration.applySaved(CoreXyPrinterFixture(), wrong,
@@ -135,7 +135,7 @@ class BeltResonanceTests {
       "source description retains measured properties for rebuilding");
     final physical = AssemblyPhysicalPartView.fromSceneArtifact(calibratedScene);
     final actual = AssemblySimulationBridge.toRobotModel(wire, physical, calibratedScene.assemblyState).model;
-    final copied = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(actual));
+    final copied = materia.robot.model.RobotModelCodec.decode(materia.robot.model.RobotModelCodec.encode(actual));
     check(copied.couplings.count(c -> c.calibration != null) == 4,
       "RobotKit serialization preserves measurement provenance");
     final after = DriveLoads.atPosition(actual, position, null, ["x"])[0];

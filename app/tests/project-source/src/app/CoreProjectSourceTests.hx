@@ -12,33 +12,33 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
-import motionkit.robot.JointMotionPolicy;
-import processkit.session.AssemblyRobot;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.execution.TrajectorySegment;
-import robotkit.model.Joint;
-import robotkit.model.JointCoupling;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
-import robotkit.world.RobotWorld;
+import materia.motion.robot.JointMotionPolicy;
+import materia.process.session.AssemblyRobot;
+import materia.robot.execution.ExecutionPlanSubmission;
+import materia.robot.execution.TrajectorySegment;
+import materia.robot.model.Joint;
+import materia.robot.model.JointCoupling;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.world.RobotWorld;
 import std.Int64;
 import std.bytes.Bytes;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
+@:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class CoreProjectSourceTests {
@@ -55,7 +55,7 @@ class CoreProjectSourceTests {
     final simulationHarness = SimulationHarness(0.01, 1, backend);
 
     final simulation = simulationHarness.simulation;
-    final runtime = simulation.addRobot(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()));
+    final runtime = simulation.addRobot(RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile()));
     runtime.submitPosition(0, 0.3, 1);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
     final q = runtime.snapshot().q;
@@ -67,11 +67,11 @@ class CoreProjectSourceTests {
   static function checkLinkCollision(backend:Int, enabled:Bool):Void {
     final model = RobotModel("generated part collision probe");
     model.addLink(Link("part"));
-    model.collisionApproximation = robotkit.model.CollisionApproximation.None;
+    model.collisionApproximation = materia.robot.model.CollisionApproximation.None;
     final simulationHarness = SimulationHarness(0.01, 1, backend);
 
     final simulation = simulationHarness.simulation;
-    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
+    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile()),
       [0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0, 1.0],
       {linkCollisionBoxes: [enabled ? [0.5, 0.5, 0.5] : null]});
@@ -86,7 +86,7 @@ class CoreProjectSourceTests {
   static function checkHullCollision(backend:Int, enabled:Bool):Void {
     final model = RobotModel("convex link collision probe");
     model.addLink(Link("part"));
-    model.collisionApproximation = robotkit.model.CollisionApproximation.None;
+    model.collisionApproximation = materia.robot.model.CollisionApproximation.None;
     final vertices:Array<Float> = [];
     for (index in 0...8) {
       vertices.push((index & 1) == 0 ? -0.5 : 0.5);
@@ -95,12 +95,12 @@ class CoreProjectSourceTests {
     }
     if (enabled) {
       model.links[0]
-        .collisionShapes.push(robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices)));
+        .collisionShapes.push(materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices)));
     }
     final simulationHarness = SimulationHarness(0.01, 1, backend);
 
     final simulation = simulationHarness.simulation;
-    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
+    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile()),
       [0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0, 1.0]);
     final box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
@@ -114,15 +114,15 @@ class CoreProjectSourceTests {
   static function checkWedgeContact():Void {
     final model = RobotModel("wedge hull probe");
     model.addLink(Link("wedge"));
-    model.collisionApproximation = robotkit.model.CollisionApproximation.None;
+    model.collisionApproximation = materia.robot.model.CollisionApproximation.None;
     final wedge = [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5];
     model.links[0].collisionShapes
-      .push(robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(wedge)));
+      .push(materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(wedge)));
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       final simulationHarness = SimulationHarness(0.01, 1, backend);
 
       final simulation = simulationHarness.simulation;
-      simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
+      simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile()),
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0, 1.0]);
       final box = simulationHarness.spawnBox([0.35, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
@@ -159,16 +159,16 @@ class CoreProjectSourceTests {
     }
     final model = RobotModel("MachineKit part hull probe");
     model.addLink(Link("part"));
-    model.collisionApproximation = robotkit.model.CollisionApproximation.None;
+    model.collisionApproximation = materia.robot.model.CollisionApproximation.None;
     for (backend in [ApplicationSimulation.DETERMINISTIC,
       ApplicationSimulation.MUJOCO]) {
       for (enabled in [true, false]) {
         model.links[0].collisionShapes = enabled
-          ? [robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(hull))] : [];
+          ? [materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(hull))] : [];
         final simulationHarness = SimulationHarness(0.01, 1, backend);
 
         final simulation = simulationHarness.simulation;
-        simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
+        simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile()),
           [0.0, 0.0, 0.0],
           [0.0, 0.0, 0.0, 1.0]);
         final box = simulationHarness.spawnBox([0.0, 0.0, top + 0.5], [0.05, 0.05, 0.05], true, 1.0);

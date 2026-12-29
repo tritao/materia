@@ -1,0 +1,808 @@
+package materia.motion.robot;
+
+import RobotKitRuntime;
+import materia.motion.event.EventValue;
+import materia.motion.program.InputPredicate;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.SessionState;
+import materia.motion.trajectory.ExecutionPlan;
+import materia.robot.core.Robot;
+import materia.robot.execution.FiredProcessEvent;
+import std.Int64;
+import std.collections.ReadonlyArray;
+
+/**
+  Runs manipulator programs and evaluates host-side barriers. A program is
+  planned as it runs, on a worker thread about `LOOKAHEAD_SECONDS` of motion
+  ahead of the machine, so neither starting a long program nor running it
+  waits for planning; only if execution catches up with planning does an
+  update wait for the next plan.
+ **/
+typedef ManipulatorMotionOptions = {
+  ?completionPositionTolerance:Array<Float>,
+  ?springFrequencies:Array<Float>,
+  ?pathClock:PublishedPathClockSettings
+}
+
+class ManipulatorMotion {
+  public var completed:Bool {
+    get return programCompleted;
+  }
+  public private(set) var failure:Null<String> = null;
+  /** A missing continuous successor requested a certified on-path hold.
+   * Resume explicitly after planning resources are available again.
+   */
+  public private(set) var planningStarved:Bool = false;
+  public var running:Bool {
+    get return starting || session.isActive();
+  }
+  public final session:MotionSession = MotionSession();
+  /** What the plan checks found in the plans this motion has started, if its compiler runs one. */
+  public final checks:PlanCheckSummary = PlanCheckSummary();
+  /**
+   * Carries out the stepper slip the plan checks predict, when a simulation sets one. It is fed each plan
+   * as it starts and its elapsed time while it runs.
+   */
+  public var slip:Null<StepperSlip> = null;
+  var executor:PlanExecutor;
+  var successorExecutor:PlanExecutor;
+  var successorQueued:Bool = false;
+  final pathClock:Null<PublishedPathClockSettings>;
+  var resumeRequested = false;
+  var operatorHeld = false;
+  var feedOverridePending = false;
+  var restartWork:Null<{plan:ExecutionPlan,
+    count:Int, op:Int, length:Float, distances:Array<Float>, times:Array<Float>}>;
+  public final jointIndices:Array<Int>;
+  /** Seconds of planned motion kept ahead of the machine. */
+  public static inline final LOOKAHEAD_SECONDS = 1.0;
+  var planner:Null<ProgramPlanner>;
+  var retiringPlanners:Array<ProgramPlanner> = [];
+  /** Plans of the running program started so far. */
+  var startedPlans:Int = 0;
+  var blockIndex:Int = 0;
+  var completedBlockCount:Int = 0;
+  var planIndex:Int = 0;
+  var barrierElapsed:Float = 0.0;
+  var pendingProgram:Null<MotionProgram>;
+  var programCompleted:Bool = false;
+  var releasedPlanningSeconds:Float = 0.0;
+  var releasedNumericIkSolves:Int = 0;
+
+  /** Cumulative compilation work across programs; excludes worker lookahead waits. */
+  public function planningMetrics():{seconds:Float, numericIkSolves:Int} {
+    final current = planner?.planningMetrics() ?? {
+      seconds: 0.0, numericIkSolves: 0
+    };
+    return {
+      seconds: releasedPlanningSeconds + current.seconds,
+      numericIkSolves: releasedNumericIkSolves + current.numericIkSolves
+    };
+  }
+  var planStarted:Bool = false;
+  var blockStreaming:Bool = false;
+  /** Past any plan's end, to bring a finished plan's slip to its total. */
+  static inline final plansEnd = 1e12;
+  var nextPlanId:Int64 = Int64.ofInt(1);
+  var events:Array<FiredProcessEvent> = [];
+  var lastCommandedQ:Null<Array<Float>> = null;
+  /** Speed of every path, as a fraction of its programmed speed. */
+  public private(set) var speedOverride:Float = 1.0;
+
+  public function new(public final robot:Robot,
+      public final compiler:ProgramCompiler,
+      final input:(String) -> Null<EventValue>,
+      final eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool},
+      ?jointIndices:ReadonlyArray<Int>,
+      ?options:ManipulatorMotionOptions) {
+    final completionPositionTolerance = options?.completionPositionTolerance;
+    final springFrequencies = options?.springFrequencies;
+    final pathClock = options?.pathClock;
+    if (robot == null || compiler == null || input == null
+      || eventSource == null) {
+      throw "ManipulatorMotion needs a robot, compiler, input and event source";
+    }
+    this.pathClock = pathClock;
+    compiler.publicationClock = pathClock;
+    final count = robot.description().joints.length;
+    this.jointIndices = jointIndices?.copy() ?? [for (i in 0...count) i];
+    if (this.jointIndices.length
+      != compiler.solver.jointCount()) {
+      throw "ManipulatorMotion joint count does not match compiler";
+    }
+    final seen = Map<Int, Bool>();
+    for (index in this.jointIndices) {
+      if (index < 0
+        || index >= count || seen.exists(index)) {
+        throw "ManipulatorMotion needs distinct robot joint indices";
+      }
+      seen.set(index, true);
+    }
+    executor = PlanExecutor(robot,
+      this.jointIndices,
+      session,
+      completionPositionTolerance,
+      springFrequencies,
+      pathClock);
+    successorExecutor = PlanExecutor(robot,
+      this.jointIndices,
+      session,
+      completionPositionTolerance,
+      springFrequencies,
+      pathClock);
+  }
+
+  /** A program started with `run(program, false)` whose first plan is still being made. */
+  var starting:Bool = false;
+  /** Deterministic stepping waits for successor planning before advancing its clock. */
+  var waitForPlanning:Bool = true;
+  /** Operator intent retained until asynchronous planning can start the session. */
+  var startupHeld:Bool = false;
+  public function sessionState():SessionState return session.state;
+
+  /**
+   * The joint positions the last program commanded at its end, which the next program is planned
+   * from; null before any program has finished and after a failure, when the next one starts from
+   * where the robot is.
+   */
+  public function commandedPositions():Null<Array<Float>> return lastCommandedQ?.copy();
+
+  /** First unused ID for a compilation prepared while this motion is idle. */
+  public function compilationPlanId():Int64 {
+    session.requireReady();
+    if (running || session.isStopping()) throw "Compilation IDs are available only while motion is idle";
+    return nextPlanId;
+  }
+
+  /**
+    Starts `program`. By default it waits for the first plan, so a program that cannot start fails here (`failure`)
+    before the session begins. With `waitForFirstPlan` false it returns at once and the first plan is made on the
+    planner thread while the caller keeps its frame: `running` is true meanwhile, and `update` begins the program (or
+    fails it) when that plan is ready. A deterministic stepper, whose results must not depend on how long planning
+    takes, waits; an interactive one does not.
+   **/
+  public function run(program:MotionProgram, waitForFirstPlan:Bool = true):Void {
+    session.requireReady();
+    if (program == null) throw "Manipulator program is required";
+    if (session.isStopping()) {
+      if (pendingProgram != null) throw "Manipulator program is already pending";
+      pendingProgram = program;
+      return;
+    }
+    if (running) throw "Manipulator program is already running";
+    release();
+    programCompleted = false;
+    failure = null;
+    events = [];
+    waitForPlanning = waitForFirstPlan;
+    blockIndex = 0;
+    completedBlockCount = 0;
+    planIndex = 0;
+    barrierElapsed = 0.0;
+    planStarted = false;
+    startedPlans = 0;
+    try {
+      final positions = robot.snapshot().setpointPositions;
+      final started = ProgramPlanner(compiler,
+        program,
+        lastCommandedQ?.copy() ?? [for (index in jointIndices) positions.get(index)],
+        nextPlanId,
+        0,
+        LOOKAHEAD_SECONDS);
+      planner = started;
+      if (!waitForFirstPlan) {
+        starting = true;
+        return;
+      }
+      // Wait for the first motion or barrier, so a program that cannot start
+      // fails here, before the session begins.
+      while (!started.blocks.hasWork()) waitForPlans(started);
+      session.begin();
+      advance(0.0);
+    } catch (error:Exception) {
+      fail('$error', false);
+    }
+  }
+
+  /** Submit checked plans once; ownership passes to this motion after validation.
+   * Their clock and process events are retained without another compiler pass. */
+  public function runCompiled(compiled:CompiledProgram):Void {
+    session.requireReady();
+    if (compiled == null) throw "A compiled manipulator program is required";
+    if (session.isStopping() || running) throw "Compiled motion requires an idle ready session";
+    var expected = nextPlanId;
+    for (block in compiled.blocks) {
+      for (plan in block.plans) {
+        if (plan.jointCount != jointIndices.length || Int64.compare(plan.planId,
+          expected) < 0) {
+          throw "Compiled motion joint count or plan ids do not match this executor";
+        }
+        expected = Int64.add(plan.planId, Int64.ofInt(1));
+      }
+    }
+    release();
+    programCompleted = false;
+    failure = null;
+    events = [];
+    blockIndex = 0;
+    completedBlockCount = 0;
+    planIndex = 0;
+    barrierElapsed = 0.0;
+    planStarted = false;
+    startedPlans = 0;
+    try {
+      planner = ProgramPlanner.fromCompiled(compiled, nextPlanId);
+      session.begin();
+      advance(0.0);
+    } catch (error:Exception) {
+      fail('$error', false);
+    }
+  }
+
+  public function update(dtSeconds:Float):Void {
+    if (!running) {
+      drainIdleEvents();
+      return;
+    }
+    if (!Math.isFinite(dtSeconds) || dtSeconds <= 0.0) throw "Manipulator update duration must be finite and positive";
+    if (starting && !startWhenPlanned()) return;
+    try {
+      collectEvents();
+      if (session.isFaulted()) return;
+      final fault = robot.fault();
+      if (fault != null) {
+        session.reject();
+        throw 'Robot fault ${fault.code}: ${fault.message}';
+      }
+      final planning = planner;
+      if (blockStreaming && planning != null && (switch (session.state) {
+        case Running: true;
+        default: false;
+      })) {
+        planning.poll();
+        final problem = planning.failure;
+        if (problem != null) throw problem;
+        executor.refresh();
+        while (planStarted && waitForPlanning && executor.needsPlans(dtSeconds)) {
+          waitForPlans(planning);
+          executor.refresh();
+        }
+      }
+      // A Resume submitted this tick has not reached the runtime owner yet. Starting the next
+      // program block now would make its plan race the pending safety command.
+      final ready = executor.update();
+      if (session.isStopping()) return;
+      if ((switch (session.state) {
+        case Idle: true;
+        default: false;
+      })) {
+        release();
+        final next = pendingProgram;
+        pendingProgram = null;
+        if (next != null) run(next);
+        return;
+      }
+      if (!blockStreaming && planning != null) {
+        planning.poll();
+        final problem = planning.failure;
+        if (problem != null) throw problem;
+      }
+      final carrying = slip;
+      if (blockStreaming) {
+        if (planStarted && planning != null) {
+          final block = planning.blocks.blocks[blockIndex];
+          final through = executor.completed ? block.plans.length : executor.planIndex;
+          while (planIndex < through) {
+            carrying?.update(plansEnd);
+            final consumed = block.plans[planIndex];
+            lastCommandedQ = consumed.evaluate(consumed.durationSeconds).positions;
+            planIndex++;
+            if (planIndex < block.plans.length) {
+              startDiagnostics(block.plans[planIndex]);
+              startedPlans++;
+              planning.started(startedPlans);
+            }
+          }
+          if (executor.completed) {
+            while (block.plans.length > 0) block.retireFirstPlan();
+            planIndex = 0;
+            planStarted = false;
+            blockStreaming = false;
+          } else {
+            carrying?.update(executor.elapsedSeconds);
+          }
+        }
+        if (!ready || session.isHolding()) return;
+        advance(dtSeconds);
+        return;
+      }
+      if (carrying != null && planStarted) carrying.update(executor.completed ? plansEnd : executor.elapsedSeconds);
+      // HOLD can settle inside a successor which was already published. Its
+      // observed source and the consumed predecessor must retire even while
+      // the shared host session is Holding/Held.
+      if (successorQueued) successorExecutor.update();
+      while (executor.completed && planStarted) {
+        if (planning == null || blockIndex >= planning.blocks.blocks.length) throw "Completed plan has no owner";
+        final block = planning.blocks.blocks[blockIndex];
+        final consumed = block.plans[planIndex];
+        lastCommandedQ = consumed.evaluate(consumed.durationSeconds).positions;
+        if (planIndex != 0) throw "Consumed program prefix was not retired";
+        block.retireFirstPlan();
+        planStarted = false;
+        if (successorQueued) {
+          final old = executor;
+          executor = successorExecutor;
+          successorExecutor = old;
+          successorQueued = false;
+          planStarted = true;
+          startedPlans++;
+          planning.started(startedPlans);
+          startDiagnostics(block.plans[0]);
+          if (executor.completed && carrying != null) carrying.update(plansEnd);
+        }
+      }
+      if (session.state == Held
+        && !operatorHeld && !resumeRequested && pathClock != null && planStarted) {
+        planningStarved = true;
+      }
+      if (session.state == Held && resumeRequested) {
+        restartPublished();
+        return;
+      }
+      if (feedOverridePending && planStarted && robot.snapshot().trajectoryActive) {
+        executor.setFeedOverride(speedOverride);
+        feedOverridePending = false;
+      }
+      if (!ready || session.isHolding()) return;
+      advance(dtSeconds);
+    } catch (error:Exception) {
+      fail('$error', !session.isFaulted());
+    }
+  }
+
+  /** Executor feed override, capped at programmed feed. The published clock
+   * filters the requested rate and certifies all chain-rule derivative terms.
+   */
+  public function setSpeedOverride(scale:Float):Void {
+    if (!Math.isFinite(scale) || scale <= 0) throw "Speed override must be finite and positive";
+    if (pathClock == null && scale != 1) throw "Feed override requires a published path clock";
+    speedOverride = Math.min(1.0, scale);
+    feedOverridePending = pathClock != null;
+    if (feedOverridePending
+      && running && !starting && !session.isStopping() && planStarted && robot.snapshot().trajectoryActive) {
+      executor.setFeedOverride(speedOverride);
+      feedOverridePending = false;
+    }
+  }
+
+  /** Begins a program started without waiting once its first plan is there; false while it is not, or if it failed. */
+  function startWhenPlanned():Bool {
+    final planning = planner;
+    try {
+      if (planning == null) throw "The program's planning was released before it started";
+      planning.poll();
+      final problem = planning.failure;
+      if (problem != null) throw problem;
+      if (!planning.blocks.hasWork()) {
+        if (planning.isStopped() && !planning.poll()) throw "Program planning stopped before the program was planned";
+        return false;
+      }
+      nextPlanId = planning.nextPlanId;
+      starting = false;
+      session.begin();
+      if (startupHeld) executor.hold();
+      startupHeld = false;
+      advance(0.0);
+      return true;
+    } catch (error:Exception) {
+      starting = false;
+      fail('$error', false);
+      return false;
+    }
+  }
+
+  public function hold():Void {
+    planningStarved = false;
+    resumeRequested = false;
+    operatorHeld = true;
+    if (starting) {
+      startupHeld = true;
+      return;
+    }
+    if (!running) return;
+    // Cancel any pending restart before releasing its borrowed coefficients.
+    executor.hold();
+    final work = restartWork;
+    restartWork = null;
+    work?.plan?.dispose();
+  }
+  public function resume():Void {
+    planningStarved = false;
+    operatorHeld = false;
+    if (starting) startupHeld = false;
+    else if (running) {
+      if (pathClock == null) executor.resume();
+      else resumeRequested = true;
+    }
+  }
+
+  function restartPublished():Void {
+    final settings = pathClock;
+    final planning = planner;
+    if (settings == null || planning == null || !planStarted) {
+      executor.resume();
+      resumeRequested = false;
+      return;
+    }
+    final observed = executor.heldSource();
+    if (observed == null) {
+      if (executor.ownerFinishedAtRest()) {
+        executor.resume();
+        resumeRequested = false;
+      }
+      return;
+    }
+    final source = observed.plan;
+    if (source.endsAtRest && Int64.compare(observed.timeNs,
+      materia.motion.trajectory.Trajectory.nanoseconds(source.durationSeconds)) == 0) {
+      executor.resume();
+      resumeRequested = false;
+      return;
+    }
+    final block = planning.blocks.blocks[blockIndex];
+    if (block.plans.length == 0
+      || block.plans[0] != source) {
+      throw "Held source does not own the current program prefix";
+    }
+    var work = restartWork;
+    if (work == null) {
+      final sources:Array<ExecutionPlan> = [];
+      for (plan in block.plans) {
+        sources.push(plan);
+        // Plan ID identifies the original logical window; its new trajectory
+        // and control revisions identify this rest-start publication. Keeping
+        // it avoids stealing IDs from the concurrently retained program worker.
+        final candidate = compiler.forWorker().restartPublished(sources, observed.timeNs, settings, source.planId);
+        if (candidate == null) continue;
+        final context = candidate.retainContext();
+        if (context == null || !(context is PathExecutionContext)) {
+          context?.dispose();
+          candidate.dispose();
+          throw "Held restart lost its progress metadata";
+        }
+        final duration = candidate.durationSeconds;
+        final steps = Math.max(1, Math.ceil(duration / 0.001)).toInt();
+        final times = [for (i in 0...steps + 1) duration * i / steps];
+        final distances = [for (time in times) context.distanceOffset
+          + context.distanceAt(materia.motion.trajectory.Trajectory.nanoseconds(time))];
+        context.dispose();
+        work = {
+          plan: candidate,
+          count: sources.length,
+          op: block.opIndices[0],
+          length: block.pathLengths[sources.length - 1],
+          distances: distances,
+          times: times
+        };
+        restartWork = work;
+        break;
+      }
+      if (work == null) {
+        if (block.complete) throw "Held path has no rest-feasible retained continuation";
+        return;
+      }
+    }
+    if (!executor.restartHeld(work.plan, work.plan.endsAtRest)) return;
+    successorExecutor.clear();
+    successorQueued = false;
+    block.replacePrefix(work.count, work.plan, work.op, work.length, work.distances, work.times);
+    if (work.count > 1) {
+      startedPlans += work.count - 1;
+      planning.started(startedPlans);
+    }
+    restartWork = null;
+    resumeRequested = false;
+    startDiagnostics(work.plan);
+  }
+
+  /** Discard the current program with a controlled stop; update confirms rest without creating or clearing a fault. */
+  public function stop():Void {
+    if (failure != null || session.isFaulted()) throw "Cannot request a controlled stop on a failed manipulator motion";
+    pendingProgram = null;
+    programCompleted = false;
+    lastCommandedQ = null;
+    if (!running) return;
+    if (starting) {
+      // Nothing has moved yet: dropping the planning is the whole stop.
+      release();
+      return;
+    }
+    try executor.abort() catch (error:Exception) {
+      session.reject();
+      fail('Controlled stop rejected: ${error}', false);
+    }
+  }
+  public function abort():Void {
+    if (!running) return;
+    pendingProgram = null;
+    if (starting) {
+      starting = false;
+      release();
+      fail("Program aborted", false);
+      return;
+    }
+    fail("Program aborted", true);
+  }
+  public function reset():Void {
+    executor.reset();
+    if ((switch (session.state) {
+      case Idle: true;
+      default: false;
+    })) {
+      release();
+      pendingProgram = null;
+      lastCommandedQ = null;
+    }
+  }
+  /** Cancels this motion's planning and waits before its native planning resources are destroyed.
+      Other motions and their workers are unaffected. Returns the workers still running at timeout. */
+  public function shutdownPlanning(timeoutSeconds:Float = 30.0):Int {
+    if (!Math.isFinite(timeoutSeconds)
+      || timeoutSeconds < 0.0) {
+      throw "Planning shutdown timeout must be finite and nonnegative";
+    }
+    abort();
+    release();
+    var polls = Math.ceil(timeoutSeconds / 0.005);
+    while (true) {
+      retiringPlanners = [for (worker in retiringPlanners) if (!worker.isStopped()) worker];
+      if (retiringPlanners.length == 0 || polls-- <= 0) return retiringPlanners.length;
+      std.time.Clock.sleep(0.005);
+    }
+  }
+  public function firedEvents():ReadonlyArray<FiredProcessEvent> {
+    collectEvents();
+    return events;
+  }
+  function sourceProgress(source:ExecutionPlan, elapsed:Float):Null<ManipulatorProgress> {
+    final owned = source.retainContext();
+    final context = owned as? PathExecutionContext;
+    if (context == null) {
+      owned?.dispose();
+      return null;
+    }
+    defer context.dispose();
+    final distance = context.distanceOffset
+      + context.distanceAt(materia.motion.trajectory.Trajectory.nanoseconds(Math.min(source.durationSeconds,
+      elapsed)));
+    final result = ManipulatorProgress(completedBlockCount, context.opIndex, distance, source.guarantees());
+    return result;
+  }
+
+  public function progress():ManipulatorProgress {
+    final planning = planner;
+    if (planning == null
+      || blockIndex >= planning.blocks.blocks.length) {
+      return ManipulatorProgress(completedBlockCount + blockIndex,
+        -1,
+        0.0);
+    }
+    final block = planning.blocks.blocks[blockIndex];
+    final op = planIndex < block.opIndices.length ? block.opIndices[planIndex] : -1;
+    var distance = 0.0;
+    if (planIndex < block.plans.length) {
+      final plan = block.plans[planIndex];
+      final captured = sourceProgress(plan, executor.elapsedSeconds);
+      if (captured != null) return captured;
+      distance = block.distanceAt(planIndex, executor.elapsedSeconds);
+    }
+    return ManipulatorProgress(completedBlockCount + blockIndex,
+      op,
+      distance,
+      planIndex < block.plans.length ? block.plans[planIndex].guarantees() : null,
+      planIndex < block.plans.length ? null : block.barrier);
+  }
+
+  function advance(dt:Float):Void {
+    final planning = planner;
+    if (planning == null) return;
+    final source = planning.blocks;
+    while ((switch (session.state) {
+      case Running: true;
+      default: false;
+    }) && blockIndex < source.blocks.length) {
+      final block = source.blocks[blockIndex];
+      if (planIndex < block.plans.length) {
+        if (!planStarted) {
+          startDiagnostics(block.plans[planIndex]);
+          if (pathClock == null && block.plans[planIndex].endsAtRest) {
+            executor.startBlock(block, true);
+            blockStreaming = true;
+          } else {
+            executor.start(block.plans[planIndex], block.plans[planIndex].endsAtRest);
+            if (pathClock != null) {
+              executor.setFeedOverride(speedOverride);
+              feedOverridePending = false;
+            }
+          }
+          planStarted = true;
+          startedPlans++;
+          planning.started(startedPlans);
+        }
+        if (blockStreaming) return;
+        // Only continuous publication cuts can share the runtime queue. An
+        // authored exact stop or barrier retains its settling behavior.
+        if (!block.plans[planIndex].endsAtRest && executor.allSubmitted()
+          && !successorQueued && planIndex + 1 >= block.plans.length && !block.complete && waitForPlanning) {
+          // A fixed-step owner can consume simulated time faster than its
+          // worker receives CPU. Preserve deterministic stepping at moving
+          // cuts just as at authored stops; live hosts keep bounded underflow.
+          waitForPlans(planning);
+          continue;
+        }
+        if (!block.plans[planIndex].endsAtRest
+          && executor.allSubmitted() && !successorQueued && planIndex + 1 < block.plans.length) {
+          final next = block.plans[planIndex + 1];
+          successorExecutor.start(next, next.endsAtRest);
+          // Count an original plan when it becomes current, not each time a
+          // future publication is attempted or retired by a Held restart.
+          successorQueued = true;
+        }
+        return;
+      }
+      // The machine caught up with planning: wait for the next plan.
+      if (!block.complete) {
+        waitForPlans(planning);
+        continue;
+      }
+      if (block.barrier != null) {
+        final ready = switch block.barrier {
+          case Dwell(seconds):
+            barrierElapsed += dt;
+            barrierElapsed >= seconds;
+          case WaitInput(channel, predicate, timeoutSeconds):
+            final current = input(channel);
+            final matches = current != null && switch predicate {
+              case Equals(expected):
+                switch [current, expected] {
+                  case [Digital(a), Digital(b)]:
+                    a == b;
+                  case [Analog(a), Analog(b)]:
+                    a == b;
+                  case [Process(a, x), Process(b, y)]:
+                    a == b && x == y;
+                  case _:
+                    false;
+                };
+            };
+            if (!matches) {
+              barrierElapsed += dt;
+              if (timeoutSeconds != null && barrierElapsed
+                >= timeoutSeconds) {
+                throw 'WaitInput "$channel" timed out after $timeoutSeconds seconds';
+              }
+            }
+            matches;
+        };
+        if (!ready) return;
+      }
+      if (blockIndex != 0) throw "Consumed program blocks were not retired";
+      source.retireFirstBlock();
+      completedBlockCount++;
+      planIndex = 0;
+      barrierElapsed = 0.0;
+    }
+    if ((switch (session.state) {
+      case Running: true;
+      default: false;
+    })) {
+      final next = source.nextPlanId;
+      if (next != null) nextPlanId = next;
+      programCompleted = true;
+      session.completed();
+      release();
+    }
+  }
+
+  /** Waits for the worker to plan more; throws its failure. */
+  function waitForPlans(planning:ProgramPlanner):Void {
+    if (planning.isStopped() && !planning.poll()) {
+      final problem = planning.failure;
+      throw problem ?? "Program planning stopped before the program was planned";
+    }
+    planning.waitForMore();
+    nextPlanId = planning.nextPlanId;
+    final problem = planning.failure;
+    if (problem != null) throw problem;
+  }
+
+  function fail(message:String, stop:Bool):Void {
+    if (stop && running && !session.isFaulted()) {
+      try executor.abort() catch (error:Exception) {
+        session.reject();
+        message += ': ' + '$error';
+      }
+    }
+    failure = message;
+    programCompleted = false;
+    pendingProgram = null;
+    lastCommandedQ = null;
+    if (session.isFaulted()) {
+      pendingProgram = null;
+      release();
+      executor.clear();
+    } else if ((switch (session.state) {
+      case Idle: true;
+      default: false;
+    })) {
+      release();
+    }
+  }
+  /**
+   * Between programs the runtime still records every output change, the controller's own writes
+   * included, in a bounded log. Reading it each tick keeps those writes from overflowing the log
+   * before the next program; a late event of the last program is kept for `firedEvents`.
+   */
+  function drainIdleEvents():Void {
+    final batch = eventSource();
+    for (event in batch.events) {
+      if (event.cause != RobotKitRuntimeConstants.RK_EVENT_CONTROLLER) events.push(event);
+    }
+    if (batch.overflow) {
+      failure = "Runtime process event overflow";
+      programCompleted = false;
+    }
+  }
+
+  function collectEvents():Void {
+    final batch = eventSource();
+    for (event in batch.events) events.push(event);
+    if (batch.overflow) {
+      if (running) {
+        fail("Runtime process event overflow", true);
+      }
+      else {
+        failure = "Runtime process event overflow";
+        programCompleted = false;
+      }
+    }
+  }
+  function startDiagnostics(plan:ExecutionPlan):Void {
+    final checked = plan.checked;
+    if (checked != null) checks.add(checked);
+    final carrying = slip;
+    carrying?.start(checked);
+  }
+
+  function release():Void {
+    // Detach borrowed native arrays before the planner releases its plans.
+    executor.clear();
+    successorExecutor.clear();
+    blockStreaming = false;
+    successorQueued = false;
+    starting = false;
+    startupHeld = false;
+    final work = restartWork;
+    restartWork = null;
+    work?.plan?.dispose();
+    resumeRequested = false;
+    operatorHeld = false;
+    feedOverridePending = pathClock != null && speedOverride != 1.0;
+    planningStarved = false;
+    retirePlanning();
+  }
+
+  function retirePlanning():Void {
+    final planning = planner;
+    if (planning != null) {
+      if (Int64.compare(planning.nextPlanId, nextPlanId) > 0) nextPlanId = planning.nextPlanId;
+      final metrics = planning.planningMetrics();
+      releasedPlanningSeconds += metrics.seconds;
+      releasedNumericIkSolves += metrics.numericIkSolves;
+      planning.dispose();
+      retiringPlanners = [for (worker in retiringPlanners) if (!worker.isStopped()) worker];
+      if (!planning.isStopped()) retiringPlanners.push(planning);
+      planner = null;
+    }
+  }
+}

@@ -10,15 +10,15 @@ import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.transmission.SpurGear;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.motion.robot.ProgramBarrier;
+import materia.motion.robot.ProgramBlocks;
+import materia.motion.robot.ProgramSink;
+import materia.motion.trajectory.ExecutionPlan;
+import materia.motion.trajectory.InputShaper;
 import materia.project.SceneArtifact;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.robot.ProgramBarrier;
-import motionkit.robot.ProgramBlocks;
-import motionkit.robot.ProgramSink;
-import motionkit.trajectory.ExecutionPlan;
-import motionkit.trajectory.InputShaper;
-import robotkit.device.DeviceBinding;
-import robotkit.model.SteadyLoads;
+import materia.robot.device.DeviceBinding;
+import materia.robot.model.SteadyLoads;
 import std.Int64;
 import toolpathkit.motion.PrinterBinding;
 import toolpathkit.motion.ToolpathMotion;
@@ -53,7 +53,7 @@ class PrinterAxes {
     final placement = materia.cad.modeling.AssemblyState(definition, scene.assemblyState);
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     final planning = DeviceBinding.planningModel(model, job.controller.stepTickHz);
-    final runtime = robotkit.runtime.RobotRuntimeCompiler.compile(planning, robotkit.profile.RobotProfile());
+    final runtime = materia.robot.runtime.RobotRuntimeCompiler.compile(planning, materia.robot.profile.RobotProfile());
     final configured = toolpathkit.motion.PrintingMotionBinding(job,
       {
         definition: definition,
@@ -81,15 +81,15 @@ class PrinterAxes {
     start = stateAt(0.0, 0.0, 0.01);
   }
 
-  public final planning:robotkit.model.RobotModel;
+  public final planning:materia.robot.model.RobotModel;
   var ids:Array<String> = [];
 
-  static function benchmarkTiming():Null<motionkit.planner.PathTimingBackend> {
+  static function benchmarkTiming():Null<materia.motion.planner.PathTimingBackend> {
     return switch std.process.Environment.variable("PRINTING_BENCHMARK_TIMING") {
       case "affine":
         null;
       case null, "toppra":
-        motionkit.planner.ToppraPathTiming();
+        materia.motion.planner.ToppraPathTiming();
       case value:
         throw 'Unknown printing benchmark timing "$value"';
     };
@@ -97,7 +97,7 @@ class PrinterAxes {
 
   /** Every joint's value with the nozzle at (x, y, z) of the bed's frame, each coupled joint where its leaders put it. */
   public function stateAt(x:Float, y:Float, z:Float):Array<Float> {
-    final axes = binding.solver as? motionkit.robot.AxisKinematics;
+    final axes = binding.solver as? materia.motion.robot.AxisKinematics;
     if (axes == null)
       throw "Printing benchmark requires an AxisKinematics binding solver";
     final q = [for (_ in ids) 0.0];
@@ -139,7 +139,7 @@ class TimedSink implements ProgramSink {
   public var peakHeap:Float = 0.0;
   /** Polynomial segments in all the plans: what the robot's queue and the device's link have to carry. */
   public var segments:Int = 0;
-  public final checks = motionkit.robot.PlanCheckSummary();
+  public final checks = materia.motion.robot.PlanCheckSummary();
   public final findingSubjects:Map<String, Int> = Map();
   public final findingRatios:Map<String, Float> = Map();
   /** How many segments are shorter than 0.1, 0.5, 1, 2 and 4 ms. */
@@ -294,7 +294,7 @@ class PrintingBenchmark {
       final checker = machine.binding.compiler.planCheck;
       if (checker != null) {
         final ids = [for (joint in machine.blueprint.model.joints) joint.id];
-        final loads = robotkit.model.DriveLoads.of(machine.blueprint.model, checker.options.steady, ids);
+        final loads = materia.robot.model.DriveLoads.of(machine.blueprint.model, checker.options.steady, ids);
         println("PRINTING_CHECK_MODEL " + materia.project.CanonicalJson.write({
           jointIds: ids,
           axes: [for (load in loads) {
@@ -400,11 +400,11 @@ class PrintingBenchmark {
           worstRatio: sink.findingRatios.get(key)
         }],
         byKind: [for (kind in [
-          motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.StepperStall,
-          motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.ServoPeakTorque,
-          motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.ServoRatedTorque,
-          motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy,
-          motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.GearSpeed
+          materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind.StepperStall,
+          materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind.ServoPeakTorque,
+          materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind.ServoRatedTorque,
+          materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy,
+          materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind.GearSpeed
         ]) {
           kind: kind, findings: audit.count(kind)
         }]
@@ -454,7 +454,7 @@ class PrintingBenchmark {
       failures.push('planned ${result.planned} s is more than 15 % above the reference ${result.reference} s');
     // A long smooth path is timed in windows that carry their boundary speeds; lowering those speeds costs time, and
     // lowering them to zero rests the machine where the path was cut. The gate's windows keep their first speeds.
-    final timing = machine.binding.compiler.timing as? motionkit.planner.ToppraPathTiming;
+    final timing = machine.binding.compiler.timing as? materia.motion.planner.ToppraPathTiming;
     if (timing != null) {
       println('  windows: ${timing.windowedPaths} paths timed in windows, boundary speeds lowered ${timing.boundaryLowerings} times');
       if (timing.boundaryLowerings
@@ -501,8 +501,8 @@ class PrintingBenchmark {
   static function motorChecks(machine:PrinterAxes):Void {
     final model = machine.blueprint.model;
     final ids = [for (joint in model.joints) joint.id];
-    final options = motionkit.robot.PlanCheck.PlanCheckOptions();
-    machine.binding.compiler.planCheck = motionkit.robot.PlanCheck(model, ids, options);
+    final options = materia.motion.robot.PlanCheck.PlanCheckOptions();
+    machine.binding.compiler.planCheck = materia.motion.robot.PlanCheck(model, ids, options);
     final motors = ["pulleyA-turn", "pulleyB-turn"];
     final rates = [for (id in motors) model.coupledLimits(id, null, true).requireVelocity()];
     final origin = spatialkit.Vec3(0, 0, 0);
@@ -547,7 +547,7 @@ class PrintingBenchmark {
             worstTorque = Math.max(worstTorque, checked.worstTorqueRatio);
             for (finding in checked.diagnostics) {
               if (finding.kind
-                != motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy) {
+                != materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy) {
                 findings++;
                 report.push('${move.name}: ${finding.describe(0)}');
               }
@@ -571,7 +571,7 @@ class PrintingBenchmark {
    * What an axis rings at: the mass it moves on the stiffness of its belts, from the drive model, as a frequency (Hz).
    */
   static function resonance(machine:PrinterAxes, axis:String):{mass:Float, stiffness:Float, frequency:Float} {
-    final load = robotkit.model.DriveLoads.forAxis(machine.planning, axis, SteadyLoads());
+    final load = materia.robot.model.DriveLoads.forAxis(machine.planning, axis, SteadyLoads());
     if (load == null || !(load.stiffness > 0.0)
       || !(load.mass > 0.0)) {
       throw 'axis $axis has no belt stiffness and mass to resonate with';
@@ -628,7 +628,8 @@ class PrintingBenchmark {
       final ratio = data.frequency / found.frequency;
       check(Math.abs(ratio - 1.0) < 0.1,
         'the ${data.axis} shaper says ${data.frequency} Hz, the model gives ${found.frequency} Hz (${found.mass} kg on ${found.stiffness} N/m)');
-      final upper = [for (load in robotkit.model.DriveLoads.stiffest(machine.planning, null, [data.axis])) load][0];
+      final upper =
+        [for (load in materia.robot.model.DriveLoads.stiffest(machine.planning, null, [data.axis])) load][0];
       final upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
       final shaper = InputShaper.named(data.kind, data.frequency, data.damping);
       check(Math.abs(data.frequency / upperHz - 1.0) < 0.1, "fixed tuning covers the stiffest travel pose too");
@@ -936,7 +937,7 @@ class PrintingBenchmark {
    * every window without retaining a whole-program plan or timing history.
    */
   static function streamingProgram(machine:PrinterAxes,
-      settings:SlicerSettings, profile:PrinterProfile, scale:Int):motionkit.program.MotionProgram {
+      settings:SlicerSettings, profile:PrinterProfile, scale:Int):materia.motion.program.MotionProgram {
     final gear = std.process.Environment.variable("PRINTING_BENCHMARK_ONLY") == "stream-gear";
     final part = gear ? SpurGear(1.5, 40, 8).geometry() : TestParts.calibrationCube(20 * scale);
     final sliced = Slicer.slice(part, settings, profile, gear ? "stream-gear" : "stream-cube");
@@ -953,20 +954,20 @@ class PrintingBenchmark {
     final program = streamingProgram(machine, settings, profile, scale);
     final bounded = std.process.Environment.variable("PRINTING_BENCHMARK_WINDOW_SECONDS") != "whole";
     machine.binding.compiler.maximumPathPlanSeconds = bounded
-      ? motionkit.robot.ManipulatorMotion.LOOKAHEAD_SECONDS : null;
+      ? materia.motion.robot.ManipulatorMotion.LOOKAHEAD_SECONDS : null;
     var firstMotion:Null<Float> = null;
     var firstCommand:Null<Float> = null;
     var firstAdmission:Null<Float> = null;
     if (std.process.Environment.variable("PRINTING_BENCHMARK_FIRST_MOTION") == "1") {
       final dt = machine.blueprint.fixedTimestepSeconds;
-      final harness = robotkit.simulation.SimulationHarness(dt);
+      final harness = materia.robot.simulation.SimulationHarness(dt);
       final runtime = harness.simulation.addRobot(machine.blueprint.runtime);
-      final robot = robotkit.simulation.SimulatedRobot("stream-printer",
+      final robot = materia.robot.simulation.SimulatedRobot("stream-printer",
         runtime,
         machine.planning.name,
         [for (link in machine.planning.links) link.name],
         [for (joint in machine.planning.joints) joint.name]);
-      var motion = motionkit.robot.ManipulatorMotion(robot,
+      var motion = materia.motion.robot.ManipulatorMotion(robot,
         machine.binding.compiler,
         _ -> null,
         () -> runtime.pollEvents());
@@ -975,7 +976,7 @@ class PrintingBenchmark {
       // teleporting physics does not update the runtime's commanded setpoint.
       var began = 0.0;
       try {
-        final homing = motionkit.robot.MotionSystem(robot, machine.blueprint);
+        final homing = materia.motion.robot.MotionSystem(robot, machine.blueprint);
         homing.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
         harness.step(Int64.ofInt(++tick));
         homing.home();
@@ -990,14 +991,15 @@ class PrintingBenchmark {
           referenced.modelRevision,
           referenced.calibrationRevision);
         executionBinding.compiler.maximumPathPlanSeconds = machine.binding.compiler.maximumPathPlanSeconds;
-        motion = motionkit.robot.ManipulatorMotion(robot,
+        motion = materia.motion.robot.ManipulatorMotion(robot,
           executionBinding.compiler,
           _ -> null,
           () -> runtime.pollEvents());
         final positionDeadline = tick + 10000;
-        motion.run(motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(machine.start),
-          motionkit.MotionOptions(),
-          motionkit.program.Blend.ExactStop)]));
+        motion.run(materia.motion.program.MotionProgram([materia.motion
+          .program.MotionOp.MoveJ(materia.motion.program.MoveTarget.JointTarget(machine.start),
+          materia.motion.MotionOptions(),
+          materia.motion.program.Blend.ExactStop)]));
         while (motion.running && tick < positionDeadline) {
           motion.update(dt);
           harness.step(Int64.ofInt(++tick));
@@ -1090,9 +1092,9 @@ class PrintingBenchmark {
     final profile = PrinterProfile.bed220();
     if (only == "gate-gear" || only == "gate-gear-checks") {
       if (only == "gate-gear-checks") {
-        machine.binding.compiler.planCheck = motionkit.robot.PlanCheck(machine.blueprint.model,
+        machine.binding.compiler.planCheck = materia.motion.robot.PlanCheck(machine.blueprint.model,
           [for (joint in machine.blueprint.model.joints) joint.id],
-          motionkit.robot.PlanCheck.PlanCheckOptions());
+          materia.motion.robot.PlanCheck.PlanCheckOptions());
       }
       final part = SpurGear(1.5, 40, 1.2).geometry();
       final sliced = Slicer.slice(part, settings, profile, "gear");

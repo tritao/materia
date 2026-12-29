@@ -14,21 +14,21 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.CompiledAssembly;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
-import robotkit.model.Actuator;
-import robotkit.model.ActuatorDrive;
-import robotkit.model.Encoder;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointCoupling;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.Sensor;
-import robotkit.model.TorqueSpeedCurve;
-import robotkit.model.Transmission;
-import robotkit.profile.RobotDriveConfiguration;
-import robotkit.profile.RobotMobileConfiguration;
+import materia.robot.model.Actuator;
+import materia.robot.model.ActuatorDrive;
+import materia.robot.model.Encoder;
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointCoupling;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.Sensor;
+import materia.robot.model.TorqueSpeedCurve;
+import materia.robot.model.Transmission;
+import materia.robot.profile.RobotDriveConfiguration;
+import materia.robot.profile.RobotMobileConfiguration;
 import spatialkit.Degrees;
 import spatialkit.Millimetres;
 
@@ -38,7 +38,7 @@ import spatialkit.Millimetres;
  */
 typedef AssemblySimulationModel = {
   var model:RobotModel;
-  var profile:robotkit.profile.RobotProfile;
+  var profile:materia.robot.profile.RobotProfile;
   /** Part pairs that form designed interfaces across a moving assembly joint. */
   var jointInterfaces:Array<AssemblyJointInterface>;
   /** Each simulated part's link and its frame within that link. */
@@ -441,7 +441,7 @@ class AssemblySimulationBridge {
       0.0, 0.0, Math.sin(mobileBase.origin.yaw / 2), Math.cos(mobileBase.origin.yaw / 2));
     final model = RobotModel(definition.id);
     model.floatingBase = floatingBase;
-    final profile = robotkit.profile.RobotProfile();
+    final profile = materia.robot.profile.RobotProfile();
     final root = model.addLink(Link("assembly-root"));
     final links = [root];
     // Mass, centre of mass (link frame, metres) and inertia (about that centre, link axes) of each
@@ -553,7 +553,7 @@ class AssemblySimulationBridge {
             vertices.push(point.y * scale);
             vertices.push(point.z * scale);
           }
-          final shape = robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices));
+          final shape = materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices));
           shape.name = id;
           links[index].collisionShapes.push(shape);
         }
@@ -753,9 +753,9 @@ class AssemblySimulationBridge {
           if (inside == 0) continue;
           if (outside > 0) throw 'Elastic network "${network.id}" crosses controllers';
         }
-        final spans:Array<robotkit.model.ElasticNetwork.ElasticSpan> = [];
+        final spans:Array<materia.robot.model.ElasticNetwork.ElasticSpan> = [];
         for (span in network.spans) {
-          final terms:Array<robotkit.model.ElasticNetwork.ElasticTerm> = [];
+          final terms:Array<materia.robot.model.ElasticNetwork.ElasticTerm> = [];
           for (term in span.terms) {
             var edge:Null<materia.assembly.AssemblyDefinition.KinematicJoint> = null;
             for (candidate in definition.joints) {
@@ -767,7 +767,7 @@ class AssemblySimulationBridge {
           }
           spans.push({stiffness: span.stiffness / scale, terms: terms});
         }
-        final added = robotkit.model.ElasticNetwork(network.id, network.couplings.copy(), spans);
+        final added = materia.robot.model.ElasticNetwork(network.id, network.couplings.copy(), spans);
         if (network.assumptions != null) added.assumptions = network.assumptions.copy();
         if (network.clearances != null) {
           for (clearance in network.clearances) {
@@ -820,7 +820,7 @@ class AssemblySimulationBridge {
           }
         }
         if (actuator.processVelocity != null)
-          added.processVelocity = robotkit.model.ProcessVelocityDrive.fromSpec(actuator.processVelocity);
+          added.processVelocity = materia.robot.model.ProcessVelocityDrive.fromSpec(actuator.processVelocity);
         if (actuator.gearEfficiency != null) added.efficiency = actuator.gearEfficiency;
         if (actuator.servoEncoderPlacement != null) added.servoEncoderPlacement = actuator.servoEncoderPlacement;
         if (actuator.gearStiffness != null) added.transmissionStiffness = actuator.gearStiffness / (factor * factor);
@@ -863,7 +863,8 @@ class AssemblySimulationBridge {
         if (actuator.encoder != null) added.encoder = actuator.encoder;
         if (actuator.assumptions != null) added.assumptions = actuator.assumptions.copy();
         model.addActuator(added);
-        if (actuator.brake != null) model.brakes.push(robotkit.model.Brake.fromSpec(actuator.joint, actuator.brake));
+        if (actuator.brake != null)
+          model.brakes.push(materia.robot.model.Brake.fromSpec(actuator.joint, actuator.brake));
         if (actuator.rotorInertia != null)
           // The rotor turns `gear` times as fast as the joint, so its inertia at the joint is `gear` squared times as much.
           driven.armature += edge.type == AssemblyJointType.Prismatic ? 0.0 : actuator.rotorInertia * gear * gear;
@@ -999,7 +1000,7 @@ class AssemblySimulationBridge {
         final frame = model.addFrame(Frame(contact.id + " switch mount", linkOf(contact.part)));
         frame.position = [mount.x * scale, mount.y * scale, mount.z * scale];
         frame.rotation = [mount.qx, mount.qy, mount.qz, mount.qw];
-        final added = robotkit.model.JointSwitch(contact.id,
+        final added = materia.robot.model.JointSwitch(contact.id,
           contact.joint,
           frame.id,
           contact.role,
@@ -1073,7 +1074,7 @@ class AssemblySimulationBridge {
   public static function jointInterfaces(definition:AssemblyDefinition,
       model:RobotModel):Array<AssemblyJointInterface> {
     final hulls = shapes(model);
-    final available = Map<String, robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape>();
+    final available = Map<String, materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape>();
     for (hull in hulls) available.set(hull.shape.name, hull);
     final result:Array<AssemblyJointInterface> = [];
     final seen = Map<String, Bool>();
@@ -1146,7 +1147,7 @@ class AssemblySimulationBridge {
     // Include every physical pair on the two adjacent rigid links as a candidate;
     // CollisionClearance keeps the global obstacle margin for parts that are not close
     // interfaces at its reference pose.
-    final hullsByLink = Map<Int, Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape>>();
+    final hullsByLink = Map<Int, Array<materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape>>();
     for (hull in hulls) {
       var linkShapes = hullsByLink.get(hull.link);
       if (linkShapes == null) {
@@ -1169,9 +1170,9 @@ class AssemblySimulationBridge {
   }
 
   /** Link-owned collision shapes, with their runtime link indices. */
-  public static function shapes(model:RobotModel):Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> return [for (link in 0
+  public static function shapes(model:RobotModel):Array<materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> return [for (link in 0
     ...model.links.length) for (shape in model.links[link].collisionShapes)
-    robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(link,
+    materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(link,
     shape)];
 
   /** A part's unit-density inertia, scaled by `factor` and turned into its link's axes. */

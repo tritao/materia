@@ -2,7 +2,7 @@ package simkit.ui;
 
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.WorkbenchRegistry;
-import processkit.session.SessionProvider;
+import materia.process.session.SessionProvider;
 import std.collections.ReadonlyArray;
 
 /** Optional capability implemented by workbenches that contribute simulation `SessionProvider`s. */

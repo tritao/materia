@@ -5,8 +5,8 @@ import collisionkit.CollisionPairStatus;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.robot.simulation.Simulation;
 import nativekit.sim.SimObject;
-import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
 
 /** The authored mill safety field, sampled from physical links and physically gripped stock. */

@@ -1,0 +1,11 @@
+rootPackage = "materia.robot"
+dependencies = ["haxeon-document", "haxeon-expression", "haxeon-schema", "materia-robot-core"]
+
+[package]
+name = "materia-robot-serial"
+
+[[generate]]
+kind = "hxon-schema"
+input = "schemas/device_layout.schema.hxon"
+package = "materia.robot.device"
+name = "DeviceLayoutHxonSchema"

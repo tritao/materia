@@ -1,8 +1,8 @@
 package app;
 
 import app.simulation.ApplicationSimulation;
-import processkit.session.MissionPlayer;
-import robotkit.simulation.SimulationStepObserver;
+import materia.process.session.MissionPlayer;
+import materia.robot.simulation.SimulationStepObserver;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
@@ -14,7 +14,7 @@ import std.Int64;
  * Slip is measured from the start of each carry's first transport move, so seating during the
  * pickup itself is not counted.
  */
-@:access(processkit.session.MissionPlayer)
+@:access(materia.process.session.MissionPlayer)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
 class GripperCarryEvidence implements SimulationStepObserver {
   public static inline final SLIP_LIMIT_METRES:Float = 0.0005;
@@ -198,7 +198,7 @@ class GripperCarryEvidence implements SimulationStepObserver {
     for (contact in mission.simulation.robotContacts(mission.robot.runtime)) {
       final pad = links.indexOf(contact.linkIndex);
       if (pad >= 0 && contact.active && contact.wrenchValid
-        && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object
+        && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object
         && contact.otherObject == part.handle.rawValue) {
         forces[pad] += Math.max(0.0, -contact.force.dot(contact.normal));
       }

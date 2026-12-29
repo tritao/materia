@@ -1,32 +1,32 @@
 import haxeon.gpu.Renderer;
+import materia.process.TrackedWeldingRunner;
+import materia.process.WeldJointGeometry;
+import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
+import materia.process.skill.WeldPlan;
+import materia.process.tool.WeldArcModel;
+import materia.robot.execution.ProcessChannelDeclaration;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.SimulationHarness;
+import materia.sensor.LaserCalibration;
+import materia.sensor.LaserProfile;
+import materia.sensor.LaserProfile.LaserPoint;
+import materia.sensor.render.SceneLaserProfiler;
+import materia.sensor.render.SceneLaserSource;
 import nativekit.scene.GeometryData;
 import nativekit.scene.MaterialData;
 import nativekit.scene.Scene;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import processkit.TrackedWeldingRunner;
-import processkit.WeldJointGeometry;
-import processkit.perception.LaserSeamTracker.LaserProfileCapture;
-import processkit.skill.WeldPlan;
-import processkit.tool.WeldArcModel;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.SimulationHarness;
-import sensorkit.LaserCalibration;
-import sensorkit.LaserProfile;
-import sensorkit.LaserProfile.LaserPoint;
-import sensorkit.render.SceneLaserProfiler;
-import sensorkit.render.SceneLaserSource;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -78,7 +78,7 @@ class TrackedWeldingGpuTests {
     final tcp = Frame("tcp", parent);
     tcp.rotation = [torchRotation.x, torchRotation.y, torchRotation.z, torchRotation.w];
     model.addFrame(tcp);
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     final channels = {arc: "fixture.arc", wireSpeed: "fixture.wire", voltage: "fixture.voltage"};
     blueprint.addChannel(ProcessChannelDeclaration(channels.arc, ProcessEventValue.Digital(false)));
     blueprint.addChannel(ProcessChannelDeclaration(channels.wireSpeed, ProcessEventValue.Analog(0.0)));
@@ -107,7 +107,7 @@ class TrackedWeldingGpuTests {
     final clock = robot.snapshot().sourceClockId;
     final source = SceneLaserSource<Transform3>(SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
     var latest:Null<LaserProfileCapture> = null;
-    function measured(packet:sensorkit.LaserDeliveryQueue.LaserDeliverySample<Transform3>):LaserProfileCapture {
+    function measured(packet:materia.sensor.LaserDeliveryQueue.LaserDeliverySample<Transform3>):LaserProfileCapture {
       final raw = packet.profile;
       final points = raw.points;
       final noisy = [
@@ -119,11 +119,11 @@ class TrackedWeldingGpuTests {
       return LaserProfileCapture(profile,
         calibration,
         packet.context,
-        processkit.WeldingPlanRunner.FRAME,
+        materia.process.WeldingPlanRunner.FRAME,
         profile.captureTime,
         clock);
     }
-    final limits = motionkit.robot.PlanningLimits.ofGroup(arm,
+    final limits = materia.motion.robot.PlanningLimits.ofGroup(arm,
       null,
       1.0,
       null,
@@ -150,7 +150,7 @@ class TrackedWeldingGpuTests {
       burnback: 0.05
     };
     final plan = WeldPlan([WeldSegment(start, stop, "rendered joint", Vec3(1, 0, 0), joint)], parameters);
-    final contactStop = processkit.WeldContactPath.interiorEnds(plan, 0.0012).stop().translation().z;
+    final contactStop = materia.process.WeldContactPath.interiorEnds(plan, 0.0012).stop().translation().z;
     final supply = WeldArcModel(WeldArcConfig(maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2,
       stickoutMm: 15.0));
     final phases = Map<String, Bool>();
@@ -231,7 +231,7 @@ class TrackedWeldingGpuTests {
       check(phases.exists(phase), 'Tracked welding must execute phase $phase');
     check(moved && maximumError < 0.0001,
       'Tracked welding must follow the live rendered displacement: ${maximumError * 1000} mm');
-    check(endpointOvershoot < processkit.WeldTrackingMotion.POSITION_TOLERANCE,
+    check(endpointOvershoot < materia.process.WeldTrackingMotion.POSITION_TOLERANCE,
       'Tracked endpoint must settle within its declared position tolerance: ${endpointOvershoot * 1000} mm');
     println('Tracked timed endpoint overshoot: ${endpointOvershoot * 1000} mm');
     check(!switch runtime.channelValue(channels.arc) {
@@ -262,10 +262,10 @@ class TrackedWeldingGpuTests {
         return vertices;
       }
       final bodies = collisionkit.CollisionDescription(0.003);
-      bodies.append(robotkit.collision.CollisionClearance.convex("head", parent.id, box(-0.001, 0.001, 0.001)));
-      bodies.append(robotkit.collision.CollisionClearance.convex("wall", base.id, box(0.05, 0.051, 1.0)));
-      final obstacle:Null<robotkit.collision.CollisionClearance> = mode == "clearance"
-        ? robotkit.collision.CollisionClearance(arm,
+      bodies.append(materia.robot.collision.CollisionClearance.convex("head", parent.id, box(-0.001, 0.001, 0.001)));
+      bodies.append(materia.robot.collision.CollisionClearance.convex("wall", base.id, box(0.05, 0.051, 1.0)));
+      final obstacle:Null<materia.robot.collision.CollisionClearance> = mode == "clearance"
+        ? materia.robot.collision.CollisionClearance(arm,
         bodies,
         [0.0, 0.0, 0.0],
         () -> collisionkit.native.NativeCollisionWorld()) : null;
@@ -297,7 +297,7 @@ class TrackedWeldingGpuTests {
         ], parameters);
       }
       if (mode == "offset") {
-        variant = WeldPlan(processkit.WeldPassPath.offset(plan.segments,
+        variant = WeldPlan(materia.process.WeldPassPath.offset(plan.segments,
           [[joint.faceA, joint.faceB]],
           0.0005,
           0.0005),
@@ -312,7 +312,7 @@ class TrackedWeldingGpuTests {
           startDwell: 0.15,
           craterDwell: 0.10,
           burnback: 0.05,
-          weave: motionkit.path.WeaveProfile(motionkit.path.WeavePattern.Sine, 0.001, 300.0, 0.005, 0.0)
+          weave: materia.motion.path.WeaveProfile(materia.motion.path.WeavePattern.Sine, 0.001, 300.0, 0.005, 0.0)
         };
         variant = WeldPlan(plan.segments, woven);
       }
@@ -364,7 +364,7 @@ class TrackedWeldingGpuTests {
               collisionkit.CollisionGeometry.Convex(box(0.0095, 0.0105, 1.0)),
               {inflation: wall.inflation, source: wall.source});
             if (obstacle == null) throw "Expected collision clearance obstacle";
-            cast(obstacle, robotkit.collision.CollisionClearance).reset();
+            cast(obstacle, materia.robot.collision.CollisionClearance).reset();
           }
         }
         device.step(0.01,
@@ -416,7 +416,7 @@ class TrackedWeldingGpuTests {
       if (mode == "arc-loss") {
         check(injected && trial.completed() && trial.restarts() == 1,
           'Tracked arc loss must complete through exactly one shared recovery: ${trial.failure()}');
-        final process:processkit.ProcessRun = trial.current ?? throw Exception("Missing process");
+        final process:materia.process.ProcessRun = trial.current ?? throw Exception("Missing process");
         check(Math.abs(process.lastProgramStart - Math.max(0.0, process.interruptedAt - process.recipe.recoveryBackoff))
           < 1e-9, "Tracked recovery must reuse the actual interrupted-distance backoff");
       } else if (mode == "crater-dropout") {

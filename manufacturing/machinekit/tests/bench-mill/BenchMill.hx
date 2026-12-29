@@ -330,7 +330,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       // the retracted head at the X stop. Keep the complete blank machinable.
       final halfTravel = (specs[0].upper - specs[0].lower) / 2;
       final loadingRadius = head.width
-        / 2 + installedVise.body.width / 2 + robotkit.collision.CollisionClearance.MARGIN * 1000;
+        / 2 + installedVise.body.width / 2 + materia.robot.collision.CollisionClearance.MARGIN * 1000;
       final fixtureOffset = Math.max(0.0, loadingRadius - halfTravel);
       if (fixtureOffset + STOCK_WIDTH / 2 > halfTravel || fixtureOffset + installedVise.body.width / 2
         > table.width / 2) {
@@ -1115,7 +1115,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     final stiffness = vertical[0].stiffness;
     if (stiffness == null || stiffness == 0) return 0; // An ideal rigid drive has no elastic correction.
     if (!(stiffness > 0) || !Math.isFinite(stiffness)) throw "Invalid vertical screw stiffness";
-    return mass * robotkit.model.DriveLoads.GRAVITY / stiffness;
+    return mass * materia.robot.model.DriveLoads.GRAVITY / stiffness;
   }
 
   public function workOffset():Array<Float> {

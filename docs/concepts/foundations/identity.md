@@ -136,7 +136,7 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
 | Repair | `TopologyReference.retarget`, `Document.brokenReferences`, `EditorScene.selectedReferenceIssues` |
 | Document ids | `FeatureId`, `ElementId`, `DocumentId`, `PersistentReference` |
 | Assembly ids and paths | `materia.assembly.AssemblyDefinition`, `AssemblyDefinitionFlattener`, `AssemblyBodies` |
-| Robot ids | `robotkit.model.JointId`, `LinkId`, `FrameId` |
+| Robot ids | `materia.robot.model.JointId`, `LinkId`, `FrameId` |
 | Scene ids | `nativekit.scene.NodeId`, entities in [SceneKit](../../../core/scenekit/README.md) |
 | Editor id-to-node map | `SceneBridge` in `app/src/EditorScene.hx` |
 
@@ -183,7 +183,7 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
   RobotKit), and scene nodes are 64-bit counters. No shared id type or rule
   says which is used where.
 - **A robot joint's id defaults to its display name.**
-  `robotics/robotkit/core/haxe/robotkit/model/Joint.hx:38` sets `id = name` when no id is
+  `robotics/robot/core/haxe/robotkit/model/Joint.hx:38` sets `id = name` when no id is
   passed, so hand-built models (such as `robotd`'s `"left wheel joint"`) use
   labels as identities.
 - **Link ids follow a body's root occurrence** (`AssemblyBodies.of`). Changing

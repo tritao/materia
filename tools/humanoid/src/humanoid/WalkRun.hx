@@ -1,25 +1,25 @@
 package humanoid;
 
 import materia.project.FileAccess;
-import robotkit.core.Robot;
-import robotkit.core.RobotCommand;
-import robotkit.model.RobotModel;
-import robotkit.model.RobotModelCodec;
-import robotkit.policy.OnnxPolicy;
-import robotkit.policy.PolicyController;
-import robotkit.policy.PolicySession;
-import robotkit.policy.PolicySpec;
-import robotkit.policy.VelocityReference.VelocityCommand;
-import robotkit.recording.McapRobotRecording;
-import robotkit.recording.RecordingRobot;
-import robotkit.recording.RobotRecording;
-import robotkit.recording.RobotRecordingEvent;
-import robotkit.runtime.RobotRuntime;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
+import materia.robot.core.Robot;
+import materia.robot.core.RobotCommand;
+import materia.robot.model.RobotModel;
+import materia.robot.model.RobotModelCodec;
+import materia.robot.policy.OnnxPolicy;
+import materia.robot.policy.PolicyController;
+import materia.robot.policy.PolicySession;
+import materia.robot.policy.PolicySpec;
+import materia.robot.policy.VelocityReference.VelocityCommand;
+import materia.robot.recording.McapRobotRecording;
+import materia.robot.recording.RecordingRobot;
+import materia.robot.recording.RobotRecording;
+import materia.robot.recording.RobotRecordingEvent;
+import materia.robot.runtime.RobotRuntime;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
 import std.Int64;
 
 /** A velocity command from `from` seconds on, until the next segment. */
@@ -93,7 +93,7 @@ class WalkRun {
     });
     final policy = OnnxPolicy.load(std.fs.Path.of(specDirectory).join(spec.model).toString());
     PolicyController.prepareModel(model, spec);
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     // A compliant stop always gives a little; the policy leans on its stops.
     blueprint.observedLimitTolerance = 0.05;
 

@@ -3833,6 +3833,13 @@
        "final": true
       },
       {
+       "name": "SWEEP_MOTION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "PAINT_BUCKET",
        "kind": "var",
        "signature": ":String",
@@ -3873,6 +3880,13 @@
        "signature": "(host:WorkbenchHost, blueprint:BlueprintAssemblySession, commit:Bool):Void",
        "static": true,
        "doc": "Commit or drop the in-context edit, reporting a refused commit."
+      },
+      {
+       "name": "sweepMotion",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, blueprint:BlueprintAssemblySession):Null<BlueprintSweepMotionResult>",
+       "static": true,
+       "doc": "Sweep the assembly's joints, log the outcome and leave the viewport on the worst colliding pose."
       }
      ]
     },
@@ -7738,6 +7752,19 @@
        "kind": "method",
        "signature": "():Result<Bool, String>",
        "doc": "Persist all currently previewed kinematic joint values into `.assembly.hxon` as one undoable edit."
+      },
+      {
+       "name": "sweepMotion",
+       "kind": "method",
+       "signature": "():Result<BlueprintSweepMotionResult, String>",
+       "doc": "Sweep every kinematic joint of the committed assembly through its travel, over the session's compiled solids,\nthen preview the worst colliding pose if there is one. The preview does not dirty the document."
+      },
+      {
+       "name": "worstClash",
+       "kind": "method",
+       "signature": "(clashes:Array<BlueprintDynamicClash>):Null<BlueprintDynamicClash>",
+       "static": true,
+       "doc": "The clash to show: one that appears only in motion before one already there at home, then the largest."
       },
       {
        "name": "beginConstrainedDrag",
@@ -14152,7 +14179,7 @@
      "name": "RuntimePhysicsFrame",
      "kind": "class",
      "file": "sim/simkit/runtime/src/RuntimePresentationSnapshot.hx",
-     "doc": "Opaque physics snapshot wrapper so consumers of `RuntimePresentationSnapshot` do not import `robotkit.simulation`.",
+     "doc": "Opaque physics snapshot wrapper so consumers of `RuntimePresentationSnapshot` do not import `materia.robot.simulation`.",
      "fields": [
       {
        "name": "snapshot",
@@ -14889,7 +14916,7 @@
        "kind": "method",
        "signature": "():RobotWorld",
        "static": true,
-       "doc": "Creates a new standalone robot world for hosts that do not import `robotkit.world`."
+       "doc": "Creates a new standalone robot world for hosts that do not import `materia.robot.world`."
       },
       {
        "name": "new",

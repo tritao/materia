@@ -4,22 +4,22 @@ import cadbridge.AssemblySimulationBridge;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
-import motionkit.event.EventValue;
-import motionkit.robot.ServoPlan.ServoPlanOptions;
-import processkit.pressbrake.PressBrakeChannels;
-import processkit.pressbrake.BendFollow;
-import processkit.pressbrake.BendRunner;
-import processkit.pressbrake.BendRunner.BendRunnerSettings;
-import processkit.pressbrake.BendFollowTarget;
-import processkit.pressbrake.PressBrakeDevice;
-import robotkit.core.RobotCommand;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.execution.TrajectorySegment;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.SimulationHarness;
+import materia.motion.event.EventValue;
+import materia.motion.robot.ServoPlan.ServoPlanOptions;
+import materia.process.pressbrake.PressBrakeChannels;
+import materia.process.pressbrake.BendFollow;
+import materia.process.pressbrake.BendRunner;
+import materia.process.pressbrake.BendRunner.BendRunnerSettings;
+import materia.process.pressbrake.BendFollowTarget;
+import materia.process.pressbrake.PressBrakeDevice;
+import materia.robot.core.RobotCommand;
+import materia.robot.execution.ExecutionPlanSubmission;
+import materia.robot.execution.TrajectorySegment;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.SimulationHarness;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
@@ -65,10 +65,10 @@ class BendFollowRuntimeChecks {
     frame.rotation = [tip.offset.qx, tip.offset.qy, tip.offset.qz, tip.offset.qw];
     final arm = Manipulator(converted.model, converted.model.links[root.link].id, frame.id, null, null, null,
       converted.profile);
-    converted.model.addSensor(robotkit.model.Sensor("measured-ram", "analog_input", 0.0, "measured-ram"));
+    converted.model.addSensor(materia.robot.model.Sensor("measured-ram", "analog_input", 0.0, "measured-ram"));
     final blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile);
-    blueprint.addChannel(robotkit.execution.ProcessChannelDeclaration("fixture.hold",
-      robotkit.execution.ProcessEventValue.Digital(false), true));
+    blueprint.addChannel(materia.robot.execution.ProcessChannelDeclaration("fixture.hold",
+      materia.robot.execution.ProcessEventValue.Digital(false), true));
     final harness = SimulationHarness(0.01);
     final runtime = harness.simulation.addRobot(blueprint);
     final robot = SimulatedRobot("bend-follow", runtime, converted.model.name,

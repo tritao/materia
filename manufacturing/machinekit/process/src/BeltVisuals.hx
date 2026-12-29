@@ -8,13 +8,13 @@ import machinekit.transmission.TimingBeltParts.BeltPartMesh;
 import machinekit.transmission.TimingBeltParts.BeltPlacement;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.AssemblyRobot.AssemblyPart;
+import materia.process.session.SessionBuildContext;
 import materia.project.SceneArtifact.SceneArtifactBeltVisual;
+import materia.robot.simulation.SimulationPresentationSnapshot;
 import nativekit.scene.GeometryData;
 import nativekit.scene.Transform;
-import processkit.session.AssemblyRobot;
-import processkit.session.AssemblyRobot.AssemblyPart;
-import processkit.session.SessionBuildContext;
-import robotkit.simulation.SimulationPresentationSnapshot;
 
 private typedef BeltAttachment = {
   var part:AssemblyPart;
@@ -49,7 +49,7 @@ class BeltVisuals {
 
   public function new(final project:SessionBuildContext,
       final robot:AssemblyRobot,
-      final simulation:robotkit.simulation.Simulation,
+      final simulation:materia.robot.simulation.Simulation,
       belts:Array<SceneArtifactBeltVisual>) {
     driverPositions = [for (_ in 0...robot.model.joints.length) 0.0];
     var definition = project.assemblyDefinition();

@@ -5,8 +5,8 @@ dependencies = [
   "cnckit",
   "machinekit-gantry",
   "machinekit-motion",
-  "motionkit-testing",
-  "robotkit",
+  "materia-motion-testing",
+  "materia-robot",
   "spatialkit",
   "toolpathkit-motion",
 ]
@@ -15,4 +15,4 @@ dependencies = [
 name = "toolpathkit-motion-tests"
 
 [native]
-cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robotkit/robotd/native/CMakeLists.txt", "${workspace}/robotics/robotkit/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robotkit/runtime/include/robotkit_simkit.h", "${workspace}/robotics/motionkit/native/CMakeLists.txt", "${workspace}/robotics/motionkit/native/include/motionkit.h", "${workspace}/robotics/trajectorykit/native/src/trajectory.cpp", "${workspace}/robotics/trajectorykit/native/src/validation.cpp", "${workspace}/robotics/trajectorykit/native/CMakeLists.txt", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.h", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.hpp", "${workspace}/robotics/motionkit/native/src", "${workspace}/robotics/motionkit/native/vendor/ruckig/CMakeLists.txt", "${workspace}/robotics/motionkit/native/vendor/toppra/cpp/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "${workspace}/robotics/robotkit/robotd/native" }
+cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robot/robotd/native/CMakeLists.txt", "${workspace}/robotics/robot/CMakeLists.txt", "${workspace}/robotics/robot/runtime/CMakeLists.txt", "${workspace}/robotics/robot/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robot/runtime/include/robotkit_simkit.h", "${workspace}/robotics/motion/native/CMakeLists.txt", "${workspace}/robotics/motion/native/include/motionkit.h", "${workspace}/robotics/trajectory/native/src/trajectory.cpp", "${workspace}/robotics/trajectory/native/src/validation.cpp", "${workspace}/robotics/trajectory/native/CMakeLists.txt", "${workspace}/robotics/trajectory/native/include/trajectory_core.h", "${workspace}/robotics/trajectory/native/include/trajectory_core.hpp", "${workspace}/robotics/motion/native/src", "${workspace}/robotics/motion/native/vendor/ruckig/CMakeLists.txt", "${workspace}/robotics/motion/native/vendor/toppra/cpp/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "${workspace}/robotics/robot/robotd/native" }

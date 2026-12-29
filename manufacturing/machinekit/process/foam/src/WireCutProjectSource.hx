@@ -3,8 +3,8 @@ package machinekit.process.foam;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import processkit.session.SessionBuildContext;
-import processkit.session.SessionRuntimeGeometry;
+import materia.process.session.SessionBuildContext;
+import materia.process.session.SessionRuntimeGeometry;
 
 /** Fixed/dynamic scene flags needed by wire-cut collision preflight for an occurrence. */
 typedef WireCutSceneObjectFlags = {

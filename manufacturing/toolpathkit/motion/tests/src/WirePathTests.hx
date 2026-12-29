@@ -1,18 +1,18 @@
-import motionkit.kinematics.WireKinematics;
-import motionkit.path.OrientationPolicy;
-import motionkit.path.PoseDerivatives;
-import motionkit.path.PosePath;
-import motionkit.path.PoseSampling;
-import motionkit.path.PoseWaypoint;
-import motionkit.path.RuledPathPrimitive;
-import motionkit.planner.ToppraPathTiming;
-import motionkit.program.MotionOp;
-import motionkit.program.MotionProgram;
-import motionkit.robot.CompiledProgram;
-import motionkit.robot.PathSampler;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import motionkit.trajectory.ValidationLimits;
+import materia.motion.kinematics.WireKinematics;
+import materia.motion.path.OrientationPolicy;
+import materia.motion.path.PoseDerivatives;
+import materia.motion.path.PosePath;
+import materia.motion.path.PoseSampling;
+import materia.motion.path.PoseWaypoint;
+import materia.motion.path.RuledPathPrimitive;
+import materia.motion.planner.ToppraPathTiming;
+import materia.motion.program.MotionOp;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.CompiledProgram;
+import materia.motion.robot.PathSampler;
+import materia.motion.robot.ProgramCompiler;
+import materia.motion.robot.StartTolerances;
+import materia.motion.trajectory.ValidationLimits;
 import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.geometry.PathGeometry;
@@ -79,7 +79,7 @@ class WirePathTests {
         orientationTolerance: 0.001
       });
     final q = kinematics.solvePose(path.primitives[0].startWaypoint().pose, [0.0, 0, 0, 0],
-      motionkit.kinematics.IkTolerance(), FreeAboutTool);
+      materia.motion.kinematics.IkTolerance(), FreeAboutTool);
     if (q == null) throw "wire test start is unreachable";
     return compiler.compile(MotionProgram([FollowPath(path, "wire", 0.1, [])]), q, Int64.ofInt(600));
   }
@@ -121,10 +121,10 @@ class WirePathTests {
     // Independently certify an already-timed trajectory against a bad B
     // declaration. Its A pose and orientation still match: this isolates the
     // final second-face check from geometric-planner validation.
-    final copied = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
+    final copied = materia.motion.trajectory.Trajectory.fromSegments(plan.segments());
     final declared = PosePath("wire", [ShiftedStation(line)]);
     final duration = plan.durationSeconds;
-    final pending = motionkit.robot.ProgramCompiler.PendingMotion(0, plan.startPositions(),
+    final pending = materia.motion.robot.ProgramCompiler.PendingMotion(0, plan.startPositions(),
       plan.evaluate(duration).positions, copied, [], declared,
       {
         distances: [0.0, 1.0],
@@ -133,7 +133,7 @@ class WirePathTests {
         checkDistances: [0.0, 1.0],
         checkTimes: [0.0, duration]
       });
-    final certification = motionkit.robot.PlanCertification({solver: kinematics,
+    final certification = materia.motion.robot.PlanCertification({solver: kinematics,
       limits: validationLimits(),
       timing: ToppraPathTiming(),
       projection: null,
@@ -154,7 +154,7 @@ class WirePathTests {
     });
     refuses(() -> {
       final bad = certification.certify(pending,
-        motionkit.robot.TimedMotionTransforms.TimedMotion(copied, null, false, []),
+        materia.motion.robot.TimedMotionTransforms.TimedMotion(copied, null, false, []),
         Int64.ofInt(601), (_:String) -> {}, false);
       bad.dispose();
     }, "task-space tolerance");
@@ -235,7 +235,7 @@ class WirePathTests {
     final pose = paired.waypointAt(s).pose;
     final analytic = paired.derivativesAt(s);
     final numeric = PoseDerivatives.numeric(paired, s);
-    final angular = motionkit.robot.ToolFreedom.requiredAngular(pose, numeric.angular, FreeAboutTool);
+    final angular = materia.motion.robot.ToolFreedom.requiredAngular(pose, numeric.angular, FreeAboutTool);
     for (i in 0...3) near(analytic.angular[i], angular[i], "spatial wire-direction derivative", 2e-7);
     rapidStations();
     roundedCorners();

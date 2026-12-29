@@ -11,11 +11,11 @@ import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.robot.CollisionPlannerSpace;
-import motionkit.robot.ConjunctionPlannerSpace;
-import motionkit.robot.ManipulatorPlannerSpace;
-import robotkit.collision.CollisionClearance;
-import robotkit.manipulation.Manipulator;
+import materia.motion.robot.CollisionPlannerSpace;
+import materia.motion.robot.ConjunctionPlannerSpace;
+import materia.motion.robot.ManipulatorPlannerSpace;
+import materia.robot.collision.CollisionClearance;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -59,7 +59,7 @@ typedef ReachClearanceOptions = {
 }
 
 /** These worlds are fixed for the lifetime of one placement evaluation. */
-class ReachCachedSpace extends motionkit.planner.CachedPlannerSpace implements std.Disposable {
+class ReachCachedSpace extends materia.motion.planner.CachedPlannerSpace implements std.Disposable {
 
   public function new(final source:ManipulatorPlannerSpace) {
     super(source);
@@ -73,7 +73,7 @@ class ReachPlannerStates extends ConjunctionPlannerSpace implements std.Disposab
   final owned:Array<ReachCachedSpace>;
 
   public function new(states:Array<ReachCachedSpace>) {
-    super([for (state in states)(state:motionkit.planner.PlannerSpace)]);
+    super([for (state in states)(state:materia.motion.planner.PlannerSpace)]);
     this.owned = states;
   }
 
@@ -102,7 +102,7 @@ class TendingReachCollision {
     final description = scene.description;
     final bodies = scene.bodies;
     if (seatMembers != null) {
-      processkit.HandlingCollisionPolicy.seatedStock(scene,
+      materia.process.HandlingCollisionPolicy.seatedStock(scene,
         scene.memberObjects([SEATED_STOCK]),
         scene.memberObjects(seatMembers));
     }
@@ -113,7 +113,7 @@ class TendingReachCollision {
       }
     }
     if (contact) {
-      processkit.HandlingCollisionPolicy.workInterfaces(scene,
+      materia.process.HandlingCollisionPolicy.workInterfaces(scene,
         scene.memberObjects(contactTools ?? []),
         scene.memberObjects(contactNames),
         scene.memberObjects(contactPads ?? []),
@@ -142,7 +142,7 @@ class TendingReachCollision {
   }
 
   public static function clearanceViolation(check:ReachClearanceCheck,
-      q:Array<Float>):Null<robotkit.manipulation.ClearanceViolation> {
+      q:Array<Float>):Null<materia.robot.manipulation.ClearanceViolation> {
     final found = check.space.violation(q);
     if (found == null) return null;
     final a = check.build.objectOf(found.a);
@@ -157,7 +157,7 @@ class TendingReachCollision {
   }
 
   public static function firstViolation(checks:Array<ReachClearanceCheck>,
-      q:Array<Float>):Null<robotkit.manipulation.ClearanceViolation> {
+      q:Array<Float>):Null<materia.robot.manipulation.ClearanceViolation> {
     for (check in checks) {
       final found = clearanceViolation(check, q);
       if (found != null) return found;
@@ -366,7 +366,7 @@ class TendingReachCollision {
 
   public static function mechanismObservations(converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
       toolMembers:Array<String>):Array<CellHullObservation> {
-    final model = robotkit.kinematics.RobotKinematics.compile(converted.model);
+    final model = materia.robot.kinematics.RobotKinematics.compile(converted.model);
     final poses = kinematicskit.KinematicSnapshot(model);
     poses.evaluate(kinematicskit.KinematicState(model));
     final captured = CellCollisionSnapshot("reach-arm", Transform3.identity(), []);
@@ -384,7 +384,7 @@ class TendingReachCollision {
   public static function sweepGripperClosure(converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
       scene:materia.project.SceneArtifact.SceneArtifactData,
       spec:machinekit.robotics.ParallelGripperSpec,
-      tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool>):Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> {
+      tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool>):Array<materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> {
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Gripper envelope needs the reach assembly";
     final open = AssemblyState(definition);
@@ -399,9 +399,9 @@ class TendingReachCollision {
       closed.setJoint(switches[0].joint, travel);
     }
     final result = [for (hull in cadbridge.AssemblySimulationBridge.shapes(converted.model)) {
-      final shape = robotkit.model.CollisionShape(CollisionGeometry.Convex(hull.shape.convexVertices()));
+      final shape = materia.robot.model.CollisionShape(CollisionGeometry.Convex(hull.shape.convexVertices()));
       shape.name = hull.shape.name;
-      robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(hull.link, shape);
+      materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(hull.link, shape);
     }];
     for (hull in result) {
       final delta = AssemblyFrames.compose(AssemblyFrames.inverse(open.worldPose(hull.shape.name)),
@@ -435,7 +435,7 @@ class TendingReachCollision {
       seatMembers:Array<String>):ReachCachedSpace {
     final snapshot = reachSnapshot(data);
     final scene = snapshot.describe(arm, reference, CollisionClearance.MARGIN);
-    processkit.HandlingCollisionPolicy.seatedStock(scene,
+    materia.process.HandlingCollisionPolicy.seatedStock(scene,
       scene.memberObjects([SEATED_STOCK]),
       scene.memberObjects(seatMembers));
     for (payload in payloads) {

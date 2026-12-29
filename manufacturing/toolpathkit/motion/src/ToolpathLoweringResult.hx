@@ -1,6 +1,6 @@
 package toolpathkit.motion;
 
-import motionkit.program.MotionProgram;
+import materia.motion.program.MotionProgram;
 
 class ToolpathLoweringResult {
   /** How many corners between moves the path stops at, by reason; tangent-continuous and rounded corners are not among them. */

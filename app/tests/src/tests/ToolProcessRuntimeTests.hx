@@ -7,18 +7,18 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
-import processkit.screwdriving.ChannelScrewdriverOutputs;
-import processkit.screwdriving.TighteningProgram;
-import processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
-import processkit.session.SimulatedToolsSessionProvider;
-import robotkit.tool.ScrewdriverContract;
-import robotkit.world.RobotWorld;
+import materia.process.screwdriving.ChannelScrewdriverOutputs;
+import materia.process.screwdriving.TighteningProgram;
+import materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
+import materia.process.session.SimulatedToolsSessionProvider;
+import materia.robot.tool.ScrewdriverContract;
+import materia.robot.world.RobotWorld;
 import spatialkit.Transform3;
 import std.Int64;
 
 /** Real process adapters on separately mounted CAD runtimes, through normal application startup. */
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.simulation.Simulation)
+@:access(materia.robot.simulation.Simulation)
 class ToolProcessRuntimeTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;

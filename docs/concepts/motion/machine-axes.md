@@ -119,17 +119,17 @@ temporarily widened to a stated finite limit, never switched off.
 
 | Piece | Where |
 |---|---|
-| The axis view | `motionkit.robot.MotionSystem`, `MotionSystemBlueprint`; `motionkit.axis.MotionAxis`, `MotionAxisBlueprint`; `motionkit.AxisTarget` |
+| The axis view | `materia.motion.robot.MotionSystem`, `MotionSystemBlueprint`; `materia.motion.axis.MotionAxis`, `MotionAxisBlueprint`; `materia.motion.AxisTarget` |
 | Resolving followers into axes | `MotionSystemBlueprint.fromRobotModel`, `MotionAxisCouplings` (`expand`, `derived`), `CouplingProjection` |
 | Gantry to axis view | `MachineKitRobotCompiler.compileGantry`, from `machinekit.gantry.Gantry` / `GantrySpec` |
-| Exact XYZ kinematics over an axis view | `motionkit.robot.AxisKinematics` (used by CNC through `MachineBinding`) |
-| Tool freedom | `motionkit.path.OrientationPolicy` → `motionkit.robot.ToolFreedom` → `kinematicskit.FrameOrientation` |
-| Arms, groups and external axes | `robotkit.manipulation.KinematicGroup`, `Manipulator`, `ExternalAxes.derive`, `ArmSwivel`; `kinematicskit.DofDampingTask` |
+| Exact XYZ kinematics over an axis view | `materia.motion.robot.AxisKinematics` (used by CNC through `MachineBinding`) |
+| Tool freedom | `materia.motion.path.OrientationPolicy` → `materia.motion.robot.ToolFreedom` → `kinematicskit.FrameOrientation` |
+| Arms, groups and external axes | `materia.robot.manipulation.KinematicGroup`, `Manipulator`, `ExternalAxes.derive`, `ArmSwivel`; `kinematicskit.DofDampingTask` |
 | Redundancy along a path | `RedundancyResolver`, `RedundancyParameterization`: `SwivelParameterization`, `ExternalAxesParameterization` |
 | Track as an external axis | `machinekit.gantry.LinearTrack` |
-| Skew groups | `robotkit.device.DeviceTransmission`, `DeviceLayout.forActuators`, `DeviceBinding`; racking tolerance on the leader's joint limits |
-| Squaring | `motionkit.robot.HomingCycle`, `HomingAxis`; `robotkit.runtime.HomingSideControl` |
-| Planning limits | `motionkit.robot.PlanningLimits`, over `RobotModel.coupledLimits` |
+| Skew groups | `materia.robot.device.DeviceTransmission`, `DeviceLayout.forActuators`, `DeviceBinding`; racking tolerance on the leader's joint limits |
+| Squaring | `materia.motion.robot.HomingCycle`, `HomingAxis`; `materia.robot.runtime.HomingSideControl` |
+| Planning limits | `materia.motion.robot.PlanningLimits`, over `RobotModel.coupledLimits` |
 
 ## What it isn't
 
@@ -164,15 +164,15 @@ temporarily widened to a stated finite limit, never switched off.
   homing.
 - **Explicit axis mappings are "deprecated" but used.** `MotionAxisBlueprint`
   marks authored scales and offsets as deprecated
-  (`robotics/motionkit/haxe/motionkit/axis/MotionAxisBlueprint.hx`), yet
+  (`robotics/motion/haxe/motionkit/axis/MotionAxisBlueprint.hx`), yet
   `CncProgramPlayer`, `MissionPlayer.configureHoming` and
   `PrintingMotionBinding` all pass them.
 - **Follower expansion depends on home switches.** `MotionSystem` runs
   `MotionAxisCouplings.expand`/`derived` only when the model has home
-  switches (`robotics/motionkit/robot/haxe/motionkit/robot/MotionSystem.hx`, the
+  switches (`robotics/motion/robot/haxe/motionkit/robot/MotionSystem.hx`, the
   `hasHomes` test); without them the view relies on the blueprint's own
   mapping.
-- **Stale plan and README text.** `robotics/motionkit/plans/LANE_D_REDUNDANCY_SERVO.md`
+- **Stale plan and README text.** `robotics/motion/plans/LANE_D_REDUNDANCY_SERVO.md`
   still calls itself a stub "not yet scheduled" and names `CoordinatedGroup`
   and `CoordinatedKinematics`, which no longer exist (their work frame lives
   in `KinematicGroup`). The MotionKit README still describes software homing

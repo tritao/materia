@@ -1,6 +1,0 @@
-entry = "SensorWireVectorCheck"
-sourceRoots = ["."]
-dependencies = ["sensorkit.wire"]
-
-[package]
-name = "sensorkit-wire-vectors"

@@ -134,8 +134,9 @@ class CabinetContinuousTests {
       for (step in missions[0].steps) {
         final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
         if (job == null) throw "Continuous cabinet lost a bound job";
-        final socket = owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
-        final seat = owner.worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
+        final socket =
+          owner.worldPose(job.screw).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));
+        final seat = owner.worldPose(job.frame).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
         check(owner.cell.parent(job.screw) == job.frame && fastening.attached(job)
           && socket.translation().sub(seat.translation()).norm() < 0.00005
           && socket.rotation().angularDistance(seat.rotation()) < 0.0001,

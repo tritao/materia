@@ -23,8 +23,8 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
 import std.bytes.Bytes;
 
 private class TrackWelderAssembly extends machinekit.gantry.LinearTrack {
@@ -160,7 +160,7 @@ class TrackWelderCollisionFixture {
     first: "rackSupport",
     second: "motorPlate",
     distance: 0.009,
-    margin: processkit.WeldPathPlanner.AIR_MARGIN,
+    margin: materia.process.WeldPathPlanner.AIR_MARGIN,
     clear: true
   }];
   public static function run(check:(Bool, String) -> Void):Void {
@@ -213,10 +213,10 @@ class TrackWelderCollisionFixture {
         if (!members.contains(face.member)) members.push(face.member);
       }
     }
-    processkit.WeldCollisionPolicy.apply(scene,
+    materia.process.WeldCollisionPolicy.apply(scene,
       scene.memberObjects(members),
-      processkit.WeldPathPlanner.AIR_MARGIN,
-      robotkit.collision.CollisionClearance.CONTACT_MARGIN);
+      materia.process.WeldPathPlanner.AIR_MARGIN,
+      materia.robot.collision.CollisionClearance.CONTACT_MARGIN);
     final build = scene.build(NativeCollisionWorld());
     defer build.world.dispose();
     for (fixture in interfaces) {

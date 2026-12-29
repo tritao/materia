@@ -60,12 +60,12 @@ add_subdirectory("${MATERIA_ROOT}/sim/simkit/sim_mujoco" sim_mujoco)
 set(RK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 set(RK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(RK_BUILD_SIMKIT ON CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_ROOT}/robotics/robotkit" robotkit)
+add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
 
 # Mission planning runs the same native motion and kinematics kernels as desktop.
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(MK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_ROOT}/robotics/motionkit/native" motionkit)
+add_subdirectory("${MATERIA_ROOT}/robotics/motion/native" motionkit)
 set(KK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_ROOT}/core/kinematicskit/native" kinematicskit)
 
@@ -83,8 +83,8 @@ set(CK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_ROOT}/core/collisionkit/native" collisionkit)
 
 # SensorKit's simulated cameras, which see the simulation's bodies.
-add_subdirectory("${MATERIA_ROOT}/robotics/sensorkit/sensor_core" sensor_core)
-add_subdirectory("${MATERIA_ROOT}/robotics/sensorkit/sensor_sim" sensor_sim)
+add_subdirectory("${MATERIA_ROOT}/robotics/sensor/sensor_core" sensor_core)
+add_subdirectory("${MATERIA_ROOT}/robotics/sensor/sensor_sim" sensor_sim)
 
 # CadKit, when given an Emscripten install of the pinned OCCT source (static, built with -fwasm-exceptions like
 # everything here). Without one CadKit stays unavailable and the guest's calls throw runtime.wasm.HostError.

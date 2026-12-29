@@ -1,6 +1,6 @@
 package humanoid;
 
-/** Humanoid simulation checks (robotics/robotkit/plans/HUMANOID.md): `drop`, `stand`, `walk`, `conformance` and `mixed`. */
+/** Humanoid simulation checks (robotics/robot/plans/HUMANOID.md): `drop`, `stand`, `walk`, `conformance` and `mixed`. */
 class Main {
   public static function main():Void {
     final args = std.process.Environment.arguments();

@@ -1,9 +1,9 @@
 package toolpathkit.motion;
 
 import materia.assembly.AssemblyDefinition;
-import robotkit.model.RobotModel;
-import robotkit.model.SteadyLoads;
-import robotkit.runtime.RobotRuntimeBlueprint;
+import materia.robot.model.RobotModel;
+import materia.robot.model.SteadyLoads;
+import materia.robot.runtime.RobotRuntimeBlueprint;
 
 /** Assembly placement and execution context; initial positions are in authored assembly units. */
 typedef PrintingMotionContext = {

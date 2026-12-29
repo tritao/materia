@@ -21,7 +21,7 @@ class TendingPhysicalMassChecks {
     };
     final resolved = AssemblyPhysicalPartView.massProperties(part,
       0.001);
-    final tensor:robotkit.spatial.Inertia3 = resolved.inertia ?? throw Exception("Missing inertia");
+    final tensor:materia.robot.spatial.Inertia3 = resolved.inertia ?? throw Exception("Missing inertia");
     near(resolved.massKg, 0.1944);
     near(resolved.centerOfMass.z, 0.01);
     near(tensor.xx, 0.0000648);
@@ -38,7 +38,7 @@ class TendingPhysicalMassChecks {
     };
     final declared = AssemblyPhysicalPartView.massProperties(part,
       0.001);
-    final scaled:robotkit.spatial.Inertia3 = declared.inertia ?? throw Exception("Missing inertia");
+    final scaled:materia.robot.spatial.Inertia3 = declared.inertia ?? throw Exception("Missing inertia");
     near(declared.massKg, 0.3888);
     near(scaled.xx, 0.0001296);
     part = {
@@ -53,7 +53,7 @@ class TendingPhysicalMassChecks {
     };
     final explicit = AssemblyPhysicalPartView.massProperties(part,
       0.001);
-    final chosen:robotkit.spatial.Inertia3 = explicit.inertia ?? throw Exception("Missing inertia");
+    final chosen:materia.robot.spatial.Inertia3 = explicit.inertia ?? throw Exception("Missing inertia");
     near(chosen.xx, 0.0002);
     near(chosen.zz, 0.0004);
     near(explicit.centerOfMass.x, 0.002);

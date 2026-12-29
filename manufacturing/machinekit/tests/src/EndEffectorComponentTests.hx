@@ -36,10 +36,10 @@ import machinekit.robotics.ToolChangerMaster;
 import machinekit.robotics.ToolChangerTool;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
-import robotkit.execution.ProcessEventValue;
-import robotkit.manipulation.Grasp;
-import robotkit.manipulation.Grasp.GraspPlane;
-import robotkit.tool.GripperChannels;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.manipulation.Grasp;
+import materia.robot.manipulation.Grasp.GraspPlane;
+import materia.robot.tool.GripperChannels;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 

@@ -1,6 +1,6 @@
 package tests;
 
-import robotkit.policy.OnnxPolicy;
+import materia.robot.policy.OnnxPolicy;
 
 /** The ONNX binding: a tiny model with an explicit state, then the G1 policy against Python's answers. */
 class OnnxPolicyTests {

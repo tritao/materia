@@ -7,10 +7,10 @@ import cnckit.controller.RobotInterfaceChannels;
 import cnckit.controller.RobotInterfaceInput;
 import cnckit.controller.RobotInterfaceOutputs;
 import cnckit.controller.RobotInterfaceRole;
-import motionkit.event.EventValue;
-import processkit.session.AssemblyRobot;
-import robotkit.control.DoubleSolenoidDriver;
-import robotkit.execution.ProcessEventValue;
+import materia.motion.event.EventValue;
+import materia.process.session.AssemblyRobot;
+import materia.robot.control.DoubleSolenoidDriver;
+import materia.robot.execution.ProcessEventValue;
 import std.Int64;
 import std.collections.ReadonlyArray;
 
@@ -59,7 +59,7 @@ class CncRobotInterfaceBridge {
       }
       return false;
     }
-    function sensor(role:RobotInterfaceRole):robotkit.model.Sensor {
+    function sensor(role:RobotInterfaceRole):materia.robot.model.Sensor {
       final found = [for (candidate in robot.model.sensors) if (candidate.role == role) candidate];
       if (found.length != 1)
         throw 'Robot-tended CNC machine needs one "$role" interlock sensor, found ${found.length}';
@@ -177,7 +177,7 @@ class CncRobotInterfaceBridge {
     lastOutputs = outputs;
   }
 
-  function writeDigital(runtime:robotkit.runtime.RobotRuntime, channel:String, value:Bool):Void {
+  function writeDigital(runtime:materia.robot.runtime.RobotRuntime, channel:String, value:Bool):Void {
     final prior = lastOutputs;
     final unchanged = if (prior == null) false else switch channel {
       case RobotInterfaceChannels.CNC_READY:
@@ -232,7 +232,7 @@ class CncRobotInterfaceBridge {
       && matches(sensorIds.robotZone, false);
   }
 
-  internal function reset(runtime:robotkit.runtime.RobotRuntime):Void {
+  internal function reset(runtime:materia.robot.runtime.RobotRuntime):Void {
     startRequested = false;
     pendingToolChange = false;
     lastOutputs = null;

@@ -46,6 +46,6 @@ PENDANT_VECTORS=write ...                  # refresh vectors/ after reviewing a 
 ## Not done yet
 
 A `JogSink` that drives the host runtime. Pendant distances are per-count position increments, which
-need live retargeting (OM5 in `motionkit/plans/ONLINE_MOTION.md`); the existing velocity
+need live retargeting (OM5 in `motion/plans/ONLINE_MOTION.md`); the existing velocity
 `MotionSystem.jog` fits a wheel badly. The adapter belongs where `MotionSystem` is available (the HMI
 runtime), since `machinekit` does not depend on `motionkit`.

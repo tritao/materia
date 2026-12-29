@@ -1,11 +1,11 @@
 package machinekit.testing;
 
-import processkit.foam.WireFoamThermalModel;
-import processkit.foam.WireSupplyPlant;
-import processkit.foam.WireThermalSpec;
-import robotkit.simulation.VirtualHeaters.HeaterSetup;
-import robotkit.simulation.VirtualHeaters.HeaterTuning;
-import robotkit.tool.HeaterChannels;
+import materia.process.foam.WireFoamThermalModel;
+import materia.process.foam.WireSupplyPlant;
+import materia.process.foam.WireThermalSpec;
+import materia.robot.simulation.VirtualHeaters.HeaterSetup;
+import materia.robot.simulation.VirtualHeaters.HeaterTuning;
+import materia.robot.tool.HeaterChannels;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.motion.HeaterBinding;
 import toolpathkit.motion.ToolpathChannels;

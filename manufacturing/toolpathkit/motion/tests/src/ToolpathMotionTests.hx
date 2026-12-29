@@ -1,8 +1,8 @@
-import motionkit.path.CornerBlender;
-import motionkit.path.GeometricPath;
-import motionkit.path.PathPoint;
-import motionkit.program.MotionOp;
-import motionkit.testing.MotionKitTestSupport;
+import materia.motion.path.CornerBlender;
+import materia.motion.path.GeometricPath;
+import materia.motion.path.PathPoint;
+import materia.motion.program.MotionOp;
+import materia.motion.testing.MotionKitTestSupport;
 import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.geometry.PathGeometry;
@@ -33,8 +33,8 @@ class ToolpathMotionTests {
       speed,
       tolerance,
       origin);
-    function primitives(result:toolpathkit.motion.ToolpathLoweringResult):Array<motionkit.path.PosePrimitive> {
-      final found:Array<motionkit.path.PosePrimitive> = [];
+    function primitives(result:toolpathkit.motion.ToolpathLoweringResult):Array<materia.motion.path.PosePrimitive> {
+      final found:Array<materia.motion.path.PosePrimitive> = [];
       final lowered = result.program;
       if (lowered == null) throw "nothing lowered";
       for (op in lowered.ops) {
@@ -119,7 +119,7 @@ class ToolpathMotionTests {
     final motion = result.program;
     if (motion == null) throw "a print lowers to a program";
     final kinds:Array<String> = [];
-    var drive:Null<motionkit.path.DistanceDrive> = null;
+    var drive:Null<materia.motion.path.DistanceDrive> = null;
     var capped = 0.0;
     final eventChannels:Array<String> = [];
     for (op in motion.ops) {
@@ -283,7 +283,7 @@ class ToolpathMotionTests {
     function endX(workOrigin:Vec3):Float {
       final placed = ToolpathProgram(probeOps, ToolLibrary(), [Setup("1", workOrigin)]);
       final lowered = ToolpathMotion.lower(placed, machine);
-      final motion:motionkit.program.MotionProgram = lowered.program ?? throw Exception("Missing motion");
+      final motion:materia.motion.program.MotionProgram = lowered.program ?? throw Exception("Missing motion");
       if (motion == null) throw "probed setup produced no motion";
       for (op in motion.ops) {
         if (op is MotionOp.FollowPath(path, _, _, _)) {
@@ -380,7 +380,7 @@ class ToolpathMotionTests {
       switch tangentProgram.ops[0] {
         case FollowPath(path, _, _, _):
           final expectedSections = tolerance == 0.0 ? 2 : 1;
-          if (motionkit.robot.ProgramCompiler.timingSections(path).length
+          if (materia.motion.robot.ProgramCompiler.timingSections(path).length
             != expectedSections) {
             throw "A tangent curvature step must stop unless a G2 transition fits";
           }
@@ -394,7 +394,7 @@ class ToolpathMotionTests {
       ToolpathOp.Move(Cut, PathGeometry.Line(Vec3(0.01, 0, 0), Vec3(0.01, 0.01, 0)), 0.01, 0.0004, origin)
     ]),
       MachineBinding("work", "x", "y", "z", 0.2, toolpathkit.motion.ToolpathChannels("")));
-    final eventProgram:motionkit.program.MotionProgram = eventResult.program
+    final eventProgram:materia.motion.program.MotionProgram = eventResult.program
       ?? throw Exception("Missing event program");
     if (eventProgram == null || eventProgram.ops.length != 1) throw "coolant added a motion stop";
     switch eventProgram.ops[0] {

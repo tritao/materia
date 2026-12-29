@@ -16,7 +16,7 @@ are not written as journeys. The P2 items are still open. Descriptions, line num
 predictions say how the code was at the audit.
 
 Paths are relative to `app/src/`. "Moonraker" files are in
-`robotics/processkit/haxe/processkit/moonraker/`.
+`robotics/process/haxe/processkit/moonraker/`.
 
 **What exists today:**
 
@@ -209,7 +209,7 @@ is accepted, listed, given noise and rate settings, and stays silent.
 
 The viewport spreads the rays over a full circle from angle 0
 (`EditorPerspectiveViewport.hx:2232-2234`). The simulation uses **Start angle** and **Field of
-view** (`robotics/robotkit/runtime/src/simulation_robot.cpp:677-684`). A 90° scan therefore appears
+view** (`robotics/robot/runtime/src/simulation_robot.cpp:677-684`). A 90° scan therefore appears
 as a 360° one, with each distance drawn at the wrong bearing. The readings are right; the picture
 is not.
 
@@ -333,7 +333,7 @@ ray count and angles.
   can turn a sensor 90° this way, and it causes P0-5 and P0-6.
 - Mounts are in metres (`528`), while machine axes use millimetres.
 - An update rate of 0 means every simulation step
-  (`robotics/robotkit/runtime/include/robotkit_runtime.h:347`). It is the default, and reads as "off".
+  (`robotics/robot/runtime/include/robotkit_runtime.h:347`). It is the default, and reads as "off".
 - Noise σ has no unit (`499`), although it depends on the sensor.
 
 **Fix.** Show degrees, and roll, pitch and yaw edited as one rotation. Show 0 Hz as "Every step".

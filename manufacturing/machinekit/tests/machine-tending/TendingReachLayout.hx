@@ -9,7 +9,7 @@ import TendingReach.TendingTrayLayout;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
-import robotkit.collision.CollisionClearance;
+import materia.robot.collision.CollisionClearance;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
 import std.crypto.Sha256;

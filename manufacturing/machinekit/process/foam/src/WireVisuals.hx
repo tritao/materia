@@ -2,6 +2,8 @@ package machinekit.process.foam;
 
 import NativeKitScene.NksceneVertexFormat;
 import NativeKitScene.NksceneVertexSemantic;
+import materia.process.foam.WireSupplyPlant;
+import materia.process.session.SessionRuntimeGeometry;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
 import nativekit.scene.Material;
@@ -9,8 +11,6 @@ import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
-import processkit.foam.WireSupplyPlant;
-import processkit.session.SessionRuntimeGeometry;
 import std.bytes.Bytes;
 
 /**

@@ -54,7 +54,7 @@ ProcessKit describes the work in its own frames:
   design;
 - a **height map** is terrain; an **earthwork region** pairs an existing and a
   design height map with a grade tolerance;
-- a **process path** (`processkit.path.Toolpath`) is a list of TCP poses in one
+- a **process path** (`materia.process.path.Toolpath`) is a list of TCP poses in one
   frame, each with a feed and whether the process is on for that move.
 
 Generators turn geometry into paths: a raster over a surface minus its
@@ -128,7 +128,7 @@ moving an external axis. The planner never imports ProcessKit.
 | Piece | Where |
 |---|---|
 | Work geometry | `processkit.work`: `WorkSurface`, `SourceKind`, `CoverageMap`, `DeviationMap`, `HeightMap`, `EarthworkRegion`, `RasterToolpathGenerator`, `DigCyclePlanner` |
-| Process paths | `processkit.path`: `Toolpath`, `ToolpathPoint`; `processkit.motion.ToolpathPosePath` lowers them to a MotionKit `PosePath` with events |
+| Process paths | `processkit.path`: `Toolpath`, `ToolpathPoint`; `materia.process.motion.ToolpathPosePath` lowers them to a MotionKit `PosePath` with events |
 | Placement and reach | `processkit.manipulation`: `WorkPatchPlanner`, `WorkPatch`, `ReachabilityChecker` |
 | CAD and BIM to surfaces | `cadbridge.process` (`manufacturing/machinekit/cadbridge/process`): `FaceBridge`; `cadbridge.bim` (`manufacturing/machinekit/cadbridge/bim`): `WallBridge` |
 | Registration | `processkit.perception`: `SurfaceRegistration`, `ContactRegistration`, `SimulatedSurfaceScanner` |
@@ -136,10 +136,10 @@ moving an external axis. The planner never imports ProcessKit.
 | Process runs | `ProcessRun`, `ProcessRecipe`, `ProcessEngagement`, `ProcessRunState`, `ProcessPathSlice` |
 | Welding | `WeldPlan`, `WeldPathProblem`, `WeldPathProgram`, `WeldChannels`, `WelderProcessDevice`; supplies in `processkit.simulation` (`SimulatedWelder`, `WeldArcModel`) and `processkit.modbus` |
 | Screwdriving | `processkit.screwdriving`: `ScrewdrivingRunner`, `TighteningProgram`, `DiscreteScrewdriver`, `ScrewdriverDeviceOwner`, Open Protocol client |
-| The generic side | `robotkit.skill.Skill`, `ResumableSkill`; `robotkit.tool.Tool`, `ToolChannels`, `ChannelToolAdapter`; `robotkit.execution.ProcessChannelDeclaration`, `ProcessTimedEvent`, `FiredProcessEvent` |
+| The generic side | `materia.robot.skill.Skill`, `ResumableSkill`; `materia.robot.tool.Tool`, `ToolChannels`, `ChannelToolAdapter`; `materia.robot.execution.ProcessChannelDeclaration`, `ProcessTimedEvent`, `FiredProcessEvent` |
 | Planner preferences | `motionkit.robot`: `ToolFreedom`, `JointPathPreferences`, `JointPathPlanner` |
 | Machine-specific process code | `manufacturing/machinekit/process` (`machinekit-process`): screwdriving missions, weld contact selection, press-brake sheet |
-| Kit README | [ProcessKit](../../../robotics/processkit/README.md) |
+| Kit README | [ProcessKit](../../../robotics/process/README.md) |
 
 Examples: `manufacturing/machinekit/examples/robot-welder` (a fixed welding cell),
 `robot-screwdriver` and `machine-tending`. The wall-finishing
@@ -178,8 +178,8 @@ resonance import for printers.
 ## Open questions
 
 - **Process tools still live in RobotKit.** `Sprayer`, `Sander`, `SurfaceTool`
-  and their simulated versions are in `robotics/robotkit/core/haxe/robotkit/tool/`, and
-  `Paint`/`Sand` import them from there. `robotics/robotkit/RESTRUCTURE_PLAN.md` (R7e)
+  and their simulated versions are in `robotics/robot/core/haxe/robotkit/tool/`, and
+  `Paint`/`Sand` import them from there. `robotics/robot/RESTRUCTURE_PLAN.md` (R7e)
   plans the move; it has not happened.
 - **The runtime validates process sensors by name.** `RobotRuntime.hx:747-752`
   hard-codes the `tool_screwdriver` and `tool_weld` frame checks, so a new
@@ -187,24 +187,24 @@ resonance import for printers.
   owning package.
 - **Screwdriver and welder contracts sit on opposite sides.**
   `ScrewdriverChannels` and `ScrewdriverContract` are in
-  `robotics/robotkit/core/haxe/robotkit/tool/`; `WeldChannels` and `WeldContract` are in
-  `robotics/processkit/haxe/processkit/tool/`.
-- **RobotKit's tests depend on ProcessKit** (`robotics/robotkit/tests/haxeon.toml:23`),
+  `robotics/robot/core/haxe/robotkit/tool/`; `WeldChannels` and `WeldContract` are in
+  `robotics/process/haxe/processkit/tool/`.
+- **RobotKit's tests depend on ProcessKit** (`robotics/robot/tests/haxeon.toml:23`),
   and so do `manufacturing/machinekit/cadbridge/tests`. The package rule holds; the test rule
   in R7e does not yet.
 - **Stale RobotKit wording after R3.** `WeldRunner.hx:8` says "RobotKit names
   the work", `WelderProcessDevice.hx:16` says "RobotKit's `SimulatedWelder`"
-  (it is `processkit.simulation.SimulatedWelder`), `ToolpathPosePath.hx:17`
-  says "RobotKit authoring points", and `robotics/robotkit/ARCHITECTURE.md:1005,1137,1198`
+  (it is `materia.process.simulation.SimulatedWelder`), `ToolpathPosePath.hx:17`
+  says "RobotKit authoring points", and `robotics/robot/ARCHITECTURE.md:1005,1137,1198`
   still describes `robotkit.process` and `runtime.SimulatedWelder`.
 - **The README names a class ProcessKit does not have.**
-  `robotics/processkit/README.md:93` presents `cadbridge.BeltResonanceCalibration`; it
+  `robotics/process/README.md:93` presents `cadbridge.BeltResonanceCalibration`; it
   is in `manufacturing/machinekit/cadbridge/haxe/cadbridge/`.
-- **Two toolpaths and two weld seams.** `processkit.path.Toolpath` and
+- **Two toolpaths and two weld seams.** `materia.process.path.Toolpath` and
   toolpathkit's `ToolpathProgram` are both "toolpaths", and
   `manufacturing/toolpathkit/motion` depends on ProcessKit for `ProcessPathSlice`.
   `machinekit.welding.WeldSeam` is a seam of a weldment;
-  `processkit.skill.WeldSeam` is the skill that welds one.
+  `materia.process.skill.WeldSeam` is the skill that welds one.
 - **ProcessKit's scope is wider than its README's first line.** The Moonraker
   client, Klipper resonance import, press-brake interface and enclosure guard
   are device interfaces, not work geometry or skills.

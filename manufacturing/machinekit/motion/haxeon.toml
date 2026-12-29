@@ -6,11 +6,11 @@ dependencies = [
   "machinekit-gantry",
   "machinekit-structural",
   "materia-cad",
-  "motionkit",
-  "motionkit-robot",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-robot-core",
+  "materia-robot-serial",
   "projectkit",
-  "robotkit-core",
-  "robotkit-serial",
 ]
 
 [package]

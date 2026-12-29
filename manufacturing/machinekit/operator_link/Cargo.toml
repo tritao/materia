@@ -7,4 +7,4 @@ edition = "2021"
 path = "src/lib.rs"
 
 [dependencies]
-robotkit-device-protocol = { path = "../../../robotics/robotkit/device_protocol" }
+robotkit-device-protocol = { path = "../../../robotics/robot/device_protocol" }

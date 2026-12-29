@@ -6,12 +6,12 @@ import app.simulation.ApplicationSimulation;
 import cnckit.controller.RobotCellAlarm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import processkit.session.MissionPlayer;
-import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
-import robotkit.world.RobotWorld;
+import materia.process.session.MissionPlayer;
+import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import materia.robot.world.RobotWorld;
 
 /** Exercises both controller programs against the actual free CAD bodies. */
-@:access(processkit.session.MissionPlayer) class PickPlaceFastenTests {
+@:access(materia.process.session.MissionPlayer) class PickPlaceFastenTests {
   static function printProgress(message:String):Void {
     println(message);
     _ = std.io.Stdio.stdout().flush();
@@ -92,8 +92,8 @@ import robotkit.world.RobotWorld;
             session.scene, session)) {
             throw 'Assembly cell rebuild: ${simulation.error}';
           }
-          final handling = processkit.session.MissionSessionProvider.player(simulation, "handlingController");
-          final fastening = processkit.session.MissionSessionProvider.player(simulation, "fasteningController");
+          final handling = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");
+          final fastening = materia.process.session.MissionSessionProvider.player(simulation, "fasteningController");
           final clock = simulation.activeSession();
           if (handling == null || fastening == null || clock == null)
             throw "Assembly cell lost its controller programs";
@@ -128,7 +128,7 @@ import robotkit.world.RobotWorld;
           while ((!handling.finished || !fastening.finished)
             && handling.failure == null && fastening.failure == null && clock.simulationTime() < 600) {
             if (interruption && !fasteningInterrupted && fastening.stepIndex == 1) {
-              final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+              final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
               if (tools == null || tools.screwdrivers.length != 1)
                 throw "Fastening interruption lost its tool observer";
               final measured = tools.screwdrivers[0].reading();
@@ -161,7 +161,8 @@ import robotkit.world.RobotWorld;
             }
             if (fixtureFailure && !fixtureFaultInjected
               && handling.stepIndex == 3
-              && !processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).contains("project:work/plate")) {
+              && !materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation)
+              .contains("project:work/plate")) {
               final plate = simulation.environmentObject("project:work/plate");
               final presence = @:privateAccess handling.missionInput("fixture-present");
               final detected = presence != null && (switch presence {
@@ -191,7 +192,7 @@ import robotkit.world.RobotWorld;
               }
             }
             simulation.step();
-            final physicalTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+            final physicalTools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
             final attached = physicalTools != null
               && physicalTools.screwdrivers.length == 1 && physicalTools.screwdrivers[0].physicalThreadAttached();
             if (attached && !threadAttached) physicalThreadStarts++;
@@ -206,7 +207,7 @@ import robotkit.world.RobotWorld;
                   printProgress('Assembly running body $name: ${materia.project.CanonicalJson.write(handling.assemblyParts.get("project:"+name).pose())}');
                 }
               }
-              final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+              final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
               if (tools != null) {
                 for (driver in tools.screwdrivers)
                   printProgress('Assembly tool feedback: ${materia.project.CanonicalJson.write(driver.reading())}');
@@ -256,7 +257,7 @@ import robotkit.world.RobotWorld;
             continue;
           }
           if (!handling.finished || !fastening.finished || handling.failure != null || fastening.failure != null) {
-            final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+            final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools != null) {
               for (driver in tools.screwdrivers)
                 printProgress('Assembly failure screwdriver: ${materia.project.CanonicalJson.write(driver.reading())}');
@@ -347,7 +348,7 @@ import robotkit.world.RobotWorld;
     }
     session.openGeneratedProject(generated, null);
     if (!simulation.rebuild(session.sensors, session.scene, session)) throw 'Unload rebuild: ${simulation.error}';
-    final mission = processkit.session.MissionSessionProvider.player(simulation, "handlingController");
+    final mission = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");
     final clock = simulation.activeSession();
     if (mission == null || clock == null) throw "Unload diagnostic lost its controller";
     simulation.stop();
@@ -375,7 +376,7 @@ import robotkit.world.RobotWorld;
     printProgress('Unload diagnostic begins backend $backend at ${materia.project.CanonicalJson.write(plate.pose())}');
     final tracing = std.process.Environment.variable("PICK_PLACE_TRACE") == "1";
     if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue}');
-    final diagnosticTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+    final diagnosticTools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
     if (tracing && diagnosticTools != null) {
       for (entry in diagnosticTools.objectsByScene())
         printProgress('Unload object ${entry.object.handle.rawValue}: ${entry.id}');
@@ -392,7 +393,7 @@ import robotkit.world.RobotWorld;
         final bits = [for (frame in snapshot.sensors.toArray()) if (frame.sensorId.contains("gripperB")) {
           name: frame.sensorId, value: frame.values.length == 0 ? -1.0 : frame.values.get(0)
         }];
-        final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+        final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
         if (tools != null) {
           for (gripper in tools.grippers) {
             if (gripper.graspSensor.contains("gripperB")) {
@@ -443,8 +444,8 @@ import robotkit.world.RobotWorld;
       session.scene, session)) {
       throw 'Housing recovery rebuild: ${simulation.error}';
     }
-    final handling = processkit.session.MissionSessionProvider.player(simulation, "handlingController");
-    final fastening = processkit.session.MissionSessionProvider.player(simulation, "fasteningController");
+    final handling = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");
+    final fastening = materia.process.session.MissionSessionProvider.player(simulation, "fasteningController");
     final clock = simulation.activeSession();
     final housing = simulation.environmentObject("project:work/flange/housing");
     if (handling == null || fastening == null

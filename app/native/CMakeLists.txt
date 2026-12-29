@@ -67,14 +67,14 @@ add_subdirectory("${MATERIA_ROOT}/sim/simkit/sim_core" sim_core)
 if(MATERIA_ENABLE_MUJOCO)
     add_subdirectory("${MATERIA_ROOT}/sim/simkit/sim_mujoco" sim_mujoco)
 endif()
-add_subdirectory("${MATERIA_ROOT}/robotics/robotkit" robotkit)
+add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
 if(NOT TARGET motionkit_core)
-    add_subdirectory("${MATERIA_ROOT}/robotics/motionkit/native" motionkit)
+    add_subdirectory("${MATERIA_ROOT}/robotics/motion/native" motionkit)
 endif()
 
 # SensorKit models the cell's cameras: a ray-traced camera over the simulation's SceneKit scene.
-add_subdirectory("${MATERIA_ROOT}/robotics/sensorkit/sensor_core" sensor_core)
-add_subdirectory("${MATERIA_ROOT}/robotics/sensorkit/sensor_sim" sensor_sim)
+add_subdirectory("${MATERIA_ROOT}/robotics/sensor/sensor_core" sensor_core)
+add_subdirectory("${MATERIA_ROOT}/robotics/sensor/sensor_sim" sensor_sim)
 
 # CadKit is built by its own package (cad/haxeon.toml), not by this aggregate.
 

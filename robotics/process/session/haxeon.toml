@@ -1,0 +1,24 @@
+rootPackage = "materia.process.session"
+dependencies = [
+  "cnckit",
+  "collisionkit",
+  "collisionkit-native",
+  "kinematicskit",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-process-pressbrake",
+  "materia-process-screwdriving",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-sim",
+  "materia-vision",
+  "projectkit",
+  "scenekit",
+  "simkit",
+  "spatialkit",
+]
+
+[package]
+name = "materia-process-session"
+friends = ["app-tests", "editor-performance", "project-source-tests"]

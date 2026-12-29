@@ -1,7 +1,7 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import robotkit.manipulation.Manipulator;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -29,7 +29,7 @@ class CommercialManufacturerChecks {
         Transform3.from(Vec3(0, 0, 0.15), Quat.identity()));
       final rows:Array<JsonObject> = [];
       final probes = StudyInput.table(model, "probes");
-      final solver = motionkit.robot.ManipulatorKinematics(arm);
+      final solver = materia.motion.robot.ManipulatorKinematics(arm);
       for (q in probes) {
         final p = solver.forward(q);
         rows.push(StudyReport.row([

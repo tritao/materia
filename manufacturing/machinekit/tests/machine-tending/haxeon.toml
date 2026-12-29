@@ -15,11 +15,11 @@ dependencies = [
   "machinekit-testing",
   "machinekit-vision",
   "materia-cad",
-  "motionkit-robot",
-  "processkit",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-robot",
   "projectkit",
   "projectkit.presentation",
-  "robotkit",
 ]
 
 [package]

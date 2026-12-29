@@ -1,12 +1,12 @@
 import machinekit.process.pressbrake.PressRamBraking;
-import robotkit.model.Actuator;
-import robotkit.model.ActuatorDrive.HydraulicDrive;
-import robotkit.model.Joint;
-import robotkit.model.JointCoupling;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.Transmission;
+import materia.robot.model.Actuator;
+import materia.robot.model.ActuatorDrive.HydraulicDrive;
+import materia.robot.model.Joint;
+import materia.robot.model.JointCoupling;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.Transmission;
 
 class PressRamBrakingTests {
   static var assertions = 0;

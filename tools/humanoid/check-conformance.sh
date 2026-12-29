@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sim-to-sim conformance gate (robotics/robotkit/plans/HUMANOID.md, HU-D5): the same
+# Sim-to-sim conformance gate (robotics/robot/plans/HUMANOID.md, HU-D5): the same
 # MJCF file and control sequence in plain MuJoCo and, imported, in RobotKit's
 # Simulation must give the same trajectory.
 #
@@ -21,7 +21,7 @@ set -euo pipefail
 build=${1:?usage: check-conformance.sh <native-build-dir> [g1-directory]}
 g1=${2:-}
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-robotkit_dir=$(cd "$script_dir/../../robotics/robotkit" && pwd)
+robotkit_dir=$(cd "$script_dir/../../robotics/robot" && pwd)
 repo_dir=$(cd "$script_dir/../.." && pwd)
 tools=$(dirname "$(find "$build" -name robotkit_mjcf_reference -type f | head -1)")
 work=$(mktemp -d "${TMPDIR:-/tmp}/robotkit-conformance.XXXXXX")

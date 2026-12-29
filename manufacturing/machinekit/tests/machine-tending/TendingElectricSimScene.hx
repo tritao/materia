@@ -5,24 +5,24 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import robotkit.model.CollisionApproximation;
-import robotkit.model.CollisionShape;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointCoupling;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.RobotRuntimeIdentity;
-import robotkit.simulation.SimulatedContactSurfaces;
+import materia.robot.model.CollisionApproximation;
+import materia.robot.model.CollisionShape;
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointCoupling;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.runtime.RobotRuntimeBlueprint;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.runtime.RobotRuntimeIdentity;
+import materia.robot.simulation.SimulatedContactSurfaces;
 
 /** Runtime built from reviewed meshes, with explicit collision and mass assumptions for physics. */
 class TendingElectricSimScene {
   public final arm:AssemblySimulationBridge.AssemblySimulationModel;
   public final tool:AssemblySimulationBridge.AssemblySimulationModel;
   public final blueprint:RobotRuntimeBlueprint;
-  public final gravity:robotkit.kinematics.GravityTorques;
+  public final gravity:materia.robot.kinematics.GravityTorques;
   public final armJoints:Array<Int>;
   public final jawJoints:Map<String, Int> = [];
   public final jawOriginMm:Map<String, Float> = [];
@@ -34,7 +34,7 @@ class TendingElectricSimScene {
   function jawOrigin(side:String):Float return jawOriginMm.get(side) ?? throw 'Unknown jaw "$side"';
   public final jawLinks:Map<String, Array<Int>> = [];
   public final graspFrames:Map<String, AssemblyFrame> = [];
-  public final graspManipulator:robotkit.manipulation.Manipulator;
+  public final graspManipulator:materia.robot.manipulation.Manipulator;
   public final flangeLink:Int;
   public final flangeOffset:AssemblyFrame;
   public function new(armScene:SceneArtifactData,
@@ -179,7 +179,7 @@ class TendingElectricSimScene {
       }
     }
     // The bridge rebases every joint around the CAD default, not around zero.
-    final kinematic = robotkit.kinematics.RobotKinematics.compile(tool.model);
+    final kinematic = materia.robot.kinematics.RobotKinematics.compile(tool.model);
     final state = kinematicskit.KinematicState(kinematic);
     final snapshot = kinematicskit.KinematicSnapshot(kinematic);
     var checks = 0;
@@ -310,12 +310,12 @@ class TendingElectricSimScene {
     final graspFrame = model.addFrame(Frame("observed-grasp-carrier", model.links[carrier.link]));
     final base:AssemblySimulationBridge.AssemblyPartLink = arm.partLinks.get("baseFlange")
       ?? throw Exception("Missing arm base flange");
-    graspManipulator = robotkit.manipulation.Manipulator(model, model.links[base.link].id, graspFrame.id);
+    graspManipulator = materia.robot.manipulation.Manipulator(model, model.links[base.link].id, graspFrame.id);
     // Imported CAD hulls define collision coverage. Coordinate-only links have no fallback volume.
     model.collisionApproximation = CollisionApproximation.None;
     blueprint = RobotRuntimeCompiler.compile(model, arm.profile);
     final identity:RobotRuntimeIdentity = blueprint.identity ?? throw Exception("Missing runtime identity");
-    gravity = robotkit.kinematics.GravityTorques(model, identity);
+    gravity = materia.robot.kinematics.GravityTorques(model, identity);
     armJoints = [for (j in 1...7) identity.jointIndex("j" + j)];
     for (side in ["a", "b"]) {
       final joint = identity.jointIndex("electric/" + side + "-jaw-opening");

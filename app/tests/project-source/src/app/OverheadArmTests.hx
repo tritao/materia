@@ -17,12 +17,12 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import motionkit.path.PoseMath;
-import motionkit.robot.EaikKinematics;
-import motionkit.robot.ManipulatorKinematics;
-import processkit.session.MissionPlayer;
+import materia.motion.path.PoseMath;
+import materia.motion.robot.EaikKinematics;
+import materia.motion.robot.ManipulatorKinematics;
+import materia.process.session.MissionPlayer;
 import projectkit.scene.PreparedSceneCaches;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 import spatialkit.Transform3;
 
 private class OverheadArmSceneFixture extends Gantry {
@@ -148,7 +148,8 @@ private class OverheadArmSceneFixture extends Gantry {
   }
 }
 
-@:access(processkit.session.MissionPlayer) @:access(processkit.session.MissionHandling) class OverheadArmTests {
+@:access(materia.process.session.MissionPlayer) @:access(materia.process
+  .session.MissionHandling) class OverheadArmTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
@@ -168,7 +169,7 @@ private class OverheadArmSceneFixture extends Gantry {
         session.dispose();
       }
       check(simulation.rebuild(session.sensors, session.scene, session), "Overhead arm builds: " + simulation.error);
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Overhead arm has no mission";
       final channel = ProjectSourceTestSupport.singleHandlingChannel(mission);
       final runner = ProjectSourceTestSupport.handlingRunner(mission, channel);
@@ -245,7 +246,7 @@ private class OverheadArmSceneFixture extends Gantry {
 
   static function coordinated(simulation:ApplicationSimulation,
       mission:MissionPlayer,
-      motion:motionkit.robot.ManipulatorMotion,
+      motion:materia.motion.robot.ManipulatorMotion,
       xyz:Array<Int>,
       channel:String,
       backend:Int):Void {
@@ -254,9 +255,10 @@ private class OverheadArmSceneFixture extends Gantry {
     entry[xyz[0]] = 0.2;
     entry[xyz[1]] = 0.1;
     entry[xyz[2]] = 0.05;
-    motion.run(motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
-      motionkit.MotionOptions(),
-      motionkit.program.Blend.ExactStop)]));
+    motion.run(materia.motion.program.MotionProgram([materia.motion
+      .program.MotionOp.MoveJ(materia.motion.program.MoveTarget.JointTarget(entry),
+      materia.motion.MotionOptions(),
+      materia.motion.program.Blend.ExactStop)]));
     var deadline = Present.of(simulation.activeSession()).simulationTime() + 180;
     while (!motion.completed && motion.failure == null
       && Present.of(simulation.activeSession()).simulationTime() < deadline) {
@@ -273,30 +275,31 @@ private class OverheadArmSceneFixture extends Gantry {
       start.qy,
       start.qz,
       start.qw);
-    final path = motionkit.path.PosePath(motionkit.robot.HandlingPlanRunner.FRAME,
-      [motionkit.path.PoseLine(motionkit.path.PoseWaypoint(start, 0.002, 0.02),
-      motionkit.path.PoseWaypoint(stop, 0.002, 0.02),
-      motionkit.path.OrientationPolicy.FreeAboutTool,
+    final path = materia.motion.path.PosePath(materia.motion.robot.HandlingPlanRunner.FRAME,
+      [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(start, 0.002, 0.02),
+      materia.motion.path.PoseWaypoint(stop, 0.002, 0.02),
+      materia.motion.path.OrientationPolicy.FreeAboutTool,
       0.1,
       0.08)]);
     check(path.length() > 2 * 1.2, "Coordinated travel exceeds twice the arm's conservative reach");
     solver.preferredPosture = entry;
     // A narrow moving external corridor exercises all three axes without a
     // Cartesian product over the whole table at every 2 mm task sample.
-    final rule:(Int, Float, Transform3) -> Array<motionkit.robot.ExternalAxisGrid.ExternalAxisRange> = (sample,
+    final rule:(Int, Float, Transform3) -> Array<materia.motion.robot.ExternalAxisGrid.ExternalAxisRange> = (sample,
       distance, pose) -> {
         final fraction = distance / path.length();
         final widths = [0.02, 0.01, 0.005];
         return [for (axis in 0...3) {
           final centre = entry[xyz[axis]] + (axis == 2 ? -delta[axis] : delta[axis]) * fraction;
-          motionkit.robot.ExternalAxisGrid.ExternalAxisRange(xyz[axis],
+          materia.motion.robot.ExternalAxisGrid.ExternalAxisRange(xyz[axis],
             centre - widths[axis], centre + widths[axis], 3);
         }];
       };
-    final sampling = motionkit.robot.CandidateProblem.CandidateSamplingOptions(8, 3, 8, true, {externalRule: rule});
+    final sampling = materia.motion.robot.CandidateProblem.CandidateSamplingOptions(8, 3, 8, true,
+      {externalRule: rule});
     // Fitted gantry hardware has a nominal 3 mm gap. A stated 2 mm planning
     // margin leaves positive room for the continuous displacement certificate.
-    final scene = mission.collisionScene(cast(solver.manipulator, robotkit.manipulation.Manipulator), []);
+    final scene = mission.collisionScene(cast(solver.manipulator, materia.robot.manipulation.Manipulator), []);
     scene.description.setGroupMargins(collisionkit.CollisionMarginClass.Tool,
       collisionkit.CollisionMarginClass.Air,
       0.002,
@@ -306,12 +309,12 @@ private class OverheadArmSceneFixture extends Gantry {
     if (closest != null)
       println('overhead entry clearance: ${closest.a} / ${closest.b}, ${closest.distance} m, requires ${closest.required} m');
     final compiler =
-      motion.compiler.withJointPathPlanner(motionkit.robot.StructuredJointPathPlanner(solver.manipulator,
+      motion.compiler.withJointPathPlanner(materia.motion.robot.StructuredJointPathPlanner(solver.manipulator,
       sampling,
       null,
       clearance,
       {preferenceSource: solver}));
-    motion = motionkit.robot.ManipulatorMotion(motion.robot,
+    motion = materia.motion.robot.ManipulatorMotion(motion.robot,
       compiler,
       _ -> null,
       () -> ({events: [], overflow: false}),
@@ -322,8 +325,8 @@ private class OverheadArmSceneFixture extends Gantry {
       .branch([for (index in analytic.analytic.chain.armIndices) q[index]]);
     final initialBranch = branch(entry);
     defer clearance.world.dispose();
-    motion.run(motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path,
-      motionkit.robot.HandlingPlanRunner.FRAME,
+    motion.run(materia.motion.program.MotionProgram([materia.motion.program.MotionOp.FollowPath(path,
+      materia.motion.robot.HandlingPlanRunner.FRAME,
       0.08,
       [])]));
     var previous = entry.copy();

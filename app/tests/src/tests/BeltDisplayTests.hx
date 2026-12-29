@@ -3,7 +3,7 @@ package tests;
 import app.GantryPickerSceneFixture;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 
 /** Belt display caching must follow motion and reset without invalidating unrelated belts. */
 class BeltDisplayTests {

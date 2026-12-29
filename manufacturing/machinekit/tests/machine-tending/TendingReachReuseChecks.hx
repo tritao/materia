@@ -1,8 +1,8 @@
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.planner.PlannerSpace;
-import motionkit.planner.SavedPathValidation;
-import motionkit.robot.JointMotionPolicy.JointMotionRates;
-import motionkit.robot.JointPathTiming;
+import materia.motion.planner.PlannerSpace;
+import materia.motion.planner.SavedPathValidation;
+import materia.motion.robot.JointMotionPolicy.JointMotionRates;
+import materia.motion.robot.JointPathTiming;
 
 /** Independent analytic wall with a gap; endpoints alone cannot certify a crossing. */
 private class ReuseWall implements PlannerSpace {

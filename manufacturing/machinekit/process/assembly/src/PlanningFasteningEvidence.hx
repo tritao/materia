@@ -1,10 +1,10 @@
 package machinekit.process.assembly;
 
+import materia.process.screwdriving.ScrewdrivingRunner.TighteningResult;
 import materia.project.CanonicalJson;
 import materia.project.SceneScrewDefinition;
 import materia.project.SceneScrewDefinition.TighteningSettings;
-import processkit.screwdriving.ScrewdrivingRunner.TighteningResult;
-import robotkit.tool.ScrewdriverContract;
+import materia.robot.tool.ScrewdriverContract;
 
 typedef PlanningFasteningPolicy = {
   var fastening:String;

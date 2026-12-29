@@ -1,6 +1,6 @@
-import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.RobotRuntimeJointCouplingBlueprint;
-import robotkit.runtime.RobotRuntimeVelocityDriveBlueprint;
+import materia.robot.runtime.RobotRuntimeBlueprint;
+import materia.robot.runtime.RobotRuntimeJointCouplingBlueprint;
+import materia.robot.runtime.RobotRuntimeVelocityDriveBlueprint;
 import toolpathkit.motion.SpindleDriveBinding;
 
 /** Nominal command conversion is independent of physical belt stretch and measured spindle feedback. */

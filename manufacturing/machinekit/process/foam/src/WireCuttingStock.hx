@@ -1,11 +1,11 @@
 package machinekit.process.foam;
 
+import materia.process.foam.StockSource;
+import materia.process.foam.WireCutJob;
+import materia.process.foam.WireSupplyPlant;
+import materia.process.foam.WireSweepKerf;
+import materia.process.session.AssemblyRobot;
 import nativekit.scene.GeometryData;
-import processkit.foam.StockSource;
-import processkit.foam.WireCutJob;
-import processkit.foam.WireSupplyPlant;
-import processkit.foam.WireSweepKerf;
-import processkit.session.AssemblyRobot;
 import spatialkit.Vec3;
 import std.Int64;
 import std.collections.ReadonlyArray;
@@ -143,7 +143,7 @@ class WireStock implements std.Disposable {
   var disposed = false;
 
   public function new(source:StockSource, pose:WireStockPose, spacing:Float,
-      ?targetMesh:processkit.foam.StockSource.StockMesh, final batchTravel:Float = WireStock.DEFAULT_BATCH_TRAVEL,
+      ?targetMesh:materia.process.foam.StockSource.StockMesh, final batchTravel:Float = WireStock.DEFAULT_BATCH_TRAVEL,
       ?nativeState:WireStockNativeState, public final sourceIndex:Int = 0) {
     if (!Math.isFinite(batchTravel) || batchTravel < 0)
       throw "Wire stock batching needs finite nonnegative travel";

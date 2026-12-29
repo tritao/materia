@@ -5,9 +5,9 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetEvaluation;
+import materia.robot.manipulation.IkOptions;
+import materia.robot.manipulation.Manipulator;
 import materialkit.sheetmetal.SheetDiagnosis;
-import robotkit.manipulation.IkOptions;
-import robotkit.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -103,7 +103,8 @@ class BendingHandlingReach {
     final starts = [entry];
     final reasons:Array<String> = [];
     final lifts = BendingRobotGeometry.lifts(arm);
-    final inverse = motionkit.robot.BranchIk.of(arm, motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
+    final inverse = materia.motion.robot.BranchIk.of(arm,
+      materia.motion.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
     for (seed in BendingRobotGeometry.inverseSeeds(arm, inverse, target, entry)) starts.push(seed);
     final options = IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
     var chosen:Null<Array<Float>> = null;

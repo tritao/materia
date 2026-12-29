@@ -1,8 +1,8 @@
 package cadbridge;
 
 import materia.assembly.AssemblyDefinition;
-import robotkit.model.DriveLoads;
-import robotkit.model.RobotModel;
+import materia.robot.model.DriveLoads;
+import materia.robot.model.RobotModel;
 
 /** Conditional commissioning limits, derived from a stated configuration-invariant physical load model.
  * These are engineering assumptions, not drive or motor supplier ratings.

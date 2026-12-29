@@ -1,0 +1,6 @@
+sourceRoots = ["bindings/src"]
+rootPackage = "materia.sensor.wire"
+dependencies = []
+
+[package]
+name = "materia-sensor-wire"

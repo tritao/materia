@@ -1,5 +1,0 @@
-rootPackage = "robotkit"
-dependencies = ["haxeon-platform", "haxeon-platform-core", "robotkit-core", "trajectorykit"]
-
-[package]
-name = "robotkit-remote"

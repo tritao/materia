@@ -1,5 +1,0 @@
-rootPackage = "materia.automation"
-dependencies = ["robotkit-autonomy", "robotkit-core", "spatialkit"]
-
-[package]
-name = "materia-automation"

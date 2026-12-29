@@ -10,10 +10,10 @@ dependencies = [
   "machinekit-robotics",
   "machinekit-transmission",
   "materia-cad",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-sim",
   "projectkit",
-  "robotkit-autonomy",
-  "robotkit-core",
-  "robotkit-sim",
   "spatialkit",
 ]
 

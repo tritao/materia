@@ -51,9 +51,9 @@ class BenchMillGuideLoads {
     }
     // Independently validate the encoder datum against the assembled SI model,
     // including guide blocks upstream of the head in the moving subtree.
-    final gravity = robotkit.model.DriveLoads.basicForAxis(model,
+    final gravity = materia.robot.model.DriveLoads.basicForAxis(model,
       prefix + "z",
-      robotkit.model.SteadyLoads(0, robotkit.model.DriveLoads.GRAVITY));
+      materia.robot.model.SteadyLoads(0, materia.robot.model.DriveLoads.GRAVITY));
     final vertical = [for (coupling in model.couplings) if (coupling.id == prefix + "screwZ-lead") coupling];
     if (gravity == null || vertical.length != 1 || !(vertical[0].stiffness > 0))
       throw "Loaded datum check lost its assembled gravity load or screw stiffness";
@@ -220,7 +220,7 @@ class BenchMillGuideLoads {
                   final force = AssemblyFrames.transformVector(inverse,
                     -mass.mass * ax,
                     -mass.mass * ay,
-                    mass.mass * (-robotkit.model.DriveLoads.GRAVITY - az));
+                    mass.mass * (-materia.robot.model.DriveLoads.GRAVITY - az));
                   wrench = add(wrench, force.x, force.y, force.z, mass.x, mass.y, mass.z);
                 }
                 final force = AssemblyFrames.transformVector(inverse,

@@ -9,7 +9,7 @@ import collisionkit.ConvexDecomposer;
 import collisionkit.ConvexDecomposition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import robotkit.collision.RobotCollision;
+import materia.robot.collision.RobotCollision;
 import spatialkit.Transform3;
 import std.bytes.Bytes;
 

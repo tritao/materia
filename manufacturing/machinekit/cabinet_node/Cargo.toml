@@ -8,8 +8,8 @@ path = "src/lib.rs"
 
 [dependencies]
 operator-link = { path = "../operator_link" }
-robotkit-device-protocol = { path = "../../../robotics/robotkit/device_protocol" }
+robotkit-device-protocol = { path = "../../../robotics/robot/device_protocol" }
 
 [dev-dependencies]
-robotkit-device-virtual = { path = "../../../robotics/robotkit/device_virtual" }
+robotkit-device-virtual = { path = "../../../robotics/robot/device_virtual" }
 pendant-core = { path = "../pendant_core" }

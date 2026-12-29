@@ -3,6 +3,7 @@ package machinekit.process.foam;
 import machinekit.process.foam.WireCuttingStock.WireStock;
 import machinekit.process.foam.WireCuttingStock.WireStockPose;
 import machinekit.process.foam.WireCuttingStock.WireStockSplit;
+import materia.process.session.SimulatedTools.GripObject;
 import nativekit.sim.BodyState;
 import nativekit.sim.SimFrame;
 import nativekit.sim.SimInertialProperties;
@@ -10,7 +11,6 @@ import nativekit.sim.SimObject;
 import nativekit.sim.SimObjectConfiguration;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import processkit.session.SimulatedTools.GripObject;
 import projectkit.scene.ProjectSceneId;
 import std.collections.ReadonlyArray;
 import stockkit.StockAxis;
@@ -1505,7 +1505,7 @@ class WireOffcutPhysics {
         final mapped:Array<Float> = [];
         var i = 0;
         while (i < verts.length) {
-          final rotated = processkit.session.AssemblyRobot.rotate(otherBody.rotation,
+          final rotated = materia.process.session.AssemblyRobot.rotate(otherBody.rotation,
             [verts[i], verts[i + 1], verts[i + 2]]);
           final world = [
             otherBody.position[0] + rotated[0],

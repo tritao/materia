@@ -6,7 +6,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 
 /** One installed machine, measured guard feedback, real stock, three restartable scenarios. */
 class UnifiedHobberTests {

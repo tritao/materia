@@ -2,14 +2,14 @@ package humankit.sim;
 
 import humankit.job.HumanJobTargets;
 import humankit.sim.HumanWorkforce.WorkforceWorker;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuild;
+import materia.process.session.SessionController;
+import materia.process.session.SessionKey;
+import materia.process.session.SessionMembers;
+import materia.process.session.SessionOrder;
+import materia.process.session.SessionProvider;
 import nativekit.sim.SimObject;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuild;
-import processkit.session.SessionController;
-import processkit.session.SessionKey;
-import processkit.session.SessionMembers;
-import processkit.session.SessionOrder;
-import processkit.session.SessionProvider;
 
 /** Host-provided scene, worker definitions, and job targets for `WorkforceSessionProvider`. */
 final class WorkforceSessionInput {

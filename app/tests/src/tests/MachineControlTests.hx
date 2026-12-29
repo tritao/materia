@@ -480,7 +480,8 @@ import simkit.ui.MachineControlPanel;
     final id = editor.simulation.simulatedRobotIds()[0];
     final robot = Present.of(editor.simulation.world.robot(id));
     final x = robot.description().joints.indexOf("x");
-    robot.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(x, 0.01)], null));
+    robot.submit(materia.robot.core.RobotCommand.JointTargets([materia.robot.core.JointTarget.position(x, 0.01)],
+      null));
     for (_ in 0...400) editor.simulation.step();
     final moved = robot.snapshot().positions.get(x) * 1000;
     check(Math.abs(moved) > 1, "the simulated axis moves: " + moved);

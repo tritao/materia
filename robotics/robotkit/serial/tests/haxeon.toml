@@ -1,5 +1,0 @@
-entry = "DeviceLayoutHxonTests"
-dependencies = ["robotkit-serial"]
-
-[package]
-name = "robotkit-serial-tests"

@@ -1,15 +1,15 @@
 package machinekit.process.program;
 
 import RobotKitRuntime;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactDigitalProgram;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionMember;
-import robotkit.core.RobotCommand;
-import robotkit.core.StopMode;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.execution.ProcessEventValue;
-import robotkit.execution.ProcessTimedEvent;
-import robotkit.execution.TrajectorySegment;
+import materia.robot.core.RobotCommand;
+import materia.robot.core.StopMode;
+import materia.robot.execution.ExecutionPlanSubmission;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.execution.ProcessTimedEvent;
+import materia.robot.execution.TrajectorySegment;
 import std.Int64;
 
 /** Executes timed machine outputs while the runtime owns passive and process-driven joints. */

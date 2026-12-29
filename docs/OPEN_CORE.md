@@ -43,7 +43,7 @@ Everything in this repository and its submodules:
   - the deployment and device-layout formats;
   - `DeviceBinding`: how a model's actuators map to controller channels.
 - **The reference controller**: the RKD6 device core
-  (`robotics/robotkit/device_protocol`: a `no_std` scheduled executor, step generator
+  (`robotics/robot/device_protocol`: a `no_std` scheduled executor, step generator
   and board trait), the virtual device, and the bench board support (Nucleo
   G474RE). This is enough to build and run your own machine controller.
 
@@ -100,11 +100,11 @@ others). Licenses already recorded in the repo:
 | Dependency | License | Constraint |
 |---|---|---|
 | Open CASCADE (`cad/THIRD_PARTY.md`) | LGPL-2.1 + OCCT exception 1.0 | The only copyleft dependency found so far; see below |
-| Eigen (`robotics/motionkit/native/THIRD_PARTY.md`) | MPL-2.0 | File-level copyleft; changes to Eigen's own files must be shared |
+| Eigen (`robotics/motion/native/THIRD_PARTY.md`) | MPL-2.0 | File-level copyleft; changes to Eigen's own files must be shared |
 | MuJoCo (`sim/simkit/THIRD_PARTY.md`), OpenCV 4.14, Descartes Light | Apache-2.0 | None |
-| Ruckig, TOPP-RA, ozz-animation, cgltf, HashLink, Haxe stdlib, MCAP (`robotics/robotkit/THIRD_PARTY.md`), meshoptimizer (`core/scenekit/THIRD_PARTY.md`), miniz, tinyobjloader | MIT | Keep notices |
+| Ruckig, TOPP-RA, ozz-animation, cgltf, HashLink, Haxe stdlib, MCAP (`robotics/robot/THIRD_PARTY.md`), meshoptimizer (`core/scenekit/THIRD_PARTY.md`), miniz, tinyobjloader | MIT | Keep notices |
 | coal, V-HACD, EAIK, libccd | BSD-3-Clause | Keep notices |
-| ProxSuite, LZ4 `lib/` (`robotics/robotkit/THIRD_PARTY.md`) | BSD-2-Clause | Keep notices; RobotKit excludes LZ4's GPL-2.0 `programs/` and `tests/` |
+| ProxSuite, LZ4 `lib/` (`robotics/robot/THIRD_PARTY.md`) | BSD-2-Clause | Keep notices; RobotKit excludes LZ4's GPL-2.0 `programs/` and `tests/` |
 | lodepng, tinyxml2 | Zlib | Keep notices |
 | Qhull | Qhull (permissive) | Keep notices |
 | stb, MarchingCubeCpp | Public domain or MIT | None |
@@ -157,7 +157,7 @@ scope with the official texts.
 Taken (2026-10-20):
 
 1. **Licenses:** Apache-2.0 for code and designs, CC BY 4.0 for docs.
-2. **The device core stays open:** `robotics/robotkit/device_protocol` and the bench
+2. **The device core stays open:** `robotics/robot/device_protocol` and the bench
    board support are the open reference controller.
 3. **Contributions:** DCO.
 

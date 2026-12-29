@@ -1,11 +1,11 @@
 package humanoid;
 
 import materia.project.FileAccess;
-import robotkit.core.JointTarget;
-import robotkit.model.RobotModelCodec;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
+import materia.robot.core.JointTarget;
+import materia.robot.model.RobotModelCodec;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
 import std.Int64;
 
 /**
@@ -36,7 +36,7 @@ class StandCheck {
         lineSearchIterations: Arguments.int(args[8], "line-search-iterations")
       });
     final simulation = harness.simulation;
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     blueprint.observedLimitTolerance = 0.05;
     final runtime = simulation.addRobotAtPose(blueprint, pose.rootPosition, pose.rootRotation);
     harness.spawnPlane();

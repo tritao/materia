@@ -9,7 +9,7 @@ import haxeon.ui.Canvas;
 import haxeon.ui.DisplayList;
 import haxeon.ui.FontCollection;
 import haxeon.ui.host.UiHostContext;
-import robotkit.core.SensorFrame;
+import materia.robot.core.SensorFrame;
 import simkit.ui.SensorConfiguration;
 import simkit.ui.ViewportRobotAnnotations;
 import std.Int64;

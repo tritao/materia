@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
-import motionkit.kinematics.KinematicsSolver;
-import motionkit.robot.KinematicReplaySample;
+import materia.motion.kinematics.KinematicsSolver;
+import materia.motion.robot.KinematicReplaySample;
 import nativekit.sim.SimulationFidelity;
 import spatialkit.Vec3;
 import std.Int64;

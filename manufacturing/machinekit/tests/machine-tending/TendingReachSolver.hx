@@ -12,7 +12,7 @@ import cadbridge.CellCollisionSnapshot.CellHullObservation;
 import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.planner.RrtConnect;
+import materia.motion.planner.RrtConnect;
 
 typedef CandidatePlacement = {
   var armPlacement:AssemblyFrame;
@@ -450,7 +450,7 @@ class TendingReachSolver {
     final transfers:Array<TendingReachTransfer> = [];
     if (valid) {
       for (needed in ctx.transferRequests) {
-        final space:Null<motionkit.planner.PlannerSpace> =
+        final space:Null<materia.motion.planner.PlannerSpace> =
           if (needed.role == Startup || needed.role == Calibration || needed.role == Reorientation) startupSpace
           else if (needed.role == Exchange) exchangeSpaces.get(needed.tool) else if (needed.role == ViseEntry)
           viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.requestSite(needed), needed.tool))

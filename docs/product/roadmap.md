@@ -29,16 +29,16 @@ Work that is partly done and still moving.
   with smooth corners and input shaping, without changing the path's geometry.
   The routers are the first users.
   See [Paths vs. trajectories](../concepts/motion/paths-and-trajectories.md).
-  <!-- robotics/motionkit/plans/ONLINE_MOTION.md (OM-R1, J0–J7; work on branch jerk-timing) -->
+  <!-- robotics/motion/plans/ONLINE_MOTION.md (OM-R1, J0–J7; work on branch jerk-timing) -->
 - **Automatic tool change.** One arm exchanges end effectors at a dock in the
   middle of a mission, knowing which tool is mounted only from lock and
   identity feedback.
   See [Process vs. robot](../concepts/process/process-and-robots.md).
-  <!-- robotics/robotkit/plans/TOOL_CHANGE.md (TC0–TC6; work on branch tool-change) -->
+  <!-- robotics/robot/plans/TOOL_CHANGE.md (TC0–TC6; work on branch tool-change) -->
 - **Process path planning.** One planner that picks arm postures and external
   axis positions along a process path, then times it against the drives.
   See [Machine-axis views](../concepts/motion/machine-axes.md).
-  <!-- robotics/motionkit/plans/PROCESS_PATH_PLANNING.md (PP0–PP11; several in progress) -->
+  <!-- robotics/motion/plans/PROCESS_PATH_PLANNING.md (PP0–PP11; several in progress) -->
 - **Casting molds and panel tooling.** Molds and foam cores for mineral-cast
   machine bases, with a fabrication package that lists what is still
   unresolved. Physical qualification is still open.
@@ -95,11 +95,11 @@ Planned phases that are queued behind the work above.
 - **Humanoid: sensing and recovery.** Sensor noise in the walking policy,
   standing up, fall detection and policy state in recordings.
   See [Simulation worlds](../concepts/execution/simulation-worlds.md).
-  <!-- robotics/robotkit/plans/HUMANOID.md (H0–H2, H4 done; H3, H5–H8), robotics/robotkit/TODO.md -->
+  <!-- robotics/robot/plans/HUMANOID.md (H0–H2, H4 done; H3, H5–H8), robotics/robot/TODO.md -->
 - **Safer robot server sessions.** A client that fails authentication can no
   longer hold the controller slot.
   See [The robot runtime](../concepts/execution/robot-runtime.md).
-  <!-- robotics/robotkit/RESTRUCTURE_PLAN.md (R7a–R7f) -->
+  <!-- robotics/robot/RESTRUCTURE_PLAN.md (R7a–R7f) -->
 
 ## Later
 
@@ -124,7 +124,7 @@ Plans that are accepted but not started, and the commercial products.
 - **Redundant arms and live servoing.** More of the QP-based motion for
   seven-axis arms and live tool-velocity control.
   See [The kinematic forest](../concepts/motion/kinematic-forest.md).
-  <!-- robotics/motionkit/plans/LANE_D_REDUNDANCY_SERVO.md (D5a done; rest not scheduled) -->
+  <!-- robotics/motion/plans/LANE_D_REDUNDANCY_SERVO.md (D5a done; rest not scheduled) -->
 - **Mobile base on physics and facility routes.** Wheels driven by the physics
   engine, and the base following facility routes.
   See [Facilities and fleets](../concepts/execution/facilities-and-fleets.md).

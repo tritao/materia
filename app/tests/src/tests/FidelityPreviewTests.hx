@@ -1,30 +1,30 @@
 package tests;
 
 import machinekit.process.preview.KinematicPreview;
+import materia.motion.MotionOptions;
+import materia.motion.program.Blend;
+import materia.motion.program.MotionOp;
+import materia.motion.program.MotionProgram;
+import materia.motion.program.MoveTarget;
+import materia.motion.robot.JointKinematics;
+import materia.motion.robot.ProgramCompiler;
+import materia.motion.robot.StartTolerances;
+import materia.motion.trajectory.ValidationLimits;
+import materia.process.session.ServoGravityFeedforward;
 import materia.project.CanonicalJson;
-import motionkit.MotionOptions;
-import motionkit.program.Blend;
-import motionkit.program.MotionOp;
-import motionkit.program.MotionProgram;
-import motionkit.program.MoveTarget;
-import motionkit.robot.JointKinematics;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import motionkit.trajectory.ValidationLimits;
+import materia.robot.model.Actuator;
+import materia.robot.model.ActuatorDrive.ServoDrive;
+import materia.robot.model.Joint;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.Transmission;
+import materia.robot.profile.RobotProfile;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.SimulationSpace;
 import nativekit.sim.SimulationFidelity;
-import processkit.session.ServoGravityFeedforward;
-import robotkit.model.Actuator;
-import robotkit.model.ActuatorDrive.ServoDrive;
-import robotkit.model.Joint;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.Transmission;
-import robotkit.profile.RobotProfile;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.SimulationSpace;
 import std.Int64;
 
 @:access(app.project.ProjectDocumentSession)
@@ -100,7 +100,7 @@ class FidelityPreviewTests {
       });
     final program = MotionProgram([
       MotionOp.MoveJ(MoveTarget.JointTarget([0.1]), MotionOptions(), Blend.ExactStop),
-      MotionOp.WaitInput("ready", Equals(motionkit.event.EventValue.Digital(true)), 10.0),
+      MotionOp.WaitInput("ready", Equals(materia.motion.event.EventValue.Digital(true)), 10.0),
       MotionOp.MoveJ(MoveTarget.JointTarget([0.2]), MotionOptions(), Blend.ExactStop)
     ]);
     var posed = [0.0];
@@ -159,7 +159,7 @@ class FidelityPreviewTests {
       }
       check(samples.join(";") == direct, "material clocks and polynomial samples do not depend on forward scrub stops");
     }
-    final world = robotkit.world.RobotWorld();
+    final world = materia.robot.world.RobotWorld();
     final simulation = app.simulation.ApplicationSimulation(world, app.simulation.ApplicationSimulation.MUJOCO);
     check(simulation.fidelityLabel() == "Physical", "default simulation remains physical");
     simulation.setFidelity(SimulationFidelity.Ideal);
@@ -186,7 +186,7 @@ class FidelityPreviewTests {
     check(simulation.fidelityLabel() == "Test", "diagnostic backend cannot be labelled Ideal");
     simulation.dispose();
     world.close();
-    check(motionkit.robot.ProgramPlanner.shutdown() == 0, "preview planners retired");
+    check(materia.motion.robot.ProgramPlanner.shutdown() == 0, "preview planners retired");
     println("Fidelity preview tests passed");
   }
 }

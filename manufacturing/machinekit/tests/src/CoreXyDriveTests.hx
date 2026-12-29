@@ -1,10 +1,10 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.project.SceneArtifact;
-import robotkit.device.DeviceBinding;
-import robotkit.device.DeviceLayout;
-import robotkit.model.DriveLoads;
-import robotkit.model.SteadyLoads;
+import materia.robot.device.DeviceBinding;
+import materia.robot.device.DeviceLayout;
+import materia.robot.model.DriveLoads;
+import materia.robot.model.SteadyLoads;
 
 /**
  * The CoreXY plotter's drives in the robot model: each motor follows both axes, and each axis is bound
@@ -101,7 +101,7 @@ class CoreXyDriveTests {
       fullDeflections[allLoads.indexOf(fullX)],
       "partial CoreXY zero load on omitted axis",
       1e-12);
-    final partlyWired = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
+    final partlyWired = materia.robot.model.RobotModelCodec.decode(materia.robot.model.RobotModelCodec.encode(model));
     partlyWired.actuators.pop();
     final partialLoads = DriveLoads.of(partlyWired);
     if (partialLoads.length != 2 || partialLoads[0].stiffness != 0 || partialLoads[1].stiffness
@@ -144,7 +144,7 @@ class CoreXyDriveTests {
     // A controller's step rate caps the motors, and through them both axes: 16 microsteps at 40 kHz is 78.5 rad/s.
     final binding = DeviceBinding.bind(model, DeviceLayout.forActuators(model), 40000);
     if (binding.channels.length != 2) throw "the plotter's two motors take two channels";
-    final pulseCeiling = 40000.0 / robotkit.runtime.StepTicks.wire(200.0 * 16.0 / (2 * Math.PI));
+    final pulseCeiling = 40000.0 / materia.robot.runtime.StepTicks.wire(200.0 * 16.0 / (2 * Math.PI));
     near(binding.channels[0].maxRate, pulseCeiling, "the channel exposes the continuous pulse ceiling", 1e-6);
     // The binding chooses the deployed tick spacing directly from pulse limits.
     // Turning rounded channel rates back into ticks would incorrectly halve

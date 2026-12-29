@@ -5,14 +5,14 @@ dependencies = [
   "collisionkit-native",
   "haxeon-gpu",
   "haxeon-platform",
-  "motionkit",
-  "motionkit-robot",
-  "processkit",
-  "robotkit-core",
-  "robotkit-sim",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-robot-core",
+  "materia-robot-sim",
+  "materia-sensor-laser",
+  "materia-sensor-render",
   "scenekit",
-  "sensorkit.laser",
-  "sensorkit.render",
   "spatialkit",
 ]
 
@@ -20,4 +20,4 @@ dependencies = [
 name = "scene-depth-tests"
 
 [native]
-cmake = { target = "scene_depth_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/core/scenekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/robotics/robotkit/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/CMakeLists.txt", "${workspace}/robotics/trajectorykit/native/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "trajectory_core", "robotkit_runtime"], source = "native" }
+cmake = { target = "scene_depth_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/core/scenekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/robotics/robot/CMakeLists.txt", "${workspace}/robotics/robot/runtime/CMakeLists.txt", "${workspace}/robotics/trajectory/native/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "trajectory_core", "robotkit_runtime"], source = "native" }

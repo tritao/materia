@@ -1,7 +1,7 @@
 package humankit.sim;
 
-import robotkit.model.CollisionShape;
-import robotkit.model.RobotModel;
+import materia.robot.model.CollisionShape;
+import materia.robot.model.RobotModel;
 import spatialkit.Transform3;
 
 /** Bounding spheres for a robot model's authored link collision shapes. */

@@ -15,14 +15,14 @@ import materia.automation.facility.RackSlotPose;
 import materia.automation.facility.Station;
 import materia.automation.facility.Surface;
 import materia.automation.facility.Zone;
+import materia.robot.mobile.Footprint;
+import materia.robot.navigation.Path;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import robotkit.mobile.Footprint;
-import robotkit.navigation.Path;
 import spatialkit.Pose2;
 import spatialkit.Transform3;
 

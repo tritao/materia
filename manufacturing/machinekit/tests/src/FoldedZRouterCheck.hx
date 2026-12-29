@@ -8,7 +8,7 @@ import machinekit.testing.CncRouterFixture;
 import machinekit.testing.CncRouterPreviewFixture;
 import machinekit.transmission.TimingBelt;
 import materia.project.SceneArtifact;
-import robotkit.model.DriveLoads;
+import materia.robot.model.DriveLoads;
 
 class FoldedZRouterCheck {
   public static function main():Void {

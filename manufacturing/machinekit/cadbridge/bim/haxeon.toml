@@ -4,8 +4,8 @@ dependencies = [
   "materia-bim-core",
   "materia-bim-geometry",
   "materia-cad",
-  "processkit",
-  "robotkit-core",
+  "materia-process",
+  "materia-robot-core",
   "spatialkit",
 ]
 

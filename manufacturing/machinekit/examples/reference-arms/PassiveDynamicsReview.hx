@@ -1,10 +1,10 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.project.SceneArtifact;
-import robotkit.model.JointType;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
+import materia.robot.model.JointType;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
 import std.json.JsonObject;
 import std.text.StringBuilder;
 
@@ -42,7 +42,7 @@ class PassiveDynamicsReview {
         if (!j.passive) throw "Expected passive exported joint";
         j.damping = test.damping;
       }
-      converted.model.collisionApproximation = robotkit.model.CollisionApproximation.None;
+      converted.model.collisionApproximation = materia.robot.model.CollisionApproximation.None;
       for (link in converted.model.links) link.collisionShapes = [];
       final blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, 1);
       blueprint.linkCollisionShapes.truncate(0);

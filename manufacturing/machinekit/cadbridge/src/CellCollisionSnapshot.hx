@@ -2,11 +2,11 @@ package cadbridge;
 
 import cadbridge.CadCollision.CadPartCollision;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import robotkit.collision.CollisionSceneBuilder;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
-import robotkit.manipulation.KinematicGroup;
-import robotkit.model.RobotModel;
-import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
+import materia.robot.collision.CollisionSceneBuilder;
+import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
+import materia.robot.manipulation.KinematicGroup;
+import materia.robot.model.RobotModel;
+import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import spatialkit.Transform3;
 
 /** CAD geometry and its observed world pose remain source facts until description building. */
@@ -81,7 +81,7 @@ class CellCollisionSnapshot {
       ?toolMembers:Array<String>,
       ?state:kinematicskit.KinematicState):Void {
     if (poses.length != model.links.length) throw "Cell mechanism needs one current pose per link";
-    final compiled = robotkit.kinematics.RobotKinematics.compile(model);
+    final compiled = materia.robot.kinematics.RobotKinematics.compile(model);
     if (owner == controller) {
       for (i in 0...poses.length) primaryLinks.set(model.links[i].id, poses[i]);
     }
@@ -116,7 +116,7 @@ class CellCollisionSnapshot {
       final points:Array<Float> = [];
       for (piece in list) {
         if (piece.link != link) throw 'Physical CAD member "$member" spans different mechanical links';
-        for (point in robotkit.collision.CollisionClearance.placed(piece.shape.convexVertices(),
+        for (point in materia.robot.collision.CollisionClearance.placed(piece.shape.convexVertices(),
           poses[link])) {
           points.push(point);
         }
@@ -131,7 +131,8 @@ class CellCollisionSnapshot {
         // All pieces of a shared fixed occurrence remain one environment object set.
         for (piece in 0...list.length) {
           final id = list.length == 1 ? member : '$member/piece$piece';
-          final world = robotkit.collision.CollisionClearance.placed(list[piece].shape.convexVertices(), poses[link]);
+          final world = materia.robot.collision.CollisionClearance.placed(list[piece].shape.convexVertices(),
+            poses[link]);
           for (i in 0...hulls.length) {
             if (hulls[i].id == id) {
               hulls[i] = observation(id,
@@ -263,7 +264,7 @@ class CellCollisionSnapshot {
       }
       result.physical.set(id,
         {
-          points: movesWithPrimary ? robotkit.collision.CollisionClearance.placed(observation.points,
+          points: movesWithPrimary ? materia.robot.collision.CollisionClearance.placed(observation.points,
             relocation) : observation.points.copy(),
           fixed: observation.fixed
         });
@@ -280,7 +281,7 @@ class CellCollisionSnapshot {
       ignored:Array<String>,
       ?toolMembers:Array<String>):CellCollisionSnapshot {
     final result = CellCollisionSnapshot(controller, Transform3.identity(), ignored);
-    final model = robotkit.kinematics.RobotKinematics.compile(mechanism.model);
+    final model = materia.robot.kinematics.RobotKinematics.compile(mechanism.model);
     final snapshot = kinematicskit.KinematicSnapshot(model);
     snapshot.evaluate(kinematicskit.KinematicState(model));
     result.mechanism(controller,
@@ -336,7 +337,7 @@ class CellCollisionSnapshot {
           case _:
             throw "Fixed CAD bounds need finite convex geometry";
         };
-        final points = robotkit.collision.CollisionClearance.placed(vertices,
+        final points = materia.robot.collision.CollisionClearance.placed(vertices,
           Transform3.fromArrays([body.pose.x, body.pose.y, body.pose.z],
           [body.pose.qx, body.pose.qy, body.pose.qz, body.pose.qw]));
         final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
@@ -357,7 +358,7 @@ class CellCollisionSnapshot {
           true;
       };
       if (!independent) continue;
-      final points = robotkit.collision.CollisionClearance.placed(hull.vertices, root.compose(hull.pose));
+      final points = materia.robot.collision.CollisionClearance.placed(hull.vertices, root.compose(hull.pose));
       final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
       final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
       for (i in 0...points.length) {
@@ -372,7 +373,7 @@ class CellCollisionSnapshot {
 
   /** Build in the compiled model's cell frame, without changing the captured geometry. */
   public function describe(arm:KinematicGroup, reference:Array<Float>, margin:Float):CollisionSceneBuilder {
-    final mechanismHulls:Array<robotkit.collision.RobotCollision.RobotLinkShape> = [];
+    final mechanismHulls:Array<materia.robot.collision.RobotCollision.RobotLinkShape> = [];
     for (hull in hulls) {
       switch hull.owner {
         case Mechanism(owner, link) if (owner == controller):
@@ -381,9 +382,10 @@ class CellCollisionSnapshot {
             if (arm.robot.links[i].id == link) index = i;
           }
           if (index < 0) throw 'Observed hull "${hull.id}" has unknown link "$link"';
-          mechanismHulls.push(robotkit.collision.RobotCollision.RobotLinkShape(index,
+          mechanismHulls.push(materia.robot.collision.RobotCollision.RobotLinkShape(index,
             hull.id,
-            robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(robotkit.collision.CollisionClearance
+            materia.robot
+            .model.CollisionShape(collisionkit.CollisionGeometry.Convex(materia.robot.collision.CollisionClearance
             .placed(hull.vertices,
             hull.pose))),
             hull.tool ? collisionkit.CollisionMarginClass.Tool : collisionkit.CollisionMarginClass.Installed,

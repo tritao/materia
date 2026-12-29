@@ -402,7 +402,7 @@ loops, PWM or thermal mass.
     drive (ratio and efficiency).
   - Both share a torque–speed curve (a few points), so `coupledLimits`
     derives limits the same way for each.
-- **X6a, what was built.** `robotkit.model.ActuatorDrive` (module with
+- **X6a, what was built.** `materia.robot.model.ActuatorDrive` (module with
   `StepperDrive` and `ServoDrive`) and `TorqueSpeedCurve` (speed/torque points joined
   by lines, torque held below the first speed and zero above the last).
   `Actuator.drive` is null for a bare effort and rate. `Actuator.fullStepsPerRevolution`
@@ -438,7 +438,7 @@ loops, PWM or thermal mass.
     null until a caller attaches one (`PlanCheck(model, jointIds, options)`, jointIds
     being the plan's joints in order); the CNC player attaches it.
     `ManipulatorMotion.checks` sums what the plans it started found.
-  - **The model.** `robotkit.model.DriveLoads` finds each axis (a joint no coupling
+  - **The model.** `materia.robot.model.DriveLoads` finds each axis (a joint no coupling
     leads to) with actuators in its coupling chain: the mass it moves (carried mass
     plus armature, plus the turning inertia of coupled joints no motor drives,
     reflected through their couplings), its gravity force along the axis (from the
@@ -520,7 +520,7 @@ loops, PWM or thermal mass.
     (it has no model of a machine). It is an offset on the *commands* in the simulation endpoint:
     `SimulationRobot` adds a per-joint `slip_` to every position or servo target
     (`rk_simulation_set_joint_slip`, `Simulation.setJointSlip`), so the runtime's setpoint stays the
-    commanded one and the simulated joint is the real one. `motionkit.robot.StepperSlip` carries the
+    commanded one and the simulated joint is the real one. `materia.motion.robot.StepperSlip` carries the
     plan check's findings out as the plan runs (`ManipulatorMotion.slip`, fed each plan when it starts
     and its elapsed time each update), puts the offset on the axis joint and, through the robot's
     couplings, on each coupled joint (`ratio * offset`), and keeps the error across plans until `reset`.
@@ -643,7 +643,7 @@ open-loop stepper's lost steps are invisible without one. Model encoders as
 sensors with a location, at drive level only: quantisation, no noise or
 latency.
 
-- **Sensor (done).** `robotkit.model.Encoder` is a sensor attached to a joint: kind
+- **Sensor (done).** `materia.robot.model.Encoder` is a sensor attached to a joint: kind
   (`EncoderKind` incremental or absolute), counts per joint unit (`Encoder.perRevolution`,
   `Encoder.perMillimetre` make them from the usual figures) and an optional index (once a revolution,
   or the reference mark at a sliding joint's zero). `RobotModel.encoders`, the codec (written only when
@@ -672,7 +672,7 @@ latency.
   the power-up position, absolute from the joint's zero, which for a robot built from an assembly is the
   initial placement) and counts index pulses. With stepper slip (X6c) a motor-side encoder sees the slip
   the commanded position hides.
-- **Runtime (done, monitoring only).** `robotkit.runtime.EncoderMonitor` compares each encoder with the
+- **Runtime (done, monitoring only).** `materia.robot.runtime.EncoderMonitor` compares each encoder with the
   commanded position (the runtime's setpoint) every tick. A motor-side encoder past its bound latches a
   finding: `LostSteps` naming the motor and how many full steps for a stepper, `FollowingError` otherwise.
   The bound is the blueprint's `following_error_bound` for the joint when it has one, else (assumptions)
@@ -1457,8 +1457,8 @@ This review follows X9 on local main `4b952231f` (X9 merged with the robot welde
 
 **Stale docs from X9b:**
 
-- `robotkit/robotd/README.md` (layout channels no longer state `microsteps`; layouts carry
-  `schemaVersion: 1`) and `robotkit/runtime/DEVICE_PROTOCOL.md` ("legacy models may state them").
+- `robot/robotd/README.md` (layout channels no longer state `microsteps`; layouts carry
+  `schemaVersion: 1`) and `robot/runtime/DEVICE_PROTOCOL.md` ("legacy models may state them").
 - CadKit: `MODELING.md` ("older documents remain readable"), `TopologyFingerprint.hx` comments,
   `cad/plans/TOPOLOGICAL_NAMING.md` and `CONSTRAINT_SOLVING.md` (the deleted pre-v10
   `BOX_FILLET_V10` case is still listed as passing).

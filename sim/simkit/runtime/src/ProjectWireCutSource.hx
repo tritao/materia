@@ -6,8 +6,8 @@ import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import processkit.session.SessionBuildContext;
-import processkit.session.SessionRuntimeGeometry;
+import materia.process.session.SessionBuildContext;
+import materia.process.session.SessionRuntimeGeometry;
 
 /**
  * Lightweight adapter exposing a `SimulationProjectHost` as a `WireCutProjectSource` for hot-wire

@@ -21,7 +21,7 @@ typedef BendingSupportPlacementRequest = {
   next:SheetGrip,
   options:Array<SceneArtifactPlace>,
   name:String,
-  arm:robotkit.manipulation.Manipulator,
+  arm:materia.robot.manipulation.Manipulator,
   reference:Array<Float>,
   fixtures:collisionkit.CollisionDescription,
   ?authorSeat:Bool
@@ -77,13 +77,14 @@ class BendingSupportPlacement {
   }
 
   /** Fixture access is checked over the actual generated curve, separately from stock grip clearance. */
-  static function checkHandling(arm:robotkit.manipulation.Manipulator, reference:Array<Float>,
+  static function checkHandling(arm:materia.robot.manipulation.Manipulator, reference:Array<Float>,
       fixtures:collisionkit.CollisionDescription, timing:BendingCellTime, request:HandlingCheckRequest):Void {
     final clearance = BendingReachClearance(arm, reference, Transform3.identity(), [], [], {
       fixtures: fixtures,
       supportContact: request.supportContact
     });
-    final velocity = motionkit.robot.PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION).velocity;
+    final velocity = materia.motion.robot.PlanningLimits.ofGroup(arm, null,
+      BendingCellMotion.ARM_ACCELERATION).velocity;
     defer clearance.dispose();
     timing.handling(request.target, request.hold, request.axis, request.lift,
       plan -> clearance.checkMotion(plan, velocity));

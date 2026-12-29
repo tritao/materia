@@ -6,7 +6,7 @@ dependencies = [
   "humankit",
   "humankit-facility",
   "humankit-sim",
-  "processkit-session",
+  "materia-process-session",
   "projectkit",
   "projectkit.scene",
   "scenekit",

@@ -8,8 +8,8 @@ members = [
     "manufacturing/machinekit/operator_link",
     "manufacturing/machinekit/pendant_core",
     "manufacturing/machinekit/pendant_virtual",
-    "robotics/robotkit/device_protocol",
-    "robotics/robotkit/device_virtual",
+    "robotics/robot/device_protocol",
+    "robotics/robot/device_virtual",
 ]
 exclude = [
     "manufacturing/machinekit/pendant_firmware",

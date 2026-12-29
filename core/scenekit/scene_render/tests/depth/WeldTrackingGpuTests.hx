@@ -1,34 +1,34 @@
 import haxeon.gpu.Renderer;
-import motionkit.robot.ServoPlan.ServoPlanOptions;
-import motionkit.robot.ServoSession;
+import materia.motion.robot.ServoPlan.ServoPlanOptions;
+import materia.motion.robot.ServoSession;
+import materia.process.WeldTrackingMotion;
+import materia.process.WeldTrackingMotion.WeldTrackingTick;
+import materia.process.perception.LaserSeamTracker;
+import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
+import materia.robot.execution.ProcessChannelDeclaration;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.execution.ProcessTimedEvent;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.SimulationHarness;
+import materia.sensor.LaserCalibration;
+import materia.sensor.LaserProfile;
+import materia.sensor.LaserProfile.LaserPoint;
+import materia.sensor.render.SceneLaserProfiler;
+import materia.sensor.render.SceneLaserSource;
 import nativekit.scene.GeometryData;
 import nativekit.scene.MaterialData;
 import nativekit.scene.Scene;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import processkit.WeldTrackingMotion;
-import processkit.WeldTrackingMotion.WeldTrackingTick;
-import processkit.perception.LaserSeamTracker;
-import processkit.perception.LaserSeamTracker.LaserProfileCapture;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import robotkit.execution.ProcessTimedEvent;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.SimulationHarness;
-import sensorkit.LaserCalibration;
-import sensorkit.LaserProfile;
-import sensorkit.LaserProfile.LaserPoint;
-import sensorkit.render.SceneLaserProfiler;
-import sensorkit.render.SceneLaserSource;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -77,7 +77,7 @@ class WeldTrackingGpuTests {
       parent = child;
     }
     model.addFrame(Frame("tcp", parent));
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     blueprint.addChannel(ProcessChannelDeclaration("fixture.arc", ProcessEventValue.Digital(false)));
     blueprint.addChannel(ProcessChannelDeclaration("fixture.wire", ProcessEventValue.Analog(0.0)));
     blueprint.addChannel(ProcessChannelDeclaration("fixture.voltage", ProcessEventValue.Analog(0.0)));
@@ -111,9 +111,9 @@ class WeldTrackingGpuTests {
       return vertices;
     }
     final bodies = collisionkit.CollisionDescription(0.003);
-    bodies.append(robotkit.collision.CollisionClearance.convex("head", parent.id, box(-0.001, 0.001, 0.001)));
-    bodies.append(robotkit.collision.CollisionClearance.convex("wall", base.id, box(0.020, 0.021, 1.0)));
-    final clearance = robotkit.collision.CollisionClearance(arm,
+    bodies.append(materia.robot.collision.CollisionClearance.convex("head", parent.id, box(-0.001, 0.001, 0.001)));
+    bodies.append(materia.robot.collision.CollisionClearance.convex("wall", base.id, box(0.020, 0.021, 1.0)));
+    final clearance = materia.robot.collision.CollisionClearance(arm,
       bodies,
       [0.0, 0.0, 0.0],
       () -> collisionkit.native.NativeCollisionWorld());
@@ -189,7 +189,7 @@ class WeldTrackingGpuTests {
       "Executed pre-alignment must reach the measured rendered corner");
     final alignmentError = pose().translation().sub(Vec3(0.202, 0.001, 0)).norm();
     final channels = {arc: "fixture.arc", wireSpeed: "fixture.wire", voltage: "fixture.voltage"};
-    final parameters:processkit.skill.WeldPlan.WeldParameters = {
+    final parameters:materia.process.skill.WeldPlan.WeldParameters = {
       wireSpeed: 8.0,
       voltage: 24.0,
       travelSpeed: 0.005,
@@ -198,13 +198,13 @@ class WeldTrackingGpuTests {
       craterDwell: 0.10,
       burnback: 0.05
     };
-    final engagement = processkit.WeldServoSequence(servo,
-      channel -> channel == processkit.WeldEngagementPolicy.ARC_ESTABLISHED
+    final engagement = materia.process.WeldServoSequence(servo,
+      channel -> channel == materia.process.WeldEngagementPolicy.ARC_ESTABLISHED
       ? switch runtime.channelValue("fixture.arc") {
-        case Digital(value): motionkit.event.EventValue.Digital(value);
+        case Digital(value): materia.motion.event.EventValue.Digital(value);
         default: null;
       } : null);
-    function runEngagement(ops:Array<motionkit.program.MotionOp>, z:Float):Void {
+    function runEngagement(ops:Array<materia.motion.program.MotionOp>, z:Float):Void {
       runtime.pollEvents();
       engagement.start(ops);
       for (_ in 0...100) {
@@ -216,7 +216,7 @@ class WeldTrackingGpuTests {
       }
       check(engagement.completed, "Shared servo engagement must complete its acknowledged operations");
     }
-    runEngagement(processkit.WeldEngagementPolicy.preparation(parameters, channels), 0);
+    runEngagement(materia.process.WeldEngagementPolicy.preparation(parameters, channels), 0);
     check(switch runtime.channelValue("fixture.voltage") {
       case Analog(value): value == 24.0;
       default: false;
@@ -226,8 +226,8 @@ class WeldTrackingGpuTests {
       default: false;
     }, "Preparation must leave the physical arc off");
     engagement.start([
-      motionkit.program.MotionOp.WaitInput("unavailable.input",
-        motionkit.program.InputPredicate.Equals(motionkit.event.EventValue.Digital(true)),
+      materia.motion.program.MotionOp.WaitInput("unavailable.input",
+        materia.motion.program.InputPredicate.Equals(materia.motion.event.EventValue.Digital(true)),
         0.03)
     ]);
     var timedOut = false;
@@ -240,12 +240,12 @@ class WeldTrackingGpuTests {
     }
     check(timedOut && engagement.failure != null && engagement.failure.contains("unavailable.input"),
       "Servo engagement must enforce the authored input timeout");
-    engagement.start([motionkit.program.MotionOp.Dwell(0.1)]);
+    engagement.start([materia.motion.program.MotionOp.Dwell(0.1)]);
     var lostRecords = false;
     try engagement.update({events: [], overflow: true}) catch (_:Exception) lostRecords = true;
     check(lostRecords && engagement.failure != null, "Lost output acknowledgments must fail the servo engagement");
     runtime.pollEvents();
-    engagement.start(processkit.WeldEngagementPolicy.ignition(parameters, channels));
+    engagement.start(materia.process.WeldEngagementPolicy.ignition(parameters, channels));
     final ignitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
     var firstArc:Null<Float> = null;
     for (_ in 0...100) {
@@ -294,7 +294,7 @@ class WeldTrackingGpuTests {
       case _: false;
     }, "Outputs must execute in the tracking owner's stream");
     final craterStart = Int64.toFloat(servo.nowNs()) * 1e-9;
-    runEngagement(processkit.WeldEngagementPolicy.crater(parameters, channels), progress);
+    runEngagement(materia.process.WeldEngagementPolicy.crater(parameters, channels), progress);
     check(Int64.toFloat(servo.nowNs()) * 1e-9 - craterStart >= parameters.craterDwell,
       "Shared servo crater fill must keep its authored dwell");
     check(switch runtime.channelValue("fixture.wire") {
@@ -332,11 +332,11 @@ class WeldTrackingGpuTests {
     }
     check(reacquired, "A new motion acquisition must receive a capture from its own epoch");
     final recoveryIgnitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
-    runEngagement(processkit.WeldEngagementPolicy.ignition(parameters, channels, true), progress);
+    runEngagement(materia.process.WeldEngagementPolicy.ignition(parameters, channels, true), progress);
     check(Int64.toFloat(servo.nowNs()) * 1e-9 - recoveryIgnitionStart < parameters.startDwell,
       "Shared recovery ignition must omit another pooling dwell");
     check(switch runtime.channelValue("fixture.wire") {
-      case Analog(value): value == processkit.tool.WeldArcModel.MIN_WIRE_SPEED;
+      case Analog(value): value == materia.process.tool.WeldArcModel.MIN_WIRE_SPEED;
       default: false;
     }, "Recovery ignition must execute the shared minimum wire feed");
     for (_ in 0...10) advance(progress, 0);

@@ -1,8 +1,8 @@
 package cadbridge;
 
 import materia.assembly.AssemblyDefinition;
-import robotkit.model.DriveLoads;
-import robotkit.model.RobotModel;
+import materia.robot.model.DriveLoads;
+import materia.robot.model.RobotModel;
 
 /** Electrical headroom, unit scale and provenance for stepper jerk commissioning assumptions. */
 typedef StepperJerkSpec = {

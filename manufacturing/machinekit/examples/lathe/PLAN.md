@@ -120,7 +120,7 @@ separately.
   `cnc.in_cycle`, `cnc.cycle_complete`, `cnc.alarm`).
 
 **On the hobber branch only (unmerged).**
-- Electronic gearbox: `robotkit/runtime/include/electronic_gear.hpp`, `ELECTRONIC_GEAR.md`,
+- Electronic gearbox: `robot/runtime/include/electronic_gear.hpp`, `ELECTRONIC_GEAR.md`,
   `GearTerm`, `GearEvents`, MotionKit `GearCheckState`.
 - ToolpathKit `FeedPerRevolution(master, axis, distance)`, `ElectronicGear`, `ReleaseGear`,
   `GearBinding`.

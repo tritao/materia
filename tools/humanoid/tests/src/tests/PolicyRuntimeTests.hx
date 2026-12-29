@@ -1,13 +1,13 @@
 package tests;
 
 import std.Int64;
-import robotkit.model.RobotModelCodec;
-import robotkit.policy.GravityEstimator;
-import robotkit.policy.ObservationBuilder;
-import robotkit.policy.PolicyController;
-import robotkit.policy.PolicySpec;
-import robotkit.policy.VelocityReference;
-import robotkit.runtime.RobotRuntimeCompiler;
+import materia.robot.model.RobotModelCodec;
+import materia.robot.policy.GravityEstimator;
+import materia.robot.policy.ObservationBuilder;
+import materia.robot.policy.PolicyController;
+import materia.robot.policy.PolicySpec;
+import materia.robot.policy.VelocityReference;
+import materia.robot.runtime.RobotRuntimeCompiler;
 import std.collections.ReadonlyArray;
 
 /** The parts of the policy runtime that need no physics: spec, observation, command reference, gravity filter. */
@@ -236,7 +236,7 @@ class PolicyRuntimeTests {
     final spec = g1Spec();
     final model = RobotModelCodec.decode(std.fs.Files
       .read(Files.robotkit("tests/fixtures/humanoid/unitree-g1-12dof.robot.json")).unwrap());
-    final policy = robotkit.policy.OnnxPolicy.load(Files.robotkit("policy/models/unitree-g1/policy.onnx"));
+    final policy = materia.robot.policy.OnnxPolicy.load(Files.robotkit("policy/models/unitree-g1/policy.onnx"));
     expectThrow(() -> PolicyController(spec, policy, model), "a model with no IMU");
     PolicyController.prepareModel(model, spec);
     PolicyController.prepareModel(model, spec); // idempotent
@@ -247,7 +247,7 @@ class PolicyRuntimeTests {
       || stand[3].stiffness != 150.0 || stand[3].target != 0.3) {
       throw "stand targets are not the default pose";
     }
-    RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()); // the prepared model compiles
+    RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile()); // the prepared model compiles
     // A spec naming a joint the model lacks, and a network that does not fit.
     final text = std.fs.Files.readText(specPath()).unwrap();
     final wrongJoint = PolicySpec.parse(text.replace("joint/left_knee_joint", "joint/no_such_joint"));

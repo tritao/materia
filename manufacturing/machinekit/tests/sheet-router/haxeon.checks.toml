@@ -16,15 +16,15 @@ dependencies = [
   "machinekit-welding",
   "manufacturingkit",
   "materia-cad",
+  "materia-motion-robot",
+  "materia-motion-testing",
+  "materia-robot",
+  "materia-trajectory",
   "materialkit",
-  "motionkit-robot",
-  "motionkit-testing",
   "projectkit",
-  "robotkit",
   "stockkit",
   "toolpathkit",
   "toolpathkit-motion",
-  "trajectorykit",
 ]
 
 [package]

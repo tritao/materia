@@ -1,0 +1,17 @@
+sourceRoots = ["."]
+rootPackage = "materia.motion.testing"
+dependencies = [
+  "machinekit-gantry",
+  "machinekit-motion",
+  "machinekit-structural",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-recording",
+  "materia-robot-sim",
+  "spatialkit",
+]
+
+[package]
+name = "materia-motion-testing"

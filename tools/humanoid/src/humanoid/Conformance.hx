@@ -1,15 +1,15 @@
 package humanoid;
 
 import materia.project.FileAccess;
-import robotkit.core.JointTarget;
-import robotkit.model.RobotModelCodec;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
+import materia.robot.core.JointTarget;
+import materia.robot.model.RobotModelCodec;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
 import std.Int64;
 
 /**
- * Sim-to-sim conformance (robotics/robotkit/plans/HUMANOID.md, HU-D5). Replays the
+ * Sim-to-sim conformance (robotics/robot/plans/HUMANOID.md, HU-D5). Replays the
  * torque sequence that robotkit_mjcf_reference applied in plain MuJoCo, on the
  * same model imported into RobotKit, and compares the trajectories.
  *
@@ -66,7 +66,7 @@ class Conformance {
       SimulationSpace.MUJOCO,
       {integrator: integrator, solverIterations: solverIterations, lineSearchIterations: lineSearchIterations});
     final simulation = harness.simulation;
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     // A leg pressed onto its compliant knee stop passes it slightly.
     blueprint.observedLimitTolerance = 0.05;
     final runtime = simulation.addRobotAtPose(blueprint,

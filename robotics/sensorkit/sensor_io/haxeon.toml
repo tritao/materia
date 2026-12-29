@@ -1,6 +1,0 @@
-sourceRoots = ["bindings/src"]
-rootPackage = "materia.sensor.wire"
-dependencies = []
-
-[package]
-name = "sensorkit.wire"

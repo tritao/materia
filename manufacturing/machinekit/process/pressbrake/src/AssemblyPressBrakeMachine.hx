@@ -4,12 +4,12 @@ import RobotKitRuntime;
 import machinekit.process.pressbrake.PressBrakeMachine.PressAxis;
 import machinekit.process.pressbrake.PressBrakeMachine.PressAxisTarget;
 import machinekit.process.program.MachineProgramPlayer;
+import materia.motion.event.EventValue;
+import materia.process.session.AssemblyRobot;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
-import motionkit.event.EventValue;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.runtime.RobotRuntimeCylinderDriveBlueprint;
 import nativekit.sim.SimSession;
-import processkit.session.AssemblyRobot;
-import robotkit.execution.ProcessEventValue;
-import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
 import std.Int64;
 
 /** A simulated assembly's press through its joints, measured switches, hydraulic ram and axis drives. */
@@ -18,7 +18,7 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   final axes:Map<PressAxis, String> = [];
   final cylinders:Array<RobotRuntimeCylinderDriveBlueprint> = [];
   var move:Null<MachineProgramPlayer> = null;
-  var measured:Null<robotkit.core.RobotSnapshot> = null;
+  var measured:Null<materia.robot.core.RobotSnapshot> = null;
 
   public function new(authored:SceneArtifactPressBrake, final robot:AssemblyRobot, final session:SimSession) {
     ram = joint(authored.ramJoint);
@@ -34,7 +34,7 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
         for (coupling in robot.blueprint.couplings) if (coupling.leader == ram && coupling.follower == drive.joint)
           coupling
       ].length > 0;
-      if (drive.control == robotkit.runtime.CylinderControl.FlowLimited && (drive.joint == ram || followsRam))
+      if (drive.control == materia.robot.runtime.CylinderControl.FlowLimited && (drive.joint == ram || followsRam))
         cylinders.push(drive);
     }
     if (cylinders.length == 0 || [for (drive in cylinders) if (drive.joint == ram) drive].length != 1)
@@ -77,7 +77,7 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
 
   public function sample():Void measured = robot.robot.snapshot();
 
-  function snapshot():robotkit.core.RobotSnapshot {
+  function snapshot():materia.robot.core.RobotSnapshot {
     final value = measured;
     if (value == null) throw "Press machine has no measured sample";
     return value;
@@ -160,7 +160,7 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   public function stop():Void {
     final active = move;
     active?.beforeReset();
-    robot.robot.stop(robotkit.core.StopMode.Normal);
+    robot.robot.stop(materia.robot.core.StopMode.Normal);
   }
 
   public function setValves(extend:Bool, retract:Bool):Void {

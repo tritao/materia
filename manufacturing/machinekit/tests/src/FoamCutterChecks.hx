@@ -178,7 +178,7 @@ class FoamCutterChecks {
     final cold = cutter.wireKinematics(cutter.wireSlots[0], 20, -500, 500);
     near(cold.springExtension(q) * 1000, hot, "cold, the springs keep the stretch they were installed with", 1e-9);
     final tapered = kinematics.forward([0.3, 0.1, 1.7, 0.9]);
-    if (kinematics.solvePose(tapered, q, motionkit.kinematics.IkTolerance(1e-9, 1e-9)) != null)
+    if (kinematics.solvePose(tapered, q, materia.motion.kinematics.IkTolerance(1e-9, 1e-9)) != null)
       throw "A taper past the spring's stroke must be refused";
     // The block's stop stands outside everywhere the wire goes (it reaches down to the table across its width), and the
     // table names the stock origin at the stop's corner.

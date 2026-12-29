@@ -1,0 +1,4 @@
+rootPackage = "materia.sensor"
+
+[package]
+name = "materia-sensor-laser"

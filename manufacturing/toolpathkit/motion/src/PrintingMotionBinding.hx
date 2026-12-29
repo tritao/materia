@@ -1,9 +1,9 @@
 package toolpathkit.motion;
 
+import materia.motion.axis.MotionAxisBlueprint;
+import materia.motion.robot.MotionSystemBlueprint;
+import materia.motion.trajectory.InputShaper;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
-import motionkit.axis.MotionAxisBlueprint;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.trajectory.InputShaper;
 
 /** One scene-job adapter for application execution and planning benchmarks.
  * Logical XYZ positions are machine metres; explicit joint offsets account for
@@ -26,7 +26,7 @@ class PrintingMotionBinding {
       context:PrintingMotionContext,
       ?pressureAdvanceOverride:Float,
       applyShaping:Bool = false,
-      ?timing:motionkit.planner.PathTimingBackend) {
+      ?timing:materia.motion.planner.PathTimingBackend) {
     if (job.axes.length != 3 || context.initialPositions.length != 3 || !Math.isFinite(context.metresPerUnit)
       || context.metresPerUnit <= 0) {
       throw "Printing motion needs three placed axes and a positive assembly unit scale";
@@ -72,8 +72,8 @@ class PrintingMotionBinding {
       job.pressureAdvanceWindow);
     final shaping = job.shaping;
     if (applyShaping && shaping != null) {
-      final soft = robotkit.model.DriveLoads.of(context.model, null, [for (shaper in shaping) shaper.axis]);
-      final hard = robotkit.model.DriveLoads.stiffest(context.model, null, [for (shaper in shaping) shaper.axis]);
+      final soft = materia.robot.model.DriveLoads.of(context.model, null, [for (shaper in shaping) shaper.axis]);
+      final hard = materia.robot.model.DriveLoads.stiffest(context.model, null, [for (shaper in shaping) shaper.axis]);
       for (shaper in shaping) {
         final shaped = InputShaper.named(shaper.kind, shaper.frequency, shaper.damping);
         for (load in soft) {

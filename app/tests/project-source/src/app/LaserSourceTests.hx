@@ -9,22 +9,22 @@ import haxeon.platform.app.Runtime;
 import haxeon.platform.window.WindowOptions;
 import machinekit.process.perception.LaserProfileSessionProvider;
 import machinekit.process.perception.SimulatedLaserProfiles;
+import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.MissionPlayer;
+import materia.process.session.MissionSessionProvider;
+import materia.process.session.SimulatedToolsSessionProvider;
+import materia.process.session.WeldBeads;
 import materia.project.CanonicalJson;
+import materia.robot.world.RobotWorld;
+import materia.sensor.render.SceneLaserProfiler;
+import materia.sensor.render.SceneLaserProfiler.LaserCaptureStamp;
+import materia.sensor.render.SceneLaserSource;
 import nativekit.ffi.NativeKitTypes.WindowKind;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneSnapshot;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import processkit.perception.LaserSeamTracker.LaserProfileCapture;
-import processkit.session.AssemblyRobot;
-import processkit.session.MissionPlayer;
-import processkit.session.MissionSessionProvider;
-import processkit.session.SimulatedToolsSessionProvider;
-import processkit.session.WeldBeads;
-import robotkit.world.RobotWorld;
-import sensorkit.render.SceneLaserProfiler;
-import sensorkit.render.SceneLaserProfiler.LaserCaptureStamp;
-import sensorkit.render.SceneLaserSource;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.bytes.Bytes;
@@ -43,7 +43,7 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
       snapshot:SceneSnapshot,
       cameraWorld:Transform,
       stamp:LaserCaptureStamp,
-      ?captureView:SceneView):sensorkit.LaserProfile {
+      ?captureView:SceneView):materia.sensor.LaserProfile {
     final c = profiler.calibration;
     final view = captureView ?? SceneView();
     view.setViewProjection(viewProjection(cameraWorld));
@@ -64,12 +64,12 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
 }
 
 /** Real-GPU sensor lifecycle and optional first-seam execution against the CAD cell. */
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.TrackedWeldingRunner)
-@:access(processkit.perception.LaserSeamTracker)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.TrackedWeldingRunner)
+@:access(materia.process.perception.LaserSeamTracker)
 @:access(machinekit.process.perception.SimulatedLaserProfiles)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(sensorkit.render.SceneLaserSource)
+@:access(materia.sensor.render.SceneLaserSource)
 class LaserSourceTests {
   /** Preserve the actual rejected capture, rather than replaying synthetic
    * nominal profiles to diagnose a six-axis optical correspondence failure. */
@@ -118,7 +118,7 @@ class LaserSourceTests {
         },
         points: [for (point in capture.profile.points) [point.x, point.y, point.z]],
         segments: [for (segment in problem.plan.segments) {
-          final prior:processkit.WeldJointGeometry = Present.of(segment.joint);
+          final prior:materia.process.WeldJointGeometry = Present.of(segment.joint);
           {
             name: segment.name,
             start: vector(prior.start),
@@ -249,7 +249,8 @@ class LaserSourceTests {
       var tipSamples = 0;
       var maxTipError = 0.0;
       final measuredBeads:WeldBeads = Present.of(MissionSessionProvider.beads(simulation));
-      final welder:processkit.simulation.SimulatedWelder = Present.of(SimulatedToolsSessionProvider.welder(simulation));
+      final welder:materia.process.simulation.SimulatedWelder =
+        Present.of(SimulatedToolsSessionProvider.welder(simulation));
       final scenario = std.process.Environment.variable("LASER_WELD_FAULT");
       if (scenario != null && (switch scenario {
         case "missing" | "stale" | "arc-loss" | "crater-dropout" | "offset" | "noise": false;
@@ -261,7 +262,7 @@ class LaserSourceTests {
       var restoreSupply = false;
       var expectedStopped = false;
       var noisySequence = -1;
-      var faultRunner:Null<processkit.TrackedWeldingRunner> = null;
+      var faultRunner:Null<materia.process.TrackedWeldingRunner> = null;
       while ((diagnosticProject == null && !wholeMission ? mission.stepIndex <= firstWeld : !mission.finished)
         && !mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
         if (injected && scenario == "noise") {
@@ -276,20 +277,20 @@ class LaserSourceTests {
             final vz = n.x * u.y - n.y * u.x;
             final measured = packet.profile;
             final samples = measured.points;
-            final points:Array<sensorkit.LaserProfile.LaserPoint> = [];
+            final points:Array<materia.sensor.LaserProfile.LaserPoint> = [];
             for (index in 0...samples.length) {
               final p = samples[index];
               final noise = 0.00002 * Math.sin(index * 3.7 + measured.sequence);
-              points.push(sensorkit.LaserProfile.LaserPoint(p.x + noise * vx, p.y + noise * vy,
+              points.push(materia.sensor.LaserProfile.LaserPoint(p.x + noise * vx, p.y + noise * vy,
                 p.z + noise * vz));
             }
-            final noisy = sensorkit.LaserProfile(measured.frame,
+            final noisy = materia.sensor.LaserProfile(measured.frame,
               measured.sequence,
               measured.captureTime,
               measured.deliveryTime,
               measured.clock,
               points);
-            host.latest.set(id, sensorkit.LaserDeliveryQueue.LaserDeliverySample(noisy, packet.context));
+            host.latest.set(id, materia.sensor.LaserDeliveryQueue.LaserDeliverySample(noisy, packet.context));
             noisySequence = measured.sequence;
           }
         }
@@ -343,7 +344,7 @@ class LaserSourceTests {
           final shift = AssemblyRobot.rotate([rot.x, rot.y, rot.z, rot.w],
             measuredBeads.beadOf(firstWeld).beads[0].normalB);
           var moved = 0;
-          final plant:robotkit.simulation.Simulation = Present.of(simulation.simulation);
+          final plant:materia.robot.simulation.Simulation = Present.of(simulation.simulation);
           for (record in simulation.simulatedObjects) {
             if (record.id.startsWith(prefix)) {
               final p = plant.objectPose(record.object);

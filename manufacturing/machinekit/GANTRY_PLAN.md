@@ -23,7 +23,7 @@ Branch `gantries`, worktree `/home/joao/dev/materia-worktrees/gantries`. It is b
   `ArmClearance`;
 - transmissions X10 (belt reductions and loops between shafts, its gate passed) and the X9e review
   fixes;
-- the RobotKit restructuring plan, `robotkit/RESTRUCTURE_PLAN.md`.
+- the RobotKit restructuring plan, `robot/RESTRUCTURE_PLAN.md`.
 
 The merge commit says it was not built or tested after the merge.
 
@@ -246,7 +246,7 @@ only in their frame and spec.**
 
 ## Coordination with the RobotKit restructuring (R0–R6)
 
-`robotkit/RESTRUCTURE_PLAN.md` was planned on 2026-10-03, to start after X9e, which is now on main.
+`robot/RESTRUCTURE_PLAN.md` was planned on 2026-10-03, to start after X9e, which is now on main.
 It moves and renames code this plan touches. Rules:
 
 - **Placement (R2).** New robot *kinds* are a `RobotProfile`, never a new `RobotModel` field.
@@ -4054,9 +4054,9 @@ pickers, welders, CNC, tending and mobile checks. G17 retains its established
 232.5 s cycle for the 2,600 mm weld.
 
 The additional full RobotKit Haxe gate passes from both the repository root and
-`robotkit/tests` (5,461 assertions per run). Its two
+`robot/tests` (5,461 assertions per run). Its two
 failures were test defects: `testProcessChannelDeployment` assumed the working
-directory was `robotkit/tests`, and `RuntimeEndpointTests` compared a snapshot
+directory was `robot/tests`, and `RuntimeEndpointTests` compared a snapshot
 from a live owner with later reads after stopping it. The deployment lookup now
 supports the repository root and test directory, matching the adjacent tests;
 the endpoint check joins the owner before taking its reference observation.

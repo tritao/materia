@@ -68,7 +68,7 @@ Surveyed 2026-10-19 on branch `flexspline-hobber` (9c1d2dbbd).
   eccentricity and graduation error, and cogging (HB13).
 - A **bought-table form** was requested for HB5 (catalogue or measured values with
   ValueBasis). This plan's measurements feed it.
-- The electronic gearbox (`robotkit/runtime/ELECTRONIC_GEAR.md`) and the device-gearbox plan
+- The electronic gearbox (`robot/runtime/ELECTRONIC_GEAR.md`) and the device-gearbox plan
   (skiver PS-D4).
 - Supplier research and the C-table purchase specification: `STRAIN_WAVE_RESEARCH.md`.
 

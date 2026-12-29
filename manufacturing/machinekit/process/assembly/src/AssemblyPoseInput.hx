@@ -1,7 +1,7 @@
 package machinekit.process.assembly;
 
-import robotkit.core.SensorFrame;
-import robotkit.spatial.FrameTree3;
+import materia.robot.core.SensorFrame;
+import materia.robot.spatial.FrameTree3;
 import spatialkit.Transform3;
 import std.Int64;
 

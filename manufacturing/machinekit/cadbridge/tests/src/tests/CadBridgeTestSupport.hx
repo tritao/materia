@@ -1,11 +1,11 @@
 package tests;
 
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
 import spatialkit.Vec3;
 
 /** The assertion count and fixtures the CadBridge test groups share. */

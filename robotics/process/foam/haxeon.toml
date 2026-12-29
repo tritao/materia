@@ -1,0 +1,5 @@
+rootPackage = "materia.process.foam"
+dependencies = ["materia-robot-sim", "projectkit", "stockkit", "toolpathkit"]
+
+[package]
+name = "materia-process-foam"

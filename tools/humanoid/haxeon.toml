@@ -3,13 +3,13 @@ dependencies = [
   "haxeon-platform",
   "machinekit-gantry",
   "machinekit-motion",
-  "motionkit-robot",
-  "robotkit",
-  "robotkit-policy",
+  "materia-motion-robot",
+  "materia-robot",
+  "materia-robot-policy",
 ]
 
 [package]
 name = "humanoid-tools"
 
 [native]
-cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robotkit/robotd/native-mujoco/CMakeLists.txt", "${workspace}/robotics/robotkit/robotd/native/CMakeLists.txt", "${workspace}/robotics/robotkit/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robotkit/runtime/include/robotkit_simkit.h", "${workspace}/robotics/trajectorykit/native/src/trajectory.cpp", "${workspace}/robotics/trajectorykit/native/src/validation.cpp", "${workspace}/robotics/trajectorykit/native/CMakeLists.txt", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.h", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.hpp", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/robotics/robotkit/inference/CMakeLists.txt", "${workspace}/robotics/robotkit/inference/src/inference.cpp", "${workspace}/robotics/robotkit/inference/include/robotkit_inference.h", "${workspace}/robotics/robotkit/policy/CMakeLists.txt", "${workspace}/robotics/robotkit/policy/src/policy.cpp", "${workspace}/robotics/robotkit/policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference", "nativekit_sim_mujoco", "robotkit_policy"], source = "${workspace}/robotics/robotkit/robotd/native-mujoco" }
+cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robot/robotd/native-mujoco/CMakeLists.txt", "${workspace}/robotics/robot/robotd/native/CMakeLists.txt", "${workspace}/robotics/robot/CMakeLists.txt", "${workspace}/robotics/robot/runtime/CMakeLists.txt", "${workspace}/robotics/robot/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robot/runtime/include/robotkit_simkit.h", "${workspace}/robotics/trajectory/native/src/trajectory.cpp", "${workspace}/robotics/trajectory/native/src/validation.cpp", "${workspace}/robotics/trajectory/native/CMakeLists.txt", "${workspace}/robotics/trajectory/native/include/trajectory_core.h", "${workspace}/robotics/trajectory/native/include/trajectory_core.hpp", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/robotics/robot/inference/CMakeLists.txt", "${workspace}/robotics/robot/inference/src/inference.cpp", "${workspace}/robotics/robot/inference/include/robotkit_inference.h", "${workspace}/robotics/robot/policy/CMakeLists.txt", "${workspace}/robotics/robot/policy/src/policy.cpp", "${workspace}/robotics/robot/policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference", "nativekit_sim_mujoco", "robotkit_policy"], source = "${workspace}/robotics/robot/robotd/native-mujoco" }

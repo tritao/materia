@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
-import motionkit.robot.CompiledProgram;
-import motionkit.robot.WireAxisKinematics;
+import materia.motion.robot.CompiledProgram;
+import materia.motion.robot.WireAxisKinematics;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.motion.WireMotionKerf.WireStationKerf;
 import toolpathkit.path.Provenance;

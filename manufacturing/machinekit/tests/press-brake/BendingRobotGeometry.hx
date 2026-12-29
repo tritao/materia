@@ -7,8 +7,8 @@ import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
 import spatialkit.Transform3;
 
 /** Robot geometry for the installed tool, shared by press reach and table handling. */
@@ -16,12 +16,12 @@ class BendingRobotGeometry {
   public final arm:Manipulator;
 
   /** Enumerate equivalent rotary turns through the shared physical joint-limit implementation. */
-  public static function lifts(arm:Manipulator):motionkit.robot.JointLifts
-    return motionkit.robot.JointLifts(arm, [for (index in arm.jointIndices())
-      arm.robot.joints[index].type == robotkit.model.JointType.Revolute
-      || arm.robot.joints[index].type == robotkit.model.JointType.Continuous]);
+  public static function lifts(arm:Manipulator):materia.motion.robot.JointLifts
+    return materia.motion.robot.JointLifts(arm, [for (index in arm.jointIndices())
+      arm.robot.joints[index].type == materia.robot.model.JointType.Revolute
+      || arm.robot.joints[index].type == materia.robot.model.JointType.Continuous]);
 
-  public static function leastWound(arm:Manipulator, lifts:motionkit.robot.JointLifts,
+  public static function leastWound(arm:Manipulator, lifts:materia.motion.robot.JointLifts,
       q:Array<Float>):Null<Array<Float>> {
     var chosen:Null<Array<Float>> = null;
     var winding = Math.POSITIVE_INFINITY;
@@ -38,13 +38,13 @@ class BendingRobotGeometry {
   }
 
   /** Keep the nearest legal winding of every distinct model-derived geometric inverse branch. */
-  public static function inverseSeeds(arm:Manipulator, inverse:motionkit.robot.AnalyticIk, target:Transform3,
+  public static function inverseSeeds(arm:Manipulator, inverse:materia.motion.robot.AnalyticIk, target:Transform3,
       reference:Array<Float>):Array<Array<Float>> {
-    final branches = inverse.branches(target, reference, motionkit.path.OrientationPolicy.Fixed);
+    final branches = inverse.branches(target, reference, materia.motion.path.OrientationPolicy.Fixed);
     final indices = arm.jointIndices();
     final periodic = [for (index in indices)
-      arm.robot.joints[index].type == robotkit.model.JointType.Revolute
-      || arm.robot.joints[index].type == robotkit.model.JointType.Continuous];
+      arm.robot.joints[index].type == materia.robot.model.JointType.Revolute
+      || arm.robot.joints[index].type == materia.robot.model.JointType.Continuous];
     final groups:Array<{branch:Int, serial:Int, q:Array<Float>, distance:Float}> = [];
     for (candidate in branches) {
       if (BendingRobotGripCheck.marginFailure(arm, candidate.q) != null) continue;

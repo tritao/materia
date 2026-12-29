@@ -15,7 +15,7 @@ set(NKSIM_BUILD_MUJOCO OFF CACHE BOOL "" FORCE)
 set(RK_BUILD_SIMKIT ON CACHE BOOL "" FORCE)
 set(RK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
-add_subdirectory("${MATERIA_ROOT}/robotics/robotkit" robotkit)
+add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
 set(DEPTH_RUNTIME_TARGETS nativekit nativekit_gpu nativekit_scene nativekit_scene_render
     nativekit_sim_core trajectory_core robotkit_runtime)
 set_target_properties(${DEPTH_RUNTIME_TARGETS} PROPERTIES

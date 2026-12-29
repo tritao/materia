@@ -3,8 +3,8 @@ package simkit.ui;
 import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchHost;
 import app.core.workbench.Workbench.WorkbenchHost;
-import robotkit.auth.ClientCredentials;
-import robotkit.remote.RemoteRobot;
+import materia.robot.auth.ClientCredentials;
+import materia.robot.remote.RemoteRobot;
 import simkit.ui.SimulationHostService.SimulationHostServices;
 
 private typedef RobotEndpoint = {

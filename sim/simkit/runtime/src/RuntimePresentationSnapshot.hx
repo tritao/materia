@@ -2,9 +2,9 @@ package simkit.runtime;
 
 import machinekit.process.pressbrake.SheetStockPresentation;
 
+import materia.robot.core.SensorFrame;
+import materia.robot.simulation.SimulationPresentationSnapshot;
 import nativekit.sim.SimulationFidelity;
-import robotkit.core.SensorFrame;
-import robotkit.simulation.SimulationPresentationSnapshot;
 
 typedef SimulationRobotVisual = {
   var id:String;
@@ -28,7 +28,7 @@ typedef PresentationSnapshotOptions = {
   ?geometryRevision:Int
 }
 
-/** Opaque physics snapshot wrapper so consumers of `RuntimePresentationSnapshot` do not import `robotkit.simulation`. */
+/** Opaque physics snapshot wrapper so consumers of `RuntimePresentationSnapshot` do not import `materia.robot.simulation`. */
 final class RuntimePhysicsFrame {
   public function new(public final snapshot:Null<SimulationPresentationSnapshot>) {}
 }

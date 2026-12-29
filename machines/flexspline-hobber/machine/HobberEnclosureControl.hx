@@ -1,8 +1,8 @@
 import materia.cad.modeling.AssemblyState;
 import machinekit.enclosure.SlidingDoor;
-import processkit.guard.EnclosureGuard;
-import processkit.guard.EnclosureGuard.GuardInput;
-import processkit.guard.EnclosureGuard.GuardOutput;
+import materia.process.guard.EnclosureGuard;
+import materia.process.guard.EnclosureGuard.GuardInput;
+import materia.process.guard.EnclosureGuard.GuardOutput;
 
 /** Kinematic controller adapter. The host supplies real lock/standstill feedback and applies motion permissions. */
 class HobberEnclosureControl {

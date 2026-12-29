@@ -1,6 +1,6 @@
 package toolpathkit.motion;
 
-import motionkit.program.MotionProgram;
+import materia.motion.program.MotionProgram;
 
 /**
   A program that resumes machining partway along op `opIndex` of the

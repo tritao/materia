@@ -9,8 +9,8 @@ import machinekit.testing.RobotArmFixture;
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
-import robotkit.collision.CollisionClearance;
-import robotkit.manipulation.Manipulator;
+import materia.robot.collision.CollisionClearance;
+import materia.robot.manipulation.Manipulator;
 
 class LinearTrackCheck {
   static function check(condition:Bool, message:String):Void if (!condition) throw 'Linear track: $message';
@@ -72,7 +72,7 @@ class LinearTrackCheck {
     check(manipulator.swivel == null, "six-axis arm on a track has no fabricated swivel");
     final reference = [for (_ in 0...7) 0.0];
     final collisionDescription = collisionkit.CollisionDescription(0.003);
-    final collisionOptions = robotkit.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
+    final collisionOptions = materia.robot.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
     collisionOptions.reference = manipulator.stateOf(reference).q;
     final collisionRobot = cadbridge.CadCollision.describeMechanism(collisionDescription, converted, collisionOptions);
     final clearance = CollisionClearance(manipulator,

@@ -112,16 +112,16 @@ controller must reset safety.
 
 | Piece | Where |
 |---|---|
-| The robot interface and world | `robotkit.core.Robot`, `robotkit.world.RobotWorld` |
+| The robot interface and world | `materia.robot.core.Robot`, `materia.robot.world.RobotWorld` |
 | Adapters | `RuntimeRobotAdapter`, `SimulatedRobot`, `SerialRobot`, `RemoteRobot` |
-| The runtime | `robotkit.runtime.RobotRuntime` (Haxe) over the native runtime in `robotics/robotkit/runtime` |
+| The runtime | `materia.robot.runtime.RobotRuntime` (Haxe) over the native runtime in `robotics/robot/runtime` |
 | Building a runtime from a model | `RobotRuntimeCompiler.compile(model, profile)` → runtime blueprint |
 | Model and profile | `RobotModel` (mechanics), `RobotProfile` (roles such as a mobile base) |
 | Endpoints | native `RobotEndpoint`: simulation, `Rkd6Endpoint`, `VirtualDeviceEndpoint`, in-memory |
-| Simulation | `robotkit.simulation.Simulation` as a participant in a SimKit session |
-| Snapshots, streams, recording | `RobotSnapshot`, `SensorStreams`, `robotics/robotkit/recording` (MCAP) |
-| Daemon | `robotics/robotkit/robotd` |
-| Architecture | `robotics/robotkit/ARCHITECTURE.md`, `robotics/robotkit/RESTRUCTURE_PLAN.md` |
+| Simulation | `materia.robot.simulation.Simulation` as a participant in a SimKit session |
+| Snapshots, streams, recording | `RobotSnapshot`, `SensorStreams`, `robotics/robot/recording` (MCAP) |
+| Daemon | `robotics/robot/robotd` |
+| Architecture | `robotics/robot/ARCHITECTURE.md`, `robotics/robot/RESTRUCTURE_PLAN.md` |
 
 ## What it isn't
 

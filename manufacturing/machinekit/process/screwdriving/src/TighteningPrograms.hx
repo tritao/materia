@@ -1,7 +1,7 @@
 package machinekit.process.screwdriving;
 
 import machinekit.screwdriving.Fastening;
-import processkit.screwdriving.TighteningProgram;
+import materia.process.screwdriving.TighteningProgram;
 /** Explicit process settings; target torque and angle qualification belong to the CAD fastening. */
 typedef TighteningPolicy = {
   var runDownSpeed:Float;

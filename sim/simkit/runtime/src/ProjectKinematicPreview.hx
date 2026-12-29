@@ -3,10 +3,10 @@ package simkit.runtime;
 import machinekit.process.preview.KinematicPreview;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
-import processkit.session.AssemblyRobot;
-import robotkit.device.DeviceBinding;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.KinematicGeometry;
+import materia.process.session.AssemblyRobot;
+import materia.robot.device.DeviceBinding;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.KinematicGeometry;
 import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
 import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
@@ -91,7 +91,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     if (converted.closureIds.length > 0) throw "Geometry preview cannot solve assembly closures";
     converted.model.switches.truncate(0);
     final boundModel = DeviceBinding.bind(converted.model,
-      robotkit.device.DeviceLayout.forActuators(converted.model),
+      materia.robot.device.DeviceLayout.forActuators(converted.model),
       job.controller.stepTickHz).model;
     final runtime = RobotRuntimeCompiler.compile(boundModel, converted.profile);
     final model = DeviceBinding.planningModel(boundModel, job.controller.stepTickHz);
@@ -105,9 +105,9 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
         runtime: runtime,
         fixedTimestepSeconds: timestep,
         channels: ToolpathChannels(""),
-        steady: robotkit.model.SteadyLoads()
+        steady: materia.robot.model.SteadyLoads()
       });
-    configured.binding.compiler.planCheck = motionkit.robot.PlanCheck(model,
+    configured.binding.compiler.planCheck = materia.motion.robot.PlanCheck(model,
       [for (joint in model.joints) joint.id]);
     final start = configured.initialPositions;
     final compiled = PrintMotionDefinition(job, configured).compile(Vec3(start[0], start[1], start[2]));
@@ -174,7 +174,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
         }
       }
     }
-    function follow(sample:motionkit.robot.KinematicReplaySample):Void {
+    function follow(sample:materia.motion.robot.KinematicReplaySample):Void {
       final material = deposition;
       if (material == null) return;
       var provenance = sample.opIndex < 0 ? null : compiled.sourceMap.provenanceAt(sample.opIndex, sample.distance);

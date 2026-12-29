@@ -1,13 +1,13 @@
-import motionkit.math.QuinticPolynomial;
-import motionkit.path.ArcSegment;
-import motionkit.path.CircularPlane;
-import motionkit.path.CircularSegment;
-import motionkit.path.DistanceDrive.DriveInterval;
-import motionkit.path.LineSegment;
-import motionkit.path.PathPoint;
-import motionkit.path.PoseGeometry;
-import motionkit.path.QuinticBlend;
-import motionkit.robot.MergeErrorBudget;
+import materia.motion.math.QuinticPolynomial;
+import materia.motion.path.ArcSegment;
+import materia.motion.path.CircularPlane;
+import materia.motion.path.CircularSegment;
+import materia.motion.path.DistanceDrive.DriveInterval;
+import materia.motion.path.LineSegment;
+import materia.motion.path.PathPoint;
+import materia.motion.path.PoseGeometry;
+import materia.motion.path.QuinticBlend;
+import materia.motion.robot.MergeErrorBudget;
 
 class MergeBudgetTests {
   static function check(value:Bool, message:String):Void {
@@ -67,7 +67,7 @@ class MergeBudgetTests {
       try MergeErrorBudget([1e-5], bad) catch (_:Exception) rejected = true;
       check(rejected, "Invalid merge window accepted");
     }
-    final drive = motionkit.path.DistanceDrive(3, [DriveInterval(start: 0.0, end: 1.0, rate: 5.0)], 1.0, 0.01);
+    final drive = materia.motion.path.DistanceDrive(3, [DriveInterval(start: 0.0, end: 1.0, rate: 5.0)], 1.0, 0.01);
     check(close(drive.maximumRate(), 7.5), "Distance-drive startup overshoot was omitted");
     final fifth = QuinticPolynomial.hermite([0.0], [1.0], [0.0], [5.0], [0.0], [20.0], 1.0);
     final cut = QuinticPolynomial.slice(QuinticPolynomial.bernstein(fifth), 0.2, 0.8);

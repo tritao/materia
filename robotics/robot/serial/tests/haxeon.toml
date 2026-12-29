@@ -1,0 +1,5 @@
+entry = "DeviceLayoutHxonTests"
+dependencies = ["materia-robot-serial"]
+
+[package]
+name = "materia-robot-serial-tests"

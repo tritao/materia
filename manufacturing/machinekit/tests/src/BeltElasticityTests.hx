@@ -1,14 +1,14 @@
-import robotkit.model.Actuator;
-import robotkit.model.DriveLoads;
-import robotkit.model.DriveLoads.AxisLoad;
-import robotkit.model.ElasticNetwork;
-import robotkit.model.ElasticSolve;
-import robotkit.model.Joint;
-import robotkit.model.JointCoupling;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.Transmission;
+import materia.robot.model.Actuator;
+import materia.robot.model.DriveLoads;
+import materia.robot.model.DriveLoads.AxisLoad;
+import materia.robot.model.ElasticNetwork;
+import materia.robot.model.ElasticSolve;
+import materia.robot.model.Joint;
+import materia.robot.model.JointCoupling;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.Transmission;
 
 /** Analytic span energies, shared loads and the series reduction limit. */
 class BeltElasticityTests {
@@ -59,14 +59,14 @@ class BeltElasticityTests {
     near(2 * solved.compliance[0][0] + solved.compliance[0][1],
       5 / (3 * k),
       "unequal output loads combine before solving");
-    final restored = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(value));
+    final restored = materia.robot.model.RobotModelCodec.decode(materia.robot.model.RobotModelCodec.encode(value));
     near(ElasticSolve(restored,
       axes).compliance[0][1], 1 / (3 * k), "saved RobotKit network retains shared energy");
     value.elasticNetworks[0].clearances.push({joint: "a", allowance: 0.002});
     final withClearance = ElasticSolve(value, axes);
     near(withClearance.backlash[0], 0.002, "one contact shifts its adjoining spans together");
     near(withClearance.backlash[1], 0, "a contact allowance is not duplicated at another output");
-    final noClearances:Array<robotkit.model.ElasticNetwork.ElasticClearance> = [];
+    final noClearances:Array<materia.robot.model.ElasticNetwork.ElasticClearance> = [];
     value.elasticNetworks[0].clearances = noClearances;
     value.elasticNetworks[0].spans.reverse();
     near(ElasticSolve(value, axes).compliance[0][1], 1 / (3 * k), "span order cannot change compliance");

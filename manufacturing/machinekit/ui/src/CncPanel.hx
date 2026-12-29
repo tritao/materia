@@ -48,7 +48,7 @@ import toolpathkit.motion.ToolpathPlayer;
 class PrinterControls {
   final mirrorNoteFn:() -> Null<String>;
 
-  public function new(public final link:processkit.moonraker.PrinterLink, public final commands:CommandRegistry,
+  public function new(public final link:materia.process.moonraker.PrinterLink, public final commands:CommandRegistry,
       escaping mirrorNote:() -> Null<String>) {
     mirrorNoteFn = mirrorNote;
   }
@@ -186,7 +186,7 @@ class CncPanel implements Observable {
   public function build(simulation:SimulationControlSurface,
       tokens:ThemeTokens,
       ?printer:String,
-      ?printerLink:processkit.moonraker.PrinterLink,
+      ?printerLink:materia.process.moonraker.PrinterLink,
       ?onPrinterChanged:() -> Void):View {
     return CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
   }
@@ -194,7 +194,7 @@ class CncPanel implements Observable {
   internal function describe(simulation:SimulationControlSurface,
       tokens:ThemeTokens,
       printer:Null<String>,
-      printerLink:Null<processkit.moonraker.PrinterLink>,
+      printerLink:Null<materia.process.moonraker.PrinterLink>,
       onPrinterChanged:Null<() -> Void>):View {
     final style = fill();
     style.padding = Insets(12.0, 12.0, 12.0, 12.0);
@@ -333,7 +333,7 @@ class CncPanel implements Observable {
   /** The state of the real printer and the orders it takes now; a disabled one says why on hover. */
   function printerBlock(printer:Null<String>,
       printerError:Null<String>,
-      printerLink:Null<processkit.moonraker.PrinterLink>,
+      printerLink:Null<materia.process.moonraker.PrinterLink>,
       onPrinterChanged:Null<() -> Void>,
       tokens:ThemeTokens):View {
     final rows = [
@@ -621,7 +621,7 @@ private struct CncPanelView implements View {
       final simulation:SimulationControlSurface,
       final tokens:ThemeTokens,
       final printer:Null<String>,
-      final printerLink:Null<processkit.moonraker.PrinterLink>,
+      final printerLink:Null<materia.process.moonraker.PrinterLink>,
       final onPrinterChanged:Null<() -> Void>) {}
   public function build(context:BuildContext):ViewRoot {
     return panel.describe(simulation, tokens, printer, printerLink, onPrinterChanged).build(context);

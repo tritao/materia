@@ -4,11 +4,11 @@ import cnckit.CncDialect;
 import cnckit.CncPost;
 import cnckit.CncPost.CncPostDialect;
 import cnckit.CncWriter;
-import motionkit.path.ArcSegment;
-import motionkit.path.CircularSegment;
-import motionkit.path.PosePrimitive;
-import motionkit.program.MotionOp;
-import motionkit.program.MotionProgram;
+import materia.motion.path.ArcSegment;
+import materia.motion.path.CircularSegment;
+import materia.motion.path.PosePrimitive;
+import materia.motion.program.MotionOp;
+import materia.motion.program.MotionProgram;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import toolpathkit.geometry.ArcPlane;
@@ -343,8 +343,8 @@ class CncKitTests {
       case _:
         throw "CCW arc missing";
     };
-    final cwPrimitive = cast(cwPath.primitives[0], motionkit.path.PoseGeometry);
-    final ccwPrimitive = cast(ccwPath.primitives[0], motionkit.path.PoseGeometry);
+    final cwPrimitive = cast(cwPath.primitives[0], materia.motion.path.PoseGeometry);
+    final ccwPrimitive = cast(ccwPath.primitives[0], materia.motion.path.PoseGeometry);
     final cwArc = cast(cwPrimitive.geometry, ArcSegment);
     final ccwArc = cast(ccwPrimitive.geometry, ArcSegment);
     check(cwArc.sweepAngle < 0.0 && ccwArc.sweepAngle > 0.0, "CW and CCW sweeps have opposite signs");
@@ -481,7 +481,7 @@ class CncKitTests {
       case _:
         throw "G17 helix path missing";
     };
-    final xyPrimitive = cast(xyPath.primitives[0], motionkit.path.PoseGeometry);
+    final xyPrimitive = cast(xyPath.primitives[0], materia.motion.path.PoseGeometry);
     final xyCircular = cast(xyPrimitive.geometry, CircularSegment);
     near(xyCircular.length(), GeometryTools.length(xyGeometry), "G17 helix lowering keeps 3D length");
     final helixSpan = xyHelix.sourceMap.provenanceAt(0, xyCircular.length() * 0.5);

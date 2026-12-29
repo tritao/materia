@@ -6,10 +6,10 @@ import machinekit.testing.CoreXyPrinterFixture;
 import machinekit.testing.CoreXyPrinterKlipperFixture;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.testing.CoreXyPrinterPreviewFixture.CoreXyPrinterJobFixture;
+import materia.motion.robot.MotorSpaceConstraints;
 import materia.project.SceneArtifact;
-import motionkit.robot.MotorSpaceConstraints;
-import robotkit.device.DeviceBinding;
-import robotkit.model.SteadyLoads;
+import materia.robot.device.DeviceBinding;
+import materia.robot.model.SteadyLoads;
 
 /**
  * The printer's Klipper config against the model it was made from: the rotation distances of its belts, screws and
@@ -76,7 +76,7 @@ class PrinterKlipperTests {
     final rows = MotorSpaceConstraints.of(planning, ["x", "y"]);
     final cartesian = rows.inscribedSpeed();
     // And one acceleration: the motors' torques on the worst direction, from the axes' masses.
-    final masses = [for (load in robotkit.model.DriveLoads.of(planning, SteadyLoads(), ["x", "y"])) load.mass];
+    final masses = [for (load in materia.robot.model.DriveLoads.of(planning, SteadyLoads(), ["x", "y"])) load.mass];
     final inscribed = rows.inscribedAcceleration(masses);
     check(inscribed > 0 && inscribed < Math.POSITIVE_INFINITY,
       'the motors give an acceleration in the worst direction: $inscribed');

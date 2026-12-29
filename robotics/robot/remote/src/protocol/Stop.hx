@@ -1,0 +1,13 @@
+package materia.robot.protocol;
+
+@:wire class Stop {
+  @:id(1) public var robotId:Int64;
+  @:id(2) public var reason:String;
+  @:id(3) public var emergency:Bool;
+
+  public function new(?robotId:Int64 = null, reason:String = "", emergency:Bool = false) {
+    this.robotId = robotId ?? std.Int64.ofInt(0);
+    this.reason = reason;
+    this.emergency = emergency;
+  }
+}

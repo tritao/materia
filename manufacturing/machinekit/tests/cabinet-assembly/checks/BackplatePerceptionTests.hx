@@ -1,7 +1,7 @@
 import machinekit.process.assembly.AssemblyPoseInput;
-import robotkit.core.SensorFrame;
-import robotkit.spatial.FrameTransform3;
-import robotkit.spatial.FrameTree3;
+import materia.robot.core.SensorFrame;
+import materia.robot.spatial.FrameTransform3;
+import materia.robot.spatial.FrameTree3;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

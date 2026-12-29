@@ -216,7 +216,7 @@ back through a transaction instead (see
   scene revision recompiles (`render_compiler.cpp:934-940`).
 - **The robot simulation renders through a private scene.**
   `SimulationSpace` creates its own `Scene`
-  (`robotics/robotkit/sim/haxe/robotkit/runtime/SimulationSpace.hx:63`); the editor
+  (`robotics/robot/sim/haxe/robotkit/runtime/SimulationSpace.hx:63`); the editor
   copies its poses into view overrides rather than sharing one scene.
 - **Small boundary leaks.** `PickResult` sits in the scene library but imports
   the render bindings (`core/scenekit/scene/bindings/haxe/nativekit/scene/PickResult.hx:3`),

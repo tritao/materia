@@ -36,7 +36,7 @@ def validate(d,e,schematic):
    signal='spindle.speed' if row['kind']=='analog' else row['id']
    assert target==next(p['pin'] for p in pins if p['signal']==signal),'channel/function pin mismatch'
   else:assert re.fullmatch(r'U(IN[1-3]|OUT[1-2])\.GP([0-9]|1[0-5])',target),'invalid expander port'
- profile=(REPO/'robotics/robotkit/device_protocol/boards/nucleo-g474re/src/router_profile.rs').read_text()
+ profile=(REPO/'robotics/robot/device_protocol/boards/nucleo-g474re/src/router_profile.rs').read_text()
  declared={(a,b,int(c)) for a,b,c in re.findall(r'Pin\s*\{\s*signal:\s*"([^"]+)",\s*pin:\s*"([^"]+)",\s*af:\s*(-?\d+),?\s*\}',profile)}
  assert declared=={(p['signal'],p['pin'],p['af'] if p['af'] is not None else -1) for p in pins},'Rust/JSON pin map drift'
  w=d['iwdg'];assert [w['lsiMinHz'],w['lsiMaxHz']]==e['lsiHz']

@@ -3,9 +3,9 @@ import cadbridge.AssemblySimulationBridge;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
-import robotkit.device.DeviceBinding;
-import robotkit.model.SteadyLoads;
-import robotkit.runtime.RobotRuntimeCompiler;
+import materia.robot.device.DeviceBinding;
+import materia.robot.model.SteadyLoads;
+import materia.robot.runtime.RobotRuntimeCompiler;
 import toolpathkit.motion.PrintingMotionBinding;
 import toolpathkit.motion.PrintingMotionContext;
 import toolpathkit.motion.ToolpathChannels;
@@ -55,7 +55,7 @@ class PrintingJobBindingTests {
       initialPositions: [for (id in job.axes) placement.joint(id)],
       metresPerUnit: physical.metresPerUnit,
       model: model,
-      runtime: RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
+      runtime: RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile()),
       fixedTimestepSeconds: 0.01,
       channels: ToolpathChannels(""),
       steady: SteadyLoads()
@@ -97,8 +97,8 @@ class PrintingJobBindingTests {
   }
 
   /** Check all simultaneous jerk sign corners through the independent torque evaluator. */
-  static function jerkAllocationChecks(model:robotkit.model.RobotModel):Void {
-    final loads = robotkit.model.DriveLoads.of(model, null, ["x", "y", "z", "e"]);
+  static function jerkAllocationChecks(model:materia.robot.model.RobotModel):Void {
+    final loads = materia.robot.model.DriveLoads.of(model, null, ["x", "y", "z", "e"]);
     check(loads.length == 4, "Printer jerk assumptions cover every physical axis");
     for (corner in 0...16) {
       final rates = Map<String, Float>();

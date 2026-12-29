@@ -4,9 +4,9 @@ import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
-import processkit.session.MissionSessionProvider;
-import processkit.session.SimulatedToolsSessionProvider;
-import robotkit.world.RobotWorld;
+import materia.process.session.MissionSessionProvider;
+import materia.process.session.SimulatedToolsSessionProvider;
+import materia.robot.world.RobotWorld;
 import std.fs.Files;
 import std.fs.Path;
 
@@ -54,7 +54,7 @@ class BendingHandlingTests {
     final robot = mission.assemblyRobot();
     final frame = robot.toolFrames.get(record.contact.occurrence);
     if (frame == null) throw "Bending handling lost its mounted contact frame";
-    final arm = robotkit.manipulation.Manipulator(robot.model, robot.model.links[0].id, frame.id);
+    final arm = materia.robot.manipulation.Manipulator(robot.model, robot.model.links[0].id, frame.id);
     final carrier = robot.part("project:" + record.contact.occurrence);
     final indices = arm.jointIndices();
     var minimumMargin = 1.0;
@@ -105,7 +105,7 @@ class BendingHandlingTests {
         }
         var intended = false;
         if (contact.linkIndex == carrier.linkIndex
-          && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
+          && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object) {
           for (wall in stock.sheet.wallBodies()) {
             if (wall.handle.rawValue == contact.otherObject) intended = true;
           }
@@ -117,9 +117,9 @@ class BendingHandlingTests {
           collisions++;
           if (firstCollision == "") {
             final body = robot.model.links[contact.linkIndex].id;
-            var other = contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink
+            var other = contact.otherKind == materia.robot.runtime.RobotContactOtherKind.RobotLink
               ? 'robot ${contact.otherRobot}, link ${contact.otherLink}' : 'object ${contact.otherObject}';
-            if (contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
+            if (contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object) {
               for (visual in simulation.environmentVisualState()) {
                 final object = simulation.environmentObject(visual.id);
                 if (object != null && object.handle.rawValue == contact.otherObject) other = visual.id;

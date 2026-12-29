@@ -126,12 +126,12 @@ reset repeats it exactly (see
 | Fixed-step clock and explicit steps | `sim/simkit/sim_core`: `nksim_clock`, `nksim_session_step`; Haxe `SimSession.step` |
 | Realtime pacing | `nksim_session_due_ticks`, `nksim_session_step_paced`, `nksim_session_start`; `ApplicationSimulation.pump` |
 | Replay tests | `repeated_replays_are_identical` (`sim/simkit/sim_core/tests/sim_core.cpp`), `mujoco_replay_is_deterministic` (`sim/simkit/sim_mujoco/tests/mujoco.cpp`) |
-| Seeded planning | `motionkit.planner.RrtConnect` (`PlannerRandom`), `ManipulatorKinematics.sampleCandidates` |
-| Waiting for plans | `motionkit.robot.ProgramPlanner`, `ManipulatorMotion.run(program, waitForFirstPlan)` |
-| Ladder threads | `mk_configuration_request.threads` in `robotics/motionkit/native/include/motionkit.h` (1 by default) |
+| Seeded planning | `materia.motion.planner.RrtConnect` (`PlannerRandom`), `ManipulatorKinematics.sampleCandidates` |
+| Waiting for plans | `materia.motion.robot.ProgramPlanner`, `ManipulatorMotion.run(program, waitForFirstPlan)` |
+| Ladder threads | `mk_configuration_request.threads` in `robotics/motion/native/include/motionkit.h` (1 by default) |
 | Build determinism | Haxeon `tests/compiler/DeterministicNamesMain.hx`, `scripts/check-self-hosting.sh` (run in CI) |
 | Inspecting bytecode | `hldump` in Haxeon's HashLink fork (`vendor/hashlink/tools/hldump.c`) |
-| Replay ordering | `robotkit.recording.McapRobotRecording`, `ReplayRobot` |
+| Replay ordering | `materia.robot.recording.McapRobotRecording`, `ReplayRobot` |
 | GPU and CPU camera models | SensorKit `sensor_render::SceneCameraAdapter` (GPU), `apply_post_process_cpu` in `sensor_core` (CPU reference) |
 
 ## What it isn't

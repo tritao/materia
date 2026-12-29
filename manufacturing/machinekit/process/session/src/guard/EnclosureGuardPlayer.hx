@@ -1,20 +1,20 @@
 package machinekit.process.guard;
 
 import RobotKitRuntime;
+import materia.motion.trajectory.Trajectory;
+import materia.process.guard.EnclosureGuard;
+import materia.process.guard.EnclosureGuard.DoorCommand;
+import materia.process.guard.EnclosureGuard.GuardFault;
+import materia.process.guard.EnclosureGuard.GuardInput;
+import materia.process.guard.EnclosureGuard.GuardOutput;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuildContext;
+import materia.process.session.SessionCapabilities.SessionRunState;
+import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactEnclosureGuard;
-import motionkit.trajectory.Trajectory;
+import materia.robot.core.RobotSnapshot;
+import materia.robot.simulation.Simulation;
 import nativekit.sim.SimSession;
-import processkit.guard.EnclosureGuard;
-import processkit.guard.EnclosureGuard.DoorCommand;
-import processkit.guard.EnclosureGuard.GuardFault;
-import processkit.guard.EnclosureGuard.GuardInput;
-import processkit.guard.EnclosureGuard.GuardOutput;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuildContext;
-import processkit.session.SessionCapabilities.SessionRunState;
-import processkit.session.SessionMember;
-import robotkit.core.RobotSnapshot;
-import robotkit.simulation.Simulation;
 import std.thread.Guarded;
 
 private class EnclosureGuardViewState {
@@ -94,7 +94,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     }
     doorIndex = joint(robot, config.doorJoint);
     if (robot.model.joints[doorIndex].type
-      != robotkit.model.JointType.Prismatic) {
+      != materia.robot.model.JointType.Prismatic) {
       throw "Guard door must be a sliding joint";
     }
     if (config.spindleJoints.length == 0
@@ -154,7 +154,8 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   function stationary(snapshot:RobotSnapshot, indices:Array<Int>):Bool {
     for (j in indices) {
       final tolerance = robot.model.joints[j].type
-        == robotkit.model.JointType.Prismatic ? config.linearStandstillTolerance : config.rotaryStandstillTolerance;
+        == materia.robot.model.JointType.Prismatic
+        ? config.linearStandstillTolerance : config.rotaryStandstillTolerance;
       final velocity = snapshot.velocities.get(j);
       if (!Math.isFinite(velocity) || Math.abs(velocity) > tolerance) return false;
     }
@@ -201,7 +202,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     input.axisSpeed = 0;
     for (j in axisIndices) {
       if (robot.model.joints[j].type
-        == robotkit.model.JointType.Prismatic) {
+        == materia.robot.model.JointType.Prismatic) {
         input.axisSpeed = Math.max(input.axisSpeed,
           Math.abs(s.velocities.get(j)));
       }

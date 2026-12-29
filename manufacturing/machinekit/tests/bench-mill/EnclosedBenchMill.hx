@@ -493,7 +493,7 @@ class EnclosedBenchMill extends MachineAssembly {
     final zero = state.worldConnector("mill/vise/body", "seat");
     final vise = mill.vise;
     if (vise == null) throw "Loading needs a preset vise";
-    final clearance = robotkit.collision.CollisionClearance.MARGIN * 1000;
+    final clearance = materia.robot.collision.CollisionClearance.MARGIN * 1000;
     final head = state.worldPose("mill/head");
     final separation = mill.head.width / 2 + vise.body.width / 2 + clearance;
     final targetXs = Math.abs(opening.x - head.x) >= separation ? [opening.x] : [

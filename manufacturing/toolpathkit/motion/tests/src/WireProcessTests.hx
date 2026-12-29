@@ -39,7 +39,7 @@ class WireProcessTests {
     WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -0.2, 0.2));
 
   static function machine():MachineBinding {
-    final wire = WireBinding(motionkit.kinematics.WireKinematics({plane: -0.5, x0: 0.0, z0: 0.0},
+    final wire = WireBinding(materia.motion.kinematics.WireKinematics({plane: -0.5, x0: 0.0, z0: 0.0},
       {plane: 0.5, x0: 0.0, z0: 0.0}, -0.2, 0.2, 1, 0.05));
     wire.setProcess(WireProcessSettings(0.0004, 0.0006, 0.1));
     final value = MachineBinding.forWire("wire", wire, 0.1, ToolpathChannels(""));
@@ -113,7 +113,7 @@ class WireProcessTests {
     check(inspect([MachineMove(Rapid, path(-0.02, 0.22, 0.1), 0, 0, source)], shifted).exists(0),
       "G53 clearance omits the work origin but the block keeps its placement");
     reject([MachineMove(Rapid, path(0.98, 1.22, 0.1), 0, 0, source)], "WIRE_RAPID_STOCK", shifted);
-    final k = motionkit.kinematics.WireKinematics({plane: -0.5, x0: 0.0, z0: 0.0}, {plane: 0.5, x0: 0.0, z0: 0.0},
+    final k = materia.motion.kinematics.WireKinematics({plane: -0.5, x0: 0.0, z0: 0.0}, {plane: 0.5, x0: 0.0, z0: 0.0},
       -0.2, 0.2, 1, 0.001, "narrow-spring");
     final narrowWire = WireBinding(k);
     narrowWire.setProcess(WireProcessSettings(0.0004, 0.0006, 0.1));

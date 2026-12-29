@@ -119,17 +119,17 @@ silently trusted one.
 
 | Piece | Where |
 |---|---|
-| Transform types: assembly frames (mm, xyzw), kinematics, robot | `AssemblyFrame` / `AssemblyFrames` (ProjectKit), `kinematicskit.Transform`, `robotkit.spatial.Transform3` |
+| Transform types: assembly frames (mm, xyzw), kinematics, robot | `AssemblyFrame` / `AssemblyFrames` (ProjectKit), `kinematicskit.Transform`, `materia.robot.spatial.Transform3` |
 | Connectors and occurrences | `AssemblyConnector`, `AssemblyComponentDefinition`, `AssemblyComponentOccurrence` (ProjectKit); `MachineComponent.connectors`, `ConnectorRole` (MachineKit) |
 | Geometric connectors | `GeometricConnectors`, `GeometricConnector` (CadKit) |
 | Joint transform | `KinematicJoint`, `AssemblyFrames.axisMotion` (ProjectKit); `Joint.parentFrame*` / `childFrame*` (RobotKit) |
 | Moving-frame lookup | `KinematicModel`, `KinematicSnapshot.bodyPose` / `framePose` (KinematicsKit); `AssemblyState.worldPose` / `worldConnector` (CadKit) |
 | Compilers into the model | `AssemblyKinematics.compile` (CadKit), `RobotKinematics.compile` (RobotKit) |
-| Robot frames on links | `robotkit.model.Frame` (`link_T_frame`); flange and sensor frames from `AssemblySimulationBridge` |
+| Robot frames on links | `materia.robot.model.Frame` (`link_T_frame`); flange and sensor frames from `AssemblySimulationBridge` |
 | Static frame trees | `FrameTree3`, `FrameTransform3` (RobotKit); `FrameTree2` for planar localization; `BimFrameBridge` |
-| Tool frames | `robotkit.tool.Tool` (`flange_T_tcp`), `EndEffectorBridge`; scene tools' `contact` (`SceneArtifactRobotTool`) |
+| Tool frames | `materia.robot.tool.Tool` (`flange_T_tcp`), `EndEffectorBridge`; scene tools' `contact` (`SceneArtifactRobotTool`) |
 | Work frames | `KinematicGroup.workFrame` (RobotKit); `WorkSurface`, `ToolpathPoint.work_T_tcp` (ProcessKit); `Setup.workOrigin`, `ToolpathFrame` (ToolpathKit) |
-| Definition of the joint-frame convention | `robotics/robotkit/ARCHITECTURE.md` (Joint-frame convention) |
+| Definition of the joint-frame convention | `robotics/robot/ARCHITECTURE.md` (Joint-frame convention) |
 
 The three transform types use the same formulas, so a model compiled from an
 assembly and one compiled from a robot give the same poses; they differ in
@@ -164,12 +164,12 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
 
 - **Three spellings of `A_T_B` in code.** `FrameTransform3.parent_T_child`,
   `WorkSurface.frame_T_surface` and `ToolpathPoint.work_T_tcp` use the
-  underscored form; `Tool.flangeTTcp` (`robotics/robotkit/core/haxe/robotkit/tool/Tool.hx:15`)
+  underscored form; `Tool.flangeTTcp` (`robotics/robot/core/haxe/robotkit/tool/Tool.hx:15`)
   and `KinematicModel.jointParentTJoint` / `jointJointTChild`
   (`core/kinematicskit/haxe/kinematicskit/KinematicModel.hx:30`) use camel case.
-- **Many pose types despite "one 3D pose type".** `robotics/robotkit/CONSTRUCTION_ROADMAP.md:67`
-  asks for `Transform3` only, but `motionkit.kinematics.Pose3`,
-  `visionkit.Pose3` and `robotkit.mobile.Pose3` also exist, alongside
+- **Many pose types despite "one 3D pose type".** `robotics/robot/CONSTRUCTION_ROADMAP.md:67`
+  asks for `Transform3` only, but `materia.motion.kinematics.Pose3`,
+  `materia.vision.Pose3` and `materia.robot.mobile.Pose3` also exist, alongside
   `AssemblyFrame` and `kinematicskit.Transform`.
 - **Connector approach axis differs by origin.** MachineKit connectors put
   faces and axes on +Y (`manufacturing/machinekit/haxe/src/machinekit/component/ConnectorRole.hx:5`);

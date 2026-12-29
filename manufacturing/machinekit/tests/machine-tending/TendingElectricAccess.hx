@@ -15,14 +15,14 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
 import materia.project.SceneArtifact;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.Frame;
 import spatialkit.Transform3;
 
 /** Bounded, independent access study. Stored pneumatic layout supplies placement only, never collision answers. */
 class TendingElectricAccess {
-  public static final MARGIN = robotkit.collision.CollisionClearance.MARGIN * 1000;
-  public static final CONTACT_MARGIN = robotkit.collision.CollisionClearance.CONTACT_MARGIN * 1000;
+  public static final MARGIN = materia.robot.collision.CollisionClearance.MARGIN * 1000;
+  public static final CONTACT_MARGIN = materia.robot.collision.CollisionClearance.CONTACT_MARGIN * 1000;
   public static final STEP = 10.0;
   public static final VISE_GATE_LIFT = 0.0;
   public static final VISE_APPROACH = 50.0;

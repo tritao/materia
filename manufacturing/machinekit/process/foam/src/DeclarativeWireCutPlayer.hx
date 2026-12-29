@@ -1,10 +1,10 @@
 package machinekit.process.foam;
 
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionMember;
+import materia.robot.core.JointTarget;
+import materia.robot.core.RobotCommand;
 import nativekit.sim.SimSession;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionMember;
-import robotkit.core.JointTarget;
-import robotkit.core.RobotCommand;
 import spatialkit.Vec3;
 import stockkit.CutMotion;
 import stockkit.CutMove;

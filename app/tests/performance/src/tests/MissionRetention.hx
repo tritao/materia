@@ -156,7 +156,7 @@ import tests.HeadlessEditorProfile.Target;
       if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
         throw "Mission fixture simulation failed: " + editor.simulation.error;
       step("mission-prepared", cycle);
-      final player = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
+      final player = materia.process.session.MissionSessionProvider.player(editor.simulation, "alpha");
       if (player == null) throw "Mission fixture player was not created";
       var ticks = 0;
       while (player.stepIndex < 14 && !player.finished && player.failure == null && ticks++ < 200) {
@@ -207,7 +207,7 @@ import tests.HeadlessEditorProfile.Target;
       editor.session.missions = [work("alpha", true)];
       if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
         throw "Mission failure fixture did not prepare: " + editor.simulation.error;
-      final failing = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
+      final failing = materia.process.session.MissionSessionProvider.player(editor.simulation, "alpha");
       if (failing == null) throw "Mission failure fixture has no player";
       ticks = 0;
       while (failing.failure == null && ticks++ < 20) {

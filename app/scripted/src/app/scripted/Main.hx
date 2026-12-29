@@ -2,7 +2,7 @@ package app.scripted;
 
 import app.project.ScriptOwnership;
 import app.simulation.ApplicationSimulation;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 import simkit.ui.ScriptOverrides;
 import simkit.ui.TwoRobotSetupScript;
 import std.Int64;
@@ -31,7 +31,7 @@ class Main {
         throw "Scripted setup does not match the authoritative contract";
       }
       if (verify) {
-        final lidar:robotkit.model.Sensor = setup.sensors.selected()
+        final lidar:materia.robot.model.Sensor = setup.sensors.selected()
           ?? throw Exception("Scripted setup selects no sensor");
         final target = setup.sensors.robotId + "/" + lidar.id;
         ownership.setOverridesEnabled(true);
@@ -42,9 +42,9 @@ class Main {
         setup.scene.dispose();
         setup.sensors.dispose();
         setup = ownership.materialize();
-        final overridden:robotkit.model.Sensor = setup.sensors.selected()
+        final overridden:materia.robot.model.Sensor = setup.sensors.selected()
           ?? throw Exception("Scripted setup selects no sensor");
-        final frame:robotkit.model.Frame = overridden.frame
+        final frame:materia.robot.model.Frame = overridden.frame
           ?? throw Exception("Overridden sensor has no mounting frame");
         if (overridden.noiseStddev != 0.03125 || frame.position[2] != 0.25 || setup.scene.records()[0].height != 1.5
           || setup.timestep != 0.02) {

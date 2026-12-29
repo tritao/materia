@@ -162,7 +162,7 @@ Acceptance:
 
 ## Dependencies
 
-- **Jerk-limited path timing:** NP4 timing quality depends on it (`motionkit/plans/ONLINE_MOTION.md`
+- **Jerk-limited path timing:** NP4 timing quality depends on it (`motion/plans/ONLINE_MOTION.md`
   OM-R1).
 - **Hardware:** NP5 depends on the board's step, encoder, drive I/O and safety work and the first
   frozen RKD6 release (`machinekit/examples/sheet-router/PLAN.md` SR15, SR16).

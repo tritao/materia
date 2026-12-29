@@ -1,5 +1,0 @@
-rootPackage = "processkit.modbus"
-dependencies = ["haxeon-platform-core", "processkit"]
-
-[package]
-name = "processkit.modbus"

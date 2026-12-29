@@ -44,7 +44,7 @@ Surveyed 2026-10-19 on local main (shared checkout) and branch `flexspline-hobbe
   inspection), chip tray, sloped table guard, coolant-manifold placeholder, rail guards; front
   loading and the X retract corridor check; plinth with internal chip and coolant volume
   (HB-D11).
-- **Press brake:** interlock and light-curtain signals (`processkit/pressbrake/...`).
+- **Press brake:** interlock and light-curtain signals (`process/pressbrake/...`).
 - **Structural parts:** `machinekit.structural` (`TSlotExtrusion`, `FrameAssembly`,
   `ProfileMember`, `Angle`, `Channel`, `SeatedPlate`, …).
 - **Making panels:** sheet-metal design and the press brake; CNC router CAM (CamKit profile and
@@ -354,7 +354,7 @@ unchanged because the external rack is excluded from shell sizing.
 
 ### EN5 controller contract and fitted hobber adapter
 
-The shared `processkit.guard.EnclosureGuard` now models closed-and-locked cutting
+The shared `materia.process.guard.EnclosureGuard` now models closed-and-locked cutting
 permission, standstill-confirmed unlock, independently confirmed lock feedback,
 hold-to-run setup with a configured speed limit, E-stop/boundary interruption,
 latched feedback faults/timeouts and explicit safe reset. Maintained cut requests

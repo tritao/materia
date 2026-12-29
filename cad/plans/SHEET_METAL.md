@@ -98,14 +98,14 @@ the robot welder (W0–W4); see "On main since the first survey" below.
   (`PowerSupply`, voltage from the power service graph) and gearbox members are separate parts;
   drivers own microsteps and pulse ceilings (X8). Effective joint limits are compiled from the
   physical assembly (X9a). `addEncoder`.
-- Robot welder merged: `ArmTool`, `RobotArm(withCell, ?armTool)`, `robotkit.manipulation.ArmClearance`
-  and `robotkit.tool.ConvexSolid` (swept clearance of arm and tool hulls), `ProgramPlanner.shutdown()`,
+- Robot welder merged: `ArmTool`, `RobotArm(withCell, ?armTool)`, `materia.robot.manipulation.ArmClearance`
+  and `materia.robot.tool.ConvexSolid` (swept clearance of arm and tool hulls), `ProgramPlanner.shutdown()`,
   weld mission steps, ProcessKit `WeldingPlanRunner`/`WelderProcessDevice`.
 - `machinekit/TRANSMISSION_PLAN.md` records the conventions; read it before SM8a.
-- **No backward compatibility** (X9b, and the rule in `robotkit/RESTRUCTURE_PLAN.md`): one
+- **No backward compatibility** (X9b, and the rule in `robot/RESTRUCTURE_PLAN.md`): one
   schema version per saved format, older versions rejected with one generic message; bump versions
   when a format changes, regenerate fixtures, delete old paths. No migrations, shims or aliases.
-- RobotKit restructuring R0–R6 is done on main (`robotkit/RESTRUCTURE_PLAN.md`; R7 review fixes
+- RobotKit restructuring R0–R6 is done on main (`robot/RESTRUCTURE_PLAN.md`; R7 review fixes
   planned, they may still touch skill and endpoint APIs):
   - process-specific skills and simulated process tools live in ProcessKit (`processkit.skill`:
     `WeldSeam`, `WeldRunner`, `Paint`, ...; `processkit.tool`: `WeldArcModel`, `WeldBead`, ...);
@@ -113,7 +113,7 @@ the robot welder (W0–W4); see "On main since the first survey" below.
   - a robot kind is a `RobotProfile` (`robotkit.profile`) held beside the `RobotModel` in a
     `RobotDefinition`, never a `RobotModel` field;
   - `TrajectoryChunk` is gone: execution plans only; streamed servoing is MotionKit's
-    `ServoSession`/`ManipulatorServo` (`motionkit/robot`);
+    `ServoSession`/`ManipulatorServo` (`motion/robot`);
   - package boundaries are checked by `tools/check-robotkit-packages.py`; the maintained gate is
     `tools/robotkit-restructure-suite.sh` (its workspace stage is
     `haxeon workspace test --workspace materia.workspace.json`).
@@ -528,7 +528,7 @@ table in `tools/README.md`.
   section query. Clip to the real bed interval and preserve developed cuts. Unsupported axes or
   curved wall approximations request the general error-aware query; never exempt a whole active
   bend, wall or tool body. This refinement remains when the interim prism SAT is replaced.
-- MachineKit must not depend on RobotKit, so the planner does not use `robotkit.tool.ConvexSolid`.
+- MachineKit must not depend on RobotKit, so the planner does not use `materia.robot.tool.ConvexSolid`.
 - An uncut bend also admits an exact query against any convex prism: transform into its own
   extrusion frame, clip the obstacle to the finite bend width, then intersect its projection
   with the exact flat/annular material section. This works for arbitrary bend-axis directions.
@@ -611,7 +611,7 @@ table in `tools/README.md`.
 **SM-D13. Two controllers, signals as wires (reuse MT-D1..D3).**
 - The press controller owns ram, depth stop, backgauge and tool clamps; the robot controller owns
   the arm and gripper.
-- `processkit.pressbrake.PressBrakeInterface` is a pure state machine on the press controller, the press brake's
+- `materia.process.pressbrake.PressBrakeInterface` is a pure state machine on the press controller, the press brake's
   counterpart of MT7's `RobotInterface`:
   - inputs: `robot.request_stroke`, `robot.request_clamp_only`, `robot.request_open`,
     `robot.program_step(n)`, `robot.clear`, `robot.fault_reset`, finger switches;
@@ -1139,7 +1139,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   project configuration failure, not a new compiler issue.
   The full compile sweep builds 85/90 targets. Three other baseline manifests
   (`machinekit/tests/mobile-welder`, `machinekit/tests/weld-stations`, and
-  `robotkit/tests/tool-capabilities`) omit `collisionkit-native`, although their
+  `robot/tests/tool-capabilities`) omit `collisionkit-native`, although their
   existing sources import NativeCollisionWorld; these are unchanged from e6fc61d58.
   The remaining failure belongs to the press example: its preview-only manifest
   lacked an executable module main. The same standalone-check entry used by the

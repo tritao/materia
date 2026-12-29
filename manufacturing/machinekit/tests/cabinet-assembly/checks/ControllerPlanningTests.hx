@@ -85,8 +85,9 @@ class ControllerPlanningTests {
         final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
         if (job == null) throw "Sequence lost its screw packet";
         final work = owner.worldPose(job.frame);
-        final seat = work.compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
-        final socket = owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+        final seat = work.compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
+        final socket =
+          owner.worldPose(job.screw).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));
         check(socket.translation().sub(seat.translation()).norm() < 0.0005,
           "Accepted screw must remain at its actual CAD seat");
         check(sequence.attached(job),
@@ -215,8 +216,9 @@ class ControllerPlanningTests {
     final atWork = planner.coordinates();
     check(metric(planner.state.worldPose(job.screw)).translation().sub(handoff.translation()).norm() > 0.1,
       "Carried CAD screw must follow the robot during continuous joint playback");
-    final socket = metric(work).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
-    planner.observeScrew(job.screw, socket.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket).inverse()));
+    final socket = metric(work).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
+    planner.observeScrew(job.screw,
+      socket.compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket).inverse()));
     active = null;
     final completedPose = planner.state.worldPose(job.screw);
     final firstClock = planner.timeSeconds;

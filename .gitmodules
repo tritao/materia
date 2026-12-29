@@ -6,11 +6,11 @@
 	url = https://github.com/tritao/mujoco.git
 	branch = materia
 [submodule "motionkit/native/vendor/ruckig"]
-	path = robotics/motionkit/native/vendor/ruckig
+	path = robotics/motion/native/vendor/ruckig
 	url = https://github.com/pantor/ruckig.git
 	shallow = true
 [submodule "motionkit/native/vendor/toppra"]
-	path = robotics/motionkit/native/vendor/toppra
+	path = robotics/motion/native/vendor/toppra
 	url = https://github.com/tritao/toppra.git
 	branch = materia
 [submodule "kinematicskit/native/vendor/proxsuite"]
@@ -22,7 +22,7 @@
 	url = https://github.com/tritao/coal.git
 	branch = materia
 [submodule "motionkit/native/vendor/eigen"]
-	path = robotics/motionkit/native/vendor/eigen
+	path = robotics/motion/native/vendor/eigen
 	url = https://gitlab.com/libeigen/eigen.git
 	shallow = true
 [submodule "simkit/vendor/mujoco-deps/ccd"]
@@ -56,15 +56,15 @@
 	url = https://github.com/leethomason/tinyxml2.git
 	shallow = true
 [submodule "robotkit/vendor/mcap"]
-	path = robotics/robotkit/vendor/mcap
+	path = robotics/robot/vendor/mcap
 	url = https://github.com/foxglove/mcap.git
 	shallow = true
 [submodule "robotkit/vendor/lz4"]
-	path = robotics/robotkit/vendor/lz4
+	path = robotics/robot/vendor/lz4
 	url = https://github.com/lz4/lz4.git
 	shallow = true
 [submodule "motionkit/native/vendor/eaik"]
-	path = robotics/motionkit/native/vendor/eaik
+	path = robotics/motion/native/vendor/eaik
 	url = https://github.com/tritao/EAIK.git
 	branch = materia-asan-fixes
 [submodule "collisionkit/native/vendor/v-hacd"]

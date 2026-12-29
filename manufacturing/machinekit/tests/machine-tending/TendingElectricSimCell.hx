@@ -14,19 +14,19 @@ import materia.cad.modeling.AssemblyState;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
+import materia.robot.core.JointTarget;
+import materia.robot.runtime.RobotContact;
+import materia.robot.runtime.RobotContactOtherKind;
+import materia.robot.runtime.RobotRuntime;
+import materia.robot.simulation.SimulatedContactSurfaces;
+import materia.robot.simulation.SimulatedElectricGripper;
+import materia.robot.simulation.SimulationHarness;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimContact;
 import nativekit.sim.SimInertialProperties;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorldOptions;
-import robotkit.core.JointTarget;
-import robotkit.runtime.RobotContact;
-import robotkit.runtime.RobotContactOtherKind;
-import robotkit.runtime.RobotRuntime;
-import robotkit.simulation.SimulatedContactSurfaces;
-import robotkit.simulation.SimulatedElectricGripper;
-import robotkit.simulation.SimulationHarness;
 import std.Int64;
 import std.json.JsonValue;
 
@@ -108,7 +108,7 @@ class TendingElectricSimCell implements std.Disposable {
   public final names:Map<Int, String> = [];
   public final bodyNames:Map<Int, String> = [];
   public final stock:Map<Int, SimObject> = [];
-  public final stockMassProperties:Map<Int, robotkit.tool.MassProperties> = [];
+  public final stockMassProperties:Map<Int, materia.robot.tool.MassProperties> = [];
   public final grips:Map<String, SimulatedElectricGripper> = [];
   public final fixtureState:AssemblyState;
   public final fixtures:Map<String, SimObject> = [];
@@ -250,7 +250,7 @@ class TendingElectricSimCell implements std.Disposable {
           throw "Free stock needs positive CAD mass and inertia";
         }
         final c = properties.centerOfMass;
-        final t:robotkit.spatial.Inertia3 = properties.inertia;
+        final t:materia.robot.spatial.Inertia3 = properties.inertia;
         inertial = SimInertialProperties([c.x, c.y, c.z], [t.xx, t.xy, t.xz, t.xy, t.yy, t.yz, t.xz, t.yz, t.zz]);
       }
       final object = harness.space.session.createObject(if (blank) MotionType.Dynamic else if (moving.exists(o.id))

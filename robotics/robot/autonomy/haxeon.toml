@@ -1,0 +1,13 @@
+rootPackage = "materia.robot"
+dependencies = [
+  "collisionkit",
+  "kinematicskit",
+  "materia-robot-core",
+  "materia-robot-remote",
+  "materia-robot-serial",
+  "materia-vision",
+  "spatialkit",
+]
+
+[package]
+name = "materia-robot-autonomy"

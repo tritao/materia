@@ -2,14 +2,14 @@ package hobber.session;
 
 import machinekit.process.guard.EnclosureGuardSessionProvider;
 import machinekit.process.guard.GuardedProcess;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionBuild;
-import processkit.session.SessionBuildContext;
-import processkit.session.SessionCapabilities.SessionTimestep;
-import processkit.session.SessionController;
-import processkit.session.SessionMembers;
-import processkit.session.SessionOrder;
-import processkit.session.SessionProvider;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.SessionBuild;
+import materia.process.session.SessionBuildContext;
+import materia.process.session.SessionCapabilities.SessionTimestep;
+import materia.process.session.SessionController;
+import materia.process.session.SessionMembers;
+import materia.process.session.SessionOrder;
+import materia.process.session.SessionProvider;
 
 /** Runs the hobber's cut on the assembly; the session ticks at the hobbing controller's rate. */
 class HobbingSessionProvider implements SessionProvider implements SessionTimestep {

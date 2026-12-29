@@ -1,0 +1,6 @@
+entry = "SensorWireVectorCheck"
+sourceRoots = ["."]
+dependencies = ["materia-sensor-wire"]
+
+[package]
+name = "materia-sensor-wire-vectors"

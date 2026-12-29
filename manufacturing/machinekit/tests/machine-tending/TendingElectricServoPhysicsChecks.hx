@@ -1,14 +1,14 @@
 import RobotKitRuntime;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.execution.TrajectorySegment;
-import robotkit.model.Joint;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
+import materia.robot.execution.ExecutionPlanSubmission;
+import materia.robot.execution.TrajectorySegment;
+import materia.robot.model.Joint;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
 import std.Int64;
 import std.json.Json;
 
@@ -24,12 +24,12 @@ class TendingElectricServoPhysicsChecks {
     final joint = model.addJoint(Joint("lift", JointType.Prismatic, base, load));
     joint.axis = [0, 0, 1];
     joint.limits = JointLimits(0, 1, 0.2, 50, 1);
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
     blueprint.joints[0].servoStiffness = 1000;
     blueprint.joints[0].servoDamping = 63.245553;
     final runtime = harness.simulation.addRobot(blueprint);
     harness.simulation.setJointPositions(0, [0.1]);
-    runtime.submitTargets([robotkit.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 1);
+    runtime.submitTargets([materia.robot.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 1);
     for (_ in 0...10) harness.step();
     harness.simulation.setServoFeedforward(0, 0, 9.81);
     var refused = false;
@@ -63,7 +63,7 @@ class TendingElectricServoPhysicsChecks {
     }
     harness.reset();
     harness.simulation.setJointPositions(0, [0.1]);
-    runtime.submitTargets([robotkit.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 3);
+    runtime.submitTargets([materia.robot.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 3);
     for (_ in 0...10) harness.step();
     final resetStart = harness.simulation.jointSample(0, 0).get_position();
     runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(4), Int64.ofInt(blueprint.revision),
@@ -87,7 +87,7 @@ class TendingElectricServoPhysicsChecks {
     }
     harness.reset();
     harness.simulation.setJointPositions(0, [0.1]);
-    runtime.submitTargets([robotkit.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 5);
+    runtime.submitTargets([materia.robot.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 5);
     for (_ in 0...10) harness.step();
     harness.simulation.setServoFeedforward(0, 0, 9.81);
     runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(6), Int64.ofInt(blueprint.revision),

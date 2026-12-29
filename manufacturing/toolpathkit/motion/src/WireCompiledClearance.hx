@@ -1,9 +1,9 @@
 package toolpathkit.motion;
 
-import motionkit.kinematics.WireKinematics;
-import motionkit.planner.JointPathPolynomial;
-import motionkit.robot.CompiledProgram;
-import motionkit.robot.WireAxisKinematics;
+import materia.motion.kinematics.WireKinematics;
+import materia.motion.planner.JointPathPolynomial;
+import materia.motion.robot.CompiledProgram;
+import materia.motion.robot.WireAxisKinematics;
 import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.setup.Fixture;

@@ -1,6 +1,6 @@
 import materia.cad.modeling.AssemblyState;
-import processkit.screwdriving.ScrewPlan;
-import processkit.screwdriving.ScrewScenePlan;
+import materia.process.screwdriving.ScrewPlan;
+import materia.process.screwdriving.ScrewScenePlan;
 
 /** Actual driver/CAD endpoint checks in the prepared twelve-job scene.
  * This is preflight only: no path, pickup or completed assembly is inferred.

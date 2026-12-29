@@ -6,7 +6,7 @@ dependencies = [
   "machinekit-control",
   "machinekit-pneumatic",
   "machinekit-robotics",
-  "motionkit-robot",
+  "materia-motion-robot",
   "projectkit",
 ]
 

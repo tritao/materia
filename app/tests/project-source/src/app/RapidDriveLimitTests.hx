@@ -1,16 +1,16 @@
 package app;
 
-import robotkit.model.Actuator;
-import robotkit.model.ActuatorDrive.ServoDrive;
-import robotkit.model.Joint;
-import robotkit.model.JointCoupling;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.SteadyLoads;
-import robotkit.model.TorqueSpeedCurve;
-import robotkit.model.Transmission;
+import materia.robot.model.Actuator;
+import materia.robot.model.ActuatorDrive.ServoDrive;
+import materia.robot.model.Joint;
+import materia.robot.model.JointCoupling;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.SteadyLoads;
+import materia.robot.model.TorqueSpeedCurve;
+import materia.robot.model.Transmission;
 
 /** Independent force/inertia budgets, rather than a machine-specific tracking adjustment. */
 class RapidDriveLimitTests {

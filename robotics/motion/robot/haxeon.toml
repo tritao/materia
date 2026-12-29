@@ -1,0 +1,16 @@
+rootPackage = "materia.motion.robot"
+dependencies = [
+  "collisionkit",
+  "kinematicskit",
+  "kinematicskit-native",
+  "materia-motion",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-policy",
+  "simkit",
+  "spatialkit",
+]
+
+[package]
+name = "materia-motion-robot"
+friends = ["materia-motion-tests"]

@@ -1,46 +1,46 @@
 package app;
 
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import motionkit.trajectory.ValidationLimits;
-import processkit.screwdriving.ChannelScrewdriverOutputs;
-import processkit.screwdriving.ScrewPlan;
-import processkit.screwdriving.ScrewdriverArmKinematics;
-import processkit.screwdriving.ScrewdriverFeedback;
-import processkit.screwdriving.ScrewdriverOutputs;
-import processkit.screwdriving.ScrewdriverProcessDevice;
-import processkit.screwdriving.ScrewdriverReading;
-import processkit.screwdriving.ScrewdriverSensor;
-import processkit.screwdriving.ScrewdrivingArmMotion;
-import processkit.screwdriving.ScrewdrivingMotion;
-import processkit.screwdriving.ScrewdrivingRunner;
-import processkit.screwdriving.TighteningModel;
-import processkit.screwdriving.TighteningModel.TighteningInput;
-import processkit.screwdriving.TighteningProgram;
-import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
-import processkit.screwdriving.TighteningModel.TighteningJoint;
-import processkit.session.SimulationAssemblyParts.ArticulatedPartCarrier;
-import processkit.session.SimulationAssemblyParts.RigidObjectCarrier;
-import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
-import processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup;
-import processkit.screwdriving.simulation.SimulatedScrewdriver;
-import robotkit.execution.ProcessEventValue;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.CollisionShape;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointLimits;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.model.Sensor;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.RuntimeRobotAdapter;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulationSpace;
-import robotkit.tool.ScrewdriverContract;
+import materia.motion.robot.ManipulatorKinematics;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.ProgramCompiler;
+import materia.motion.robot.StartTolerances;
+import materia.motion.trajectory.ValidationLimits;
+import materia.process.screwdriving.ChannelScrewdriverOutputs;
+import materia.process.screwdriving.ScrewPlan;
+import materia.process.screwdriving.ScrewdriverArmKinematics;
+import materia.process.screwdriving.ScrewdriverFeedback;
+import materia.process.screwdriving.ScrewdriverOutputs;
+import materia.process.screwdriving.ScrewdriverProcessDevice;
+import materia.process.screwdriving.ScrewdriverReading;
+import materia.process.screwdriving.ScrewdriverSensor;
+import materia.process.screwdriving.ScrewdrivingArmMotion;
+import materia.process.screwdriving.ScrewdrivingMotion;
+import materia.process.screwdriving.ScrewdrivingRunner;
+import materia.process.screwdriving.TighteningModel;
+import materia.process.screwdriving.TighteningModel.TighteningInput;
+import materia.process.screwdriving.TighteningProgram;
+import materia.process.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
+import materia.process.screwdriving.TighteningModel.TighteningJoint;
+import materia.process.session.SimulationAssemblyParts.ArticulatedPartCarrier;
+import materia.process.session.SimulationAssemblyParts.RigidObjectCarrier;
+import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup;
+import materia.process.screwdriving.simulation.SimulatedScrewdriver;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.manipulation.Manipulator;
+import materia.robot.model.CollisionShape;
+import materia.robot.model.Frame;
+import materia.robot.model.Joint;
+import materia.robot.model.JointLimits;
+import materia.robot.model.JointType;
+import materia.robot.model.Link;
+import materia.robot.model.RobotModel;
+import materia.robot.model.Sensor;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.runtime.RuntimeRobotAdapter;
+import materia.robot.simulation.SimulationHarness;
+import materia.robot.simulation.SimulationSpace;
+import materia.robot.tool.ScrewdriverContract;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -100,7 +100,8 @@ class ScrewdriverSimulationTests {
     check(process.ready() && device.slot == 1 && !device.running && !device.reversing,
       "Prepared device selects its slot and stops the spindle");
     function event(channel:String,
-        value:ProcessEventValue):robotkit.execution.FiredProcessEvent return robotkit.execution.FiredProcessEvent(Int64.ofInt(1),
+        value:ProcessEventValue):materia.robot.execution.FiredProcessEvent return materia.robot
+      .execution.FiredProcessEvent(Int64.ofInt(1),
       channel,
       value,
       Int64.ofInt(0),
@@ -315,8 +316,8 @@ class ScrewdriverSimulationTests {
     final tipFrame = model.addFrame(Frame("tip", carrier));
     tipFrame.position = [0, 0, 0.103];
     sensor.frame = tipFrame;
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
-    blueprint.addTool(robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum"));
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
+    blueprint.addTool(materia.robot.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum"));
     blueprint.processModelJoints.push(1);
     blueprint.processModelJoints.push(2);
     final runtime = harness.simulation.addRobot(blueprint);
@@ -734,7 +735,7 @@ class ScrewdriverSimulationTests {
       [for (link in model.links) '${link.id}'],
       [for (joint in model.joints) '${joint.id}']);
     final state = adapter.snapshot();
-    final localization = robotkit.simulation.SimulationTruthLocalization(harness.simulation, 0);
+    final localization = materia.robot.simulation.SimulationTruthLocalization(harness.simulation, 0);
     localization.update(state);
     final checked = ScrewdrivingRunner(DriverMotionFixture(), DriverDeviceFixture(), () -> true);
     final samplePlan = ScrewPlan({
@@ -748,9 +749,9 @@ class ScrewdriverSimulationTests {
     });
     refusesUnusableArmSpeeds(planningArm, adapter);
     refuses(() -> {
-      processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "");
+      materia.process.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "");
     });
-    final skill = processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "driver");
+    final skill = materia.process.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "driver");
     skill.start();
     skill.update(state, 0.01);
     skill.update(state, 2.01);
@@ -782,8 +783,8 @@ class ScrewdriverSimulationTests {
     final tipFrame = model.addFrame(Frame("tip", carrier));
     tipFrame.position = [0, 0, 0.103];
     sensor.frame = tipFrame;
-    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
-    blueprint.addTool(robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum"));
+    final blueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile());
+    blueprint.addTool(materia.robot.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum"));
     blueprint.processModelJoints.push(1);
     blueprint.processModelJoints.push(2);
     final runtime = harness.simulation.addRobot(blueprint);

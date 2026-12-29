@@ -19,29 +19,29 @@ import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.CellSignals;
+import materia.process.session.MissionHandling;
+import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import processkit.session.AssemblyRobot;
-import processkit.session.CellSignals;
-import processkit.session.MissionHandling;
-import processkit.session.MissionPlayer;
+import materia.robot.core.Robot;
+import materia.robot.execution.ProcessEventValue;
 import projectkit.scene.ProjectSceneId;
-import robotkit.core.Robot;
-import robotkit.execution.ProcessEventValue;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
 
-@:access(processkit.session.MissionPlayer)
-@:access(processkit.session.MissionHandling)
-@:access(processkit.session.MissionWelding)
-@:access(motionkit.robot.ManipulatorMotion)
-@:access(motionkit.robot.PlanExecutor)
-@:access(processkit.WeldingPlanRunner)
+@:access(materia.process.session.MissionPlayer)
+@:access(materia.process.session.MissionHandling)
+@:access(materia.process.session.MissionWelding)
+@:access(materia.motion.robot.ManipulatorMotion)
+@:access(materia.motion.robot.PlanExecutor)
+@:access(materia.process.WeldingPlanRunner)
 @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
-@:access(robotkit.control.CellSignalBus)
-@:access(processkit.session.CellSignals)
-@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(materia.robot.control.CellSignalBus)
+@:access(materia.process.session.CellSignals)
+@:access(materia.robot.runtime.RuntimeRobotAdapter)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 /** Full physical production, route, vise, exchange, and offset-tray checks for the machine-tending cell. */
@@ -58,7 +58,7 @@ class MachineTendingProductionTests {
     final session = cell.session;
     final simulation = cell.simulation;
     try {
-      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final cnc = CncSessionProvider.player(simulation);
       if (mission == null || cnc == null) throw "Playable tending project lost its mission or CNC player";
       final jawDefinition = requiredAssemblyDefinition(session.projectAssemblyDefinition);
@@ -160,9 +160,9 @@ class MachineTendingProductionTests {
         if (jawJoints.length != 1) throw "Vise seating fixture lost its jaw joint";
         final jawLink = cnc.robot.model.links.indexOf(jawJoints[0].child);
         final blankHandle = freeBlank.handle.rawValue;
-        function jawContacts():Array<robotkit.runtime.RobotContact> return [
+        function jawContacts():Array<materia.robot.runtime.RobotContact> return [
           for (contact in Present.of(cnc).robot.runtime.contacts())
-            if (contact.active && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object
+            if (contact.active && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object
             && contact.otherObject == blankHandle) contact
         ];
         var clampForce = 0.0;
@@ -319,7 +319,7 @@ class MachineTendingProductionTests {
               false;
           };
         check(mission.stepIndex == cycleCommand && mission.failure == null
-          && doorClosed && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0
+          && doorClosed && materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0
           && cnc.completedStocks.length == 0,
           "The startup route reaches machining readiness with the door closed and the gripper empty");
         final placed = mission.handling.partFrame("infeed/blank-0-0");
@@ -483,7 +483,8 @@ class MachineTendingProductionTests {
       }
       check(mission.failure != null && mission.alarmCode == RobotCellAlarm.PartDropped,
         "a physical jaw opening while carrying latches the stable part-dropped alarm");
-      check(!processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).contains("project:infeed/blank-0-0"),
+      check(!materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation)
+        .contains("project:infeed/blank-0-0"),
         "open jaws do not report the dropped blank as physically held");
       check('${mission.runner.status()}' != "Running",
         "a mission fault cancels the active arm plan instead of leaving motion running");
@@ -543,7 +544,7 @@ class MachineTendingProductionTests {
         final fingerContact = [false, false];
         for (contact in recoveredPhysics.robotContacts(mission.robot.runtime)) {
           final finger = recoveredFingers.indexOf(contact.linkIndex);
-          if (contact.active && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object
+          if (contact.active && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object
             && contact.otherObject == blank.handle.rawValue && finger >= 0) {
             fingerContact[finger] = true;
           }
@@ -559,7 +560,8 @@ class MachineTendingProductionTests {
         if (gripRestored) break;
       }
       check(gripRestored, "the recovered blank is supported by both settled physical jaws after operator support ends");
-      check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).contains("project:infeed/blank-0-0"),
+      check(materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation)
+        .contains("project:infeed/blank-0-0"),
         "both jaw contacts report the recovered dynamic blank as physically held");
       check(simulation.retryFailedStep(), "the recovered jaw and blank allow the failed carry to resume");
       for (_ in 0...8) {
@@ -673,7 +675,7 @@ class MachineTendingProductionTests {
           if (!contact.active || contact.linkIndex != doorPart.linkIndex) continue;
           var other = "world";
           switch contact.otherKind {
-            case robotkit.runtime.RobotContactOtherKind.Object:
+            case materia.robot.runtime.RobotContactOtherKind.Object:
               other = 'object ${contact.otherObject}';
               for (entry in simulation.simulatedObjects) {
                 if (entry.object.handle.rawValue
@@ -681,7 +683,7 @@ class MachineTendingProductionTests {
                   other = entry.id;
                 }
               }
-            case robotkit.runtime.RobotContactOtherKind.RobotLink:
+            case materia.robot.runtime.RobotContactOtherKind.RobotLink:
               other = 'robot ${contact.otherRobot}/link ${contact.otherLink}';
               if (contact.otherRobot >= 0 && contact.otherRobot < simulation.simulatedLinks.length) {
                 final links = simulation.simulatedLinks[contact.otherRobot];
@@ -895,7 +897,7 @@ class MachineTendingProductionTests {
         final handle = object.handle.rawValue;
         final touching =
           [for (contact in Present.of(cnc).robot.runtime.contacts()) if (contact.active && contact.otherKind
-          == robotkit.runtime.RobotContactOtherKind.Object && contact.otherObject == handle) contact];
+          == materia.robot.runtime.RobotContactOtherKind.Object && contact.otherObject == handle) contact];
         final moving = [for (contact in touching) if (contact.linkIndex == movingJaw) contact];
         final opposed = moving.length > 0 && [for (contact in touching) if (contact.linkIndex != movingJaw
           && Math.abs(contact.normal.dot(moving[0].normal)) > 0.9) contact].length > 0;
@@ -954,7 +956,7 @@ class MachineTendingProductionTests {
             throw 'Tending production step ${mission.stepIndex}: $slipFailure';
           }
         }
-        final heldNow = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length;
+        final heldNow = materia.process.session.SimulatedToolsSessionProvider.heldIds(simulation).length;
         if (heldNow > maxSimultaneousHeld) maxSimultaneousHeld = heldNow;
         final signalBus = simulation.signalBus();
         // Keep observing after an interrupted close drops its coil: a PLC stop

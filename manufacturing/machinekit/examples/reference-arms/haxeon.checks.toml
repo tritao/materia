@@ -14,9 +14,9 @@ dependencies = [
   "machinekit-testing",
   "manufacturingkit",
   "materia-cad",
-  "motionkit-robot",
+  "materia-motion-robot",
+  "materia-robot-autonomy",
   "projectkit",
-  "robotkit-autonomy",
   "toolpathkit",
 ]
 

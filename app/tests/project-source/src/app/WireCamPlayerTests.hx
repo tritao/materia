@@ -9,7 +9,7 @@ import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.foam.WireCuttingStock.WireStock;
 import machinekit.testing.FoamCutterJobsFixture;
 import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 import std.Int64;
 import std.fs.Files;
 import std.json.Json;

@@ -1,8 +1,8 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.project.SceneArtifact;
-import robotkit.collision.CollisionSceneBuilder;
-import robotkit.manipulation.Manipulator;
+import materia.robot.collision.CollisionSceneBuilder;
+import materia.robot.manipulation.Manipulator;
 import std.json.JsonObject;
 import std.text.StringBuilder;
 

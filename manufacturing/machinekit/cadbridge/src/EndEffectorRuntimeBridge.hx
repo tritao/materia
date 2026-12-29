@@ -8,16 +8,16 @@ import machinekit.robotics.EndEffectorFrames;
 import machinekit.robotics.EndEffectorSet;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
-import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.RobotRuntimeSensorBlueprint;
-import robotkit.tool.ChangerLock;
-import robotkit.tool.SimulatedChangerLock;
-import robotkit.tool.SimulatedGripper;
-import robotkit.tool.SimulatedToolSensorAdapter;
-import robotkit.tool.SimulatedVacuum;
-import robotkit.tool.ToolChangeTransaction;
-import robotkit.tool.ToolRuntime;
-import robotkit.tool.ToolRuntimeSelection;
+import materia.robot.runtime.RobotRuntimeBlueprint;
+import materia.robot.runtime.RobotRuntimeSensorBlueprint;
+import materia.robot.tool.ChangerLock;
+import materia.robot.tool.SimulatedChangerLock;
+import materia.robot.tool.SimulatedGripper;
+import materia.robot.tool.SimulatedToolSensorAdapter;
+import materia.robot.tool.SimulatedVacuum;
+import materia.robot.tool.ToolChangeTransaction;
+import materia.robot.tool.ToolRuntime;
+import materia.robot.tool.ToolRuntimeSelection;
 import std.Int64;
 
 typedef EndEffectorRuntimeBindings = {

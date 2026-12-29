@@ -1,8 +1,8 @@
-import processkit.screwdriving.TighteningModel;
-import processkit.screwdriving.TighteningModel.TighteningJoint;
-import processkit.screwdriving.TighteningProgram;
-import processkit.screwdriving.TighteningModel.TighteningInput;
-import robotkit.tool.ScrewdriverContract;
+import materia.process.screwdriving.TighteningModel;
+import materia.process.screwdriving.TighteningModel.TighteningJoint;
+import materia.process.screwdriving.TighteningProgram;
+import materia.process.screwdriving.TighteningModel.TighteningInput;
+import materia.robot.tool.ScrewdriverContract;
 
 /** Final passes retain the actual engagement, rather than starting another empty thread. */
 class ScrewRetighteningTests {

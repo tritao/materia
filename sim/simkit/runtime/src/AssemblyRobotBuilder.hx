@@ -13,24 +13,24 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materialkit.MaterialLibrary;
-import processkit.session.AssemblyRobot;
-import processkit.session.AssemblyRobot.AssemblyPart;
-import processkit.session.MissionPlayer;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.AssemblyRobot.AssemblyPart;
+import materia.process.session.MissionPlayer;
 import projectkit.scene.ProjectSceneId;
 import projectkit.scene.SceneObjectData;
-import robotkit.autonomy.mobile.MobileBase;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import robotkit.model.CollisionApproximation;
-import robotkit.model.CollisionShape.ShapeContact;
-import robotkit.model.RobotModel;
-import robotkit.model.Transmission;
-import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.SimulationClosure;
+import materia.robot.autonomy.mobile.MobileBase;
+import materia.robot.execution.ProcessChannelDeclaration;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.model.CollisionApproximation;
+import materia.robot.model.CollisionShape.ShapeContact;
+import materia.robot.model.RobotModel;
+import materia.robot.model.Transmission;
+import materia.robot.runtime.RobotRuntimeBlueprint;
+import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
+import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.SimulationClosure;
 import toolpathkit.motion.PrintProgramPlayer;
 import toolpathkit.motion.WireCutConfiguration;
 
@@ -109,13 +109,13 @@ class AssemblyRobotBuilder {
    */
   static function simulationExcludes(model:RobotModel, shapes:Array<RobotRuntimeLinkShape>):Array<Int> {
     final description = collisionkit.CollisionDescription();
-    final options = robotkit.collision.RobotCollision.RobotCollisionOptions("robot");
+    final options = materia.robot.collision.RobotCollision.RobotCollisionOptions("robot");
     final saved = [for (link in model.links) link.collisionShapes];
     for (link in model.links) link.collisionShapes = [];
     for (source in shapes) model.links[source.link].collisionShapes.push(source.shape);
-    var robot:robotkit.collision.RobotCollision.RobotCollisionBodies;
+    var robot:materia.robot.collision.RobotCollision.RobotCollisionBodies;
     try {
-      robot = robotkit.collision.RobotCollision.describe(description, model, options);
+      robot = materia.robot.collision.RobotCollision.describe(description, model, options);
     } catch (error:Exception) {
       for (i in 0...model.links.length) model.links[i].collisionShapes = saved[i];
       throw error;
@@ -124,7 +124,7 @@ class AssemblyRobotBuilder {
     final world = collisionkit.native.NativeCollisionWorld();
     defer world.dispose();
     final build = description.build(world);
-    return robotkit.collision.RobotCollision.simulationExcludes(description, build, robot);
+    return materia.robot.collision.RobotCollision.simulationExcludes(description, build, robot);
   }
 
   /** Canonical connector-to-link frame construction, shared by simulation and
@@ -133,14 +133,14 @@ class AssemblyRobotBuilder {
       assembly:AssemblyDefinition,
       scale:Float,
       name:String,
-      at:SceneArtifactPlace):robotkit.model.Frame {
+      at:SceneArtifactPlace):materia.robot.model.Frame {
     final carrier = converted.partLinks.get(at.occurrence);
     if (carrier == null) throw '"$name" is not mounted on a part of the robot';
     final connector = AssemblyRobot.connectorFrame(assembly, at);
     final placed = AssemblyFrames.compose(carrier.offset,
       AssemblyFrame(connector.x * scale, connector.y * scale, connector.z * scale, connector.qx, connector.qy,
       connector.qz, connector.qw));
-    final frame = converted.model.addFrame(robotkit.model.Frame(name, converted.model.links[carrier.link]));
+    final frame = converted.model.addFrame(materia.robot.model.Frame(name, converted.model.links[carrier.link]));
     frame.position = [placed.x, placed.y, placed.z];
     frame.rotation = [placed.qx, placed.qy, placed.qz, placed.qw];
     return frame;
@@ -301,7 +301,7 @@ class AssemblyRobotBuilder {
     final simulationShapes:Array<RobotRuntimeLinkShape> = [];
     // CAD physical-part hulls retain their exact convex geometry. Each takes its material's friction; parts
     // that declare a contact (a fixture block, a gauge finger) or are grip pads keep their own response.
-    final fingerPadSurfaces = Map<String, robotkit.model.CollisionShape.ContactSurface>();
+    final fingerPadSurfaces = Map<String, materia.robot.model.CollisionShape.ContactSurface>();
     for (tool in session.robotTools) {
       if (tool.kind == "gripper") {
         final gripper = tool.gripper;
@@ -379,10 +379,10 @@ class AssemblyRobotBuilder {
           throw 'Gripper sensor "$sensorId" must be a joint switch in the robot assembly';
         }
       } else {
-        final kind = if (tool.kind == "screwdriver") robotkit.tool.ScrewdriverContract.SENSOR_KIND
-          else if (tool.kind == "torch") processkit.tool.WeldSensor.KIND else "tool_vacuum_kpa";
-        final sensor = converted.model.addSensor(robotkit.model.Sensor(sensorId, kind, 0.0, sensorId));
-        final mount = converted.model.addFrame(robotkit.model.Frame(sensorId + " mount",
+        final kind = if (tool.kind == "screwdriver") materia.robot.tool.ScrewdriverContract.SENSOR_KIND
+          else if (tool.kind == "torch") materia.process.tool.WeldSensor.KIND else "tool_vacuum_kpa";
+        final sensor = converted.model.addSensor(materia.robot.model.Sensor(sensorId, kind, 0.0, sensorId));
+        final mount = converted.model.addFrame(materia.robot.model.Frame(sensorId + " mount",
           converted.model.links[carrier.link]));
         mount.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
         sensor.frame = mount;
@@ -402,11 +402,11 @@ class AssemblyRobotBuilder {
           == null) {
           throw 'Heater "${heater.name}" is mounted on "${heater.mount}", which is not part of the printer';
         }
-        final sensor = converted.model.addSensor(robotkit.model.Sensor(heater.sensor,
-          robotkit.tool.HeaterSensor.KIND,
+        final sensor = converted.model.addSensor(materia.robot.model.Sensor(heater.sensor,
+          materia.robot.tool.HeaterSensor.KIND,
           0.0,
           heater.sensor));
-        final mount = converted.model.addFrame(robotkit.model.Frame(heater.sensor + " mount",
+        final mount = converted.model.addFrame(materia.robot.model.Frame(heater.sensor + " mount",
           converted.model.links[carrier.link]));
         mount.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
         sensor.frame = mount;
@@ -420,19 +420,19 @@ class AssemblyRobotBuilder {
       final carrier = converted.partLinks.get(wireJob.supply.mount);
       final setup = wireConfig.newHeaterSetup();
       if (carrier == null) throw "Wire supply is not in its controller's assembly";
-      final sensor = converted.model.addSensor(robotkit.model.Sensor(setup.sensorId,
-        robotkit.tool.HeaterSensor.KIND, 0.0, setup.sensorId));
-      final mount = converted.model.addFrame(robotkit.model.Frame(setup.sensorId + " mount",
+      final sensor = converted.model.addSensor(materia.robot.model.Sensor(setup.sensorId,
+        materia.robot.tool.HeaterSensor.KIND, 0.0, setup.sensorId));
+      final mount = converted.model.addFrame(materia.robot.model.Frame(setup.sensorId + " mount",
         converted.model.links[carrier.link]));
       mount.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
       sensor.frame = mount;
     }
     // A frame on a link at a connector of the part riding it, in the link's frame and metres.
     final scale = physical.metresPerUnit;
-    function mountFrame(name:String, at:SceneArtifactPlace):robotkit.model.Frame
+    function mountFrame(name:String, at:SceneArtifactPlace):materia.robot.model.Frame
       return mountModelFrame(converted, assembly, scale, name, at);
     // Each tool's contact is a frame of the robot, where its arm's programs put the tool.
-    final toolFrames = Map<String, robotkit.model.Frame>();
+    final toolFrames = Map<String, materia.robot.model.Frame>();
     for (tool in session.robotTools) {
       if (!localToolsOnly
         || converted.partLinks.get(tool.contact.occurrence) != null) {
@@ -442,7 +442,7 @@ class AssemblyRobotBuilder {
     }
     // Each scanner, camera and laser senses from its mount connector. A depth camera is two co-registered imagers, its
     // colour and depth streams, each a camera sensor of the robot. Rendered laser profiles are hosted by SensorKit.
-    final sensorFrames = Map<String, robotkit.model.Frame>();
+    final sensorFrames = Map<String, materia.robot.model.Frame>();
     for (declared in session.robotSensors) {
       if (localToolsOnly && converted.partLinks.get(declared.mount.occurrence) == null) continue;
       final lidar = declared.lidar;
@@ -451,7 +451,7 @@ class AssemblyRobotBuilder {
       sensorFrames.set(declared.id, frame);
       if (declared.kind == "laser") continue;
       if (lidar != null) {
-        final sensor = converted.model.addSensor(robotkit.model.Sensor(declared.id,
+        final sensor = converted.model.addSensor(materia.robot.model.Sensor(declared.id,
           declared.kind,
           declared.updateRate ?? 0.0,
           declared.id));
@@ -462,11 +462,11 @@ class AssemblyRobotBuilder {
       if (camera != null) {
         for (stream in [SimulatedCameras.COLOR, SimulatedCameras.DEPTH]) {
           final id = declared.id + "/" + stream;
-          final sensor = converted.model.addSensor(robotkit.model.Sensor(id,
+          final sensor = converted.model.addSensor(materia.robot.model.Sensor(id,
             "camera",
             declared.updateRate ?? 0.0,
             id));
-          sensor.camera = robotkit.model.Sensor.CameraIntrinsics(camera.width,
+          sensor.camera = materia.robot.model.Sensor.CameraIntrinsics(camera.width,
             camera.height,
             camera.fx,
             camera.fy,
@@ -476,7 +476,7 @@ class AssemblyRobotBuilder {
         }
       }
       if (lidar == null && camera == null) {
-        final sensor = converted.model.addSensor(robotkit.model.Sensor(declared.id,
+        final sensor = converted.model.addSensor(materia.robot.model.Sensor(declared.id,
           declared.kind,
           declared.updateRate ?? 0.0,
           declared.id));
@@ -487,7 +487,7 @@ class AssemblyRobotBuilder {
       for (wire in session.signals) {
         if (wire.to.controller
           == control.id) {
-          converted.model.addSensor(robotkit.model.Sensor(wire.name,
+          converted.model.addSensor(materia.robot.model.Sensor(wire.name,
             wire.analog ? "analog_input" : "digital_input",
             0.0,
             wire.name));
@@ -502,10 +502,10 @@ class AssemblyRobotBuilder {
         for (sensor in converted.model.sensors.copy()) {
           if (sensor.id == name) converted.model.sensors.remove(sensor);
         }
-        converted.model.addSensor(robotkit.model.Sensor(name, "digital_input", 0.0, name));
+        converted.model.addSensor(materia.robot.model.Sensor(name, "digital_input", 0.0, name));
       }
     }
-    final missionFrames = Map<String, robotkit.model.Frame>();
+    final missionFrames = Map<String, materia.robot.model.Frame>();
     if (program != null) {
       function missionFrame(at:SceneArtifactPlace):Void {
         final name = AssemblyRobot.missionFrameName(at);
@@ -531,44 +531,44 @@ class AssemblyRobotBuilder {
       }
     }
     final machine = floating == null ? session.machineMotion : null;
-    var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
-    var virtualBinding:Null<robotkit.device.DeviceBinding> = null;
-    var extruder:Null<robotkit.simulation.VirtualHeaters.HeaterExtruder> = null;
+    var device:Null<materia.robot.runtime.VirtualDeviceOptions> = null;
+    var virtualBinding:Null<materia.robot.device.DeviceBinding> = null;
+    var extruder:Null<materia.robot.simulation.VirtualHeaters.HeaterExtruder> = null;
     var robotModel = converted.model;
-    if (virtualWelder || virtualNutrunner) device = robotkit.simulation.VirtualServoOptions.fromModel(robotModel);
+    if (virtualWelder || virtualNutrunner) device = materia.robot.simulation.VirtualServoOptions.fromModel(robotModel);
     else if (printJob != null) {
       // The printer's heaters run on the device. Its board has no switch inputs for a CoreXY (a switch joint driven by
       // two motors), so the machine is referenced where its initial pose has it, and its home switches are not wired.
       robotModel.switches.truncate(0);
-      final binding = robotkit.device.DeviceBinding.bind(robotModel,
-        robotkit.device.DeviceLayout.forActuators(robotModel),
+      final binding = materia.robot.device.DeviceBinding.bind(robotModel,
+        materia.robot.device.DeviceLayout.forActuators(robotModel),
         printJob.controller.stepTickHz);
       robotModel = binding.model;
       virtualBinding = binding;
-      device = robotkit.runtime.VirtualDeviceOptions();
+      device = materia.robot.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
       device.baud = PrintProgramPlayer.LINK_BAUD;
       extruder = PrintProgramPlayer.extruderOnDevice(binding, printJob.extruder);
     } else if (wireJob != null) {
       final controllerSpec = wireJob.program.controller;
       if (controllerSpec == null) throw "Wire job needs its controller step rate";
-      final binding = robotkit.device.DeviceBinding.bind(robotModel,
-        robotkit.device.DeviceLayout.withSwitchInputs(robotModel),
+      final binding = materia.robot.device.DeviceBinding.bind(robotModel,
+        materia.robot.device.DeviceLayout.withSwitchInputs(robotModel),
         controllerSpec.stepTickHz);
       robotModel = binding.model;
       virtualBinding = binding;
-      device = robotkit.runtime.VirtualDeviceOptions();
+      device = materia.robot.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
       device.inputs = binding.virtualInputs();
       device.baud = PROGRAM_LINK_BAUD;
     } else if (machine != null && machine.virtualDevice == true) {
       // Each home or limit switch is read by the board beside its motor, as on the machine.
-      final binding = robotkit.device.DeviceBinding.bind(robotModel,
-        robotkit.device.DeviceLayout.withSwitchInputs(robotModel),
+      final binding = materia.robot.device.DeviceBinding.bind(robotModel,
+        materia.robot.device.DeviceLayout.withSwitchInputs(robotModel),
         40000);
       robotModel = binding.model;
       virtualBinding = binding;
-      device = robotkit.runtime.VirtualDeviceOptions();
+      device = materia.robot.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
       device.inputs = binding.virtualInputs();
       device.baud = PROGRAM_LINK_BAUD;
@@ -597,7 +597,8 @@ class AssemblyRobotBuilder {
             if (actuator.servoStiffness <= 0) actuator.servoStiffness = drive.defaultStiffness();
             if (actuator.servoDamping
               <= 0) {
-              actuator.servoDamping = robotkit.model.ActuatorDrive.ServoDrive.defaultDamping(actuator.servoStiffness);
+              actuator.servoDamping =
+                materia.robot.model.ActuatorDrive.ServoDrive.defaultDamping(actuator.servoStiffness);
             }
             actuator.assumptions.push({
               quantity: "servo gains",
@@ -626,7 +627,7 @@ class AssemblyRobotBuilder {
       if (control != null) throw "Hobbing currently needs a single assembly controller";
       final index = [for (i in 0...robotModel.joints.length) if (robotModel.joints[i].id == hobbing.axes[5]) i];
       if (index.length != 1) throw "Hobbing table joint is missing";
-      blueprint.addChannel(robotkit.execution.GearEvents.declaration(index[0]));
+      blueprint.addChannel(materia.robot.execution.GearEvents.declaration(index[0]));
       blueprint.ownerPeriodNs = std.Int64.ofInt(Math.round(1e9 / hobbing.controllerHz));
     }
     final guardPolicy = machine?.enclosureGuard;
@@ -651,29 +652,29 @@ class AssemblyRobotBuilder {
           if (index < 0) throw 'Screwdriver process joint "$name" is absent';
           blueprint.processModelJoints.push(index);
         }
-        blueprint.addTool(robotkit.tool.ScrewdriverChannels(tool.channel,
+        blueprint.addTool(materia.robot.tool.ScrewdriverChannels(tool.channel,
           driver.directionChannel,
           driver.programChannel,
           driver.vacuumChannel));
         continue;
       }
       final welder = tool.torch;
-      blueprint.addTool(if (welder != null) processkit.tool.WeldChannels(tool.channel,
+      blueprint.addTool(if (welder != null) materia.process.tool.WeldChannels(tool.channel,
         welder.wireSpeedChannel,
-        welder.voltageChannel) else if (tool.kind == "gripper") robotkit.tool.GripperChannels(tool.channel)
-        else robotkit.tool.SuctionChannels(tool.channel));
+        welder.voltageChannel) else if (tool.kind == "gripper") materia.robot.tool.GripperChannels(tool.channel)
+        else materia.robot.tool.SuctionChannels(tool.channel));
     }
-    var heaterSetups:Array<robotkit.simulation.VirtualHeaters.HeaterSetup> = [];
+    var heaterSetups:Array<materia.robot.simulation.VirtualHeaters.HeaterSetup> = [];
     if (printJob != null && device != null) {
       if (extruder == null) throw "Print job extruder is missing";
       heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
-      for (heater in printJob.heaters) blueprint.addTool(robotkit.tool.HeaterChannels(heater.target, heater.fan));
-      robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
+      for (heater in printJob.heaters) blueprint.addTool(materia.robot.tool.HeaterChannels(heater.target, heater.fan));
+      materia.robot.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
     if (wireConfig != null && device != null) {
       heaterSetups = [wireConfig.newHeaterSetup()];
       blueprint.addTool(wireConfig.heaterChannels);
-      robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
+      materia.robot.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
     if (control != null && floating == null) {
       for (name in control.channels) {
@@ -702,7 +703,7 @@ class AssemblyRobotBuilder {
       final torch = torches[0];
       final welding = torch.torch;
       if (welding == null) throw "Virtual welding profile is missing";
-      processkit.simulation.VirtualWelderSupply.configure(device,
+      materia.process.simulation.VirtualWelderSupply.configure(device,
         blueprint,
         {arc: torch.channel, wireSpeed: welding.wireSpeedChannel, voltage: welding.voltageChannel},
         welding.efficiency);
@@ -719,7 +720,7 @@ class AssemblyRobotBuilder {
       // Process-owned axes are measured in the physical load, not emulated arm servo commands.
       device.actuators = [for (actuator in device.actuators)
         if (!blueprint.processModelJoints.contains(actuator.jointIndex)) actuator];
-      processkit.screwdriving.simulation.VirtualNutrunnerSupply.configure(device,
+      materia.process.screwdriving.simulation.VirtualNutrunnerSupply.configure(device,
         blueprint,
         {
           start: tool.channel,
@@ -727,7 +728,7 @@ class AssemblyRobotBuilder {
           program: driver.programChannel,
           vacuum: driver.vacuumChannel
         },
-        processkit.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE);
+        materia.process.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE);
     }
     // A mobile robot stands at its origin on the floor; its root link is framed there.
     final origin = floating != null ? null : session.mobileBase?.origin;
@@ -773,7 +774,7 @@ class AssemblyRobotBuilder {
         restContactGroup: restContactGroup
       });
     if (virtualBinding != null && virtualBinding.inputs.length > 0) {
-      final switches = robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
+      final switches = materia.robot.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
       runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
     }
     var offsetJob = session.cncJob();
@@ -801,14 +802,14 @@ class AssemblyRobotBuilder {
           named.set(entry.joint, entry.offset);
         }
       }
-      final base = robotkit.runtime.PowerUpOffsets.resolve(blueprint, named);
+      final base = materia.robot.runtime.PowerUpOffsets.resolve(blueprint, named);
       if (sideOffsets != null && sideOffsets.length > 0) {
         final sides = Map<String, Float>();
         for (entry in sideOffsets) {
           if (entry == null || sides.exists(entry.homeSwitch)) throw "Duplicate or null scene side offset";
           sides.set(entry.homeSwitch, entry.offset);
         }
-        final placement = robotkit.runtime.PowerUpSideOffsets.resolve(blueprint, base, sides);
+        final placement = materia.robot.runtime.PowerUpSideOffsets.resolve(blueprint, base, sides);
         candidate.setPowerUpSides(robotIndex, placement.offsets, placement.drives);
       } else {
         candidate.setPowerUpOffsets(robotIndex, base);
@@ -853,7 +854,7 @@ class AssemblyRobotBuilder {
         center: [for (coordinate in center) coordinate * physical.metresPerUnit]
       });
     }
-    final heaters = printJob == null && wireConfig == null ? null : robotkit.simulation.VirtualHeaters(candidate,
+    final heaters = printJob == null && wireConfig == null ? null : materia.robot.simulation.VirtualHeaters(candidate,
       runtime,
       robotIndex,
       heaterSetups);

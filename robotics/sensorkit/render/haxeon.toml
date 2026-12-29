@@ -1,5 +1,0 @@
-rootPackage = "sensorkit.render"
-dependencies = ["scenekit", "sensorkit.laser"]
-
-[package]
-name = "sensorkit.render"

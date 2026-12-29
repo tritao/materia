@@ -13,8 +13,8 @@ import TendingReachSceneSetup.TendingStudyContext;
 import cadbridge.CellCollisionSnapshot;
 import cadbridge.CellCollisionSnapshot.CellHullObservation;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.planner.RrtConnect;
-import robotkit.collision.CollisionClearance;
+import materia.motion.planner.RrtConnect;
+import materia.robot.collision.CollisionClearance;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -690,7 +690,7 @@ class TendingReachPoseSelector {
         candidateFrom = turnReference;
       }
     }
-    final rawSpace:Null<motionkit.planner.PlannerSpace> = if (incoming != null)
+    final rawSpace:Null<materia.motion.planner.PlannerSpace> = if (incoming != null)
       state.closedTransitSpaces.get(request.tool) else if (rankApproach)
       state.viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.viseSite(request.pose),
       request.tool)) else state.transitSpaces.get(request.tool);

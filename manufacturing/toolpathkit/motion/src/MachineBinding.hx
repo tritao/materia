@@ -32,8 +32,8 @@ class MachineBinding {
    **/
   public private(set) var cornerAcceleration:Float = 0.0;
   /** Set by the timing binding; unbound geometry requests retain G2 continuity. */
-  public private(set) var blendContinuity:motionkit.path.BlendContinuity = Curvature;
-  public function setBlendContinuity(value:motionkit.path.BlendContinuity):Void blendContinuity = value;
+  public private(set) var blendContinuity:materia.motion.path.BlendContinuity = Curvature;
+  public function setBlendContinuity(value:materia.motion.path.BlendContinuity):Void blendContinuity = value;
   /**
     Whether `Rapid`, `Link` and `Retract` moves run at their own feed (bounded by `rapidSpeed`) and round
     their corners within their tolerance, as a printer's travels do, instead of at `rapidSpeed` with

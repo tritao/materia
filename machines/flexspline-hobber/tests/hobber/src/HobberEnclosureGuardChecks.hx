@@ -1,8 +1,8 @@
 import machinekit.enclosure.SlidingDoor;
 import materia.cad.modeling.AssemblyModel;
-import processkit.guard.EnclosureGuard.GuardFault;
-import processkit.guard.EnclosureGuard.GuardInput;
-import processkit.guard.EnclosureGuard.GuardOutput;
+import materia.process.guard.EnclosureGuard.GuardFault;
+import materia.process.guard.EnclosureGuard.GuardInput;
+import materia.process.guard.EnclosureGuard.GuardOutput;
 
 /** Exercises the fitted door's real assembly coordinate, sensor metadata, and motion permission consumer. */
 class HobberEnclosureGuardChecks {

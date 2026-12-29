@@ -8,10 +8,10 @@ import app.simulation.ApplicationSimulation;
 import machinekit.process.pressbrake.BendMissionSkill;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
-import processkit.pressbrake.PressBrakeAlarm;
-import processkit.session.MissionSessionProvider;
-import processkit.session.SimulatedToolsSessionProvider;
-import robotkit.world.RobotWorld;
+import materia.process.pressbrake.PressBrakeAlarm;
+import materia.process.session.MissionSessionProvider;
+import materia.process.session.SimulatedToolsSessionProvider;
+import materia.robot.world.RobotWorld;
 import std.fs.Files;
 import std.fs.Path;
 
@@ -66,7 +66,7 @@ class BendingCellTests {
       final pressHost = PressBrakeSessionProvider.player(simulation);
       if (pressHost == null) throw "Bending cell lost its press controller";
       for (drive in pressHost.assemblyRobot().blueprint.cylinderDrives) {
-        if (drive.control == robotkit.runtime.CylinderControl.FlowLimited
+        if (drive.control == materia.robot.runtime.CylinderControl.FlowLimited
           && Math.abs(drive.workingSpeed - BendingCellMotion.WORKING_SPEED_MM_PER_SECOND * 0.001) > 1e-9) {
           throw 'Bending cell working flow ${drive.workingSpeed} m/s disagrees with its authored setup';
         }
@@ -76,7 +76,7 @@ class BendingCellTests {
       final carrier = robot.part("project:" + tool.contact.occurrence);
       final frame = robot.toolFrames.get(tool.contact.occurrence);
       if (frame == null) throw "Bending cell lost its mounted tool contact frame";
-      final arm = robotkit.manipulation.Manipulator(robot.model, robot.model.links[0].id, frame.id);
+      final arm = materia.robot.manipulation.Manipulator(robot.model, robot.model.links[0].id, frame.id);
       final indices = arm.jointIndices();
       var minimumMargin = 1.0;
       var minimumJoint = "";
@@ -101,7 +101,7 @@ class BendingCellTests {
         simulation.step();
         for (contact in robot.runtime.contacts()) {
           if (contact.linkIndex == carrier.linkIndex
-            && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
+            && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object) {
             for (wall in stock.sheet.wallBodies()) {
               if (wall.handle.rawValue == contact.otherObject)
                 nearestCup = Math.min(nearestCup, contact.distance);
@@ -227,7 +227,7 @@ class BendingCellTests {
           }
           var intended = false;
           if (contact.linkIndex == carrier.linkIndex
-            && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
+            && contact.otherKind == materia.robot.runtime.RobotContactOtherKind.Object) {
             for (wall in stock.sheet.wallBodies()) {
               if (wall.handle.rawValue == contact.otherObject) intended = true;
             }
@@ -237,7 +237,8 @@ class BendingCellTests {
             if (firstCollision == "") {
               final other = contact.otherRobot == carrier.robotIndex ? robot : press.assemblyRobot();
               final knownRobot = other.parts.length > 0 && other.parts[0].robotIndex == contact.otherRobot;
-              final otherName = (contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink && knownRobot
+              final otherName =
+                (contact.otherKind == materia.robot.runtime.RobotContactOtherKind.RobotLink && knownRobot
                 && contact.otherLink >= 0 && contact.otherLink < other.model.links.length)
                 ? other.model.links[contact.otherLink].id : "unmapped";
               firstCollision =

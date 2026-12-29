@@ -80,7 +80,7 @@ moved from `kinematicskit/plans/` to `collisionkit/plans/` with CL2.
 to a cell-wide collision model.
 
 **Main's clearance code** (arrived with the 2026-10-09 rebase, from the
-process-path plan, `motionkit/plans/PROCESS_PATH_PLANNING.md`):
+process-path plan, `motion/plans/PROCESS_PATH_PLANNING.md`):
 - `ArmClearance` (robotkit autonomy): convex hulls per link, from the
   simulation hulls, assembly parts and deposited weld hulls
   (`MissionPlayer`). Pure-Haxe GJK (`ConvexDistance`) over all pairs, with
@@ -862,7 +862,7 @@ Order: CL9a, CL9b, CL9c, CL9d, CL9e. Each step is one commit.
 - CL-D15 requires the RobotModel codec to bump its schema version and reject
   the old version without migration. `RobotModel.CURRENT_VERSION` is 12,
   and `RobotModelCodec.VERSION` aliases it.
-- `robotkit/tests/src/tests/RobotWorldTests.hx:5069` explicitly asserts
+- `robot/tests/src/tests/RobotWorldTests.hx:5069` explicitly asserts
   `RobotModelCodec.VERSION == 12` in "RobotModel v12 preserves the typed
   spindle process binding". The required bump would fail this assertion;
   making that suite green would require changing its expected version.
@@ -1293,7 +1293,7 @@ collisionkit):
 - **The branch is rebased onto main `1decbfc20`**, 956 commits on from
   where it started. CL0 and CL1 kept their content. Their commits are now
   9ca6aed52 and 311788aa9.
-  - `motionkit/plans/README.md` keeps main's process-path row next to the
+  - `motion/plans/README.md` keeps main's process-path row next to the
     collision rows.
   - `kinematicskit.hxi` is regenerated from the merged header.
   - CL1's C++ test packs main's model format 2 (joint terms), in
@@ -1497,7 +1497,7 @@ Done as planned, with these choices:
   pose them from a state; `state(q)` keeps the cell placement. This gives
   collisionkit's pure half a dependency on the pure kit (kinematicskit
   still does not depend on collisionkit).
-- **RobotKit** (`robotkit.collision.RobotCollision`, robotkit-autonomy):
+- **RobotKit** (`materia.robot.collision.RobotCollision`, robotkit-autonomy):
   link primitives, link hulls (simulation or CAD-sourced), the tool on a
   follower body in the tool group (box, cylinder, or hulls inflated by
   their padding), contact pairs as "declared contact" rules, and
@@ -1511,7 +1511,7 @@ Done as planned, with these choices:
   `AssemblySimulationBridge.toRobotModel` and the robot builder, with the
   CAD link hulls; parts and fixtures at their world pose as an enclosing
   hull, a surface mesh, or decomposed.
-- **Terrain** (`processkit.collision.HeightMapCollision`): a `HeightMap`
+- **Terrain** (`materia.process.collision.HeightMapCollision`): a `HeightMap`
   becomes a height field (rows flipped to coal's layout, centred on the
   map) down to a floor below the deepest dig; `heights` gives updates.
 - **Scene boxes:** `CollisionDescription.addFixed`; the app's scene records
@@ -1551,7 +1551,7 @@ Done as planned, with these choices:
 
 ### CL4a — The clearance interface and the collisionkit adapter (2026-10-09)
 
-- **Interface:** `robotkit.manipulation.ClearanceWorld`, extracted from what
+- **Interface:** `materia.robot.manipulation.ClearanceWorld`, extracted from what
   callers use of `ArmClearance`: `violation` (with per-body displacement),
   `closest`, `sweep`, `closestSweep`, `motionEnvelope`,
   `displacementBounds`, `tcpDisplacementBound`, `auditDisplacement`,
@@ -1571,7 +1571,7 @@ Done as planned, with these choices:
   runners. Types only; nothing else changed in them. Constructors stay
   `ArmClearance` (app, examples, tests), and process planning is not
   switched over (PP10).
-- **Adapter:** `robotkit.collision.CollisionClearance` takes
+- **Adapter:** `materia.robot.collision.CollisionClearance` takes
   `ArmClearance`'s inputs and a world factory. It decides the checked
   pairs exactly as `ArmClearance` does (one link; both fixed; neighbouring
   or drive-coupled links touching within 2 mm at the reference, with the
@@ -1627,8 +1627,8 @@ Done as planned, with these choices:
   shared welding motion factory); parity passed (4184); MotionKit passed
   (1224712); RobotKit passed (5433); processkit's full suite passed; the
   app compiles. The weld planning and parity suites need SimKit's
-  libraries on `LD_LIBRARY_PATH` (`robotkit/tests/build/host/native/
-  robotkit-world-tests`), as their projects declare no native build.
+  libraries on `LD_LIBRARY_PATH` (`robot/tests/build/host/native/
+  materia-robot-world-tests`), as their projects declare no native build.
 
 ### CL4b — Clearance in the validation report; conservative joint moves (2026-10-09)
 
@@ -1639,7 +1639,7 @@ Done as planned, with these choices:
   `setCollision`, `hasFailure` counts it, and `ValidationGuarantees` has a
   `collision` guarantee. The bindings are regenerated.
 - **Not as `checks[MK_CHECK_COLLISION]`.** The plan had `MK_CHECK_COUNT`
-  grow. `motionkit/native/tests/generator.cpp` asserts that `mk_validate`
+  grow. `motion/native/tests/generator.cpp` asserts that `mk_validate`
   decides every entry of `checks` except task space, and a planner-owned
   collision entry there would stay unchecked and fail it; changing that
   assertion is against the gates. So the check sits beside `checks`, in the
@@ -1681,7 +1681,7 @@ Done as planned, with these choices:
   the margin is null. An op with events skips the sampled check, which
   cannot replay them; the proof checks every midpoint as it is instead.
   `ArmClearance` cannot replay changes, and events with it are refused.
-- **Tests** (`motionkit/tests/clearance-validation`, 20 assertions, on
+- **Tests** (`motion/tests/clearance-validation`, 20 assertions, on
   main's weld arm):
   - a clear joint move recorded as a bound with its closest pair
     (neck/table 0.552 m against 0.005 m), unchecked without a world, and a
@@ -1774,7 +1774,7 @@ Done as planned, with these choices:
   `RobotCollision.simulationHulls` gives the description's convex objects
   on links (link hulls, CAD hulls, decomposed pieces) as the simulation's
   link hulls, without inflation (MuJoCo has no swept-sphere radius).
-- **Test** (`robotkit/tests/mujoco`, MuJoCo backend, 59
+- **Test** (`robot/tests/mujoco`, MuJoCo backend, 59
   assertions): an arm with link boxes and a hull, and two environment
   boxes, in one description. Folded back, the forearm reaches over the
   base: SimKit's own rule excludes that pair (its bounding-radius test
@@ -1816,7 +1816,7 @@ Done as planned, with these choices:
   edges. Exact wall-and-gap regressions cover endpoint preservation, safe
   shortcuts and budget exhaustion. This does not promise a globally shortest
   path.
-- **The space** (`motionkit.robot.CollisionPlannerSpace`): a model's
+- **The space** (`materia.motion.robot.CollisionPlannerSpace`): a model's
   bodies in a collision description. An edge is clear when its midpoint is
   clear with each body inflated by its bound over half the edge's per-joint
   travel; otherwise it is halved to `depthLimit` (14), every level for every
@@ -1838,7 +1838,7 @@ Done as planned, with these choices:
   joined into the op's one motion, which validation (CL4b) then checks
   again. Not in motor space yet. PP7's blocked process entry can use the
   same planner; that wiring is with the process-path work.
-- **Tests** (`motionkit/tests/planner`, 12 assertions):
+- **Tests** (`motion/tests/planner`, 12 assertions):
   - a 10 cm ball on x and y slides through a 16 cm gap in a wall (the
     straight way is blocked): found, every edge rechecked clear, crossing
     in the gap (5 waypoints, 60 iterations, 3.3 ms, 98 % in checks);
@@ -1888,7 +1888,7 @@ Done as planned, with these choices:
 - **Local `main`** stays at CL2b (5ef09380b), where the order merged it.
   Fast-forwarding it to CL7 would overwrite uncommitted edits another
   session has in the shared checkout (`app/src/MissionPlayer.hx`,
-  `robotkit/sim/haxe/robotkit/runtime/Simulation.hx`, both also changed
+  `robot/sim/haxe/robotkit/runtime/Simulation.hx`, both also changed
   here), so the branch `collision` holds CL3a to CL7 until that is sorted.
 
 ### PP10: process planning on collisionkit (2026-10-09)
@@ -1899,7 +1899,7 @@ Done as planned, with these choices:
   parent (`tritao/materia` `main`, f3da28dea) were pushed with the user's
   permission. The upstream coal PR still waits for the user.
 - **`ArmClearance` is deleted.** Every user builds
-  `robotkit.collision.CollisionClearance` with a `NativeCollisionWorld`
+  `materia.robot.collision.CollisionClearance` with a `NativeCollisionWorld`
   factory: the app's mission player, the robot-welder and machine-tending
   examples, MachineKit's track and physical checks, and the RobotKit,
   MotionKit and ProcessKit tests. `ClearanceBodyData` has its own module in

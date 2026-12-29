@@ -3,11 +3,11 @@ import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.motion.kinematics.IkTolerance;
+import materia.motion.path.PoseMath;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import motionkit.kinematics.IkTolerance;
-import motionkit.path.PoseMath;
-import robotkit.manipulation.Manipulator;
+import materia.robot.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -74,7 +74,7 @@ class ComparisonReview {
       samples.push(q);
     }
     check(maxJump < 0.1, id + " Cartesian branch jump");
-    final builder = robotkit.collision.CollisionSceneBuilder(arm, samples[0], id, 0.0005);
+    final builder = materia.robot.collision.CollisionSceneBuilder(arm, samples[0], id, 0.0005);
     final world = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
     final violations:Array<std.json.JsonObject> = [];
     {

@@ -1,8 +1,8 @@
 package cadbridge.bim;
 
 import materia.bim.core.Building;
-import robotkit.spatial.FrameTransform3;
-import robotkit.spatial.FrameTree3;
+import materia.robot.spatial.FrameTransform3;
+import materia.robot.spatial.FrameTree3;
 import spatialkit.LengthUnit;
 import spatialkit.Quat;
 import spatialkit.Transform3;

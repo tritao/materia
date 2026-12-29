@@ -1,8 +1,8 @@
-import processkit.screwdriving.ScrewScenePlan;
-import processkit.screwdriving.TighteningModel;
-import processkit.screwdriving.TighteningProgram;
-import processkit.screwdriving.simulation.ClockedTighteningProcess;
-import robotkit.tool.ScrewdriverContract;
+import materia.process.screwdriving.ScrewScenePlan;
+import materia.process.screwdriving.TighteningModel;
+import materia.process.screwdriving.TighteningProgram;
+import materia.process.screwdriving.simulation.ClockedTighteningProcess;
+import materia.robot.tool.ScrewdriverContract;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

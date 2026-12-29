@@ -746,7 +746,7 @@ class CncRouterFixture extends AxisBuilder {
   /**
    * Nominal wiring of the stepper drivers: 16 microsteps per full step, the usual setting of
    * desktop drivers, on a controller generating 40 kHz step edges (the RKD6 board's software step
-   * tick, `robotkit/runtime/DEVICE_PROTOCOL.md`). Together they cap each axis: a NEMA 23 at 16
+   * tick, `robot/runtime/DEVICE_PROTOCOL.md`). Together they cap each axis: a NEMA 23 at 16
    * microsteps is 3200 steps a turn, so 40 kHz turns it 78.5 rad/s, 12.5 turns a second.
    */
   public static inline final MICROSTEPS:Int = 16;

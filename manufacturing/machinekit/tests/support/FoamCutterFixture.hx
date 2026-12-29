@@ -1033,7 +1033,7 @@ class FoamCutterFixture extends AxisBuilder {
    * cold; the wire's length at rest is the span less that stretch plus its growth at `celsius`.
    */
   public function wireKinematics(slot:Int, celsius:Float, stationA:Float,
-      stationB:Float):motionkit.kinematics.WireKinematics {
+      stationB:Float):materia.motion.kinematics.WireKinematics {
     final index = wireSlots.indexOf(slot);
     if (index < 0) throw 'The cutter has no wire in slot $slot';
     final wire = wires[index];
@@ -1041,15 +1041,15 @@ class FoamCutterFixture extends AxisBuilder {
     final right = notchAt(1, slot, 0, 0);
     final installed = wire.thermalElongation(WORKING_CELSIUS);
     final rest = wire.length - installed + wire.thermalElongation(celsius);
-    return motionkit.kinematics.WireKinematics({plane: left.y / 1000, x0: left.x / 1000, z0: left.z / 1000},
+    return materia.motion.kinematics.WireKinematics({plane: left.y / 1000, x0: left.x / 1000, z0: left.z / 1000},
       {plane: right.y / 1000, x0: right.x / 1000, z0: right.z / 1000}, stationA / 1000, stationB / 1000, rest / 1000,
       spring.spec.maxExtension / 1000, 'springSlot$slot');
   }
 
   /** Shared tower coordinates, with every installed spring checked. */
   public function wireSetKinematics(celsius:Float, stationA:Float,
-      stationB:Float):motionkit.kinematics.WireSetKinematics
-    return motionkit.kinematics.WireSetKinematics([
+      stationB:Float):materia.motion.kinematics.WireSetKinematics
+    return materia.motion.kinematics.WireSetKinematics([
       for (slot in wireSlots) wireKinematics(slot, celsius, stationA, stationB)
     ]);
 

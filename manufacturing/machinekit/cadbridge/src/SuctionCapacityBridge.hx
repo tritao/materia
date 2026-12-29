@@ -6,7 +6,7 @@ import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorFrames;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
-import robotkit.tool.SuctionGrip;
+import materia.robot.tool.SuctionGrip;
 
 /** Turn a connected MachineKit cup into a RobotKit holding-force check. */
 class SuctionCapacityBridge {

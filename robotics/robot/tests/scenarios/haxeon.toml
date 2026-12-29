@@ -1,0 +1,17 @@
+sourceRoots = ["."]
+rootPackage = "materia.robot.scenarios"
+dependencies = [
+  "collisionkit",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-recording",
+  "materia-robot-sim",
+  "materia-trajectory",
+  "spatialkit",
+]
+
+[package]
+name = "materia-robot-scenarios"

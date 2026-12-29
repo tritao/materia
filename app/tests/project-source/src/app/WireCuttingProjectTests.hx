@@ -7,7 +7,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;
 import machinekit.testing.FoamCutterJobsFixture;
-import robotkit.world.RobotWorld;
+import materia.robot.world.RobotWorld;
 import std.Comparison;
 
 /** Project-source checks for the four-axis hot-wire foam cutter and its selectable CAM variants. */

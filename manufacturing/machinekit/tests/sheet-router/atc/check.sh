@@ -21,10 +21,10 @@ mkdir -p "$router_output"
 if [[ -z "${SHEET_ROUTER_PLANNER_SAMPLE:-}" ]]; then
   # Built from the source beside it, so its arguments always match what the checks pass.
   router_native="$router_repo/manufacturing/machinekit/tests/build/host/native"
-  router_includes=("-I$router_repo/robotics/motionkit/native/include")
+  router_includes=("-I$router_repo/robotics/motion/native/include")
   while IFS= read -r router_header; do
     router_includes+=("-I$router_repo/$(dirname "$router_header")")
-  done < <(git ls-files 'robotics/trajectorykit/*.h')
+  done < <(git ls-files 'robotics/trajectory/*.h')
   run_heavy --mem 3G --need 1G --label router-atc-sampler "${CXX:-g++}" -std=c++17 -O2 "${router_includes[@]}" \
     manufacturing/machinekit/tests/sheet-router/fem/planner_sample.cpp -o "$router_sampler" \
     -L"$router_native/motionkit" -L"$router_native/trajectorykit" -lmotionkit_core -ltrajectory_core \

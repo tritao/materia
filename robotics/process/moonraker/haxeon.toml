@@ -1,0 +1,5 @@
+rootPackage = "materia.process.moonraker"
+dependencies = ["haxeon-http", "haxeon-platform-core", "projectkit"]
+
+[package]
+name = "materia-process-moonraker"

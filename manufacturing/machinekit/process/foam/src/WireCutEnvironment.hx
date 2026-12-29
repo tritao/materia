@@ -5,8 +5,8 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyPhysical;
 import materia.cad.modeling.AssemblyState;
+import materia.process.session.AssemblyRobot;
 import materia.project.SceneWireCutting;
-import processkit.session.AssemblyRobot;
 import toolpathkit.setup.Fixture;
 import toolpathkit.setup.SetupStock;
 

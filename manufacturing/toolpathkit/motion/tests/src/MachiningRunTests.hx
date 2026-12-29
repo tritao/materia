@@ -1,16 +1,16 @@
 import camkit.CamContour;
 import camkit.CamJob;
 import machinekit.motionbridge.MachineKitRobotCompiler;
-import motionkit.event.EventValue;
-import motionkit.program.MotionOp;
-import motionkit.program.MotionProgram;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.PublishedPathClockSettings;
-import motionkit.robot.SessionState;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.simulation.SimulationHarness;
+import materia.motion.event.EventValue;
+import materia.motion.program.MotionOp;
+import materia.motion.program.MotionProgram;
+import materia.motion.robot.ManipulatorMotion;
+import materia.motion.robot.PublishedPathClockSettings;
+import materia.motion.robot.SessionState;
+import materia.robot.execution.ProcessChannelDeclaration;
+import materia.robot.execution.ProcessEventValue;
+import materia.robot.simulation.SimulatedRobot;
+import materia.robot.simulation.SimulationHarness;
 import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.geometry.PathGeometry;
@@ -262,10 +262,10 @@ class MachiningRunTests {
   }
 
   static function homeFixture(robot:SimulatedRobot,
-      blueprint:motionkit.robot.MotionSystemBlueprint,
-      runtime:robotkit.runtime.RobotRuntime,
+      blueprint:materia.motion.robot.MotionSystemBlueprint,
+      runtime:materia.robot.runtime.RobotRuntime,
       harness:SimulationHarness):Void {
-    final homing = motionkit.robot.MotionSystem(robot, blueprint);
+    final homing = materia.motion.robot.MotionSystem(robot, blueprint);
     homing.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
     harness.step();
     homing.home();

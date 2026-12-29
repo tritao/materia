@@ -9,8 +9,8 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactData;
-import robotkit.manipulation.IkOptions;
-import robotkit.manipulation.Manipulator;
+import materia.robot.manipulation.IkOptions;
+import materia.robot.manipulation.Manipulator;
 import std.bytes.Bytes;
 
 /** Inputs for geometric screening and bounded IK route sampling. */

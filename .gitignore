@@ -12,7 +12,7 @@ target/
 
 /sim/simkit/.cache/
 
-/robotics/robotkit/tests/integration/__pycache__/
+/robotics/robot/tests/integration/__pycache__/
 
 __pycache__/
 

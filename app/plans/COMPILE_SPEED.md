@@ -128,7 +128,7 @@ functions **16,201 -> 33,662**, types **15,624 -> 35,652**, globals **14,536 -> 
 **15.807 -> 54.941 MB**, snapshots **8.061 -> 17.552 MB**.
 
 The current-compiler/unchanged-October-workload plan resolves all inputs, but compilation fails at
-`app/CncProgramPlayer.hx:412:37`, **E1025: enum `motionkit.robot.SessionState` does not conform to Equatable**.
+`app/CncProgramPlayer.hx:412:37`, **E1025: enum `materia.motion.robot.SessionState` does not conform to Equatable**.
 The failed 12.760 s command is not a performance sample. Migrating that workload would change the comparison,
 so no exact numerical partition between language evolution and source growth is claimed. The two historical
 algorithmic probes above isolate compiler regressions without such a migration.
