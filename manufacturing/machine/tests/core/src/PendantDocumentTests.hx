@@ -2,8 +2,8 @@ import materia.cad.parametric.Document;
 import materia.cad.parametric.DocumentCodec;
 import materia.cad.parametric.TimelineModel;
 import materia.machine.assembly.AssemblyPreview;
-import materia.machine.pendant.PendantCaseDocument;
-import materia.machine.pendant.ReferencePendant;
+import materia.machine.hmi.pendant.PendantCaseDocument;
+import materia.machine.hmi.pendant.ReferencePendant;
 import materia.project.SceneArtifact;
 import materia.project.SceneSourceMap;
 

@@ -16,7 +16,7 @@ class LinearMountContactTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    final rack = materia.machine.transmission.GearRack.catalogue("29-15-055");
+    final rack = materia.machine.motion.transmission.GearRack.catalogue("29-15-055");
     final element = MountedElement.of(rack);
     final washer = materia.machine.standard.FlatWasher.metric("M6");
     final width = 28.0;
@@ -208,7 +208,7 @@ class LinearMountContactTests {
           spacer.shape.exportStep(output + '/washer${i+1}.step');
         }
       }
-      final pinion = materia.machine.transmission.HelicalPinion(ComponentValues().setToken("hand", "left"));
+      final pinion = materia.machine.motion.transmission.HelicalPinion(ComponentValues().setToken("hand", "left"));
       for (i in 0...9) {
         final station = 25 + i * (rack.spec.lengthMm - 50) / 8;
         final gear = own(cache.posed(pinion,

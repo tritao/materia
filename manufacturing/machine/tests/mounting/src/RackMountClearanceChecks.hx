@@ -37,7 +37,7 @@ class RackMountClearanceChecks {
     for (mount in machine.rackMounts) {
       final racks =
         [for (j in definition.joints) if (j.parent == mount.attachment
-        && (machine.component(j.child) is materia.machine.transmission.GearRackRun)) j.child];
+        && (machine.component(j.child) is materia.machine.motion.transmission.GearRackRun)) j.child];
       if (racks.length != 1) throw "Rack contact graph lost its installed element";
       for (edge in mount.contacts) {
         allow(edge.first == "$rack" ? racks[0] : edge.first,
@@ -51,12 +51,13 @@ class RackMountClearanceChecks {
     PosedParts.scope(cache -> {
       final poses = [for (m in members) machine.zeroPose(m.id)];
       final boxes = [for (i in 0...members.length) cache.box(members[i].component, poses[i])];
-      function sectionOverlap(run:materia.machine.transmission.GearRackRun,
+      function sectionOverlap(run:materia.machine.motion.transmission.GearRackRun,
           pose:materia.assembly.AssemblyRecord.AssemblyFrame,
           other:materia.machine.component.MachineComponent,
           otherPose:materia.assembly.AssemblyRecord.AssemblyFrame):Float {
         final single =
-          materia.machine.transmission.GearRackRun(materia.machine.component.ComponentValues().setToken("designation",
+          materia.machine.motion
+          .transmission.GearRackRun(materia.machine.component.ComponentValues().setToken("designation",
           run.section.spec.designation).setNumber("finishPinDiameter",
           run.finishPinDiameter));
         var total = 0.0;
@@ -88,10 +89,10 @@ class RackMountClearanceChecks {
           }
           // Whole-run booleans otherwise revisit thousands of remote tooth faces.
           // The rack is a non-overlapping compound of these exact source sections.
-          final volume = if (a.component is materia.machine.transmission.GearRackRun) sectionOverlap(a.component,
+          final volume = if (a.component is materia.machine.motion.transmission.GearRackRun) sectionOverlap(a.component,
             pa,
             b.component,
-            pb) else if (b.component is materia.machine.transmission.GearRackRun) sectionOverlap(b.component,
+            pb) else if (b.component is materia.machine.motion.transmission.GearRackRun) sectionOverlap(b.component,
             pb,
             a.component,
             pa) else cache.overlap(a.component,

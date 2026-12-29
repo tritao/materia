@@ -75,13 +75,13 @@ class SafetyRelay extends AssumedCatalogComponent {
     .component.EffectiveDensities.DinRailElectronics;
 
   override public function presentationView():Null<materia.machine.component.ComponentView> return materia.machine
-    .power.DinRailDevice
+    .control.power.DinRailDevice
     .view();
 
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, n("width"), n("depth"),
-      n("height")) : materia.machine.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, n("width"), n("depth"),
+      n("height")) : materia.machine.control.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
   }
   override public function io():MachineIo return {inputs: ["healthy"], outputs: [], analogOutputs: []};
 

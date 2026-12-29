@@ -13,8 +13,8 @@ import materia.machine.component.ComponentValues;
 import materia.machine.component.MachineComponent;
 import materia.machine.motion.LeadshineServo;
 import materia.machine.motion.ServoMotor;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingPulley;
 import std.thread.Once;
 
 /** Editable drive selection carried by the actual mounting plate recipe.

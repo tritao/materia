@@ -10,9 +10,9 @@ import materia.machine.motion.CableChain;
 import materia.machine.motion.LeadScrewThread;
 import materia.machine.motion.PlanetaryReducer;
 import materia.machine.motion.PowerSupply;
-import materia.machine.transmission.HelicalRack;
-import materia.machine.transmission.PreloadedPinionMount;
-import materia.machine.transmission.TimingBeltProfile;
+import materia.machine.motion.transmission.HelicalRack;
+import materia.machine.motion.transmission.PreloadedPinionMount;
+import materia.machine.motion.transmission.TimingBeltProfile;
 import materia.machine.structural.RectTube;
 import materia.machine.structural.RectTubeMember;
 import materia.cad.modeling.AssemblyState;
@@ -46,7 +46,7 @@ class SheetRouterNewAxesChecks {
         driveY: y ?? rack,
         driveZ: z ?? screw,
         railProfile: "HGH20CA",
-        supplyVoltage: materia.machine.power.DcVoltage(560),
+        supplyVoltage: materia.machine.control.power.DcVoltage(560),
         motor: options?.motor,
         motorX: options?.motorX,
         motorY: options?.motorY,
@@ -214,7 +214,7 @@ class SheetRouterNewAxesChecks {
       preload: baseOpts.preload,
       structure: baseOpts.structure,
       cableChain: baseOpts.cableChain,
-      supplyCurrent: materia.machine.power.DcCurrent(1)
+      supplyCurrent: materia.machine.control.power.DcCurrent(1)
     };
     reject(() -> {
       final assembly = materia.cad.modeling.AssemblyModel('mm');

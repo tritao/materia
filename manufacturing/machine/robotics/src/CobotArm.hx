@@ -123,7 +123,8 @@ class CobotArm extends MachineAssembly {
     // the published arm reach, rather than in the robot's swept workspace.
     final serviceX = reference.reach + 2 * baseFlange.flangeDiameter;
     addComponent("powerSupply",
-      PowerSupply(materia.machine.power.DcVoltage(48), materia.machine.power.DcCurrent(150), 6, 240, 120, 100, 6000),
+      PowerSupply(materia.machine.control.power.DcVoltage(48), materia.machine.control.power.DcCurrent(150), 6, 240,
+      120, 100, 6000),
       AssemblyFrames.translation(serviceX, -180, 0));
     for (i in 0...6) {
       final driverId = 'driver${i + 1}';

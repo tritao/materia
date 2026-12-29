@@ -208,7 +208,8 @@ class FoamCutterChecks {
       throw 'The contactor\'s coil must be held through the emergency stop by the controller\'s enable: $coil';
     final mainsAmps = supply.spec.maxVolts * supply.spec.ratedCurrent / supply.spec.mainsVolts;
     for (id in ["isolator", "contactor", "regulator"]) {
-      final device = cutter.component(id) as? materia.machine.power.PowerSwitch ?? throw '$id is not a power switch';
+      final device = cutter.component(id) as? materia.machine.control.power.PowerSwitch
+        ?? throw '$id is not a power switch';
       if (device.ratedCurrent < mainsAmps)
         throw '$id is rated ${device.ratedCurrent} A, under the transformer\'s $mainsAmps A';
     }

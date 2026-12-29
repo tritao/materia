@@ -2,31 +2,31 @@ import materia.machine.component.AssumedCatalogComponent;
 import materia.machine.component.ComponentValues;
 import materia.machine.control.ControlCabinet;
 import materia.machine.control.SafetyRelay;
+import materia.machine.control.power.BrakeResistor;
+import materia.machine.control.power.CircuitBreaker;
+import materia.machine.control.power.Contactor;
+import materia.machine.control.power.Vfd;
+import materia.machine.milling.routing.AtcSpindle;
+import materia.machine.milling.routing.Collet;
+import materia.machine.milling.routing.DustShoe;
+import materia.machine.milling.routing.Spoilboard;
+import materia.machine.milling.routing.ToolFork;
+import materia.machine.milling.routing.ToolHolder;
+import materia.machine.milling.routing.ToolLengthSetter;
+import materia.machine.milling.routing.ToolRack;
+import materia.machine.milling.routing.VacuumBlower;
+import materia.machine.milling.routing.VacuumTable;
+import materia.machine.milling.routing.VacuumZoneValve;
 import materia.machine.motion.BrakeServo;
 import materia.machine.motion.CableChain;
 import materia.machine.motion.LinearRailSystem;
 import materia.machine.motion.PlanetaryReducer;
-import materia.machine.power.BrakeResistor;
-import materia.machine.power.CircuitBreaker;
-import materia.machine.power.Contactor;
-import materia.machine.power.Vfd;
-import materia.machine.routing.AtcSpindle;
-import materia.machine.routing.Collet;
-import materia.machine.routing.DustShoe;
-import materia.machine.routing.Spoilboard;
-import materia.machine.routing.ToolFork;
-import materia.machine.routing.ToolHolder;
-import materia.machine.routing.ToolLengthSetter;
-import materia.machine.routing.ToolRack;
-import materia.machine.routing.VacuumBlower;
-import materia.machine.routing.VacuumTable;
-import materia.machine.routing.VacuumZoneValve;
+import materia.machine.motion.transmission.HelicalPinion;
+import materia.machine.motion.transmission.HelicalRack;
+import materia.machine.motion.transmission.PreloadedPinionMount;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.SpurGear;
 import materia.machine.structural.LevelingFoot;
-import materia.machine.transmission.HelicalPinion;
-import materia.machine.transmission.HelicalRack;
-import materia.machine.transmission.PreloadedPinionMount;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.SpurGear;
 
 /** SR1 tests: engineering identities, assembly interfaces, recipes, and valid owned solids. */
 class SheetRouterPartsTests {
@@ -101,7 +101,7 @@ class SheetRouterPartsTests {
       final copy = partType.create(part.values());
       check(part.designation == copy.designation, 'direct constructor identity ' + part.designation);
     }
-    final registry = materia.machine.routing.RoutingComponents.registry();
+    final registry = materia.machine.milling.routing.RoutingComponents.registry();
     materia.machine.control.ControlComponents.register(registry);
     for (type in types) {
       check(registry.has(type.id), 'registered ' + type.id);

@@ -2,9 +2,9 @@ import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingInput;
 import materia.machine.assembly.AxisBuilder;
 import materia.machine.motion.LinearRail;
+import materia.machine.motion.transmission.GearRack;
 import materia.machine.structural.InsertMountPattern.MountHoleErrorAllocation;
 import materia.machine.structural.MountHoleDerivation;
-import materia.machine.transmission.GearRack;
 
 class LinearMountTests {
   static var count = 0;

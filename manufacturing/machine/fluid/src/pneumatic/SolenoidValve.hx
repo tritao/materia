@@ -79,7 +79,8 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
   /** Spool body, solenoid coils and its P, A and B ports at their connectors (`PneumaticBodies.valve`). The envelope box is also the mass model. */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, bodyWidth, bodyDepth, bodyHeight)
+    return detail == Envelope
+      ? materia.machine.control.power.DeviceHousing.envelope(b, bodyWidth, bodyDepth, bodyHeight)
       : materia.machine.fluid.pneumatic.PneumaticBodies.valve(b,
       {
         width: bodyWidth,

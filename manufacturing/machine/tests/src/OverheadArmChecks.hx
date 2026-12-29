@@ -7,7 +7,7 @@ import materia.machine.gantry.Gantry;
 import materia.machine.gantry.GantryParts.GantryBoredBracket;
 import materia.machine.gantry.GantrySpec;
 import materia.machine.gantry.GantrySpec.GantryDrive;
-import materia.machine.robot.RobotScene;
+import materia.cadbridge.robot.RobotScene;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
@@ -34,7 +34,7 @@ class OverheadArmFixture extends Gantry {
         dualY: false,
         railProfile: "HGH15CA",
         motorFrame: 34,
-        supplyVoltage: materia.machine.power.DcVoltage(48),
+        supplyVoltage: materia.machine.control.power.DcVoltage(48),
         frontExtension: 800,
         sideExtension: 200,
         frameLift: 1400,

@@ -45,9 +45,9 @@ import materia.machine.motion.ServoMotor;
 import materia.machine.motion.ShaftBrakePart;
 import materia.machine.motion.ShaftCoupling;
 import materia.machine.motion.ShaftEncoder;
-import materia.machine.power.ThreePhaseRectifier;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.control.power.ThreePhaseRectifier;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingPulley;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -354,8 +354,9 @@ class BenchMill extends MachineAssembly implements materia.machine.enclosure.cov
     exposeConnector("toolTip", "tool", "tip");
     group("Electrical");
     attach("powerSupply",
-      ThreePhaseRectifier(materia.machine.power.AcMains(ThreePhase, materia.machine.power.AcRmsVoltage(400), 50),
-      materia.machine.power.DcCurrent(20),
+      ThreePhaseRectifier(materia.machine.control.power.AcMains(ThreePhase,
+      materia.machine.control.power.AcRmsVoltage(400), 50),
+      materia.machine.control.power.DcCurrent(20),
       4,
       240,
       120,
@@ -450,7 +451,7 @@ class BenchMill extends MachineAssembly implements materia.machine.enclosure.cov
     group("Electrical");
     final spindleDriver = "spindleMotorDriver";
     attach(spindleDriver,
-      MotorDriver("GENERIC-400V-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(20)),
+      MotorDriver("GENERIC-400V-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(20)),
       AssemblyFrames.translation(-190, base.depth / 2 - 30, 0),
       "base");
     connectPorts("spindle-power", "powerSupply", "power4", spindleDriver, "power");
@@ -1066,7 +1067,7 @@ class BenchMill extends MachineAssembly implements materia.machine.enclosure.cov
     final driver = motorId + "Driver";
     final index = if (spec.id == "x") 1 else if (spec.id == "y") 2 else 3;
     withGroup("Electrical", () -> attach(driver,
-      MotorDriver("GENERIC-400V-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(20)),
+      MotorDriver("GENERIC-400V-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(20)),
       AssemblyFrames.translation(-190 + index * 65, base.depth / 2 - 30, 0),
       "base"));
     powerCableCuts.push(cableCut(motorPose, zeroPose(driver), 0));

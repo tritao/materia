@@ -14,6 +14,7 @@ import materia.machine.component.Same;
 import materia.machine.document.MachineAssemblyDocuments;
 import materia.machine.fluid.pneumatic.SuctionCup;
 import materia.machine.motion.MotorDriver;
+import materia.machine.motion.transmission.SpurGear;
 import materia.machine.robotics.EndEffector;
 import materia.machine.robotics.RobotFlange;
 import materia.machine.standard.DeepGrooveBearing;
@@ -21,7 +22,6 @@ import materia.machine.structural.LinearAxis;
 import materia.machine.testing.PickingStationFixture.PickingStationConfigFixture;
 import materia.machine.testing.PickingStationFixture.StorageRackFixture;
 import materia.machine.testing.PickingStationPartsFixture.PickingStationRecipesFixture;
-import materia.machine.transmission.SpurGear;
 import std.wire.JsonWire;
 
 class MachineAssemblyDescriptionTests {
@@ -216,10 +216,11 @@ class MachineAssemblyDescriptionTests {
     final spindle = MachineAssembly();
     spindle.addComponent("base", RobotFlange(50));
     spindle.addComponent("servo", materia.machine.motion.ServoMotor.model("GENERIC-SERVO-400W"));
-    spindle.addComponent("driver", MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(10)));
+    spindle.addComponent("driver",
+      MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(10)));
     spindle.addComponent("supply",
-      materia.machine.motion.PowerSupply(materia.machine.power.DcVoltage(310),
-      materia.machine.power.DcCurrent(10),
+      materia.machine.motion.PowerSupply(materia.machine.control.power.DcVoltage(310),
+      materia.machine.control.power.DcCurrent(10),
       1,
       120,
       60,

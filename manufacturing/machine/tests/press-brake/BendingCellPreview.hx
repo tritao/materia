@@ -48,7 +48,7 @@ class BendingCellPreview {
       if (!selected) throw "No checked source grip is available for the clamp handoff";
     }
     cell.addStock(pickup);
-    final tools = materia.machine.robot.RobotScene.robotTools(tool, "arm/tool", null,
+    final tools = materia.cadbridge.robot.RobotScene.robotTools(tool, "arm/tool", null,
       BendingVacuumTool.idealSimulation(tool));
     if (tools.length != 1) throw "Bending cell lost its grouped handling tool";
     // Mission support connectors must exist before the assembly snapshot is exported.

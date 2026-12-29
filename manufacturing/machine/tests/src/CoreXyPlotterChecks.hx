@@ -2,8 +2,8 @@ import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.PosedParts;
 import materia.machine.testing.CoreXyPlotterFixture;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBelt.BeltWrap;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt.BeltWrap;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 

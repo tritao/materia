@@ -15,8 +15,8 @@ import materia.machine.motion.NemaStepper;
 import materia.machine.motion.PowerSupply;
 import materia.machine.robotics.RobotFlange;
 import materia.machine.structural.TSlotExtrusion;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.SpurGear;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.SpurGear;
 
 /** Floor-mounted external axis. Dimensions and cable-chain clearance are design assumptions,
  * while the rack ratio and drive envelope come from its physical parts. Coordinates are mm.
@@ -161,7 +161,7 @@ class LinearTrack extends AxisBuilder {
       {axis: axis, direction: along, pinion: pinion, pinionPose: pinionPose, rack: rack},
       {id: "frameLeft", width: 80, height: 80});
     attach("powerSupply",
-      PowerSupply(materia.machine.power.DcVoltage(48), materia.machine.power.DcCurrent(10), 1),
+      PowerSupply(materia.machine.control.power.DcVoltage(48), materia.machine.control.power.DcCurrent(10), 1),
       AssemblyFrames.translation(start, 550, 0),
       "frameLeft");
     driveRack({axis: axis,
@@ -174,7 +174,7 @@ class LinearTrack extends AxisBuilder {
       rack: rack,
       driverForMotor: _ -> {
         attach("driver",
-          MotorDriver("GENERIC-DM542", materia.machine.power.PhaseRmsCurrent(driverCurrent), 16),
+          MotorDriver("GENERIC-DM542", materia.machine.control.power.PhaseRmsCurrent(driverCurrent), 16),
           AssemblyFrames.translation(start + 150, 550, 0),
           "frameLeft");
         connectPorts("driver-power", "powerSupply", "power1", "driver", "power");

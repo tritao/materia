@@ -2,9 +2,9 @@ import materia.machine.motion.LinearDriveSizing;
 import materia.machine.motion.PlanetaryReducer;
 import materia.machine.motion.RackDriveSizing;
 import materia.machine.motion.ServoMotor;
-import materia.machine.transmission.HelicalPinion;
-import materia.machine.transmission.HelicalRack;
-import materia.machine.transmission.PreloadedPinionMount;
+import materia.machine.motion.transmission.HelicalPinion;
+import materia.machine.motion.transmission.HelicalRack;
+import materia.machine.motion.transmission.PreloadedPinionMount;
 
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -56,7 +56,8 @@ class SheetRouterFemYLoads {
       if (!preload.resists(tooth.separatingN)) failures.push("preload: eccentric separating force at reserved peak");
       final reducer = cast(machine.component("pinionYLeftReducer"), PlanetaryReducer);
       final radius = pinion.pitchDiameter() / 2000;
-      final rack:HelicalRack = materia.machine.transmission.RackGeometry.nominalHelical(machine.component("rackYLeft"));
+      final rack:HelicalRack =
+        materia.machine.motion.transmission.RackGeometry.nominalHelical(machine.component("rackYLeft"));
       final rotary = baseline.rotatingOutputInertiaKgM2;
       final outputPeak = demand.peakForcePerMotorN * radius / rack.n("efficiency")
         + rotary * input.acceleration / radius;

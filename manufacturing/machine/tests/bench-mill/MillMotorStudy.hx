@@ -14,7 +14,7 @@ import materia.machine.milling.MillSpindleIntegrity;
 import materia.machine.milling.MillXYStageLayout;
 import materia.machine.milling.MillingComponents;
 import materia.machine.motion.ServoMotor;
-import materia.machine.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

@@ -9,11 +9,11 @@ import materia.machine.hmi.PartPresets;
 import materia.machine.hmi.PlacedPart;
 import materia.machine.hmi.RotarySwitch;
 import materia.machine.hmi.ThreadedInsert;
-import materia.machine.pendant.PendantBoard;
-import materia.machine.pendant.PendantCase;
-import materia.machine.pendant.PendantCaseDocument;
-import materia.machine.pendant.PendantPresentation;
-import materia.machine.pendant.ReferencePendant;
+import materia.machine.hmi.pendant.PendantBoard;
+import materia.machine.hmi.pendant.PendantCase;
+import materia.machine.hmi.pendant.PendantCaseDocument;
+import materia.machine.hmi.pendant.PendantPresentation;
+import materia.machine.hmi.pendant.ReferencePendant;
 
 class PendantTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;

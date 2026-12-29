@@ -1,8 +1,8 @@
 package materia.machine.assembly;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.machine.transmission.SpurGear;
-import materia.machine.transmission.TransmissionRelation;
+import materia.machine.motion.transmission.SpurGear;
+import materia.machine.motion.transmission.TransmissionRelation;
 import materia.material.ValueBasis;
 
 /** Two spur gears meshed at their profile-shifted centre distance, both rotating about parallel
@@ -43,6 +43,7 @@ class GearPair extends MachineAssembly {
     final baseRadiusSum = (a.baseDiameter + b.baseDiameter) / 2;
     if (!(distance > baseRadiusSum + 1e-10)) {
       throw materia.machine
+        .motion
         .transmission.TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
     }
     centerDistance = distance;

@@ -9,7 +9,7 @@ import materia.cad.modeling.AssemblyState;
 import materia.collision.native.NativeCollisionWorld;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.robot.RobotScene;
+import materia.cadbridge.robot.RobotScene;
 import materia.machine.welding.GasCylinder;
 import materia.machine.welding.WeldMetal;
 import materia.machine.welding.WeldingEquipment;

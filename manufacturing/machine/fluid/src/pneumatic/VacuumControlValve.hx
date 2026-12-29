@@ -52,7 +52,7 @@ class VacuumControlValve extends MachineComponent {
   /** A valve body with its solenoid coil (`PneumaticBodies.valve`). The envelope box is also the mass model. */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, 18, 16,
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, 18, 16,
       26) : materia.machine.fluid.pneumatic.PneumaticBodies.valve(b,
       {
         width: 18,

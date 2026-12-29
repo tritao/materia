@@ -186,8 +186,8 @@ class ToolServicePreview {
       final wrist = ToolServiceModule(ToolServiceSpec(24, rating.harness, 2));
       circuit.group("Tool services");
       circuit.addComponent("supply",
-        materia.machine.motion.PowerSupply(materia.machine.power.DcVoltage(rating.voltage),
-        materia.machine.power.DcCurrent(rating.current)));
+        materia.machine.motion.PowerSupply(materia.machine.control.power.DcVoltage(rating.voltage),
+        materia.machine.control.power.DcCurrent(rating.current)));
       circuit.addComponent("wrist", wrist);
       circuit.addComponent("junction", junction);
       circuit.connectPorts("supply", "supply", "power1", "wrist", "powerIn");

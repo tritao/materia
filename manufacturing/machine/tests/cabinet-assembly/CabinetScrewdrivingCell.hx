@@ -177,7 +177,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     final fitted = cell.arm.tool;
     if (fitted == null || fitted.primaryFrame == null) throw "Controller screw cell needs its declared tool frame";
     final contact = fitted.workingFrameReference(fitted.primaryFrame);
-    final initial = materia.machine.robot.ToolAxisReach.solveFrame(state,
+    final initial = materia.cadbridge.robot.ToolAxisReach.solveFrame(state,
       {
         joints: joints,
         limits: limits,
@@ -201,7 +201,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
-      robotTools: materia.machine.robot.RobotScene.robotTools(fitted, "arm/tool"),
+      robotTools: materia.cadbridge.robot.RobotScene.robotTools(fitted, "arm/tool"),
       robotSensors: scene.robotSensors,
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,

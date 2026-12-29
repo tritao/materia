@@ -2,15 +2,15 @@ import hobber.HobberElectricalPanel;
 import hobber.HobberSkeleton;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.machine.control.BissMaster;
+import materia.machine.control.power.AcMains;
+import materia.machine.control.power.AcRmsVoltage;
+import materia.machine.control.power.DcCurrent;
+import materia.machine.control.power.PhaseRmsCurrent;
+import materia.machine.control.power.ThreePhaseDcSupply;
+import materia.machine.control.power.ThreePhaseRectifier;
 import materia.machine.design.DesignRequirement;
 import materia.machine.motion.MotorDriver;
 import materia.machine.motion.RotaryAxisSpec;
-import materia.machine.power.AcMains;
-import materia.machine.power.AcRmsVoltage;
-import materia.machine.power.DcCurrent;
-import materia.machine.power.PhaseRmsCurrent;
-import materia.machine.power.ThreePhaseDcSupply;
-import materia.machine.power.ThreePhaseRectifier;
 
 class HobberElectricalRack extends HobberUnit {
 

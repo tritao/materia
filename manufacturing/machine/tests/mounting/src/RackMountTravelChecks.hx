@@ -136,8 +136,8 @@ class RackMountTravelChecks {
                   Math.sqrt(x * x + y * y));
               }
             }
-            if ((m.component is materia.machine.transmission.HelicalPinion)) {
-              final pinion = cast(m.component, materia.machine.transmission.HelicalPinion);
+            if ((m.component is materia.machine.motion.transmission.HelicalPinion)) {
+              final pinion = cast(m.component, materia.machine.motion.transmission.HelicalPinion);
               // The diagonal of a gear's square bounding box is not its tip
               // radius. Prove containment of the actual lofted teeth instead.
               final gearRadius = pinion.pitchDiameter() / 2 + pinion.n("normalModule") + 0.05;

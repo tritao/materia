@@ -287,7 +287,7 @@ class TendingReachSceneSetup {
     TendingReachGeometry.memory("arm physical hulls");
     final sourceTool = source.tool;
     if (sourceTool == null) throw "Reach arm has no mounted tool";
-    final tools = materia.machine.robot.RobotScene.robotTools(sourceTool, "arm/tool");
+    final tools = materia.cadbridge.robot.RobotScene.robotTools(sourceTool, "arm/tool");
     final toolMembers = tools[0].members;
     final spacing = TendingReachGeometry.traySpacing(armScene, armPhysical, gripper, graspLocal, tools);
     TendingReachGeometry.memory("tray spacing");

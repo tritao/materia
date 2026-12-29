@@ -8,8 +8,8 @@ import materia.machine.assembly.PosedParts;
 import materia.machine.component.ComponentDetail;
 import materia.machine.component.ComponentValues;
 import materia.machine.component.MachineComponent;
-import materia.machine.routing.Collet;
-import materia.machine.routing.ToolHolder;
+import materia.machine.milling.routing.Collet;
+import materia.machine.milling.routing.ToolHolder;
 
 /** Two-way tool ownership is represented by independent holder roots, including
  * every parked holder. The spindle itself never acquires a second XYZ joint.

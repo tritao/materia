@@ -11,8 +11,8 @@ import materia.machine.motion.DriveWheel;
 import materia.machine.motion.Gearbox;
 import materia.machine.motion.MotorDriver;
 import materia.machine.motion.NemaStepper;
-import materia.machine.power.BatteryPack;
-import materia.machine.power.IsolatedDcConverter;
+import materia.machine.control.power.BatteryPack;
+import materia.machine.control.power.IsolatedDcConverter;
 import materia.machine.structural.RectTube;
 import materia.machine.structural.SeatedPlate;
 import materia.machine.structural.SeatedPlate.PlateSeat;
@@ -242,7 +242,7 @@ class MobileBaseFixture extends MachineAssembly {
   public static final WIDTH:Float = 2 * (BRACKET_Y
     + BRACKET_THICKNESS + HUB_GAP + WHEEL_GEARBOX.length + WHEEL_HUB_LENGTH + WHEEL_WIDTH + 6 + MINIMUM_WEB);
   static function wheelDriver():MotorDriver return MotorDriver("GENERIC-DM542",
-    materia.machine.power.PhaseRmsCurrent(2.8),
+    materia.machine.control.power.PhaseRmsCurrent(2.8),
     16);
   public function wheelSpeed():Float {
     return actuatorFor("driveLeft").maxRate / WHEEL_GEARBOX.ratio;

@@ -4,9 +4,9 @@ import materia.machine.motion.LinearDriveSizing.LinearDriveInput;
 import materia.machine.motion.RackDriveSizing;
 import materia.machine.motion.PlanetaryReducer;
 import materia.machine.motion.ServoMotor;
-import materia.machine.transmission.HelicalPinion;
-import materia.machine.transmission.HelicalRack;
-import materia.machine.transmission.PreloadedPinionMount;
+import materia.machine.motion.transmission.HelicalPinion;
+import materia.machine.motion.transmission.HelicalRack;
+import materia.machine.motion.transmission.PreloadedPinionMount;
 import materia.machine.component.ComponentValues;
 import materia.robot.model.Actuator;
 import materia.robot.model.DriveLoads;
@@ -314,9 +314,9 @@ class SheetRouterSizingChecks {
       }
       // The router's radial preloads are carriers that hold the motor: a spring edit swaps in the same carrier on another spring.
       function respring(member:String, spring:PreloadedPinionMount):Void {
-        final carrier = cast(machine.component(member), materia.machine.transmission.RadialPinionCarrier);
+        final carrier = cast(machine.component(member), materia.machine.motion.transmission.RadialPinionCarrier);
         machine.replaceComponent(member,
-          materia.machine.transmission.RadialPinionCarrier(carrier.purchaseNumber, carrier.motor, spring,
+          materia.machine.motion.transmission.RadialPinionCarrier(carrier.purchaseNumber, carrier.motor, spring,
           carrier.axialCentre));
       }
       respring("pinionXPreload", PreloadedPinionMount());

@@ -32,7 +32,7 @@ class PrinterKlipperTests {
     assertions = 0;
     final printer = CoreXyPrinterFixture();
     final customFrontEnd = materia.machine.control.ThermistorInput(2200,
-      materia.machine.power.DcVoltage(5.0), 2, 30, 20, 4);
+      materia.machine.control.power.DcVoltage(5.0), 2, 30, 20, 4);
     final material = materia.machine.printing.PrintMaterialSpec("Custom feedstock / calibrated setup",
       0.00173, 180, 0.065);
     final customPrinter = CoreXyPrinterFixture(customFrontEnd, material);

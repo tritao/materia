@@ -4,9 +4,9 @@ import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.PosedParts;
 import materia.machine.motion.LinearRail;
 import materia.machine.motion.NemaStepper;
+import materia.machine.motion.transmission.TimingBelt;
 import materia.machine.testing.CoreXyPrinterFixture;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
-import materia.machine.transmission.TimingBelt;
 import materia.project.SceneArtifact;
 
 /** A pulley's coefficients on x and y: it turns `x * x + y * y` pitch radii per millimetre. */

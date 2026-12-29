@@ -4,7 +4,7 @@ import materia.assembly.BeltCalibration;
 import materia.assembly.BeltCalibration.BeltCalibrations;
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt;
 import materia.project.CanonicalJson;
 import materia.robot.model.DriveLoads;
 import materia.robot.model.RobotModel;

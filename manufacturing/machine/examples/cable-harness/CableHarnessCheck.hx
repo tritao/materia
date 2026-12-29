@@ -1,5 +1,5 @@
 import materia.cad.modeling.Part;
-import materia.machine.power.CableHarness;
+import materia.machine.control.power.CableHarness;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;

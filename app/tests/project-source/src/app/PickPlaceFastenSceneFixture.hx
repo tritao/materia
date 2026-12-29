@@ -7,7 +7,7 @@ import materia.machine.control.DigitalSensor;
 import materia.machine.control.RobotController;
 import materia.machine.milling.FixtureBlock;
 import materia.machine.fluid.pneumatic.AirSupply;
-import materia.machine.robot.RobotScene;
+import materia.cadbridge.robot.RobotScene;
 import materia.machine.robotics.DualArmGripperTool;
 import materia.machine.robotics.ParallelGripperSpec;
 import materia.machine.screwdriving.ScrewdriverBit;
@@ -172,7 +172,7 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
     final limits = [for (spec in handling.specs) {
       lower: spec.lower, upper: spec.upper
     }];
-    final park = materia.machine.robot.ToolAxisReach.solve(state,
+    final park = materia.cadbridge.robot.ToolAxisReach.solve(state,
       {
         joints: joints,
         limits: limits,

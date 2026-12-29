@@ -133,9 +133,9 @@ class MachineAssemblyDriveTests {
     assembly.addTransmission("lead", "slide", "turn", Transmission.LeadScrew("screw", "nut"), Same);
     assembly.addComponent("driver",
       MotorDriver("GENERIC-DM542",
-      materia.machine.power.PhaseRmsCurrent(2.8),
+      materia.machine.control.power.PhaseRmsCurrent(2.8),
       16,
-      materia.machine.power.DcVoltage(24)));
+      materia.machine.control.power.DcVoltage(24)));
     assembly.addMotor("drive", "turn", "motor", "driver");
     function definition(machine:MachineAssembly):materia.assembly.AssemblyDefinition {
       final model = AssemblyModel("mm");
@@ -237,9 +237,9 @@ class MachineAssemblyDriveTests {
     if (!rejectedDriver) throw "A non-driver member cannot supply an actuator";
     assembly.addComponent("wrong-family",
       MotorDriver("GENERIC-SERVO-AMP",
-      materia.machine.power.PhaseRmsCurrent(1),
+      materia.machine.control.power.PhaseRmsCurrent(1),
       1,
-      materia.machine.power.DcVoltage(24)));
+      materia.machine.control.power.DcVoltage(24)));
     rejectedDriver = false;
     try assembly.addMotor("bad-family", "turn", "motor",
       "wrong-family") catch (error:Exception) rejectedDriver = '$error'.contains("different drive families");
@@ -274,10 +274,10 @@ class MachineAssemblyDriveTests {
     servoMachine.addComponent("servo", TestServo());
     servoMachine.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaft", {axis: AssemblyVector(0, 1, 0)});
     servoMachine.addComponent("driver",
-      MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(40)));
+      MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(40)));
     servoMachine.addComponent("supply",
-      materia.machine.motion.PowerSupply(materia.machine.power.DcVoltage(48),
-      materia.machine.power.DcCurrent(40),
+      materia.machine.motion.PowerSupply(materia.machine.control.power.DcVoltage(48),
+      materia.machine.control.power.DcCurrent(40),
       1,
       120,
       60,
@@ -338,9 +338,9 @@ class MachineAssemblyDriveTests {
     closed.addMate("encoder-mount", "fixed", "motor", "mountFace", "encoder", "mount");
     closed.addComponent("driver",
       MotorDriver("GENERIC-DM542",
-      materia.machine.power.PhaseRmsCurrent(2.8),
+      materia.machine.control.power.PhaseRmsCurrent(2.8),
       16,
-      materia.machine.power.DcVoltage(24)));
+      materia.machine.control.power.DcVoltage(24)));
     closed.addMotor("closed-drive", "turn", "motor", "driver");
     closed.addEncoder("closed-encoder", "turn", "encoder", "closed-drive");
     MachineAssemblyDescriptionTests.roundTrip(closed, "closed-loop stepper", false);
@@ -450,9 +450,10 @@ class MachineAssemblyDriveTests {
   }
 
   public static function electricalSizing():Void {
-    final mains = materia.machine.power.AcMains(ThreePhase, materia.machine.power.AcRmsVoltage(400), 50);
-    final rectifier = materia.machine.power.ThreePhaseRectifier(mains,
-      materia.machine.power.DcCurrent(20),
+    final mains = materia.machine.control.power.AcMains(ThreePhase, materia.machine.control.power.AcRmsVoltage(400),
+      50);
+    final rectifier = materia.machine.control.power.ThreePhaseRectifier(mains,
+      materia.machine.control.power.DcCurrent(20),
       4,
       240,
       120,
@@ -472,32 +473,32 @@ class MachineAssemblyDriveTests {
     }
     var wrongMains = false;
     try {
-      materia.machine.power.ThreePhaseRectifier(materia.machine.power.AcMains(SinglePhase,
-        materia.machine.power.AcRmsVoltage(230), 50),
-        materia.machine.power.DcCurrent(20));
+      materia.machine.control.power.ThreePhaseRectifier(materia.machine.control.power.AcMains(SinglePhase,
+        materia.machine.control.power.AcRmsVoltage(230), 50),
+        materia.machine.control.power.DcCurrent(20));
     } catch (_:Exception) {
       wrongMains = true;
     }
     if (!wrongMains) throw "A three-phase rectifier accepted single-phase mains";
     final highMotor = materia.machine.motion.ServoMotor.model("GENERIC-HV-SERVO-750W");
-    final highDriver = MotorDriver("GENERIC-400V-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(20));
+    final highDriver = MotorDriver("GENERIC-400V-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(20));
     final highLoad = materia.machine.motion.ServoElectricalLoad(highMotor.actuator("hv", "hv", dc.voltage.volts(), 0.5),
       highMotor.rating.electrical,
       highDriver);
     highLoad.check(highDriver, dc.voltage, "hv");
     MotorDriver.validateVoltage(highDriver.rating, dc.voltage);
     var wrongBus = false;
-    try MotorDriver.validateVoltage(highDriver.rating, materia.machine.power.DcVoltage(310));
+    try MotorDriver.validateVoltage(highDriver.rating, materia.machine.control.power.DcVoltage(310));
     catch (_:Exception) {
       wrongBus = true;
     }
     if (!wrongBus) throw "A 400 V class amplifier accepted a 200 V class DC bus";
     final lowVoltage = materia.machine.motion.ServoMotor.model("GENERIC-LV-SERVO-200W");
-    final lowDriver = MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(25));
+    final lowDriver = MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(25));
     final lowLoad = materia.machine.motion.ServoElectricalLoad(lowVoltage.actuator("lv", "lv", 48, 0.5),
       lowVoltage.rating.electrical,
       lowDriver);
-    lowLoad.check(lowDriver, materia.machine.power.DcVoltage(48), "lv");
+    lowLoad.check(lowDriver, materia.machine.control.power.DcVoltage(48), "lv");
     final lowType = lowVoltage.componentType();
     if (lowType == null) throw "The low-voltage winding needs a saved catalogue recipe";
     final restoredLow = lowType.create(lowVoltage.values()).motorDrive();
@@ -507,8 +508,8 @@ class MachineAssemblyDriveTests {
       throw "Rebuilding the low-voltage catalogue motor changed its winding";
     var lowRejected = false;
     try {
-      lowLoad.check(MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(5)),
-        materia.machine.power.DcVoltage(48),
+      lowLoad.check(MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(5)),
+        materia.machine.control.power.DcVoltage(48),
         "lv");
     } catch (_:Exception) {
       lowRejected = true;
@@ -526,8 +527,8 @@ class MachineAssemblyDriveTests {
       final assembly = MachineAssembly();
       assembly.addComponent("base", RobotFlange(50));
       assembly.addComponent("supply",
-        materia.machine.motion.PowerSupply(materia.machine.power.DcVoltage(310),
-        materia.machine.power.DcCurrent(current),
+        materia.machine.motion.PowerSupply(materia.machine.control.power.DcVoltage(310),
+        materia.machine.control.power.DcCurrent(current),
         2,
         120,
         60,
@@ -538,7 +539,7 @@ class MachineAssemblyDriveTests {
         final driver = 'driver$i';
         assembly.addComponent(id, materia.machine.motion.ServoMotor.model("GENERIC-SERVO-400W"));
         assembly.addComponent(driver,
-          MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(10)));
+          MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(10)));
         assembly.connectPorts('power$i', "supply", 'power${i + 1}', driver, "power");
         assembly.addMateOnAxis('turn$i', "continuous", "base", "face", id, "shaftAxis",
           {axis: AssemblyVector(0, 1, 0)});
@@ -558,20 +559,20 @@ class MachineAssemblyDriveTests {
     final good = definition(bank(12, 3000));
     if (good.actuators == null || good.actuators.length != 2) throw "A correctly sized servo bank lost a drive";
     final motor = materia.machine.motion.ServoMotor.model("GENERIC-SERVO-750W");
-    final driver = MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(10));
+    final driver = MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(10));
     final load = materia.machine.motion.ServoElectricalLoad(motor.actuator("z", "z", 310, 0.5),
       motor.rating.electrical,
       driver);
     var undercurrent = false;
     var undervoltage = false;
     try {
-      load.check(driver, materia.machine.power.DcVoltage(310), "z");
+      load.check(driver, materia.machine.control.power.DcVoltage(310), "z");
     } catch (_:Exception) {
       undercurrent = true;
     }
     try {
-      load.check(MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(20)),
-        materia.machine.power.DcVoltage(48),
+      load.check(MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(20)),
+        materia.machine.control.power.DcVoltage(48),
         "z");
     } catch (_:Exception) {
       undervoltage = true;

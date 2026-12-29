@@ -61,20 +61,20 @@ class CoreXyDriveTests {
         };
       }
     }
-    var carriageBelt:Null<materia.machine.transmission.TimingBelt> = null;
+    var carriageBelt:Null<materia.machine.motion.transmission.TimingBelt> = null;
     for (member in plotter.components()) {
       if (member.id == "beltA") {
         carriageBelt = cast(member.component,
-          materia.machine.transmission.TimingBelt);
+          materia.machine.motion.transmission.TimingBelt);
       }
     }
     var missingEnvelope = false;
     for (path in beltDescription.machine.beltPaths) {
       if (path.belt == "beltA") {
         if (carriageBelt == null) throw "Missing beltA";
-        try materia.machine.transmission.BeltStretch.stiffness(carriageBelt,
+        try materia.machine.motion.transmission.BeltStretch.stiffness(carriageBelt,
           path, "x", "pulleyA",
-          atUpper) catch (error:materia.machine.transmission.TransmissionDesignError) missingEnvelope =
+          atUpper) catch (error:materia.machine.motion.transmission.TransmissionDesignError) missingEnvelope =
           error.message.contains('without limits for joint "y"');
       }
     }

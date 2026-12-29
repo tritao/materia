@@ -9,6 +9,12 @@ import materia.machine.component.ComponentValues;
 import materia.machine.component.MachineComponent;
 import materia.machine.component.MachinedPlate;
 import materia.machine.motion.SteppedShaft;
+import materia.machine.motion.transmission.PinionPivotAnchor;
+import materia.machine.motion.transmission.PinionPreloadHardware.PinionDiscSpringPack;
+import materia.machine.motion.transmission.PinionPreloadHardware.PinionPreloadAdjuster;
+import materia.machine.motion.transmission.PinionPreloadHardware.PinionSpringCup;
+import materia.machine.motion.transmission.PreloadedPinionMount;
+import materia.machine.motion.transmission.RadialPinionCarrier;
 import materia.machine.standard.Bushing;
 import materia.machine.standard.FastenerThreads;
 import materia.machine.standard.FlatWasher;
@@ -16,12 +22,6 @@ import materia.machine.standard.HexNut;
 import materia.machine.standard.RetainingRing;
 import materia.machine.standard.SocketHeadCapScrew;
 import materia.machine.standard.SocketSetScrew;
-import materia.machine.transmission.PinionPivotAnchor;
-import materia.machine.transmission.PinionPreloadHardware.PinionDiscSpringPack;
-import materia.machine.transmission.PinionPreloadHardware.PinionPreloadAdjuster;
-import materia.machine.transmission.PinionPreloadHardware.PinionSpringCup;
-import materia.machine.transmission.PreloadedPinionMount;
-import materia.machine.transmission.RadialPinionCarrier;
 
 typedef RadialPinionIdentity = {
   id:String,

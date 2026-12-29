@@ -63,8 +63,6 @@ dependencies = [
   "materia-machine-drive",
   "materia-machine-enclosure",
   "materia-machine-hobbing",
-  "materia-machine-panels",
-  "materia-machine-power",
   "materia-machine-standard",
   "materia-machine-structural",
   "materia-machine-tooling",

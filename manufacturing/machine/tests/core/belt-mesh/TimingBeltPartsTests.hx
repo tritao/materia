@@ -1,8 +1,8 @@
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBelt.BeltWrap;
-import materia.machine.transmission.TimingBeltMesh;
-import materia.machine.transmission.TimingBeltParts;
-import materia.machine.transmission.TimingBeltProfile;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt.BeltWrap;
+import materia.machine.motion.transmission.TimingBeltMesh;
+import materia.machine.motion.transmission.TimingBeltParts;
+import materia.machine.motion.transmission.TimingBeltProfile;
 
 /** The placed parts of a belt draw what the authored mesh does, at every phase, and moving them rebuilds nothing. */
 class TimingBeltPartsTests {

@@ -11,7 +11,7 @@ import materia.machine.component.ComponentValue;
 import materia.machine.component.ComponentValues;
 import materia.machine.component.Dimension;
 import materia.machine.component.MachineComponent;
-import materia.machine.power.DcVoltage;
+import materia.machine.control.power.DcVoltage;
 import std.thread.Once;
 
 /** Controller ADC front end: NTC to ground, pull-up to an assumed ideal reference.
@@ -95,8 +95,8 @@ class ThermistorInput extends MachineComponent {
   /** A module with two screw terminals per channel along one end (`DeviceHousing.panelModule`). */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, width, depth,
-      height) : materia.machine.power.DeviceHousing.panelModule(b, width, depth, height, {
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, width, depth,
+      height) : materia.machine.control.power.DeviceHousing.panelModule(b, width, depth, height, {
         vents: true,
         terminals: Math.min(16, 2 * channels).toInt()
       });

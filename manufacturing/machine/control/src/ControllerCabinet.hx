@@ -114,8 +114,8 @@ class ControllerCabinet extends MachineComponent {
   /** A door with its seam and handle, and louvred sides (`DeviceHousing.enclosure`). */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, WIDTH, DEPTH,
-      HEIGHT) : materia.machine.power.DeviceHousing.enclosure(b, WIDTH, DEPTH, HEIGHT, {
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, WIDTH, DEPTH,
+      HEIGHT) : materia.machine.control.power.DeviceHousing.enclosure(b, WIDTH, DEPTH, HEIGHT, {
         door: true,
         louvres: true
       });

@@ -42,7 +42,8 @@ typedef ServoRating = {
  */
 class ServoMotor extends MachineComponent implements MotorDrive implements EncoderPart {
   /** Assumed DC bus for the low-voltage servo winding family. */
-  public static final LOW_VOLTAGE_BUS:materia.machine.power.DcVoltage = materia.machine.power.DcVoltage(48);
+  public static final LOW_VOLTAGE_BUS:materia.machine.control.power.DcVoltage =
+    materia.machine.control.power.DcVoltage(48);
   /** Assumed 48 V winding: back EMF uses at most eighty percent of the bus
    * at maximum speed, capped at 0.06 V/(rad/s) line RMS. Rated copper loss
    * is five percent of mechanical output. Resistance scales with the motor. */

@@ -49,7 +49,7 @@ class RotaryHead extends AxisBuilder {
   public final flange:RobotFlange;
   public final flangeZero:AssemblyFrame;
   /** Driver phase current and brake-resistor demand derived from the installed motor curve. */
-  public final driverPhaseCurrent:materia.machine.power.PhaseRmsCurrent;
+  public final driverPhaseCurrent:materia.machine.control.power.PhaseRmsCurrent;
   public final regenerativePower:Float;
   /** Conservative radial clearance for every permitted C/A pose, in millimetres. */
   public final radialEnvelopeMm:Float;
@@ -72,7 +72,7 @@ class RotaryHead extends AxisBuilder {
     }
     flange = RobotFlange(50);
     final servo = ServoMotor.model(SERVO_DESIGNATION);
-    driverPhaseCurrent = materia.machine.power.PhaseRmsCurrent(servo.rating.peakTorque
+    driverPhaseCurrent = materia.machine.control.power.PhaseRmsCurrent(servo.rating.peakTorque
       / servo.rating.electrical.torqueConstant);
     radialEnvelopeMm = hasTilt
       ? Math.sqrt(Math.pow(126 + servo.rating.bodyLength, 2) + Math.pow(servo.rating.bodyDiameter / 2,

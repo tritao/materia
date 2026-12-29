@@ -9,8 +9,8 @@ import materia.machine.motion.LinearRail;
 import materia.machine.motion.LinearRailBlock;
 import materia.machine.motion.MotorDriver;
 import materia.machine.motion.NemaStepper;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.SpurGear;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.SpurGear;
 import materia.assembly.AssemblyFrames;
 
 /** The rack drive is exercised here before a gantry uses the shared builder. */
@@ -61,9 +61,9 @@ class AxisBuilderChecks {
       driverForMotor: _ -> {
         builder.attach("driver",
           MotorDriver("GENERIC-TMC2209",
-          materia.machine.power.PhaseRmsCurrent(1.5),
+          materia.machine.control.power.PhaseRmsCurrent(1.5),
           16,
-          materia.machine.power.DcVoltage(24)),
+          materia.machine.control.power.DcVoltage(24)),
           AssemblyFrames.translation(0, -100, 0),
           "rail");
         return "driver";
@@ -95,7 +95,7 @@ class AxisBuilderChecks {
         "the pinion follows the carriage through the physical rack relation");
     }
     // Transmission geometry probes need unconstrained coordinates even when the real machine has stops.
-    final probe = materia.machine.transmission.BeltPoseContext(definition);
+    final probe = materia.machine.motion.transmission.BeltPoseContext(definition);
     probe.state.setJoint("x", 150.0);
     check(Math.abs(probe.state.joint("x") - 150.0) < 1e-12, "the private pose probe can move beyond machine travel");
     probe.reset();

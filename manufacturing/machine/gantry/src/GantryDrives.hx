@@ -19,11 +19,11 @@ import materia.machine.motion.MotorDriver;
 import materia.machine.motion.NemaStepper;
 import materia.machine.motion.ScrewSupportUnit;
 import materia.machine.motion.ShaftCoupling;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.RackGeometry;
-import materia.machine.transmission.SpurGear;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.RackGeometry;
+import materia.machine.motion.transmission.SpurGear;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingPulley;
 
 /** Fixed/moving members and world placement for a single gantry axis drive. */
 typedef GantryDrivePlacement = {
@@ -44,7 +44,8 @@ class GantryDrives {
       if (rating == null) throw "Gantry stepper needs rated drive data";
       final family = rating.ratedCurrent <= 2 && spec.supplyVoltage.volts() <= 29 ? "GENERIC-TMC2209" : "GENERIC-DM542";
       return MotorDriver(family,
-        materia.machine.power.PhaseRmsCurrent(Math.min(rating.ratedCurrent, family == "GENERIC-TMC2209" ? 2.0 : 3.0)),
+        materia.machine.control.power.PhaseRmsCurrent(Math.min(rating.ratedCurrent,
+        family == "GENERIC-TMC2209" ? 2.0 : 3.0)),
         spec.microsteps);
     }
     final drive = part.motorDrive();
@@ -56,7 +57,7 @@ class GantryDrives {
     if (peak == null) throw "Servo needs peak torque";
     final family = if (spec.supplyVoltage.volts() >= 450) "GENERIC-400V-SERVO-AMP"
       else if (spec.supplyVoltage.volts() >= 200) "GENERIC-AC-SERVO-AMP" else "GENERIC-LV-SERVO-AMP";
-    return MotorDriver(family, materia.machine.power.PhaseRmsCurrent(peak / winding.torqueConstant));
+    return MotorDriver(family, materia.machine.control.power.PhaseRmsCurrent(peak / winding.torqueConstant));
   }
 
   public static function axisPower(gantry:Gantry):{peak:Float, regeneration:Float} {
@@ -367,7 +368,7 @@ class GantryDrives {
           0,
           0,
           selectedMotor.shaftDiameter)
-          : materia.machine.transmission.HelicalPinion(ComponentValues().setNumber("normalModule",
+          : materia.machine.motion.transmission.HelicalPinion(ComponentValues().setNumber("normalModule",
           moduleSize).setInteger("teeth",
           teeth).setNumber("faceWidth",
           width).setNumber("helixAngle",
@@ -412,7 +413,8 @@ class GantryDrives {
         final rackTeeth = Math.ceil((axis.upper + 2 * rackMargin) / rackPitch);
 
         var rackPart:MachineComponent = helix == null ? Rack(moduleSize,
-          rackTeeth, width) : materia.machine.transmission.HelicalRack(ComponentValues().setNumber("normalModule",
+          rackTeeth, width)
+          : materia.machine.motion.transmission.HelicalRack(ComponentValues().setNumber("normalModule",
           moduleSize).setInteger("teeth",
           rackTeeth).setNumber("faceWidth",
           width).setNumber("helixAngle",
@@ -425,7 +427,7 @@ class GantryDrives {
           }
           final sections = Math.ceil((axis.upper
             - axis.lower + 2 * gantry.axisOvertravel(axis.id) + 4 * rackPitch) / 500);
-          final run = materia.machine.transmission.GearRackRun(ComponentValues().setInteger("sections",
+          final run = materia.machine.motion.transmission.GearRackRun(ComponentValues().setInteger("sections",
             sections).setNumber("finishPinDiameter",
             6));
           rackPart = run;

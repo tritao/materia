@@ -52,7 +52,7 @@ class GantryPickerPreviewFixture {
       mobileBase: baseScene.mobileBase,
       missions: [{loop: false,
         steps: steps, powerUpSideOffsets: [{homeSwitch: "switchYRighthome", offset: 0.001}]}],
-      robotTools: materia.machine.robot.RobotScene.robotTools(picker.tool, "tool"),
+      robotTools: materia.cadbridge.robot.RobotScene.robotTools(picker.tool, "tool"),
       robotSensors: baseScene.robotSensors,
       machineMotion: baseScene.machineMotion,
       controllers: baseScene.controllers,

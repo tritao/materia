@@ -16634,7 +16634,7 @@
      "name": "MachineKitComponents",
      "kind": "class",
      "file": "manufacturing/machine/component/src/component/MachineKitComponents.hx",
-     "doc": "MachineKit's built-in component recipes, registered lazily by higher-layer packages\n(such as `materia-machine-standard`, `materia-machine-fluid`, `materia-machine-power`,\n`materia-machine-transmission`, and `machinekit`) via `registerBuiltinProvider`.",
+     "doc": "MachineKit's built-in component recipes, registered lazily by higher-layer packages\n(such as `materia-machine-standard`, `materia-machine-fluid`, `materia-machine-control`,\n`materia-machine-drive`, and `machinekit`) via `registerBuiltinProvider`.",
      "fields": [
       {
        "name": "registerBuiltinProvider",
@@ -42879,7 +42879,7 @@
    ]
   },
   {
-   "name": "materia.machine.power",
+   "name": "materia.machine.control.power",
    "types": [
     {
      "name": "AcMains",
@@ -70022,7 +70022,7 @@
    ]
   },
   {
-   "name": "materia.machine.transmission",
+   "name": "materia.machine.motion.transmission",
    "types": [
     {
      "name": "BeltConnectorRef",

@@ -1,11 +1,11 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.cadbridge.robot.RobotScene;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.control.RobotController;
 import materia.machine.fluid.pneumatic.AirSupply;
-import materia.machine.robot.RobotScene;
 import materia.machine.robotics.ArmGripperTool;
 import materia.machine.robotics.CobotArm;
 import materia.machine.robotics.CobotClass;

@@ -2,8 +2,8 @@ package materia.machine.testing;
 
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
+import materia.cadbridge.robot.RobotScene;
 import materia.machine.assembly.AssemblyPreview;
-import materia.machine.robot.RobotScene;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

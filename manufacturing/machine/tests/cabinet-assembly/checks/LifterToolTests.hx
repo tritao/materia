@@ -1,4 +1,4 @@
-import materia.machine.robot.EndEffectorControls;
+import materia.cadbridge.robot.EndEffectorControls;
 import materia.machine.robotics.RobotFlange;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;

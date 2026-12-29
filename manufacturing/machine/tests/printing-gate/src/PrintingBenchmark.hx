@@ -9,7 +9,7 @@ import materia.cnc.CncController;
 import materia.cnc.printer.PrinterFlavour;
 import materia.cnc.printer.PrinterWriter;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
-import materia.machine.transmission.SpurGear;
+import materia.machine.motion.transmission.SpurGear;
 import materia.motion.robot.MotionSystemBlueprint;
 import materia.motion.robot.ProgramBarrier;
 import materia.motion.robot.ProgramBlocks;

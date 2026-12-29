@@ -29,15 +29,16 @@ class LeadScrew extends MachineComponent {
 
   /** Resolve the coupling from these parts. */
   public static function relation(screw:LeadScrew,
-      nut:LeadScrewNut, alignment:Float):materia.machine.transmission.TransmissionRelation {
+      nut:LeadScrewNut, alignment:Float):materia.machine.motion.transmission.TransmissionRelation {
     if (screw.thread.designation != nut.thread.designation) {
       throw materia.machine
+        .motion
         .transmission.TransmissionDesignError("Lead screw and nut threads differ; update the nut to match the screw");
     }
     // Assembly travel is in millimetres, so this field carries N/mm.
     // AssemblySimulationBridge converts it to N/m with the joint's length scale.
     final result =
-      materia.machine.transmission.TransmissionRelation(2 * Math.PI * alignment / screw.thread.signedLead(),
+      materia.machine.motion.transmission.TransmissionRelation(2 * Math.PI * alignment / screw.thread.signedLead(),
       nut.efficiency(),
       screw.thread.family == Ball ? screw.supportedStiffness(nut) : null,
       nut.backlash(),

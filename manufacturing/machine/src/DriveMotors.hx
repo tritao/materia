@@ -21,7 +21,7 @@ class DriveMotors {
   public static function driverVoltage(flat:FlatAssembly,
       id:String,
       driver:materia.machine.motion.MotorDriver,
-      complete:Bool):Null<materia.machine.power.DcVoltage> {
+      complete:Bool):Null<materia.machine.control.power.DcVoltage> {
     final trace = ServiceNetwork.trace(flat, ServiceNetwork.portRef(id, "power"));
     var voltage = driver.statedVoltage;
     if (trace.supplied) {

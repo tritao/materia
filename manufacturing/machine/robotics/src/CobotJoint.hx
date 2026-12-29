@@ -23,7 +23,7 @@ class CobotJoint extends GearedArmJoint implements materia.machine.motion.Encode
   public final outputRatedTorque:Float;
   public final outputPeakTorque:Float;
   /** Assumed amplifier classes, with headroom above each module's phase RMS peak. */
-  public final driverCurrent:materia.machine.power.PhaseRmsCurrent;
+  public final driverCurrent:materia.machine.control.power.PhaseRmsCurrent;
   static final recipe = Once<ComponentType>();
 
   public function new(public final size:Int,
@@ -59,7 +59,7 @@ class CobotJoint extends GearedArmJoint implements materia.machine.motion.Encode
       Assumed);
     super(diameters[size], lengths[size], pockets[size], pocketLengths[size], null, servo);
     motor = servo;
-    driverCurrent = materia.machine.power.PhaseRmsCurrent([6.0, 8, 16, 40, 100][size]);
+    driverCurrent = materia.machine.control.power.PhaseRmsCurrent([6.0, 8, 16, 40, 100][size]);
     outputRatedTorque = torques[size];
     outputPeakTorque = 2 * outputRatedTorque;
     gearbox = Gearbox(RATIO, EFFICIENCY, pocketDiameter - 1, pocketLength - 1 - inputPilotDepth, 8, true);

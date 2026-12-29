@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyFrames;
-import materia.machine.robot.LaserLineProfiler;
-import materia.machine.robot.LaserLineProfilerFacet;
-import materia.machine.robot.RobotScene;
+import materia.cadbridge.robot.LaserLineProfiler;
+import materia.cadbridge.robot.LaserLineProfilerFacet;
+import materia.cadbridge.robot.RobotScene;
 import materia.machine.robotics.RobotFlange;
 import materia.machine.testing.ArmWeldingToolFixture;
 import materia.machine.testing.MobileWeldingRobotFixture;

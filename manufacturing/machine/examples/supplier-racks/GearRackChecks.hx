@@ -2,10 +2,10 @@ import materia.assembly.AssemblyFrames as F;
 import materia.machine.assembly.PosedParts;
 import materia.machine.component.ComponentValues;
 import materia.machine.component.MachineKitComponents;
-import materia.machine.transmission.GearRack;
-import materia.machine.transmission.GearRackSpec.GearRackCatalog;
-import materia.machine.transmission.HelicalPinion;
-import materia.machine.transmission.RackGeometry;
+import materia.machine.motion.transmission.GearRack;
+import materia.machine.motion.transmission.GearRackSpec.GearRackCatalog;
+import materia.machine.motion.transmission.HelicalPinion;
+import materia.machine.motion.transmission.RackGeometry;
 import materia.material.ValueBasis;
 
 class GearRackChecks {

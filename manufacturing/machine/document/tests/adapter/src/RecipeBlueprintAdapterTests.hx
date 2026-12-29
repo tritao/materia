@@ -14,7 +14,7 @@ import materia.machine.component.ComponentValue;
 import materia.machine.document.RecipeBlueprintAdapter;
 import materia.machine.standard.FlatWasher;
 import materia.machine.standard.HexBolt;
-import materia.machine.transmission.SpurGear;
+import materia.machine.motion.transmission.SpurGear;
 import materia.project.authoring.ComponentAssembly;
 import std.expression.Value;
 import std.test.Expect;

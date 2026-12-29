@@ -1,5 +1,5 @@
-import materia.machine.transmission.HelicalPinion;
-import materia.machine.transmission.HelicalRack;
+import materia.machine.motion.transmission.HelicalPinion;
+import materia.machine.motion.transmission.HelicalRack;
 
 typedef RouterRackRating = {
   var permissibleFeedN:Float;

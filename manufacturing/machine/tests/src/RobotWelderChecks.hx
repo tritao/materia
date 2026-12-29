@@ -1,7 +1,7 @@
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.PosedParts;
-import materia.machine.robot.EndEffectorControls;
+import materia.cadbridge.robot.EndEffectorControls;
 import materia.machine.testing.RobotWelderPreviewFixture;
 import materia.machine.testing.WeldingCellFixture;
 import materia.machine.testing.WeldingWorkpieceFixture;
@@ -410,7 +410,7 @@ class RobotWelderChecks {
         var found:Null<Array<Float>> = null;
         for (seed in seeds(ready)) {
           if (found == null) {
-            found = materia.machine.robot.ToolAxisReach.solve(state,
+            found = materia.cadbridge.robot.ToolAxisReach.solve(state,
               {joints: JOINTS, limits: limits, occurrence: "arm/tool/torch", connector: "tcp"},
               {position: target, direction: {x: wire.x, y: wire.y, z: wire.z}},
               seed);
@@ -448,7 +448,7 @@ class RobotWelderChecks {
               var found:Null<Array<Float>> = null;
               for (seed in seeds(ready)) {
                 if (found == null) {
-                  found = materia.machine.robot.ToolAxisReach.solve(state,
+                  found = materia.cadbridge.robot.ToolAxisReach.solve(state,
                     {joints: JOINTS, limits: limits, occurrence: "arm/tool/torch", connector: "tcp"},
                     {position: target, direction: {x: wire.x, y: wire.y, z: wire.z}},
                     seed);
@@ -563,7 +563,7 @@ class CellAccess implements WeldAccess {
           var found:Null<Array<Float>> = null;
           for (seed in RobotWelderChecks.seeds(ready)) {
             if (found == null) {
-              found = materia.machine.robot.ToolAxisReach.solve(state,
+              found = materia.cadbridge.robot.ToolAxisReach.solve(state,
                 {joints: RobotWelderChecks.JOINTS, limits: limits, occurrence: "arm/tool/torch", connector: "tcp"},
                 {position: target, direction: {x: wire.x, y: wire.y, z: wire.z}},
                 seed);

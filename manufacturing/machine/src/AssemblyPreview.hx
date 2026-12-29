@@ -237,7 +237,7 @@ class AssemblyPreview {
               proxyHulls: proxyHulls
             });
         }
-        final belt = entry.component as? materia.machine.transmission.TimingBelt;
+        final belt = entry.component as? materia.machine.motion.transmission.TimingBelt;
         if (belt != null) {
           final moving = [for (value in machineMotion.belts) if (value.occurrence == entry.id) value];
           rendered = displayBelt(rendered,
@@ -333,9 +333,9 @@ class AssemblyPreview {
         printing: printing ?? scene.printing
       };
 
-  static function displayBelt(part:SceneArtifactPart, belt:materia.machine.transmission.TimingBelt,
+  static function displayBelt(part:SceneArtifactPart, belt:materia.machine.motion.transmission.TimingBelt,
       side:Int):SceneArtifactPart {
-    final mesh = materia.machine.transmission.TimingBeltMesh.build(belt, 0.0, side);
+    final mesh = materia.machine.motion.transmission.TimingBeltMesh.build(belt, 0.0, side);
     return displayMesh(part, mesh);
   }
 
@@ -384,7 +384,7 @@ class AssemblyPreview {
     final belts:Array<materia.project.SceneArtifact.SceneArtifactBeltVisual> = [];
     for (path in flat.beltPaths) {
       if (!flat.hasMember(path.belt)) continue;
-      final belt = flat.member(path.belt) as? materia.machine.transmission.TimingBelt;
+      final belt = flat.member(path.belt) as? materia.machine.motion.transmission.TimingBelt;
       if (belt == null) continue;
       final wraps = belt.wraps();
       var driver = -1;
@@ -408,7 +408,7 @@ class AssemblyPreview {
         thickness: belt.thickness,
         driverJoint: driverJoint,
         driverWrap: driver,
-        driverSign: materia.machine.transmission.BeltStretch.axisSign(assembly.definition(),
+        driverSign: materia.machine.motion.transmission.BeltStretch.axisSign(assembly.definition(),
           materia.cad.modeling.AssemblyState(assembly.definition()),
           path.belt,
           driverJoint,

@@ -22,8 +22,8 @@ import materia.machine.motion.LinearRailBlock;
 import materia.machine.motion.MotorDriver;
 import materia.machine.motion.NemaStepper;
 import materia.machine.structural.SeatedPlate;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.SpurGear;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.SpurGear;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
@@ -383,9 +383,9 @@ class AssemblyIntegrityTests {
       final driver = (motorId:String) -> {
         builder.attach("driver",
           MotorDriver("GENERIC-TMC2209",
-          materia.machine.power.PhaseRmsCurrent(1.5),
+          materia.machine.control.power.PhaseRmsCurrent(1.5),
           16,
-          materia.machine.power.DcVoltage(24)),
+          materia.machine.control.power.DcVoltage(24)),
           AssemblyFrames.translation(0, -100, 0),
           "rail");
         return "driver";
@@ -535,7 +535,8 @@ class AssemblyIntegrityTests {
       "a screw turning about a line 5 mm beside its axis is found");
     check(found(LeadScrew(thread, 150), "revolute", AssemblyVector(0, 1, 0), 0) == 1,
       "a screw on a revolute joint across its axis is found");
-    final pulley = () -> materia.machine.transmission.TimingPulley(materia.machine.transmission.TimingBeltProfile.HTD5M,
+    final pulley = () -> materia.machine.motion
+      .transmission.TimingPulley(materia.machine.motion.transmission.TimingBeltProfile.HTD5M,
       20, 20, 15);
     check(found(pulley(), "continuous", AssemblyVector(0, 0, 1), 0) == 0,
       "a pulley spinning about its own axis passes");

@@ -1,5 +1,0 @@
-rootPackage = "materia.machine.power"
-dependencies = ["materia-cad", "materia-machine-catalog", "materia-machine-component", "materia-project"]
-
-[package]
-name = "materia-machine-power"

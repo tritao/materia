@@ -35,11 +35,11 @@ import materia.machine.standard.ParallelKey;
 import materia.machine.standard.RetainingRing;
 import materia.machine.standard.ShaftCollar;
 import materia.machine.standard.SocketHeadCapScrew;
-import materia.machine.transmission.Sprocket;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBelt.BeltWrap;
-import materia.machine.transmission.TimingBeltProfile;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.Sprocket;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt.BeltWrap;
+import materia.machine.motion.transmission.TimingBeltProfile;
+import materia.machine.motion.transmission.TimingPulley;
 import materia.project.SceneArtifact;
 import std.test.Shards;
 

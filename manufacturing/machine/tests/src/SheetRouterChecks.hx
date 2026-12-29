@@ -19,7 +19,8 @@ class SheetRouterChecks {
     final wheel = machine.component("pinionX");
     final longRack = machine.component("rackX");
     final rack =
-      materia.machine.transmission.HelicalRack(materia.machine.transmission.RackGeometry.nominalHelical(longRack)
+      materia.machine.motion
+      .transmission.HelicalRack(materia.machine.motion.transmission.RackGeometry.nominalHelical(longRack)
       .values().setInteger("teeth",
       80));
     final mount = machine.rackMountFor({id: "x", lower: 0.0, upper: 0.0, initial: 0.0}, longRack, "beam");
@@ -49,10 +50,10 @@ class SheetRouterChecks {
   }
   public static function run():Void {
     final short =
-      materia.machine.transmission.HelicalRack(materia.machine.component.ComponentValues().setInteger("teeth",
+      materia.machine.motion.transmission.HelicalRack(materia.machine.component.ComponentValues().setInteger("teeth",
       80)).geometry();
     final segmented =
-      materia.machine.transmission.HelicalRack(materia.machine.component.ComponentValues().setInteger("teeth",
+      materia.machine.motion.transmission.HelicalRack(materia.machine.component.ComponentValues().setInteger("teeth",
       81)).geometry();
     check(segmented.valid(), "segmented full-length rack is a valid compound");
     near(segmented.volume() / 81, short.volume() / 80, "whole-pitch rack segmentation preserves volume");

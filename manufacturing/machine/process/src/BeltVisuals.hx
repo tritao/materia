@@ -3,11 +3,11 @@ package materia.machine.process;
 import NativeKitScene;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBelt.BeltWrap;
-import materia.machine.transmission.TimingBeltParts;
-import materia.machine.transmission.TimingBeltParts.BeltPartMesh;
-import materia.machine.transmission.TimingBeltParts.BeltPlacement;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt.BeltWrap;
+import materia.machine.motion.transmission.TimingBeltParts;
+import materia.machine.motion.transmission.TimingBeltParts.BeltPartMesh;
+import materia.machine.motion.transmission.TimingBeltParts.BeltPlacement;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.SessionBuildContext;
@@ -165,7 +165,7 @@ class BeltVisuals {
       final wrap = visual.wraps[i];
       wraps.push(BeltWrap(display.currentX[i], display.currentY[i], wrap.radius, wrap.side));
     }
-    final belt = TimingBelt(materia.machine.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
+    final belt = TimingBelt(materia.machine.motion.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
       visual.width,
       wraps);
     display.route = wraps;

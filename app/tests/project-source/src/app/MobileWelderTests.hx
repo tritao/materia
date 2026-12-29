@@ -20,7 +20,7 @@ import std.collections.ReadonlyArray;
   .session.MissionEnergyTransfer) @:access(materia.process
   .skill.FindContactWork) @:access(materia.process.ProbePosePlanner) @:access(materia.process.ContactProbeRunner) @:access(materia.process
   .perception.ContactRegistrationSequence) @:access(materia.process
-  .simulation.SimulatedWelder) @:access(materia.machine.power.BatterySimulator) class MobileWelderTests {
+  .simulation.SimulatedWelder) @:access(materia.machine.control.power.BatterySimulator) class MobileWelderTests {
   static function torch(mission:MissionPlayer):MissionWelding {
     final welding = mission.welding;
     if (welding == null) throw "The mobile welding mission has no torch";

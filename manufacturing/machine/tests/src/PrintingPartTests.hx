@@ -1,5 +1,6 @@
 import materia.machine.component.ComponentDetail;
 import materia.machine.motion.NemaStepper;
+import materia.machine.motion.transmission.SpurGear;
 import materia.machine.printing.Extruder;
 import materia.machine.printing.Fan;
 import materia.machine.printing.HeatedBed;
@@ -7,7 +8,6 @@ import materia.machine.printing.HeaterCartridge;
 import materia.machine.printing.Hotend;
 import materia.machine.printing.Nozzle;
 import materia.machine.printing.Thermistor;
-import materia.machine.transmission.SpurGear;
 
 /** The printing parts: thermistor curve, heater power, thermal and flow values, extruder rotation, masses and connectors. */
 class PrintingPartTests {
@@ -23,7 +23,8 @@ class PrintingPartTests {
     PrintMaterialTests.run();
     // The 100k beta-3950 curve: 100k at 25 C, and the usual round numbers at 60, 100 and 210 C.
     final thermistor = Thermistor();
-    final frontEnd = materia.machine.control.ThermistorInput(4700, materia.machine.power.DcVoltage(3.3), 2, 30, 20, 4);
+    final frontEnd = materia.machine.control.ThermistorInput(4700, materia.machine.control.power.DcVoltage(3.3), 2, 30,
+      20, 4);
     close(frontEnd.voltage(4700), 1.65, "matched NTC and pull-up halve the reference");
     close(frontEnd.voltage(0), 0, "shorted NTC reaches ground");
     close(frontEnd.voltage(Math.POSITIVE_INFINITY), 3.3, "open NTC reaches the reference");

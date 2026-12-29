@@ -212,7 +212,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     if (variant != HOUSING) return null;
     if (amplifier == null) {
       amplifier = MotorDriver(D.INTEGRATED_AMPLIFIER,
-        materia.machine.power.PhaseRmsCurrent(D.MOTOR_MAX_CURRENT));
+        materia.machine.control.power.PhaseRmsCurrent(D.MOTOR_MAX_CURRENT));
     }
     return amplifier;
   }

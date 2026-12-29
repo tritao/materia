@@ -212,7 +212,7 @@ class ScrewdrivingAccessFixture implements ScrewAccess {
         }
         for (seed in seeds) {
           if (!found) {
-            final q = materia.machine.robot.ToolAxisReach.solveFrame(state,
+            final q = materia.cadbridge.robot.ToolAxisReach.solveFrame(state,
               {joints: joints, limits: limits, occurrence: tcpMember, connector: tcpConnector},
               socket,
               seed,

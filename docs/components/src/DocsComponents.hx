@@ -62,12 +62,12 @@ class DocsComponents {
     materia.machine.hobbing.HobbingComponents.register(registry);
     materia.machine.fluid.hydraulic.HydraulicComponents.register(registry);
     materia.machine.milling.MillingComponents.register(registry);
-    materia.machine.pendant.PendantComponents.register(registry);
+    materia.machine.hmi.pendant.PendantComponents.register(registry);
     materia.machine.fluid.pneumatic.PneumaticComponents.register(registry);
     materia.machine.pressbrake.PressBrakeComponents.register(registry);
     materia.machine.printing.PrintingComponents.register(registry);
     materia.machine.robotics.RoboticsComponents.register(registry);
-    materia.machine.routing.RoutingComponents.register(registry);
+    materia.machine.milling.routing.RoutingComponents.register(registry);
     materia.machine.structural.StructuralComponents.register(registry);
     materia.machine.tooling.ToolingComponents.register(registry);
     materia.machine.control.vision.VisionComponents.register(registry);

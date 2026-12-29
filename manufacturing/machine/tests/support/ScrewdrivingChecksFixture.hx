@@ -1,8 +1,8 @@
 package materia.machine.testing;
 
 import materia.assembly.AssemblyFrames;
+import materia.cadbridge.robot.ToolAxisReach;
 import materia.machine.assembly.PosedParts;
-import materia.machine.robot.ToolAxisReach;
 import materia.machine.standard.ScrewFastener;
 
 /** CAD design checks for ScrewdrivingCellFixture, with named failures; they do not plan a driving mission. */

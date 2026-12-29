@@ -25,10 +25,10 @@ import materia.machine.printing.Nozzle;
 import materia.machine.printing.PrintedPart;
 import materia.machine.printing.Thermistor;
 import materia.machine.structural.TSlotExtrusion;
-import materia.machine.transmission.SpurGear;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBelt.BeltWrap;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.SpurGear;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt.BeltWrap;
+import materia.machine.motion.transmission.TimingPulley;
 
 private typedef PrinterHomingLayout = {
   xSpec:PrinterAxisSpec,
@@ -138,7 +138,7 @@ class CoreXyPrinterFixture extends AxisBuilder {
     super();
     printMaterial = material ?? materia.machine.printing.PrintMaterialSpec.assumedPla175();
     thermistorInput = frontEnd ?? materia.machine.control.ThermistorInput(4700,
-      materia.machine.power.DcVoltage(3.3),
+      materia.machine.control.power.DcVoltage(3.3),
       2,
       30,
       20,
@@ -685,7 +685,8 @@ class CoreXyPrinterFixture extends AxisBuilder {
     final id = motorId + "Driver";
     if (!supplyAdded) {
       withGroup("Electrical", () -> attach("powerSupply",
-        PowerSupply(materia.machine.power.DcVoltage(SUPPLY_VOLTS), materia.machine.power.DcCurrent(20), 8),
+        PowerSupply(materia.machine.control.power.DcVoltage(SUPPLY_VOLTS), materia.machine.control.power.DcCurrent(20),
+        8),
         AssemblyFrames.translation(0, FRONT_Y + 40, 26),
         "basePlate"));
       supplyAdded = true;
@@ -693,7 +694,7 @@ class CoreXyPrinterFixture extends AxisBuilder {
     final extruderMotor = motorId == "motorE";
     withGroup("Electrical", () -> attach(id,
       MotorDriver("GENERIC-TMC2209",
-      materia.machine.power.PhaseRmsCurrent(extruderMotor ? EXTRUDER_DRIVER_CURRENT : DRIVER_CURRENT),
+      materia.machine.control.power.PhaseRmsCurrent(extruderMotor ? EXTRUDER_DRIVER_CURRENT : DRIVER_CURRENT),
       MICROSTEPS),
       AssemblyFrames.translation(-120 + 40 * driverIndex++, FRONT_Y + 80, 26),
       "basePlate"));

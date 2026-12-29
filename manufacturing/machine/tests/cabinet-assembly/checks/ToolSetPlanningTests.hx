@@ -39,7 +39,7 @@ class ToolSetPlanningTests {
       final master = state.worldConnector("arm/tool/robot/master", "tool");
       final half = state.worldConnector("arm/tool/tool/half", "master");
       check(distance(master, half) < 1e-8 && angle(master, half) < 1e-7, "Actual changer mating frames must coincide");
-      final tools = materia.machine.robot.RobotScene.robotTools(configuration, "arm/tool");
+      final tools = materia.cadbridge.robot.RobotScene.robotTools(configuration, "arm/tool");
       final scene:materia.project.SceneArtifact.SceneArtifactData = {
         lengthUnit: "mm",
         metresPerUnit: 0.001,

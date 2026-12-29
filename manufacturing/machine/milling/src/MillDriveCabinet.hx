@@ -4,11 +4,11 @@ import materia.assembly.AssemblyFrames as F;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.ComponentValues;
 import materia.machine.control.ControlCabinet;
+import materia.machine.control.power.AcMains;
+import materia.machine.control.power.DcCurrent;
+import materia.machine.control.power.PhaseRmsCurrent;
+import materia.machine.control.power.ThreePhaseRectifier;
 import materia.machine.motion.MotorDriver;
-import materia.machine.power.AcMains;
-import materia.machine.power.DcCurrent;
-import materia.machine.power.PhaseRmsCurrent;
-import materia.machine.power.ThreePhaseRectifier;
 
 /** One servo amplifier in the cabinet: its member id, catalogue designation and current limit. */
 typedef MillAmplifier = {id:String, designation:String, current:PhaseRmsCurrent};

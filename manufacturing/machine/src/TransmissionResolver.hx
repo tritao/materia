@@ -3,14 +3,14 @@ package materia.machine.assembly;
 import materia.machine.assembly.MachineAssemblyDescription.TransmissionRecord;
 import materia.machine.assembly.Sense.SenseTools;
 import materia.machine.component.MachineComponent;
-import materia.machine.transmission.RackGeometry;
-import materia.machine.transmission.RollerChainSource;
-import materia.machine.transmission.Sprocket;
-import materia.machine.transmission.SpurGear;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingPulley;
-import materia.machine.transmission.TransmissionDesignError;
-import materia.machine.transmission.TransmissionRelation;
+import materia.machine.motion.transmission.RackGeometry;
+import materia.machine.motion.transmission.RollerChainSource;
+import materia.machine.motion.transmission.Sprocket;
+import materia.machine.motion.transmission.SpurGear;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingPulley;
+import materia.machine.motion.transmission.TransmissionDesignError;
+import materia.machine.motion.transmission.TransmissionRelation;
 import materia.material.ValueBasis;
 
 /** Resolve a saved source against the assembly's current members. */

@@ -1,11 +1,11 @@
 package materia.machine.assembly;
 import materia.machine.assembly.AxisBuilder.AxisSpec;
 import materia.machine.component.MachineComponent;
-import materia.machine.transmission.GearRack;
-import materia.machine.transmission.GearRackRun;
-import materia.machine.transmission.HelicalRack;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.RackGeometry;
+import materia.machine.motion.transmission.GearRack;
+import materia.machine.motion.transmission.GearRackRun;
+import materia.machine.motion.transmission.HelicalRack;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.RackGeometry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames;
 import materia.machine.assembly.Sense;

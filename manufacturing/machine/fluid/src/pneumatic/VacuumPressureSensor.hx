@@ -58,7 +58,7 @@ class VacuumPressureSensor extends MachineComponent {
   /** Body with its display window, on its port boss (`PneumaticBodies.sensor`). The envelope box is also the mass model. */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, 20, 15,
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, 20, 15,
       25) : materia.machine.fluid.pneumatic.PneumaticBodies.sensor(b, 20, 15, 25);
   }
 

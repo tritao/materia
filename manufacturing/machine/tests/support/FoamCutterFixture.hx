@@ -34,8 +34,8 @@ import materia.machine.motion.NemaStepper;
 import materia.machine.motion.PowerSupply;
 import materia.machine.motion.ScrewSupportUnit;
 import materia.machine.motion.ShaftCoupling;
-import materia.machine.power.PowerCable;
-import materia.machine.power.PowerSwitch;
+import materia.machine.control.power.PowerCable;
+import materia.machine.control.power.PowerSwitch;
 import materia.machine.standard.ClearanceFit;
 import materia.machine.structural.FlatBar;
 import materia.machine.structural.FrameAssembly;
@@ -49,8 +49,8 @@ import materia.machine.structural.StructuralFrame.FrameJoining;
 import materia.machine.structural.StructuralFrame.FrameJoint;
 import materia.machine.structural.TSlotExtrusion;
 import materia.machine.structural.WeldedFrame.FrameSeat;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.SpurGear;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.SpurGear;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -817,8 +817,8 @@ class FoamCutterFixture extends AxisBuilder {
     }
     place("cabinetBase", SeatedPlate("FOAM-CABINET-BASE", 700, 600, 20, "Electronics base", seats),
       AssemblyFrames.translation(CABINET_X, CABINET_Y, 0));
-    mount("driverSupply", PowerSupply(materia.machine.power.DcVoltage(SUPPLY_VOLTS),
-      materia.machine.power.DcCurrent(10), 4), "mount", "cabinetBase", "driverSupply");
+    mount("driverSupply", PowerSupply(materia.machine.control.power.DcVoltage(SUPPLY_VOLTS),
+      materia.machine.control.power.DcCurrent(10), 4), "mount", "cabinetBase", "driverSupply");
     // The motion controller (a Mach3 USB motion card's cabinet): one step/direction output per axis.
     mount("controller", CncController(4, 8, 8, 0), "mount", "cabinetBase", "controller");
   }
@@ -858,7 +858,7 @@ class FoamCutterFixture extends AxisBuilder {
     final id = motorId + "Driver";
     final rating = motor.rating();
     final current = rating == null ? 2.8 : Math.min(rating.ratedCurrent, 3.0);
-    mount(id, MotorDriver("GENERIC-DM542", materia.machine.power.PhaseRmsCurrent(current), MICROSTEPS), "mount",
+    mount(id, MotorDriver("GENERIC-DM542", materia.machine.control.power.PhaseRmsCurrent(current), MICROSTEPS), "mount",
       "cabinetBase", 'driver$driverIndex');
     driverIndex++;
     connectPorts('$id-power', "driverSupply", 'power$driverIndex', id, "power");

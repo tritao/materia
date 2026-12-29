@@ -221,7 +221,7 @@ class GantryClearanceChecks {
         // congruent relative poses; the separate tooth sweep covers the period.
         final part = pinions.get(pair.pinion);
         if (part == null) throw "Missing rack pinion";
-        final wheel = materia.machine.transmission.RackGeometry.pinion(part);
+        final wheel = materia.machine.motion.transmission.RackGeometry.pinion(part);
         final relative =
           materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(state.worldPose(pair.rack)),
           state.worldPose(pair.pinion));

@@ -314,7 +314,7 @@ import app.scene.GeneratedMeshes;
     near(screw.connector("retainer").frame.z + hardware.connector("bearingFace").frame.z,
       25,
       "retainer bears at fixed support face");
-    final pulley = materia.machine.transmission.TimingPulley(HTD5M, 20, 12, 15).geometry();
+    final pulley = materia.machine.motion.transmission.TimingPulley(HTD5M, 20, 12, 15).geometry();
     final mountedPulley = pulley.translated(Vector(0, 0, 5));
     pulley.close();
     overlap = mountedPulley.intersect(placed);

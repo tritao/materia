@@ -9,10 +9,8 @@ dependencies = [
   "materia-machine-design",
   "materia-machine-drive",
   "materia-machine-fluid",
-  "materia-machine-power",
   "materia-machine-standard",
   "materia-machine-structural",
-  "materia-machine-transmission",
   "materia-material",
   "materia-project",
 ]

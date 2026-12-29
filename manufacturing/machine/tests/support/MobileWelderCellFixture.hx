@@ -3,7 +3,7 @@ package materia.machine.testing;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.power.BatteryCharger;
+import materia.machine.control.power.BatteryCharger;
 import materia.machine.testing.MobileBaseCellFixture.RoomBlock;
 import materia.machine.testing.RobotArmFixture.ArmTable;
 import materia.machine.welding.WeldingEquipment;

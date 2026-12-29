@@ -71,13 +71,14 @@ class CoreXyTests extends MotionKitTestSupport {
   }
 
   public function testBeltDisplay():Void {
-    final belt = materia.machine.transmission.TimingBelt.twoPulley(materia.machine.transmission.TimingBeltProfile.GT2,
+    final belt = materia.machine.motion.transmission.TimingBelt
+      .twoPulley(materia.machine.motion.transmission.TimingBeltProfile.GT2,
       20,
       20,
       100,
       6);
-    final a = materia.machine.transmission.TimingBeltMesh.build(belt, 0.0);
-    final b = materia.machine.transmission.TimingBeltMesh.build(belt, belt.pitch * 0.25);
+    final a = materia.machine.motion.transmission.TimingBeltMesh.build(belt, 0.0);
+    final b = materia.machine.motion.transmission.TimingBeltMesh.build(belt, belt.pitch * 0.25);
     check(a.positions.length > 1000 && a.indices.length > 1000, "the display belt has a tooth mesh");
     var different = a.positions.length != b.positions.length;
     for (i in 0...Math.min(a.positions.length,
@@ -85,7 +86,7 @@ class CoreXyTests extends MotionKitTestSupport {
       if (Math.abs(a.positions[i] - b.positions[i]) > 1e-8) different = true;
     }
     check(different, "the driving pulley's material phase moves the tooth mesh");
-    final cycle = materia.machine.transmission.TimingBeltMesh.build(belt, belt.pitch);
+    final cycle = materia.machine.motion.transmission.TimingBeltMesh.build(belt, belt.pitch);
     check(cycle.positions.length == a.positions.length, "one tooth pitch preserves mesh topology");
     for (i in 0...a.positions.length) {
       near(cycle.positions[i],

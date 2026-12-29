@@ -1,7 +1,7 @@
 entry = "CableHarnessCheck"
 sourceRoots = ["."]
 outputDir = "../../../../build/suppliers/lcsccable/cad-check"
-dependencies = ["materia-machine", "materia-machine-power"]
+dependencies = ["materia-machine", "materia-machine-control"]
 
 [package]
 name = "materia-machine-cable-harness-check"

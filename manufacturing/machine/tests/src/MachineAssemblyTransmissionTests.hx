@@ -16,10 +16,10 @@ import materia.machine.motion.LeadScrewThread;
 import materia.machine.motion.MotorDriver;
 import materia.machine.motion.NemaStepper;
 import materia.machine.robotics.RobotFlange;
-import materia.machine.transmission.SpurGear;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBeltProfile;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.SpurGear;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBeltProfile;
+import materia.machine.motion.transmission.TimingPulley;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -66,7 +66,7 @@ class MachineAssemblyTransmissionTests {
       final mapped = materia.machine.assembly.TransmissionResolver.mapSource(source, id -> "unit/" + id);
       if (Equality.equals(source, mapped)) throw "An included transmission lost its member prefix";
     }
-    final sprocket = materia.machine.transmission.Sprocket.forChain("ANSI25", 20, 5, 8);
+    final sprocket = materia.machine.motion.transmission.Sprocket.forChain("ANSI25", 20, 5, 8);
     final chainRecord:materia.machine.assembly.MachineAssemblyDescription.TransmissionRecord = {
       coupling: "chain",
       source: Transmission.RollerChain(null, "sprocket"),
@@ -238,7 +238,7 @@ class MachineAssemblyTransmissionTests {
       0.5,
       "belt reduction keeps direction and derives tooth ratio");
     var wrongSense = false;
-    try materia.machine.transmission.BeltStretch.reduction(belt,
+    try materia.machine.motion.transmission.BeltStretch.reduction(belt,
       {
         belt: "belt",
         wraps: [{instanceId: "driver", connectorName: "front"}, {instanceId: "driven", connectorName: "front"}]
@@ -246,12 +246,12 @@ class MachineAssemblyTransmissionTests {
       {leader: "input", follower: "output", driver: "driver", driven: "driven"},
       assembly.definition(),
       TimingBelt.reduction(belt, TimingPulley(GT2, 20, 8, 6), TimingPulley(GT2, 40, 8, 6), -1))
-    catch (_:materia.machine.transmission.TransmissionDesignError) wrongSense = true;
+    catch (_:materia.machine.motion.transmission.TransmissionDesignError) wrongSense = true;
     if (!wrongSense) throw "Opposite Sense on a plain loop must be rejected";
     final serpentine = TimingBelt(GT2,
       6,
       [BeltWrap(0, 0, 10, 1), BeltWrap(100, 0, 10, -1), BeltWrap(50, 60, 10, 1)]);
-    if (materia.machine.transmission.BeltStretch.contactDirection(serpentine,
+    if (materia.machine.motion.transmission.BeltStretch.contactDirection(serpentine,
       0, 1) != -1) {
       throw "Back-side serpentine contact must reverse pulley direction";
     }
@@ -270,19 +270,20 @@ class MachineAssemblyTransmissionTests {
     if (contacts.length != 2) throw "Both leader and follower belt contacts need tooth clearance";
     assembly.addComponent("motor", NemaStepper.frame(23));
     final driver = MotorDriver("GENERIC-DM542",
-      materia.machine.power.PhaseRmsCurrent(2.8),
+      materia.machine.control.power.PhaseRmsCurrent(2.8),
       16,
-      materia.machine.power.DcVoltage(24));
+      materia.machine.control.power.DcVoltage(24));
     final undriven = assembly.encode();
     assembly.addComponent("amplifier", driver);
     assembly.addMotor("motor-drive", "input", "motor", "amplifier");
     if (assembly.check().hasErrors()) throw "Normal NEMA 23 usable torque must fit a 20-tooth GT2-6 belt";
     final overvoltage = MachineAssembly.decode(assembly.encode());
     overvoltage.replaceComponent("amplifier", MotorDriver("GENERIC-DM542",
-      materia.machine.power.PhaseRmsCurrent(2.8),
+      materia.machine.control.power.PhaseRmsCurrent(2.8),
       16));
     overvoltage.addComponent("overSupply",
-      materia.machine.motion.PowerSupply(materia.machine.power.DcVoltage(60), materia.machine.power.DcCurrent(10)));
+      materia.machine.motion.PowerSupply(materia.machine.control.power.DcVoltage(60),
+      materia.machine.control.power.DcCurrent(10)));
     overvoltage.connectPorts("overPower", "overSupply", "power1", "amplifier", "power");
     final faults = overvoltage.check();
     if (!faults.hasErrors()) throw "An overvoltage belt motor must report a design error";
@@ -290,7 +291,7 @@ class MachineAssemblyTransmissionTests {
     if (assembly.check().hasErrors()) throw "A repaired belt motor must clear its design error";
     // Wired, its voltage is known only once a supply is connected, so the mismatch shows in the finished assembly.
     final servoAmplifier = MotorDriver("GENERIC-SERVO-AMP",
-      materia.machine.power.PhaseRmsCurrent(2.8));
+      materia.machine.control.power.PhaseRmsCurrent(2.8));
     // A bus amplifier has no step input, so it cannot stand in for the fitted stepper driver.
     var swapRefused = false;
     try MachineAssembly.decode(assembly.encode()).replaceComponent("amplifier", servoAmplifier)
@@ -300,15 +301,16 @@ class MachineAssemblyTransmissionTests {
     mismatched.addComponent("amplifier", servoAmplifier);
     mismatched.addMotor("motor-drive", "input", "motor", "amplifier");
     mismatched.addComponent("servoSupply",
-      materia.machine.motion.PowerSupply(materia.machine.power.DcVoltage(24), materia.machine.power.DcCurrent(10)));
+      materia.machine.motion.PowerSupply(materia.machine.control.power.DcVoltage(24),
+      materia.machine.control.power.DcCurrent(10)));
     mismatched.connectPorts("servoPower", "servoSupply", "power1", "amplifier", "power");
     if (!mismatched.check().hasErrors()) throw "A mismatched belt motor and driver must report a design error";
     mismatched.describe();
     assembly.addComponent("unrelatedMotor", NemaStepper.frame(17));
     final unrelated = MotorDriver("GENERIC-TMC2209",
-      materia.machine.power.PhaseRmsCurrent(1.0),
+      materia.machine.control.power.PhaseRmsCurrent(1.0),
       16,
-      materia.machine.power.DcVoltage(24));
+      materia.machine.control.power.DcVoltage(24));
     assembly.addComponent("unrelatedDriver", unrelated);
     // An electrical fault outside this belt must not invalidate its elastic network.
     assembly.addMemberConnector("base", "other", AssemblyFrames.translation(0, 100, 0));
@@ -322,10 +324,11 @@ class MachineAssemblyTransmissionTests {
     assembly.addMotor("unrelated-drive", "unrelated-turn", "unrelatedMotor", "unrelatedDriver");
     final faultyUnrelated = MachineAssembly.decode(assembly.encode());
     faultyUnrelated.replaceComponent("unrelatedDriver", MotorDriver("GENERIC-TMC2209",
-      materia.machine.power.PhaseRmsCurrent(1.0),
+      materia.machine.control.power.PhaseRmsCurrent(1.0),
       16));
     faultyUnrelated.addComponent("unrelatedOverSupply",
-      materia.machine.motion.PowerSupply(materia.machine.power.DcVoltage(60), materia.machine.power.DcCurrent(10)));
+      materia.machine.motion.PowerSupply(materia.machine.control.power.DcVoltage(60),
+      materia.machine.control.power.DcCurrent(10)));
     faultyUnrelated.connectPorts("unrelatedOverPower", "unrelatedOverSupply", "power1", "unrelatedDriver", "power");
     faultyUnrelated.check();
     final unrelatedNetworks = faultyUnrelated.definition().elasticNetworks;
@@ -674,7 +677,7 @@ class MachineAssemblyTransmissionTests {
       drag: 0.001,
       assumed: ["plain compliance"]
     });
-    assembly.addComponent("chain-sprocket", materia.machine.transmission.Sprocket.forChain("ANSI40", 20, 6, 5));
+    assembly.addComponent("chain-sprocket", materia.machine.motion.transmission.Sprocket.forChain("ANSI40", 20, 6, 5));
     final chainDescription = assembly.describe();
     for (i in 0...chainDescription.machine.transmissions.length) {
       final record = chainDescription.machine.transmissions[i];
@@ -712,11 +715,11 @@ class MachineAssemblyTransmissionTests {
     near(GearPair.relation(gearA, gearB, 1).backlash,
       0.03,
       "gear tangential backlash becomes driver radians");
-    final rack = materia.machine.transmission.Rack(1, 20, 6, SpurGear.STANDARD_PRESSURE_ANGLE, null, 0.05);
-    near(materia.machine.transmission.Rack.relation(gearA, rack, 1).backlash,
+    final rack = materia.machine.motion.transmission.Rack(1, 20, 6, SpurGear.STANDARD_PRESSURE_ANGLE, null, 0.05);
+    near(materia.machine.motion.transmission.Rack.relation(gearA, rack, 1).backlash,
       0.15,
       "rack and pinion clearances add in millimetres");
-    near(materia.machine.transmission.Rack.relation(gearA, null, 1).backlash,
+    near(materia.machine.motion.transmission.Rack.relation(gearA, null, 1).backlash,
       0.1,
       "an unmodelled rack still carries the pinion allowance");
 

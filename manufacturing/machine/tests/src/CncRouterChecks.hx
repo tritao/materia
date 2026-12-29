@@ -6,9 +6,9 @@ import materia.machine.assembly.PosedParts;
 import materia.machine.component.ComponentDetail;
 import materia.machine.motion.LinearRail;
 import materia.machine.motion.NemaStepper;
+import materia.machine.motion.transmission.TimingBelt;
 import materia.machine.testing.CncRouterFixture;
 import materia.machine.testing.CncRouterPreviewFixture;
-import materia.machine.transmission.TimingBelt;
 import materia.project.SceneArtifact;
 
 /** Geometry builds, the axes move the tool where machine coordinates say, and nothing collides. */

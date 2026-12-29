@@ -2,13 +2,13 @@ import materia.machine.assembly.ErobActuator;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.ComponentValues;
 import materia.machine.component.MachineKitComponents;
+import materia.machine.control.power.DcCurrent;
+import materia.machine.control.power.DcVoltage;
 import materia.machine.motion.ErobActuatorCad;
 import materia.machine.motion.ErobActuatorData as D;
 import materia.machine.motion.ErobActuatorPart;
 import materia.machine.motion.PowerSupply;
 import materia.machine.motion.PrecisionErrors;
-import materia.machine.power.DcCurrent;
-import materia.machine.power.DcVoltage;
 
 /** eRob 110 V6 rev D: drawing dimensions, bolt patterns, ratio rows, joint limits and effort, encoder, 48 V bus. */
 class ErobActuatorTests {

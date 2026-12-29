@@ -9,10 +9,10 @@ import materia.machine.motion.LeadScrew;
 import materia.machine.motion.LeadScrewNut;
 import materia.machine.motion.PlanetaryReducer;
 import materia.machine.motion.ServoMotor;
-import materia.machine.transmission.HelicalPinion;
-import materia.machine.transmission.HelicalRack;
-import materia.machine.transmission.PreloadedPinionMount;
-import materia.machine.transmission.TimingBelt;
+import materia.machine.motion.transmission.HelicalPinion;
+import materia.machine.motion.transmission.HelicalRack;
+import materia.machine.motion.transmission.PreloadedPinionMount;
+import materia.machine.motion.transmission.TimingBelt;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import SheetRouterRackRating.RouterRackRating;
 
@@ -160,7 +160,7 @@ class SheetRouterSizing {
       ? null : cast(machine.component("pinion" + suffix + "Reducer"), PlanetaryReducer);
     final pinion:Null<HelicalPinion> = vertical ? null : cast(machine.component("pinion" + suffix), HelicalPinion);
     final rack:Null<HelicalRack> = vertical
-      ? null : materia.machine.transmission.RackGeometry.nominalHelical(machine.component("rack" + suffix));
+      ? null : materia.machine.motion.transmission.RackGeometry.nominalHelical(machine.component("rack" + suffix));
     final preload:Null<PreloadedPinionMount> = vertical
       ? null : cast(machine.component("pinion" + suffix + "Preload"), PreloadedPinionMount);
     final inputInertia = reducer?.n("inputInertia") ?? 0.0;

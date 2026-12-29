@@ -257,13 +257,14 @@ class RobotArmFixture extends MachineAssembly {
     revolute(specs[5], "joint6", "tool", "toolFlange", "face");
     group("Electrical");
     addComponent("powerSupply",
-      PowerSupply(materia.machine.power.DcVoltage(48), materia.machine.power.DcCurrent(75), 6, 180, 80, 60, 2500));
+      PowerSupply(materia.machine.control.power.DcVoltage(48), materia.machine.control.power.DcCurrent(75), 6, 180, 80,
+      60, 2500));
     addMemberConnector("pedestal", "powerSupply", AssemblyFrames.axial(-300, 0, 0));
     addMate("powerSupply-mount", "fixed", "pedestal", "powerSupply", "powerSupply", "mount");
     for (index in 0...6) {
       final driver = 'driver${index + 1}';
       group("Electrical");
-      addComponent(driver, MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(32)));
+      addComponent(driver, MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(32)));
       addMemberConnector("pedestal", driver, AssemblyFrames.axial(300, (index - 2.5) * 70, 0));
       addMate('$driver-mount', "fixed", "pedestal", driver, driver, "mount");
       connectPorts('$driver-power', "powerSupply", 'power${index + 1}', driver, "power");

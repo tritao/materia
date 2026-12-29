@@ -7,11 +7,11 @@ import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinition.QuantityAssumption;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.MachineAssemblyDescription.TransmissionRecord;
-import materia.machine.transmission.BeltElasticity.BeltCouplingEntry;
-import materia.machine.transmission.BeltElasticity.BeltCouplingRole;
-import materia.machine.transmission.BeltPoseContext;
-import materia.machine.transmission.TransmissionDesignError;
-import materia.machine.transmission.TransmissionRelation;
+import materia.machine.motion.transmission.BeltElasticity.BeltCouplingEntry;
+import materia.machine.motion.transmission.BeltElasticity.BeltCouplingRole;
+import materia.machine.motion.transmission.BeltPoseContext;
+import materia.machine.motion.transmission.TransmissionDesignError;
+import materia.machine.motion.transmission.TransmissionRelation;
 import materia.material.ValueBasis;
 
 /** Transmission resolution, belt elasticity, and coupling writeback for `DriveSystem`. */
@@ -46,7 +46,7 @@ class DriveTransmission {
         for (record in flat.motors) {
           var drives = false;
           for (wrap in path.wraps) {
-            if (materia.machine.transmission.BeltElasticity.rotaryJoint(beltContext.definition,
+            if (materia.machine.motion.transmission.BeltElasticity.rotaryJoint(beltContext.definition,
               wrap.instanceId) == record.joint) {
               drives = true;
             }
@@ -60,7 +60,7 @@ class DriveTransmission {
             }
           }
         }
-        final belt = flat.member(path.belt) as? materia.machine.transmission.TimingBelt
+        final belt = flat.member(path.belt) as? materia.machine.motion.transmission.TimingBelt
           ?? throw TransmissionDesignError('Expected TimingBelt for "${path.belt}"');
         final beltEntries:Array<BeltCouplingEntry> = [];
         for (record in flat.transmissions) {
@@ -89,7 +89,7 @@ class DriveTransmission {
             case _:
           }
         }
-        final network = materia.machine.transmission.BeltElasticity.build(belt,
+        final network = materia.machine.motion.transmission.BeltElasticity.build(belt,
           path,
           beltEntries,
           mechanical,
@@ -166,14 +166,14 @@ class DriveTransmission {
     switch record.source {
       case RackAndPinion(pinionId, rackId):
         if (record.rackReducer != null || record.rackPreload != null) {
-          if (rackId == null || !(flat.member(pinionId) is materia.machine.transmission.HelicalPinion)
-            || (!(flat.member(rackId) is materia.machine.transmission.HelicalRack)
-            && !(flat.member(rackId) is materia.machine.transmission.GearRackRun)
-            && !(flat.member(rackId) is materia.machine.transmission.GearRack))) {
+          if (rackId == null || !(flat.member(pinionId) is materia.machine.motion.transmission.HelicalPinion)
+            || (!(flat.member(rackId) is materia.machine.motion.transmission.HelicalRack)
+            && !(flat.member(rackId) is materia.machine.motion.transmission.GearRackRun)
+            && !(flat.member(rackId) is materia.machine.motion.transmission.GearRack))) {
             throw TransmissionDesignError("Series rack allowances need matching helical parts");
           }
           var reducer:Null<materia.machine.motion.PlanetaryReducer> = null;
-          var preload:Null<materia.machine.transmission.PreloadedPinionMount> = null;
+          var preload:Null<materia.machine.motion.transmission.PreloadedPinionMount> = null;
           if (record.rackReducer != null) {
             final part = flat.member(record.rackReducer);
             if (!(part is materia.machine.motion.PlanetaryReducer))
@@ -182,14 +182,14 @@ class DriveTransmission {
           }
           if (record.rackPreload != null) {
             final part = flat.member(record.rackPreload);
-            if (!(part is materia.machine.transmission.PreloadedPinionMount))
+            if (!(part is materia.machine.motion.transmission.PreloadedPinionMount))
               throw TransmissionDesignError("Rack preload has no spring allowance");
             preload = part;
           }
-          final pinion = flat.member(pinionId) as? materia.machine.transmission.HelicalPinion
+          final pinion = flat.member(pinionId) as? materia.machine.motion.transmission.HelicalPinion
             ?? throw TransmissionDesignError('Expected HelicalPinion for "$pinionId"');
           final compliance = materia.machine.motion.RackDriveSizing.compliance(pinion,
-            materia.machine.transmission.RackGeometry.nominalHelical(flat.member(rackId)),
+            materia.machine.motion.transmission.RackGeometry.nominalHelical(flat.member(rackId)),
             reducer,
             preload);
           if (record.stiffness == null) {
@@ -227,10 +227,10 @@ class DriveTransmission {
           if (strict)
             throw TransmissionDesignError('Belt "$beltId" needs its clamp and wrap attachments; add a belt path');
         } else {
-          final belt = flat.member(beltId) as? materia.machine.transmission.TimingBelt
+          final belt = flat.member(beltId) as? materia.machine.motion.transmission.TimingBelt
             ?? throw TransmissionDesignError('Expected TimingBelt for "$beltId"');
           if (record.stiffness == null) {
-            relation.stiffnessLaw = materia.machine.transmission.BeltStretch.law(belt,
+            relation.stiffnessLaw = materia.machine.motion.transmission.BeltStretch.law(belt,
               paths[0],
               leader,
               pulley,
@@ -249,18 +249,18 @@ class DriveTransmission {
         if (paths.length != 1 || leader == null || follower == null) {
           if (strict) throw TransmissionDesignError('Belt "$beltId" needs its wrap attachments; add a belt path');
         } else {
-          final belt = flat.member(beltId) as? materia.machine.transmission.TimingBelt
+          final belt = flat.member(beltId) as? materia.machine.motion.transmission.TimingBelt
             ?? throw TransmissionDesignError('Expected TimingBelt for "$beltId"');
           for (pulleyId in [driver, driven]) {
-            final part = flat.member(pulleyId) as? materia.machine.transmission.TimingPulley
+            final part = flat.member(pulleyId) as? materia.machine.motion.transmission.TimingPulley
               ?? throw TransmissionDesignError('Expected TimingPulley for "$pulleyId"');
-            final index = materia.machine.transmission.BeltStretch.wrapIndex(paths[0], pulleyId);
+            final index = materia.machine.motion.transmission.BeltStretch.wrapIndex(paths[0], pulleyId);
             if (Math.abs(belt.wraps()[index].radius - part.pitchDiameter / 2)
               > 1e-5) {
               throw TransmissionDesignError('Pulley "$pulleyId" tooth count does not match its belt wrap');
             }
           }
-          final derived = materia.machine.transmission.BeltStretch.reduction(belt,
+          final derived = materia.machine.motion.transmission.BeltStretch.reduction(belt,
             paths[0],
             {leader: leader, follower: follower, driver: driver, driven: driven},
             mechanical,
@@ -284,7 +284,7 @@ class DriveTransmission {
         case _:
           throw TransmissionDesignError("Resonance calibration requires a carriage timing belt");
       };
-      final belt = flat.member(beltId) as? materia.machine.transmission.TimingBelt
+      final belt = flat.member(beltId) as? materia.machine.motion.transmission.TimingBelt
         ?? throw TransmissionDesignError('Expected TimingBelt for "$beltId"');
       final factor = measured.rigidityPerWidth / belt.cordRigidityPerWidth();
       if (!(factor > 0)
@@ -321,7 +321,7 @@ class DriveTransmission {
 
   /** A belt's damping is the belt part's, unless the transmission states its own. */
   static function beltDamping(relation:TransmissionRelation,
-      belt:materia.machine.transmission.TimingBelt,
+      belt:materia.machine.motion.transmission.TimingBelt,
       record:TransmissionRecord):Void {
     if (record.dampingRatio != null) {
       relation.dampingRatio = record.dampingRatio;

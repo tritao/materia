@@ -50,7 +50,7 @@ class ArmWeldingToolFixture implements ArmTool {
       final exposed = WeldingTorch.STICKOUT + WeldingTorch.TIP_PROTRUSION;
       final axial = exposed + 0.5 * WeldingTorch.NOZZLE_LENGTH;
       final section = materia.machine.welding.WeldingRecipe.MAX_LEG;
-      final lateral = (axial * (WeldingTorch.NOZZLE_R + materia.machine.robot.LaserLineProfiler.OPTICAL_CLEARANCE)
+      final lateral = (axial * (WeldingTorch.NOZZLE_R + materia.cadbridge.robot.LaserLineProfiler.OPTICAL_CLEARANCE)
         + (axial - exposed) * section) / exposed;
       final length = Math.sqrt(lateral * lateral + axial * axial);
       final side = lateral / length;
@@ -80,8 +80,8 @@ class ArmWeldingToolFixture implements ArmTool {
         axis: materia.sensor.laser.LaserProfile.LaserPoint(axis.x, axis.y, axis.z),
         maxSurfaceStepMeters: 0.01
       });
-      result.addComponent("profiler", materia.machine.robot.LaserLineProfiler(calibration));
-      result.addComponent("projector", materia.machine.robot.LaserLineProjector());
+      result.addComponent("profiler", materia.cadbridge.robot.LaserLineProfiler(calibration));
+      result.addComponent("projector", materia.cadbridge.robot.LaserLineProjector());
       result.addMemberConnector("torch", "profilerMount", materia.assembly.AssemblyFrames.compose(tcp, optical));
       result.addMemberConnector("torch", "projectorMount", materia.assembly.AssemblyFrames.compose(tcp, projector));
       result.addMate("profiler-mate", "fixed", "torch", "profilerMount", "profiler", "mount");

@@ -375,10 +375,13 @@ class ScrewLinearModuleChecks {
           state.forwardKinematics();
           check(Math.abs(state.worldPose("carriage").x - x) < 1e-7, "Carriage follows module travel");
         }
-        axis.place("test-driver", MotorDriver("GENERIC-400V-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(5), 1,
-          materia.machine.power.DcVoltage(565)), F.translation(1000, 1000, 1000));
-        axis.place("test-supply", materia.machine.power.ThreePhaseRectifier(materia.machine.power.AcMains(ThreePhase,
-          materia.machine.power.AcRmsVoltage(400), 50), materia.machine.power.DcCurrent(40), 1, 240, 120, 100, 15000),
+        axis.place("test-driver",
+          MotorDriver("GENERIC-400V-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(5), 1,
+          materia.machine.control.power.DcVoltage(565)), F.translation(1000, 1000, 1000));
+        axis.place("test-supply",
+          materia.machine.control.power.ThreePhaseRectifier(materia.machine.control.power.AcMains(ThreePhase,
+          materia.machine.control.power.AcRmsVoltage(400), 50), materia.machine.control.power.DcCurrent(40), 1, 240,
+          120, 100, 15000),
           F.translation(1500, 1000, 1000));
         axis.exposePort("test-mains", "test-supply", "mains");
         axis.connectPorts("test-power", "test-supply", "power1", "test-driver", "power");

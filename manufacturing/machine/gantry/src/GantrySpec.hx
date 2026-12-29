@@ -3,7 +3,7 @@ package materia.machine.gantry;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.machine.motion.LeadScrewThread;
 import materia.machine.motion.LeadScrewThread.LeadScrewThreadFamily;
-import materia.machine.transmission.TimingBeltProfile;
+import materia.machine.motion.transmission.TimingBeltProfile;
 import materia.material.ValueBasis;
 
 /** Mechanical drive choice: ratios are derived from these physical parts. */
@@ -51,7 +51,7 @@ typedef GantryOptions = {
   @:optional var tableMounted:Bool;
   @:optional var head:GantryHead;
   @:optional var racking:Float;
-  @:optional var supplyVoltage:materia.machine.power.DcVoltage;
+  @:optional var supplyVoltage:materia.machine.control.power.DcVoltage;
   @:optional var microsteps:Int;
   @:optional var frontExtension:Float;
   @:optional var sideExtension:Float;
@@ -73,12 +73,12 @@ typedef GantryOptions = {
   @:optional var reducerX:materia.machine.motion.PlanetaryReducer;
   @:optional var reducerY:materia.machine.motion.PlanetaryReducer;
   @:optional var reducerZ:materia.machine.motion.PlanetaryReducer;
-  @:optional var preload:materia.machine.transmission.PreloadedPinionMount;
+  @:optional var preload:materia.machine.motion.transmission.PreloadedPinionMount;
   @:optional var structure:GantryStructure;
   @:optional var cableChain:materia.machine.motion.CableChain;
   @:optional var cableChainOffsetX:AssemblyVector;
   @:optional var cableChainOffsetY:AssemblyVector;
-  @:optional var supplyCurrent:Null<materia.machine.power.DcCurrent>;
+  @:optional var supplyCurrent:Null<materia.machine.control.power.DcCurrent>;
 }
 
 /** Optional rotary head; the translational assembly exposes the flange without one. */
@@ -117,12 +117,12 @@ class GantrySpec {
   public final reducerX:Null<materia.machine.motion.PlanetaryReducer>;
   public final reducerY:Null<materia.machine.motion.PlanetaryReducer>;
   public final reducerZ:Null<materia.machine.motion.PlanetaryReducer>;
-  public final preload:Null<materia.machine.transmission.PreloadedPinionMount>;
+  public final preload:Null<materia.machine.motion.transmission.PreloadedPinionMount>;
   public final structure:GantryStructure;
   public final cableChain:Null<materia.machine.motion.CableChain>;
   public final cableChainOffsetX:AssemblyVector;
   public final cableChainOffsetY:AssemblyVector;
-  public final supplyCurrent:Null<materia.machine.power.DcCurrent>;
+  public final supplyCurrent:Null<materia.machine.control.power.DcCurrent>;
   /** Extra frame length ahead of Y travel, clearing an overhanging tool's vertical sweep. */
   public final frontExtension:Float;
   /** Extra space on each X side between the tool travel and the Y frame guides. */
@@ -134,7 +134,7 @@ class GantrySpec {
   /** Allowed side-to-side displacement; a stated design assumption until measured. */
   public final racking:Float;
   public final rackingBasis:ValueBasis;
-  public final supplyVoltage:materia.machine.power.DcVoltage;
+  public final supplyVoltage:materia.machine.control.power.DcVoltage;
   /** Provenance for the authored machine layout and electrical settings. */
   public final assumedFields:Array<String>;
 
@@ -247,7 +247,7 @@ class GantrySpec {
     this.toolReach = toolReach;
     this.racking = racking;
     rackingBasis = ValueBasis.Assumed;
-    this.supplyVoltage = supplyVoltage ?? materia.machine.power.DcVoltage(24);
+    this.supplyVoltage = supplyVoltage ?? materia.machine.control.power.DcVoltage(24);
     assumedFields = [
       "travelX",
       "travelY",

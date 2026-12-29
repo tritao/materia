@@ -23,10 +23,11 @@ class GearboxTests {
     final machine = MachineAssembly();
     machine.addComponent("base", RobotFlange(50));
     machine.addComponent("motor", ArmJoint(80, 80, null, ServoMotor.model("GENERIC-SERVO-50W")));
-    machine.addComponent("driver", MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(5)));
+    machine.addComponent("driver",
+      MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(5)));
     machine.addComponent("servo-supply",
-      materia.machine.motion.PowerSupply(materia.machine.power.DcVoltage(310),
-      materia.machine.power.DcCurrent(5),
+      materia.machine.motion.PowerSupply(materia.machine.control.power.DcVoltage(310),
+      materia.machine.control.power.DcCurrent(5),
       1,
       120,
       60,

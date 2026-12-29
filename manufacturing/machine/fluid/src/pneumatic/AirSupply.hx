@@ -30,7 +30,7 @@ class AirSupply extends MachineComponent implements PressureSource {
   /** Head with its gauge, filter bowl and drain (`PneumaticBodies.frl`). The envelope box is also the mass model. */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, 60, 40,
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, 60, 40,
       100) : materia.machine.fluid.pneumatic.PneumaticBodies.frl(b, 60, 40, 100);
   }
 

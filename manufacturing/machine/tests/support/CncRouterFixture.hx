@@ -24,9 +24,9 @@ import materia.machine.motion.ShaftCoupling;
 import materia.machine.standard.ClearanceFit;
 import materia.machine.standard.DeepGrooveBearing;
 import materia.machine.structural.TSlotExtrusion;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBeltProfile;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBeltProfile;
+import materia.machine.motion.transmission.TimingPulley;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -1236,13 +1236,14 @@ class CncRouterFixture extends AxisBuilder {
     final id = motor + "Driver";
     if (!supplyAdded) {
       withGroup("Electrical", () -> attach("powerSupply",
-        PowerSupply(materia.machine.power.DcVoltage(SUPPLY_VOLTS), materia.machine.power.DcCurrent(20), 4),
+        PowerSupply(materia.machine.control.power.DcVoltage(SUPPLY_VOLTS), materia.machine.control.power.DcCurrent(20),
+        4),
         AssemblyFrames.translation(0, -320, 0),
         "sideLeft"));
       supplyAdded = true;
     }
     withGroup("Electrical", () -> attach(id,
-      MotorDriver("GENERIC-DM542", materia.machine.power.PhaseRmsCurrent(2.8), MICROSTEPS),
+      MotorDriver("GENERIC-DM542", materia.machine.control.power.PhaseRmsCurrent(2.8), MICROSTEPS),
       AssemblyFrames.translation(-180 + 125 * driverIndex++, -200, 0),
       "sideLeft"));
     connectPorts('$id-power', "powerSupply", 'power$driverIndex', id, "power");

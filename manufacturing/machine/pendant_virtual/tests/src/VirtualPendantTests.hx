@@ -31,7 +31,7 @@ class VirtualPendantTests {
       }
     }
     check(plainBodies == 1, "the module has a glass body");
-    final layout = materia.machine.pendant.ReferencePendant.layout();
+    final layout = materia.machine.hmi.pendant.ReferencePendant.layout();
     var oled:Null<materia.machine.hmi.OledModule> = null;
     for (placed in layout.controls) {
       if (placed.id == "display") oled = cast(placed.part, materia.machine.hmi.OledModule);
@@ -49,13 +49,14 @@ class VirtualPendantTests {
         final d = details[0];
         check(d.kind == materia.project.SurfaceDetailRenderData.SurfaceDetailKinds.DISPLAY, "it is a display");
         check(d.source == PendantDisplaySignals.SOURCE, "it names the pendant OLED source");
-        check(d.profile == materia.machine.pendant.PendantMachine.reference().profile, "it names its operator profile");
+        check(d.profile == materia.machine.hmi.pendant.PendantMachine.reference().profile,
+          "it names its operator profile");
         check(Math.abs(d.width - 57.01) < 1e-6 && Math.abs(d.height - 29.49) < 1e-6, "the active area's size");
         // x to the right and z toward the operator, so y is up; the active area is centred on the module's origin.
         check(Math.abs(d.xDirection[0] - 1) < 1e-9 && Math.abs(d.direction[2] - 1) < 1e-9, "the picture reads upright");
         check(Math.abs(d.origin[0]) < 1e-6 && Math.abs(d.origin[1]) < 1e-6, "centred on the module's origin");
         final joints =
-          [for (j in materia.machine.pendant.ReferencePendant.assembly().definition().joints) j.id => true];
+          [for (j in materia.machine.hmi.pendant.ReferencePendant.assembly().definition().joints) j.id => true];
         final expected = [
           PendantDisplaySignals.AXIS,
           PendantDisplaySignals.STEP,
@@ -89,10 +90,10 @@ class VirtualPendantTests {
   /** The display driver follows the pendant's own timeline: labels arrive, then it dims and blanks, whenever it is next called. */
   static function checkDriverTimeline():Void {
     final bindings = Map<String, String>();
-    for (binding in materia.machine.pendant.ReferencePendant.displayBindings())
+    for (binding in materia.machine.hmi.pendant.ReferencePendant.displayBindings())
       bindings.set(binding.signal, binding.joint);
     final config = materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
-      materia.machine.pendant.PendantMachine.reference().profile,
+      materia.machine.hmi.pendant.PendantMachine.reference().profile,
       bindings);
     final driver = materia.machine.pendant.device.PendantDisplayDriver(config);
     defer driver.dispose();
@@ -123,10 +124,10 @@ class VirtualPendantTests {
   /** Every output of one pendant shares one simulation, which stops with its last user. */
   static function checkSharedDevice():Void {
     final bindings = Map<String, String>();
-    for (binding in materia.machine.pendant.ReferencePendant.displayBindings())
+    for (binding in materia.machine.hmi.pendant.ReferencePendant.displayBindings())
       bindings.set(binding.signal, binding.joint);
     final config = materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
-      materia.machine.pendant.PendantMachine.reference().profile,
+      materia.machine.hmi.pendant.PendantMachine.reference().profile,
       bindings);
     final before = materia.machine.pendant.device.PendantDevice.active();
     final a = materia.machine.pendant.device.PendantDisplayDriver(config);
@@ -150,10 +151,10 @@ class VirtualPendantTests {
   /** A key's cap is lit by the pendant's own LED bits: the Stop key lights while the E-stop chain reads open. */
   static function checkKeyLed():Void {
     final bindings = Map<String, String>();
-    for (binding in materia.machine.pendant.ReferencePendant.displayBindings())
+    for (binding in materia.machine.hmi.pendant.ReferencePendant.displayBindings())
       bindings.set(binding.signal, binding.joint);
     final config = materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.LED_SOURCE,
-      materia.machine.pendant.PendantMachine.reference().profile,
+      materia.machine.hmi.pendant.PendantMachine.reference().profile,
       bindings,
       PendantDisplaySignals.STOP);
     final led = materia.machine.pendant.device.PendantLedDriver(config);
@@ -185,11 +186,11 @@ class VirtualPendantTests {
   /** Turning the wheel with an axis selected asks the model to move the joint the model binds to that axis. */
   static function checkWheelJogsBoundJoint():Void {
     final bindings = Map<String, String>();
-    for (binding in materia.machine.pendant.ReferencePendant.displayBindings())
+    for (binding in materia.machine.hmi.pendant.ReferencePendant.displayBindings())
       bindings.set(binding.signal, binding.joint);
     bindings.set(PendantDisplaySignals.jog("x"), "machine/x");
     final config = materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
-      materia.machine.pendant.PendantMachine.reference().profile,
+      materia.machine.hmi.pendant.PendantMachine.reference().profile,
       bindings);
     final driver = materia.machine.pendant.device.PendantDisplayDriver(config);
     defer driver.dispose();

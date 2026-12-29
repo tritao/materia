@@ -1,13 +1,13 @@
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.machine.assembly.MachineAssembly;
+import materia.machine.control.power.BatteryPack;
+import materia.machine.control.power.BatterySimulator;
+import materia.machine.control.power.BatteryStorage;
+import materia.machine.control.power.Inverter;
+import materia.machine.control.power.IsolatedDcConverter;
 import materia.machine.motion.MotorDriver;
 import materia.machine.motion.NemaStepper;
 import materia.machine.motion.PowerSupply;
-import materia.machine.power.BatteryPack;
-import materia.machine.power.BatterySimulator;
-import materia.machine.power.BatteryStorage;
-import materia.machine.power.Inverter;
-import materia.machine.power.IsolatedDcConverter;
 import materia.machine.robotics.RobotFlange;
 import materia.machine.welding.WeldingPowerSource;
 import std.Int64;
@@ -108,12 +108,12 @@ class PowerComponentTests {
     final motor = MachineAssembly();
     motor.addComponent("base", RobotFlange(50));
     motor.addComponent("motor", NemaStepper.frame(23));
-    motor.addComponent("driver", MotorDriver("GENERIC-DM542", materia.machine.power.PhaseRmsCurrent(2.8), 16));
+    motor.addComponent("driver", MotorDriver("GENERIC-DM542", materia.machine.control.power.PhaseRmsCurrent(2.8), 16));
     motor.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", {axis: AssemblyVector(0, 0, 1)});
     motor.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
     motor.addMotor("drive", "turn", "motor", "driver");
     motor.addComponent("supply",
-      PowerSupply(materia.machine.power.DcVoltage(24), materia.machine.power.DcCurrent(10)));
+      PowerSupply(materia.machine.control.power.DcVoltage(24), materia.machine.control.power.DcCurrent(10)));
     motor.addMate("supply-mount", "fixed", "base", "face", "supply", "mount");
     motor.connectPorts("driver-power", "supply", "power1", "driver", "power");
     final before = motor.actuatorFor("drive").maxRate;
@@ -130,7 +130,7 @@ class PowerComponentTests {
       "Failed replacement does not mutate the assembly");
     rejects(() -> {
       motor.replaceComponent("missing",
-        PowerSupply(materia.machine.power.DcVoltage(24), materia.machine.power.DcCurrent(10)));
+        PowerSupply(materia.machine.control.power.DcVoltage(24), materia.machine.control.power.DcCurrent(10)));
     }, "Replacing an unknown member fails");
     PowerSupplyTests.run();
     println('Power components: $checks checks passed, existing voltage-resolution checks passed');

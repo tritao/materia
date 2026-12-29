@@ -1,15 +1,15 @@
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.machine.component.Bom;
 import materia.machine.component.ComponentValues;
+import materia.machine.motion.transmission.GearRackRun;
+import materia.machine.motion.transmission.HelicalPinion;
+import materia.machine.motion.transmission.RackGeometry;
 import materia.machine.structural.LinearMountCleat;
 import materia.machine.structural.LinearMountNutCassette;
 import materia.machine.structural.LinearMountSteel;
 import materia.machine.structural.LinearRackMount;
 import materia.machine.structural.MountedElement;
 import materia.machine.structural.RectTubeMember;
-import materia.machine.transmission.GearRackRun;
-import materia.machine.transmission.HelicalPinion;
-import materia.machine.transmission.RackGeometry;
 class RealRackMountTests {
   static var assertions = 0;
   static function check(v:Bool, s:String):Void {

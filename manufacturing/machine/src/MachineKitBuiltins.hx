@@ -16,8 +16,8 @@ class MachineKitBuiltins {
   public static function register(registry:ComponentRegistry):Void {
     materia.machine.standard.StandardComponents.register(registry);
     materia.machine.fluid.FluidComponents.register(registry);
-    materia.machine.power.PowerComponents.register(registry);
-    materia.machine.transmission.TransmissionComponents.register(registry);
+    materia.machine.control.power.PowerComponents.register(registry);
+    materia.machine.motion.transmission.TransmissionComponents.register(registry);
     materia.machine.motion.MotionComponents.register(registry);
     AssemblyComponents.register(registry);
   }

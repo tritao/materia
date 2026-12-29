@@ -6,7 +6,7 @@ import materia.machine.assembly.RackMount;
 import materia.machine.assembly.AxisBuilder.AxisSpec;
 import materia.machine.component.ComponentValues;
 import materia.machine.component.MachineComponent;
-import materia.machine.transmission.RackGeometry;
+import materia.machine.motion.transmission.RackGeometry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
 

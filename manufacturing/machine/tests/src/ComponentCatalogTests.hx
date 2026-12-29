@@ -53,7 +53,7 @@ import materia.machine.standard.ShaftCollar;
 import materia.machine.standard.SocketHeadCapScrew;
 import materia.machine.structural.Angle;
 import materia.machine.structural.TSlotExtrusion;
-import materia.machine.transmission.Sprocket;
+import materia.machine.motion.transmission.Sprocket;
 import materia.project.SceneArtifact;
 import std.test.Shards;
 

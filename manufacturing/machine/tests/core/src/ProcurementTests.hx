@@ -103,12 +103,12 @@ class ProcurementTests {
     materia.machine.hobbing.HobbingComponents.register(catalogRegistry);
     materia.machine.fluid.hydraulic.HydraulicComponents.register(catalogRegistry);
     materia.machine.milling.MillingComponents.register(catalogRegistry);
-    materia.machine.pendant.PendantComponents.register(catalogRegistry);
+    materia.machine.hmi.pendant.PendantComponents.register(catalogRegistry);
     materia.machine.fluid.pneumatic.PneumaticComponents.register(catalogRegistry);
     materia.machine.pressbrake.PressBrakeComponents.register(catalogRegistry);
     materia.machine.printing.PrintingComponents.register(catalogRegistry);
     materia.machine.robotics.RoboticsComponents.register(catalogRegistry);
-    materia.machine.routing.RoutingComponents.register(catalogRegistry);
+    materia.machine.milling.routing.RoutingComponents.register(catalogRegistry);
     materia.machine.structural.StructuralComponents.register(catalogRegistry);
     materia.machine.tooling.ToolingComponents.register(catalogRegistry);
     materia.machine.control.vision.VisionComponents.register(catalogRegistry);
@@ -138,7 +138,7 @@ class ProcurementTests {
       .length != 1) {
       throw "An assumed driver must declare its selection ratings";
     }
-    final rectifier = materia.machine.power.ThreePhaseRectifier.recipeType().create().bom;
+    final rectifier = materia.machine.control.power.ThreePhaseRectifier.recipeType().create().bom;
     final rectifierTerms = rectifier.requirements;
     if (rectifier.procurement == null || ProcurementCodec.document(rectifier.procurement).kind != "Buy"
       || rectifier.maturity != "Stated" || rectifierTerms == null
@@ -284,15 +284,15 @@ class ProcurementTests {
       || wristRotor.maturity != "Assumed" || wristRotor.requirements == null || wristRotor.requirements.length != 2) {
       throw "An assumed wrist rotor must declare its manufacturing requirements";
     }
-    final battery = materia.machine.power.BatteryPack(24, 240, 200, 120, 80, 3).bom;
+    final battery = materia.machine.control.power.BatteryPack(24, 240, 200, 120, 80, 3).bom;
     if (battery.procurement == null || battery.maturity != "Assumed" || battery.requirements == null
       || [for (term in battery.requirements) if (term.name == "continuousCurrent" && term.min == "10") term].length
       != 1) {
       throw "A battery must carry its assumed continuous current";
     }
-    final converter = materia.machine.power.IsolatedDcConverter(48, 24, 10, 2).bom;
-    final charger = materia.machine.power.BatteryCharger(48, 3000, 300).bom;
-    final inverter = materia.machine.power.Inverter(48, 230, 3000, {
+    final converter = materia.machine.control.power.IsolatedDcConverter(48, 24, 10, 2).bom;
+    final charger = materia.machine.control.power.BatteryCharger(48, 3000, 300).bom;
+    final inverter = materia.machine.control.power.Inverter(48, 230, 3000, {
       length: 300,
       width: 200,
       height: 100,
@@ -335,7 +335,7 @@ class ProcurementTests {
         throw 'A reference printer part must declare selection requirements: ${item.partNumber}';
       }
     }
-    final spurGear = materia.machine.transmission.SpurGear.recipeType().create().bom;
+    final spurGear = materia.machine.motion.transmission.SpurGear.recipeType().create().bom;
     if (spurGear.procurement == null || ProcurementCodec.document(spurGear.procurement).kind != "Make")
       throw "A generated spur gear must declare its manufacturing process";
     for (candidate in [

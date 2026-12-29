@@ -14,8 +14,8 @@ import materia.machine.assembly.MachineAssemblyDescription.MotorRecord;
 import materia.machine.assembly.MachineAssemblyDescription.SwitchSourceRecord;
 import materia.machine.assembly.MachineAssemblyDescription.TransmissionRecord;
 import materia.machine.fluid.CylinderPhaseSpeeds;
-import materia.machine.transmission.BeltPoseContext;
-import materia.machine.transmission.TransmissionRelation;
+import materia.machine.motion.transmission.BeltPoseContext;
+import materia.machine.motion.transmission.TransmissionRelation;
 
 typedef MotorCompilation = {
   var actuators:Array<AssemblyActuator>;
@@ -76,7 +76,7 @@ class DriveSystem {
     return DriveMotors.motorDriver(flat, record);
 
   public static function driverVoltage(flat:FlatAssembly, id:String,
-      driver:materia.machine.motion.MotorDriver, complete:Bool):Null<materia.machine.power.DcVoltage>
+      driver:materia.machine.motion.MotorDriver, complete:Bool):Null<materia.machine.control.power.DcVoltage>
     return DriveMotors.driverVoltage(flat, id, driver, complete);
 
   public static function resolveMotor(flat:FlatAssembly, record:MotorRecord,

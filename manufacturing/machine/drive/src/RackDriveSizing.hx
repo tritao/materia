@@ -1,8 +1,8 @@
 package materia.machine.motion;
 
-import materia.machine.transmission.HelicalPinion;
-import materia.machine.transmission.HelicalRack;
-import materia.machine.transmission.PreloadedPinionMount;
+import materia.machine.motion.transmission.HelicalPinion;
+import materia.machine.motion.transmission.HelicalRack;
+import materia.machine.motion.transmission.PreloadedPinionMount;
 
 typedef RackCompliance = {
   /** Metres per newton, referred to the rack travel. */

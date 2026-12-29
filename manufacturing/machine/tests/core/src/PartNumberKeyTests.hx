@@ -6,8 +6,8 @@ import materia.machine.component.Dimension;
 import materia.machine.component.MachineComponent;
 import materia.machine.component.PartNumberLint;
 import materia.machine.hobbing.Hob;
+import materia.machine.motion.transmission.TimingBeltProfile;
 import materia.machine.testing.SupplierCadAvailability;
-import materia.machine.transmission.TimingBeltProfile;
 
 private class NumberedTestPart extends MachineComponent {
   static var recipe:Null<ComponentType>;
@@ -61,12 +61,12 @@ class PartNumberKeyTests {
     materia.machine.hobbing.HobbingComponents.register(namingRegistry);
     materia.machine.fluid.hydraulic.HydraulicComponents.register(namingRegistry);
     materia.machine.milling.MillingComponents.register(namingRegistry);
-    materia.machine.pendant.PendantComponents.register(namingRegistry);
+    materia.machine.hmi.pendant.PendantComponents.register(namingRegistry);
     materia.machine.fluid.pneumatic.PneumaticComponents.register(namingRegistry);
     materia.machine.pressbrake.PressBrakeComponents.register(namingRegistry);
     materia.machine.printing.PrintingComponents.register(namingRegistry);
     materia.machine.robotics.RoboticsComponents.register(namingRegistry);
-    materia.machine.routing.RoutingComponents.register(namingRegistry);
+    materia.machine.milling.routing.RoutingComponents.register(namingRegistry);
     materia.machine.structural.StructuralComponents.register(namingRegistry);
     materia.machine.tooling.ToolingComponents.register(namingRegistry);
     materia.machine.control.vision.VisionComponents.register(namingRegistry);
@@ -189,23 +189,23 @@ class PartNumberKeyTests {
       || materia.machine.motion.BallNut().bom.partNumber != "SFU1605-NUT-PRELOAD") {
       throw "Catalogue identities must come from recipe values";
     }
-    final pulley = materia.machine.transmission.TimingPulley(HTD5M, 20, 8, 15);
-    final otherPulley = materia.machine.transmission.TimingPulley(HTD5M, 20, 10, 15);
+    final pulley = materia.machine.motion.transmission.TimingPulley(HTD5M, 20, 8, 15);
+    final otherPulley = materia.machine.motion.transmission.TimingPulley(HTD5M, 20, 10, 15);
     if (pulley.bom.partNumber != "PULLEY-HTD5M-20T-B8-W15" || pulley.bom.partNumber == otherPulley.bom.partNumber)
       throw "Pulley identity must include its profile, tooth count, bore and width";
-    final customPulley = materia.machine.transmission.TimingPulley.customRecipeType().create().bom.partNumber;
+    final customPulley = materia.machine.motion.transmission.TimingPulley.customRecipeType().create().bom.partNumber;
     if (customPulley != "PULLEY-CUSTOM-P2-D0.254-20T-B5-W6" || PartNumberLint.problems(customPulley).length != 0)
       throw "Custom pulley identity must describe its pitch and pitch-line differential";
-    final standardSprocket = materia.machine.transmission.Sprocket.chainRecipeType().create().bom.partNumber;
-    final genericSprocket = materia.machine.transmission.Sprocket.genericRecipeType().create().bom.partNumber;
+    final standardSprocket = materia.machine.motion.transmission.Sprocket.chainRecipeType().create().bom.partNumber;
+    final genericSprocket = materia.machine.motion.transmission.Sprocket.genericRecipeType().create().bom.partNumber;
     if (standardSprocket != "SPROCKET-ANSI25-20T-B8-W5"
       || genericSprocket != "SPROCKET-ASSUMED-P6.35-20T-B8-W5-R3.969"
       || PartNumberLint.problems(standardSprocket).length != 0 || PartNumberLint.problems(genericSprocket).length != 0)
       {
       throw "Sprocket identities must describe their chain or pitch and roller dimensions";
     }
-    final beltA = materia.machine.transmission.TimingBelt.twoPulley(GT2, 20, 20, 100, 6);
-    final beltB = materia.machine.transmission.TimingBelt.twoPulley(GT2, 20, 20, 100.1, 6);
+    final beltA = materia.machine.motion.transmission.TimingBelt.twoPulley(GT2, 20, 20, 100, 6);
+    final beltB = materia.machine.motion.transmission.TimingBelt.twoPulley(GT2, 20, 20, 100.1, 6);
     if (beltA.bom.partNumber != "BELT-GT2-120T-W6" || beltA.bom.partNumber != beltB.bom.partNumber
       || beltA.bom.valuesKey != beltB.bom.valuesKey || beltA.geometryKey(Preview) == beltB.geometryKey(Preview)) {
       throw "Belt purchase identity must ignore layout while geometry keys retain it";
@@ -215,7 +215,7 @@ class PartNumberKeyTests {
     belts.addComponent(beltB);
     if (belts.lines().length != 1 || belts.lines()[0].quantity != 2) throw "Equivalent belts must roll up";
     for (teeth in [12, 16, 24, 36]) {
-      final unequal = materia.machine.transmission.TimingBelt.twoPulley(HTD5M, 20, teeth, 150, 15);
+      final unequal = materia.machine.motion.transmission.TimingBelt.twoPulley(HTD5M, 20, teeth, 150, 15);
       if (unequal.bom.partNumber != 'BELT-HTD5M-${unequal.teeth}T-W15')
         throw "Value-only belt tooth count must match the physical pitch loop";
     }
@@ -268,7 +268,7 @@ class PartNumberKeyTests {
     final flange = materia.machine.standard.HexFlangeBolt.recipeType().create().bom.partNumber;
     final stepper = materia.machine.motion.NemaStepper.frame(17, 48).bom.partNumber;
     final chain = materia.machine.motion.CableChain.recipeType().create().bom.partNumber;
-    final vfd = materia.machine.power.Vfd.recipeType().create().bom.partNumber;
+    final vfd = materia.machine.control.power.Vfd.recipeType().create().bom.partNumber;
     if (bushing != "BUSHING-8x12x10" || !screw.startsWith("ISO4026-M6")
       || flange != "ISO4162-F-FULL-HEAD-M6x20-8.8" || stepper != "STEPPER-ASSUMED-NEMA17-L48"
       || chain != "CHAIN-ASSUMED-40x25-R75-L1635.619" || vfd != "VFD-ASSUMED-7500W-400V-18A-400HZ-STO") {
@@ -315,7 +315,7 @@ class PartNumberKeyTests {
       '[{"name":"ringA","z0":2,"width":1.1,"diameter":9.6}]')).bom.partNumber;
     if (shiftedShaft == groovedShaft || sameShaft != groovedShaft)
       throw "Shaft numbers must encode defining groove geometry rather than counts";
-    final rectifier = materia.machine.power.ThreePhaseRectifier.recipeType().create().bom.partNumber;
+    final rectifier = materia.machine.control.power.ThreePhaseRectifier.recipeType().create().bom.partNumber;
     if (rectifier != "RECT-ASSUMED-400V-50HZ-20A-4O-8000W" || PartNumberLint.problems(rectifier).length != 0)
       throw "Rectifier identity must include the input and output requirements";
     final air = materia.machine.fluid.pneumatic.AirSupply.recipeType().create().bom.partNumber;
@@ -336,9 +336,9 @@ class PartNumberKeyTests {
     chains.addComponent(chainB);
     if (chains.lines().length != 1 || chains.lines()[0].quantity != 2) throw "Equivalent routed chains must roll up";
     final electrical = [
-      materia.machine.power.BrakeResistor.recipeType().create().bom.partNumber,
-      materia.machine.power.CircuitBreaker.recipeType().create().bom.partNumber,
-      materia.machine.power.Contactor.recipeType().create().bom.partNumber,
+      materia.machine.control.power.BrakeResistor.recipeType().create().bom.partNumber,
+      materia.machine.control.power.CircuitBreaker.recipeType().create().bom.partNumber,
+      materia.machine.control.power.Contactor.recipeType().create().bom.partNumber,
       materia.machine.control.SafetyRelay.recipeType().create().bom.partNumber
     ];
     final expected = [
@@ -354,12 +354,12 @@ class PartNumberKeyTests {
       }
     }
     final routing = [
-      materia.machine.routing.AtcSpindle.recipeType().create().bom.partNumber,
-      materia.machine.routing.Collet.recipeType().create().bom.partNumber,
-      materia.machine.routing.ToolHolder.recipeType().create().bom.partNumber,
-      materia.machine.routing.ToolLengthSetter.recipeType().create().bom.partNumber,
-      materia.machine.routing.VacuumBlower.recipeType().create().bom.partNumber,
-      materia.machine.routing.VacuumZoneValve.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.AtcSpindle.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.Collet.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.ToolHolder.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.ToolLengthSetter.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.VacuumBlower.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.VacuumZoneValve.recipeType().create().bom.partNumber,
       materia.machine.motion.PlanetaryReducer.recipeType().create().bom.partNumber,
       materia.machine.motion.BrakeServo.recipeType().create().bom.partNumber
     ];
@@ -379,7 +379,7 @@ class PartNumberKeyTests {
         throw 'Routing identity from recipe values: ${routing[i]}';
       }
     }
-    final pinionMount = materia.machine.transmission.PreloadedPinionMount.recipeType().create().bom.partNumber;
+    final pinionMount = materia.machine.motion.transmission.PreloadedPinionMount.recipeType().create().bom.partNumber;
     if (pinionMount != "PIN-MOUNT-ASSUMED-PLATE-700N" || PartNumberLint.problems(pinionMount).length != 0)
       throw 'Pinion-mount identity: $pinionMount';
     final additional = [
@@ -387,8 +387,8 @@ class PartNumberKeyTests {
       materia.machine.motion.ProximitySwitch.recipeType().create().bom.partNumber,
       materia.machine.motion.SfuNut.familyRecipeType().create().bom.partNumber,
       materia.machine.motion.SfuDrawingScrew.drawingRecipeType().create().bom.partNumber,
-      materia.machine.transmission.HelicalRack.recipeType().create().bom.partNumber,
-      materia.machine.transmission.HelicalPinion.recipeType().create().bom.partNumber
+      materia.machine.motion.transmission.HelicalRack.recipeType().create().bom.partNumber,
+      materia.machine.motion.transmission.HelicalPinion.recipeType().create().bom.partNumber
     ];
     final additionalExpected = [
       "SWITCH-ASSUMED-ROLLER-MICROSWITCH",
@@ -793,7 +793,7 @@ class PartNumberKeyTests {
       || PartNumberLint.problems(panel).length != 0 || PartNumberLint.problems(cutPanel).length != 0) {
       throw 'Enclosure panel identities: $panel, $cutPanel';
     }
-    final pendantPlate = materia.machine.pendant.PendantCasePlate.recipeType().create().bom.partNumber;
+    final pendantPlate = materia.machine.hmi.pendant.PendantCasePlate.recipeType().create().bom.partNumber;
     if (pendantPlate != "PENDANT-PLATE" || PartNumberLint.problems(pendantPlate).length != 0)
       throw 'Pendant plate identity: $pendantPlate';
     final drawnProfile = materia.machine.structural.ProfileMember.drawingRecipeType().create().bom.partNumber;
@@ -1021,11 +1021,11 @@ class PartNumberKeyTests {
       }
     }
     final routerParts = [
-      materia.machine.routing.ToolFork.recipeType().create().bom.partNumber,
-      materia.machine.routing.ToolRack.recipeType().create().bom.partNumber,
-      materia.machine.routing.DustShoe.recipeType().create().bom.partNumber,
-      materia.machine.routing.Spoilboard.recipeType().create().bom.partNumber,
-      materia.machine.routing.VacuumTable.recipeType().create().bom.partNumber
+      materia.machine.milling.routing.ToolFork.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.ToolRack.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.DustShoe.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.Spoilboard.recipeType().create().bom.partNumber,
+      materia.machine.milling.routing.VacuumTable.recipeType().create().bom.partNumber
     ];
     final routerExpected = [
       "ROUTER-TOOL-FORK",
@@ -1096,8 +1096,10 @@ class PartNumberKeyTests {
     final hob = Hob.recipeType().create().bom.partNumber;
     if (hob != "HOB-ASSUMED-M0.3-D32-B16-1S-12G" || PartNumberLint.problems(hob).length != 0)
       throw 'Hob identity: $hob';
-    final driverA = materia.machine.motion.MotorDriver("GENERIC-TMC2209", materia.machine.power.PhaseRmsCurrent(1), 1);
-    final driverB = materia.machine.motion.MotorDriver("GENERIC-TMC2209", materia.machine.power.PhaseRmsCurrent(1.5),
+    final driverA = materia.machine.motion.MotorDriver("GENERIC-TMC2209",
+      materia.machine.control.power.PhaseRmsCurrent(1), 1);
+    final driverB = materia.machine.motion.MotorDriver("GENERIC-TMC2209",
+      materia.machine.control.power.PhaseRmsCurrent(1.5),
       16);
     if (driverA.bom.partNumber != "DRIVER-ASSUMED-TMC2209" || driverA.bom.partNumber != driverB.bom.partNumber
       || driverA.bom.valuesKey != driverB.bom.valuesKey) {

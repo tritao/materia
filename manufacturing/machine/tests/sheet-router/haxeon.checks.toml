@@ -12,7 +12,7 @@ dependencies = [
   "materia-machine-fluid",
   "materia-machine-gantry",
   "materia-machine-hmi",
-  "materia-machine-routing",
+  "materia-machine-milling",
   "materia-machine-structural",
   "materia-machine-testing",
   "materia-machine-welding",

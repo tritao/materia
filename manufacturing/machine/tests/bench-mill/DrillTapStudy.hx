@@ -5,6 +5,7 @@ import materia.cad.modeling.Part;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.assembly.PosedParts;
 import materia.machine.component.MachineComponent;
+import materia.machine.control.power.AcMains.AcMainsSystem;
 import materia.machine.milling.MillCapacityLayout;
 import materia.machine.milling.MillDirectSpindle;
 import materia.machine.milling.MillDrawbarLayout;
@@ -19,7 +20,6 @@ import materia.machine.milling.MillToolTurret;
 import materia.machine.milling.MillZAxis;
 import materia.machine.milling.MillZCounterbalance;
 import materia.machine.milling.MillingComponents;
-import materia.machine.power.AcMains.AcMainsSystem;
 
 /** DT2 checks for the drill-tap configuration: the capacity study's poses, guide margins, swept envelopes, service
  * access and persistence with the 4th axis and Op 1 bar on the table, then every housing feature with its real tools.
@@ -112,11 +112,13 @@ class DrillTapStudy {
       final w:materia.machine.motion.ServoElectricalRating = winding;
       {
         id: s.id + "Amplifier", designation: DrillTapLayout.AMPLIFIER,
-        current: materia.machine.power.PhaseRmsCurrent(motor.rating.peakTorque / w.torqueConstant)
+        current: materia.machine.control.power.PhaseRmsCurrent(motor.rating.peakTorque / w.torqueConstant)
       };
     }];
-    final mains = materia.machine.power.AcMains(ThreePhase, materia.machine.power.AcRmsVoltage(230), 50);
-    final cabinet = MillDriveCabinet(mains, materia.machine.power.DcCurrent(SUPPLY_AMPS), SHUNT_WATTS, amplifiers,
+    final mains = materia.machine.control.power.AcMains(ThreePhase, materia.machine.control.power.AcRmsVoltage(230),
+      50);
+    final cabinet = MillDriveCabinet(mains, materia.machine.control.power.DcCurrent(SUPPLY_AMPS), SHUNT_WATTS,
+      amplifiers,
       DrillTapLayout.cabinetValues());
     a.include("cabinet", cabinet);
     final base = requirePose(a.solvedPoses(), "frame/base/casting");

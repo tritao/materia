@@ -1,0 +1,72 @@
+package materia.machine.control.power;
+
+import materia.machine.component.ComponentRecipeSupport;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.Dimension;
+import std.thread.Once;
+
+/** Assumed three-phase rectifier with a capacitor bus and integrated regenerative shunt.
+ * Line voltage is phase-to-phase RMS. The nominal unloaded bus is its peak;
+ * this reference model does not simulate ripple or mains impedance.
+ */
+class ThreePhaseRectifier extends PowerSupply {
+  public function new(public final mains:AcMains,
+      current:DcCurrent,
+      outlets:Int = 1,
+      width:Float = 240,
+      height:Float = 120,
+      depth:Float = 100,
+      regenerativePower:Float = 0) {
+    if (mains == null || mains.system != ThreePhase) throw "This rectifier needs three-phase mains";
+    super(mains.capacitorBus(), current, outlets, width, height, depth, regenerativePower);
+    addPort({name: "mains",
+      kind: ElectricalPower, role: Consumer, iface: Plug("three-phase-mains", 4), required: true});
+    for (index in 1...outlets + 1) addConversion("mains", 'power$index');
+  }
+  static final rectifierRecipe = Once<ComponentType>();
+  public static function recipeType():ComponentType {
+    return rectifierRecipe.get(() -> ComponentType("machinekit.power.three-phase-rectifier",
+      [
+        ComponentRecipeSupport.scalar("lineVoltage", 400, 0.001),
+        ComponentRecipeSupport.scalar("frequency", 50, 0.001),
+        ComponentRecipeSupport.scalar("current", 20, 0.001),
+        ComponentRecipeSupport.count("outlets", 4),
+        ComponentRecipeSupport.length("width", 240),
+        ComponentRecipeSupport.length("height", 120),
+        ComponentRecipeSupport.length("depth", 100),
+        ComponentRecipeSupport.scalar("regenerativePower", 8000, 0)
+      ],
+      v -> ThreePhaseRectifier(AcMains(ThreePhase, AcRmsVoltage(v.number("lineVoltage")),
+      v.number("frequency")),
+      DcCurrent(v.number("current")),
+      v.integer("outlets"),
+      v.number("width"),
+      v.number("height"),
+      v.number("depth"),
+      v.number("regenerativePower"))).numbered(v -> 'RECT-ASSUMED-${Dimension.format(v.number("lineVoltage"))}V-'
+      + '${Dimension.format(v.number("frequency"))}HZ-${Dimension.format(v.number("current"))}A-'
+      + '${v.integer("outlets")}O-${Dimension.format(v.number("regenerativePower"))}W')
+      .procured(_ -> Buy(null, null, null)).requiring(v -> {
+        final req = materia.machine.component.Procurement.ProcurementCodec.requirement;
+        return [
+          req("lineVoltage", "V", null, null, v.number("lineVoltage")),
+          req("frequency", "Hz", null, null, v.number("frequency")),
+          req("current", "A", v.number("current")),
+          req("outlets", "count", v.integer("outlets")),
+          req("regenerativePower", "W", v.number("regenerativePower"))
+        ];
+      }));
+  }
+  override public function componentType():Null<ComponentType> return recipeType();
+  override public function values():ComponentValues return ComponentValues().setNumber("lineVoltage",
+    mains.rmsVoltage.volts()).setNumber("frequency",
+    mains.frequencyHz).setNumber("current",
+    current.amps()).setInteger("outlets",
+    outlets).setNumber("width",
+    width).setNumber("height",
+    height).setNumber("depth",
+    depth).setNumber("regenerativePower",
+    regenerativePower).setToken("material",
+    materialSpec());
+}

@@ -107,7 +107,7 @@ class EndEffectorRuntimeBridge {
   /** Build control channels and pressure feedback from component port intents. */
   public static function deriveBindings(set:EndEffectorSet, configurationId:String):EndEffectorRuntimeBindings {
     if (set == null) throw "End effector set is required";
-    final derived = materia.machine.robot.EndEffectorControls.derive(set.configuration(configurationId),
+    final derived = materia.cadbridge.robot.EndEffectorControls.derive(set.configuration(configurationId),
       configurationId);
     final controls:Array<EndEffectorControlBinding> = [for (control in derived.controls) switch control {
       case Gripper(channel, member, openPort, closePort):

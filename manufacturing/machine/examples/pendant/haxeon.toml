@@ -1,6 +1,6 @@
 entry = "PendantPreview"
 sourceRoots = ["."]
-dependencies = ["materia-machine", "materia-machine-pendant"]
+dependencies = ["materia-machine", "materia-machine-hmi"]
 
 [package]
 name = "materia-machine-pendant-example"

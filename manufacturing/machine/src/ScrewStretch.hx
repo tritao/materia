@@ -5,8 +5,8 @@ import materia.assembly.AssemblyFrames;
 import materia.machine.motion.LeadScrew;
 import materia.machine.motion.LeadScrewNut;
 import materia.machine.motion.ScrewSupportUnit;
-import materia.machine.transmission.BeltPoseContext;
-import materia.machine.transmission.TransmissionDesignError;
+import materia.machine.motion.transmission.BeltPoseContext;
+import materia.machine.motion.transmission.TransmissionDesignError;
 
 /** Axial load path from the nut's physical bore to the actual fixed bearing, not the bending support or full shaft length. */
 class ScrewStretch {

@@ -11,16 +11,16 @@ import materia.machine.component.Dimension;
 import materia.machine.component.EngineeringMetadata;
 import materia.machine.component.MachineComponent;
 import materia.machine.component.ProcurementIntent;
-import materia.machine.routing.AtcSpindle;
-import materia.machine.routing.Collet;
-import materia.machine.routing.DustShoe;
-import materia.machine.routing.Spoilboard;
-import materia.machine.routing.ToolFork;
-import materia.machine.routing.ToolHolder;
-import materia.machine.routing.ToolLengthSetter;
-import materia.machine.routing.ToolRack;
-import materia.machine.routing.VacuumBlower;
-import materia.machine.routing.VacuumTable;
+import materia.machine.milling.routing.AtcSpindle;
+import materia.machine.milling.routing.Collet;
+import materia.machine.milling.routing.DustShoe;
+import materia.machine.milling.routing.Spoilboard;
+import materia.machine.milling.routing.ToolFork;
+import materia.machine.milling.routing.ToolHolder;
+import materia.machine.milling.routing.ToolLengthSetter;
+import materia.machine.milling.routing.ToolRack;
+import materia.machine.milling.routing.VacuumBlower;
+import materia.machine.milling.routing.VacuumTable;
 import materia.machine.structural.FrameAssembly;
 import materia.machine.structural.LevelingFoot;
 import materia.machine.structural.RectTube;
@@ -229,17 +229,17 @@ class SheetRouter extends Gantry {
       initial: 0
     });
     final cabinetPose = F.translation(right + 600, front + 600, 0);
-    attach("vfd", materia.machine.power.Vfd(), F.compose(cabinetPose, F.translation(-180, 0, 200)), "base");
+    attach("vfd", materia.machine.control.power.Vfd(), F.compose(cabinetPose, F.translation(-180, 0, 200)), "base");
     attach("brakeResistor",
-      materia.machine.power.BrakeResistor(),
+      materia.machine.control.power.BrakeResistor(),
       F.compose(cabinetPose, F.translation(400, 0, 1050)),
       "base");
     attach("mainBreaker",
-      materia.machine.power.CircuitBreaker(),
+      materia.machine.control.power.CircuitBreaker(),
       F.compose(cabinetPose, F.translation(0, 0, 600)),
       "base");
     attach("mainContactor",
-      materia.machine.power.Contactor(), F.compose(cabinetPose, F.translation(80, 0, 600)), "base");
+      materia.machine.control.power.Contactor(), F.compose(cabinetPose, F.translation(80, 0, 600)), "base");
     attach("safetyRelay",
       materia.machine.control.SafetyRelay(),
       F.compose(cabinetPose, F.translation(180, 0, 600)),

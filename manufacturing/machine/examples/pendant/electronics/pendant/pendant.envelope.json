@@ -513,7 +513,7 @@
     }
   },
   "product": {
-    "model": "materia.machine.pendant.ReferencePendant",
+    "model": "materia.machine.hmi.pendant.ReferencePendant",
     "name": "jog pendant",
     "revision": "ReferencePendant, reference layout"
   },

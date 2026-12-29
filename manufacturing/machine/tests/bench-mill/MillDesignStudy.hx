@@ -166,7 +166,7 @@ class MillDesignStudy {
       == id)[0].component;
     final drive = cast(member("spindle/motorCarrier"), MillSpindleDrivePart);
     final motor = drive.motor().rating;
-    final belt = cast(member("spindle/belt"), materia.machine.transmission.TimingBelt);
+    final belt = cast(member("spindle/belt"), materia.machine.motion.transmission.TimingBelt);
     if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
     final ids = [
       "frame/base/casting",

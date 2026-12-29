@@ -50,7 +50,7 @@ class ServoElectricalLoad {
     minimumBusVoltage = volts;
   }
 
-  public function check(driver:MotorDriver, voltage:materia.machine.power.DcVoltage, id:String):Void {
+  public function check(driver:MotorDriver, voltage:materia.machine.control.power.DcVoltage, id:String):Void {
     if (driver.current.amps() + 1e-9
       < phaseCurrent) {
       throw 'Servo "$id" needs $phaseCurrent A phase RMS, but its driver is limited to ${driver.current.amps()} A';

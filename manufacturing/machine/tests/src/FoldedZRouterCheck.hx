@@ -6,7 +6,7 @@ import materia.machine.assembly.PosedParts;
 import materia.machine.assembly.Transmission;
 import materia.machine.testing.CncRouterFixture;
 import materia.machine.testing.CncRouterPreviewFixture;
-import materia.machine.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt;
 import materia.project.SceneArtifact;
 import materia.robot.model.DriveLoads;
 

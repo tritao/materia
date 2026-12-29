@@ -1,7 +1,7 @@
 package materia.machine.process;
 
-import materia.machine.power.BatterySimulator;
-import materia.machine.power.BatteryStorage;
+import materia.machine.control.power.BatterySimulator;
+import materia.machine.control.power.BatteryStorage;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionCellServices.MissionPower;
 import materia.process.session.MissionPlayer;

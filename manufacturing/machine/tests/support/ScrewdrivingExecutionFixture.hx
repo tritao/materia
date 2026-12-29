@@ -20,7 +20,7 @@ class ScrewdrivingExecutionFixture {
     final initialLimits = [for (spec in cell.arm.specs) {
       lower: spec.lower, upper: spec.upper
     }];
-    final initial = materia.machine.robot.ToolAxisReach.solve(state,
+    final initial = materia.cadbridge.robot.ToolAxisReach.solve(state,
       {
         joints: initialJoints,
         limits: initialLimits,

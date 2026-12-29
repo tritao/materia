@@ -4,7 +4,7 @@ import materia.machine.component.ComponentDetail;
 import materia.machine.component.ComponentValues;
 
 /** Same plenum envelope; bottom service ports offset from the supporting crossmembers. */
-class SheetRouterServiceTable extends materia.machine.routing.VacuumTable {
+class SheetRouterServiceTable extends materia.machine.milling.routing.VacuumTable {
   public static inline final portOffsetY:Float = 120;
   static var serviceRecipe:Null<materia.machine.component.ComponentType>;
   public function new(values:ComponentValues) {
@@ -13,7 +13,7 @@ class SheetRouterServiceTable extends materia.machine.routing.VacuumTable {
   override public function componentType():Null<materia.machine.component.ComponentType> {
     if (serviceRecipe == null) {
       serviceRecipe = materia.machine.component.ComponentType("sheet-router-service-table",
-        materia.machine.routing.VacuumTable.recipeType().parameters(),
+        materia.machine.milling.routing.VacuumTable.recipeType().parameters(),
         v -> SheetRouterServiceTable(v)).numbered(_ -> "SHEET-ROUTER-SERVICE-TABLE")
         .procured(_ -> Buy(null, null, null))
         .requiringInputs(["width", "length", "height", "columns", "rows", "zonePortDiameter"], [], []);

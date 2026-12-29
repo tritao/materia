@@ -1,9 +1,9 @@
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.PosedParts;
+import materia.machine.motion.transmission.RackGeometry;
+import materia.machine.motion.transmission.RadialPinionCarrier;
 import materia.machine.structural.RadialPinionAssembly;
-import materia.machine.transmission.RackGeometry;
-import materia.machine.transmission.RadialPinionCarrier;
 
 /** Verify physical ownership and the radial displacement of the carried drive,
  * rather than merely checking the drawn lever's orientation. */

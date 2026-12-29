@@ -45,10 +45,10 @@ class BendingVacuumToolChecks {
     final tool = BendingVacuumTool().build(materia.machine.robotics.RobotFlange(50));
     final warnings = tool.validate();
     if (warnings.length != 0) throw "Bending vacuum tool does not validate: " + warnings.join("; ");
-    final controls = materia.machine.robot.EndEffectorControls.derive(tool, "arm/tool");
+    final controls = materia.cadbridge.robot.EndEffectorControls.derive(tool, "arm/tool");
     if (controls.suctions.length != 4 || controls.vacuumChannel() != "arm/tool/valve.enable")
       throw "Bending tool must derive its four cup contacts and shared vacuum channel";
-    final records = materia.machine.robot.RobotScene.robotTools(tool, "arm/tool", null,
+    final records = materia.cadbridge.robot.RobotScene.robotTools(tool, "arm/tool", null,
       BendingVacuumTool.idealSimulation(tool));
     if (records.length != 1 || records[0].channel != controls.vacuumChannel()
       || records[0].contact.occurrence != "arm/tool/bar" || records[0].contact.connector != "contact") {
@@ -93,7 +93,7 @@ class BendingVacuumToolChecks {
     unnamed.exposePort("vacuumControl", "unit/valve", "control");
     var rejected = false;
     try {
-      materia.machine.robot.RobotScene.robotTools(unnamed, "arm/tool");
+      materia.cadbridge.robot.RobotScene.robotTools(unnamed, "arm/tool");
     } catch (error:Exception) {
       if ('$error' != "A multi-cup suction tool needs an explicit primary working frame") throw error;
       rejected = true;

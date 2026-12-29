@@ -331,7 +331,7 @@ class GantryLayout {
     }
     final power = GantryDrives.axisPower(gantry);
     final headRegen = head?.regenerativePower ?? 0.0;
-    var sourceAmps = materia.machine.power.DcCurrent(Math.max(20,
+    var sourceAmps = materia.machine.control.power.DcCurrent(Math.max(20,
       1.1 * (power.peak + 2 * headRegen) / spec.supplyVoltage.volts()));
     final requestedCurrent = spec.supplyCurrent;
     if (requestedCurrent != null) sourceAmps = requestedCurrent;

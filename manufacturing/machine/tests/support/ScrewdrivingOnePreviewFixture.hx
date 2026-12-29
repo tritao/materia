@@ -2,9 +2,9 @@ package materia.machine.testing;
 
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.cad.modeling.AssemblyState;
+import materia.cadbridge.robot.RobotScene;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.process.screwdriving.ScrewdrivingScene;
-import materia.machine.robot.RobotScene;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;

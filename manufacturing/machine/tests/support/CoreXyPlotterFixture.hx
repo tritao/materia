@@ -12,9 +12,9 @@ import materia.machine.motion.LinearRailBlock;
 import materia.machine.motion.MotorDriver;
 import materia.machine.motion.NemaStepper;
 import materia.machine.motion.PowerSupply;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBelt.BeltWrap;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt.BeltWrap;
+import materia.machine.motion.transmission.TimingPulley;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
@@ -327,13 +327,14 @@ class CoreXyPlotterFixture extends AxisBuilder {
     // Supply and drivers stay on the fixed frame; the supply's service port sets their voltage.
     group("Electrical");
     attach("powerSupply",
-      PowerSupply(materia.machine.power.DcVoltage(SUPPLY_VOLTS), materia.machine.power.DcCurrent(10), 2),
+      PowerSupply(materia.machine.control.power.DcVoltage(SUPPLY_VOLTS), materia.machine.control.power.DcCurrent(10),
+      2),
       AssemblyFrames.translation(BASE_WIDTH / 2 + 70, 0, BASE_TOP),
       "base");
     for (entry in [{id: "A", x: -30.0}, {id: "B", x: 30.0}]) {
       final driver = 'driver${entry.id}';
       attach(driver,
-        MotorDriver("GENERIC-TMC2209", materia.machine.power.PhaseRmsCurrent(1.68), 16),
+        MotorDriver("GENERIC-TMC2209", materia.machine.control.power.PhaseRmsCurrent(1.68), 16),
         AssemblyFrames.translation(entry.x, -BASE_DEPTH / 2 + 20, BASE_TOP),
         "base");
       connectPorts('$driver-power', "powerSupply", entry.id == "A" ? "power1" : "power2", driver, "power");

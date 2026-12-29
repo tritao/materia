@@ -8,9 +8,9 @@ import materia.machine.operator.OperatorKey;
 import materia.machine.operator.OperatorProfile;
 import materia.machine.operator.OperatorProfileCodec;
 import materia.machine.operator.PendantDisplaySignals;
-import materia.machine.pendant.PendantMachine;
-import materia.machine.pendant.PendantScene;
-import materia.machine.pendant.ReferencePendant;
+import materia.machine.hmi.pendant.PendantMachine;
+import materia.machine.hmi.pendant.PendantScene;
+import materia.machine.hmi.pendant.ReferencePendant;
 import materia.machine.structural.LinearAxis;
 import materia.project.SceneArtifact;
 

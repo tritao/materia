@@ -193,7 +193,7 @@ class VacuumGenerator extends MachineComponent {
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final size = box();
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, size[0], size[1],
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, size[0], size[1],
       size[2]) : materia.machine.fluid.pneumatic.PneumaticBodies.vacuumGenerator(b, size[0], size[1], size[2]);
   }
 

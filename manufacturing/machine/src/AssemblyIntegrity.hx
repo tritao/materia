@@ -11,8 +11,8 @@ import materia.machine.assembly.PosedParts.PartBox;
 import materia.machine.component.MountingFace;
 import materia.machine.design.DesignRequirement;
 import materia.machine.motion.LeadScrew;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.SpurGear;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.SpurGear;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
@@ -1276,13 +1276,13 @@ class AssemblyIntegrity {
       rack:String):Void {
     final wheel = flat.member(pinion);
     final bar = flat.member(rack);
-    if ((!(wheel is SpurGear) && !(wheel is materia.machine.transmission.HelicalPinion))
-      || (!(bar is Rack) && !(bar is materia.machine.transmission.HelicalRack)
-      && !(bar is materia.machine.transmission.GearRack)
-      && !(bar is materia.machine.transmission.GearRackRun))) {
+    if ((!(wheel is SpurGear) && !(wheel is materia.machine.motion.transmission.HelicalPinion))
+      || (!(bar is Rack) && !(bar is materia.machine.motion.transmission.HelicalRack)
+      && !(bar is materia.machine.motion.transmission.GearRack)
+      && !(bar is materia.machine.motion.transmission.GearRackRun))) {
       return;
     }
-    final radius = materia.machine.transmission.RackGeometry.pinion(wheel).diameter / 2;
+    final radius = materia.machine.motion.transmission.RackGeometry.pinion(wheel).diameter / 2;
     final poses = stepped(state, rest, leader, [pinion, rack]);
     final wheelPose = poses.before[0];
     final rackPose = poses.before[1];

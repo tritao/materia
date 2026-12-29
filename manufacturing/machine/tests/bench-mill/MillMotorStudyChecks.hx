@@ -47,7 +47,7 @@ class MillMotorStudyChecks {
       final plate = drive.geometry();
       final guard = MillSpindleDrivePart(drive.values().setToken("role", "guard")).geometry();
       if (plate.solidCount() != 1 || guard.solidCount() != 1) throw "Carrier and guard must each be a connected solid";
-      final belt = cast(parts.filter(m -> m.id == "belt")[0].component, materia.machine.transmission.TimingBelt);
+      final belt = cast(parts.filter(m -> m.id == "belt")[0].component, materia.machine.motion.transmission.TimingBelt);
       near(belt.slack(), 0, "unequal pulley path fits integer belt teeth");
       near(drive.motorPulley().boreDiameter, drive.motor().rating.shaftDiameter, "selected shaft defines pulley bore");
       if (Math.abs(drive.centres() - drive.parameterNumber("centres")) > 5) throw "Whole-tooth fit exceeds slots";

@@ -203,10 +203,12 @@ class RackMountServiceChecks {
         if (m.id.endsWith("SpringAdjuster") || m.id.endsWith("SpringAdjusterNut")) {
           final adjuster = m.id.endsWith("SpringAdjuster");
           final af = adjuster
-            ? materia.machine.transmission.PinionPreloadHardware.PinionPreloadAdjuster.WRENCH_AF : cast(m.component,
+            ? materia.machine.motion.transmission.PinionPreloadHardware.PinionPreloadAdjuster.WRENCH_AF
+            : cast(m.component,
             HexNut).spec.acrossFlats;
           final height = adjuster
-            ? materia.machine.transmission.PinionPreloadHardware.PinionPreloadAdjuster.HEAD_HEIGHT : cast(m.component,
+            ? materia.machine.motion.transmission.PinionPreloadHardware.PinionPreloadAdjuster.HEAD_HEIGHT
+            : cast(m.component,
             HexNut).spec.height;
           final thickness = adjuster ? 3.0 : 5.0,
             z = (height - thickness) / 2,

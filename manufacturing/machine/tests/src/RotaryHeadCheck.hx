@@ -21,7 +21,7 @@ class RotaryHeadCheck {
     final machine = MachineAssembly();
     machine.addComponent("supply",
       PowerSupply(materia.machine.motion.ServoMotor.LOW_VOLTAGE_BUS,
-      materia.machine.power.DcCurrent(20),
+      materia.machine.control.power.DcCurrent(20),
       head.rotaryJoints.length,
       120,
       60,

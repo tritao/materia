@@ -56,14 +56,14 @@ class MountedElement {
       return MountedElement(component, component.mountingConnectors(), component.mountingHole(),
         component.mountingThread());
     }
-    if (component is materia.machine.transmission.GearRackRun) {
+    if (component is materia.machine.motion.transmission.GearRackRun) {
       return MountedElement(component,
         [for (i in 0...component.count) for (c in component.section.mountingConnectors())
         component.connector('section${i+1}-' + c.name)],
         component.section.mountingHole(),
         component.section.mountingThread());
     }
-    if (component is materia.machine.transmission.GearRack) {
+    if (component is materia.machine.motion.transmission.GearRack) {
       return MountedElement(component, component.mountingConnectors(), component.mountingHole(),
         component.mountingThread());
     }

@@ -2,7 +2,7 @@ import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.PartRecordings;
 import materia.machine.document.BoardEnvelope;
 import materia.machine.hmi.PanelSolid;
-import materia.machine.pendant.ReferencePendant;
+import materia.machine.hmi.pendant.ReferencePendant;
 
 /** materia.machine.document.BoardEnvelope on a small assembly, and the pendant board's record kept current. */
 class BoardEnvelopeTests {

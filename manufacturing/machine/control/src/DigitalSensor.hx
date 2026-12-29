@@ -43,9 +43,9 @@ class DigitalSensor extends MachineComponent {
   /** A chamfered head on its mounting plate, its connector terminals at one end (`DeviceHousing.panelModule`). */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, BODY_WIDTH, BODY_DEPTH,
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, BODY_WIDTH, BODY_DEPTH,
       BODY_HEIGHT)
-      : materia.machine.power.DeviceHousing.panelModule(b, BODY_WIDTH, BODY_DEPTH, BODY_HEIGHT, {terminals: 3});
+      : materia.machine.control.power.DeviceHousing.panelModule(b, BODY_WIDTH, BODY_DEPTH, BODY_HEIGHT, {terminals: 3});
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

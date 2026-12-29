@@ -33,7 +33,7 @@ class HydraulicSupply extends MachineComponent implements PressureSource {
   /** A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass. */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    if (detail == Envelope) return materia.machine.power.DeviceHousing.envelope(b, 100, 100, 200);
+    if (detail == Envelope) return materia.machine.control.power.DeviceHousing.envelope(b, 100, 100, 200);
     return b.label(b.unionAll([
       b.label(b.boxBetween(-50, 50, -50, 50, 0, 110), "Tank"),
       b.label(b.cylinderAlong(materia.cad.modeling.Vector(30, 30, 0), materia.cad.modeling.Vector.Z(), 12, 109.99, 112),

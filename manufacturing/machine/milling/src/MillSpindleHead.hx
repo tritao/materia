@@ -7,7 +7,7 @@ import materia.machine.assembly.Transmission;
 import materia.machine.component.ComponentValues;
 import materia.machine.component.Same;
 import materia.machine.standard.SocketHeadCapScrew;
-import materia.machine.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt;
 
 /** ATC-ready BT30 spindle packaging: cartridge, power drawbar and release cylinder, and the belt drive the carrier holds.
  * Both release joints are inspection motions, not a pneumatic control system.

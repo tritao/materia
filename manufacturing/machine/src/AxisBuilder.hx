@@ -13,12 +13,12 @@ import materia.machine.motion.LinearRail;
 import materia.machine.motion.LinearRailBlock;
 import materia.machine.motion.ScrewSupport;
 import materia.machine.motion.ShaftCoupling;
-import materia.machine.transmission.PreloadedPinionMount;
-import materia.machine.transmission.Rack;
-import materia.machine.transmission.RackGeometry;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingBelt.BeltWrap;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.PreloadedPinionMount;
+import materia.machine.motion.transmission.Rack;
+import materia.machine.motion.transmission.RackGeometry;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingBelt.BeltWrap;
+import materia.machine.motion.transmission.TimingPulley;
 import std.collections.ReadonlyArray;
 
 /**
@@ -700,7 +700,7 @@ class AxisBuilder extends MachineAssembly implements materia.machine.contracts.A
       if (preload.n("shaftClearance") < mount.shaftDiameter + 0.5) throw "Preloaded mount does not clear pinion shaft";
       if (preload.parameterToken("layout") == "radial-fork") {
         final bound = component(id + "Preload");
-        final carrier = bound as? materia.machine.transmission.RadialPinionCarrier
+        final carrier = bound as? materia.machine.motion.transmission.RadialPinionCarrier
           ?? throw Exception("Radial preload must carry the actual motor on a pivot");
         if (carrier.motor != component(motor)) throw "Preload carrier belongs to a different motor";
         final actual = AssemblyFrames.compose(zeroPose(id + "Preload"), carrier.connector("pinion").frame);
@@ -715,7 +715,7 @@ class AxisBuilder extends MachineAssembly implements materia.machine.contracts.A
         attach(id + "Preload", preload, location, motor);
       }
     }
-    if ((pinion is materia.machine.transmission.HelicalPinion)
+    if ((pinion is materia.machine.motion.transmission.HelicalPinion)
       && (preload != null || (reducer is materia.machine.motion.PlanetaryReducer))) {
       setRackDriveParts(id + "-rack",
         stage.id,

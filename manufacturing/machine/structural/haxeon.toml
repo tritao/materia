@@ -10,7 +10,6 @@ dependencies = [
   "materia-machine-design",
   "materia-machine-drive",
   "materia-machine-standard",
-  "materia-machine-transmission",
   "materia-material",
   "materia-project",
   "materia-spatial",

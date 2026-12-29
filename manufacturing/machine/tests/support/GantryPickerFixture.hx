@@ -11,7 +11,7 @@ import materia.machine.gantry.GantrySpec.GantryDrive;
 import materia.machine.gantry.GantrySpec.GantryHead;
 import materia.machine.robotics.RobotFlange;
 import materia.machine.robotics.SuctionTool;
-import materia.machine.transmission.TimingBeltProfile;
+import materia.machine.motion.transmission.TimingBeltProfile;
 import materia.assembly.AssemblyFrames;
 
 /** Six cartons move from the infeed to a two-row pallet pattern. */
@@ -26,7 +26,8 @@ class GantryPickerFixture extends Gantry {
   public function new(headKind:GantryHead = GantryHead.None) {
     final belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
     final driveBus = headKind
-      == GantryHead.None ? materia.machine.power.DcVoltage(24) : materia.machine.motion.ServoMotor.LOW_VOLTAGE_BUS;
+      == GantryHead.None
+      ? materia.machine.control.power.DcVoltage(24) : materia.machine.motion.ServoMotor.LOW_VOLTAGE_BUS;
     // The suction tool projects in front of the slide. Keep the front crossbar
     // beyond its vertical sweep, including the guide's homing overtravel.
     // A rotating carton needs its diagonal reach, preserving the original

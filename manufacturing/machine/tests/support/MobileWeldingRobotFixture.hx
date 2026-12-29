@@ -1,9 +1,9 @@
 package materia.machine.testing;
 
 import materia.assembly.AssemblyFrames;
-import materia.machine.power.BatteryPack;
-import materia.machine.power.Inverter;
-import materia.machine.power.IsolatedDcConverter;
+import materia.machine.control.power.BatteryPack;
+import materia.machine.control.power.Inverter;
+import materia.machine.control.power.IsolatedDcConverter;
 import materia.machine.testing.MobileBaseFixture.MobileBaseLayout;
 import materia.machine.welding.GasCylinder;
 import materia.machine.welding.WeldingPowerSource;

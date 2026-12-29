@@ -2,7 +2,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.component.ComponentValues;
 import materia.machine.motion.LinearRail;
-import materia.machine.transmission.HelicalPinion;
+import materia.machine.motion.transmission.HelicalPinion;
 
 /** Mechanical guide alignment, moving-rail reach and revised drive sizing. */
 class SheetRouterGuideChecks {

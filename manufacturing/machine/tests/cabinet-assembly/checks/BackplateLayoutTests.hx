@@ -53,7 +53,7 @@ class BackplateLayoutTests {
       for (i in 0...6) actual.setJoint('arm/j${i+1}', arm.ready()[i]);
       final mountedTool = arm.tool;
       if (mountedTool == null) throw "Cabinet tool set arm needs a built tool";
-      final tools = materia.machine.robot.RobotScene.robotTools(mountedTool, "arm/tool");
+      final tools = materia.cadbridge.robot.RobotScene.robotTools(mountedTool, "arm/tool");
       final scene:materia.project.SceneArtifact.SceneArtifactData = {
         lengthUnit: "mm",
         metresPerUnit: 0.001,

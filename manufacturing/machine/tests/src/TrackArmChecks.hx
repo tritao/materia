@@ -3,7 +3,7 @@ import materia.machine.testing.RobotArmFixture.ArmBlock;
 import materia.machine.testing.RobotArmFixture.ArmTable;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.gantry.LinearTrack;
-import materia.machine.robot.RobotScene;
+import materia.cadbridge.robot.RobotScene;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;

@@ -445,7 +445,8 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     group("Electrical");
     mounted("cabinet", PressCabinet(), "mount", "bed", "cabinet");
     mounted("power",
-      PowerSupply(ServoMotor.LOW_VOLTAGE_BUS, materia.machine.power.DcCurrent(30), 3, 120, 60, 30, 1500), "mount",
+      PowerSupply(ServoMotor.LOW_VOLTAGE_BUS, materia.machine.control.power.DcCurrent(30), 3, 120, 60, 30, 1500),
+      "mount",
       "cabinet", "power");
     // The depth stop slides on a real rail hung from the upper crossmember.
     group("Depth stop");
@@ -651,7 +652,8 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
       + spec.axis.y * spec.along.y + spec.axis.z * spec.along.z);
     addTransmission('$id-lead', joint, '$id-turn', Transmission.LeadScrew('$id-screw', '$id-nut'), sense);
     supportScrew('$id-lead', near.support, far.support, farPosition - nearPosition);
-    mounted('$id-driver', MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(32)), "mount",
+    mounted('$id-driver', MotorDriver("GENERIC-LV-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(32)),
+      "mount",
       "cabinet", 'driver${spec.outlet}');
     connectPorts('$id-power', "power", 'power${spec.outlet}', '$id-driver', "power");
     addMotor('$id-drive', '$id-turn', '$id-motor', '$id-driver');

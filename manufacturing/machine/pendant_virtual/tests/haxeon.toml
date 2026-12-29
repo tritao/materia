@@ -1,5 +1,5 @@
 entry = "VirtualPendantTests"
-dependencies = ["materia-machine-hmi", "materia-machine-operator", "materia-machine-pendant", "materia-machine-pendant-native"]
+dependencies = ["materia-machine-hmi", "materia-machine-operator", "materia-machine-pendant-native"]
 
 [package]
 name = "materia-machine-pendant-native-tests"

@@ -1,6 +1,6 @@
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.pendant.PendantScene;
-import materia.machine.pendant.ReferencePendant;
+import materia.machine.hmi.pendant.PendantScene;
+import materia.machine.hmi.pendant.ReferencePendant;
 import materia.project.SceneArtifact;
 
 /** The reference jog pendant: face plate, shell, board envelope and the placed controls. */

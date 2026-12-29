@@ -41,7 +41,7 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
   /** A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass. */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, 120, 60,
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, 120, 60,
       60) : materia.machine.fluid.pneumatic.PneumaticBodies.valve(b,
       {
         width: 120,

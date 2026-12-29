@@ -78,8 +78,8 @@ class BissMaster extends MachineComponent {
   /** A rail module with the encoder connectors along its front (`DeviceHousing.panelModule`). */
   override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
-    return detail == Envelope ? materia.machine.power.DeviceHousing.envelope(b, width, height,
-      depth) : materia.machine.power.DeviceHousing.panelModule(b, width, height, depth, {
+    return detail == Envelope ? materia.machine.control.power.DeviceHousing.envelope(b, width, height,
+      depth) : materia.machine.control.power.DeviceHousing.panelModule(b, width, height, depth, {
         vents: true,
         terminals: Math.min(16, channels).toInt()
       });
@@ -88,6 +88,6 @@ class BissMaster extends MachineComponent {
   override public function massGeometry():Null<Part> return geometry(Envelope);
 
   override public function presentationView():Null<materia.machine.component.ComponentView> return materia.machine
-    .power.DeviceHousing
+    .control.power.DeviceHousing
     .panelView();
 }

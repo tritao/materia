@@ -1,5 +1,0 @@
-rootPackage = "materia.machine.process.assembly"
-dependencies = ["materia-process-screwdriving", "materia-project", "materia-robot-autonomy", "materia-robot-core", "materia-spatial"]
-
-[package]
-name = "materia-machine-process-assembly"

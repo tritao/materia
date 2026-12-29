@@ -4,8 +4,8 @@ import std.thread.Once;
 
 /**
  * MachineKit's built-in component recipes, registered lazily by higher-layer packages
- * (such as `materia-machine-standard`, `materia-machine-fluid`, `materia-machine-power`,
- * `materia-machine-transmission`, and `machinekit`) via `registerBuiltinProvider`.
+ * (such as `materia-machine-standard`, `materia-machine-fluid`, `materia-machine-control`,
+ * `materia-machine-drive`, and `machinekit`) via `registerBuiltinProvider`.
  */
 class MachineKitComponents {
   // No `= null` initializers: Haxeon runs `__init__` before static field initializers,

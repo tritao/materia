@@ -2,9 +2,9 @@ package materia.machine.testing;
 
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
+import materia.cadbridge.robot.RobotScene;
 import materia.machine.assembly.AssemblyPreview;
-import materia.machine.power.BatteryStorage;
-import materia.machine.robot.RobotScene;
+import materia.machine.control.power.BatteryStorage;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

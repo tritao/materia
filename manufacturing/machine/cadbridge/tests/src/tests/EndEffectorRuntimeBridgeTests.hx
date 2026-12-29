@@ -363,7 +363,7 @@ class EndEffectorRuntimeBridgeTests {
       case _:
         check(false, "a torch derives an arc binding");
     }
-    final derived = materia.machine.robot.EndEffectorControls.derive(set.configuration("weld"), "weld");
+    final derived = materia.cadbridge.robot.EndEffectorControls.derive(set.configuration("weld"), "weld");
     check(derived.arcs.length == 1 && derived.arcs[0].wireSpeedChannel == "weld/tool/torch.wire_speed"
       && derived.arcs[0].voltageChannel == "weld/tool/torch.voltage"
       && derived.arcs[0].sensor == "weld/tool/torch.weld" && derived.arcs[0].tcpConnector == "tcp",

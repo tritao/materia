@@ -1,6 +1,6 @@
 import materia.cad.parametric.DocumentCodec;
 import materia.cad.parametric.InstanceElement;
-import materia.machine.pendant.PendantScene;
+import materia.machine.hmi.pendant.PendantScene;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** The case's size is an editable recipe: a saved edit regenerates the whole pendant, and a bad one is refused. */

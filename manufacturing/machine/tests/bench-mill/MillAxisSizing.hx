@@ -7,8 +7,8 @@ import materia.machine.motion.LeadScrew;
 import materia.machine.motion.LeadScrewNut;
 import materia.machine.motion.LeadshineServo;
 import materia.machine.motion.ServoMotor;
-import materia.machine.transmission.TimingBelt;
-import materia.machine.transmission.TimingPulley;
+import materia.machine.motion.transmission.TimingBelt;
+import materia.machine.motion.transmission.TimingPulley;
 /** Axis load and transmission parameters referred to the motor shaft. */
 typedef AxisMechanics = {
   mass:Float,

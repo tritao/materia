@@ -1,9 +1,9 @@
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.cadbridge.EndEffectorRuntimeBridge;
+import materia.cadbridge.robot.EndEffectorControls;
+import materia.cadbridge.robot.RobotScene;
 import materia.machine.assembly.AssemblyPreview;
-import materia.machine.robot.EndEffectorControls;
-import materia.machine.robot.RobotScene;
 import materia.machine.robotics.EndEffectorSet;
 import materia.machine.screwdriving.ScrewdriverBit;
 import materia.machine.screwdriving.TighteningController;

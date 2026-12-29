@@ -24,9 +24,9 @@ class PowerSupplyTests {
     machine.addComponent("motor", NemaStepper.frame(23));
     machine.addComponent("driver",
       MotorDriver("GENERIC-DM542",
-      materia.machine.power.PhaseRmsCurrent(2.8),
+      materia.machine.control.power.PhaseRmsCurrent(2.8),
       16,
-      stated == null ? null : materia.machine.power.DcVoltage(stated)));
+      stated == null ? null : materia.machine.control.power.DcVoltage(stated)));
     machine.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", {axis: AssemblyVector(0, 0, 1)});
     machine.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
     machine.addMotor("drive", "turn", "motor", "driver");
@@ -34,7 +34,7 @@ class PowerSupplyTests {
   }
   static function supply(machine:MachineAssembly, voltage:Float):Void {
     machine.addComponent("supply",
-      PowerSupply(materia.machine.power.DcVoltage(voltage), materia.machine.power.DcCurrent(10)));
+      PowerSupply(materia.machine.control.power.DcVoltage(voltage), materia.machine.control.power.DcCurrent(10)));
     machine.addMate("supply-mount", "fixed", "base", "face", "supply", "mount");
     machine.connectPorts("driver-power", "supply", "power1", "driver", "power");
   }
@@ -118,9 +118,9 @@ class PowerSupplyTests {
     final unknown = fixture(24);
     unknown.addComponent("upstream-driver",
       MotorDriver("GENERIC-DM542",
-      materia.machine.power.PhaseRmsCurrent(2.8),
+      materia.machine.control.power.PhaseRmsCurrent(2.8),
       16,
-      materia.machine.power.DcVoltage(24)));
+      materia.machine.control.power.DcVoltage(24)));
     unknown.addMate("upstream-mount", "fixed", "base", "face", "upstream-driver", "mount");
     unknown.connectPorts("unknown-voltage", "upstream-driver", "motor", "driver", "power");
     rejects(() -> {
@@ -130,10 +130,10 @@ class PowerSupplyTests {
     servo.addComponent("base", RobotFlange(50));
     servo.addComponent("motor",
       materia.machine.robotics.ArmJoint(80, 80, null, materia.machine.motion.ServoMotor.model("GENERIC-SERVO-50W")));
-    servo.addComponent("driver", MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.power.PhaseRmsCurrent(5)));
+    servo.addComponent("driver", MotorDriver("GENERIC-AC-SERVO-AMP", materia.machine.control.power.PhaseRmsCurrent(5)));
     servo.addComponent("servo-supply",
-      PowerSupply(materia.machine.power.DcVoltage(310),
-      materia.machine.power.DcCurrent(5),
+      PowerSupply(materia.machine.control.power.DcVoltage(310),
+      materia.machine.control.power.DcCurrent(5),
       1,
       120,
       60,

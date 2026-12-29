@@ -34,7 +34,7 @@ import materia.scene.GeometryData;
     return 0;
   }
   public static function run():Void {
-    final bytes = SceneArtifact.encode(materia.machine.pendant.PendantScene.build());
+    final bytes = SceneArtifact.encode(materia.machine.hmi.pendant.PendantScene.build());
     final generated = app.headless.ProjectArtifactLoader().load(bytes);
     final centre = generated.localCentersByDefinition.get("case/plate");
     if (centre == null) throw "The plate has no local centre";

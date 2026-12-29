@@ -21,7 +21,7 @@ class LinearMountAssemblyTests {
     if (!ok) throw text;
   }
   public static function main():Void {
-    final rack = materia.machine.transmission.GearRack.catalogue("29-15-055");
+    final rack = materia.machine.motion.transmission.GearRack.catalogue("29-15-055");
     final source = MountedElement.of(rack);
     final washer = materia.machine.standard.FlatWasher.metric("M6");
     final height = 22.0;
@@ -113,7 +113,7 @@ class LinearMountAssemblyTests {
     // One 140 mm replicated datum covers the rail and outward rack support.
     final rail = materia.machine.motion.LinearRail.metric("HGH25CA", 400, materia.machine.motion.LinearRail.NOMINAL);
     // The source pinion pose is its axial face start, not its centre.
-    final pinion = materia.machine.transmission.HelicalPinion(ComponentValues().setToken("hand", "left"));
+    final pinion = materia.machine.motion.transmission.HelicalPinion(ComponentValues().setToken("hand", "left"));
     final pinionWidth = pinion.n("faceWidth");
     final pinionFaceStart = thickness + washer.thickness + (rack.spec.faceWidthMm - pinionWidth) / 2;
     final pinionAxialCentre = pinionFaceStart + pinionWidth / 2;

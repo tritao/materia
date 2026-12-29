@@ -3,7 +3,7 @@ package materia.cadbridge.bim;
 import CadKit;
 import materia.bim.geometry.LiveModel;
 import materia.cad.Face;
-import materia.cadbridge.process.FaceBridge;
+import materia.cadbridge.bim.FaceBridge;
 import materia.process.work.Provenance;
 import materia.process.work.SourceKind;
 import materia.process.work.WorkSurface;

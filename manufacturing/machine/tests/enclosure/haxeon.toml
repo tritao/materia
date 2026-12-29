@@ -1,6 +1,6 @@
 entry = "PanelCatalogueChecks"
 sources = ["src/EnclosureRuleChecks.hx", "src/PanelCatalogueChecks.hx"]
-dependencies = ["materia-machine-panels", "materia-material"]
+dependencies = ["materia-machine-component", "materia-material"]
 
 [package]
 name = "materia-machine-enclosure-catalogue-checks"
