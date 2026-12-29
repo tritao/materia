@@ -3,6 +3,7 @@ package materia.cad.cache;
 import materia.cad.Shape;
 import materia.project.FileAccess;
 import std.build.CodeIdentity;
+import std.thread.Once;
 
 /**
  * The native build a stored CadKit result came from, as one text for the key of every persistent cache: the content hash of the
@@ -14,19 +15,9 @@ class NativeIdentity {
   /** The file in an OCCT install that identifies its build. */
   public static inline final OCCT_STAMP = "occt.identity";
 
-  @:processWide("set once value is, which every thread computes alike")
-  static var resolved = false;
-  @:processWide("the identity of the loaded native libraries, which cannot change")
-  static var value:Null<String>;
+  static final value = Once<Null<String>>();
 
-  public static function get():Null<String> {
-    if (!resolved) {
-      // The flag goes last: another thread that sees it set must also see the value.
-      value = compute();
-      resolved = true;
-    }
-    return value;
-  }
+  public static function get():Null<String> return value.get(compute);
 
   static function compute():Null<String> {
     // The first CadKit call loads the native library and with it OCCT's, so make it before asking what is loaded.

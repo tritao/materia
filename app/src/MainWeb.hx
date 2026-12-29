@@ -22,23 +22,15 @@ import std.collections.ReadonlyArray;
  * and `tick`. The editor itself is the one `Main.open` hosts on the desktop.
  */
 class MainWeb {
-  @:processWide("set by configure before the page's one editor starts; a page runs on one thread")
-  static var width = 1280;
-  @:processWide("set by configure before the page's one editor starts")
-  static var height = 800;
-  @:processWide("set by configure before the page's one editor starts")
-  static var darkTheme = false;
-  @:processWide("whether the page's one editor has started")
-  static var started = false;
-  @:processWide("the one editor of the page, which runs on one thread")
-  static var editor:Null<EditorApp>;
+  @:processWide("the one editor of the page and its settings; a page runs on one thread")
+  static final page = WebPage();
 
   /** Sets the initial canvas size in CSS pixels and the theme (0 = light, 1 = dark) before `main`. */
   @:expose public static function configure(canvasWidth:Int, canvasHeight:Int, theme:Int):Int {
-    if (started || canvasWidth <= 0 || canvasHeight <= 0) return 1;
-    width = canvasWidth;
-    height = canvasHeight;
-    darkTheme = theme == 1;
+    if (page.started || canvasWidth <= 0 || canvasHeight <= 0) return 1;
+    page.width = canvasWidth;
+    page.height = canvasHeight;
+    page.darkTheme = theme == 1;
     return 0;
   }
 
@@ -53,18 +45,18 @@ class MainWeb {
       PreparedSceneCaches.configureBrowser(identity.data.toString());
       #end
       final options = UiHostOptions {title = "Materia", onFrameRendered = () -> {
-        editor?.projectFrameRendered();
-      }, width, height};
+        page.editor?.projectFrameRendered();
+      }, width = page.width, height = page.height};
       // Fetched from the site beside the page (build.sh copies them into assets/).
       options.fonts = [
         UiFontAsset("IBMPlexSans-Regular", "assets/IBMPlexSans-Regular.ttf", FontFamily.Default),
         UiFontAsset("NotoEmoji-Regular", "assets/NotoEmoji-Regular.ttf", FontFamily.Emoji)
       ];
       options.onError = error -> record(error);
-      started = true;
+      page.started = true;
       UiHost.run(context -> {
         final files = SceneFileDialogs(context #if wasm, BrowserFiles.storage() #end);
-        var created = EditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), {
+        var created = EditorApp(context.fonts, null, page.darkTheme ? Theme.dark() : Theme.light(), {
           hostContext: context,
           files: files
         });
@@ -75,7 +67,7 @@ class MainWeb {
         var launch = MateriaWebFiles.materia_launch_example();
         if (launch.status == 0) created.openExampleById(launch.data.toString());
         #end
-        editor = created;
+        page.editor = created;
         return created;
       }, options);
       return 0;
@@ -90,7 +82,7 @@ class MainWeb {
    * `BrowserHost.tick`: 1 while it runs, 0 before it starts, and -1 once it failed.
    */
   @:expose public static function tick():Int {
-    final active = editor;
+    final active = page.editor;
     if (active == null) return 0;
     try {
       active.tick();
@@ -107,7 +99,7 @@ class MainWeb {
    */
   @:expose public static function openFiles():Int {
     #if wasm
-    final app = editor;
+    final app = page.editor;
     if (app == null || app.documents.blocked()) return 1;
     try {
       final files:Array<BrowserOpenedFile> = [];
@@ -152,7 +144,7 @@ class MainWeb {
    * 0 when it is off, and -1 when there is none.
    */
   @:expose public static function toggleWorkbench(index:Int):Int {
-    final app = editor;
+    final app = page.editor;
     if (app == null) return -1;
     final benches = app.session.workbenches().all();
     if (index < 0 || index >= benches.length) return -1;
@@ -169,7 +161,7 @@ class MainWeb {
    * bounds in CSS pixels. Browser tests (`web/tools/tour.py`) find controls through it and check each step.
    */
   @:expose public static function report():Int {
-    var app = editor;
+    var app = page.editor;
     if (app == null) return 1;
     try {
       final widgets:Array<WidgetReport> = [];
@@ -295,4 +287,15 @@ private typedef WidgetReport = {
   var width:Float;
   var height:Float;
   var enabled:Bool;
+}
+
+/** What `configure` sets before the page's editor starts, and that editor. */
+private class WebPage {
+  public var width = 1280;
+  public var height = 800;
+  public var darkTheme = false;
+  public var started = false;
+  public var editor:Null<EditorApp>;
+
+  public function new() {}
 }

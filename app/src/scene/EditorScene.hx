@@ -74,12 +74,8 @@ class EditorScene implements SceneRenderHost implements Observable implements st
   /** Test-only synchronous fault injection for scene edit publication boundaries. */
   internal var failureInjection:Null<(String) -> Void> = null;
   // Retained UI caches survive document replacement, so revisions must too.
-  @:processWide("counts across every scene, all made and edited on the editor's thread")
-  static var nextRevision:Int = 0;
-  @:processWide("counts across every scene, on the editor's thread")
-  static var nextVisualRevision:Int = 0;
-  @:processWide("counts across every scene, on the editor's thread")
-  static var nextEnvironmentRevision:Int = 0;
+  @:processWide("revision counters across every scene, all made and edited on the editor's thread")
+  static final revisions = SceneRevisions();
   public final extensions = ExtensionMap();
   public final renderContributors:SceneRenderContributors;
   public final document:EditorDocument;
@@ -231,12 +227,12 @@ class EditorScene implements SceneRenderHost implements Observable implements st
     this.loadProfilePhases = loadProfilePhases;
     this.generatedGeometry = generated?.geometry ?? Map();
     this.generatedTextures = generated?.textures ?? Map();
-    nextRevision++;
-    revision = nextRevision;
-    nextVisualRevision++;
-    visualRevision = nextVisualRevision;
-    nextEnvironmentRevision++;
-    environmentRevision = nextEnvironmentRevision;
+    revisions.document++;
+    revision = revisions.document;
+    revisions.visual++;
+    visualRevision = revisions.visual;
+    revisions.environment++;
+    environmentRevision = revisions.environment;
     document = sharedDocument ?? EditorDocument("scene");
     model = SceneModel();
     presentation = ScenePresentation();
@@ -300,16 +296,16 @@ class EditorScene implements SceneRenderHost implements Observable implements st
   public function refreshSelectionRevision():Void selection.changed(this);
   internal function markContentChanged():Void contentRevision++;
   internal function bumpRevision():Void {
-    nextRevision++;
-    revision = nextRevision;
+    revisions.document++;
+    revision = revisions.document;
   }
   internal function markVisualChanged():Void {
-    nextVisualRevision++;
-    visualRevision = nextVisualRevision;
+    revisions.visual++;
+    visualRevision = revisions.visual;
   }
   internal function bumpEnvironmentRevision():Void {
-    nextEnvironmentRevision++;
-    environmentRevision = nextEnvironmentRevision;
+    revisions.environment++;
+    environmentRevision = revisions.environment;
   }
 
   // ---- Generated geometry, assembly occurrences, and object queries ----
@@ -588,4 +584,13 @@ class EditorSceneObject implements SceneItemView implements Observable {
     worker = data.worker;
     jobPath = data.jobPath;
   }
+}
+
+/** The last revision handed out of each kind. */
+private class SceneRevisions {
+  public var document = 0;
+  public var visual = 0;
+  public var environment = 0;
+
+  public function new() {}
 }

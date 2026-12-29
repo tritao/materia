@@ -109,10 +109,8 @@ class ProjectReader {
     return cursor.skipText(PROJECT_PART) ? id.slice(cursor.index()) : null;
   }
 
-  @:processWide("a compiled regex, which threads may share: its lazily built automata guard their own state")
-  static final inputName = ProjectModel.pattern("[A-Za-z_][A-Za-z0-9_]*");
-  @:processWide("a compiled regex, which threads may share: its lazily built automata guard their own state")
-  static final paramId = ProjectModel.pattern("[a-fA-F0-9]+");
+  @:processWide("compiled regexes, which threads may share: their lazily built automata guard their own state")
+  static final patterns = InputPatterns();
 
   static final parsedSchema = switch Schema.fromType<ProjectSchemaInput>("project") {
     case Ok(parsed): parsed;
@@ -261,10 +259,11 @@ class ProjectReader {
     final bound:Map<String, String> = [];
     for (item in decl.input) {
       final name = item.header.labels[0];
-      if (!inputName.matchesWhole(name) || name == "type" || name == "material") return Err('Invalid input "$name"');
+      if (!patterns.inputName.matchesWhole(name) || name == "type" || name == "material")
+        return Err('Invalid input "$name"');
       if (inputs.exists(name)) return Err('Duplicate input "$name"');
       final param = try nonEmpty(item.param, 'input "$name" param');
-      if (!paramId.matchesWhole(param)) return Err('Invalid parameter ID "$param" for input "$name"');
+      if (!patterns.paramId.matchesWhole(param)) return Err('Invalid parameter ID "$param" for input "$name"');
       if (bound.exists(param)) return Err('Duplicate binding for #$param');
       inputs.set(name, param);
       bound.set(param, name);
@@ -358,4 +357,12 @@ class ProjectReader {
   static function nonEmpty(value:Null<String>, key:String):Result<String, String> {
     return value != null && value.trim() != "" ? Ok(value) : Err('Expected non-empty "$key"');
   }
+}
+
+/** The compiled patterns of an input. */
+private class InputPatterns {
+  public final inputName = ProjectModel.pattern("[A-Za-z_][A-Za-z0-9_]*");
+  public final paramId = ProjectModel.pattern("[a-fA-F0-9]+");
+
+  public function new() {}
 }

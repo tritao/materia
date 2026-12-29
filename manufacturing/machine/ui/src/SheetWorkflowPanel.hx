@@ -96,6 +96,14 @@ private class SheetPlanFiles implements Observable {
   public function new() {}
 }
 
+/** What the panel keeps between frames. */
+private class SheetPanelSession {
+  public var workflow:Null<SheetWorkflowState> = null;
+  public final files = SheetPlanFiles();
+
+  public function new() {}
+}
+
 /** Keeps the shaped labels of one layout drawing. */
 private class SheetDrawingState implements Observable implements Disposable {
   public final surface = DrawingSurface();
@@ -209,10 +217,8 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
 
 /** Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia. */
 class SheetWorkflowPanel {
-  @:processWide("the inventory open in the panel, on the editor's thread")
-  static var workflow:Null<SheetWorkflowState> = null;
-  @:processWide("observable revision for sheet plan files on the editor's thread")
-  static final files = SheetPlanFiles();
+  @:processWide("the inventory open in the panel and the revision of its file, on the editor's thread")
+  static final shown = SheetPanelSession();
 
   /** The dock panel: the document's cutting plan, or how to make one. */
   public static function panel(app:WorkbenchHost):View {
@@ -304,8 +310,8 @@ class SheetWorkflowPanel {
 
   /** Reads the plan's file again, whether it was created or edited outside the panel. */
   static function reload():Void {
-    workflow = null;
-    files.revision++;
+    shown.workflow = null;
+    shown.files.revision++;
   }
 
   static function appendPlanSelectors(ctx:SheetWorkflowContext, path:String, planningChildren:Array<Keyed>):Void {
@@ -681,7 +687,7 @@ class SheetWorkflowPanel {
 
   public static function build(app:WorkbenchHost):Null<View> {
     // The file itself cannot be observed.
-    final _ = files.revision;
+    final _ = shown.files.revision;
     final path = planPath(app);
     if (path == null) return null;
     if (!std.fs.Files.metadata(path).isOk()) return null;
@@ -770,10 +776,10 @@ class SheetWorkflowPanel {
    * so this keeps its state here and never in the app's fields.
    */
   static function open(path:String):SheetWorkflowState {
-    final current = workflow;
+    final current = shown.workflow;
     if (current != null && current.path == path) return current;
     final created = SheetWorkflowState(path, SheetInventory.open(path));
-    workflow = created;
+    shown.workflow = created;
     return created;
   }
 

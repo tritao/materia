@@ -14,47 +14,41 @@ import std.text.StringBuilder;
  * then calls `dispatch()` (or `listMachines()`), and receives one JSON line on stdout.
  */
 class ConfiguratorWasm {
-  @:processWide("single-threaded Wasm GC configurator input buffer accumulated across @:expose calls")
-  static var input = StringBuilder();
-
-  @:processWide("single-threaded Wasm GC configurator session state initialized once on startup")
-  static var instance:Null<MachineConfigurator> = null;
-
-  @:processWide("startup error message if configurator initialization failed")
-  static var initError:Null<String> = null;
+  @:processWide("single-threaded Wasm GC configurator session, kept across @:expose calls")
+  static final session = ConfiguratorSession();
 
   static function main():Void {
     ensureReady();
   }
 
   static function ensureReady():Null<MachineConfigurator> {
-    if (instance != null) return instance;
-    if (initError != null) return null;
+    if (session.instance != null) return session.instance;
+    if (session.initError != null) return null;
     switch MachineConfigurator.create() {
       case Ok(cfg):
-        instance = cfg;
+        session.instance = cfg;
         return cfg;
       case Err(e):
-        initError = e;
+        session.initError = e;
         return null;
     }
   }
 
   /** Append one Unicode code point to the pending JSON request payload. */
   @:expose("cfg_char") public static function char(code:Int):Void {
-    input.appendChar(code);
+    session.input.appendChar(code);
   }
 
   /** Clear any buffered input characters. */
   @:expose("cfg_clear") public static function clear():Void {
-    input = StringBuilder();
+    session.input = StringBuilder();
   }
 
   /** Print the JSON catalog of all 20 machines and return 0 on success, 1 on error. */
   @:expose("cfg_list_machines") public static function listMachines():Int {
     final cfg = ensureReady();
     if (cfg == null) {
-      printError(initError ?? "Configurator failed to initialize");
+      printError(session.initError ?? "Configurator failed to initialize");
       return 1;
     }
     println(Json.print(cfg.listMachines()));
@@ -84,11 +78,11 @@ class ConfiguratorWasm {
    * Prints one JSON line to stdout and returns 0 when `ok == true`, else 1.
    */
   @:expose("cfg_dispatch") public static function dispatch():Int {
-    final payload = input.toString();
-    input = StringBuilder();
+    final payload = session.input.toString();
+    session.input = StringBuilder();
     final cfg = ensureReady();
     if (cfg == null) {
-      printError(initError ?? "Configurator failed to initialize");
+      printError(session.initError ?? "Configurator failed to initialize");
       return 1;
     }
     final result = dispatchJson(cfg, payload);
@@ -259,4 +253,13 @@ class ConfiguratorWasm {
   static function printError(message:String):Void {
     println(Json.print(makeError(message)));
   }
+}
+
+/** The pending request, the configurator once made, and why it could not be. */
+private class ConfiguratorSession {
+  public var input = StringBuilder();
+  public var instance:Null<MachineConfigurator> = null;
+  public var initError:Null<String> = null;
+
+  public function new() {}
 }

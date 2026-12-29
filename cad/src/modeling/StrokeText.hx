@@ -1,6 +1,8 @@
 package materia.cad.modeling;
 
+import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
+import std.thread.Once;
 
 /** Optional 2D placement, mirroring, and rotation for `StrokeText.solid`. */
 typedef StrokeTextPlacement = {
@@ -19,8 +21,7 @@ class StrokeText {
   public static inline final CELL_WIDTH:Float = 4.0;
   public static inline final CELL_HEIGHT:Float = 6.0;
   public static inline final GAP:Float = 1.5;
-  @:processWide("the parsed constant font, published whole and never changed")
-  static var font:Null<Map<String, Array<Array<Float>>>>;
+  static final font = Once<ReadonlyMap<String, ReadonlyArray<ReadonlyArray<Float>>>>();
 
   /** Each glyph as strokes of `x,y` points separated by spaces, strokes separated by a slash. */
   static final source:ReadonlyMap<String, String> = [
@@ -66,11 +67,12 @@ class StrokeText {
     "/" => "0,0 4,6"
   ];
 
-  static function glyphs():ReadonlyMap<String, Array<Array<Float>>> {
-    if (font != null) return font;
-    final parsed:Map<String, Array<Array<Float>>> = [];
+  static function glyphs():ReadonlyMap<String, ReadonlyArray<ReadonlyArray<Float>>> return font.get(parseGlyphs);
+
+  static function parseGlyphs():ReadonlyMap<String, ReadonlyArray<ReadonlyArray<Float>>> {
+    final parsed:Map<String, ReadonlyArray<ReadonlyArray<Float>>> = [];
     for (name => text in source) {
-      final strokes:Array<Array<Float>> = [];
+      final strokes:Array<ReadonlyArray<Float>> = [];
       for (stroke in text.split("/")) {
         final numbers:Array<Float> = [];
         for (point in stroke.trim().split(" ")) {
@@ -82,12 +84,11 @@ class StrokeText {
       }
       parsed.set(name, strokes);
     }
-    font = parsed;
     return parsed;
   }
 
   /** The strokes of one character as flat x, y pairs on the 4 x 6 grid, or null when the font has none. */
-  public static function strokes(character:String):Null<Array<Array<Float>>> return glyphs()
+  public static function strokes(character:String):Null<ReadonlyArray<ReadonlyArray<Float>>> return glyphs()
     .get(character.toUpperCase());
 
   /** The text's width when its letters are `height` tall. */

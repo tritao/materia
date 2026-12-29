@@ -22,10 +22,8 @@ class RepositoryRoot {
   static final program = absolute(Environment.programPath());
   #end
 
-  @:processWide("where the running program's checkout is, which every thread finds alike")
-  static var found:Null<String>;
-  @:processWide("set once found is")
-  static var searched = false;
+  @:processWide("the search of the running program's checkout, written whole; every thread finds alike")
+  static var searched:Null<SearchedRoot>;
 
   /** The root, or null when `MATERIA_ROOT` is unset and no directory above the program or the working directory holds the marker. */
   public static function find():Null<String> {
@@ -35,14 +33,14 @@ class RepositoryRoot {
     #else
     final configured = Environment.variable("MATERIA_ROOT");
     if (configured != null && configured != "") return configured;
-    if (!searched) {
+    var known = searched;
+    if (known == null) {
       final directory = program.parent();
       final root = directory == null ? null : search(directory.toString());
-      // The flag goes last: another thread that sees it set must also see the root.
-      found = root ?? search(Files.workingDirectory().toString());
-      searched = true;
+      known = SearchedRoot(root ?? search(Files.workingDirectory().toString()));
+      searched = known;
     }
-    return found;
+    return known.root;
     #end
   }
 
@@ -70,7 +68,11 @@ class RepositoryRoot {
 
   /** For tests: forget the cached search. */
   public static function reset():Void {
-    found = null;
-    searched = false;
+    searched = null;
   }
+}
+
+/** A finished search: `root` is null when it found no checkout. */
+private class SearchedRoot {
+  public function new(public final root:Null<String>) {}
 }

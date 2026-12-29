@@ -4601,6 +4601,41 @@
      ]
     },
     {
+     "name": "JsonWireNumbers",
+     "kind": "class",
+     "file": "core/project/src/project/JsonWireNumbers.hx",
+     "doc": "Preserve JSON numbers before haxeon's integer-token parser can truncate them to Int32.",
+     "fields": [
+      {
+       "name": "preserveNumbers",
+       "kind": "method",
+       "signature": "(source:String):String",
+       "static": true
+      },
+      {
+       "name": "integer",
+       "kind": "method",
+       "signature": "(raw:Null<JsonValue>):Void",
+       "static": true,
+       "doc": "Integer values cannot use the reader's annotated-string map-key conversion."
+      },
+      {
+       "name": "integerFields",
+       "kind": "method",
+       "signature": "(raw:Null<JsonValue>, canonical:Null<JsonValue>, names:Array<String>):Void",
+       "static": true,
+       "doc": "Field IDs come from the current generated codec rather than a second authored schema."
+      },
+      {
+       "name": "enumArguments",
+       "kind": "method",
+       "signature": "(raw:Null<JsonValue>, canonical:Null<JsonValue>):Array<JsonValue>",
+       "static": true,
+       "doc": "Current enum arguments are the CAD job, the numeric snug slot or the named final reference."
+      }
+     ]
+    },
+    {
      "name": "LaunchPaths",
      "kind": "class",
      "file": "core/project/src/project/LaunchPaths.hx",
@@ -5122,7 +5157,7 @@
      "name": "SceneArtifactCodec",
      "kind": "class",
      "file": "core/project/src/project/SceneArtifactCodec.hx",
-     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v54 (`@:wire MessagePack` metadata + raw streams).",
+     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v55 (`@:wire MessagePack` metadata + raw streams).",
      "fields": [
       {
        "name": "MAX_VERTICES",
@@ -5293,6 +5328,13 @@
      "doc": "One vertical-owned record carried by a scene artifact, a mission step or a press binding. The project core stores the\npayload without reading it; the package that owns `id` encodes, decodes and validates it."
     },
     {
+     "name": "SceneArtifactExtensionValidator",
+     "kind": "typedef",
+     "file": "core/project/src/project/SceneArtifactExtension.hx",
+     "alias": "(SceneArtifactData) -> Void",
+     "doc": "An extension owner's check of the records it owns, given an artifact whose header the project core has already\nvalidated. It does nothing for an artifact without its records and throws for an invalid one. The artifact codec runs\nnone of these: whoever loads an artifact passes the validators of the owners it serves."
+    },
+    {
      "name": "SceneArtifactExtensions",
      "kind": "class",
      "file": "core/project/src/project/SceneArtifactExtension.hx",
@@ -5302,6 +5344,12 @@
        "name": "find",
        "kind": "method",
        "signature": "(extensions:Null<Array<SceneArtifactExtension>>, id:String):Null<Bytes>",
+       "static": true
+      },
+      {
+       "name": "validateWith",
+       "kind": "method",
+       "signature": "(artifact:SceneArtifactData, validators:Null<Array<SceneArtifactExtensionValidator>>):Void",
        "static": true
       },
       {
@@ -5631,53 +5679,6 @@
      "doc": "Validation routines for `SceneArtifact` robot tools, sensors, and mobile bases."
     },
     {
-     "name": "SceneArtifactScrewEngagement",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactScrewEngagement"
-    },
-    {
-     "name": "SceneArtifactScrewEngagementMode",
-     "kind": "abstract",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "underlying": "String",
-     "doc": "Selects whether thread reaction comes from the qualified process model or a physical coupled screw joint.",
-     "fields": [
-      {
-       "name": "ProcessModel",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEngagementMode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "PhysicalThread",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEngagementMode",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "SceneArtifactScrewEntrySearch",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactScrewEntrySearch"
-    },
-    {
-     "name": "SceneArtifactScrewdriver",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactScrewdriver"
-    },
-    {
-     "name": "SceneArtifactScrewdriverBit",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactScrewdriverBit"
-    },
-    {
      "name": "SceneArtifactShaper",
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
@@ -5688,35 +5689,6 @@
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactSignalPort"
-    },
-    {
-     "name": "SceneArtifactSuction",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactSuction.hx",
-     "fields": [
-      {
-       "name": "graspThresholdKpa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "holdGapMetres",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "pickupPressDepthMetres",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sealedVacuumKpa",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Explicit ideal-seal assumptions in kPa below ambient; neither value is a cup holding rating."
     },
     {
      "name": "SceneArtifactTool",
@@ -5817,113 +5789,6 @@
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWorkOffset"
-    },
-    {
-     "name": "SceneBlowFeed",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneBlowFeed.hx",
-     "fields": [
-      {
-       "name": "airPressureBar",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "airPulse",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bufferCapacity",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "deliveryDelay",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "deliveryTimeout",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "externalTubeLengthMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "inventory",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "minimumBendRadiusMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "receiptSensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "receiver",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "receivingAngularSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "receivingFeedSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "socketConnector",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "trackDelay",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "tube",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "One commissioned tube/receiver path; seconds, bar and millimetres are explicit."
-    },
-    {
-     "name": "SceneBlowFeeds",
-     "kind": "class",
-     "file": "core/project/src/project/SceneBlowFeed.hx",
-     "fields": [
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(value:JsonValue):Array<SceneBlowFeed>",
-       "static": true
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "(paths:Array<SceneBlowFeed>, mission:SceneArtifactMission, scene:SceneArtifactData):Void",
-       "static": true
-      }
-     ]
     },
     {
      "name": "SceneContactFace",
@@ -6046,53 +5911,6 @@
      "doc": "Contact registration after parking. Nominal is assembly_T_work; uncertainty rotates about the chassis origin."
     },
     {
-     "name": "SceneCuttingWire",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "left",
-       "kind": "var",
-       "signature": ":SceneWireTower"
-      },
-      {
-       "name": "restLength",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "right",
-       "kind": "var",
-       "signature": ":SceneWireTower"
-      },
-      {
-       "name": "spring",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "springStroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "thermal",
-       "kind": "var",
-       "signature": ":SceneWireThermal"
-      }
-     ]
-    },
-    {
      "name": "SceneNavigation",
      "kind": "typedef",
      "file": "core/project/src/project/SceneSourceMap.hx",
@@ -6131,277 +5949,6 @@
        "signature": "(scene:SceneArtifactData, ids:Array<String>):SceneArtifactData",
        "static": true,
        "doc": "`scene` without its top-level occurrences `ids`: the occurrences, the joints, mates and exposed connectors that name\nthem, their root poses and joint coordinates, their histories, source steps and navigation, and the definitions and\nparts no remaining occurrence uses. Anything else that still names one (an actuator, a sensor, a coupling) is left for\nthe scene's validation to report."
-      }
-     ]
-    },
-    {
-     "name": "SceneScrew",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneScrewDefinition.hx",
-     "fields": [
-      {
-       "name": "approach",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "clamped",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "delivery",
-       "kind": "var",
-       "signature": ":ScrewDeliveryMode"
-      },
-      {
-       "name": "entry",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "fastening",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "hand",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "hole",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "leadMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pickup",
-       "kind": "var",
-       "signature": ":AssemblyFrame",
-       "optional": true
-      },
-      {
-       "name": "presentSensor",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "presenter",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":TighteningSettings"
-      },
-      {
-       "name": "recovery",
-       "kind": "var",
-       "signature": ":ScrewRecovery",
-       "optional": true
-      },
-      {
-       "name": "screw",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "seat",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":ScrewSimulationSettings"
-      },
-      {
-       "name": "slot",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "socket",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "threadFace",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "A freshly derived CAD fastening. All frames use metres; named occurrences own their live poses."
-    },
-    {
-     "name": "SceneScrewDefinition",
-     "kind": "class",
-     "file": "core/project/src/project/SceneScrewDefinition.hx",
-     "doc": "Strict saved-data boundary, shared with the live process program. No CAD or process dependency.",
-     "fields": [
-      {
-       "name": "validateProgram",
-       "kind": "method",
-       "signature": "(settings:TighteningSettings):Void",
-       "static": true
-      },
-      {
-       "name": "copyProgram",
-       "kind": "method",
-       "signature": "(settings:TighteningSettings):TighteningSettings",
-       "static": true
-      },
-      {
-       "name": "runDownMm",
-       "kind": "method",
-       "signature": "(screw:SceneScrew):Float",
-       "static": true
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "(screw:SceneScrew, occurrences:Array<String>):Void",
-       "static": true
-      },
-      {
-       "name": "replacement",
-       "kind": "method",
-       "signature": "(job:SceneScrew):SceneScrew",
-       "static": true,
-       "doc": "A replacement changes only supply identity and pickup; the qualified connection has one owner."
-      },
-      {
-       "name": "validateScene",
-       "kind": "method",
-       "signature": "(screw:SceneScrew, flat:AssemblyDefinition, data:SceneArtifactData):Void",
-       "static": true,
-       "doc": "Validate identity against the actual named thread packet, never another equal bore."
-      },
-      {
-       "name": "validateWireIntegers",
-       "kind": "method",
-       "signature": "(raw:Null<JsonValue>, job:SceneScrew):Void",
-       "static": true
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(source:String):SceneScrew",
-       "static": true,
-       "doc": "Current wire representation only; older scene versions are rejected by SceneArtifact."
-      }
-     ]
-    },
-    {
-     "name": "SceneScrewFeeder",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneScrewFeeder.hx",
-     "fields": [
-      {
-       "name": "bufferCapacity",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "deliveryDelay",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "deliveryTimeout",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "deposit",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "inventory",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "presentSensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "presenter",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "trackDelay",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "One commissioned simulated material path; poses are metres in the named nest frame."
-    },
-    {
-     "name": "SceneScrewFeeders",
-     "kind": "class",
-     "file": "core/project/src/project/SceneScrewFeeder.hx",
-     "doc": "Strict current-format material paths, with physical sensor and identified-body ownership.",
-     "fields": [
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(value:JsonValue):Array<SceneScrewFeeder>",
-       "static": true
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "(feeders:Array<SceneScrewFeeder>, mission:SceneArtifactMission, scene:SceneArtifactData):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SceneScrewInvocation",
-     "kind": "class",
-     "file": "core/project/src/project/SceneScrewInvocation.hx",
-     "doc": "Resolve stage identity without duplicating geometry, qualification or replacement supply.",
-     "fields": [
-      {
-       "name": "job",
-       "kind": "method",
-       "signature": "(value:Null<ScrewInvocation>, steps:Array<SceneArtifactMissionStep>):Null<SceneScrew>",
-       "static": true
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(source:String):ScrewInvocation",
-       "static": true
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "(steps:Array<SceneArtifactMissionStep>):Void",
-       "static": true,
-       "doc": "All snug passes precede final; every connection and physical supply has exactly one owner."
       }
      ]
     },
@@ -6529,600 +6076,6 @@
        "name": "sources",
        "kind": "var",
        "signature": ":Array<String>"
-      }
-     ]
-    },
-    {
-     "name": "SceneWireCutting",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "channelScope",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "heatTransfer",
-       "kind": "var",
-       "signature": ":SceneWireHeatTransfer"
-      },
-      {
-       "name": "mach3",
-       "kind": "var",
-       "signature": ":SceneWireMach3"
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":SceneWireMaterial"
-      },
-      {
-       "name": "maxKerf",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":SceneWireProgram"
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":SceneWireSupply"
-      },
-      {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wires",
-       "kind": "var",
-       "signature": ":Array<SceneCuttingWire>"
-      }
-     ],
-     "doc": "Portable Mach3 four-axis job. Geometry, lengths and kerf are SI; temperature is Celsius.\nSource coordinates are the two installed guides, ordered left X/Z then right X/Z.\nThe first wire defines those coordinates; all other wires share the tower motion.\nNominal rest length certifies springs at nominalCelsius. This is not a dynamic bow model."
-    },
-    {
-     "name": "SceneWireCuttingCodec",
-     "kind": "class",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "doc": "Typed wire codec and semantic validator for hot-wire scene jobs.",
-     "fields": [
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "(job:SceneWireCutting):String",
-       "static": true
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(encoded:String):SceneWireCutting",
-       "static": true
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "(job:SceneWireCutting, data:SceneArtifactData):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SceneWireHeatTransfer",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "assumed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "conductancePerLength",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cuttingOnsetCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "SceneWireJson",
-     "kind": "class",
-     "file": "core/project/src/project/SceneWireJson.hx",
-     "doc": "Preserve JSON numbers before haxeon's integer-token parser can truncate them to Int32.",
-     "fields": [
-      {
-       "name": "preserveNumbers",
-       "kind": "method",
-       "signature": "(source:String):String",
-       "static": true
-      },
-      {
-       "name": "integer",
-       "kind": "method",
-       "signature": "(raw:Null<JsonValue>):Void",
-       "static": true,
-       "doc": "Integer values cannot use the reader's annotated-string map-key conversion."
-      },
-      {
-       "name": "integerFields",
-       "kind": "method",
-       "signature": "(raw:Null<JsonValue>, canonical:Null<JsonValue>, names:Array<String>):Void",
-       "static": true,
-       "doc": "Field IDs come from the current generated codec rather than a second authored schema."
-      },
-      {
-       "name": "enumArguments",
-       "kind": "method",
-       "signature": "(raw:Null<JsonValue>, canonical:Null<JsonValue>):Array<JsonValue>",
-       "static": true,
-       "doc": "Current enum arguments are the CAD job, the numeric snug slot or the named final reference."
-      }
-     ]
-    },
-    {
-     "name": "SceneWireMach3",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "axisLetters",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "cvTolerance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dwellPSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fullScaleS",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fullScaleWatts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "powerScale",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "workOffsets",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      }
-     ],
-     "doc": "Mach3 A/B/C letters are configured linear. S may map voltage or power;\nG4 P uses the explicitly configured seconds or milliseconds convention."
-    },
-    {
-     "name": "SceneWireMaterial",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "assumed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "k0",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "k1",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxKerf",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minKerf",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Quasi-steady kerf law; assumed remains explicit until measured calibration."
-    },
-    {
-     "name": "SceneWireProgram",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":Null<SceneArtifactController>",
-       "optional": true
-      },
-      {
-       "name": "controllerId",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      },
-      {
-       "name": "loop",
-       "kind": "var",
-       "signature": ":Null<Bool>",
-       "optional": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "stocks",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      }
-     ],
-     "doc": "Executable program envelope for a wire-cutting process."
-    },
-    {
-     "name": "SceneWireSupply",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "ambient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cutoutCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heater",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maxVolts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "mount",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "nominalCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "nominalResistance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ratedCurrent",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ratedRise",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "settlingSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "slot",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "thermalAssumed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "transformerCapacity",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "transformerLoss",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "SceneWireThermal",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "assumed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "capacity",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "coefficient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "loss",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "referenceCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "resistance",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "SceneWireTower",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneWireCutting.hx",
-     "fields": [
-      {
-       "name": "mount",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace"
-      },
-      {
-       "name": "plane",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "x0",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "z0",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "ScrewDeliveryMode",
-     "kind": "enum",
-     "file": "core/project/src/project/SceneScrewDefinition.hx",
-     "implements": [
-      "Equatable"
-     ],
-     "doc": "Explicit acquisition arrangement; a tool receiver never supplies a remote pickup pose.",
-     "fields": [
-      {
-       "name": "Presented",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "BlowFeed",
-       "kind": "case",
-       "signature": "(feeder:String)"
-      }
-     ]
-    },
-    {
-     "name": "ScrewEntrySearchBounds",
-     "kind": "class",
-     "file": "core/project/src/project/ScrewEntrySearchBounds.hx",
-     "doc": "What a force-guided screw entry's travel and run bounds must cover. Lengths are metres, speeds m/s.",
-     "fields": [
-      {
-       "name": "requiredTravelMeters",
-       "kind": "method",
-       "signature": "(approachMeters:Float, advanceMeters:Float, halfUMeters:Float, halfVMeters:Float, maximumLinearStepMeters:Float):Float",
-       "static": true,
-       "doc": "Largest TCP displacement from the approach pose: the CAD approach plus the entry advance, the registered region, one servo step."
-      },
-      {
-       "name": "spiralLengthMeters",
-       "kind": "method",
-       "signature": "(radius:Float, pitch:Float):Float",
-       "static": true,
-       "doc": "Path length of an Archimedean spiral from its centre out to `radius`, turns `pitch` apart."
-      },
-      {
-       "name": "minimumRunSeconds",
-       "kind": "method",
-       "signature": "(approachMeters:Float, advanceMeters:Float, approachSpeed:Float, spiralRadius:Float, spiralPitch:Float, spiralSpeed:Float):Float",
-       "static": true,
-       "doc": "The guarded descent over the approach and the entry advance, plus one complete spiral at its path speed."
-      }
-     ]
-    },
-    {
-     "name": "ScrewInvocation",
-     "kind": "enum",
-     "file": "core/project/src/project/SceneScrewInvocation.hx",
-     "doc": "A connection is qualified once; its final pass refers to the preceding snug job.",
-     "fields": [
-      {
-       "name": "Single",
-       "kind": "case",
-       "signature": "(job:SceneScrew)"
-      },
-      {
-       "name": "Snug",
-       "kind": "case",
-       "signature": "(job:SceneScrew, slot:Int)"
-      },
-      {
-       "name": "Final",
-       "kind": "case",
-       "signature": "(fastening:String)"
-      },
-      {
-       "name": "Required",
-       "kind": "case",
-       "signature": "(job:SceneScrew)",
-       "doc": "Single pass whose exhausted NOK stops the controller program before downstream handling."
-      }
-     ]
-    },
-    {
-     "name": "ScrewRecovery",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneScrewDefinition.hx",
-     "fields": [
-      {
-       "name": "reject",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "rejectMember",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "replacement",
-       "kind": "var",
-       "signature": ":ScrewSupply"
-      }
-     ],
-     "doc": "Reject pose follows its declared fixture, and a replacement is never another guessed nearby body."
-    },
-    {
-     "name": "ScrewSimulationSettings",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneScrewDefinition.hx",
-     "fields": [
-      {
-       "name": "leadInMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumAxisAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "prevailingTorque",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stiffnessNmPerRad",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stripTorque",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Qualified simulation response, independent of the published torque table."
-    },
-    {
-     "name": "ScrewSupply",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneScrewDefinition.hx",
-     "fields": [
-      {
-       "name": "pickup",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "presentSensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "presenter",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "screw",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "A physically distinct supply for one replacement attempt; lengths use scene metres."
-    },
-    {
-     "name": "SuctionModels",
-     "kind": "class",
-     "file": "core/project/src/project/SceneArtifactSuction.hx",
-     "fields": [
-      {
-       "name": "standard",
-       "kind": "method",
-       "signature": "():SceneArtifactSuction",
-       "static": true,
-       "doc": "Existing ordinary-cell assumptions, stated in each current source artifact."
-      },
-      {
-       "name": "ideal",
-       "kind": "method",
-       "signature": "(sealedVacuumKpa:Float, graspThresholdKpa:Float = 40, pickupPressDepthMetres:Float = 0.003):SceneArtifactSuction",
-       "static": true
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "(model:Null<SceneArtifactSuction>):Void",
-       "static": true
       }
      ]
     },
@@ -7451,70 +6404,6 @@
        "static": true
       }
      ]
-    },
-    {
-     "name": "TighteningSettings",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneScrewDefinition.hx",
-     "fields": [
-      {
-       "name": "finalSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "finalTorqueLimit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumRunDownAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumStroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumStroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "runDownSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "runDownTorqueLimit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "targetTorque",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "targetTorqueSource",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      }
-     ],
-     "doc": "Explicit joint qualification: rad/s, radians from snug, Nm and mm."
     }
    ]
   },
@@ -8005,12 +6894,6 @@
        "name": "signals",
        "kind": "var",
        "signature": ":Array<SceneArtifactCellSignal>",
-       "optional": true
-      },
-      {
-       "name": "wireCutting",
-       "kind": "var",
-       "signature": ":SceneWireCutting",
        "optional": true
       }
      ]
@@ -9050,12 +7933,6 @@
      "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
      "fields": [
       {
-       "name": "blowFeeds",
-       "kind": "var",
-       "signature": ":Array<SceneBlowFeed>",
-       "optional": true
-      },
-      {
        "name": "controllerId",
        "kind": "var",
        "signature": ":String",
@@ -9065,6 +7942,12 @@
        "name": "expectedDurationSeconds",
        "kind": "var",
        "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactExtension>",
        "optional": true
       },
       {
@@ -9083,24 +7966,6 @@
        "name": "powerUpSideOffsets",
        "kind": "var",
        "signature": ":Array<SceneArtifactPowerUpSideOffset>",
-       "optional": true
-      },
-      {
-       "name": "screwEngagement",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEngagement",
-       "optional": true
-      },
-      {
-       "name": "screwEntrySearch",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEntrySearch",
-       "optional": true
-      },
-      {
-       "name": "screwFeeders",
-       "kind": "var",
-       "signature": ":Array<SceneScrewFeeder>",
        "optional": true
       },
       {
@@ -9208,12 +8073,6 @@
        "name": "poses",
        "kind": "var",
        "signature": ":Array<SceneArtifactMissionWaypoint>",
-       "optional": true
-      },
-      {
-       "name": "screw",
-       "kind": "var",
-       "signature": ":ScrewInvocation",
        "optional": true
       },
       {
@@ -9579,6 +8438,12 @@
       },
       {
        "name": "closed",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "comparisonTarget",
        "kind": "var",
        "signature": ":Bool",
        "optional": true
@@ -10255,6 +9120,12 @@
        "optional": true
       },
       {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactExtension>",
+       "optional": true
+      },
+      {
        "name": "gripper",
        "kind": "var",
        "signature": ":SceneArtifactGripper",
@@ -10271,27 +9142,9 @@
        "signature": ":Array<String>"
       },
       {
-       "name": "screwdriver",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewdriver",
-       "optional": true
-      },
-      {
        "name": "sensor",
        "kind": "var",
        "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "suction",
-       "kind": "var",
-       "signature": ":SceneArtifactSuction",
-       "optional": true
-      },
-      {
-       "name": "suctionContacts",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPlace>",
        "optional": true
       },
       {
@@ -10301,251 +9154,7 @@
        "optional": true
       }
      ],
-     "doc": "A tool on the assembly's robot and how it is worked, as its parts' declared\ncapabilities say: a `suction` tool seals on what touches the occurrence `contact.occurrence` at its\nconnector `contact.connector` while the digital process channel `channel` is on, and reports the\nvacuum it pulls on the sensor `sensor` when it has one. A `gripper` has physical jaws, closes on\nthe same kind of digital channel, and uses its native joint switch `sensor` as grasp feedback.\n\nA `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),\n`channel` is the digital channel that lights its arc, `sensor` is its `tool_weld` sensor, and `torch`\ndescribes the welder behind it. A `screwdriver` carries its bit, capacities and named tool joints;\nits process sensor and tightening observer are supplied by the driving process. Tool data requires\nthe current scene schema; older versions are rejected."
-    },
-    {
-     "name": "SceneArtifactScrewEngagement",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
-     "fields": [
-      {
-       "name": "maximumAxialForceN",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "mode",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEngagementMode"
-      },
-      {
-       "name": "threadStiffnessNPerM",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "Mission-level thread-reaction selection, independent of hole-search sensing."
-    },
-    {
-     "name": "SceneArtifactScrewEntrySearch",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
-     "fields": [
-      {
-       "name": "approachSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "confirmationSamples",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "contactForceN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "contactThresholdN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "damping",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "entryAdvanceMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumAgeSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumAngularSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumForceN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumLinearSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumRunSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumStepSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumTorqueNm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumTravelMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumTravelRadians",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "regionHalfUMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "regionHalfVMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "spiralPitchMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spiralRadiusMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spiralSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spiralTrackingGainPerSecond",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spiralTrackingToleranceMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stallSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "virtualMass",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "Commissioning of a force-guided screw entry (`ScrewEntryController`). Axes are the fastening's: u and v span the\nhole plane and n advances into the hole; `virtualMass` and `damping` give u, v, n and the rotations about them.\nLengths are metres, speeds m/s, forces N."
-    },
-    {
-     "name": "SceneArtifactScrewdriver",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactToolTypes.hx",
-     "fields": [
-      {
-       "name": "bit",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewdriverBit"
-      },
-      {
-       "name": "bitMember",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "directionChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "feedJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maxSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxTorque",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "programChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "spindleJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "springRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "strokeEncoder",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "strokeMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "vacuumChannel",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion."
-    },
-    {
-     "name": "SceneArtifactScrewdriverBit",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactToolTypes.hx",
-     "fields": [
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "size",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Nominal bit identity, portable without a dependency on MachineKit."
+     "doc": "A tool on the assembly's robot and how it is worked, as its parts' declared\ncapabilities say: a `suction` tool seals on what touches the occurrence `contact.occurrence` at its\nconnector `contact.connector` while the digital process channel `channel` is on, and reports the\nvacuum it pulls on the sensor `sensor` when it has one. A `gripper` has physical jaws, closes on\nthe same kind of digital channel, and uses its native joint switch `sensor` as grasp feedback.\n\nA `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),\n`channel` is the digital channel that lights its arc, `sensor` is its `tool_weld` sensor, and `torch`\ndescribes the welder behind it. A `screwdriver` carries its bit, capacities and named tool joints;\nits process sensor and tightening observer are supplied by the driving process. Screwdriver and\nsuction data ride in `extensions`, encoded and checked by the packages that own them. Tool data requires\nthe current scene schema; older versions are rejected."
     },
     {
      "name": "SceneArtifactShaper",

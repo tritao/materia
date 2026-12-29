@@ -4101,7 +4101,7 @@
      "name": "BlueprintFastenerPopulator",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintFastenerPopulator.hx",
-     "doc": "Finds coaxial holes across the occurrences of an assembly and adds the ISO screw, washer and nut that fasten them, as\n`component` blocks mated to the hole faces (or placed in world coordinates). A threaded face fixes the size of its\nhole; a counterbore or countersink fixes the screw head. The components are pure data with native geometry, sized from\n`IsoFastenerCatalog`, so the edited `.assembly.hxon` compiles with no external solid provider once `register` has run\non its registry (`ExtensionCatalog.registerBlueprints` does).\n\nA screw is drawn at tap drill (core) diameter, so a seated screw does not register as a clash with its tapped hole.",
+     "doc": "Finds coaxial holes across the occurrences of an assembly and adds the ISO screw, washer and nut that fasten them, as\n`component` blocks mated to the hole faces (or placed in world coordinates). A threaded face fixes the size of its\nhole; a counterbore or countersink fixes the screw head. The components are those of `StandardFastenerBlueprints`; to\nopen the edited `.assembly.hxon` elsewhere, its registry needs them too (`StandardFastenersExtension` adds them).",
      "fields": [
       {
        "name": "SCREW_ID",
@@ -4143,7 +4143,7 @@
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Result<Void, String>",
        "static": true,
-       "doc": "Add the screw, bolt, washer and nut components to `registry`; safe to call again."
+       "doc": "`StandardFastenerBlueprints.register`: add the components the plan writes to `registry`; safe to call again."
       },
       {
        "name": "populateSource",
@@ -4797,7 +4797,7 @@
      "name": "BlueprintMotionSweep",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintMotionSweep.hx",
-     "doc": "The kinematic motion sweep behind `blueprint.sweep_motion` and the editor's \"Sweep Motion\" command. Poses are\nsolved from pure data over solids compiled once by the caller; every posed shape is closed before `run` returns.\n\nResults describe the sampled poses only: a collision or extreme that lies between two samples is not seen.\nJoints inside flexible sub-assemblies stay where they are.",
+     "doc": "The kinematic motion sweep behind `blueprint.sweep_motion` and the editor's \"Sweep Motion\" command. Poses are\nsolved from pure data over solids compiled once by the caller; every posed shape is closed before `run` returns.\n\nResults describe the sampled poses only: a collision or extreme that lies between two samples is not seen.\nJoints inside flexible sub-assemblies stay where they are.\n\nA coupled joint is not sized itself. Its load is reflected onto each driver by virtual work: with a gain `k` of\ndriven travel per driver travel, the driver holds `|k|` times its static load and accelerates `k^2` times its\nmass or inertia. Loads add in magnitude, so joints that balance each other are not credited for it.",
      "fields": [
       {
        "name": "GRAVITY_MS2",
@@ -6724,6 +6724,90 @@
        "kind": "method",
        "signature": "(errors:Int, warnings:Int, checks_passed:Int, checks_total:Int)",
        "doc": "Rollup counters for a unified verification run."
+      }
+     ]
+    },
+    {
+     "name": "StandardFastenerBlueprints",
+     "kind": "class",
+     "file": "core/component/commands/src/StandardFastenerBlueprints.hx",
+     "doc": "The ISO screw, bolt, washer and nut components: pure data with native geometry, sized from `IsoFastenerCatalog`, so an\nassembly that uses them compiles with no external solid provider.\n\nA screw is drawn at tap drill (core) diameter, so a seated screw does not register as a clash with its tapped hole.",
+     "fields": [
+      {
+       "name": "SCREW_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WASHER_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "NUT_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HEX_BOLT_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COUNTERSUNK_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "static": true,
+       "doc": "Add the screw, bolt, washer and nut components to `registry`; safe to call again."
+      }
+     ]
+    },
+    {
+     "name": "StandardFastenersExtension",
+     "kind": "class",
+     "file": "core/component/commands/src/StandardFastenerBlueprints.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Contributes the ISO standard fastener components to an `ExtensionCatalog`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"cadkit.sheetmetal\"`, `\"framingkit.authoring\"`)."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "This extension's metadata and dependencies, under the same id as `id()`."
+      },
+      {
+       "name": "registerBlueprints",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "doc": "Register blueprint component descriptors contributed by this extension into `registry`."
       }
      ]
     }

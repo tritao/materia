@@ -12,16 +12,12 @@ class ProjectModel {
     this.variants = variants ?? [];
   }
 
-  @:processWide("a compiled regex, which threads may share: its lazily built automata guard their own state")
-  static final validId = pattern("[A-Za-z0-9_][A-Za-z0-9_-]*");
-  @:processWide("a compiled regex, which threads may share: its lazily built automata guard their own state")
-  static final validKind = pattern("[A-Za-z0-9_][A-Za-z0-9._-]*");
-  @:processWide("a compiled regex, which threads may share: its lazily built automata guard their own state")
-  static final identifier = pattern("[A-Za-z_][A-Za-z0-9_]*");
+  @:processWide("compiled regexes, which threads may share: their lazily built automata guard their own state")
+  static final patterns = ProjectPatterns();
 
-  internal static function isValidId(value:String):Bool return validId.matchesWhole(value);
+  internal static function isValidId(value:String):Bool return patterns.validId.matchesWhole(value);
 
-  internal static function isValidKind(value:String):Bool return validKind.matchesWhole(value);
+  internal static function isValidKind(value:String):Bool return patterns.validKind.matchesWhole(value);
 
   internal static function pattern(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
     case Ok(regex): regex;
@@ -66,11 +62,11 @@ class ProjectModel {
     final entries = Map<String, Bool>();
     for (entry in build.entrypoints) {
       final id = entry.id;
-      if (!validId.matchesWhole(id) || entries.exists(id)) return Err("Invalid or duplicate entrypoint " + id);
+      if (!patterns.validId.matchesWhole(id) || entries.exists(id)) return Err("Invalid or duplicate entrypoint " + id);
       for (part in entry.module.split(".")) {
-        if (!identifier.matchesWhole(part)) return Err("Invalid module for " + id);
+        if (!patterns.identifier.matchesWhole(part)) return Err("Invalid module for " + id);
       }
-      if (!identifier.matchesWhole(entry.method)) return Err("Invalid function for " + id);
+      if (!patterns.identifier.matchesWhole(entry.method)) return Err("Invalid function for " + id);
       if (entry.reconcilesSavedRecipe
         && !entry.documentInput) {
         return Err(id + ": reconcilesSavedRecipe requires documentInput");
@@ -81,7 +77,7 @@ class ProjectModel {
     final variants = Map<String, Bool>();
     for (variant in build.variants) {
       final id = variant.id;
-      if (!validId.matchesWhole(id) || variants.exists(id)) return Err("Invalid or duplicate variant " + id);
+      if (!patterns.validId.matchesWhole(id) || variants.exists(id)) return Err("Invalid or duplicate variant " + id);
       final ep = variant.entrypoint;
       if (ep == null || !entries.exists(ep)) {
         return Err('Unknown entrypoint ${ep ?? "(none)"} for variant $id');
@@ -172,4 +168,13 @@ typedef ProjectUiExtension = {
   final protocol:String;
   final manifest:String;
   final command:String;
+}
+
+/** The compiled patterns of names in a project file. */
+private class ProjectPatterns {
+  public final validId = ProjectModel.pattern("[A-Za-z0-9_][A-Za-z0-9_-]*");
+  public final validKind = ProjectModel.pattern("[A-Za-z0-9_][A-Za-z0-9._-]*");
+  public final identifier = ProjectModel.pattern("[A-Za-z_][A-Za-z0-9_]*");
+
+  public function new() {}
 }

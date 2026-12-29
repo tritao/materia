@@ -7,6 +7,8 @@ import std.thread.Guarded;
 private class SharedDiskStoreState {
   public var shared:Null<DiskStore> = null;
   public var resolved = false;
+  /** For tests: forces verify mode on or off; null follows the environment. */
+  public var verifyOverride:Null<Bool> = null;
 
   public function new() {}
 }
@@ -46,13 +48,11 @@ class DiskStore {
     std.build.InputFiles.ignorePrefix(directory);
   }
 
-  @:processWide("the one disk store of the process and resolution flag, guarded")
+  @:processWide("the one disk store of the process and its test override of verify mode, guarded")
   static final sharedState = Guarded(SharedDiskStoreState());
-  @:processWide("a test hook, one value written whole")
-  static var verifyOverride:Null<Bool>;
 
   /** For tests: forces verify mode on or off (null: follow the environment). */
-  public static function forceVerify(on:Null<Bool>):Void verifyOverride = on;
+  public static function forceVerify(on:Null<Bool>):Void sharedState.withVoid(s -> s.verifyOverride = on);
 
   /** The process-wide store from the environment, or null when the persistent tier is off. */
   public static function process():Null<DiskStore> {
@@ -75,7 +75,7 @@ class DiskStore {
 
   /** Whether every persistent hit must be recomputed and compared. */
   public static function verifying():Bool {
-    final forced = verifyOverride;
+    final forced = sharedState.with(s -> s.verifyOverride);
     if (forced != null) return forced;
     final value = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_VERIFY") #end);
     return value != null && value != "" && value != "0";

@@ -9,18 +9,12 @@ package materia.cad.parametric;
  * external or project-specific feature codecs do not leak across documents or sessions.
  */
 class FeatureTypeRegistry {
-  // No `= null` initializers: Haxeon runs `__init__` before static field initializers, so explicit `= null`
+  // No `= null` initializer: Haxeon runs `__init__` before static field initializers, so an explicit `= null`
   // would wipe providers registered by feature classes' `__init__` hooks.
-  @:processWide("guards the default registry; made before the program has a second thread")
-  static var lock:Null<std.thread.Mutex>;
-  @:processWide("the feature types the program links, under lock")
-  static var codecs:Null<Map<String, FeatureCodec>>;
-  @:processWide("the providers the program links, under lock")
-  static var providerIds:Null<Map<String, Bool>>;
-  @:processWide("the providers not run yet, under lock")
-  static var pendingProviders:Null<Array<() -> Array<FeatureCodec>>>;
+  @:processWide("the default registry, under its own lock; made before the program has a second thread")
+  static var defaults:Null<FeatureTypeRegistry>;
 
-  static function __init__():Void sharedLock();
+  static function __init__():Void sharedDefaults();
 
   final instanceLock = std.thread.Mutex();
   final instanceCodecs = Map<String, FeatureCodec>();
@@ -33,23 +27,21 @@ class FeatureTypeRegistry {
    * built-in/linked feature codecs; later registrations on this instance stay strictly local to it.
    */
   public function new(includeBuiltin:Bool = true) {
-    if (includeBuiltin) {
-      final held = sharedLock();
-      held.acquire();
-      defer held.release();
-      registerOwnTypes();
-      for (type => codec in ensureMaps()) instanceCodecs.set(type, codec);
-    }
+    if (includeBuiltin) sharedDefaults().copyInto(this);
   }
 
   /** Creates an independent child registry inheriting all codecs currently in this registry. */
   public function fork():FeatureTypeRegistry {
     final copy = FeatureTypeRegistry(false);
+    copyInto(copy);
+    return copy;
+  }
+
+  function copyInto(copy:FeatureTypeRegistry):Void {
     instanceLock.acquire();
     defer instanceLock.release();
     drainInstanceProviders();
     for (type => codec in instanceCodecs) copy.instanceCodecs.set(type, codec);
-    return copy;
   }
 
   /** Registers a lazy codec provider on this scoped registry instance. */
@@ -96,69 +88,25 @@ class FeatureTypeRegistry {
     }
   }
 
-  /**
-   * Guards the default registry. Made by whichever `__init__` comes first, this class's or a provider's.
-   */
-  static function sharedLock():std.thread.Mutex {
-    var known = lock;
+  /** The default registry. Made by whichever `__init__` comes first, this class's or a provider's. */
+  static function sharedDefaults():FeatureTypeRegistry {
+    var known = defaults;
     if (known == null) {
-      known = std.thread.Mutex();
-      lock = known;
+      known = FeatureTypeRegistry(false);
+      defaults = known;
     }
     return known;
-  }
-
-  static function ensureMaps():Map<String, FeatureCodec> {
-    var map = codecs;
-    if (map == null) {
-      map = Map();
-      codecs = map;
-    }
-    return map;
   }
 
   /**
    * Registers a lazy codec provider (safe to call from `__init__`). Providers run before any lookup or explicit
    * registration, keeping `materia.cad.parametric` independent of concrete feature catalogs and `materia.cad.sheetmetal`.
    */
-  public static function registerProvider(id:String, provider:() -> Array<FeatureCodec>):Void {
-    if (id == null || id.trim() == "") throw ParametricError("feature provider id must not be empty");
-    if (provider == null) throw ParametricError("feature provider must not be null");
-    final held = sharedLock();
-    held.acquire();
-    defer held.release();
-    var ids = providerIds;
-    if (ids == null) {
-      ids = Map();
-      providerIds = ids;
-    }
-    if (ids.exists(id)) return;
-    ids.set(id, true);
-    var pending = pendingProviders;
-    if (pending == null) {
-      pending = [];
-      pendingProviders = pending;
-    }
-    pending.push(provider);
-  }
-
-  static function registerOwnTypes():Void {
-    final pending = pendingProviders;
-    if (pending == null || pending.length == 0) return;
-    pendingProviders = [];
-    for (provider in pending) {
-      for (codec in provider()) addTo(ensureMaps(), codec);
-    }
-  }
+  public static function registerProvider(id:String, provider:() -> Array<FeatureCodec>):Void sharedDefaults()
+    .registerCodecProvider(id, provider);
 
   /** Register `codec` on the default process registry. */
-  public static function register(codec:FeatureCodec):Void {
-    final held = sharedLock();
-    held.acquire();
-    defer held.release();
-    registerOwnTypes();
-    addTo(ensureMaps(), codec);
-  }
+  public static function register(codec:FeatureCodec):Void sharedDefaults().registerCodec(codec);
 
   static function addTo(map:Map<String, FeatureCodec>, codec:FeatureCodec):Void {
     if (codec == null) throw ParametricError("feature codec must not be null");
@@ -171,21 +119,9 @@ class FeatureTypeRegistry {
     map.set(type, codec);
   }
 
-  public static function isRegistered(type:String):Bool {
-    final held = sharedLock();
-    held.acquire();
-    defer held.release();
-    registerOwnTypes();
-    return ensureMaps().exists(type);
-  }
+  public static function isRegistered(type:String):Bool return sharedDefaults().has(type);
 
-  public static function codec(type:String):Null<FeatureCodec> {
-    final held = sharedLock();
-    held.acquire();
-    defer held.release();
-    registerOwnTypes();
-    return ensureMaps().get(type);
-  }
+  public static function codec(type:String):Null<FeatureCodec> return sharedDefaults().resolve(type);
 
   /** Looks up `type` in `registry` when supplied, otherwise falls back to the default registry. */
   public static function resolveOrDefault(type:String, ?registry:FeatureTypeRegistry):Null<FeatureCodec>

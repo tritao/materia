@@ -62,16 +62,8 @@ class RobotRuntime implements std.Disposable {
    * the whole struct, `poll_events` resets its count first), and readers copy values out before the lock is
    * released, so nothing retains a reference to the shared storage.
    */
-  @:processWide("guards the shared native scratch buffers")
-  static final scratchMutex = Mutex();
-  @:processWide("shared native snapshot scratch buffer guarded by scratchMutex")
-  static final snapshotScratch = new rk_robot_snapshot();
-  @:processWide("shared native event batch scratch buffer guarded by scratchMutex")
-  static final eventBatchScratch = new rk_event_record_batch();
-  @:processWide("shared native plan header scratch buffer guarded by scratchMutex")
-  static final planHeaderScratch = new rk_plan_header();
-  @:processWide("shared native joint map scratch arena guarded by scratchMutex")
-  static final jointMapScratch = NativeArena(256);
+  @:processWide("shared native scratch buffers, used only under their mutex")
+  static final scratch = RobotScratch();
   static final EMPTY_FLOATS:ReadonlyArray<Float> = ReadonlyArray.fromArray([]);
   var disposed:Bool = false;
 
@@ -242,13 +234,13 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     if (plan == null) throw "Execution plan is required";
     final events = [for (event in plan.events) nativeEvent(event)];
-    scratchMutex.acquire();
-    defer scratchMutex.release();
+    scratch.mutex.acquire();
+    defer scratch.mutex.release();
     final header = planHeader(plan, sequence);
     final arrays = plan.arrays;
     final status = if (arrays != null) {
-      jointMapScratch.reset();
-      final map:RawPtr<Int> = jointMapScratch.alloc(arrays.jointMap.length);
+      scratch.jointMap.reset();
+      final map:RawPtr<Int> = scratch.jointMap.alloc(arrays.jointMap.length);
       for (joint in 0...arrays.jointMap.length) map.offset(joint).store(arrays.jointMap[joint]);
       endpoint.submitPlanSpan(header,
         arrays.starts,
@@ -270,9 +262,9 @@ class RobotRuntime implements std.Disposable {
     check(status, "runtime.submitPlan");
   }
 
-  /** The plan's identity and start state, written into the shared header; call under scratchMutex. */
+  /** The plan's identity and start state, written into the shared header; call under scratch.mutex. */
   static function planHeader(plan:ExecutionPlanSubmission, sequence:Int):rk_plan_header {
-    final header = planHeaderScratch;
+    final header = scratch.planHeader;
     header.set_struct_size(rk_plan_header.byteSize());
     header.set_sequence(Int64.ofInt(sequence));
     header.set_plan_id(plan.planId);
@@ -336,13 +328,13 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     final result:Array<FiredProcessEvent> = [];
     var overflow = false;
-    scratchMutex.acquire();
+    scratch.mutex.acquire();
     {
-      defer scratchMutex.release();
-      eventBatchScratch.set_struct_size(rk_event_record_batch.byteSize());
-      check(endpoint.pollEvents(eventBatchScratch), "runtime.pollEvents");
-      for (index in 0...eventBatchScratch.get_count()) {
-        final record = eventBatchScratch.get_records(index);
+      defer scratch.mutex.release();
+      scratch.eventBatch.set_struct_size(rk_event_record_batch.byteSize());
+      check(endpoint.pollEvents(scratch.eventBatch), "runtime.pollEvents");
+      for (index in 0...scratch.eventBatch.get_count()) {
+        final record = scratch.eventBatch.get_records(index);
         result.push(FiredProcessEvent(record.get_plan_id(),
           ProcessEventCodec.readChannel(record),
           ProcessEventCodec.decode(record.get_value()),
@@ -350,7 +342,7 @@ class RobotRuntime implements std.Disposable {
           record.get_applied_owner_time_ns(),
           record.get_cause()));
       }
-      overflow = eventBatchScratch.get_overflow() != 0;
+      overflow = scratch.eventBatch.get_overflow() != 0;
     }
     return {events: result, overflow: overflow};
   }
@@ -498,8 +490,8 @@ class RobotRuntime implements std.Disposable {
         externalVersion.increment();
       });
     });
-    scratchMutex.acquire();
-    defer scratchMutex.release();
+    scratch.mutex.acquire();
+    defer scratch.mutex.release();
     cachedSnapshot = null;
     cachedSourceClockId = "";
   }
@@ -572,11 +564,11 @@ class RobotRuntime implements std.Disposable {
   /** Actual endpoint coordinates for physical switch synthesis, unaffected by coordinate zeros. */
   public function physicalPositions():Array<Float> {
     ensureLive();
-    scratchMutex.acquire();
-    defer scratchMutex.release();
-    snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-    check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
-    final positions = [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)];
+    scratch.mutex.acquire();
+    defer scratch.mutex.release();
+    scratch.snapshot.set_struct_size(rk_robot_snapshot.byteSize());
+    check(endpoint.observeEndpoint(scratch.snapshot), "runtime.physicalPositions");
+    final positions = [for (index in 0...scratch.snapshot.get_joint_count()) scratch.snapshot.get_position(index)];
     return positions;
   }
 
@@ -584,16 +576,16 @@ class RobotRuntime implements std.Disposable {
    * Encoder monitoring uses this pair; controller counters can hide lost steps. No sensor poll is performed. */
   public function physicalTrackingObservation():RuntimeTrackingObservation {
     ensureLive();
-    scratchMutex.acquire();
+    scratch.mutex.acquire();
     var result:RuntimeTrackingObservation;
     {
-      defer scratchMutex.release();
-      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-      check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalTrackingObservation");
-      result = RuntimeTrackingObservation([for (index in 0...snapshotScratch.get_joint_count())
-        snapshotScratch.get_position(index)],
-        [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_setpoint_position(index)],
-        snapshotScratch.get_source_timestamp_ns());
+      defer scratch.mutex.release();
+      scratch.snapshot.set_struct_size(rk_robot_snapshot.byteSize());
+      check(endpoint.observeEndpoint(scratch.snapshot), "runtime.physicalTrackingObservation");
+      result = RuntimeTrackingObservation([for (index in 0...scratch.snapshot.get_joint_count())
+        scratch.snapshot.get_position(index)],
+        [for (index in 0...scratch.snapshot.get_joint_count()) scratch.snapshot.get_setpoint_position(index)],
+        scratch.snapshot.get_source_timestamp_ns());
     }
     return result;
   }
@@ -602,13 +594,13 @@ class RobotRuntime implements std.Disposable {
   public function copyPhysicalPositionsInto(target:Array<Float>):Void {
     ensureLive();
     if (target == null) throw "Physical-position target is required";
-    scratchMutex.acquire();
-    defer scratchMutex.release();
-    snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-    check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
-    final count = snapshotScratch.get_joint_count();
+    scratch.mutex.acquire();
+    defer scratch.mutex.release();
+    scratch.snapshot.set_struct_size(rk_robot_snapshot.byteSize());
+    check(endpoint.observeEndpoint(scratch.snapshot), "runtime.physicalPositions");
+    final count = scratch.snapshot.get_joint_count();
     if (target.length != count) throw 'Physical-position target has ${target.length} entries; runtime has $count';
-    for (index in 0...count) target[index] = snapshotScratch.get_position(index);
+    for (index in 0...count) target[index] = scratch.snapshot.get_position(index);
   }
 
   /** Install a device sensor source before exposing the runtime to consumers. */
@@ -625,14 +617,14 @@ class RobotRuntime implements std.Disposable {
   /** Reads connection/safety status without materializing joint or sensor snapshots. */
   public function status():RobotStatus {
     ensureLive();
-    scratchMutex.acquire();
+    scratch.mutex.acquire();
     var result:RobotStatus;
     {
-      defer scratchMutex.release();
-      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-      check(endpoint.observe(snapshotScratch), "runtime.status");
-      result = (snapshotScratch.get_endpoint() == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT
-        || snapshotScratch.get_safety() == RobotKitRuntimeConstants.RK_SAFETY_FAULT) ? Fault : Ready;
+      defer scratch.mutex.release();
+      scratch.snapshot.set_struct_size(rk_robot_snapshot.byteSize());
+      check(endpoint.observe(scratch.snapshot), "runtime.status");
+      result = (scratch.snapshot.get_endpoint() == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT
+        || scratch.snapshot.get_safety() == RobotKitRuntimeConstants.RK_SAFETY_FAULT) ? Fault : Ready;
     }
     return result;
   }
@@ -640,15 +632,15 @@ class RobotRuntime implements std.Disposable {
   /** Joint counter sample for observers that do not consume sensor or execution state. */
   public function jointObservation():RuntimeJointObservation {
     ensureLive();
-    scratchMutex.acquire();
+    scratch.mutex.acquire();
     var result:RuntimeJointObservation;
     {
-      defer scratchMutex.release();
-      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-      check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
-      result = RuntimeJointObservation([for (index in 0...snapshotScratch.get_joint_count())
-        snapshotScratch.get_position(index)],
-        snapshotScratch.get_source_timestamp_ns());
+      defer scratch.mutex.release();
+      scratch.snapshot.set_struct_size(rk_robot_snapshot.byteSize());
+      check(endpoint.observe(scratch.snapshot), "runtime.jointObservation");
+      result = RuntimeJointObservation([for (index in 0...scratch.snapshot.get_joint_count())
+        scratch.snapshot.get_position(index)],
+        scratch.snapshot.get_source_timestamp_ns());
     }
     return result;
   }
@@ -657,16 +649,16 @@ class RobotRuntime implements std.Disposable {
   public function copyJointObservationInto(target:Array<Float>):Int64 {
     ensureLive();
     if (target == null) throw "Joint-observation target is required";
-    scratchMutex.acquire();
+    scratch.mutex.acquire();
     var sourceTimestampNs:Int64;
     {
-      defer scratchMutex.release();
-      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-      check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
-      final count = snapshotScratch.get_joint_count();
+      defer scratch.mutex.release();
+      scratch.snapshot.set_struct_size(rk_robot_snapshot.byteSize());
+      check(endpoint.observe(scratch.snapshot), "runtime.jointObservation");
+      final count = scratch.snapshot.get_joint_count();
       if (target.length != count) throw 'Joint-observation target has ${target.length} entries; runtime has $count';
-      for (index in 0...count) target[index] = snapshotScratch.get_position(index);
-      sourceTimestampNs = snapshotScratch.get_source_timestamp_ns();
+      for (index in 0...count) target[index] = scratch.snapshot.get_position(index);
+      sourceTimestampNs = scratch.snapshot.get_source_timestamp_ns();
     }
     return sourceTimestampNs;
   }
@@ -684,35 +676,35 @@ class RobotRuntime implements std.Disposable {
     final hasPoller = hasSensorPoller.load() != 0;
     final version = externalVersion.load();
     {
-      scratchMutex.acquire();
-      defer scratchMutex.release();
-      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-      check(endpoint.observe(snapshotScratch), "runtime.snapshot");
+      scratch.mutex.acquire();
+      defer scratch.mutex.release();
+      scratch.snapshot.set_struct_size(rk_robot_snapshot.byteSize());
+      check(endpoint.observe(scratch.snapshot), "runtime.snapshot");
       clockId = endpoint.sourceClockId();
       final cached = cachedSnapshot;
       if (!hasPoller && cached != null && cachedExternalVersion == version && cachedSourceClockId == clockId
-        && Int64.compare(snapshotScratch.get_sequence(), Int64.ofInt(0)) != 0
-        && Int64.compare(snapshotScratch.get_sequence(), cached.sequence) == 0
-        && Int64.compare(snapshotScratch.get_source_timestamp_ns(), cached.sourceTimestampNs) == 0
-        && snapshotScratch.get_mode() == cached.mode
-        && snapshotScratch.get_safety() == cached.safety
-        && snapshotScratch.get_endpoint() == cached.endpoint
-        && snapshotScratch.get_fault_code() == cached.faultCode
-        && snapshotScratch.get_trajectory_queue_depth() == cached.trajectoryQueueDepth
-        && (snapshotScratch.get_trajectory_active() != 0) == cached.trajectoryActive
-        && Int64.compare(snapshotScratch.get_trajectory_time_ns(), cached.trajectoryTimeNs) == 0
-        && Int64.compare(snapshotScratch.get_trajectory_duration_ns(), cached.trajectoryDurationNs) == 0
-        && Int64.compare(snapshotScratch.get_trajectory_tag(), cached.trajectoryTag) == 0
-        && snapshotScratch.get_session_state() == cached.sessionState
-        && Int64.compare(snapshotScratch.get_active_plan_id(), cached.activePlanId) == 0
-        && Int64.compare(snapshotScratch.get_committed_until_ns(), cached.committedUntilNs) == 0
-        && Int64.compare(snapshotScratch.get_queue_end_time_ns(), cached.queueEndTimeNs) == 0
-        && Int64.compare(snapshotScratch.get_revision(), cached.modelRevision) == 0
-        && Int64.compare(snapshotScratch.get_calibration_revision(), cached.calibrationRevision) == 0
-        && sensorsUnchanged(snapshotScratch, cached, cachedNativeSensorCount)) {
+        && Int64.compare(scratch.snapshot.get_sequence(), Int64.ofInt(0)) != 0
+        && Int64.compare(scratch.snapshot.get_sequence(), cached.sequence) == 0
+        && Int64.compare(scratch.snapshot.get_source_timestamp_ns(), cached.sourceTimestampNs) == 0
+        && scratch.snapshot.get_mode() == cached.mode
+        && scratch.snapshot.get_safety() == cached.safety
+        && scratch.snapshot.get_endpoint() == cached.endpoint
+        && scratch.snapshot.get_fault_code() == cached.faultCode
+        && scratch.snapshot.get_trajectory_queue_depth() == cached.trajectoryQueueDepth
+        && (scratch.snapshot.get_trajectory_active() != 0) == cached.trajectoryActive
+        && Int64.compare(scratch.snapshot.get_trajectory_time_ns(), cached.trajectoryTimeNs) == 0
+        && Int64.compare(scratch.snapshot.get_trajectory_duration_ns(), cached.trajectoryDurationNs) == 0
+        && Int64.compare(scratch.snapshot.get_trajectory_tag(), cached.trajectoryTag) == 0
+        && scratch.snapshot.get_session_state() == cached.sessionState
+        && Int64.compare(scratch.snapshot.get_active_plan_id(), cached.activePlanId) == 0
+        && Int64.compare(scratch.snapshot.get_committed_until_ns(), cached.committedUntilNs) == 0
+        && Int64.compare(scratch.snapshot.get_queue_end_time_ns(), cached.queueEndTimeNs) == 0
+        && Int64.compare(scratch.snapshot.get_revision(), cached.modelRevision) == 0
+        && Int64.compare(scratch.snapshot.get_calibration_revision(), cached.calibrationRevision) == 0
+        && sensorsUnchanged(scratch.snapshot, cached, cachedNativeSensorCount)) {
         return cached;
       }
-      native = RobotSnapshot.fromNative(snapshotScratch, sensorLayout, clockId);
+      native = RobotSnapshot.fromNative(scratch.snapshot, sensorLayout, clockId);
       if (!hasPoller && externalSensorLayout.length == 0) {
         cachedSnapshot = native;
         cachedSourceClockId = clockId;
@@ -738,8 +730,8 @@ class RobotRuntime implements std.Disposable {
     });
     final combined = native.withSensors(frames);
     if (!hasPoller) {
-      scratchMutex.acquire();
-      defer scratchMutex.release();
+      scratch.mutex.acquire();
+      defer scratch.mutex.release();
       cachedSnapshot = combined;
       cachedSourceClockId = clockId;
       cachedExternalVersion = currentVersion;
@@ -935,8 +927,8 @@ class RobotRuntime implements std.Disposable {
       externalVersion.increment();
     });
     {
-      scratchMutex.acquire();
-      defer scratchMutex.release();
+      scratch.mutex.acquire();
+      defer scratch.mutex.release();
       cachedSnapshot = null;
       cachedSourceClockId = "";
     }
@@ -1020,4 +1012,15 @@ class RuntimeJointObservation {
 class RuntimeTrackingObservation {
   public function new(public final positions:Array<Float>, public final setpointPositions:Array<Float>,
       public final sourceTimestampNs:Int64) {}
+}
+
+/** The native buffers every runtime shares, and the mutex that guards them. */
+private class RobotScratch {
+  public final mutex = Mutex();
+  public final snapshot = new rk_robot_snapshot();
+  public final eventBatch = new rk_event_record_batch();
+  public final planHeader = new rk_plan_header();
+  public final jointMap = NativeArena(256);
+
+  public function new() {}
 }

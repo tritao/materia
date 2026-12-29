@@ -3929,12 +3929,6 @@
        "static": true
       },
       {
-       "name": "clearResources",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface):Void",
-       "static": true
-      },
-      {
        "name": "setAssetStore",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface, value:Null<AssetStore>):Void",
@@ -11221,6 +11215,13 @@
      "doc": "A selection on a specific part revision. Publishing writes the self-describing interface into `.part.hxon`.",
      "fields": [
       {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<FamilyDraftSlot>",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "inputs",
        "kind": "var",
        "signature": ":Array<{id:String, name:String}>",
@@ -11275,6 +11276,24 @@
        "name": "publish",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "FamilyDraftSlot",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/FamilyDraft.hx",
+     "doc": "The draft of the open document's part, kept in its session extensions.",
+     "fields": [
+      {
+       "name": "draft",
+       "kind": "var",
+       "signature": ":Null<FamilyDraft>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
       }
      ]
     },
@@ -12782,13 +12801,6 @@
        "signature": "(session:DocumentSessionSurface):Array<String>",
        "static": true,
        "doc": "Attached overlay document paths stored on `session`, omitting programmatic records without a path."
-      },
-      {
-       "name": "projectFilePath",
-       "kind": "method",
-       "signature": "(projectPath:Null<String>, projectReference:Null<String>):Null<String>",
-       "static": true,
-       "doc": "Open `materia.project.hxon` manifest path when this session belongs to a project, or null."
       },
       {
        "name": "attachCapability",
@@ -16752,6 +16764,14 @@
      "doc": "Editable RobotKit sensor model used by Materia's sensor panel.",
      "fields": [
       {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SensorConfiguration>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot of the session's sensors."
+      },
+      {
        "name": "model",
        "kind": "var",
        "signature": "(get, never):RobotModel"
@@ -16776,6 +16796,13 @@
        "name": "robotId",
        "kind": "var",
        "signature": "(default, null):String"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):SensorConfiguration",
+       "static": true,
+       "doc": "The sensors of an open session, which always has them."
       },
       {
        "name": "new",

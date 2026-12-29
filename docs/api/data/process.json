@@ -1741,6 +1741,119 @@
      ]
     },
     {
+     "name": "SceneArtifactSuction",
+     "kind": "typedef",
+     "file": "robotics/process/src/SceneArtifactSuction.hx",
+     "fields": [
+      {
+       "name": "graspThresholdKpa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holdGapMetres",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "pickupPressDepthMetres",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sealedVacuumKpa",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Explicit ideal-seal assumptions in kPa below ambient; neither value is a cup holding rating."
+    },
+    {
+     "name": "SceneArtifactSuctionTool",
+     "kind": "typedef",
+     "file": "robotics/process/src/SuctionArtifact.hx",
+     "fields": [
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPlace>"
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":SceneArtifactSuction"
+      }
+     ],
+     "doc": "A suction head's seal assumptions and the CAD cups that touch parts."
+    },
+    {
+     "name": "SuctionArtifact",
+     "kind": "class",
+     "file": "robotics/process/src/SuctionArtifact.hx",
+     "doc": "Suction tools as a robot tool extension. `validate` checks them against the artifact that carries them; the artifact\ncodec itself does not.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "toolExtension",
+       "kind": "method",
+       "signature": "(model:SceneArtifactSuction, contacts:Array<SceneArtifactPlace>):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "suction",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Null<SceneArtifactSuctionTool>",
+       "static": true
+      },
+      {
+       "name": "validator",
+       "kind": "method",
+       "signature": "():SceneArtifactExtensionValidator",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Void",
+       "static": true,
+       "doc": "Check every suction tool of an artifact whose header the project core has already validated."
+      }
+     ]
+    },
+    {
+     "name": "SuctionModels",
+     "kind": "class",
+     "file": "robotics/process/src/SceneArtifactSuction.hx",
+     "fields": [
+      {
+       "name": "standard",
+       "kind": "method",
+       "signature": "():SceneArtifactSuction",
+       "static": true,
+       "doc": "Existing ordinary-cell assumptions, stated in each current source artifact."
+      },
+      {
+       "name": "ideal",
+       "kind": "method",
+       "signature": "(sealedVacuumKpa:Float, graspThresholdKpa:Float = 40, pickupPressDepthMetres:Float = 0.003):SceneArtifactSuction",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(model:Null<SceneArtifactSuction>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ToolWorkCollisionPolicy",
      "kind": "class",
      "file": "robotics/process/src/ToolWorkCollisionPolicy.hx",
@@ -10091,6 +10204,683 @@
      ]
     },
     {
+     "name": "SceneArtifactScrewEngagement",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/ScrewdrivingSceneTypes.hx",
+     "fields": [
+      {
+       "name": "maximumAxialForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEngagementMode"
+      },
+      {
+       "name": "threadStiffnessNPerM",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Mission-level thread-reaction selection, independent of hole-search sensing."
+    },
+    {
+     "name": "SceneArtifactScrewEngagementMode",
+     "kind": "abstract",
+     "file": "robotics/process/screwdriving/src/ScrewdrivingSceneTypes.hx",
+     "underlying": "String",
+     "doc": "Selects whether thread reaction comes from the qualified process model or a physical coupled screw joint.",
+     "fields": [
+      {
+       "name": "ProcessModel",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEngagementMode",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PhysicalThread",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEngagementMode",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactScrewEntrySearch",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/ScrewdrivingSceneTypes.hx",
+     "fields": [
+      {
+       "name": "approachSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "confirmationSamples",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "contactForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactThresholdN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "entryAdvanceMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAgeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumRunSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumStepSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTravelMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTravelRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "regionHalfUMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "regionHalfVMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spiralPitchMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralRadiusMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralTrackingGainPerSecond",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralTrackingToleranceMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stallSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "virtualMass",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Commissioning of a force-guided screw entry (`ScrewEntryController`). Axes are the fastening's: u and v span the\nhole plane and n advances into the hole; `virtualMass` and `damping` give u, v, n and the rotations about them.\nLengths are metres, speeds m/s, forces N."
+    },
+    {
+     "name": "SceneArtifactScrewdriver",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/ScrewdrivingSceneTypes.hx",
+     "fields": [
+      {
+       "name": "bit",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewdriverBit"
+      },
+      {
+       "name": "bitMember",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "directionChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "feedJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "programChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spindleJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "springRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "strokeEncoder",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vacuumChannel",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion."
+    },
+    {
+     "name": "SceneArtifactScrewdriverBit",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/ScrewdrivingSceneTypes.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Nominal bit identity, portable without a dependency on MachineKit."
+    },
+    {
+     "name": "SceneBlowFeed",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/SceneBlowFeed.hx",
+     "fields": [
+      {
+       "name": "airPressureBar",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "airPulse",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bufferCapacity",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "deliveryDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deliveryTimeout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "externalTubeLengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "inventory",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "minimumBendRadiusMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "receiptSensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receiver",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receivingAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "receivingFeedSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "socketConnector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "trackDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tube",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One commissioned tube/receiver path; seconds, bar and millimetres are explicit."
+    },
+    {
+     "name": "SceneBlowFeeds",
+     "kind": "class",
+     "file": "robotics/process/screwdriving/src/SceneBlowFeed.hx",
+     "fields": [
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(value:JsonValue):Array<SceneBlowFeed>",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(paths:Null<Array<SceneBlowFeed>>, mission:SceneArtifactMission, scene:SceneArtifactData):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SceneScrew",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/SceneScrewDefinition.hx",
+     "fields": [
+      {
+       "name": "approach",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clamped",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "delivery",
+       "kind": "var",
+       "signature": ":ScrewDeliveryMode"
+      },
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "fastening",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "hand",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "hole",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "leadMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pickup",
+       "kind": "var",
+       "signature": ":AssemblyFrame",
+       "optional": true
+      },
+      {
+       "name": "presentSensor",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "presenter",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":TighteningSettings"
+      },
+      {
+       "name": "recovery",
+       "kind": "var",
+       "signature": ":ScrewRecovery",
+       "optional": true
+      },
+      {
+       "name": "screw",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "seat",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":ScrewSimulationSettings"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "socket",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "threadFace",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A freshly derived CAD fastening. All frames use metres; named occurrences own their live poses."
+    },
+    {
+     "name": "SceneScrewDefinition",
+     "kind": "class",
+     "file": "robotics/process/screwdriving/src/SceneScrewDefinition.hx",
+     "doc": "Strict saved-data boundary, shared with the live process program. No CAD or process dependency.",
+     "fields": [
+      {
+       "name": "validateProgram",
+       "kind": "method",
+       "signature": "(settings:TighteningSettings):Void",
+       "static": true
+      },
+      {
+       "name": "copyProgram",
+       "kind": "method",
+       "signature": "(settings:TighteningSettings):TighteningSettings",
+       "static": true
+      },
+      {
+       "name": "runDownMm",
+       "kind": "method",
+       "signature": "(screw:SceneScrew):Float",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(screw:SceneScrew, occurrences:Array<String>):Void",
+       "static": true
+      },
+      {
+       "name": "replacement",
+       "kind": "method",
+       "signature": "(job:SceneScrew):SceneScrew",
+       "static": true,
+       "doc": "A replacement changes only supply identity and pickup; the qualified connection has one owner."
+      },
+      {
+       "name": "validateScene",
+       "kind": "method",
+       "signature": "(screw:SceneScrew, flat:AssemblyDefinition, data:SceneArtifactData):Void",
+       "static": true,
+       "doc": "Validate identity against the actual named thread packet, never another equal bore."
+      },
+      {
+       "name": "validateWireIntegers",
+       "kind": "method",
+       "signature": "(raw:Null<JsonValue>, job:SceneScrew):Void",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(source:String):SceneScrew",
+       "static": true,
+       "doc": "Current wire representation only; older scene versions are rejected by SceneArtifact."
+      }
+     ]
+    },
+    {
+     "name": "SceneScrewFeeder",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/SceneScrewFeeder.hx",
+     "fields": [
+      {
+       "name": "bufferCapacity",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "deliveryDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deliveryTimeout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deposit",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "inventory",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "presentSensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "presenter",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "trackDelay",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One commissioned simulated material path; poses are metres in the named nest frame."
+    },
+    {
+     "name": "SceneScrewFeeders",
+     "kind": "class",
+     "file": "robotics/process/screwdriving/src/SceneScrewFeeder.hx",
+     "doc": "Strict current-format material paths, with physical sensor and identified-body ownership.",
+     "fields": [
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(value:JsonValue):Array<SceneScrewFeeder>",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(feeders:Array<SceneScrewFeeder>, mission:SceneArtifactMission, scene:SceneArtifactData):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SceneScrewInvocation",
+     "kind": "class",
+     "file": "robotics/process/screwdriving/src/SceneScrewInvocation.hx",
+     "doc": "Resolve stage identity without duplicating geometry, qualification or replacement supply.",
+     "fields": [
+      {
+       "name": "job",
+       "kind": "method",
+       "signature": "(value:Null<ScrewInvocation>, steps:Array<SceneArtifactMissionStep>):Null<SceneScrew>",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(source:String):ScrewInvocation",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(steps:Array<SceneArtifactMissionStep>):Void",
+       "static": true,
+       "doc": "All snug passes precede final; every connection and physical supply has exactly one owner."
+      }
+     ]
+    },
+    {
+     "name": "SceneScrewdrivingMission",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/ScrewdrivingSceneTypes.hx",
+     "fields": [
+      {
+       "name": "blowFeeds",
+       "kind": "var",
+       "signature": ":Array<SceneBlowFeed>",
+       "optional": true
+      },
+      {
+       "name": "screwEngagement",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEngagement",
+       "optional": true
+      },
+      {
+       "name": "screwEntrySearch",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEntrySearch",
+       "optional": true
+      },
+      {
+       "name": "screwFeeders",
+       "kind": "var",
+       "signature": ":Array<SceneScrewFeeder>",
+       "optional": true
+      }
+     ],
+     "doc": "One program's screw supplies and screwdriving commissioning, shared by its CAD fastenings."
+    },
+    {
      "name": "ScrewAttemptResult",
      "kind": "typedef",
      "file": "robotics/process/screwdriving/src/FasteningRunReport.hx",
@@ -10128,6 +10918,27 @@
        "kind": "method",
        "signature": "(scene:CollisionSceneBuilder, connections:Array<{member:String, screw:String}>, activeScrew:Null<String>, activeBitMember:Null<String>, sceneMargin:Float):Void",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "ScrewDeliveryMode",
+     "kind": "enum",
+     "file": "robotics/process/screwdriving/src/SceneScrewDefinition.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Explicit acquisition arrangement; a tool receiver never supplies a remote pickup pose.",
+     "fields": [
+      {
+       "name": "Presented",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BlowFeed",
+       "kind": "case",
+       "signature": "(feeder:String)"
       }
      ]
     },
@@ -10506,6 +11317,35 @@
      ]
     },
     {
+     "name": "ScrewEntrySearchBounds",
+     "kind": "class",
+     "file": "robotics/process/screwdriving/src/ScrewEntrySearchBounds.hx",
+     "doc": "What a force-guided screw entry's travel and run bounds must cover. Lengths are metres, speeds m/s.",
+     "fields": [
+      {
+       "name": "requiredTravelMeters",
+       "kind": "method",
+       "signature": "(approachMeters:Float, advanceMeters:Float, halfUMeters:Float, halfVMeters:Float, maximumLinearStepMeters:Float):Float",
+       "static": true,
+       "doc": "Largest TCP displacement from the approach pose: the CAD approach plus the entry advance, the registered region, one servo step."
+      },
+      {
+       "name": "spiralLengthMeters",
+       "kind": "method",
+       "signature": "(radius:Float, pitch:Float):Float",
+       "static": true,
+       "doc": "Path length of an Archimedean spiral from its centre out to `radius`, turns `pitch` apart."
+      },
+      {
+       "name": "minimumRunSeconds",
+       "kind": "method",
+       "signature": "(approachMeters:Float, advanceMeters:Float, approachSpeed:Float, spiralRadius:Float, spiralPitch:Float, spiralSpeed:Float):Float",
+       "static": true,
+       "doc": "The guarded descent over the approach and the entry advance, plus one complete spiral at its path speed."
+      }
+     ]
+    },
+    {
      "name": "ScrewFasteningEvidence",
      "kind": "class",
      "file": "robotics/process/screwdriving/src/ScrewFasteningEvidence.hx",
@@ -10586,6 +11426,35 @@
       }
      ],
      "doc": "Measured installed socket and retained thread advancement, in the same reference as the plan."
+    },
+    {
+     "name": "ScrewInvocation",
+     "kind": "enum",
+     "file": "robotics/process/screwdriving/src/SceneScrewInvocation.hx",
+     "doc": "A connection is qualified once; its final pass refers to the preceding snug job.",
+     "fields": [
+      {
+       "name": "Single",
+       "kind": "case",
+       "signature": "(job:SceneScrew)"
+      },
+      {
+       "name": "Snug",
+       "kind": "case",
+       "signature": "(job:SceneScrew, slot:Int)"
+      },
+      {
+       "name": "Final",
+       "kind": "case",
+       "signature": "(fastening:String)"
+      },
+      {
+       "name": "Required",
+       "kind": "case",
+       "signature": "(job:SceneScrew)",
+       "doc": "Single pass whose exhausted NOK stops the controller program before downstream handling."
+      }
+     ]
     },
     {
      "name": "ScrewJointAcquisition",
@@ -10795,6 +11664,29 @@
      "doc": "Parameters defining one qualified fastening plan."
     },
     {
+     "name": "ScrewRecovery",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/SceneScrewDefinition.hx",
+     "fields": [
+      {
+       "name": "reject",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "rejectMember",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "replacement",
+       "kind": "var",
+       "signature": ":ScrewSupply"
+      }
+     ],
+     "doc": "Reject pose follows its declared fixture, and a replacement is never another guessed nearby body."
+    },
+    {
      "name": "ScrewScenePlan",
      "kind": "class",
      "file": "robotics/process/screwdriving/src/ScrewScenePlan.hx",
@@ -10826,6 +11718,39 @@
        "doc": "Body origins are collision centres, while socket and hole frames are CAD datums."
       }
      ]
+    },
+    {
+     "name": "ScrewSimulationSettings",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/SceneScrewDefinition.hx",
+     "fields": [
+      {
+       "name": "leadInMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAxisAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "prevailingTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stiffnessNmPerRad",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stripTorque",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Qualified simulation response, independent of the published torque table."
     },
     {
      "name": "ScrewStartBinding",
@@ -10894,6 +11819,34 @@
       }
      ],
      "doc": "CAD entry/seat and measured socket at drive start, all in the same threaded\nmember body frame, metres. Geometry is separate from the acceptance trace."
+    },
+    {
+     "name": "ScrewSupply",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/SceneScrewDefinition.hx",
+     "fields": [
+      {
+       "name": "pickup",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "presentSensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "presenter",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "screw",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A physically distinct supply for one replacement attempt; lengths use scene metres."
     },
     {
      "name": "ScrewTorqueSource",
@@ -11694,6 +12647,97 @@
      ]
     },
     {
+     "name": "ScrewdrivingArtifact",
+     "kind": "class",
+     "file": "robotics/process/screwdriving/src/ScrewdrivingArtifact.hx",
+     "doc": "Screwdriving as scene artifact extensions: the screwdriver on its robot tool, supplies and commissioning on the\nmission, and each fastening on its `screw` step. `validate` checks them against the artifact that carries them; the\nartifact codec itself does not.",
+     "fields": [
+      {
+       "name": "DRIVER",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MISSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SCREW",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "screwdriverExtension",
+       "kind": "method",
+       "signature": "(driver:SceneArtifactScrewdriver):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "missionExtension",
+       "kind": "method",
+       "signature": "(settings:SceneScrewdrivingMission):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "screwExtension",
+       "kind": "method",
+       "signature": "(invocation:ScrewInvocation):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "screwdriver",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Null<SceneArtifactScrewdriver>",
+       "static": true
+      },
+      {
+       "name": "settings",
+       "kind": "method",
+       "signature": "(mission:SceneArtifactMission):SceneScrewdrivingMission",
+       "static": true,
+       "doc": "The program's screwdriving record, empty when it has none."
+      },
+      {
+       "name": "invocation",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Null<ScrewInvocation>",
+       "static": true
+      },
+      {
+       "name": "validator",
+       "kind": "method",
+       "signature": "():SceneArtifactExtensionValidator",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Void",
+       "static": true,
+       "doc": "Check every screwdriving record of an artifact whose header the project core has already validated."
+      },
+      {
+       "name": "validateScrewEntrySearch",
+       "kind": "method",
+       "signature": "(search:Null<SceneArtifactScrewEntrySearch>, hasScrews:Bool, maximumApproachMeters:Float, data:SceneArtifactData, fail:(String) -> Void):Void",
+       "static": true
+      },
+      {
+       "name": "validateScrewEngagement",
+       "kind": "method",
+       "signature": "(engagement:Null<SceneArtifactScrewEngagement>, hasScrews:Bool, fail:(String) -> Void):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ScrewdrivingMotion",
      "kind": "interface",
      "file": "robotics/process/screwdriving/src/ScrewdrivingMotion.hx",
@@ -12089,6 +13133,70 @@
       }
      ],
      "doc": "A measured result belongs to the fastening, including failed pickup and engagement."
+    },
+    {
+     "name": "TighteningSettings",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving/src/SceneScrewDefinition.hx",
+     "fields": [
+      {
+       "name": "finalSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "finalTorqueLimit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumRunDownAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumStroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumStroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "runDownSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "runDownTorqueLimit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetTorqueSource",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Explicit joint qualification: rad/s, radians from snug, Nm and mm."
     }
    ]
   },

@@ -22,20 +22,15 @@ private typedef PatternSelectionContext = {
 
 /** Memoized anchor pattern derivation, window cropping, and native containment confirmation. */
 class InsertAnchorPatternSolver {
-  @:processWide("bounded thread-safe process-wide memo cache")
-  internal static final derived:materia.machine.cache.Memo<InsertAnchorDerivation> =
-    materia.machine.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);
-  @:processWide("bounded thread-safe process-wide memo cache")
-  static final windows = materia.machine.cache.Memos.parts("anchor-windows", 128);
-  @:processWide("bounded thread-safe process-wide memo cache")
-  static final confirmations = materia.machine.cache.Memo<Bool>("anchor-confirmations", 512);
+  @:processWide("bounded thread-safe process-wide memo caches")
+  static final memos = AnchorSolverMemos();
 
   internal static function derive(id:String,
       source:CastInsert,
       rule:InsertAnchorPatternRule,
       context:InsertAnchorContext,
       liftingShareN:Float):CastInsert {
-    final known = derived.get(derivationKey(source, rule, context, liftingShareN), () -> {
+    final known = memos.derived.get(derivationKey(source, rule, context, liftingShareN), () -> {
       try return Built(build(source, rule, context, liftingShareN).values().copy()) catch (error:Exception) {
         if ((error is InsertAnchorScreenDefect)) throw error;
         return Failed('$error');
@@ -221,7 +216,7 @@ class InsertAnchorPatternSolver {
     final key = bodyKey == null ? null : bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
       + materia.project.CanonicalJson.write(min) + "|"
       + materia.project.CanonicalJson.write(max);
-    final region = windows.get(key, () -> {
+    final region = memos.windows.get(key, () -> {
       final window = materia.machine.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(stock.x - margin,
         stock.x + stock.width + margin, stock.y - margin, stock.y + stock.depth + margin, low, high), pose));
       defer window.close();
@@ -245,7 +240,7 @@ class InsertAnchorPatternSolver {
           + "|" + minimumEmbedment + "|" + region;
       }
     }
-    return confirmations.get(key, () -> contained(source, context, cover, minimumEmbedment, window));
+    return memos.confirmations.get(key, () -> contained(source, context, cover, minimumEmbedment, window));
   }
 
   static function contained(source:CastInsert,
@@ -367,4 +362,14 @@ class InsertAnchorPatternSolver {
     }
     return true;
   }
+}
+
+/** What the solver keeps between calls. */
+private class AnchorSolverMemos {
+  public final derived:materia.machine.cache.Memo<InsertAnchorDerivation> =
+    materia.machine.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);
+  public final windows = materia.machine.cache.Memos.parts("anchor-windows", 128);
+  public final confirmations = materia.machine.cache.Memo<Bool>("anchor-confirmations", 512);
+
+  public function new() {}
 }

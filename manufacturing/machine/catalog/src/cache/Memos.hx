@@ -8,22 +8,20 @@ import materia.machine.cache.Memo.MemoTable;
 /** Every memo in the process, for profiling (`report`) and tests (`clearAll`). Memos join when they are built. */
 class Memos {
   /** No initialiser: memos register from other classes' static initialisers, which may run before this class's. */
-  @:processWide("every memo of the process, under lock")
-  static var tables:Null<Array<MemoTable>>;
-  @:processWide("guards tables; made before the program has a second thread")
-  static var lock:Null<std.thread.Mutex>;
+  @:processWide("every memo of the process, under its own lock; made before the program has a second thread")
+  static var registry:Null<MemoRegistry>;
 
-  static function __init__():Void sharedLock();
+  static function __init__():Void shared();
 
   /**
-   * Guards `tables`. It is made by whichever comes first, this class's `__init__` or a memo built by another class's static
+   * The registry. It is made by whichever comes first, this class's `__init__` or a memo built by another class's static
    * initialiser; those all run on the thread that starts the program, before there is another.
    */
-  static function sharedLock():std.thread.Mutex {
-    var known = lock;
+  static function shared():MemoRegistry {
+    var known = registry;
     if (known == null) {
-      known = std.thread.Mutex();
-      lock = known;
+      known = MemoRegistry();
+      registry = known;
     }
     return known;
   }
@@ -49,24 +47,18 @@ class Memos {
     0).native());
 
   public static function register(table:MemoTable):Void {
-    final held = sharedLock();
-    held.acquire();
-    defer held.release();
-    var known = tables;
-    if (known == null) {
-      known = [];
-      tables = known;
-    }
-    known.push(table);
+    final memos = shared();
+    memos.lock.acquire();
+    defer memos.lock.release();
+    memos.tables.push(table);
   }
 
   /** The memos so far, as a copy: each has a lock of its own, which is not taken under this one. */
   static function registered():Array<MemoTable> {
-    final held = sharedLock();
-    held.acquire();
-    defer held.release();
-    final known = tables;
-    return known?.copy() ?? [];
+    final memos = shared();
+    memos.lock.acquire();
+    defer memos.lock.release();
+    return memos.tables.copy();
   }
 
   public static function all():Array<MemoStats> {
@@ -84,4 +76,12 @@ class Memos {
     + " misses, " + s.evictions + " evicted, " + s.size + "/" + s.capacity + " kept, "
     + Math.round(s.computeSeconds * 1000)
     + " ms computing"];
+}
+
+/** The memos built so far and the lock that guards the list. */
+private class MemoRegistry {
+  public final lock = std.thread.Mutex();
+  public final tables:Array<MemoTable> = [];
+
+  public function new() {}
 }

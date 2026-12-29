@@ -8,25 +8,21 @@ import std.thread.Once;
  * `materia-machine-drive`, and `machinekit`) via `registerBuiltinProvider`.
  */
 class MachineKitComponents {
-  // No `= null` initializers: Haxeon runs `__init__` before static field initializers,
-  // so explicit `= null` would wipe providers registered by package `__init__` hooks.
-  @:processWide("guards builtin provider registration; made on first __init__ or call")
-  static var providerLock:Null<std.thread.Mutex>;
-  @:processWide("registered builtin provider ids, under providerLock")
-  static var providerIds:Null<Map<String, Bool>>;
-  @:processWide("registered builtin providers, under providerLock")
-  static var providers:Null<Array<(ComponentRegistry) -> Void>>;
+  // No `= null` initializer: Haxeon runs `__init__` before static field initializers,
+  // so an explicit `= null` would wipe providers registered by package `__init__` hooks.
+  @:processWide("builtin providers under their own lock; made on first __init__ or call")
+  static var builtins:Null<BuiltinProviders>;
 
   @:processWide("the default registry, which applications add their recipes to, guarded")
   static final shared = Once<ComponentRegistry>();
 
-  static function __init__():Void sharedLock();
+  static function __init__():Void sharedBuiltins();
 
-  static function sharedLock():std.thread.Mutex {
-    var known = providerLock;
+  static function sharedBuiltins():BuiltinProviders {
+    var known = builtins;
     if (known == null) {
-      known = std.thread.Mutex();
-      providerLock = known;
+      known = BuiltinProviders();
+      builtins = known;
     }
     return known;
   }
@@ -38,32 +34,21 @@ class MachineKitComponents {
   public static function registerBuiltinProvider(id:String, provider:(ComponentRegistry) -> Void):Void {
     if (id == null || id.trim() == "") throw "Builtin component provider id must not be empty";
     if (provider == null) throw "Builtin component provider must not be null";
-    final held = sharedLock();
-    held.acquire();
-    defer held.release();
-    var ids = providerIds;
-    if (ids == null) {
-      ids = Map();
-      providerIds = ids;
-    }
-    if (ids.exists(id)) return;
-    ids.set(id, true);
-    var list = providers;
-    if (list == null) {
-      list = [];
-      providers = list;
-    }
-    list.push(provider);
+    final registered = sharedBuiltins();
+    registered.lock.acquire();
+    defer registered.lock.release();
+    if (registered.ids.exists(id)) return;
+    registered.ids.set(id, true);
+    registered.providers.push(provider);
   }
 
   /** A new registry holding only the built-in recipes contributed by linked packages. */
   public static function standard():ComponentRegistry {
     final registry = ComponentRegistry();
-    var snapshot:Array<(ComponentRegistry) -> Void>;
-    final held = sharedLock();
-    held.acquire();
-    snapshot = providers?.copy() ?? [];
-    held.release();
+    final registered = sharedBuiltins();
+    registered.lock.acquire();
+    final snapshot = registered.providers.copy();
+    registered.lock.release();
     for (provider in snapshot) provider(registry);
     ComponentClassification.apply(registry);
     return registry;
@@ -76,4 +61,13 @@ class MachineKitComponents {
   public static function defaultRegistry():ComponentRegistry {
     return shared.get(standard);
   }
+}
+
+/** The builtin recipe providers linked packages registered. */
+private class BuiltinProviders {
+  public final lock = std.thread.Mutex();
+  public final ids:Map<String, Bool> = Map();
+  public final providers:Array<(ComponentRegistry) -> Void> = [];
+
+  public function new() {}
 }

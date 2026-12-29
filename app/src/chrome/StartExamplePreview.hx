@@ -25,6 +25,8 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.ScopedStyleSheet;
 import materia.project.scene.RepositoryFiles;
+import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /**
  * The picture at the top of an example's card: a pre-rendered screenshot of the example or of its family when one ships
@@ -46,13 +48,9 @@ class StartExamplePreview {
   /** Where they ship beside an installed program, and in `app/`. */
   static inline final INSTALLED_DIRECTORY = "assets/previews";
 
-  /** Screenshots by example or family id; null records one that is missing or failed to load, so it is tried once. */
-  @:processWide("shipped pictures, which do not change during a run, on the editor's thread")
-  static final screenshots:Map<String, Null<Image>> = Map();
-  @:processWide("where the program ships its pictures, which cannot change, on the editor's thread")
-  static var searched:Null<Array<String>> = null;
-  @:processWide("one constant style sheet, made on the editor's thread")
-  static var roundedImages:Null<StyleSheet> = null;
+  @:processWide("shipped pictures and the style that frames them, on the editor's thread")
+  static final pictures = PreviewPictures();
+  static final searched = Once<ReadonlyArray<String>>();
 
   /**
    * The preview of `entry` for a card `cardWidth` wide; `ink` colours a drawing and `border` frames a screenshot. A
@@ -102,20 +100,20 @@ class StartExamplePreview {
 
   /** Rounds an image's corners to the inside of the frame; layout clips are rectangular. */
   static function imageRounding():StyleSheet {
-    final existing = roundedImages;
+    final existing = pictures.roundedImages;
     if (existing != null) return existing;
     final sheet = StyleSheet("start-example-preview");
     sheet.rule(StyleSelector.widget(ImageView.Kind),
       [StyleValue.mask(Mask.roundedRect(FRAME_RADIUS - FRAME_BORDER))]);
-    roundedImages = sheet;
+    pictures.roundedImages = sheet;
     return sheet;
   }
 
   /** The screenshot named `id`, loaded the first time it is asked for. */
   static function screenshot(id:String):Null<Image> {
-    if (screenshots.exists(id)) return screenshots.get(id);
+    if (pictures.screenshots.exists(id)) return pictures.screenshots.get(id);
     final image = load(id);
-    screenshots.set(id, image);
+    pictures.screenshots.set(id, image);
     return image;
   }
 
@@ -136,9 +134,9 @@ class StartExamplePreview {
   }
 
   /** The directories screenshots may be in: the checkout's, the one beside the program, then the working directory's. */
-  static function directories():Array<String> {
-    final known = searched;
-    if (known != null) return known;
+  static function directories():ReadonlyArray<String> return searched.get(findDirectories);
+
+  static function findDirectories():ReadonlyArray<String> {
     final found = [RepositoryFiles.resolve(REPOSITORY_DIRECTORY)];
     #if !wasm
     if (std.fs.Files.canonical(std.process.Environment.programPath().toString()) is Ok(program)) {
@@ -147,7 +145,6 @@ class StartExamplePreview {
     }
     #end
     found.push(INSTALLED_DIRECTORY);
-    searched = found;
     return found;
   }
 
@@ -798,4 +795,13 @@ private class PreviewPen {
   public function stroke(canvas:Canvas, ink:Color, width:Float):Void {
     canvas.strokeTransient(path.build(), ink, width, LineCap.Round, LineJoin.Round);
   }
+}
+
+/** The pictures loaded so far and the sheet that rounds them. */
+private class PreviewPictures {
+  /** Screenshots by example or family id; null records one that is missing or failed to load, so it is tried once. */
+  public final screenshots:Map<String, Null<Image>> = Map();
+  public var roundedImages:Null<StyleSheet> = null;
+
+  public function new() {}
 }

@@ -1,17 +1,16 @@
 package materia.gear;
 
 import std.collections.ReadonlyArray;
+import std.thread.Once;
 
 /** Fixed-order Gauss-Legendre quadrature; nodes are found by Newton iteration on P_n. */
 class Quadrature {
   static final ORDER = 16;
-  /** Published in one write once complete, so a thread sees the whole rule or none of it. */
-  @:processWide("a constant rule, published whole and never changed")
-  static var rule:Null<QuadratureRule>;
+  static final rule = Once<QuadratureRule>();
 
-  static function gaussLegendre():QuadratureRule {
-    final known = rule;
-    if (known != null) return known;
+  static function gaussLegendre():QuadratureRule return rule.get(buildRule);
+
+  static function buildRule():QuadratureRule {
     final n = ORDER;
     final xs:Array<Float> = [];
     final ws:Array<Float> = [];
@@ -34,9 +33,7 @@ class Quadrature {
       xs.push(x);
       ws.push(2 / ((1 - x * x) * dp * dp));
     }
-    final built = QuadratureRule(xs, ws);
-    rule = built;
-    return built;
+    return QuadratureRule(xs, ws);
   }
 
   /** Integral of f over [a, b] on one panel (exact for polynomials up to degree 31). */

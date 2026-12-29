@@ -1,5 +1,6 @@
 package materia.machine.cache;
 
+import std.thread.Guarded;
 import std.thread.Mutex;
 import std.thread.Semaphore;
 #if !wasm
@@ -21,41 +22,32 @@ class Parallel {
   /** More threads than this do not pay for the build steps there are (two foundations, a handful of trials). */
   static inline final MAX_THREADS = 8;
 
-  @:processWide("guards threadCount and helpers")
-  static final threadLock = Mutex();
-  @:processWide("the thread cap of the process, under threadLock")
-  static var threadCount = 0;
-  /** Helper threads running now, across all steps. */
-  @:processWide("the helper threads running in the process, under threadLock")
-  static var helpers = 0;
+  @:processWide("the thread cap and running helpers of the process, guarded")
+  static final pool = Guarded(ThreadPoolState());
 
   /** The workers a step may use (1: serial). */
   public static function threads():Int {
     #if wasm
     return 1;
     #else
-    threadLock.acquire();
-    if (threadCount == 0) {
-      final configured =
-        (#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_THREADS") #end);
-      final parsed = configured == null ? null : (switch Int.parse(configured.trim()) {
-        case Ok(v): v;
-        case Err(_): null;
-      });
-      threadCount = parsed != null && parsed >= 1 ? parsed : Math.min(MAX_THREADS, cores()).toInt();
-    }
-    final result = threadCount;
-    threadLock.release();
-    return result;
+    return pool.with(state -> {
+      if (state.threadCount == 0) {
+        final configured = std.process.Environment.variable("MACHINEKIT_THREADS");
+        final parsed = configured == null ? null : (switch Int.parse(configured.trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
+        state.threadCount = parsed != null && parsed >= 1 ? parsed : Math.min(MAX_THREADS, cores()).toInt();
+      }
+      state.threadCount;
+    });
     #end
   }
 
   /** Overrides `MACHINEKIT_THREADS` for the rest of the process (tests compare serial and parallel runs). */
   public static function setThreads(count:Int):Void {
     if (count < 1) throw "Parallel needs at least one thread";
-    threadLock.acquire();
-    threadCount = count;
-    threadLock.release();
+    pool.withVoid(state -> state.threadCount = count);
   }
 
   static function cores():Int {
@@ -110,9 +102,7 @@ class Parallel {
     for (_ in 0...extra) {
       Thread.spawn("Parallel", () -> {
         work();
-        threadLock.acquire();
-        helpers--;
-        threadLock.release();
+        pool.withVoid(state -> state.helpers--);
         finished.release();
       });
     }
@@ -130,12 +120,12 @@ class Parallel {
   /** Up to `wanted` helper threads, within the cap: how many were granted. */
   static function claim(wanted:Int):Int {
     final cap = threads();
-    threadLock.acquire();
-    // The cap counts every working thread: the helpers and the threads that started steps (at least this one).
-    final granted = Math.max(0, Math.min(wanted, cap - 1 - helpers)).toInt();
-    helpers += granted;
-    threadLock.release();
-    return granted;
+    return pool.with(state -> {
+      // The cap counts every working thread: the helpers and the threads that started steps (at least this one).
+      final granted = Math.max(0, Math.min(wanted, cap - 1 - state.helpers)).toInt();
+      state.helpers += granted;
+      granted;
+    });
   }
 
   /**
@@ -176,6 +166,14 @@ class Parallel {
     }
     return null;
   }
+}
+
+/** The thread cap (0 until read) and the helper threads running now, across all steps. */
+private class ThreadPoolState {
+  public var threadCount = 0;
+  public var helpers = 0;
+
+  public function new() {}
 }
 
 /** What `Parallel.first` found: the index and its attempt's value. */

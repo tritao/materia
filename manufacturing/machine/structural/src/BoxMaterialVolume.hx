@@ -25,14 +25,8 @@ class BoxMaterialVolume {
    * share inside a material box. Sizing integrates many layouts holding the same cavities and anchor screws at the same
    * places; a keyed solid is built only when one of these is not yet known.
    */
-  @:processWide("bounded thread-safe process-wide memo cache")
-  static final keptBounds = materia.machine.cache.Memo<PartBox>("box-volume-bounds", 2048);
-  @:processWide("bounded thread-safe process-wide memo cache")
-  static final keptWhole = materia.machine.cache.Memo<materia.cad.PhysicalProperties>("box-volume-whole", 2048);
-  @:processWide("bounded thread-safe process-wide memo cache")
-  static final keptOverlaps = materia.machine.cache.Memo<Bool>("box-volume-overlaps", 2048);
-  @:processWide("bounded thread-safe process-wide memo cache")
-  static final keptShares = materia.machine.cache.Memo<Null<materia.cad.PhysicalProperties>>("box-volume-shares", 2048);
+  @:processWide("bounded thread-safe process-wide memo caches")
+  static final kept = BoxVolumeMemos();
 
   /** `boxes` must be pairwise disjoint (as `BoxAlgebra.material` returns them). The caller owns `tools`. */
   public static function of(boxes:Array<Box3>, tools:Array<Part>):Null<VolumeProperties> return integrate(boxes,
@@ -71,7 +65,7 @@ class BoxMaterialVolume {
     for (box in boxes) sums.addBox(box);
     final toolBoxes:Array<PartBox> = [];
     for (index in 0...tools.length) {
-      toolBoxes.push(keptBounds.get(tools[index].key, () -> PosedParts.boxOf(solid(index))));
+      toolBoxes.push(kept.keptBounds.get(tools[index].key, () -> PosedParts.boxOf(solid(index))));
     }
     for (i in 0...tools.length) {
       for (j in i + 1...tools.length) {
@@ -79,7 +73,7 @@ class BoxMaterialVolume {
         final a = tools[i].key;
         final b = tools[j].key;
         final pair = a == null || b == null ? null : a + "#" + b;
-        final overlap = keptOverlaps.get(pair, () -> {
+        final overlap = kept.keptOverlaps.get(pair, () -> {
           final shared = solid(i).combineKept(solid(j), materia.cad.modeling.Mode.Intersect);
           final volume = shared.volume();
           shared.close();
@@ -94,12 +88,12 @@ class BoxMaterialVolume {
       for (box in boxes) {
         if (PosedParts.apart(bounds, limits(box), 0)) continue;
         if (inside(bounds, box)) {
-          sums.addSolid(keptWhole.get(key, () -> solid(t).massProperties()), -1);
+          sums.addSolid(kept.keptWhole.get(key, () -> solid(t).massProperties()), -1);
           continue;
         }
         final cellKey = key == null ? null : key + "#" + box.x + "," + box.y + "," + box.z + "," + box.width + ","
           + box.depth + "," + box.height;
-        final share = keptShares.get(cellKey, () -> {
+        final share = kept.keptShares.get(cellKey, () -> {
           final placed = materia.machine.component.PartRecordings.evaluate(b -> b.boxBetween(box.x, box.x + box.width,
             box.y,
             box.y + box.depth, box.z, box.z + box.height));
@@ -212,4 +206,14 @@ private class Moments {
     return VolumeProperties(v, Vector(cx + rx, cy + ry, cz + rz),
       InertiaTensor(yy + zz, -xy, -xz, xx + zz, -yz, xx + yy));
   }
+}
+
+/** What box volume queries keep between calls. */
+private class BoxVolumeMemos {
+  public final keptBounds = materia.machine.cache.Memo<PartBox>("box-volume-bounds", 2048);
+  public final keptWhole = materia.machine.cache.Memo<materia.cad.PhysicalProperties>("box-volume-whole", 2048);
+  public final keptOverlaps = materia.machine.cache.Memo<Bool>("box-volume-overlaps", 2048);
+  public final keptShares = materia.machine.cache.Memo<Null<materia.cad.PhysicalProperties>>("box-volume-shares", 2048);
+
+  public function new() {}
 }

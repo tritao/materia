@@ -2312,7 +2312,7 @@
      "name": "NativeIdentity",
      "kind": "class",
      "file": "cad/src/cache/NativeIdentity.hx",
-     "doc": "The native build a stored CadKit result came from, as one text for the key of every persistent cache: the content hash of the\nloaded CadKit library, the identity stamp of the OCCT install the loaded OCCT libraries came from (`occt.identity` beside its\n`lib` directory, written by `cad/scripts/build-occt-prefix.sh`) and the naming-scheme version. Null when either cannot be\nfound, which turns the persistent tiers off, with a line on stderr that names what is missing.",
+     "doc": "The native build a stored CadKit result came from, as one text for the key of every persistent cache: the content hash of the\nloaded CadKit library, the identity stamp of the OCCT install the loaded OCCT libraries came from (`occt.identity` above its\nlibraries, written by `cad/scripts/build-occt-prefix.sh`) and the naming-scheme version. Null when either cannot be\nfound, which turns the persistent tiers off, with a line on stderr that names what is missing.",
      "fields": [
       {
        "name": "OCCT_STAMP",
@@ -15088,7 +15088,7 @@
       {
        "name": "strokes",
        "kind": "method",
-       "signature": "(character:String):Null<Array<Array<Float>>>",
+       "signature": "(character:String):Null<ReadonlyArray<ReadonlyArray<Float>>>",
        "static": true,
        "doc": "The strokes of one character as flat x, y pairs on the 4 x 6 grid, or null when the font has none."
       },
@@ -16271,6 +16271,12 @@
      "fields": [
       {
        "name": "allBodies",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "attachesThreads",
        "kind": "var",
        "signature": ":Bool",
        "optional": true
@@ -21392,6 +21398,12 @@
        "signature": "(node:Block, targetId:String):Null<LoweredHoleFace>"
       },
       {
+       "name": "threaded",
+       "kind": "method",
+       "signature": "(solid:Shape, features:ReadonlyArray<BlueprintFeature>):Result<Shape, String>",
+       "doc": "A copy of `solid` with the threads of those of `features`, the ones that make it, that are tapped holes or cosmetic\nthreads: what `DocumentHxon` puts on its faces. Fails where only the document can tell what becomes of a thread."
+      },
+      {
        "name": "pickedElements",
        "kind": "method",
        "signature": "(node:Block, sourceId:String):Null<Array<Int>>",
@@ -24880,8 +24892,9 @@
       {
        "name": "featureIndex",
        "kind": "method",
-       "signature": "<T>(root:Array<T>, bodies:Array<HxonPartBody>, children:(HxonPartBody) -> Array<T>, header:(T) -> BlockHeader):Map<String, T>",
-       "static": true
+       "signature": "<T>(binding:Binding<HxonPart>, root:Array<T>, bodies:Array<HxonPartBody>, children:(HxonPartBody) -> Array<T>, header:(T) -> BlockHeader):Map<String, T>",
+       "static": true,
+       "doc": "The bound features of one kind, from the part and its bodies, by the unique key of their block (`Binding.key`). A path\nof kind and label would not do: two bodies may each have a `block \"Base\"`."
       },
       {
        "name": "normalizeVector",
@@ -25254,6 +25267,20 @@
        "final": true
       },
       {
+       "name": "thread",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Makes a tapped hole (`M8`, or `M8x1` for a fine pitch); `diameter` is then the tap drill."
+      },
+      {
+       "name": "thread_depth",
+       "kind": "var",
+       "signature": ":Null<Millimetres>",
+       "final": true,
+       "doc": "How far the thread runs from the mouth; the whole bore when absent."
+      },
+      {
        "name": "body",
        "kind": "var",
        "signature": ":Null<String>",
@@ -25268,7 +25295,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, target:HxonFeatureRef, style:String, mode:String, through_all:Bool, x:Millimetres, y:Millimetres, diameter:Millimetres, depth:Millimetres, recess_diameter:Millimetres, recess_depth:Millimetres, included_angle:Radians, counterbore_diameter:Null<Millimetres>, counterbore_radius:Null<Millimetres>, counterbore_depth:Null<Millimetres>, countersink_diameter:Null<Millimetres>, countersink_radius:Null<Millimetres>, countersink_angle:Null<Radians>, bolt_circle_diameter:Null<Millimetres>, bolt_circle_radius:Null<Millimetres>, count:Null<Int>, start_angle:Radians, span_angle:Radians, face_axis:Array<Float>, face_position:String, face_name:Null<String>, cut:Bool, body:Null<String>, active:Bool)"
+       "signature": "(header:BlockHeader, target:HxonFeatureRef, style:String, mode:String, through_all:Bool, x:Millimetres, y:Millimetres, diameter:Millimetres, depth:Millimetres, recess_diameter:Millimetres, recess_depth:Millimetres, included_angle:Radians, counterbore_diameter:Null<Millimetres>, counterbore_radius:Null<Millimetres>, counterbore_depth:Null<Millimetres>, countersink_diameter:Null<Millimetres>, countersink_radius:Null<Millimetres>, countersink_angle:Null<Radians>, bolt_circle_diameter:Null<Millimetres>, bolt_circle_radius:Null<Millimetres>, count:Null<Int>, start_angle:Radians, span_angle:Radians, face_axis:Array<Float>, face_position:String, face_name:Null<String>, cut:Bool, thread:Null<String>, thread_depth:Null<Millimetres>, body:Null<String>, active:Bool)"
       }
      ]
     },
@@ -28170,6 +28197,62 @@
      ]
     },
     {
+     "name": "HxonThreadAttributes",
+     "kind": "class",
+     "file": "cad/src/parametric/HxonThreadAttributes.hx",
+     "doc": "The semantic threads a `.part.hxon` document puts on its faces (`Shape.threadedFaces`): those of tapped holes and of\ncosmetic `thread` blocks. A modeled thread has none: its groove leaves only weakly named pieces of the face, which\n`Threads` does not bind to.",
+     "fields": [
+      {
+       "name": "required",
+       "kind": "method",
+       "signature": "(part:HxonPart):Bool",
+       "static": true,
+       "doc": "Whether a part has a cosmetic `thread` block or a tapped hole. Those are face attributes, which the native `FeatureGraph`\nrun does not carry: whoever takes its solids puts them on (`FeatureGraphCheckpoints.threaded`)."
+      },
+      {
+       "name": "tapped",
+       "kind": "method",
+       "signature": "(hole:HxonPartHole):Bool",
+       "static": true
+      },
+      {
+       "name": "metricSize",
+       "kind": "method",
+       "signature": "(designation:String):Null<MetricThreadSize>",
+       "static": true,
+       "doc": "`M8` (ISO coarse pitch, from the fastener catalog) or `M8x1`; null when the text is neither."
+      },
+      {
+       "name": "internalSpec",
+       "kind": "method",
+       "signature": "(designation:String, owner:String):ThreadSpec",
+       "static": true,
+       "doc": "The internal thread of a tapped hole authored as `thread = designation`."
+      },
+      {
+       "name": "blockThread",
+       "kind": "method",
+       "signature": "(data:HxonPartThread, sideWritten:Bool, mmPerUnit:Float):{mark:ThreadSpec, spec:ResolvedThreadSpec}",
+       "static": true,
+       "doc": "The geometry of a `thread` block and, for a cosmetic one, the thread it names on its faces. `sideWritten` tells an\nauthored `side` from its default. `mmPerUnit` is the length unit the result is in."
+      },
+      {
+       "name": "holeMarks",
+       "kind": "method",
+       "signature": "(data:HxonPartHole, face:LoweredHoleFace):Result<Array<ThreadMark>, String>",
+       "static": true,
+       "doc": "The threads of a tapped hole drilled into `face`, one per bore, placed as `HoleFeature` places its tool, so that both\nput the same attribute on the bore. In mm. Fails where `DocumentHxon` rejects the hole."
+      },
+      {
+       "name": "markCylinders",
+       "kind": "method",
+       "signature": "(shape:Shape, spec:ThreadSpec, placement:ThreadPlacement):Null<Shape>",
+       "static": true,
+       "doc": "A copy of `shape` with `spec` on the cylindrical faces the thread runs on: those coaxial with it, between its minor\nand major radius and within its length. Null when the shape has no such face."
+      }
+     ]
+    },
+    {
      "name": "HxonTimelineStep",
      "kind": "typedef",
      "file": "cad/src/parametric/DocumentHxon.hx",
@@ -28796,6 +28879,24 @@
       }
      ],
      "doc": "A `FeatureGraphProgramData` in the arrays the native backends take."
+    },
+    {
+     "name": "MetricThreadSize",
+     "kind": "typedef",
+     "file": "cad/src/parametric/HxonThreadAttributes.hx",
+     "fields": [
+      {
+       "name": "major",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Nominal metric dimensions of a thread designation, mm."
     },
     {
      "name": "MirrorRecord",
@@ -31890,6 +31991,63 @@
      "file": "cad/src/parametric/FeatureGraphLowerer.hx",
      "alias": "SolvedSketchProfile",
      "doc": "Pre-solved constrained sketch profile supplied during live drag fast previews."
+    },
+    {
+     "name": "ThreadMark",
+     "kind": "typedef",
+     "file": "cad/src/parametric/HxonThreadAttributes.hx",
+     "fields": [
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":ThreadPlacement"
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":ThreadSpec"
+      }
+     ],
+     "doc": "A thread to put on the cylindrical faces of a finished solid."
+    },
+    {
+     "name": "ThreadPlacement",
+     "kind": "typedef",
+     "file": "cad/src/parametric/HxonThreadAttributes.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "majorDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minorDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "reach",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Where a thread runs, in the units of the shape: from `origin` along `axis` for `length`, or the whole face without one.\n`reach` is how far along the axis its faces lie, `length` unless given."
     },
     {
      "name": "TimelineModel",
@@ -37275,9 +37433,16 @@
        "final": true
       },
       {
+       "name": "mark",
+       "kind": "var",
+       "signature": ":Null<ThreadSpec>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(spec:ResolvedThreadSpec, origin:Vector, axis:Vector, xAxis:Null<Vector>, target:Null<Feature> = null)"
+       "signature": "(spec:ResolvedThreadSpec, origin:Vector, axis:Vector, xAxis:Null<Vector>, target:Null<Feature> = null, mark:Null<ThreadSpec> = null)",
+       "doc": "A cosmetic thread with `mark` puts it on the faces of `target` it runs on (`HxonThreadAttributes.markCylinders`)."
       },
       {
        "name": "serializationType",
@@ -44894,6 +45059,12 @@
        "name": "regrip",
        "kind": "method",
        "signature": "(step:SceneArtifactMissionStep):Null<SceneArtifactRegrip>",
+       "static": true
+      },
+      {
+       "name": "validator",
+       "kind": "method",
+       "signature": "():SceneArtifactExtensionValidator",
        "static": true
       },
       {

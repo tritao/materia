@@ -21,13 +21,10 @@ import std.bytes.Bytes;
  * `MATERIA_CACHE_VERIFY=1` (a hit is recomputed and compared; a difference throws).
  */
 class OpCache {
-  /** No initialisers: this class is reached from other classes' static initialisation. */
+  /** No initialiser: this class is reached from other classes' static initialisation. */
   @:processWide("counts for diagnostics, locked inside; racing first calls may lose a few")
   static var counters:Null<Counters>;
-  @:processWide("set once identity is, which every thread computes alike")
-  static var identityResolved = false;
-  @:processWide("the identity of the loaded code and native libraries, which cannot change")
-  static var identity:Null<String>;
+  static final identity = std.thread.Once<Null<String>>();
 
   static function stats():Counters {
     var known = counters;
@@ -40,14 +37,11 @@ class OpCache {
 
   /** The text every stored operation is keyed under besides its construction key; null while no trustworthy identity exists. */
   static function tierIdentity():Null<String> {
-    if (!identityResolved) {
+    return identity.get(() -> {
       final native = NativeIdentity.get();
       final code = std.build.CodeIdentity.ofModule("materia.cad.Shape");
-      // The flag goes last: another thread that sees it set must also see the identity.
-      identity = native == null || code == null ? null : "code:" + code + "|" + native;
-      identityResolved = true;
-    }
-    return identity;
+      return native == null || code == null ? null : "code:" + code + "|" + native;
+    });
   }
 
   /** `compute()` for the boolean `op` of `a` and `b`; see the class comment. Takes no ownership of the inputs. */

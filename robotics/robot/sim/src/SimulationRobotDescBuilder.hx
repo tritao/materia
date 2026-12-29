@@ -33,31 +33,16 @@ class SimulationRobotDescBuilder {
   /**
    * `rk_simulation_robot_desc` is >1 MB because of inline link-shape/hull/exclude
    * tables, and `rk_simulation_add_robot_with_hulls` only reads it synchronously.
-   * Reuse one zero-initialized scratch struct under `descMutex`, resetting every
+   * Reuse one zero-initialized scratch struct under its mutex, resetting every
    * count/header field and clearing any array slots dirtied by the prior call.
    */
-  @:processWide("guards the shared scratch description")
-  static final descMutex = Mutex();
-  @:processWide("shared native scratch description guarded by descMutex")
-  static final descScratch = new rk_simulation_robot_desc();
-  @:processWide("immutable zeroed native pose template, never mutated")
-  static final zeroPose = createZeroPose();
-  @:processWide("what the last call left in the scratch description, under descMutex")
-  static var prevVirtualDevice:Bool = false;
-  @:processWide("what the last call left in the scratch description, under descMutex")
-  static var prevCollisionBoxLinks:Int = 0;
-
-  static function createZeroPose():rk_simulation_pose {
-    final pose = new rk_simulation_pose();
-    // Leave struct_size == 0 so native code keeps default placement when no pose is supplied.
-    pose.set_struct_size(0);
-    return pose;
-  }
+  @:processWide("shared native scratch description, used only under its mutex")
+  static final shared = SharedDescription();
 
   static function resetScratch(desc:rk_simulation_robot_desc):Void {
     desc.set_struct_size(rk_simulation_robot_desc.byteSize());
     desc.set_flags(0);
-    desc.set_initial_pose(zeroPose);
+    desc.set_initial_pose(shared.zeroPose);
     desc.set_rest_contact_group(Int64.ofInt(0));
     desc.set_virtual_device_enabled(0);
     desc.set_virtual_device_profile(0);
@@ -78,29 +63,29 @@ class SimulationRobotDescBuilder {
     desc.set_velocity_drive_count(0);
     desc.set_brake_count(0);
     desc.set_link_exclude_count(0);
-    if (prevVirtualDevice) {
+    if (shared.prevVirtualDevice) {
       for (i in 0...16) desc.set_virtual_device_controller(i, 0);
       for (i in 0...64) {
         desc.set_virtual_device_steps_per_unit(i, 0.0);
         desc.set_virtual_device_actuator_hold_stiffness(i, 0.0);
         desc.set_virtual_device_actuator_hold_damping(i, 0.0);
       }
-      prevVirtualDevice = false;
+      shared.prevVirtualDevice = false;
     }
-    if (prevCollisionBoxLinks > 0) {
-      for (i in 0...(prevCollisionBoxLinks * 3)) desc.set_collision_half_extents(i, 0.0);
-      prevCollisionBoxLinks = 0;
+    if (shared.prevCollisionBoxLinks > 0) {
+      for (i in 0...(shared.prevCollisionBoxLinks * 3)) desc.set_collision_half_extents(i, 0.0);
+      shared.prevCollisionBoxLinks = 0;
     }
   }
 
   internal static function acquireScratch():rk_simulation_robot_desc {
-    descMutex.acquire();
-    resetScratch(descScratch);
-    return descScratch;
+    shared.mutex.acquire();
+    resetScratch(shared.desc);
+    return shared.desc;
   }
 
   internal static function releaseScratch():Void {
-    descMutex.release();
+    shared.mutex.release();
   }
 
   internal static function build(blueprint:RobotRuntimeBlueprint,
@@ -130,7 +115,7 @@ class SimulationRobotDescBuilder {
       if (restContactGroup != null) robotDesc.set_rest_contact_group(restContactGroup);
       robotDesc.set_initial_pose(initialPose ?? makePose([0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]));
       if (virtualDevice != null) {
-        prevVirtualDevice = true;
+        shared.prevVirtualDevice = true;
         fillVirtualDevice(robotDesc, blueprint, virtualDevice);
       }
     }
@@ -143,7 +128,7 @@ class SimulationRobotDescBuilder {
     if (blueprint.brakePhysics.length > 0) fillBrakes(requireRobotDescription(robotDesc), blueprint);
     if (linkCollisionBoxes != null) {
       robotDesc = ensureDescription(robotDesc);
-      prevCollisionBoxLinks = linkCollisionBoxes.length;
+      shared.prevCollisionBoxLinks = linkCollisionBoxes.length;
       fillCollisionBoxes(robotDesc, blueprint, linkCollisionBoxes);
     }
     if (closures != null && closures.length > 0) {
@@ -176,7 +161,7 @@ class SimulationRobotDescBuilder {
 
   static function ensureDescription(existing:Null<rk_simulation_robot_desc>):rk_simulation_robot_desc {
     if (existing != null) return existing;
-    return descScratch;
+    return shared.desc;
   }
 
   static function requireRobotDescription(value:Null<rk_simulation_robot_desc>):rk_simulation_robot_desc {
@@ -673,4 +658,16 @@ class SimulationRobotDescBuilder {
     position: [for (index in 0...3) pose.get_position(index)],
     rotation: [for (index in 0...4) pose.get_rotation(index)]
   };
+}
+
+/** The one scratch description, what the last call left in it, and the mutex that guards both. */
+private class SharedDescription {
+  public final mutex = Mutex();
+  public final desc = new rk_simulation_robot_desc();
+  /** A zeroed pose: with `struct_size == 0` native code keeps default placement when no pose is supplied. */
+  public final zeroPose = new rk_simulation_pose();
+  public var prevVirtualDevice = false;
+  public var prevCollisionBoxLinks = 0;
+
+  public function new() zeroPose.set_struct_size(0);
 }

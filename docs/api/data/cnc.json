@@ -123,12 +123,6 @@
        "doc": "Four-axis hot-wire settings; present exactly for the hot-wire dialect."
       },
       {
-       "name": "rotaryJoint",
-       "kind": "var",
-       "signature": "(default, null):Null<String>",
-       "doc": "The joint the A word indexes: an auxiliary rotary axis positioned between cuts (3+1 indexing), never\ninterpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it."
-      },
-      {
        "name": "dialect",
        "kind": "var",
        "signature": ":CncDialect",
@@ -152,7 +146,20 @@
       {
        "name": "setRotaryAxis",
        "kind": "method",
-       "signature": "(joint:String):Void"
+       "signature": "(joint:String):Void",
+       "doc": "Binds `joint` to the word named by the last part of its name when that is `B` or `C`, and to `A` otherwise.\nA later joint with the same word replaces it."
+      },
+      {
+       "name": "rotaryJoint",
+       "kind": "method",
+       "signature": "(word:String):Null<String>",
+       "doc": "The joint `word` (`A`, `B` or `C`) indexes, or null."
+      },
+      {
+       "name": "rotaryWord",
+       "kind": "method",
+       "signature": "(joint:String):Null<String>",
+       "doc": "The word bound to `joint`, or null."
       },
       {
        "name": "setWorkOffset",
@@ -2252,8 +2259,8 @@
       {
        "name": "rotary",
        "kind": "var",
-       "signature": ":Float",
-       "doc": "Last commanded A index, degrees."
+       "signature": ":Array<Float>",
+       "doc": "Last commanded A, B and C indexes, degrees."
       },
       {
        "name": "ended",
