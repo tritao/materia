@@ -4,10 +4,21 @@ part "Indexed Block" #a1 {
   output = #p2
 
   body "Block" #y1 {
-    sketch "Outline" #s0 { profile = "rectangle" width = 60mm height = 40mm plane = "XY" }
+    sketch "Outline" #s0 {
+      profile = "rectangle"
+      width = 60mm
+      height = 40mm
+      plane = "XY"
+    }
     extrude "Slab" #e1 { source = #s0 amount = 30mm direction = [0, 0, 1] }
 
-    sketch "Top Pocket" #s1 { profile = "rectangle" width = 30mm height = 20mm plane = "XY" z = 30mm }
+    sketch "Top Pocket" #s1 {
+      profile = "rectangle"
+      width = 30mm
+      height = 20mm
+      plane = "XY"
+      z = 30mm
+    }
     extrude "Top Recess" #p1 {
       source = #s1
       target = #e1
@@ -16,7 +27,14 @@ part "Indexed Block" #a1 {
       direction = [0, 0, -1]
     }
 
-    sketch "Side Circle" #s2 { profile = "circle" diameter = 6mm plane = "XZ" x = 15mm y = 20mm z = 15mm }
+    sketch "Side Circle" #s2 {
+      profile = "circle"
+      diameter = 6mm
+      plane = "XZ"
+      x = 15mm
+      y = 20mm
+      z = 15mm
+    }
     extrude "Side Hole" #p2 {
       source = #s2
       target = #p1

@@ -16,18 +16,29 @@ import toolpathkit.path.MoveKind;
 import toolpathkit.path.SpindleDirection;
 import toolpathkit.path.ToolpathOp;
 
-function makeSinglePanelSheet(x:Float, y:Float, width:Float, height:Float, thicknessMm:Float = 18.0,
-    kerfMm:Float = 8.0, trimMarginMm:Float = 10.0, panelId:String = "u1/panel_a",
-    label:String = "Test panel"):NestedSheet {
-  final panel = PlacedPanel(panelId, "u1", label, x, y, width, height, false, thicknessMm, EdgeBanding.none());
+private struct PanelSheetOptions {
+  public final x:Float;
+  public final y:Float;
+  public final width:Float;
+  public final height:Float;
+  public final thicknessMm:Float = 18.0;
+  public final kerfMm:Float = 8.0;
+  public final trimMarginMm:Float = 10.0;
+  public final panelId:String = "u1/panel_a";
+  public final label:String = "Test panel";
+}
+
+function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
+  final panel = PlacedPanel(options.panelId, "u1", options.label, options.x, options.y, options.width, options.height,
+    false, options.thicknessMm, EdgeBanding.none());
   final usedM2 = panel.areaM2();
   final boardAreaM2 = 2800.0 * 2070.0 / 1e6;
-  return NestedSheet(1, "melamine-white", thicknessMm, 2800.0, 2070.0, trimMarginMm, kerfMm, [panel], usedM2,
-    boardAreaM2 - usedM2, usedM2 / boardAreaM2, usedM2 / boardAreaM2 * 100.0);
+  return NestedSheet(1, "melamine-white", options.thicknessMm, 2800.0, 2070.0, options.trimMarginMm, options.kerfMm,
+    [panel], usedM2, boardAreaM2 - usedM2, usedM2 / boardAreaM2, usedM2 / boardAreaM2 * 100.0);
 }
 
 @:test function postsValidToolpathProgramAcrossGrblLinuxCncAndFanuc():Void {
-  final sheet = makeSinglePanelSheet(100.0, 100.0, 600.0, 560.0, 18.0, 8.0);
+  final sheet = makeSinglePanelSheet(PanelSheetOptions(100.0, 100.0, 600.0, 560.0));
 
   final grbl = PanelCnc.generateSheet(sheet, RouterProfile(dialect: "grbl"));
   final linux = PanelCnc.generateSheet(sheet, RouterProfile(dialect: "linuxcnc"));
@@ -88,7 +99,7 @@ function makeSinglePanelSheet(x:Float, y:Float, width:Float, height:Float, thick
 }
 
 @:test function outerProfileAppliesToolRadiusOffsetMultiPassStepDownAndFinalPassHoldingTabs():Void {
-  final sheet = makeSinglePanelSheet(100.0, 200.0, 600.0, 400.0, 18.0, 8.0);
+  final sheet = makeSinglePanelSheet(PanelSheetOptions(100.0, 200.0, 600.0, 400.0));
   final profile = RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 6.0, tabCount: 2, tabWidthMm: 12.0,
     tabHeightMm: 2.5, spoilboardClearanceMm: 0.2, dialect: "linuxcnc");
   final out = PanelCnc.generateSheet(sheet, profile);
@@ -102,32 +113,30 @@ function makeSinglePanelSheet(x:Float, y:Float, width:Float, height:Float, thick
   final tabSegments:Array<{zMm:Float, lengthMm:Float}> = [];
 
   for (op in out.program.ops) {
-    switch op {
-      case ToolpathOp.Move(kind, PathGeometry.Line(a, b), _, _, _):
-        final ax = a.x * 1000.0;
-        final ay = a.y * 1000.0;
-        final az = a.z * 1000.0;
-        final bx = b.x * 1000.0;
-        final by = b.y * 1000.0;
-        final bz = b.z * 1000.0;
-        if (kind == MoveKind.Cut) {
-          minX = Math.min(minX, Math.min(ax, bx));
-          maxX = Math.max(maxX, Math.max(ax, bx));
-          minY = Math.min(minY, Math.min(ay, by));
-          maxY = Math.max(maxY, Math.max(ay, by));
-          minZ = Math.min(minZ, Math.min(az, bz));
-          // Horizontal cut at tab elevation (-15.5 mm = -(18.0 - 2.5)).
-          final xyDist = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
-          if (Math.abs(az - bz) < 1e-4 && Math.abs(az - (-15.5)) < 1e-3 && xyDist > 1.0) {
-            tabSegments.push({zMm: az, lengthMm: xyDist});
-          }
-        } else if (kind == MoveKind.Plunge) {
-          // Track top-of-pass plunges at the entry corner (100 - 3 = 97, 200 - 3 = 197).
-          if (Math.abs(ax - 97.0) < 1e-3 && Math.abs(ay - 197.0) < 1e-3) {
-            plungeDepths.push(bz);
-          }
+    if (op is ToolpathOp.Move(kind, PathGeometry.Line(a, b), _, _, _)) {
+      final ax = a.x * 1000.0;
+      final ay = a.y * 1000.0;
+      final az = a.z * 1000.0;
+      final bx = b.x * 1000.0;
+      final by = b.y * 1000.0;
+      final bz = b.z * 1000.0;
+      if (kind == MoveKind.Cut) {
+        minX = Math.min(minX, Math.min(ax, bx));
+        maxX = Math.max(maxX, Math.max(ax, bx));
+        minY = Math.min(minY, Math.min(ay, by));
+        maxY = Math.max(maxY, Math.max(ay, by));
+        minZ = Math.min(minZ, Math.min(az, bz));
+        // Horizontal cut at tab elevation (-15.5 mm = -(18.0 - 2.5)).
+        final xyDist = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+        if (Math.abs(az - bz) < 1e-4 && Math.abs(az - (-15.5)) < 1e-3 && xyDist > 1.0) {
+          tabSegments.push({zMm: az, lengthMm: xyDist});
         }
-      case _:
+      } else if (kind == MoveKind.Plunge) {
+        // Track top-of-pass plunges at the entry corner (100 - 3 = 97, 200 - 3 = 197).
+        if (Math.abs(ax - 97.0) < 1e-3 && Math.abs(ay - 197.0) < 1e-3) {
+          plungeDepths.push(bz);
+        }
+      }
     }
   }
 
@@ -172,14 +181,12 @@ function makeSinglePanelSheet(x:Float, y:Float, width:Float, height:Float, thick
 
   final visited:Array<String> = [];
   for (op in out.program.ops) {
-    switch op {
-      case ToolpathOp.Move(MoveKind.Cut, _, _, _, prov):
-        final ref = prov.featureRef ?? "";
-        if (ref.startsWith("profile:")) {
-          final id = ref.removePrefix("profile:");
-          if (visited.length == 0 || visited[visited.length - 1] != id) visited.push(id);
-        }
-      case _:
+    if (op is ToolpathOp.Move(MoveKind.Cut, _, _, _, prov)) {
+      final ref = prov.featureRef ?? "";
+      if (ref.startsWith("profile:")) {
+        final id = ref.removePrefix("profile:");
+        if (visited.length == 0 || visited[visited.length - 1] != id) visited.push(id);
+      }
     }
   }
 
@@ -200,18 +207,17 @@ function makeSinglePanelSheet(x:Float, y:Float, width:Float, height:Float, thick
   Expect.that(tightOut.summary.warnings.exists(w -> w.contains("kerf") && w.contains("tool diameter")));
 
   // 2. Panel placed at (1, 1) with 6 mm cutter (radius 3 mm) -> exceeds sheet edge, clamped & warned.
-  final edgeSheet = makeSinglePanelSheet(1.0, 1.0, 400.0, 300.0, 18.0, 8.0, 1.0, "u1/edge_panel");
+  final edgeSheet = makeSinglePanelSheet(PanelSheetOptions(1.0, 1.0, 400.0, 300.0, trimMarginMm: 1.0,
+    panelId: "u1/edge_panel"));
   final edgeOut = PanelCnc.generateSheet(edgeSheet, RouterProfile(toolDiameterMm: 6.0));
   Expect.that(edgeOut.summary.warnings.exists(w -> w.contains("u1/edge_panel") && w.contains("clamped")));
 
   for (op in edgeOut.program.ops) {
-    switch op {
-      case ToolpathOp.Move(_, PathGeometry.Line(a, b), _, _, _):
-        Expect.that(a.x >= -1e-9 && b.x >= -1e-9);
-        Expect.that(a.y >= -1e-9 && b.y >= -1e-9);
-        Expect.that(a.x <= 2.8 + 1e-9 && b.x <= 2.8 + 1e-9);
-        Expect.that(a.y <= 2.07 + 1e-9 && b.y <= 2.07 + 1e-9);
-      case _:
+    if (op is ToolpathOp.Move(_, PathGeometry.Line(a, b), _, _, _)) {
+      Expect.that(a.x >= -1e-9 && b.x >= -1e-9);
+      Expect.that(a.y >= -1e-9 && b.y >= -1e-9);
+      Expect.that(a.x <= 2.8 + 1e-9 && b.x <= 2.8 + 1e-9);
+      Expect.that(a.y <= 2.07 + 1e-9 && b.y <= 2.07 + 1e-9);
     }
   }
 }

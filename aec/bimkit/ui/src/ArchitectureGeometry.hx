@@ -285,7 +285,13 @@ class ArchitectureGeometry {
         _ = sink.add(w.id, l.label + " / " + w.label, finish(w.assembly, false,
           w.neighbor == "" ? 0xeadcc5 : 0xb9cbbb), contribution == null);
         if (sink.detailedFraming) {
-          ArchitectureFramingGeometry.appendWallFraming(building, l, w, detailedWall, contribution, connected, () -> {
+          ArchitectureFramingGeometry.appendWallFraming({
+            building: building,
+            storey: l,
+            wall: w,
+            detailedWall: detailedWall,
+            contribution: contribution
+          }, connected, () -> {
             final net = sheathingNetwork ?? l.wallNetwork();
             sheathingNetwork = net;
             return net;

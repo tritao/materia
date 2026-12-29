@@ -3,11 +3,7 @@ machiningJob "Stepped Shaft Turning" {
   units = "mm"
   part = "stepped-shaft.part.hxon"
 
-  stock "Bar" {
-    material = "aluminum-6061-t6"
-    diameter = 44mm
-    length = 62mm
-  }
+  stock "Bar" { material = "aluminum-6061-t6" diameter = 44mm length = 62mm }
 
   setup "Lathe" #lathe {
     orientation = "lathe_z"

@@ -26,6 +26,25 @@ internal typedef FramingSceneTarget = {
   final nextSections:Map<String, GeometryData>;
 }
 
+/** The wall being framed, its owning storey and building, and how much of it to detail. */
+internal typedef WallFramingRequest = {
+  final building:Building;
+  final storey:Storey;
+  final wall:Wall;
+  final detailedWall:Null<String>;
+  final contribution:Null<WallContribution>;
+}
+
+/** Scene-record placement of a hardware or drilled mesh: origin and extents in mm. */
+private struct MeshBox {
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  public final width:Float;
+  public final depth:Float;
+  public final height:Float;
+}
+
 /**
  * OCCT framing, steel cassette, purlin, hardware anchor/dowel/bearing, floor joist, and wall sheathing
  * projection helpers extracted from `ArchitectureGeometry.prepare`.
@@ -91,7 +110,8 @@ internal class ArchitectureFramingGeometry {
         }));
       }
       for (entry in unit.schedule) {
-        final m = entry.member, item = m.component;
+        final m = entry.member;
+        final item = m.component;
         final key = sectionKey(item, entry, false, false) ?? throw Exception("Missing cassette section");
         show(item.id, item.label, orientation + m.role + "/" + key + "/" + m.braceRise,
           unit.point(m.centerX(), item.offset, m.centerZ() - r.spec.thickness),
@@ -173,7 +193,7 @@ internal class ArchitectureFramingGeometry {
   }
 
   static function appendBaseMesh(target:FramingSceneTarget, id:String, label:String, key:String,
-      part:() -> cadkit.modeling.Part, x:Float, y:Float, z:Float, width:Float, depth:Float, height:Float):Void {
+      part:() -> cadkit.modeling.Part, box:MeshBox):Void {
     if (!target.nextSections.exists(key)) {
       var mesh = target.sectionCache.get(key);
       if (mesh == null) {
@@ -189,12 +209,12 @@ internal class ArchitectureFramingGeometry {
       id: id,
       label: label,
       type: "cad-preview",
-      xMm: x,
-      yMm: y,
-      zMm: z,
-      widthMm: width,
-      heightMm: depth,
-      depthMm: height,
+      xMm: box.x,
+      yMm: box.y,
+      zMm: box.z,
+      widthMm: box.width,
+      heightMm: box.depth,
+      depthMm: box.height,
       red: 0.54,
       green: 0.62,
       blue: 0.67,
@@ -208,7 +228,7 @@ internal class ArchitectureFramingGeometry {
       if (b.level == l.id) {
         appendBaseMesh(target, "hxon:" + b.id, b.label, "service-box/" + [b.width, b.depth, b.height].join("/"),
           () -> JointGeometry.drilled(bimkit.core.PadFooting.ConcreteBox(0, 0, 0, b.width, b.depth, b.height), []),
-          b.x, b.y, b.z, b.width, b.depth, b.height);
+          MeshBox(b.x, b.y, b.z, b.width, b.depth, b.height));
       }
     }
     if (connected == null) return;
@@ -217,7 +237,8 @@ internal class ArchitectureFramingGeometry {
         final size = a.concrete() ? 24 : 9;
         appendBaseMesh(target, "hxon:" + a.run.wall.id + ":derived:"
           + ArchitectureGeometry.afterHost(a.id, a.run.wall.id), a.description(), a.key(),
-          () -> AnchorGeometry.hardware(a), a.x, a.y, l.elevation, size, size, a.grip() + (a.concrete() ? 10 : 3));
+          () -> AnchorGeometry.hardware(a),
+          MeshBox(a.x, a.y, l.elevation, size, size, a.grip() + (a.concrete() ? 10 : 3)));
       }
     }
     if (connected.dowels.length > 0) {
@@ -228,8 +249,8 @@ internal class ArchitectureFramingGeometry {
         final key = "joint/" + [box.west, box.south, box.bottom, box.east, box.north,
           box.top].join("/") + "/" + [for (p in pins) p.key()].join(";");
         appendBaseMesh(target, "hxon:" + id + ":derived:drilled/" + index, label, key,
-          () -> JointGeometry.drilled(box, pins), box.west, box.south, box.bottom, box.east - box.west,
-          box.north - box.south, box.top - box.bottom);
+          () -> JointGeometry.drilled(box, pins), MeshBox(box.west, box.south, box.bottom, box.east - box.west,
+          box.north - box.south, box.top - box.bottom));
       }
       for (c in building.columns) {
         if (c.base == l.id) body(c.id, "Drilled column", JointGeometry.column(c), 0);
@@ -243,8 +264,8 @@ internal class ArchitectureFramingGeometry {
         if (building.columns.exists(c -> c.id == p.host && c.base == l.id)
           || building.beams.exists(b -> b.spec.id == p.host && b.spec.level == l.id)) {
           appendBaseMesh(target, "hxon:" + p.host + ":derived:" + ArchitectureGeometry.afterHost(p.id, p.host),
-            framingkit.ConcreteJoint.label, "dowel/" + p.axis, () -> JointGeometry.dowel(p), p.x, p.y, p.z,
-            p.axis == "x" ? 200 : 16, p.axis == "y" ? 200 : 16, p.axis == "z" ? 200 : 16);
+            framingkit.ConcreteJoint.label, "dowel/" + p.axis, () -> JointGeometry.dowel(p), MeshBox(p.x, p.y, p.z,
+            p.axis == "x" ? 200 : 16, p.axis == "y" ? 200 : 16, p.axis == "z" ? 200 : 16));
         }
       }
     }
@@ -259,8 +280,8 @@ internal class ArchitectureFramingGeometry {
           b.spec.depth
         ].join("/") + "/" + [for (a in fixings)(a.x - b.left) + "/" + (a.y - b.south)].join(";");
         appendBaseMesh(target, "hxon:" + b.spec.id + ":derived:drilled", "Drilled beam", key,
-          () -> JointGeometry.drilled(JointGeometry.bounds(b), joints, b, fixings), b.left, b.south, b.bottom,
-          b.sizeX(), b.sizeY(), b.spec.depth);
+          () -> JointGeometry.drilled(JointGeometry.bounds(b), joints, b, fixings), MeshBox(b.left, b.south, b.bottom,
+          b.sizeX(), b.sizeY(), b.spec.depth));
       }
     }
   }
@@ -274,8 +295,8 @@ internal class ArchitectureFramingGeometry {
       final key = "foundation/" + [p.width, p.depth,
         panel.thickness].join("/") + "/" + [for (a in anchors)(a.x - p.x) + "/" + (a.y - p.y)].join(";");
       appendBaseMesh(target, "hxon:" + panel.id + ":derived:foundation", "Drilled slab", key,
-        () -> AnchorGeometry.drilled(panel, anchors), p.x, p.y, panel.base(l.elevation), p.width, p.depth,
-        panel.thickness);
+        () -> AnchorGeometry.drilled(panel, anchors), MeshBox(p.x, p.y, panel.base(l.elevation), p.width, p.depth,
+        panel.thickness));
     }
     final resolvedFloor = connected?.floors?.find(f -> f.panel.id == panel.id);
     if (resolvedFloor != null && resolvedFloor.foundations.length > 0) {
@@ -286,19 +307,20 @@ internal class ArchitectureFramingGeometry {
       final key = "floor-concrete/" + [p.width, p.depth,
         depth].join("/") + "/" + [for (a in bolts) a.x + "/" + a.y].join(";");
       appendBaseMesh(target, "hxon:" + panel.id + ":derived:concrete", "Floor foundation", key,
-        () -> AnchorGeometry.floorBase(foundationFloor), p.x, p.y, bearing - bolts[0].gap - depth, p.width, p.depth,
-        depth);
+        () -> AnchorGeometry.floorBase(foundationFloor),
+        MeshBox(p.x, p.y, bearing - bolts[0].gap - depth, p.width, p.depth,
+        depth));
       for (a in bolts) {
         appendBaseMesh(target, "hxon:" + panel.id + ":derived:" + ArchitectureGeometry.afterHost(a.id, panel.id),
-          a.description(), a.key(), () -> AnchorGeometry.floorBolt(a), p.x + a.x, p.y + a.y, bearing, 30, 30,
-          a.grip() + 10);
+          a.description(), a.key(), () -> AnchorGeometry.floorBolt(a), MeshBox(p.x + a.x, p.y + a.y, bearing, 30, 30,
+          a.grip() + 10));
       }
     }
     if (connected != null) {
       for (a in connected.bearings) {
         if (a.spec.frame == panel.id) {
           appendBaseMesh(target, "hxon:" + panel.id + ":derived:" + ArchitectureGeometry.afterHost(a.id, panel.id),
-            a.description(), a.key(), () -> AnchorGeometry.bearing(a), a.x, a.y, a.z, 24, 24, a.grip() + 24);
+            a.description(), a.key(), () -> AnchorGeometry.bearing(a), MeshBox(a.x, a.y, a.z, 24, 24, a.grip() + 24));
         }
       }
     }
@@ -312,8 +334,8 @@ internal class ArchitectureFramingGeometry {
             final axes = CassetteGeometry.rivetAxes(pin);
             return stock.placed((panel.turned
               ? framingkit.geometry.HorizontalPlacement.axes(axes) : axes).location());
-          }, p.x + panel.planX(pin.x, pin.y), p.y + panel.planY(pin.x, pin.y), panel.base(l.elevation) + pin.z, 9,
-            pin.grip() + 3, 9);
+          }, MeshBox(p.x + panel.planX(pin.x, pin.y), p.y + panel.planY(pin.x, pin.y),
+            panel.base(l.elevation) + pin.z, 9, pin.grip() + 3, 9));
       }
       for (piece in resolvedFloor.finishes) {
         final c = piece.component;
@@ -364,9 +386,13 @@ internal class ArchitectureFramingGeometry {
     }
   }
 
-  public static function appendWallFraming(building:Building, l:Storey, w:Wall, detailedWall:Null<String>,
-      contribution:Null<WallContribution>, connected:Null<framingkit.ResolvedFraming>,
+  public static function appendWallFraming(request:WallFramingRequest, connected:Null<framingkit.ResolvedFraming>,
       network:() -> bimkit.core.WallNetwork, target:FramingSceneTarget):Void {
+    final building = request.building;
+    final l = request.storey;
+    final w = request.wall;
+    final detailedWall = request.detailedWall;
+    final contribution = request.contribution;
     final showDetails = detailedWall == w.id && w.assembly.wallContribution == SteelFraming.ID;
     final run = connected?.walls?.find(row -> row.wall.id == w.id);
     if (run != null) {
@@ -382,8 +408,8 @@ internal class ArchitectureFramingGeometry {
             final stock = CassetteGeometry.rivet(pin);
             defer stock.close();
             return stock.placed(Plane(axes.origin, rotate(axes.xDirection), rotate(axes.normal)).location());
-          }, w.vertical ? w.x - pin.y : w.left() + pin.x, w.vertical ? w.bottom() + pin.x : w.y + pin.y,
-            l.elevation + pin.z, 9, 9, 9);
+          }, MeshBox(w.vertical ? w.x - pin.y : w.left() + pin.x,
+            w.vertical ? w.bottom() + pin.x : w.y + pin.y, l.elevation + pin.z, 9, 9, 9));
       }
     }
     final schedule = if (run != null) run.schedule else if (showDetails || w.machining != null

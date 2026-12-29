@@ -25,6 +25,23 @@ struct SnapGuide {
   public final label:String;
 }
 
+/** Pointer position and tolerances handed to `DrawingSnap.pick`. */
+typedef SnapProbe = {
+  final raw:Float;
+  final across:Float;
+  final scale:Float;
+  final grid:Float;
+  final radius:Float;
+}
+
+/** Plan features used to classify the provenance of a picked target along one axis. */
+typedef SnapScene = {
+  final horizontal:Bool;
+  final level:Storey;
+  final ?reference:Storey;
+  final ?guides:Array<archkit.PlanGuide>;
+}
+
 /** Project stationary architectural features onto a single axis at pointer down. */
 class PlanSnaps {
   public static function build(level:Storey, horizontal:Bool, origin:Int, ?exclude:String,
@@ -35,16 +52,14 @@ class PlanSnaps {
   public static function openingRadius(scale:Float):Float return Math.min(8, 100 * scale);
 
   /** Resolve a snapped target together with its structured provenance guide. */
-  public static function pickWithGuide(snaps:DrawingSnap, raw:Float, across:Float, scale:Float, grid:Float,
-      radius:Float, horizontal:Bool, level:Storey, ?reference:Storey,
-      ?guides:Array<archkit.PlanGuide>):{
-        target:Null<SnapTarget>,
-        guide:Null<SnapGuide>
-      } {
-    final target = snaps.pick(raw, across, scale, grid, radius);
+  public static function pickWithGuide(snaps:DrawingSnap, probe:SnapProbe, scene:SnapScene):{
+    target:Null<SnapTarget>,
+    guide:Null<SnapGuide>
+  } {
+    final target = snaps.pick(probe.raw, probe.across, probe.scale, probe.grid, probe.radius);
     return {
       target: target,
-      guide: target == null ? null : guideFor(target, horizontal, level, reference, guides)
+      guide: target == null ? null : guideFor(target, scene.horizontal, scene.level, scene.reference, scene.guides)
     };
   }
 
@@ -270,8 +285,9 @@ class PlanSnaps {
         final start = horizontal ? wall.x : wall.y;
         final end = horizontal ? wall.endX() : wall.endY();
         if (start != origin) result.add(start, horizontal ? wall.y : wall.x, DrawSnapKind.Alignment);
-        if (end != start && end != origin) result.add(end, horizontal ? wall.endY() : wall.endX(),
-          DrawSnapKind.Alignment);
+        if (end != start && end != origin) {
+          result.add(end, horizontal ? wall.endY() : wall.endX(), DrawSnapKind.Alignment);
+        }
       }
     }
     return result;

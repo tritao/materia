@@ -105,6 +105,15 @@ private typedef ProfileEdge = {
   final length:Float;
 }
 
+/** Depths, feeds and provenance shared by every edge of one profile pass. */
+private typedef EdgeCut = {
+  final zMm:Float;
+  final tabZMm:Float;
+  final feedMmMin:Float;
+  final plungeMmMin:Float;
+  final featureRef:String;
+}
+
 private class MotionBuilder {
   public final ops:Array<ToolpathOp> = [];
   public var cutLengthMm:Float = 0.0;
@@ -114,13 +123,11 @@ private class MotionBuilder {
   public var curY:Float;
   public var curZ:Float;
   var opIndex:Int = 1;
-  final rapidRateMmMin:Float;
 
-  public function new(startX:Float, startY:Float, startZ:Float, rapidRateMmMin:Float) {
+  public function new(startX:Float, startY:Float, startZ:Float, final rapidRateMmMin:Float) {
     curX = startX;
     curY = startY;
     curZ = startZ;
-    this.rapidRateMmMin = rapidRateMmMin;
   }
 
   public function nextProv(?featureRef:String):Provenance {
@@ -364,7 +371,8 @@ class PanelCnc {
           for (eIdx in 0...edges.length) {
             final edge = edges[eIdx];
             final tabs = isFinalPass ? edgeTabs[eIdx] : [];
-            emitProfileEdge(motion, edge, zMm, tabZMm, tabs, cfg.feedMmMin, cfg.plungeMmMin, ref);
+            emitProfileEdge(motion, edge, tabs,
+              {zMm: zMm, tabZMm: tabZMm, feedMmMin: cfg.feedMmMin, plungeMmMin: cfg.plungeMmMin, featureRef: ref});
           }
         }
 
@@ -534,8 +542,13 @@ class PanelCnc {
     return Math.max(1, Math.floor(usable / (tabWidthMm + 10.0))).toInt();
   }
 
-  static function emitProfileEdge(motion:MotionBuilder, edge:ProfileEdge, zMm:Float, tabZMm:Float,
-      tabs:Array<TabInterval>, feedMmMin:Float, plungeMmMin:Float, featureRef:String):Void {
+  static function emitProfileEdge(motion:MotionBuilder, edge:ProfileEdge, tabs:Array<TabInterval>,
+      cut:EdgeCut):Void {
+    final zMm = cut.zMm;
+    final tabZMm = cut.tabZMm;
+    final feedMmMin = cut.feedMmMin;
+    final plungeMmMin = cut.plungeMmMin;
+    final featureRef = cut.featureRef;
     if (tabs.length == 0 || tabZMm <= zMm + EPS) {
       motion.linearTo(edge.x1, edge.y1, zMm, feedMmMin, MoveKind.Cut, featureRef);
       return;
