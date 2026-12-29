@@ -78,13 +78,34 @@ private final class ClashRecord {
   public function new(public final a:String, public final b:String, public final firstQ:Array<Float>) {}
 }
 
+/** A driven joint as one of its drivers feels it. */
+private struct Reflection {
+  public final mate:AssemblyMate;
+  /** The occurrences the driven joint itself carries. */
+  public final moved:Array<String>;
+  public final massKg:Float;
+  /** Driven travel per driver travel in SI units (m or rad per m or rad), through the whole chain of couplings. */
+  public final gain:Float;
+}
+
+/** One joint's load at one pose: the part that is there at rest, and the mass or inertia to accelerate. */
+private struct PoseLoad {
+  public final still:Float;
+  public final inertia:Float;
+}
+
 /** The largest loads of one joint so far. */
 private final class LoadRecord {
   public var staticLoad:Float = 0.0;
   public var peakLoad:Float = -1.0;
   public var worstQ:Array<Float> = [];
 
-  public function new(public final moved:Array<String>, public final massKg:Float) {}
+  /**
+   * `moved` and `massKg` cover everything the actuator moves; `own` is what its joint carries with the driven
+   * joints held still, and `reflections` are the driven joints it works through couplings.
+   */
+  public function new(public final moved:Array<String>, public final massKg:Float, public final own:Array<String>,
+      public final ownMassKg:Float, public final reflections:Array<Reflection>) {}
 }
 
 private typedef SweepSettings = {
@@ -99,6 +120,10 @@ private typedef SweepSettings = {
  *
  * Results describe the sampled poses only: a collision or extreme that lies between two samples is not seen.
  * Joints inside flexible sub-assemblies stay where they are.
+ *
+ * A coupled joint is not sized itself. Its load is reflected onto each driver by virtual work: with a gain `k` of
+ * driven travel per driver travel, the driver holds `|k|` times its static load and accelerates `k^2` times its
+ * mass or inertia. Loads add in magnitude, so joints that balance each other are not credited for it.
  */
 final class BlueprintMotionSweep {
   public static inline final GRAVITY_MS2 = 9.81;
@@ -133,15 +158,25 @@ final class BlueprintMotionSweep {
 
     final homeQ = [for (joint in joints) joint.mate.home];
     final homePoses = try posesAt(solved, registry, joints, homeQ);
+    final reflections = reflectCouplings(solved, joints, bodies, warnings);
     final loads:Array<LoadRecord> = [];
     for (i in 0...joints.length) {
       final nudged = homeQ.copy();
       nudged[i] += 1.0;
-      final moved = movedOccurrences(homePoses, try posesAt(solved, registry, joints, nudged), solved);
+      var moved = movedOccurrences(homePoses, try posesAt(solved, registry, joints, nudged), solved);
+      var own = moved;
+      // A nudge also moves what the driven joints carry, which the driver's own axis must not be charged with.
+      if (reflections[i].length > 0) {
+        own = carried(solved, joints[i].mate);
+        final all = Map<String, Bool>();
+        for (id in own) all.set(id, true);
+        for (reflection in reflections[i]) {
+          for (id in reflection.moved) all.set(id, true);
+        }
+        moved = [for (occ in solved.resolved) if (all.exists(occ.id)) occ.id];
+      }
       if (moved.length == 0) warnings.push('Joint "${joints[i].key}" moves nothing');
-      var massKg = 0.0;
-      for (id in moved) massKg += bodies.get(id)?.mass?.massKg ?? 0.0;
-      loads.push(LoadRecord(moved, massKg));
+      loads.push(LoadRecord(moved, massOf(moved, bodies), own, massOf(own, bodies), reflections[i]));
     }
 
     final allowed = allowedVolumes(solved);
@@ -233,11 +268,8 @@ final class BlueprintMotionSweep {
       final fallback = target != "" ? target : mate.label.trim();
       final key = mate.id ?? fallback;
       final names = [key, target, mate.label];
-      if (assembly.couples.any(c -> names.contains(c.driven))) {
-        warnings.push('Joint "$key" is driven by a coupling: it follows its drivers and is not sized, '
-          + 'and their loads ignore the coupling ratio');
-        continue;
-      }
+      // A driven joint follows its drivers, which carry its load; see `reflectCouplings`.
+      if (assembly.couples.any(c -> names.contains(c.driven))) continue;
       final kind = mate.kind.trim().toLowerCase();
       final prismatic = kind == "prismatic";
       final reach = switch kind {
@@ -339,6 +371,118 @@ final class BlueprintMotionSweep {
         AssemblyMassEvaluator.evaluateOccurrence(occ, registry, {exact: exact}).asBody()));
     }
     return Ok(out);
+  }
+
+  /** For each swept joint, the driven joints it works through `assembly.couples`, directly or through a chain. */
+  static function reflectCouplings(assembly:EvaluatedAssembly, joints:Array<SweepJoint>,
+      bodies:Map<String, SweepBody>, warnings:Array<String>):Array<Array<Reflection>> {
+    final mates = Map<String, AssemblyMate>();
+    for (mate in assembly.mates) {
+      if (mate.isKinematic()) mates.set(jointKey(mate), mate);
+    }
+    final independent = Map<String, Int>();
+    for (i in 0...joints.length) independent.set(jointKey(joints[i].mate), i);
+    // Metres per mm or radians per degree.
+    function unit(mate:AssemblyMate):Float
+      return mate.kind.trim().toLowerCase() == "prismatic" ? MassBudget.M_PER_MM : Math.PI / 180.0;
+
+    final out:Array<Array<Reflection>> = [for (_ in joints) []];
+    final solved = Map<String, Map<Int, Float>>();
+    final visiting = Map<String, Bool>();
+    // The travel of `key` per travel of each swept joint, in SI units.
+    function gains(key:String):Map<Int, Float> {
+      final known = solved.get(key);
+      if (known != null) return known;
+      final result = Map<Int, Float>();
+      final own = independent.get(key);
+      if (own != null) {
+        result.set(own, 1.0);
+        return result;
+      }
+      final couple = assembly.couples.find(c -> c.driven == key);
+      final driven = mates.get(key);
+      if (couple == null || driven == null) {
+        warnings.push('A coupling names the missing joint "$key"; its load is not reflected');
+        return result;
+      }
+      if (visiting.exists(key)) {
+        warnings.push('The coupling of joint "$key" forms a cycle; its load is not reflected');
+        return result;
+      }
+      visiting.set(key, true);
+      for (term in couple.terms) {
+        final driver = mates.get(term.joint);
+        if (driver == null) {
+          warnings.push('A coupling names the missing joint "${term.joint}"; its load is not reflected');
+          continue;
+        }
+        final step = term.ratio * unit(driven) / unit(driver);
+        for (i => gain in gains(term.joint)) result.set(i, (result.get(i) ?? 0.0) + step * gain);
+      }
+      visiting.remove(key);
+      solved.set(key, result);
+      return result;
+    }
+
+    for (couple in assembly.couples) {
+      final mate = mates.get(couple.driven);
+      if (mate == null) {
+        warnings.push('A coupling names the missing joint "${couple.driven}"; its load is not reflected');
+        continue;
+      }
+      final moved = carried(assembly, mate);
+      final massKg = massOf(moved, bodies);
+      for (i => gain in gains(couple.driven)) {
+        if (gain != 0.0) out[i].push(Reflection(mate, moved, massKg, gain));
+      }
+    }
+    return out;
+  }
+
+  /** The key a coupling knows a mate by. */
+  static function jointKey(mate:AssemblyMate):String {
+    final id = mate.id?.trim() ?? "";
+    if (id != "") return id;
+    final target = mate.to.splitOnce(".")?.before?.trim() ?? "";
+    return target != "" ? target : mate.label.trim();
+  }
+
+  /**
+   * The occurrences `mate` moves while every other joint holds still: its child, everything mated on from there,
+   * and their pattern instances. Read from the mate graph, since a driven joint cannot be posed on its own.
+   */
+  static function carried(assembly:EvaluatedAssembly, mate:AssemblyMate):Array<String> {
+    final parent = mate.from.splitOnce(".")?.before?.trim() ?? "";
+    final child = mate.to.splitOnce(".")?.before?.trim() ?? "";
+    final held = Map<String, Bool>();
+    final queue:Array<String> = [];
+    function take(id:String):Void {
+      if (id == "" || id == parent || held.exists(id)) return;
+      held.set(id, true);
+      queue.push(id);
+    }
+    take(child);
+    var head = 0;
+    while (head < queue.length) {
+      final current = queue[head++];
+      for (other in assembly.mates) {
+        final a = other.from.splitOnce(".")?.before?.trim() ?? "";
+        final b = other.to.splitOnce(".")?.before?.trim() ?? "";
+        if (a == current) take(b);
+        // A fixed mate holds its two parts together whichever way round it is written.
+        else if (b == current && other.kind.trim().toLowerCase() == "fixed") take(a);
+      }
+    }
+    return [
+      for (occ in assembly.resolved)
+        if (held.exists(occ.id) || (occ.isPatternInstance && held.exists(occ.sourceOccurrenceId ?? ""))) occ.id
+    ];
+  }
+
+  static function massOf(ids:Array<String>, bodies:Map<String, SweepBody>):Float {
+    var total = 0.0;
+    for (id in ids) total += bodies.get(id)?.mass?.massKg ?? 0.0;
+    return total;
   }
 
   static function overrides(joints:Array<SweepJoint>, q:Array<Float>):Map<String, Float> {
@@ -477,50 +621,17 @@ final class BlueprintMotionSweep {
       bodies:Map<String, SweepBody>, settings:SweepSettings, q:Array<Float>):Void {
     final poses = Map<String, BlueprintPose>();
     for (occ in posed.resolved) poses.set(occ.id, occ.pose);
-    final frame = jointFrame(joint.mate, poses, bodies);
-    if (frame == null) return;
-    final direction = frame.transformVector(joint.mate.axisX, joint.mate.axisY, joint.mate.axisZ);
-    final raw = Vec3(direction.x, direction.y, direction.z);
-    if (raw.length() <= 1e-9) return;
-    final axis = raw.normalized();
-    final gravity = Vec3(0.0, 0.0, -GRAVITY_MS2);
 
-    var staticLoad = 0.0;
-    var inertial = 0.0;
-    if (joint.prismatic) {
-      final along = gravity.dot(axis);
-      final across = gravity.sub(axis.scale(along)).length();
-      staticLoad = load.massKg * (Math.abs(along) + settings.friction * across);
-      inertial = load.massKg * settings.linearAccel;
-    } else {
-      final pivot = Vec3(frame.ox, frame.oy, frame.oz);
-      var torque = 0.0;
-      var inertia = 0.0;
-      for (id in load.moved) {
-        final body = bodies.get(id);
-        final pose = poses.get(id);
-        if (body == null || pose == null) continue;
-        final mass = body.mass.massKg;
-        final local = body.mass.localCogMm;
-        final center = pose.transformPoint(local.x, local.y, local.z);
-        final arm = Vec3(center.x, center.y, center.z).sub(pivot).scale(MassBudget.M_PER_MM);
-        torque += arm.cross(gravity.scale(mass)).dot(axis);
-        final perpendicular = arm.sub(axis.scale(arm.dot(axis))).length();
-        // The joint axis in the body's own frame, so the body's tensor needs no rotating.
-        final n = [
-          axis.x * pose.xx + axis.y * pose.xy + axis.z * pose.xz,
-          axis.x * pose.yx + axis.y * pose.yy + axis.z * pose.yz,
-          axis.x * pose.zx + axis.y * pose.zy + axis.z * pose.zz
-        ];
-        final tensor = body.mass.localInertiaKgM2.toRowMajor();
-        for (r in 0...3) {
-          for (c in 0...3) inertia += n[r] * tensor[r * 3 + c] * n[c];
-        }
-        inertia += mass * perpendicular * perpendicular;
-      }
-      staticLoad = Math.abs(torque);
-      inertial = inertia * settings.angularAccel;
+    final own = poseLoad(joint.mate, load.own, load.ownMassKg, poses, bodies, settings);
+    var staticLoad = own.still;
+    var inertia = own.inertia;
+    for (reflection in load.reflections) {
+      final driven = poseLoad(reflection.mate, reflection.moved, reflection.massKg, poses, bodies, settings);
+      staticLoad += Math.abs(reflection.gain) * driven.still;
+      // Once for the driven joint's acceleration, once for reflecting its force.
+      inertia += reflection.gain * reflection.gain * driven.inertia;
     }
+    final inertial = inertia * (joint.prismatic ? settings.linearAccel : settings.angularAccel);
 
     load.staticLoad = Math.max(load.staticLoad, staticLoad);
     // The margin keeps the first of equal poses, not whichever rounds highest.
@@ -528,5 +639,49 @@ final class BlueprintMotionSweep {
       load.peakLoad = staticLoad + inertial;
       load.worstQ = q;
     }
+  }
+
+  /** The load `mate` sees from the occurrences it moves: N and kg when prismatic, N*m and kg*m^2 otherwise. */
+  static function poseLoad(mate:AssemblyMate, moved:Array<String>, massKg:Float, poses:Map<String, BlueprintPose>,
+      bodies:Map<String, SweepBody>, settings:SweepSettings):PoseLoad {
+    final frame = jointFrame(mate, poses, bodies);
+    if (frame == null) return PoseLoad(0.0, 0.0);
+    final direction = frame.transformVector(mate.axisX, mate.axisY, mate.axisZ);
+    final raw = Vec3(direction.x, direction.y, direction.z);
+    if (raw.length() <= 1e-9) return PoseLoad(0.0, 0.0);
+    final axis = raw.normalized();
+    final gravity = Vec3(0.0, 0.0, -GRAVITY_MS2);
+
+    if (mate.kind.trim().toLowerCase() == "prismatic") {
+      final along = gravity.dot(axis);
+      final across = gravity.sub(axis.scale(along)).length();
+      return PoseLoad(massKg * (Math.abs(along) + settings.friction * across), massKg);
+    }
+    final pivot = Vec3(frame.ox, frame.oy, frame.oz);
+    var torque = 0.0;
+    var inertia = 0.0;
+    for (id in moved) {
+      final body = bodies.get(id);
+      final pose = poses.get(id);
+      if (body == null || pose == null) continue;
+      final mass = body.mass.massKg;
+      final local = body.mass.localCogMm;
+      final center = pose.transformPoint(local.x, local.y, local.z);
+      final arm = Vec3(center.x, center.y, center.z).sub(pivot).scale(MassBudget.M_PER_MM);
+      torque += arm.cross(gravity.scale(mass)).dot(axis);
+      final perpendicular = arm.sub(axis.scale(arm.dot(axis))).length();
+      // The joint axis in the body's own frame, so the body's tensor needs no rotating.
+      final n = [
+        axis.x * pose.xx + axis.y * pose.xy + axis.z * pose.xz,
+        axis.x * pose.yx + axis.y * pose.yy + axis.z * pose.yz,
+        axis.x * pose.zx + axis.y * pose.zy + axis.z * pose.zz
+      ];
+      final tensor = body.mass.localInertiaKgM2.toRowMajor();
+      for (r in 0...3) {
+        for (c in 0...3) inertia += n[r] * tensor[r * 3 + c] * n[c];
+      }
+      inertia += mass * perpendicular * perpendicular;
+    }
+    return PoseLoad(Math.abs(torque), inertia);
   }
 }

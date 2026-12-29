@@ -151,11 +151,43 @@ class CncKitTests {
     }
   }
 
+  /** A, B and C bound together index in G55, and survive a write and recompile. */
+  static function rotaryRoundTrip():Void {
+    final controller = materia.cnc.CncController();
+    for (axis in ["A", "B", "C"]) controller.setRotaryAxis(axis);
+    controller.setWorkOffset(55, 0.1, 0.0, 0.0);
+    final compiled = materia.cnc.CncCompiler.compileDetailed("G21 G90 G55\nG0 B90\nG0 C-45\nG0 A90 B45\nG91 G0 C15\nM2",
+      controller);
+    check(compiled.diagnostics.length == 0, 'A, B and C compile: ${compiled.diagnostics}');
+    final written = CncWriter.write(compiled.program, controller);
+    check(written.contains("G55\n") && written.contains("G0 B90\n") && written.contains("G0 C-45\n"),
+      "B and C write back under G55");
+    final again = materia.cnc.CncCompiler.compileDetailed(written, controller);
+    check(again.diagnostics.length == 0, 'written B and C compile back: ${again.diagnostics}');
+    for (program in [compiled.program, again.program]) {
+      final joints:Array<String> = [];
+      final angles:Array<Float> = [];
+      for (op in program.ops) {
+        if (op is ToolpathOp.PositionJoint(joint, position, _)) {
+          joints.push(joint);
+          angles.push(position);
+        }
+      }
+      check(joints.join(",") == "B,C,A,B,C", 'indexed joints in order: $joints');
+      for (i => degrees in [90.0, -45.0, 90.0, 45.0, -30.0]) near(angles[i], degrees * Math.PI / 180, 'index $i');
+    }
+    for (bad in ["G0 B90", "G0 X1 C5", "G28 B0", "G0 X0 Y0 Z5\nG81 X0 Y0 Z-1 R1 F100 C90"]) {
+      final refusing = bad == "G0 B90" ? materia.cnc.CncController() : controller;
+      check(materia.cnc.CncCompiler.compileDetailed('$bad\nM2', refusing).diagnostics.length > 0, 'refused: $bad');
+    }
+  }
+
   public static function main():Void {
     RobotInterfaceTests.run();
     if (CncStartAdmissionTests.main() != 0) throw "CNC start admission tests failed";
     rotaryIndexing();
     rotaryAxisWords();
+    rotaryRoundTrip();
     postDialects();
     final machine = CncTestRig("work", "x", "y", "z", 0.2);
     machine.controller.setWorkOffset(54, 0.1, 0.2, 0.0);

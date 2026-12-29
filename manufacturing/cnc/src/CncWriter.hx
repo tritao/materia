@@ -201,16 +201,15 @@ class CncWriter {
   }
 
   /**
-    The G-code word that positions `joint`: a joint named `A`, `B` or `C` uses that word. The controller's bound
-    rotary joint uses the last part of its name when that is `A`, `B` or `C`, and `A` otherwise.
+    The G-code word that positions `joint`: a joint named `A`, `B` or `C` uses that word, and any other joint the
+    word the controller binds it to.
    **/
   static function rotaryWord(joint:String, controller:CncController, line:Int):String {
     if (joint == "A" || joint == "B" || joint == "C") return joint;
-    if (joint != controller.rotaryJoint)
+    final word = controller.rotaryWord(joint);
+    if (word == null)
       throw 'CNC export line $line: unknown rotary axis "$joint"; name it A, B or C, or bind it with setRotaryAxis';
-    final parts = joint.split("/");
-    final name = parts[parts.length - 1];
-    return name == "B" || name == "C" ? name : "A";
+    return word;
   }
 
   public static function xyz(point:Vec3):String return 'X${millimetres(point.x)} Y${millimetres(point.y)} Z${millimetres(point.z)}';

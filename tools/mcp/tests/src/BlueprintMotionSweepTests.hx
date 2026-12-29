@@ -33,6 +33,46 @@ final BAR = 'part "Bar" #bar00 {\n'
   + '  port "pivot" #pt1 { kind = "mount" anchor = "datum" x = -100mm y = 0mm z = 10mm axis = [0, 0, 1] }\n'
   + '}\n';
 
+/** A 50 mm cube, 15.625 times the mass of the 20 mm one. */
+final BLOCK = 'part "Block" #block {\n'
+  + '  length_unit = "mm"\n'
+  + '  material = "steel-s355"\n'
+  + '  block "Block" #b1 {\n'
+  + '    x = 50mm\n'
+  + '    y = 50mm\n'
+  + '    z = 50mm\n'
+  + '  }\n'
+  + '  port "origin" #pt1 { kind = "mount" anchor = "datum" x = 0mm y = 0mm z = 0mm axis = [0, 0, 1] }\n'
+  + '}\n';
+
+/** A level slide that drives a vertical one, carrying a heavy block, at twice its travel. */
+final LIFT = 'assembly "Lift" #lift0 {\n'
+  + '  length_unit = "mm"\n'
+  + '  use "cube" { component = "cube" version = "1.0.0" }\n'
+  + '  use "block" { component = "block" version = "1.0.0" }\n'
+  + '  component "Rail" #rail { of = "cube" }\n'
+  + '  component "Carriage" #carriage { of = "cube" }\n'
+  + '  component "Post" #post { of = "cube" x = 300mm }\n'
+  + '  component "Load" #load { of = "block" }\n'
+  + '  mate "Drive" #j_drive {\n'
+  + '    from = "rail.side"\n'
+  + '    to = "carriage.origin"\n'
+  + '    kind = "prismatic"\n'
+  + '    axis = "x"\n'
+  + '    min = 0mm\n'
+  + '    max = 40mm\n'
+  + '  }\n'
+  + '  mate "Lift" #j_lift {\n'
+  + '    from = "post.top"\n'
+  + '    to = "load.origin"\n'
+  + '    kind = "prismatic"\n'
+  + '    axis = "z"\n'
+  + '    min = 0mm\n'
+  + '    max = 80mm\n'
+  + '  }\n'
+  + '  couple "Twice" #c_lift { driven = #j_lift driver = #j_drive ratio = 2.0 }\n'
+  + '}\n';
+
 /** A slide above its rail that meets a stopper at 40 mm, clear at both ends of its travel. */
 final SLIDE = 'assembly "Slide" #slide {\n'
   + '  length_unit = "mm"\n'
@@ -85,12 +125,13 @@ function sweeping(body:(McpProtocol) -> Void):Void {
   Expect.equal(after.get_operationCount(), before.get_operationCount());
 }
 
-/** `blueprint.sweep_motion` on inline `source` beside the two local parts. */
+/** `blueprint.sweep_motion` on inline `source` beside the local parts. */
 function sweepInline(source:String, fields:String, check:(JsonValue) -> Void):Void {
   final directory = ok(TempDir.create());
   defer directory.dispose();
   ok(Files.writeText('${directory.path}/cube.part.hxon', CUBE));
   ok(Files.writeText('${directory.path}/bar.part.hxon', BAR));
+  ok(Files.writeText('${directory.path}/block.part.hxon', BLOCK));
   final path = '${directory.path}/rig.assembly.hxon';
   sweeping(server -> check(call(server, "blueprint.sweep_motion",
     '{"source":${jsonText(source)},"sourcePath":${jsonText(path)}$fields}')));
@@ -189,6 +230,26 @@ function extent(bounds:Null<JsonValue>, end:String, axis:String):Float return nu
     // Parallel axis: a box about its centre plus the mass at 100 mm.
     final inertia = mass * (0.2 * 0.2 + 0.02 * 0.02) / 12.0 + mass * 0.1 * 0.1;
     Expect.near(number(load?.field("peakDynamicLoad")), held + inertia * 5.0, 1e-4);
+  });
+}
+
+@:test function reflectsACoupledLoadOntoItsDriver():Void {
+  sweepInline(LIFT, "", swept -> {
+    Expect.equal(number(swept.field("jointCount")), 1.0);
+    Expect.equal(items(swept.field("warnings")).length, 0);
+    final loads = items(swept.field("actuatorLoads"));
+    Expect.equal(loads.length, 1);
+    final load = loads[0];
+    Expect.equal(name(load.field("jointId")), "j_drive");
+    Expect.equal(items(load.field("movedOccurrences")).length, 2);
+    final carriage = number(load.field("movedMassKg")) / 16.625;
+    final block = carriage * 15.625;
+    Expect.that(block > 0.5);
+    // Friction on its own carriage, and twice the weight of the block it lifts.
+    final still = 0.15 * carriage * 9.81 + 2.0 * block * 9.81;
+    Expect.near(number(load.field("staticLoad")), still, 1e-3);
+    // The block accelerates twice as fast, and its force reflects twice.
+    Expect.near(number(load.field("peakDynamicLoad")), still + (carriage + 4.0 * block) * 2.0, 1e-3);
   });
 }
 

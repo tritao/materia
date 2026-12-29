@@ -14,10 +14,10 @@ class CncController {
   /** Four-axis hot-wire settings; present exactly for the hot-wire dialect. */
   public final hotwire:Null<materia.cnc.hotwire.HotWireSettings>;
   /**
-    The joint the A word indexes: an auxiliary rotary axis positioned between cuts (3+1 indexing), never
-    interpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it.
+    The joints the A, B and C words index: auxiliary rotary axes positioned between cuts (3+2 indexing), never
+    interpolated with X, Y and Z. A word is refused until `setRotaryAxis` binds its letter.
    **/
-  public private(set) var rotaryJoint:Null<String> = null;
+  final rotaryJoints:Map<String, String> = Map();
   final hTools:Map<Int, Int> = Map();
   final dTools:Map<Int, Int> = Map();
 
@@ -57,10 +57,27 @@ class CncController {
     };
   }
 
+  /**
+    Binds `joint` to the word named by the last part of its name when that is `B` or `C`, and to `A` otherwise.
+    A later joint with the same word replaces it.
+   **/
   public function setRotaryAxis(joint:String):Void {
     if (joint == null || joint == "") throw "CNC rotary axis needs a joint";
     if (dialect != LinuxCnc) throw "only a LinuxCNC controller indexes a rotary axis";
-    rotaryJoint = joint;
+    final parts = joint.split("/");
+    final name = parts[parts.length - 1];
+    rotaryJoints.set(name == "B" || name == "C" ? name : "A", joint);
+  }
+
+  /** The joint `word` (`A`, `B` or `C`) indexes, or null. */
+  public function rotaryJoint(word:String):Null<String> return rotaryJoints.get(word);
+
+  /** The word bound to `joint`, or null. */
+  public function rotaryWord(joint:String):Null<String> {
+    for (word in ["A", "B", "C"]) {
+      if (rotaryJoints.get(word) == joint) return word;
+    }
+    return null;
   }
 
   public function setWorkOffset(code:Int, x:Float, y:Float, z:Float):Void {

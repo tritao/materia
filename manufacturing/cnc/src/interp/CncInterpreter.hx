@@ -87,7 +87,7 @@ class CncInterpreter {
           mWords.push(word);
         case "N", "O":
           integer(word, line);
-        case "X", "Y", "Z", "A", "I", "J", "K", "R", "F", "S", "P", "H", "T", "Q", "L", "D":
+        case "X", "Y", "Z", "A", "B", "C", "I", "J", "K", "R", "F", "S", "P", "H", "T", "Q", "L", "D":
           if (values.exists(word.letter)) fail(line, word.column, 'duplicate ${word.letter} word');
           values.set(word.letter, word);
         case _:
@@ -404,7 +404,11 @@ class CncInterpreter {
     final k = values.get("K");
     final hasCoordinates = x != null || y != null || z != null || i != null || j != null || k != null || r != null;
     if (dwell && hasCoordinates) fail(line, gWords[0].column, "G4 cannot include axis or arc words");
-    if (homeCode != 0) {
+    final rotaries = [values.get("A"), values.get("B"), values.get("C")];
+    if (rotaries.any(word -> word != null)) {
+      // First, so that no G28 or drilling cycle block drops a rotary word unread.
+      index(line, rotaries, hasCoordinates, homeCode != 0, machineCoordinates, block.span);
+    } else if (homeCode != 0) {
       if (i != null || j != null || k != null || r != null || q != null || l != null) {
         fail(line,
           words[0].column,
@@ -419,10 +423,6 @@ class CncInterpreter {
           "I/J/K are unsupported in drilling cycles");
       }
       drill(state.cycleCode, {x: x, y: y, z: z, r: r, q: q, p: p, l: l}, state.cycleSpan ?? block.span, line);
-    } else if (values.get("A") != null) {
-      final a = values.get("A");
-      if (a == null) throw "unreachable";
-      index(line, a, hasCoordinates, machineCoordinates, block.span);
     } else if (hasCoordinates) {
       if (state.motionMode < 0) fail(line, words[0].column, "axis words need G0-G3 motion mode");
       move(line, state.motionMode, {x: x, y: y, z: z, i: i, j: j, k: k, r: r}, machineCoordinates, block.span);
@@ -451,22 +451,32 @@ class CncInterpreter {
     }
   }
 
-  /** A 3+1 index: the configured rotary joint moves to A (degrees, modal G90/G91) on its own, between cuts. */
-  function index(line:Int, a:CncWord, hasCoordinates:Bool, machineCoordinates:Bool, span:Provenance):Void {
-    final joint = controller.rotaryJoint;
-    if (joint == null) {
-      fail(line, a.column, "this controller has no rotary axis for A");
-      return;
+  /**
+    A 3+2 index: each rotary joint named by an A, B or C word moves to it (degrees, modal G90/G91), between cuts.
+    Words sharing a block are positioned one after another, in that order.
+   **/
+  function index(line:Int, words:Array<Null<CncWord>>, hasCoordinates:Bool, homing:Bool, machineCoordinates:Bool,
+      span:Provenance):Void {
+    for (axis in 0...words.length) {
+      final word = words[axis];
+      if (word == null) continue;
+      final letter = word.letter;
+      final joint = controller.rotaryJoint(letter);
+      if (joint == null) {
+        fail(line, word.column, 'this controller has no rotary axis for $letter');
+        return;
+      }
+      if (homing) fail(line, word.column, 'G28/G30 accept only XYZ axes, not $letter');
+      if (hasCoordinates) fail(line, word.column, '$letter indexes on its own: move X, Y and Z in another block');
+      if (machineCoordinates) fail(line, word.column, '$letter cannot index in G53 machine coordinates');
+      if (state.cycleCode != 0) fail(line, word.column, 'cancel the drilling cycle with G80 before indexing $letter');
+      if (state.cutterSide != 0) fail(line, word.column, 'cancel cutter compensation with G40 before indexing $letter');
+      if (state.motionMode != 0 && state.motionMode != 1) fail(line, word.column, '$letter indexes in G0 or G1');
+      final target = state.absolute ? word.value : state.rotary[axis] + word.value;
+      if (!Math.isFinite(target)) fail(line, word.column, '$letter needs a finite angle');
+      state.rotary[axis] = target;
+      emit(ToolpathOp.PositionJoint(joint, target * Math.PI / 180, span));
     }
-    if (hasCoordinates) fail(line, a.column, "A indexes on its own: move X, Y and Z in another block");
-    if (machineCoordinates) fail(line, a.column, "A cannot index in G53 machine coordinates");
-    if (state.cycleCode != 0) fail(line, a.column, "cancel the drilling cycle with G80 before indexing A");
-    if (state.cutterSide != 0) fail(line, a.column, "cancel cutter compensation with G40 before indexing A");
-    if (state.motionMode != 0 && state.motionMode != 1) fail(line, a.column, "A indexes in G0 or G1");
-    final target = state.absolute ? a.value : state.rotary + a.value;
-    if (!Math.isFinite(target)) fail(line, a.column, "A needs a finite angle");
-    state.rotary = target;
-    emit(ToolpathOp.PositionJoint(joint, target * Math.PI / 180, span));
   }
 
   function move(line:Int,
